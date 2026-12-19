@@ -19,8 +19,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T06:06:06.507692115Z
+modified_at: 2026-12-19T06:09:10.759918812Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:032b24f9
+- deferred-comment:finding-hash:1bf9bb45
+- deferred-comment:finding-hash:4d1455a2
+- deferred-comment:finding-hash:89f92956
 relationships:
 - rel_type:
     custom: implemented-by
@@ -113,6 +118,54 @@ comments:
   created_at: 2026-12-19T06:04:10.745155849Z
   modified_at: 2026-12-19T06:04:10.745155849Z
   session_id: 01a28c8c6c79
+- id: 01a28ceb-2474-7ba1-b2ff-2f405706fca8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d1455a2
+
+    from-review:BUG-2980
+    Reviewed sha: c32959026327f27759fa6e2d36f9ffddca881833
+
+    BUG-b6b1278890774ef993d2ebc327862470-707.AC1 says the write 'uses the same resolver for the forge program as the other forge calls'. merge_hold.rs:1485-1495 duplicates just the test override and otherwise invokes a bare program. For example, with gh omitted from PATH but available in a shared resolver fallback directory, the probe/metadata read resolves it through kernel.rs:295-424 and its fallback search. The label write still fails to spawn. The fake pr edit plus PATH decoy test demonstrates the override and cannot distinguish the two resolution paths. Use shared executable selection with the write deadline and preserve the production restriction on test overrides.
+  created_at: 2026-12-19T06:09:10.260649311Z
+  modified_at: 2026-12-19T06:09:10.260649311Z
+  session_id: 01a28ce670a8
+- id: 01a28ceb-2520-7373-a2f9-32da83802bc2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89f92956
+
+    from-review:BUG-2980
+    Reviewed sha: c32959026327f27759fa6e2d36f9ffddca881833
+
+    BUG-b6b1278890774ef993d2ebc327862470-707.AC2 says 'the caller gets the existing warning. A test with a fake gh that never ends shows it.' The new timeout test at tests/merge_hold_tests.rs:49-75 injects a runner directly into sync_label_via and asserts its returned error. It never enters the production run_forge_cli adapter or the refusing review caller that renders the warning at review_commands.rs:3748-3752. A stalled fake needs a regression that reaches the real adapter and asserts both the caller warning and the unsynced marker. The same test also requires the grandchild's /proc entry to disappear, so it falsely reports a surviving child when killpg succeeded and the adopted child remains a zombie under an init that does not reap promptly. Check for a running child, as bounded_process.rs:880-892 does, and guard cleanup against PID reuse.
+  created_at: 2026-12-19T06:09:10.432697232Z
+  modified_at: 2026-12-19T06:09:10.432697232Z
+  session_id: 01a28ce670a8
+- id: 01a28ceb-25c1-7422-92c4-a5cde8d2650d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bf9bb45
+
+    from-review:BUG-2980
+    Reviewed sha: c32959026327f27759fa6e2d36f9ffddca881833
+
+    BUG-b6b1278890774ef993d2ebc327862470-707.AC3 says 'the bug_2738 fixture makes no call to github.com'. Fixture::new at tests/bug_2738_landed_refusal_tests.rs:38-69 still configures a github.com remote and relies on Git choosing SSH to execute its local shim. In the existing non-isolated bug_2738 tests, a command-scope Git configuration rewriting git@github.com: to https://github.com/ selects HTTPS and bypasses core.sshCommand. Those tests inherit Git configuration, while the new assertion at line 105 runs in an env-cleared child and cannot expose this input. Supply local origin/HEAD evidence or otherwise prevent Git from selecting external transport in every use of the fixture.
+  created_at: 2026-12-19T06:09:10.593681802Z
+  modified_at: 2026-12-19T06:09:10.593681802Z
+  session_id: 01a28ce670a8
+- id: 01a28ceb-2667-7b63-b99b-a7aa2655b9af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:032b24f9
+
+    from-review:BUG-2980
+    Reviewed sha: c32959026327f27759fa6e2d36f9ffddca881833
+
+    If this lands as a Refs slice with work outstanding, have the advisor move BUG-2980 from Done to In Progress before landing. aida show BUG-2980 reports Done. The BUG-2696 reconciliation path in db_reconcile.rs:2542-2546 can complete an already-Done spec when a Refs commit lands.
+  created_at: 2026-12-19T06:09:10.759914309Z
+  modified_at: 2026-12-19T06:09:10.759914309Z
+  session_id: 01a28ce670a8
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
