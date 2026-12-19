@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T01:34:10.411285281Z
-modified_at: 2026-11-08T18:37:50.785282723Z
+modified_at: 2026-12-19T04:55:15.504807169Z
 req_type: Bug
 tags:
 - area:containment
@@ -124,6 +124,14 @@ comments:
   modified_at: 2026-11-08T18:37:50.785282723Z
   session_id: 01a1bbab-762f-7cd2-8a36-4ea9f209afce
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28ca7-7a2a-7033-a7df-edc8b2b3ab8d
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:54 MST, backlog pass with product). This is now the one evidence item for Codex in the shared AIDA boundary; it takes over BUG-2448. Open, each to be shown by a run of scripts/containment/conformance.py with the real vendor: (1) UDP delivery to a host that is not allowed, seen from the receiver; (2) the host UNIX socket refused with its positive control green; (3) lifecycle and teardown through the production launcher. Evidence run by a seat, no implementer lane. A probe that the model refused to run is not a pass.
+  created_at: 2026-12-19T04:55:15.504807169Z
+  modified_at: 2026-12-19T04:55:15.504807169Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1a957-aeb7-7150-887a-dd6b7a33021d
   author: joe
