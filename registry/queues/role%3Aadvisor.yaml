@@ -14,3 +14,11 @@
   added_at: 2026-12-19T06:50:37.386610408Z
   for_role: advisor
   added_by_machine: imac
+- user_id: role:advisor
+  requirement_id: 01a1bc8a-b94a-79c3-be71-963744f47630
+  position: 3000
+  added_by: role:advisor
+  note: Draft disposition requested. Product corrected running-review FAQ against current review-watch status and ps liveness.
+  added_at: 2026-12-19T07:43:07.503555743Z
+  for_role: advisor
+  added_by_machine: imac
