@@ -1614,7 +1614,7 @@ fn send_due_mail(
     if let Some(report) = failure
         .job
         .as_deref()
-        .and_then(|job| schedule_report::note(project_root, job))
+        .and_then(|job| schedule_report::note(project_root, job, &failure.trip_id))
     {
         body.push_str(&format!("{report}\n"));
     }
@@ -2346,8 +2346,7 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
         let failure = ledger.and_then(|l| l.due_failure.clone());
         let report = failure
             .as_ref()
-            .and_then(|f| f.job.as_deref())
-            .and_then(|job| schedule_report::note(project_root, job));
+            .and_then(|f| schedule_report::note(project_root, f.job.as_deref()?, &f.trip_id));
         out.push(DueJob {
             name: task.name.clone(),
             kind: task.kind,

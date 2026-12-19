@@ -101,8 +101,6 @@ fn story_3321_mail_names_the_report_and_never_carries_it() {
     let body = &mail(root)[0].body;
     let log = std::fs::read_to_string(log_path(root)).unwrap();
     assert!(!body.contains(FINDING), "mail leaked the finding");
-    let note = schedule_report::note(root, "r-check").unwrap();
-    assert!(body.contains(&format!("Error: exit 1: boom\n{note}")));
     assert!(log.contains(&format!("status=1 report={REPORT}")));
     let read = |path| std::fs::read_to_string(path).unwrap();
     assert!(read(root.join(REPORT)).contains(FINDING));
@@ -112,13 +110,19 @@ fn story_3321_mail_names_the_report_and_never_carries_it() {
     for entry in ledger_dir.read_dir().unwrap() {
         assert!(!read(entry.unwrap().path()).contains(FINDING));
     }
+    let due = report_due(root);
+    let note = due[0].report.as_ref().unwrap();
+    assert!(body.contains(&format!("Error: exit 1: boom\n{note}")));
+    assert!(due[0].line(at(10)).contains(REPORT));
+}
+
+fn report_due(root: &Path) -> Vec<DueJob> {
     std::fs::write(
         root.join(".aida/config.toml"),
         "[[schedule.jobs]]\nname = 'r-check'\ncommand = 'doctor check landing-drought --fail-on-findings'\nevery = '1h'\nenabled = true\n\
          [[schedule.jobs]]\nname = 'r'\nprompt = 'do r'\nseats = ['advisor']\non = ['CronJobFailed:r-check']\nenabled = true\n",
     ).unwrap();
-    let due = scheduled_due(root, Some("advisor"), false);
-    assert!(due[0].line(at(10)).contains(REPORT));
+    scheduled_due(root, Some("advisor"), false)
 }
 
 #[test]
@@ -141,6 +145,21 @@ fn story_3321_mail_survives_missing_or_unwritable_report() {
     assert!(!mail(root)[0].body.contains("Latest report"));
 }
 
+#[test]
+fn story_3321_mail_and_due_omit_an_older_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    std::os::unix::fs::symlink(root, root.join(".aida/schedule-reports")).unwrap();
+    let old = b"trip: older\n\nold finding";
+    std::fs::write(root.join(REPORT), old).unwrap();
+    tick_failed_check_and_route(root);
+    assert!(!mail(root)[0].body.contains("Latest report"));
+    assert!(!report_due(root)[0].line(at(10)).contains("Latest report"));
+    let log = std::fs::read_to_string(log_path(root)).unwrap();
+    assert!(!log.contains(" report="), "{log}");
+    assert_eq!(std::fs::read(root.join(REPORT)).unwrap(), old);
+}
 fn id(job: &str, hour: u32, seat: &str) -> String {
     format!(
         "schedule-due-{}",
