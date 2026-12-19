@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T00:35:32.362010893Z
+modified_at: 2026-12-19T00:36:57.732816068Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2130,6 +2130,18 @@ comments:
   created_at: 2026-12-19T00:35:32.362007012Z
   modified_at: 2026-12-19T00:35:32.362007012Z
   session_id: 01a28bb42d7c
+- id: 01a28bbb-0012-77c3-8460-e0fb19b62d15
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 17:36 MST) on PR 6341 at 928426bec1d, round 1 (STORY-3181 S3-2). The three blocking findings are accepted. One fix round, at most 160 changed lines, tests included; then a clean review or the PR is shelved and cut again. No landing on a ruling.
+    1. Spec identity: the late policy check judges the specs the car really covers, found by the same identity rules as the member gate. The aliases in the proof are review evidence and never a policy source. "Not in the store" still refuses, but only for a covered spec. Test: an unrelated guided spec whose literal ID equals a friendly alias does not stop the car; the covered spec made guided does.
+    2. Authority that ends during the hold reads: keep the expiry of the authority that was really used (grant or floor) and compare it with the clock after the last hold read. A pure time comparison: the holds stay the last thing that is READ. Test: expiry during the hold reads, no merge call.
+    3. Evidence for the unset-mode default at transport: a protected change refuses, a safe control lands, an unreadable path list refuses; one mutation that uses the moving branch instead of the proved base must turn a test red.
+    Deferred, and each must be closed BEFORE [landing] auto_train_supervised_under_mandate may be switched on: (a) the protected-path match is computed again at transport from the pinned car paths and the operator's current protection; (b) an unreadable hold ledger is not "no hold" (this joins the planned slice for the two marker readers); (c) a malformed label entry is a read error. (a) and (c) go into that same slice. (d) The old parts of the design note are marked as history in S3-3 (docs). Main has (a), (b) and (c) today too, so this PR makes none of them worse.
+  created_at: 2026-12-19T00:36:57.732816068Z
+  modified_at: 2026-12-19T00:36:57.732816068Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
