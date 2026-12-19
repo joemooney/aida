@@ -16,8 +16,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:10:36.885942228Z
+modified_at: 2026-12-19T01:16:37.027149695Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:00e13852
+- deferred-comment:finding-hash:0e35650f
+- deferred-comment:finding-hash:6c8bbcaa
+- deferred-comment:finding-hash:9bcfdaf8
+- deferred-comment:finding-hash:a3cbeed4
+- deferred-comment:finding-hash:b4dbca5f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -287,6 +294,78 @@ comments:
   created_at: 2026-12-19T01:10:36.885937134Z
   modified_at: 2026-12-19T01:10:36.885937134Z
   session_id: 01a28b9ddf8e
+- id: 01a28bdf-495e-77e1-a9d6-a635d0531778
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c8bbcaa
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    AC2, schedule_report.rs:5–8 and :27. The signed slice requires one report file for each job. Two valid jobs named check.a and check_a keep distinct ledger files on pinned main (schedule_ledger.rs:213–230 preserves periods), but this new filename mapping sends both to check_a.txt. If both jobs fail, the second failure replaces the first job’s report, and the first job’s log and route can point to the second job’s findings. Use a collision-safe job identity and test two otherwise independent jobs.
+  created_at: 2026-12-19T01:16:36.062836421Z
+  modified_at: 2026-12-19T01:16:36.062836421Z
+  session_id: 01a28bdab3e5
+- id: 01a28bdf-4a27-77d3-92bf-2b200fe1e4ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4dbca5f
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    AC2 and AC4, maintenance_schedule.rs:1596–1619 and :2346–2350, schedule_report.rs:31–38. The signed criteria require the mail and due route to name the local report file and its machine. If host or checkout A records a failed check and the persisted due route is retried from checkout B, the lookup only checks B’s filesystem and labels any hit with B’s host. With no B report the once-per-episode mail is sent without a locator, and a later retry on A skips it by message ID. With an unrelated B report for the same job the message points at that report instead. Carry a report location attributable to the producer when it wrote the report, while keeping report text host-local. The pinned base already retries from the persisted ledger and this PR adds the locator loss on that path.
+  created_at: 2026-12-19T01:16:36.263421650Z
+  modified_at: 2026-12-19T01:16:36.263421650Z
+  session_id: 01a28bdab3e5
+- id: 01a28bdf-4ae3-7093-bae7-52dcdd84d3a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a3cbeed4
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    AC2 and AC4, maintenance_schedule.rs:4363–4372 and :1614–1619, schedule_report.rs:31–38. If a prior report is readable but the directory can no longer be written, a new failed check produces no replacement. The current log correctly omits report=, yet the email and due display still advertise the old report for the new failure because the lookup only tests file existence. Preserve the old local report if desired and distinguish it from the unwritten report for the current trip. Cover this case separately from a directory that has never contained a report.
+  created_at: 2026-12-19T01:16:36.451295852Z
+  modified_at: 2026-12-19T01:16:36.451295852Z
+  session_id: 01a28bdab3e5
+- id: 01a28bdf-4ba2-7821-9ee4-56111fc60248
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00e13852
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    AC2, maintenance_schedule.rs:4364–4372 and :4707–4715. The signed slice says the log names the file and machine. Even for a successful report write, schedule.log contains only a clone-relative report= path. A copied log line cannot identify the report host. Include the producer host in the successful log locator and assert it in the regression.
+  created_at: 2026-12-19T01:16:36.642110755Z
+  modified_at: 2026-12-19T01:16:36.642110755Z
+  session_id: 01a28bdab3e5
+- id: 01a28bdf-4c63-72d2-a20a-a58054d9cfad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9bcfdaf8
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    The supplied untraced list still has no criterion-qualified regression for applicable AC1, AC2 or AC4 in this diff. Slice A’s tests establish fan-out and episode deduplication. The new tests use one checkout and one job name, and the write-failure fixture starts without an older report. They therefore miss report lookup on cross-checkout retry, collisions, failed replacement with an older report present, and the log host. Add criterion-qualified traces to the applicable assertions and regressions for the missing cases. The escalation portions belong to STORY-3502.
+  created_at: 2026-12-19T01:16:36.835615274Z
+  modified_at: 2026-12-19T01:16:36.835615274Z
+  session_id: 01a28bdab3e5
+- id: 01a28bdf-4d23-7b53-b4e1-f8bc066fe233
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e35650f
+
+    from-review:STORY-3321
+    Reviewed sha: db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb
+
+    Deferred follow-up for the advisor. aida show STORY-3321 reports Done from the current publication. Under BUG-2696 a Refs landing can still complete a Done spec. If this lands as a partial, return STORY-3321 to In Progress before landing.
+  created_at: 2026-12-19T01:16:37.027144636Z
+  modified_at: 2026-12-19T01:16:37.027144636Z
+  session_id: 01a28bdab3e5
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
