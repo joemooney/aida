@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3321",
+  "publishes": [
+    {
+      "at": "2026-12-19T06:55:52.860695404Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T14:30:49.304705373Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5042,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "24f6b9b5e612bb5d8a5541a2e15a078c89dd8071"
+      }
+    },
+    {
+      "ts": "2026-12-01T14:31:44.560486536Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for completing STORY-b6b1278890774ef993d2ebc327862470-848 (STORY-3321). Reviewed all three files in the generated worksheet's landing diff against pinned main 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1 and landed tree 97c93b3fa8ca6513e58e2757352623509f48fd1b. Attestation is for original PR head 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071. FAST compile and gates passed at that head with full test shards skipped. Used source inspection and existing CI evidence. No local tests or builds were run. The pinned base is one commit ahead. Its TASK-3737 change alters schedule done job lookup and host-skip checks, and adds a related test module. The findings apply to the landed tree and none depends on the changed lookup or host-skip behavior.\n\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC1: unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC2: unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC3: unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC4: verified by source inspection of the regression runnable as cargo test -p aida-cli-lib failure_reports_mail_each_trip_and_alert_once. The fixture asserts a non-empty report in mail and one urgent alert on the third distinct trip, sustained through the fourth.\n\nThe supplied aida criteria list marks AC1–AC4 untraced. The new story-level test covers the basic AC4 regression and the happy paths of AC1–AC3, with the remaining behavior and coverage defects detailed in the findings.",
+        "recovery_hint": "address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T16:30:02.467044380Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5042,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4d4df7812431faaaf7a667a796c3929dd0126bc5"
+      }
+    },
+    {
+      "ts": "2026-12-01T16:30:29.640077377Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes. I reviewed all six files in the generated worksheet's pinned landing diff and verified that the evidence file matches Git's binary diff. The protected base is bbabdfe2f2f573bf7fde44ec028dccde68c48c57 and the landed tree is e656d4456945138d6d89e6f45ce1c32a897e93fe. This verdict attests original PR head 4d4df7812431faaaf7a667a796c3929dd0126bc5. The two newer main commits touch other entries in scripts/ratchet-set.json and scripts/store-writers.toml. No finding depends on those changes.\n\nAcceptance worksheet\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC1 — unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC2 — unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC3 — unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC4 — unverified\n\nThe advisor's revised brief narrows implementation to AC1 and AC2 and explicitly defers AC3 and the pre-existing post-ack cursor issue. The PR title still claims escalation, and its title and head trailer use the completing story reference. AC3 and the escalation part of AC4 are unverified for that completion claim. They are outside the authorized implementation slice, so the finding asks to declare Refs-only scope and remove the stale claim. The in-scope AC4 mail-body regression is verified by source inspection of the fixture runnable with cargo test -p aida-cli-lib failure_reports_retry_and_mail_one_rendered_trip. It checks non-empty rendered wildcard mail and a bounded Unicode trip report in the log. It does not establish the production retry, recipient, or report behaviors identified below. The supplied aida criteria list marks AC1–AC4 untraced. The new test only carries a story-level trace, with criterion-specific coverage gaps listed in the findings.\n\nGitHub FAST compile, FAST gates, and Build (ubuntu-latest) passed at the named head. FULL shards were skipped and merge-hold-gate was pending. Judgment is based on source and existing CI evidence. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:08:47.533377021Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "STORY-3321",
+        "branch": "origin/story-b6b1278890774ef993d2ebc327862470-848",
+        "first_seen": "2026-12-06T18:08:47.533317932+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-19T01:16:41.971386083Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6343,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb"
+      }
+    },
+    {
+      "ts": "2026-12-19T01:16:58.729600072Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes. The report writer can replace an unrelated file through a redirected report directory, and the completing PR title and commit subject claim credit with AC2 and AC4 open. Round 1 full sweep of all eight files in the byte-matched landed diff at 6e20eb5bbb35debc1c3e0cc0b9b1ad154fc451c3 against protected main 7ff039a2491d6fa0c803c5379bf78d4fc80407cf, attesting original PR head db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb. The generated worksheet retains the earlier criteria wording. The December 10 signed ruling changes AC1 to once per due episode and seat, AC2 to a bounded host-local report named in mail, due output and the schedule log, and applicable AC4 to regression coverage of report-bearing mail. The December 18 signed ruling changes retention to one replaceable report per job. The single intervening base commit changes train CI code. No finding depends on the stale-base delta.\n\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC1 — verified by pinned slice A commit 103a5e3bcbb and the assertions in `cargo test -p aida-cli-lib due_mail_goes_to_every_seat_once_per_episode` for every named seat, job name, trip ID and deduplication per due episode. Report-location evidence is in AC2 and AC4.\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC2 — unverified\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC3 — not-applicable-because the signed December 10 ruling transferred escalation to STORY-3502.\nSTORY-b6b1278890774ef993d2ebc327862470-848.AC4 — unverified\n\nThe implementer reported 95 passing targeted tests on tree f1e25bb2ad2a08303665fd6dd8f7d80b5882bec5, which equals the original PR head tree. `cargo test -p aida-cli-lib story_3321` covers UTF-8 truncation, private mode, same-job replacement, local mail/due/log references, payload exclusion and an initially unavailable report directory. Those cases leave the failures listed under AC2 and AC4 open. No local tests were run during review. Hosted FAST gates and compile were still running at the last exact-head check. STORY-3321 is Done. The BUG-2696 follow-up applies if the PR becomes Refs-only.",
+        "recovery_hint": "address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-19T02:28:50.495683163Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6343,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "42d81716e74ac37a29e62ddcac06016dd69b90a7"
+      }
+    },
+    {
+      "ts": "2026-12-19T02:29:10.337573285Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 requests changes on original PR head 42d81716e74ac37a29e62ddcac06016dd69b90a7. I reviewed all nine files in the byte-matched landing diff from protected main 072269e46b340cbb325cea2b8c9293fa203b80c8 to tree 8f059eea8d566282835a01e202bf9fe7596e5335. Two commits on the protected base postdate the PR merge base. No finding depends on those intervening changes. The worksheet quotes older criteria. I applied the signed slice B and fix-round briefs and the December 10 acceptance ruling. AC1 PASS. Slice A's once-per-episode-and-seat delivery and retry remain intact. AC2 PARTIAL. Reports are private, bounded and atomically replaced, but a routine second failure can replace the first trip's local file before its first delivery, leaving both due mail and due output without a locator. AC3 moved to STORY-3502. AC4 PARTIAL. The new regressions cover report privacy, failed writes, symlink refusal, dotted names and stale-trip omission. The mail fixture excludes the source check from its delivery tick and misses the usual timer cadence. The completing title and commit subjects trigger the partial-completion rule, and the spec is Done. The report header also has a deferred edge case for multiline job names. The implementer reports 98 targeted tests passing on tree f90a51b20131b484ddb9affc486141313a23d620, which matches the PR head tree. CI was pending at review time. I used source and existing CI evidence for the verdict.",
+        "recovery_hint": "address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-19T05:52:45.474471430Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6351,
+        "verdict": "APPROVED",
+        "reviewed_sha": "caa7e2340ded743c935a470ef6e37ffe46e70422"
+      }
+    },
+    {
+      "ts": "2026-12-19T06:55:07.595017620Z",
+      "spec": "STORY-3321",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6351
+      }
+    },
+    {
+      "ts": "2026-12-19T06:55:52.469981232Z",
+      "spec": "STORY-3321",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6cb39e64c6dfeb81fac28a5a39cc0cbc71774fc2",
+        "pr": 6351,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
