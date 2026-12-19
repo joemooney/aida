@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:16:37.027149695Z
+modified_at: 2026-12-19T01:16:56.523971731Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -366,6 +366,12 @@ comments:
   created_at: 2026-12-19T01:16:37.027144636Z
   modified_at: 2026-12-19T01:16:37.027144636Z
   session_id: 01a28bdab3e5
+- id: 01a28bdf-9af9-7830-9688-3071f2c6d1d9
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-19T01:16:56.953645920Z
+  modified_at: 2026-12-19T01:16:56.953645920Z
+  session_id: 01a28bdab3e5
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
@@ -462,6 +468,14 @@ history:
   timestamp: 2026-12-19T01:09:08.270467814Z
   session_id: 01a28b9ddf8e
   changes: []
+- id: 01a28bdf-9af9-7830-9688-306be804b001
+  author: aida-orchestrator
+  timestamp: 2026-12-19T01:16:56.953640170Z
+  session_id: 01a28bdab3e5
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -472,3 +486,19 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. The report writer can replace an unrelated file through a redirected report directory, and the completing PR title and commit subject claim credit with AC2 and AC4 open. Round 1 full sweep of all eight files in the byte-matched landed diff at 6e20eb5bbb35debc1c3e0cc0b9b1ad154fc451c3 against protected main 7ff039a2491d6fa0c803c5379bf78d4fc80407cf, attesting original PR head db9fe7cf351a5b83c6165c4b49be4d6abe3a0aeb. The generated worksheet retains the earlier criteria wording. The December 10 signed ruling changes AC1 to once per due episode and seat, AC2 to a bounded host-local report named in mail, due output and the schedule log, and applicable AC4 to regression coverage of report-bearing mail. The December 18 signed ruling changes retention to one replaceable report per job. The single intervening base commit changes train CI code. No finding depends on the stale-base delta.
+
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC1 — verified by pinned slice A commit 103a5e3bcbb and the assertions in `cargo test -p aida-cli-lib due_mail_goes_to_every_seat_once_per_episode` for every named seat, job name, trip ID and deduplication per due episode. Report-location evidence is in AC2 and AC4.
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC2 — unverified
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC3 — not-applicable-because the signed December 10 ruling transferred escalation to STORY-3502.
+    STORY-b6b1278890774ef993d2ebc327862470-848.AC4 — unverified
+
+    The implementer reported 95 passing targeted tests on tree f1e25bb2ad2a08303665fd6dd8f7d80b5882bec5, which equals the original PR head tree. `cargo test -p aida-cli-lib story_3321` covers UTF-8 truncation, private mode, same-job replacement, local mail/due/log references, payload exclusion and an initially unavailable report directory. Those cases leave the failures listed under AC2 and AC4 open. No local tests were run during review. Hosted FAST gates and compile were still running at the last exact-head check. STORY-3321 is Done. The BUG-2696 follow-up applies if the PR becomes Refs-only.
+  recovery_hint: address the review findings, move STORY-3321 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-19T01:16:56.523971731Z
