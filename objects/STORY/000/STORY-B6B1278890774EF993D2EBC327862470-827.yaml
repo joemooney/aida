@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-12-13T06:27:08.404864650Z
+modified_at: 2026-12-19T06:44:56.054547470Z
 req_type: Story
 tags:
 - advisor
@@ -37,6 +37,11 @@ comments:
   modified_at: 2026-12-13T06:27:08.404864650Z
   session_id: 01a26dfc-240c-7711-a7c6-8e803390fc0f
   harness_version: 2.1.346 (Claude Code)
+- id: 01a28d0b-e49d-7f43-aa08-118ac2fc976a
+  author: joe
+  content: Advisor conformance 2026-12-18. In managed Codex advisor codex-advisor-28 launched with rotate, whoami reports advisor and role status reports a valid advisor grant presented via session key. A normal aida edit BUG-2979 --status approved nevertheless refused with needs advisor authority. The immediately preceding aida comment add BUG-2979 succeeded. This is a live AC3 regression/evidence gap. Inbox discovery also reported a partial view after hitting retained-mail limits, and user systemd status was unavailable from the tool shell. No secret values recorded.
+  created_at: 2026-12-19T06:44:56.054547470Z
+  modified_at: 2026-12-19T06:44:56.054547470Z
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
   author: joe
