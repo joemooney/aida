@@ -22,3 +22,11 @@
   added_at: 2026-12-19T07:43:07.503555743Z
   for_role: advisor
   added_by_machine: imac
+- user_id: role:advisor
+  requirement_id: 01a1be40-253b-7501-8d89-eff41cd0f863
+  position: 4000
+  added_by: role:advisor
+  note: Draft disposition requested. Product corrected watcher lifecycle FAQ against current watch help and recovery behavior.
+  added_at: 2026-12-19T07:43:10.509342638Z
+  for_role: advisor
+  added_by_machine: imac
