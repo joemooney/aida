@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-15T11:44:29.118951084Z
-modified_at: 2026-12-19T06:51:49.921139642Z
+modified_at: 2026-12-19T12:18:41.826706174Z
 req_type: Task
 tags:
 - operator-held
@@ -51,6 +51,25 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. Completeness shipped in STORY-1677, but trial invocation remains a skill per ADR-74, and STORY-3962 parks further completeness in reference until commissioned. If restarted, bounded harness retry requires pinned corpus and environment, typed incomplete result and one total deadline/count budget.
   created_at: 2026-12-19T06:51:49.921139642Z
   modified_at: 2026-12-19T06:51:49.921139642Z
+- id: 01a28d7a-69da-7803-85af-25180fd9166e
+  author: joe
+  content: |
+    Product source check at main 5048ddcae781. Installed regen has corpus, score and report, with no trial launcher, consistent with ADR-74. Existing AIDA_REGEN_COMMAND_TIMEOUT_SECS is a per-command scoring timeout. The scorer installs into temporary roots, records required-component completeness before the oracle, and can still run the held-out oracle for incomplete-trial diagnostics. Its final incomplete record is therefore unsuitable as undifferentiated feedback to a generator.
+
+    If continuation is authorized, reuse the contained harness launcher and expose only a bounded pre-oracle completeness result derived from the declared component contract. Keep held-out inputs, check names/results and scorer diagnostics outside the continuation prompt. Pin the corpus, rules, component manifest and initial execution policy. Charge attempts and all elapsed phases against one overall count/deadline envelope so a new process or probe cannot reset it. Cover a synthetic incomplete-then-complete attempt, count and deadline exhaustion, absence of hidden-oracle input in the continuation request, and refusal after a nonretryable setup/policy error. Publish headline scoring only after ordinary scoring gates accept the completed candidate. Keep the operator hold. I inspected the installed surface and source without launching an installer, vendor, or oracle.
+  created_at: 2026-12-19T08:45:39.520793099Z
+  modified_at: 2026-12-19T08:45:39.520793099Z
+- id: 01a28da0-7dda-78d1-9e81-1479a2795a89
+  author: joe
+  content: |
+    Product owner and contract evidence. The separate local aida-regen checkout at 407f460fed93 has an implemented continuation loop in aida_regen/trial.py. It runs a first generation and a review turn, then up to max_extra_turns from an oracle-free completeness probe, and writes a final completeness line. It applies turn_timeout anew on each turn. That is partial external delivery of the continuation concept. It does not establish one deadline spanning setup, first generation, review, probes and retry turns, nor a typed final result that an external caller can act on. The three cited old launcher bugs are marked Completed; STORY-1678 remains Deferred and is the open policy dependency. Preserve the operator hold and the STORY-3962 ownership direction. If recommissioned, confirm the external owner and test an expired shared budget before the next turn, exhaustion after ordinary incompleteness, and distinct final outcomes for completed, incomplete and nonretryable failure without held-out oracle content. Source inspection only.
+  created_at: 2026-12-19T09:27:15.010155423Z
+  modified_at: 2026-12-19T09:27:15.010155423Z
+- id: 01a28e3d-74f1-7ad2-8ae8-360c8ead34a6
+  author: joe
+  content: Product continuation control at external runner 407f460fed93. An isolated fixture of the actual _turns function stubbed subprocess and component observations. A complete ordinary policy consumed two turns; the historical v3 replay consumed all four allowed turns and still ended complete because its intentional semicolon sentinel is truthy. An incomplete ordinary fixture with synthetic exit 124 on every turn consumed all four turns and ended with the text result missing. Treat historical v3 reproduction as an explicit compatibility case. If this hold is lifted, require the ordinary policy to distinguish turn timeout, retryable incomplete output and exhausted budget, and require the plan caller to read the typed result before archiving. It currently logs exits and checks only the required-runtime directory before archive. No vendor, installer, scorer or oracle was run.
+  created_at: 2026-12-19T12:18:41.826706174Z
+  modified_at: 2026-12-19T12:18:41.826706174Z
 history:
 - id: 01a154dc-1bec-7220-89c2-ad194058b726
   author: joe
