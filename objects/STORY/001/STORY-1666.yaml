@@ -67,7 +67,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:14.771299093Z
-modified_at: 2026-11-08T15:07:59.088255442Z
+modified_at: 2026-12-19T06:51:47.211028145Z
 req_type: Story
 tags:
 - from:aida-host
@@ -122,6 +122,11 @@ comments:
   modified_at: 2026-11-07T20:27:43.797980822Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-2933-7221-9c5e-e9c201032f24
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. Existing edit history, carve-out edges and harvest cover pieces. If restarted, pilot a small closeout workflow with those capabilities before adding a duplicate amendment interface. Evidence on false positives is needed before adding automated drift notices.
+  created_at: 2026-12-19T06:51:47.211028145Z
+  modified_at: 2026-12-19T06:51:47.211028145Z
 history:
 - id: 01a154db-9e81-7ef1-ae92-ea6d99eb4de1
   author: joe

@@ -20,12 +20,18 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T04:50:00.274505887Z
-modified_at: 2026-12-17T04:50:00.274505887Z
+modified_at: 2026-12-19T06:47:58.002096841Z
 req_type: Story
 tags:
 - backlog
 - deferred
 - night-shift
+comments:
+- id: 01a28d0e-aaae-7b42-bc5c-eca3e35d4b79
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Keep deferred under Joe's Dec 16 decision. Night shift status is off with no waves. Revisit on a project with unattended demand, eligible work and morning review ownership. Any mode that initiates unattended waves needs a separate bounded operator-authority decision.
+  created_at: 2026-12-19T06:47:58.002096841Z
+  modified_at: 2026-12-19T06:47:58.002096841Z
 history:
 - id: 01a28256-9bb7-7ad0-87c4-54f4c96ac80c
   author: joe

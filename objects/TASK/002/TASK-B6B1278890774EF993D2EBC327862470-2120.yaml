@@ -2,25 +2,17 @@ id: 01a24c00-e171-73f2-9d79-800e471c6a14
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2120
 agreed_id: TASK-4319
 title: 'STORY-2711 S2: aida gc dry-run adds mail, queue and store collectors'
-description: |-
-  Extend the `aida gc` dry-run report (from S1) with the remaining three collectors, computed data-only. Mail: mailbox_cmd.rs:1613 `archive_mailbox_older_than` mutates when called (the `mailbox gc` arm at mailbox_cmd.rs:1112 archives directly), so split out a pure "would archive" selector (read, past the 30d default retention, read-watermark respected) and count it. Queue: queue_cmd/prune_gc.rs:29 `dead_queue_entries` already selects dead entries purely; count them. Store: `store compact` (store_cmd_args.rs:32, store_cmd.rs:30) runs git gc when called; report only the store repo's loose/packed size (git count-objects -v) and never run gc on the dry-run path.
+description: |
+  Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
 
-  ## Acceptance
-  1. `aida gc` (and `--json`) adds mail, queue and store sections: mail eligible = read messages older than retention (unread and young mail listed as kept), queue eligible = dead entries, store = current loose/pack size with "compactable" estimate or unknown.
-  2. The dry run leaves mail, queue and store untouched: message files and the queue file are byte-identical afterwards, and no git gc/repack process is spawned (store HEAD and pack list unchanged).
-
-  ## Tests
-  - Fixture with one read-old, one unread-old and one read-young message: only the first is eligible; all three still present after the run.
-  - Fixture queue with one dead entry: counted, not removed.
-  - Store section test asserts pack directory listing is unchanged after `aida gc`.
-
-  Size estimate: ~230 lines. Depends on: S1 landed. Vendor: codex.
+  1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They report current loose and packed store sizes and a compactable estimate when available. Incomplete or unavailable observations are shown as incomplete or unknown. Cover read-old, unread-old, read-young and dead-queue fixtures.
+  2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:37:35.857109266Z
-modified_at: 2026-12-15T03:59:29.267491481Z
+modified_at: 2026-12-19T06:55:17.763044749Z
 req_type: Task
 tags:
 - decomposed
@@ -45,6 +37,21 @@ comments:
   modified_at: 2026-12-15T03:59:29.267491481Z
   session_id: 01a2779e-9ee0-7e83-a858-67f63be4c1a3
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28d0e-7914-7fd0-b3c4-56c750d3fda7
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Recommend approve. S1 completed via #5893 and gc_cmd.rs reports worktrees/sessions. Data-only S2 should share mailbox eligibility and dead queue selectors and use read-only git count-objects. Keep it in core until a contracted read boundary under ADR-602, preserving incomplete/unknown instead of showing zero. Current AC give useful no-write tests.'
+  created_at: 2026-12-19T06:47:45.475603864Z
+  modified_at: 2026-12-19T06:47:45.475603864Z
+- id: 01a28d15-5fd3-7121-ae6a-9cae91e86322
+  author: joe
+  content: |
+    Product check against origin/main 6193c22c542. S1 is on main. The draft permits an unknown compactable estimate; use unknown for this slice because count-objects provides size and counts, not reclaimable bytes. Report loose and packed sizes from size and size-pack with explicit units. The existing core count_objects helper drops those fields and defaults absent counts to zero, so preserve unknown for missing or malformed data and keep current callers' behavior.
+
+    Smallest acceptance scope: mailbox eligibility uses the existing archive audience, age, deduplication and per-visible-identity receipt/watermark checks without writing markers. Count local dead queue rows via dead_queue_entries against available spec facts. Keep Done rows and exclude forge-enriched stale-review discovery from this read-only report. An unavailable collector should say why and allow the others to render. Leave apply to TASK-4322.
+
+    Use one fixture exercised through human and JSON output with old read, old unread and young read mail, a dead and a Done queue row, and populated store statistics. Add an unavailable or malformed observation case. Compare mailbox and queue bytes, store HEAD and pack list before and after, and use the fixture command log to exclude gc/repack and forge calls. Run the focused GC fixture, cargo fmt --all -- --check, and make test-touched. This was source inspection. Product ran no build or implementation tests.
+  created_at: 2026-12-19T06:55:17.763044749Z
+  modified_at: 2026-12-19T06:55:17.763044749Z
 history:
 - id: 01a24c09-2e3c-7693-9ea2-0bb321a69e65
   author: joe
@@ -56,6 +63,29 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.354535790Z
   changes: []
+- id: 01a28d11-48b0-7873-b10c-feeb42929400
+  author: joe
+  timestamp: 2026-12-19T06:50:49.904076560Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Extend the `aida gc` dry-run report (from S1) with the remaining three collectors, computed data-only. Mail: mailbox_cmd.rs:1613 `archive_mailbox_older_than` mutates when called (the `mailbox gc` arm at mailbox_cmd.rs:1112 archives directly), so split out a pure "would archive" selector (read, past the 30d default retention, read-watermark respected) and count it. Queue: queue_cmd/prune_gc.rs:29 `dead_queue_entries` already selects dead entries purely; count them. Store: `store compact` (store_cmd_args.rs:32, store_cmd.rs:30) runs git gc when called; report only the store repo's loose/packed size (git count-objects -v) and never run gc on the dry-run path.
+
+      ## Acceptance
+      1. `aida gc` (and `--json`) adds mail, queue and store sections: mail eligible = read messages older than retention (unread and young mail listed as kept), queue eligible = dead entries, store = current loose/pack size with "compactable" estimate or unknown.
+      2. The dry run leaves mail, queue and store untouched: message files and the queue file are byte-identical afterwards, and no git gc/repack process is spawned (store HEAD and pack list unchanged).
+
+      ## Tests
+      - Fixture with one read-old, one unread-old and one read-young message: only the first is eligible; all three still present after the run.
+      - Fixture queue with one dead entry: counted, not removed.
+      - Store section test asserts pack directory listing is unchanged after `aida gc`.
+
+      Size estimate: ~230 lines. Depends on: S1 landed. Vendor: codex.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They report current loose and packed store sizes and a compactable estimate when available. Incomplete or unavailable observations are shown as incomplete or unknown. Cover read-old, unread-old, read-young and dead-queue fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

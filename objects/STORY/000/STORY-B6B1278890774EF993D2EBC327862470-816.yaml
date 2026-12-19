@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T18:20:25.943756248Z
-modified_at: 2026-11-25T21:20:22.543473400Z
+modified_at: 2026-12-19T06:51:28.077214198Z
 req_type: Story
 tags:
 - leases
@@ -37,6 +37,11 @@ comments:
   content: 'ADVISOR DISPOSITION (advisor-122 2026-11-25 14:24, delegated authority): DEFERRED: not on the current throughput path. STORY-2997 needs a sketch; STORY-2852''s docs go via STORY-2839 d-slices.'
   created_at: 2026-11-25T21:19:52.974036125Z
   modified_at: 2026-11-25T21:19:52.974036125Z
+- id: 01a28d11-deaa-7873-93d3-625de6393210
+  author: joe
+  content: 'Codex advisor deferred-draft review, 2026-12-18. Keep pending signed authority design. BUG-2715 shipped, but #4364 closed unmerged and #4334 covered idle trees, not generation-safe release. Match the exact reviewer-only holder and lease generation under the existing writer lock. Positive death is required, and an unknown, dirty or live holder is retained.'
+  created_at: 2026-12-19T06:51:28.077214198Z
+  modified_at: 2026-12-19T06:51:28.077214198Z
 history:
 - id: 01a21494-c06c-7352-8a98-16c138b1d95c
   author: joe

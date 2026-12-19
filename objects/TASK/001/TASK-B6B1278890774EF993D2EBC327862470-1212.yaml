@@ -17,12 +17,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:15:41.901877318Z
-modified_at: 2026-11-22T23:59:23.837796351Z
+modified_at: 2026-12-19T06:51:32.518708775Z
 req_type: Task
 tags:
 - mass-change
 - operator-held
 - review-follow-up
+comments:
+- id: 01a28d11-eff9-7382-bffe-fa953af70331
+  author: joe
+  content: 'Codex advisor deferred-draft review, 2026-12-18. Keep with TASK-3826 under STORY-2660. #4373 closed unmerged and lane relay is absent. Current parent deferral is Feb 1 or second host. Carry original checks into any revived relay design.'
+  created_at: 2026-12-19T06:51:32.518708775Z
+  modified_at: 2026-12-19T06:51:32.518708775Z
 history:
 - id: 01a205b3-434c-7140-ab83-ae5e234a3448
   author: joe

@@ -14,8 +14,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
-modified_at: 2026-12-18T17:28:42.607973239Z
+modified_at: 2026-12-19T06:49:01.476783833Z
 req_type: Story
+comments:
+- id: 01a28d0f-a2a5-7c03-b030-2485dc767eb2
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve once narrowed to opt-in Codex usage metadata under STORY-3966. vendor_run returns answer text today. Add a bounded typed terminal observation preserving schema-1 text and reviewer behavior. Distinguish requested from observed, leave absent/unattested model and counters unknown, and cover malformed, failed, capped and redacted events. Other vendors follow.
+  created_at: 2026-12-19T06:49:01.476783833Z
+  modified_at: 2026-12-19T06:49:01.476783833Z
 history:
 - id: 01a28a3f-ea12-75b3-961e-30e5d469a877
   author: joe

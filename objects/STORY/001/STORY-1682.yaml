@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-13T04:25:29.001367290Z
-modified_at: 2026-11-07T20:57:20.933271984Z
+modified_at: 2026-12-19T06:51:38.046361335Z
 req_type: Story
 tags:
 - boundaries
@@ -37,6 +37,11 @@ comments:
   modified_at: 2026-11-07T20:28:02.536147733Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-05cc-75f2-a3f9-e7202b0db1ae
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Prerequisite STORY-2326 completed. Recommend transfer relevant dependency, CI filtering and public API contract criteria into the applicable approved STORY-3962 and ADR-602 slices, then supersede this older umbrella. The accepted architecture keeps the TUI and separates server/web with their own criteria.
+  created_at: 2026-12-19T06:51:38.046361335Z
+  modified_at: 2026-12-19T06:51:38.046361335Z
 history:
 - id: 01a154eb-c933-7572-8b37-1991f16149ee
   author: joe

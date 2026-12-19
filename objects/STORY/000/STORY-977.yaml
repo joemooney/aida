@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-07T06:31:58.191330588Z
-modified_at: 2026-11-07T21:05:46.208190240Z
+modified_at: 2026-12-19T06:49:23.367235073Z
 req_type: Story
 tags:
 - aida-why
@@ -50,6 +50,11 @@ comments:
   modified_at: 2026-11-07T20:26:42.098141763Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d0f-f90e-7f81-a302-3eb56832a1f7
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator deferral through 2027-01-15. Historical comment corrects the description's claimed signoff. ADR-602 now supersedes the proposed default dual-linked packaging for cross-repo parts. If reconsidered, require actual independent users and a tested output contract before extracting the query, with byte-compatible trace output.
+  created_at: 2026-12-19T06:49:23.367235073Z
+  modified_at: 2026-12-19T06:49:23.367235073Z
 history:
 - id: 01a1b7d4-e95c-70b1-87bc-462c608794f3
   author: joe

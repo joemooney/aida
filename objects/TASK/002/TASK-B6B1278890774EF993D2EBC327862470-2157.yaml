@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-10T22:25:51.195109234Z
+modified_at: 2026-12-19T06:49:05.823903732Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -29,6 +29,11 @@ comments:
   modified_at: 2026-12-10T22:25:51.195109234Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0f-b4b0-74f2-a9df-4fa872f639d2
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Recommend approve existing signed bounded slice after making Stop tests explicit. #5579/#5552 delivered predecessors. Use fresh launch/session-bound evidence only for the authenticated report-pipe path, retain pinned-child TERM then KILL sequence and terminal restoration, and leave producer and activation dormant. Cover no-pipe, stale/wrong Stop and ordinary launch controls.'
+  created_at: 2026-12-19T06:49:05.823903732Z
+  modified_at: 2026-12-19T06:49:05.823903732Z
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe

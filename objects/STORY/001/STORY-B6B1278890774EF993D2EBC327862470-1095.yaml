@@ -15,8 +15,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:15.715206695Z
-modified_at: 2026-12-18T17:29:15.715206695Z
+modified_at: 2026-12-19T06:48:41.228833461Z
 req_type: Story
+comments:
+- id: 01a28d0f-5405-7953-844c-46d91e81ce40
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Relevant after draft correction. vendor run shares the current runner and does not use the described API-key inference proxy. Approve a read-only slice after rewriting AC: list reports static capabilities, check/run report typed observations of the selected key, filesystem and network route with additive versioned output, unknown for unperformed observations, and no credential values. Separate proxy design.'
+  created_at: 2026-12-19T06:48:41.228833461Z
+  modified_at: 2026-12-19T06:48:41.228833461Z
 history:
 - id: 01a28a3f-e92b-7ef1-be7b-8faad6608ba0
   author: joe

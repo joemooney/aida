@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T15:20:04.914684182Z
-modified_at: 2026-11-08T15:07:56.113710088Z
+modified_at: 2026-12-19T06:51:46.022766664Z
 req_type: Doc
 tags:
 - exposition
@@ -74,6 +74,11 @@ comments:
   modified_at: 2026-11-07T20:27:07.085456595Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-2498-7012-8ac9-6ce64d9dd1f3
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold as the human explanation for TASK-1485. Current usage primitives exist but no reviewed correlated failure-learning report or avoidability contract. Refresh this after the first real telemetry slice if Joe restarts north-star work.
+  created_at: 2026-12-19T06:51:46.022766664Z
+  modified_at: 2026-12-19T06:51:46.022766664Z
 history:
 - id: 01a1942b-5e14-7a20-a631-f993cc3bcd2e
   author: aida-backfill-agreed-ids

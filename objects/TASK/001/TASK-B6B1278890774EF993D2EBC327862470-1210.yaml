@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:14:53.489586279Z
-modified_at: 2026-11-23T00:09:38.224020560Z
+modified_at: 2026-12-19T06:51:30.565638708Z
 req_type: Task
 tags:
 - mass-change
@@ -32,6 +32,11 @@ comments:
   content: 'Added by advisor-122 ruling 2026-11-22 17:10 (relayed by product-15): from the #4381 FINAL CR at 0a5f3cd6, two p2s deferred here: land_stalls.rs:1005 (a silent or invalid matching foreign lane leaves a conflict, but the summary says nobody owns it and recommends routing another lane) and land_stalls.rs:1958 (an uncapped coordination::list_claims parse before the capped lane-host scan). Also, if the coordination.rs claim-size bound was cut from #4381, a FAIL-CLOSED bound (oversized claim = refusal error, never absence) lives here.'
   created_at: 2026-11-23T00:06:39.485163832Z
   modified_at: 2026-11-23T00:06:39.485163832Z
+- id: 01a28d11-e86c-7bb1-8d65-57d04f2b5c3f
+  author: joe
+  content: 'Codex advisor deferred-draft review, 2026-12-18. Keep with unmerged #4381 / TASK-3827. BUG-2715 is delivered. The proposed lane host module is absent and the original FIFO symptom is partially addressed. Reslice only residual exact identity, bounded typed read and sanitized reporting after parent revival.'
+  created_at: 2026-12-19T06:51:30.565638708Z
+  modified_at: 2026-12-19T06:51:30.565638708Z
 history:
 - id: 01a205bc-a332-7490-ac80-486306049ffa
   author: joe

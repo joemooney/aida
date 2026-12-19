@@ -50,7 +50,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:52.425752547Z
-modified_at: 2026-11-08T15:08:02.282697264Z
+modified_at: 2026-12-19T06:51:47.942985186Z
 req_type: Story
 tags:
 - from:aida-host
@@ -101,6 +101,11 @@ comments:
   modified_at: 2026-11-07T20:27:53.231407312Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-2c1d-70b0-b1e4-aba579d89ce3
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. Consensus already separates all-fail and partial-fail checks but no reverse or ablation command shipped. If explicitly commissioned, start a read-only candidate gap report against matched controls and test precision with an independent reader.
+  created_at: 2026-12-19T06:51:47.942985186Z
+  modified_at: 2026-12-19T06:51:47.942985186Z
 history:
 - id: 01a154db-c338-7d12-8ddc-999baf6de88b
   author: joe

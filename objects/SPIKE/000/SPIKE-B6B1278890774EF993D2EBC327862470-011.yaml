@@ -17,7 +17,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T01:38:27.540916722Z
-modified_at: 2026-11-25T21:20:16.577789355Z
+modified_at: 2026-12-19T06:51:37.178911566Z
 req_type: Spike
 tags:
 - area:architecture
@@ -29,6 +29,11 @@ comments:
   content: 'ADVISOR DISPOSITION (advisor-122 2026-11-25 14:24, delegated authority): DEFERRED: not on the current throughput path. STORY-2997 needs a sketch; STORY-2852''s docs go via STORY-2839 d-slices.'
   created_at: 2026-11-25T21:19:45.237999444Z
   modified_at: 2026-11-25T21:19:45.237999444Z
+- id: 01a28d12-0289-7fc1-bf21-81ea2b3b03d3
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep deferred. The calendar check elapsed and main sync bug chain covered most audit cases. The old TASK-1067 pointer is unrelated. Revisit crate extraction once measurable dependency/build benefit or a second independent sync consumer emerges. Keep writer lock and ownership with the core store.
+  created_at: 2026-12-19T06:51:37.178911566Z
+  modified_at: 2026-12-19T06:51:37.178911566Z
 history:
 - id: 01a1e30f-50d6-7d40-b4ea-8f950a7db135
   author: joe

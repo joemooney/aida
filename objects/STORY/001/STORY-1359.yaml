@@ -15,7 +15,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-19T21:54:24.074021232Z
-modified_at: 2026-11-07T21:05:55.843679331Z
+modified_at: 2026-12-19T06:49:25.451292197Z
 req_type: Story
 tags:
 - codegraph
@@ -45,6 +45,11 @@ comments:
   modified_at: 2026-11-07T20:26:52.621236081Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d10-017e-7690-a6c4-fb2c84a4c463
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator deferral through 2027-01-15. SPIKE-84 commit 1710bd2333 confirmed complementary use and filed this follow-up, leaving implementation scope undecided. A future slice can derive read-only candidate traces from the reviewed CodeGraph query path and preserve explicit human acceptance.
+  created_at: 2026-12-19T06:49:25.451292197Z
+  modified_at: 2026-12-19T06:49:25.451292197Z
 history:
 - id: 01a1b7d5-0f06-7f11-b203-b4b125cc2dfc
   author: joe

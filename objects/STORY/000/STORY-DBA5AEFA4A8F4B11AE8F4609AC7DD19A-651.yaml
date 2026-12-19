@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T03:40:18.124683521Z
-modified_at: 2026-12-19T03:40:26.981932320Z
+modified_at: 2026-12-19T06:48:02.673885810Z
 req_type: Story
 relationships:
 - rel_type:
@@ -30,6 +30,12 @@ relationships:
   target_id: 01a1e59d-9cf2-74b2-bf32-2b2d912beb88
   created_at: 2026-12-19T03:40:26.981721456Z
   created_by: dirtlab
+comments:
+- id: 01a28d0e-bc81-7b81-a2e0-6cc8a3a48356
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Await rework and fresh exact-head review. PR #6349 head 36e7191ffcc8 has REQUEST CHANGES. Dec 18 20:59 ruling retired the reminder knob and prior successful-monitor criteria and signed the remaining scheduled-health scope. Keep current hold/routing and close after verified merge.'
+  created_at: 2026-12-19T06:48:02.673885810Z
+  modified_at: 2026-12-19T06:48:02.673885810Z
 history:
 - id: 01a28c63-0f1f-7560-bd9e-41ebc08c952d
   author: dirtlab

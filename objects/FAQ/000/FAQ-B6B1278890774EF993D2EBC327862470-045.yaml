@@ -18,12 +18,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-08T19:02:50.442706159Z
-modified_at: 2026-11-08T19:02:50.442706159Z
+modified_at: 2026-12-19T06:47:34.093389800Z
 req_type: Faq
 tags:
 - audience:dev
 - faq:unvetted
 - topic:review
+comments:
+- id: 01a28d0e-4c90-7012-b8ed-d9642bd1c42d
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve after correction. Current `aida review watch status` shows pause and reservations including uncertain exits. `aida ps` shows live reviewer sessions and liveness, `aida ps --all` includes stale leases, and `aida review list` shows recorded verdicts. Elapsed age alone is insufficient to establish exit. Verified status and help.
+  created_at: 2026-12-19T06:47:34.093389800Z
+  modified_at: 2026-12-19T06:47:34.093389800Z
 filed_at:
   code_sha: eeec474c545cbc8a354d386c8cb6d81460da7b9f
   branch: main

@@ -42,7 +42,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-10T04:48:02.642963920Z
-modified_at: 2026-10-10T04:48:18.906319835Z
+modified_at: 2026-12-19T06:47:29.490289460Z
 req_type: Decision
 tags:
 - architecture
@@ -70,6 +70,11 @@ comments:
   created_at: 2026-10-10T04:48:18.906319835Z
   modified_at: 2026-10-10T04:48:18.906319835Z
   session_id: 1f1b1091-58e6-4039-9486-4955e4e23ac7
+- id: 01a28d0e-3b40-7570-937d-c27fb5f1c4a4
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend supersede with ADR-602. STORY-1641 shipped dispatch and built-in precedence. ADR-601 adopted the boundary and Joe approved ADR-602 in full Dec 11. ADR-602 now controls engine definition, versioned process interface, vetoes and migration order. Cite STORY-1641 for dispatch behavior.
+  created_at: 2026-12-19T06:47:29.490289460Z
+  modified_at: 2026-12-19T06:47:29.490289460Z
 filed_at:
   code_sha: a6d9bc88154bc68f8959f32c775d39fe547384b3
   branch: task-1538-kernel

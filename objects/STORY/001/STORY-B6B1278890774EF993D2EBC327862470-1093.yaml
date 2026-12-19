@@ -33,13 +33,19 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T16:29:03.842770249Z
-modified_at: 2026-12-17T16:29:37.645253171Z
+modified_at: 2026-12-19T06:51:40.485488876Z
 req_type: Story
 tags:
 - authority
 - operator-decision
 - operator-held
 - security
+comments:
+- id: 01a28d12-0f41-7491-8e1c-8f442ab04ce0
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep manual operator hold. Joe accepted the current threat model on Dec 17 and specified no lane. Revisit only on operator change of direction or materially new threat evidence.
+  created_at: 2026-12-19T06:51:40.485488876Z
+  modified_at: 2026-12-19T06:51:40.485488876Z
 history:
 - id: 01a284d6-799a-70a2-8534-5cb83ef129c3
   author: joe

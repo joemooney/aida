@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T06:01:28.408504673Z
-modified_at: 2026-12-19T06:01:44.863768952Z
+modified_at: 2026-12-19T06:48:09.092504954Z
 req_type: Story
 relationships:
 - rel_type:
@@ -30,6 +30,12 @@ relationships:
   target_id: 01a28bb9-256e-7dc1-9c3c-4b6f236cb37d
   created_at: 2026-12-19T06:01:44.863750748Z
   created_by: dirtlab
+comments:
+- id: 01a28d0e-d8d1-76e1-b621-58e1c4059da1
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Await rework and fresh exact-head review. PR #6352 head c32959026327 has REQUEST CHANGES. The Dec 18 23:10 ruling signed a bounded foreground signal-forwarding helper, isolated cancellation and URL fixture coverage. Keep present hold/routing and verify merge before closure.'
+  created_at: 2026-12-19T06:48:09.092504954Z
+  modified_at: 2026-12-19T06:48:09.092504954Z
 history:
 - id: 01a28ce4-65fd-78c3-9ec8-3be3ea67fa2c
   author: dirtlab

@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:29:25.521169433Z
-modified_at: 2026-12-10T22:22:55.224698159Z
+modified_at: 2026-12-19T06:48:39.713866964Z
 req_type: Story
 tags:
 - architecture
@@ -23,6 +23,11 @@ comments:
   modified_at: 2026-12-10T22:22:55.224698159Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0f-4d76-7383-985d-daf42a435269
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Relevant after BUG-2911 and BUG-2978. session/containment.rs still selects project settings. Require a trusted default-branch SHA and host-controlled immutable settings snapshot, approved hook declarations and executable provenance, and explicit MCP controls. Keep existing launch restrictions until the full surface is proven and signed.
+  created_at: 2026-12-19T06:48:39.713866964Z
+  modified_at: 2026-12-19T06:48:39.713866964Z
 history:
 - id: 01a25c9b-2d9f-70a0-9192-85e3cc174f8d
   author: joe

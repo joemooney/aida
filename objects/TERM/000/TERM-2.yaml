@@ -21,5 +21,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-07-08T07:17:10.451952904Z
-modified_at: 2026-07-08T07:34:14.541793319Z
+modified_at: 2026-12-19T06:47:52.412380602Z
 req_type: Term
+comments:
+- id: 01a28d0e-9501-7f70-a18c-1006cb2aa68f
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve terminology as written. It records Joe's distinction between multi-vendor fleet composition and cross-vendor coordination. The competitive-landscape examples in the body are dated and require current verification before reuse.
+  created_at: 2026-12-19T06:47:52.412380602Z
+  modified_at: 2026-12-19T06:47:52.412380602Z

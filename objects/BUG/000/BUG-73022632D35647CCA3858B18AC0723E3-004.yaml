@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-11-25T21:20:26.459713272Z
+modified_at: 2026-12-19T06:51:23.666435314Z
 req_type: Bug
 tags:
 - operator-held
@@ -18,6 +18,11 @@ comments:
   content: 'ADVISOR DISPOSITION (advisor-122 2026-11-25 14:24, delegated authority): DEFERRED: not on the current throughput path. STORY-2997 needs a sketch; STORY-2852''s docs go via STORY-2839 d-slices.'
   created_at: 2026-11-25T21:19:58.606689418Z
   modified_at: 2026-11-25T21:19:58.606689418Z
+- id: 01a28d11-cd69-7bd0-8f1b-bd9b9a06bd5b
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Recommend operator revisit now. On current main numbered ship uses list-only best-effort metadata before branch/title policy and rechecks under lease. The Dec 9 review date has passed. Proposed supervised slice uses typed direct metadata before policy, fails closed on missing/incomplete evidence, preserves already-merged cleanup, and covers those cases with fake forge fixtures. Keep the hold until operator disposition.
+  created_at: 2026-12-19T06:51:23.666435314Z
+  modified_at: 2026-12-19T06:51:23.666435314Z
 history:
 - id: 01a20e83-7063-7501-817b-37b14154af70
   author: joe

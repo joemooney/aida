@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:49.096493042Z
-modified_at: 2026-12-10T22:22:48.735475866Z
+modified_at: 2026-12-19T06:48:37.499667341Z
 req_type: Story
 tags:
 - area:containment
@@ -36,6 +36,11 @@ comments:
   modified_at: 2026-12-10T22:22:48.735475866Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0f-4678-77e2-a85f-f3d0ce5f7ced
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Relevant after BUG-2901 shipped. Review runner still forwards preselected keys over shared networking. Require an operator-authorized exact provider/key binding and destination enforcement before forwarding an additional key. Reuse the shared vendor-run guard, keep malformed or missing authority fail-closed, and prove redaction. Pending signed strict design.
+  created_at: 2026-12-19T06:48:37.499667341Z
+  modified_at: 2026-12-19T06:48:37.499667341Z
 history:
 - id: 01a2551a-26a9-7cb1-98c5-fd73705bcb30
   author: joe

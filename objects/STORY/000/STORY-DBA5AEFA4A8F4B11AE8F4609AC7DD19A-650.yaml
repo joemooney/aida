@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T03:24:27.387456264Z
-modified_at: 2026-12-19T03:24:35.997993002Z
+modified_at: 2026-12-19T06:48:00.549272474Z
 req_type: Story
 relationships:
 - rel_type:
@@ -32,6 +32,12 @@ relationships:
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
   created_at: 2026-12-19T03:24:35.997585093Z
   created_by: dirtlab
+comments:
+- id: 01a28d0e-b486-73e0-821c-df8377127012
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Await rework and fresh exact-head review. PR #6348 head 050bd057f109 has REQUEST CHANGES. Existing signed Dec 18 20:36 ruling covers both waits, positive CI proof and typed pre-transport timeout. Keep the current hold and existing routing. Close this wrapper after confirmed merge.'
+  created_at: 2026-12-19T06:48:00.549272474Z
+  modified_at: 2026-12-19T06:48:00.549272474Z
 history:
 - id: 01a28c54-9d8d-78d2-bee9-d415d1636590
   author: dirtlab

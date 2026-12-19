@@ -40,8 +40,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-18T18:04:33.065376446Z
+modified_at: 2026-12-19T06:48:59.127679790Z
 req_type: Story
+comments:
+- id: 01a28d0f-998f-77d0-bb65-5212f5fd6b74
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Defer automatic cross-machine transport selection. aida-extensions f7344e2 already implements explicit remote peer links and aida msg brief consumes AIDA_MSG_CHANNEL. A bounded follow-up can carry an explicitly configured private channel through trusted launch projection with preview parity and visible refusal for unknown channels. Peer-provided text remains data.
+  created_at: 2026-12-19T06:48:59.127679790Z
+  modified_at: 2026-12-19T06:48:59.127679790Z
 history:
 - id: 01a28a53-bba9-7db2-a020-7bdbca078dc9
   author: joe

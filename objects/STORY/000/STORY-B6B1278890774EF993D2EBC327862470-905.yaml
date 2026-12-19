@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-10T22:22:16.598785331Z
+modified_at: 2026-12-19T06:47:41.872250040Z
 req_type: Story
 tags:
 - spec-hygiene
@@ -29,6 +29,11 @@ comments:
   modified_at: 2026-12-10T22:22:16.598785331Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0e-6e2f-76e3-bf8e-b892b6c00b24
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Retain pending Joe's taxonomy and rank decision. The three priorities still tie unrelated high items. Recommend first slice as a ready-queue tie-break among otherwise equally eligible rows in an opting-in project. Explicit queue order and blockers remain authoritative. Verify disabled parity, a tagged tie when enabled, and exclusion of blocked high priority. Defer suggest/floor/aging/list/filler until semantics are settled.
+  created_at: 2026-12-19T06:47:41.872250040Z
+  modified_at: 2026-12-19T06:47:41.872250040Z
 history:
 - id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
   author: joe

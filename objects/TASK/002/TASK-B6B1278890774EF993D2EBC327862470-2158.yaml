@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-10T22:25:53.875298065Z
+modified_at: 2026-12-19T06:49:09.980695714Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -44,6 +44,11 @@ comments:
   modified_at: 2026-12-10T22:25:53.875298065Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0f-c45a-7051-9b42-1ea247ee3300
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve blocked by TASK-4359 with signed activation gates. The helpers are still dormant and starter_mark samples on entry. Require trusted pre-entry starter proof integrated with authorship, fresh eligibility and admission, successful predecessor publication and reaping, precise option carryover including existing effort behavior, terminal and interruption veto, and the signed fake-Codex/PTY matrix.
+  created_at: 2026-12-19T06:49:09.980695714Z
+  modified_at: 2026-12-19T06:49:09.980695714Z
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe

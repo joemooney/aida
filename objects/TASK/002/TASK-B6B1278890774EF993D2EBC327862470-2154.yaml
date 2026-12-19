@@ -266,7 +266,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-13T23:40:37.504817681Z
+modified_at: 2026-12-19T06:47:50.614038849Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -407,6 +407,11 @@ comments:
   modified_at: 2026-12-10T22:25:49.889101414Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0e-8dfb-7cb2-9822-aee87b91864e
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Keep as a findings register pending reconciliation. The Dec 10 audit already identified stale and duplicate rows. Map surviving finding hashes to an owned spec with pinned main evidence, collapse duplicates, and slice only open unowned work. Start with the two doctor reporting test branches in 12641a3d if still uncovered. Keep authority fixes on separately reviewed lanes.
+  created_at: 2026-12-19T06:47:50.614038849Z
+  modified_at: 2026-12-19T06:47:50.614038849Z
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
   author: joe

@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-15T08:38:01.484588584Z
-modified_at: 2026-11-07T20:57:15.312600175Z
+modified_at: 2026-12-19T06:51:42.293896488Z
 req_type: Task
 tags:
 - operator-held
@@ -26,6 +26,11 @@ comments:
   modified_at: 2026-11-07T20:28:18.944766812Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-161e-79b3-b9b8-32c7d14bd34e
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. STORY-2326 prerequisite is complete. Regen still runs the applicable helper without a PID namespace and records survivor flags. Keep under STORY-3962's trusted executor boundary unless operator commissions a strict slice. First slice opt-in for one scoring phase with supported host evidence and a normal descendant teardown fixture.
+  created_at: 2026-12-19T06:51:42.293896488Z
+  modified_at: 2026-12-19T06:51:42.293896488Z
 history:
 - id: 01a154dc-1358-78c0-8e98-744fdcef396a
   author: joe

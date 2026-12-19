@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T15:09:38.693878746Z
-modified_at: 2026-11-08T15:08:11.900301246Z
+modified_at: 2026-12-19T06:51:49.271484749Z
 req_type: Task
 tags:
 - operator-held
@@ -62,6 +62,11 @@ comments:
   modified_at: 2026-11-07T20:27:05.569077726Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-315b-7ec3-bd4f-9490bfa38ffb
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold pending stop/continue and a cross-surface sketch. If commissioned, first observe one orchestrator failure keyed by run, phase and attempt, retaining nullable unavailable evidence and deduping retries/replays. Add avoidability judgments and aggregates as a separately reviewed step.
+  created_at: 2026-12-19T06:51:49.271484749Z
+  modified_at: 2026-12-19T06:51:49.271484749Z
 history:
 - id: 01a1a465-e36f-7250-a2d5-330a165ef490
   author: joe

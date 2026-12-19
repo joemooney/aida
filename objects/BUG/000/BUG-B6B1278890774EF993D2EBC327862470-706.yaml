@@ -2,19 +2,19 @@ id: 01a28995-5535-71b3-84c2-a082ecedbea7
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-706
 agreed_id: BUG-2979
 title: aida term collides between BUILTIN_TYPE_WORDS shorthand and external aida-term
-description: |-
-  Observed on aida 0.17.0 (21cc2282ce / 36f3ec23f0e) when aida-term (-> aida-herdr) is installed on PATH:
-  - 'aida --help' advertises 'term   external ~/.local/bin/aida-term'.
-  - 'aida term --version' and 'aida term --help' dispatch to external aida-term (aida-herdr).
-  - Bare 'aida term' (2 args) is rewritten earlier by rewrite_type_alias() in aida-cli-lib/src/argv_rewrite.rs:317-336 into 'aida list --type term' (because 'term' is in BUILTIN_TYPE_WORDS), printing 'No requirements found.' instead of launching aida-term.
+description: |
+  When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help and term --version can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. The two entry points disagree about which command owns the name.
 
-  Expected: consistent behavior and help output — either external_cmd::discover / aida --help should not advertise a name intercepted by rewrite_type_alias() (and warn/document using 'aida herdr'), OR bare 'aida term' should behave consistently with 'aida term <args>'.
+  Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+  1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub and aida term --help and aida term --version never run it.
+  2. Test the same reservation with a second built-in type. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-19T06:42:40.203487685Z
+modified_at: 2026-12-19T06:55:16.043525080Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -22,6 +22,34 @@ comments:
   content: 'Advisor triage 2026-12-18. Confirmed on main 6193c22c542: rewrite_type_alias in argv_rewrite.rs consumes bare term and term list, while external_cmd discovery uses a different shadow set. Keep built-in type shorthand precedence per STORY-1641. Use one reservation predicate for built-in type aliases in top-level discovery and external dispatch, with a named companion available under herdr where installed. Add an isolated stub-PATH test proving bare term and term list still query terms, term --help does not invoke a shadowed executable, and root help omits that entry. Also check another reserved type and a nonreserved extension.'
   created_at: 2026-12-19T06:42:40.203487685Z
   modified_at: 2026-12-19T06:42:40.203487685Z
+- id: 01a28d15-58f6-7d72-8840-e8ae894b78d4
+  author: joe
+  content: |
+    Product check against origin/main 6193c22c542. Ready for advisor disposition as written. The type rewrite and external resolver currently reserve different names. Reuse the built-in type vocabulary in external_cmd::shadowed_names, which already feeds discovery, direct dispatch and help_for. Keep the reservation top-level and leave nested extensions and the real doc command on their existing paths. Check case variants consistently with the type rewrite so an uppercase spelling does not reopen the collision.
+
+    Use an isolated stub PATH with distinct execution markers. Compare bare term and term list with the built-in term listing. Verify root help omits the stub and neither term --help, term --version nor help term runs it. Cover a second type and one nonreserved companion such as herdr, with a positive invocation marker. Run the focused extension fixture, cargo fmt --all -- --check, and make test-touched. This was source inspection. Product ran no build or implementation tests.
+  created_at: 2026-12-19T06:55:16.043525080Z
+  modified_at: 2026-12-19T06:55:16.043525080Z
+history:
+- id: 01a28d10-5b13-7c20-bb56-a179bc617297
+  author: joe
+  timestamp: 2026-12-19T06:49:49.075115042Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Observed on aida 0.17.0 (21cc2282ce / 36f3ec23f0e) when aida-term (-> aida-herdr) is installed on PATH:
+      - 'aida --help' advertises 'term   external ~/.local/bin/aida-term'.
+      - 'aida term --version' and 'aida term --help' dispatch to external aida-term (aida-herdr).
+      - Bare 'aida term' (2 args) is rewritten earlier by rewrite_type_alias() in aida-cli-lib/src/argv_rewrite.rs:317-336 into 'aida list --type term' (because 'term' is in BUILTIN_TYPE_WORDS), printing 'No requirements found.' instead of launching aida-term.
+
+      Expected: consistent behavior and help output — either external_cmd::discover / aida --help should not advertise a name intercepted by rewrite_type_alias() (and warn/document using 'aida herdr'), OR bare 'aida term' should behave consistently with 'aida term <args>'.
+    new_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help and term --version can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. The two entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub and aida term --help and aida term --version never run it.
+      2. Test the same reservation with a second built-in type. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name.
 filed_at:
   code_sha: 36f3ec23f0e60474392367385273335e9397a4dc
   branch: main

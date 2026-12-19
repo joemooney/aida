@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-15T11:44:29.118951084Z
-modified_at: 2026-11-08T15:08:14.679791953Z
+modified_at: 2026-12-19T06:51:49.921139642Z
 req_type: Task
 tags:
 - operator-held
@@ -46,6 +46,11 @@ comments:
   modified_at: 2026-11-07T20:28:20.380537259Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-33ec-76b2-be0f-cebd80453074
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. Completeness shipped in STORY-1677, but trial invocation remains a skill per ADR-74, and STORY-3962 parks further completeness in reference until commissioned. If restarted, bounded harness retry requires pinned corpus and environment, typed incomplete result and one total deadline/count budget.
+  created_at: 2026-12-19T06:51:49.921139642Z
+  modified_at: 2026-12-19T06:51:49.921139642Z
 history:
 - id: 01a154dc-1bec-7220-89c2-ad194058b726
   author: joe

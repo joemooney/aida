@@ -26,10 +26,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-30T18:18:32.268866358Z
-modified_at: 2026-06-30T18:18:32.268866358Z
+modified_at: 2026-12-19T06:47:38.503114113Z
 req_type: Principle
 tags:
 - autonomy
 - config
 - from-advisor
 - product
+comments:
+- id: 01a28d0e-5dc9-7742-8815-0ad9f9d7fd66
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve as design guidance. Default-first threshold and the explicit authority-envelope exception offer a concrete review rule. Field-study references are historical examples.
+  created_at: 2026-12-19T06:47:38.503114113Z
+  modified_at: 2026-12-19T06:47:38.503114113Z

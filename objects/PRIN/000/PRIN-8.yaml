@@ -35,10 +35,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-21T17:15:50.513165186Z
-modified_at: 2026-09-21T17:15:50.513165186Z
+modified_at: 2026-12-19T06:47:39.738269371Z
 req_type: Principle
 tags:
 - architecture
 - determinism
 - gating
 - north-star
+comments:
+- id: 01a28d0e-62a0-75e0-92f8-46914a41d66f
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Recommend approve. This records Joe's determinism preference with an explicit distinction between enforcement, detection and irreducible review judgment. PRIN-4 covers diagnostic correspondence. Apply both when changing a load-bearing gate.
+  created_at: 2026-12-19T06:47:39.738269371Z
+  modified_at: 2026-12-19T06:47:39.738269371Z

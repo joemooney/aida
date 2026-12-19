@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-11T04:42:56.654489375Z
+modified_at: 2026-12-19T06:47:56.747298431Z
 req_type: Bug
 tags:
 - area:train
@@ -102,6 +102,11 @@ comments:
   modified_at: 2026-12-11T04:42:56.654489375Z
   session_id: 01a26357-be96-72b0-a002-3796253969fe
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0e-a565-7ca0-b0b6-0e72be471fb2
+  author: joe
+  content: Codex advisor draft review, 2026-12-18. Keep parked under Joe's ruling. TASK-4295 changed the refusal wording only. Revisit with a stranded foreign-namespace receipt from an ordinary AIDA launch or a production refusal naming an ended namespace. Need positive ownership and liveness evidence before automatic clean-up. Unknown retains the receipt.
+  created_at: 2026-12-19T06:47:56.747298431Z
+  modified_at: 2026-12-19T06:47:56.747298431Z
 history:
 - id: 01a26368-84bb-7472-b0d1-e57e4f862438
   author: joe

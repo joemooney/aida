@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:09:03.098964992Z
-modified_at: 2026-12-10T22:25:38.316640603Z
+modified_at: 2026-12-19T06:48:16.681902840Z
 req_type: Task
 tags:
 - decomposed
@@ -31,6 +31,11 @@ comments:
   modified_at: 2026-12-10T22:25:38.316640603Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
+- id: 01a28d0e-f380-74c3-bcbd-13d701b7f781
+  author: joe
+  content: 'Codex advisor draft review, 2026-12-18. Recommend reject this standalone slice. STORY-2868 Dec 14 ruling retired the shadow/cutover track after #4652 and #5926 addressed readiness/routing. The original #4130 same-head case was not rerun and the extracted shared function did not ship. On new divergence, pin one PR/head/ledger and compare WAITING→APPROVED across the three readers in a narrowly scoped bug.'
+  created_at: 2026-12-19T06:48:16.681902840Z
+  modified_at: 2026-12-19T06:48:16.681902840Z
 history:
 - id: 01a24c6b-267b-7a13-a62b-376c1b319fd0
   author: joe

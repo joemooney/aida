@@ -15,7 +15,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-25T07:05:08.198553641Z
-modified_at: 2026-11-07T20:57:12.439602393Z
+modified_at: 2026-12-19T06:51:41.356164070Z
 req_type: Task
 tags:
 - codex
@@ -47,6 +47,11 @@ comments:
   modified_at: 2026-11-07T20:26:31.298735072Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d12-12c9-70c2-b608-2534fab6507f
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Recommend revisit on operator approval. Old issue pointers were closed as duplicates. Codex docs/release now show an opt-in MCP status-line provider, a structured interface. Updated first slice is an isolated provider smoke test retaining existing fallback, with version and configuration evidence. Verify current stable support before activating for the project.
+  created_at: 2026-12-19T06:51:41.356164070Z
+  modified_at: 2026-12-19T06:51:41.356164070Z
 history:
 - id: 01a192ac-17ee-79d2-b225-21d52db62ccc
   author: joe

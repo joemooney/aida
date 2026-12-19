@@ -13,13 +13,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-23T19:52:13.251872149Z
-modified_at: 2026-11-23T19:56:56.341123421Z
+modified_at: 2026-12-19T06:51:43.897400372Z
 req_type: Task
 tags:
 - ci
 - from-work-ci
 - gate
 - operator-held
+comments:
+- id: 01a28d12-1c6e-7060-8f59-26277807ddf4
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep deferred pending supported WORK CI evidence. Calendar trigger passed and both relevant gate scripts still import tomllib. WORK report identified Python 3.10, but actual supported runner is unverified. If confirmed, confine fallback to those scripts and test equivalent inputs plus explicit missing-parser failure.
+  created_at: 2026-12-19T06:51:43.897400372Z
+  modified_at: 2026-12-19T06:51:43.897400372Z
 history:
 - id: 01a209fb-a4e2-7612-8a2f-3ab7f1fa6d7f
   author: joe

@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T20:55:14.269786986Z
-modified_at: 2026-12-03T15:42:44.088610426Z
+modified_at: 2026-12-19T06:51:34.432658915Z
 req_type: Task
 tags:
 - carried-from:BUG-2715
@@ -31,6 +31,11 @@ comments:
   modified_at: 2026-12-03T15:42:16.334781008Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a28d11-f760-7783-89a4-21e694e1d824
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Keep pending dell1 lanes under the existing hold. The Unknown refusal still names a relative path; its production caller already has the main root. Small follow-up after lift is an absolute canonical lease-record diagnostic with a different-cwd fixture. Preserve evidence semantics.
+  created_at: 2026-12-19T06:51:34.432658915Z
+  modified_at: 2026-12-19T06:51:34.432658915Z
 history:
 - id: 01a23048-cc44-75b3-bf2b-babbcfa01a77
   author: joe

@@ -23,40 +23,16 @@
   added_at: 2026-12-19T04:16:24.824155077Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a24e9f-8f0b-7e20-90b3-a3edcb2eec7f
-  position: -2577000
-  added_by: role:implementer
-  added_at: 2026-12-19T03:05:00.335478132Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
   position: -2571000
   added_by: role:implementer
   added_at: 2026-12-19T01:22:24.002456749Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a24d09-257b-7fa0-98a6-a72937e54de1
-  position: -2567000
-  added_by: role:implementer
-  added_at: 2026-12-19T00:37:40.709684145Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a26ba2-804d-7e21-8e5d-9cdde79c3690
-  position: -2563000
-  added_by: role:implementer
-  added_at: 2026-12-18T22:58:54.903539308Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a24ec6-66f0-7c91-b2b3-0e2ad6598a47
   position: -2562000
   added_by: role:implementer
   added_at: 2026-12-18T22:58:28.481839186Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24893-9a36-7fa1-83ec-74b2efbddb96
-  position: -2557000
-  added_by: role:implementer
-  added_at: 2026-12-18T20:22:53.547777313Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a263df-eacd-7c40-bf19-9f226272aa77
@@ -212,12 +188,6 @@
   added_by: role:implementer
   note: 'r3 strict CR #5047 @0b0f7777 (model fix)'
   added_at: 2026-12-01T22:34:29.103564785Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a1ec72-622a-79b1-832d-24fa68ec7ffe
-  position: -1332000
-  added_by: role:implementer
-  added_at: 2026-11-26T11:22:06.703525420Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20673-68aa-7112-9745-7abbba3559a9
