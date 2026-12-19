@@ -1,0 +1,32 @@
+id: 01a28ffd-561e-7900-b6d1-3fe1f25e1f40
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-708
+agreed_id: BUG-2984
+title: mailbox send --to seat:<role> accepts mail that a live agent with role=<role>, seat=null never sees in mailbox inbox
+description: |
+  When an agent is launched with `aida agent new codex --role product` (without an explicit `--seat`), `aida agent list --format json` records `"role": "product", "seat": null`.
+
+  Observed behavior:
+  1. `aida mailbox send --to seat:product ...` succeeds and deposits the message into the `seat:product` inbox (shown in `aida mailbox list` as `seat:product   1 total · 1 unread`, distinct from `product`).
+  2. Inside that `codex-product-01` session, `aida mailbox inbox` reads the `product` inbox (its role) and does **not** show or mark read messages in `seat:product`.
+  3. `aida mailbox wake-run` also watches the session's own inbox, so messages dropped into `seat:product` sit unread as dead letters.
+
+  Note that `aida agent new --help` documents `--seat <NAME>` as *"Default: the role"*, which explains why `mailbox send --to seat:product` considers the seat known once a `product` agent is live — but `agent list`, `mailbox inbox`, and `mailbox wake-run` treat `seat` as `null` and ignore `seat:product`.
+
+  ## Acceptance
+  - [ ] `aida mailbox send`, `aida mailbox inbox`, and `aida mailbox wake-run` agree on `seat:<role>` for sessions launched with `--role <role>` (without explicit `--seat`): either `mailbox inbox` + `wake-run` include `seat:<role>` as an alias for the session's default seat, or `agent new --role <role>` populates `seat = "<role>"` consistently so `seat:<role>` mail is delivered, visible in `aida mailbox inbox`, and wakes armed Codex threads.
+  - [ ] Messages sent to `--to seat:product` and `--to product` are both seen and marked read by a session launched via `aida agent new codex --role product`.
+  - [ ] Regression test covers `mailbox send --to seat:<role>` followed by `mailbox inbox` for an agent launched with `--role <role>` and no `--seat` flag.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T20:27:54.270265462Z
+modified_at: 2026-12-19T20:27:54.270265462Z
+req_type: Bug
+filed_at:
+  code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5048ddcae78
+  vendor: antigravity
