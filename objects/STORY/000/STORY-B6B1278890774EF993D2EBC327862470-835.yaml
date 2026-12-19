@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T02:00:01.160650044Z
+modified_at: 2026-12-19T02:00:17.551705535Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2147,6 +2147,13 @@ comments:
   content: 'ADVISOR SIGNOFF (2026-12-18 19:00 MST): fix round 1 on PR 6341 (STORY-3181 S3-2) is signed, brief sha256 2f4391c411aa, codex, the last round. The cap is 385 changed lines instead of 160: the code is 92 lines in one file, the other 280 are the fixtures for the grant, the parent grant, the deputy job and the three unset-mode cases. Accepted limit: an authority that is REVOKED during the hold reads is not seen, only one that expires; the window between the last comparison and the start of gh stays open. (a), (b) and (c) of the ruling of 17:36 are still owed before auto_train_supervised_under_mandate may be switched on.'
   created_at: 2026-12-19T02:00:01.160650044Z
   modified_at: 2026-12-19T02:00:01.160650044Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c07-48ff-7f83-8c9b-0ca3b3e8a804
+  author: joe
+  content: 'Advisor ruling: S3-2 fix round 1 on PR 6341: signed brief 2f4391c411aa (.aida/tmp/brief-STORY-3181-s3-2-r1-signed.md), at most 385 changed lines; only that brief binds.'
+  created_at: 2026-12-19T02:00:17.407858916Z
+  modified_at: 2026-12-19T02:00:17.407858916Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
 history:
