@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-848",
+  "publishes": [
+    {
+      "at": "2026-12-19T06:55:54.236426924Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T12:36:30.720863301Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:36:30.845920613Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-18T23:59:17.765276204Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-18T23:59:17.819224822Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T01:21:59.884500815Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T01:21:59.911529777Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T02:30:40.640796943Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T02:30:40.687464395Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T05:49:25.263105947Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-19T06:55:53.827100875Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-848",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6cb39e64c6dfeb81fac28a5a39cc0cbc71774fc2",
+        "pr": 6351,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
