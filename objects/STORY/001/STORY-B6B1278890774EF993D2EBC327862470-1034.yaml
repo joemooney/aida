@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-18T18:01:10.379277089Z
+modified_at: 2026-12-19T01:57:12.506580947Z
 req_type: Story
 tags:
 - architecture
@@ -1327,6 +1327,13 @@ comments:
     A reference merge (commit 31b96cd0f8ba, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-18T18:01:10.379270491Z
   modified_at: 2026-12-18T18:01:10.379270491Z
+- id: 01a28c04-77de-7fd1-82e6-5766b8028fb1
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 18:57 MST) on item 3 (server and web client), two steps proposed by the product seat. (1) A new aida-web release with 17d5721 and 8cc12b9 is prepared and published to the same channel as 0.3.0, if its tests pass and both commits were independently reviewed; a public channel needs Joe''s decision first. Nothing in core changes. (2) A sketch without code: how aida-web works without its copy of aida-core, compared against AC2 and starting from writes through `aida` commands (ADR-601); who uses the Postgres backend today; the removal order, with aida-web independent first and aida-server and aida-web-react leaving main after that.'
+  created_at: 2026-12-19T01:57:12.506580947Z
+  modified_at: 2026-12-19T01:57:12.506580947Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
