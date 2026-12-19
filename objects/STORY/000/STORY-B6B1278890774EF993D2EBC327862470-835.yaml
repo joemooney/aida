@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T03:17:11.163290239Z
+modified_at: 2026-12-19T03:23:55.057997106Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -25,14 +25,17 @@ tags:
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:2b33999b
+- deferred-comment:finding-hash:2c9d0a08
 - deferred-comment:finding-hash:2e6ac113
 - deferred-comment:finding-hash:399d4876
 - deferred-comment:finding-hash:3e82050c
 - deferred-comment:finding-hash:3f0da7c6
 - deferred-comment:finding-hash:45b971a9
 - deferred-comment:finding-hash:48c549af
+- deferred-comment:finding-hash:547dae7e
 - deferred-comment:finding-hash:54f07cc3
 - deferred-comment:finding-hash:552f26dd
+- deferred-comment:finding-hash:66fc0155
 - deferred-comment:finding-hash:6876068d
 - deferred-comment:finding-hash:6bc2cb5b
 - deferred-comment:finding-hash:70f97c01
@@ -55,6 +58,8 @@ tags:
 - deferred-comment:finding-hash:c96d9992
 - deferred-comment:finding-hash:cbe1095e
 - deferred-comment:finding-hash:cc8ca5af
+- deferred-comment:finding-hash:dce8feab
+- deferred-comment:finding-hash:ddcb53d7
 - deferred-comment:finding-hash:e0867509
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
@@ -2201,6 +2206,66 @@ comments:
   created_at: 2026-12-19T03:14:33.431945004Z
   modified_at: 2026-12-19T03:14:33.431945004Z
   session_id: 01a28c1446cd
+- id: 01a28c53-d505-7c81-818b-5d5cc3519b21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66fc0155
+
+    from-review:PR-6341
+    Reviewed sha: e69d0501e6450868ce0af2c8409909578d8f376b
+
+    The late spec check reopens the store through resolved_member_spec_ids, agreed_source_ids for labels, and covered_gate_ids after loading the policy snapshot at pr_train_verified.rs:260–291. The signed A4 local-read rule and the PR's unavailable-evidence claim call for a single successful observation. If the coverage read alone fails, covered_gate_ids silently keeps the IDs and the late check can proceed using the earlier store. Resolve coverage and project policy from the same successful read.
+  created_at: 2026-12-19T03:23:53.989734915Z
+  modified_at: 2026-12-19T03:23:53.989734915Z
+  session_id: 01a28c4e90dd
+- id: 01a28c53-d5fe-7eb1-9451-174cd219f3b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c9d0a08
+
+    from-review:PR-6341
+    Reviewed sha: e69d0501e6450868ce0af2c8409909578d8f376b
+
+    Recompute explicit Drive protected-path matching against the verified car paths and current operator protection at transport. The late Drive check still uses the built cover's gate_match.
+  created_at: 2026-12-19T03:23:54.238441598Z
+  modified_at: 2026-12-19T03:23:54.238441598Z
+  session_id: 01a28c4e90dd
+- id: 01a28c53-d71f-7531-bc80-cfc4c436e572
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dce8feab
+
+    from-review:PR-6341
+    Reviewed sha: e69d0501e6450868ce0af2c8409909578d8f376b
+
+    Use a checked canonical hold observation at transport so unreadable or malformed hold evidence can be distinguished from a confirmed absence.
+  created_at: 2026-12-19T03:23:54.527234506Z
+  modified_at: 2026-12-19T03:23:54.527234506Z
+  session_id: 01a28c4e90dd
+- id: 01a28c53-d7e2-7be1-a489-1be4cc0a1706
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ddcb53d7
+
+    from-review:PR-6341
+    Reviewed sha: e69d0501e6450868ce0af2c8409909578d8f376b
+
+    Refuse malformed entries inside the pinned forge labels array and exercise the retry path. The shared parser currently treats a label object with a missing or non-string name as a non-match.
+  created_at: 2026-12-19T03:23:54.722150850Z
+  modified_at: 2026-12-19T03:23:54.722150850Z
+  session_id: 01a28c4e90dd
+- id: 01a28c53-d931-70d3-b1ec-342413ccd5c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:547dae7e
+
+    from-review:PR-6341
+    Reviewed sha: e69d0501e6450868ce0af2c8409909578d8f376b
+
+    Mark the superseded design B test matrix and slice instructions as historical throughout the design note or align them with signed design A.
+  created_at: 2026-12-19T03:23:55.057992566Z
+  modified_at: 2026-12-19T03:23:55.057992566Z
+  session_id: 01a28c4e90dd
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
