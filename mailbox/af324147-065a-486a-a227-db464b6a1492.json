@@ -1,0 +1,18 @@
+{
+  "id": "af324147-065a-486a-a227-db464b6a1492",
+  "thread_id": "af324147-065a-486a-a227-db464b6a1492",
+  "from": "default",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797663604126,
+  "body": "lane host disrad-dvp98b3puw: live binary 59154ebaeea7 is 2 main commit(s) / 2h behind origin/main 5048ddcae781. Last autobuild result: skip: no green commit newer than live 59154ebaeea7dc7ef80f4ebfaa75b16acb997bf8 on origin/main 5048ddcae781. Log: /home/dirtlab/.aida/autobuild.log; doctor --lane-host shows the same.",
+  "subject": "lane-host autobuild stale",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
