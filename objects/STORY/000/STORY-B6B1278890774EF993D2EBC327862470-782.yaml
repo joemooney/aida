@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T05:25:26.938428623Z
+modified_at: 2026-12-19T05:32:20.166637187Z
 req_type: Story
 tags:
 - advisor-loop
@@ -851,6 +851,14 @@ comments:
   created_at: 2026-12-19T05:25:26.938425005Z
   modified_at: 2026-12-19T05:25:26.938425005Z
   session_id: 01a28c79ff6d
+- id: 01a28cc9-6c74-73e0-955f-ec2a8eeef5ca
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 22:32 MST), fix round 1b, signed dff87331fd6e (cap 90, the last round). The first lane stopped rightly: the scheduler runs only commands of its fixed table, so one entry there is allowed. One addition: in the scheduled check a controller with no_progress (three failed dispatches) is no finding. The service mails that itself at the third failure, and the count stays until the next successful dispatch, so the guard would be red while the service works, and a real stop in that time would send no new mail. Stopped, unreadable and a stale supervisor heartbeat stay findings. Known limit: with a configured dispatch_failure_threshold below 3 nobody is mailed before the third failure.
+  created_at: 2026-12-19T05:32:20.166637187Z
+  modified_at: 2026-12-19T05:32:20.166637187Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
