@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T01:55:42.630193076Z
+modified_at: 2026-12-19T03:12:02.507611144Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -4313,6 +4313,22 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a28c48-f918-7611-b472-de673aa33aa3
+  author: aida-auto-bump
+  timestamp: 2026-12-19T03:12:02.328798248Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a28c48-f9cb-7ce2-8390-8c8971d77de9
+  timestamp: 2026-12-19T03:12:02.507606970Z
+  agent: aida
+  commit_sha: 41d35a81676bef358f71cae89e3b1f4dacbe0695
+  summary: 'Round 2 approved for BUG-2868 at 7e430553c515719370e8725d585d35bd75812d32, reviewed as landed tree c495b33ec81e739057c9691ded36b6dd3d8c12dc on protected main 0777fcc1d78ce0c7c96b5e9d224c2671f90d90df. The head is two commits behind main. The intervening train and reconcile changes do not affect this review. AC1 — advisor exception verified. Queue pickup still requires SafeEnd, journals the reclaim and calls the same guarded session end with force disabled. The missing-folder refusal preserves its cause and supplies the explicit full-ID lease release command. AC2 (ac277f0d) — PASS in the approved pickup scope. pr_lease_takeover.rs:458 captures definite absence of a nonempty recorded path once. A missing folder is named without a cleanliness claim. Present and empty paths preserve the pinned-base wording. queue_cmd/work.rs:6734 prints the selected line and :6770 applies the captured refusal formatter. Both round-one blockers are resolved. The tests at story_2315_pr_lease_takeover_tests.rs:270 and :283 exercise existing, missing, empty and removed-during-end paths through the decision and refusal formatter. The published focused run passed both tests and the four reported mutations failed on the expected assertions. The round-one fix changes 69 lines, within the advisor''s 70-line limit. AC3 — advisor exception verified. read_seat is byte-identical to pinned main. The diagnostic adds no salvage proof or reclaim authority. AC4 — advisor exception verified. The sketch records the unscheduled design and the advisor''s rationale. Automatic recovery, interruption coverage and the caller-held seat lock remain under the named exceptions. A repeat occurrence or loss of a live seat''s target or pin reopens the design under a new spec. The completing title and both implementation subjects agree with the advisor''s authorized completion scope. Deferred follow-up already recorded on BUG-2868: use a neutral diagnostic for metadata lookup errors, which retain main''s wording under the round-one ruling. CI pending at review time. Fast gates and fast compile were in progress on the reviewed head, with no reported CI failure. The published broader lane run passed 47 tests and had the allowed host-process mail-retention failure in prc_safe_end_retires_dead_pushed_seat_without_force. Full CI remains the landing gate for that exception. No local tests were run.'
+  punted:
+  - 'punted: Round 1 full sweep for PR #6340 at 87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a. Reviewed the entire landed diff against protected main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 and landed tree 755ad025659d559d04b6c9e7f0d5ad86efda937a. The one intervening base commit changes only the display-probe sketch. No finding depends on it. The Dec 18 15:05 MST advisor ruling in BUG-2868 authorizes this completing, 80-line pickup-message slice and excepts AC1, AC3 and AC4. The diff is 80 changed lines, records the unscheduled design, and preserves the guarded session-end arguments and reclaim journal. The PR title and sole commit subject both use (BUG-2868), as authorized for that scope. The current stored status from aida show BUG-2868 is Approved. The generated worksheet lists all four criteria. The supplied aida criteria list is used as given. The two added tests cover formatter output, and AC2 remains unverified at the pickup boundary. The BUG-2868 bug protocol “the PR touches at least one test file” is met by aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac5e47df — not-applicable-because the Dec 18 15:05 MST advisor ruling explicitly excepted automatic recovery and removal of the remaining target, pin and lease. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac277f0d — unverified. On pinned main, bug_2868_timeout_reports_disk_after_teardown covers timeout folder and lease reporting. Source inspection and the implementer’s reported standalone formatter tests support the intended copy on this head, but the tests bypass pickup’s filesystem input and refusal wiring. A supported worktree-less lease also receives the new missing-folder diagnostic. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac0cad65 — not-applicable-because the same ruling excepted salvage-based recovery and its proof requirements. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac3acad0 — not-applicable-because the same ruling left interruption recovery unscheduled and required only missing and present pickup messaging tests. Request changes for the new worktree-less diagnostic and the ADR-76 coverage gap. The unreadable-path diagnostic is a deferred follow-up. Exact-head CI was pending at review time. FAST gates and merge-hold-gate passed and FAST compile was running. The implementer reported two passing focused formatter tests and one failure in the broader run, prc_safe_end_retires_dead_pushed_seat_without_force, at the mail-retention writer scan under the lane sandbox. No local tests or builds were run in this review.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
@@ -4322,20 +4338,6 @@ filed_at:
   aida_build_sha: a0e19da111
 implementation_info:
   implemented: false
+  completed_at: 2026-12-19T03:12:02.328788416Z
+  completion_sha: 41d35a81676bef358f71cae89e3b1f4dacbe0695
   reopened_at_sha: 0777fcc1d78ce0c7c96b5e9d224c2671f90d90df
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR #6340 at 87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a. Reviewed the entire landed diff against protected main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 and landed tree 755ad025659d559d04b6c9e7f0d5ad86efda937a. The one intervening base commit changes only the display-probe sketch. No finding depends on it. The Dec 18 15:05 MST advisor ruling in BUG-2868 authorizes this completing, 80-line pickup-message slice and excepts AC1, AC3 and AC4. The diff is 80 changed lines, records the unscheduled design, and preserves the guarded session-end arguments and reclaim journal. The PR title and sole commit subject both use (BUG-2868), as authorized for that scope. The current stored status from aida show BUG-2868 is Approved. The generated worksheet lists all four criteria. The supplied aida criteria list is used as given. The two added tests cover formatter output, and AC2 remains unverified at the pickup boundary. The BUG-2868 bug protocol “the PR touches at least one test file” is met by aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs.
-
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac5e47df — not-applicable-because the Dec 18 15:05 MST advisor ruling explicitly excepted automatic recovery and removal of the remaining target, pin and lease.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac277f0d — unverified. On pinned main, bug_2868_timeout_reports_disk_after_teardown covers timeout folder and lease reporting. Source inspection and the implementer’s reported standalone formatter tests support the intended copy on this head, but the tests bypass pickup’s filesystem input and refusal wiring. A supported worktree-less lease also receives the new missing-folder diagnostic.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac0cad65 — not-applicable-because the same ruling excepted salvage-based recovery and its proof requirements.
-    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009.ac3acad0 — not-applicable-because the same ruling left interruption recovery unscheduled and required only missing and present pickup messaging tests.
-
-    Request changes for the new worktree-less diagnostic and the ADR-76 coverage gap. The unreadable-path diagnostic is a deferred follow-up. Exact-head CI was pending at review time. FAST gates and merge-hold-gate passed and FAST compile was running. The implementer reported two passing focused formatter tests and one failure in the broader run, prc_safe_end_retires_dead_pushed_seat_without_force, at the mail-retention writer scan under the lane sandbox. No local tests or builds were run in this review.
-  recovery_hint: address the review findings, move BUG-2868 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-19T00:32:47.356787029Z
