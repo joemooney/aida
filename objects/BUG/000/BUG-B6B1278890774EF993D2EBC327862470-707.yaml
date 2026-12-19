@@ -14,12 +14,12 @@ description: |-
   - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
   - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T05:42:15.607183560Z
+modified_at: 2026-12-19T06:00:58.146225174Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -89,6 +89,12 @@ comments:
   modified_at: 2026-12-19T05:42:15.607183560Z
   session_id: 01a28c8c6c79
   harness_version: codex-cli 0.167.0
+- id: 01a28ce3-a222-77e0-af68-03ff07baac94
+  author: aida-publication-done
+  content: Implementer push c32959026327 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-19T06:00:58.146224560Z
+  modified_at: 2026-12-19T06:00:58.146224560Z
+  session_id: 01a28c8c6c79
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
@@ -128,6 +134,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28ce3-a222-77e0-af68-03e13b750275
+  author: aida-publication-done
+  timestamp: 2026-12-19T06:00:58.146221930Z
+  session_id: 01a28c8c6c79
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
