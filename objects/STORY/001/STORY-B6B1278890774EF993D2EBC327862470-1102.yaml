@@ -1,0 +1,43 @@
+id: 01a29000-8945-7f83-91f5-42cf7482c8eb
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1102
+title: Antigravity PreToolUse/PostToolUse guardrail parity and aida hooks list/doctor/test diagnostics
+description: |-
+  Leverage `aida hook dispatch` (Phase 2) to close the feature gap between Claude/Codex and Antigravity (`agy`) hooks, and provide first-class inspection and verification commands for both Plane A (host) and Plane B (in-agent) hooks.
+
+  ## Design
+
+  - **Antigravity tool-hook parity:**
+    - Wire `PreToolUse` (`run_command`, `write_file|edit_file`) and `PostToolUse` (`run_command`, `*`) in `aida-core/templates/antigravity-hooks.json` through `aida hook dispatch --vendor agy --event <PreToolUse|PostToolUse>`.
+    - Bring commit validation, git guardrails, cargo timeout guard, advisor code guard, commit tracking, and activity heartbeat to Antigravity sessions using canonical tool normalization.
+    - Ensure `Stop` handling respects Antigravity's `continuationActive` flag to prevent continuation loops.
+  - **Diagnostics CLI (`aida hooks`):**
+    - `aida hooks list`: show active Plane A host drop-ins (`~/.config/aida/hooks/<event>.d/*`) and Plane B repo-wired vendor hooks (Claude, Codex, Antigravity) with status/source.
+    - `aida hooks doctor`: check executable permissions, broken symlinks, template drift, AGY strict-JSON compliance, and Codex wiring health.
+    - `aida hooks test <event> [--vendor <v>]`: dry-run hooks against a synthetic payload and display decoded input, encoded output, exit code, and elapsed latency.
+
+  ## Acceptance
+
+  - [ ] `aida-core/templates/antigravity-hooks.json` wires `PreToolUse` and `PostToolUse` through `aida hook dispatch` and updates `VendorProfile` (`aida-core/src/vendors/mod.rs`) event contract accordingly.
+  - [ ] Antigravity `PreToolUse` guardrails (commit validation, git guardrails, advisor code guard) deny disallowed tool calls via exit `0` + `{"decision":"deny","reason":"..."}` and allow valid calls cleanly.
+  - [ ] Antigravity `PostToolUse` records `aida-activity-heartbeat` and commit tracking without corrupting protojson stdout.
+  - [ ] `aida hooks list`, `aida hooks doctor`, and `aida hooks test` work across Plane A and Plane B and support `--format human|toon|json`.
+  - [ ] Unit and integration tests cover AGY `PreToolUse`/`PostToolUse` parity and `aida hooks` diagnostics.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-19T20:31:23.973602186Z
+modified_at: 2026-12-19T20:31:23.973602186Z
+req_type: Story
+tags:
+- agent
+- diagnostics
+- hooks
+- vendors
+filed_at:
+  code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5048ddcae78
+  vendor: antigravity
