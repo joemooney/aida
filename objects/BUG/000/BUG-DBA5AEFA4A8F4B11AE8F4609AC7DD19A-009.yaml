@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:32:47.356787029Z
+modified_at: 2026-12-19T00:36:18.214782704Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3474,6 +3474,13 @@ comments:
   created_at: 2026-12-19T00:32:24.656798861Z
   modified_at: 2026-12-19T00:32:24.656798861Z
   session_id: 01a28bb2b0ec
+- id: 01a28bba-6596-7ca2-9d1b-76d445afbf4f
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 17:36 MST) on PR 6340 at 87297fd33b7, round 1: both blocking findings are accepted. One fix round, at most 70 changed lines: ''missing'' is true only for a recorded, non-empty folder path that definitely does not exist; an empty or unreadable path keeps main''s text; pickup''s choice and the refusal go through one tested function. The unreadable-path wording stays a deferred follow-up. Brief: brief-BUG-2868-last-r1-signed.md.'
+  created_at: 2026-12-19T00:36:18.214782704Z
+  modified_at: 2026-12-19T00:36:18.214782704Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
