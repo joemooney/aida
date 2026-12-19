@@ -48,7 +48,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-12T19:02:21.517080085Z
-modified_at: 2026-12-19T01:40:54.568420009Z
+modified_at: 2026-12-19T04:50:21.144127678Z
 req_type: Story
 tags:
 - architecture
@@ -239,6 +239,23 @@ comments:
     A reference merge (commit 0777fcc1d78c, `(Refs STORY-4063)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-19T01:40:54.568413467Z
   modified_at: 2026-12-19T01:40:54.568413467Z
+- id: 01a28ca2-fc49-7b43-8ca5-79c247494a9b
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:50 MST), closing the story with a reduced scope, on product's recommendation.
+    DELIVERED: S1a, the report of specs that are in progress with no holder and of releasable claims, in the existing tick service (PR 5887); S1c, the report leaves out deferred specs and epics (PR 6338). Both write nothing.
+    NOT DELIVERED, dropped and not deferred:
+    - AC1 (no seat re-arms a watcher or waiter after a rotation) is NOT met. An advisor session still re-arms its event watch and the landing waiter of a PR. The costly part of the problem was solved elsewhere: the train waiters belong to the deputy and train service since BUG-2952, and STORY-3512 replaced the hand-made train loop. STORY-3181 is to let drive PRs land without a seat's waiter. The shared poller S2a, the daemon S2b, and S2c and S2d are not built.
+    - AC2: only the report. Automatic repair was dropped on 2026-12-18, because most of what the report lists is parked on purpose.
+    - AC3, AC5 and AC7 were rules for a reconciler that repairs; the report has no repair to guard, pause or stop. AC4 and AC6 belong to S2.
+    - S3 (wake the deputy when a train request is due).
+    DECISION on the question of 2026-12-12 (a daemon only if product and advisor both find it better): no. Neither does.
+    The two deferred findings of PR 5887 are accepted as they are: one more listing of open PRs for each timer pass, and a guard that reads text only.
+    If re-arming after a rotation still costs landings once STORY-3181 is switched on, that is a new spec with the cases that show it.
+  created_at: 2026-12-19T04:50:21.144127678Z
+  modified_at: 2026-12-19T04:50:21.144127678Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a26ba4-f4ce-7ab0-836b-957d400febdd
   author: joe
