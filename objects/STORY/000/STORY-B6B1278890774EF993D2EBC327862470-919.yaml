@@ -42,13 +42,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T03:29:45.303277959Z
+modified_at: 2026-12-19T03:34:42.624447159Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
 - deferred-comment:finding-hash:11fc8181
 - deferred-comment:finding-hash:1d8aab7b
 - deferred-comment:finding-hash:2243b495
+- deferred-comment:finding-hash:232196d1
 - deferred-comment:finding-hash:294034ba
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
@@ -56,7 +57,9 @@ tags:
 - deferred-comment:finding-hash:5a1b379a
 - deferred-comment:finding-hash:76c8f540
 - deferred-comment:finding-hash:7c8bd878
+- deferred-comment:finding-hash:9aaadc11
 - deferred-comment:finding-hash:9f261cc3
+- deferred-comment:finding-hash:a0b04a31
 - deferred-comment:finding-hash:ac2466a1
 - deferred-comment:finding-hash:d07a178a
 relationships:
@@ -1364,6 +1367,42 @@ comments:
   created_at: 2026-12-19T03:26:23.463640447Z
   modified_at: 2026-12-19T03:26:23.463640447Z
   session_id: 01a28bffeb87
+- id: 01a28c5d-b52b-7690-a132-dfc586548931
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:232196d1
+
+    from-review:PR-6348
+    Reviewed sha: 050bd057f109a49e31bd68ad5d2f0e5f2fb6e7cb
+
+    STORY-3607 E3. 'The timeout at the final gate ... is TrainCiUnavailable, so drive suspends the train and keeps its journal, PR and member.' If the first collect passes via reuse and the proof is withdrawn in the subsequent pre-transport collect while train CI stays pending, the new timeout at pr_train_verified.rs:1033 is wrapped by std::io::Error::other in forge.rs:2494–2496. The first merge transport has not been issued, so verified::merge returns the wrapped error without an issued-call marker. The direct anyhow downcast at pr_train.rs:950 misses the IO-wrapped error and takes ordinary abort. When the forge confirms the train remains open and unlanded, abort retires the train and ejects its pending members. Pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124 has no skip-produced suspend outcome at the final gate. Preserve the typed suspension across the pre-transport boundary and assert retained journal, PR and members through the real caller. The new test calls collect directly, above the boundary where the type is lost.
+  created_at: 2026-12-19T03:34:41.195223968Z
+  modified_at: 2026-12-19T03:34:41.195223968Z
+  session_id: 01a28c57e8cd
+- id: 01a28c5d-b83e-7fa2-9a78-e85041993070
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0b04a31
+
+    from-review:PR-6348
+    Reviewed sha: 050bd057f109a49e31bd68ad5d2f0e5f2fb6e7cb
+
+    STORY-3607 E3. 'A later run resumes it with ordinary CI.' After a typed timeout that does survive, such as proof withdrawal during the initial collect, resume_for at pr_train_journal.rs:750–758 calls the same test and land methods with no ordinary-CI fallback state. If source-proof reads recover before resume while train CI remains pending, wait_github_ci at pr_train.rs:4485–4511 and collect at pr_train_verified.rs:487–494 can both reuse the recovered proof and land while train CI remains pending. Pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124 requires ordinary CI on this recovery path. Either preserve the signed ordinary-CI recovery outcome or get an explicit scope change for resuming with fresh reuse, and add a resume fixture that distinguishes the two outcomes.
+  created_at: 2026-12-19T03:34:41.982705836Z
+  modified_at: 2026-12-19T03:34:41.982705836Z
+  session_id: 01a28c57e8cd
+- id: 01a28c5d-bac0-7981-8351-bd071102135d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9aaadc11
+
+    from-review:PR-6348
+    Reviewed sha: 050bd057f109a49e31bd68ad5d2f0e5f2fb6e7cb
+
+    STORY-3607 E5 calls for exactly one production identifier outside tests in each of the three allowed files. story_1888_gate_paths_tests.rs:3764–3772 counts their raw file contents. A sole inline test reference can therefore satisfy the count in place of a removed production call, and an inline test reference added alongside the production call fails the guard. The current diff has one actual production reference per allowed file. Use test-aware token or item filtering and add guard cases that distinguish one production reference from one test reference.
+  created_at: 2026-12-19T03:34:42.624442589Z
+  modified_at: 2026-12-19T03:34:42.624442589Z
+  session_id: 01a28c57e8cd
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
