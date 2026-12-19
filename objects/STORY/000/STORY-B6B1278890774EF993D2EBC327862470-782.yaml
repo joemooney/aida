@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-782
 agreed_id: STORY-2859
 title: 'STORY-2691 slice 1c: typed controller health outcomes and operator alerts'
 description: 'Slice 1c of STORY-2691 (design = sketch comments 32-35). Deliver: typed health outcomes/receipts; trusted threshold, stopped and reminder knobs; independent read-only stopped-controller and stopped-supervisor probes with a successful-monitor prerequisite; BUG-2621 holder/no-progress integration; operator alerts via the BUG-2631 channel (opt-in push, always-on mailbox, per-channel retry, independent recovery). Acceptance: stopped/disabled/contention/multi-channel-outage regressions. Starts after 1a, BUG-2621 and BUG-2631 land; the last slice completes STORY-2691.'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T04:06:05.445144103Z
+modified_at: 2026-12-19T04:30:25.409696729Z
 req_type: Story
 tags:
 - advisor-loop
@@ -1008,6 +1008,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28c90-bd5c-7bc1-b199-9bff58f2e92a
+  author: dirtlab
+  timestamp: 2026-12-19T04:30:25.628655713Z
+  session_id: 01a28c79ff6d
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 814406fcd13bddc46cc0307331f8d74f5c9174b1
@@ -1021,6 +1030,12 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4b652bd475584bfb07d8eea07970bcc5f2ebb124
+attention_reason:
+  category: design-fork
+  detail: D1 cannot run within the signed file and production-code limits. In the worktree, aida schedule list renders controller-health-guard invalid (unsupported). The scheduler requires a fixed command-table entry in aida-cli-lib/src/maintenance_schedule.rs and otherwise routes an exit-127 failure instead of running the health probe. Please authorize that inventory entry to deliver D1.
+  lean: Register exactly doctor check controller-health --fail-on-findings for timer ticks and retain the two configured jobs.
+  raised_by: implementer
+  raised_at: 2026-12-19T04:30:25.409696729Z
 failure_reason:
   phase: reviewer
   phase_index: 3
