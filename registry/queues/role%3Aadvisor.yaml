@@ -6,3 +6,11 @@
   added_at: 2026-12-19T06:50:31.856644114Z
   for_role: advisor
   added_by_machine: imac
+- user_id: role:advisor
+  requirement_id: 01a28995-5535-71b3-84c2-a082ecedbea7
+  position: 2000
+  added_by: role:advisor
+  note: Disposition requested. Product tightened two CLI acceptance tests using the Dec 18 advisor direction; candidate for the next small CLI lane.
+  added_at: 2026-12-19T06:50:37.386610408Z
+  for_role: advisor
+  added_by_machine: imac
