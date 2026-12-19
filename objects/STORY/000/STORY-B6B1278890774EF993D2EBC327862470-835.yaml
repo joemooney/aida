@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T03:23:55.057997106Z
+modified_at: 2026-12-19T03:25:31.841812087Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2266,6 +2266,21 @@ comments:
   created_at: 2026-12-19T03:23:55.057992566Z
   modified_at: 2026-12-19T03:23:55.057992566Z
   session_id: 01a28c4e90dd
+- id: 01a28c55-54c1-7912-b358-7c1d6628186d
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 20:25 MST) on the review of PR 6341 at e69d0501e64 (STORY-3181 S3-2 after its last fix round). By the signed brief a blocker after that round closes the PR; landing code does not land on a ruling. The PR is closed, the branch story-3181-s3-2-late-policy is kept.
+
+    The blocker is right: the late check resolves each covered ID to a requirement and then puts that requirement's two IDs back into a lookup by text (pr_service.rs, first match wins). If one of them is also the ID of another spec, the policy of the wrong spec can decide. Refusing a good car is the case the reviewer shows; depending on the order of the rows the wrong row could as well hide a stricter policy, so this must be right before the setting is switched on.
+
+    The work is cut in two, each a new PR from main, "Refs STORY-3181", strict, one fix round:
+    - S3-2a: the labels and the authority are read again before the merge call, with the end of that authority (F2 of the closed PR, as it stands; no finding is open on it). No spec policy in it.
+    - S3-2b, after it: the spec policy, with F1 done differently. Coverage and policy come from ONE successful store read: the covered requirements are resolved once, and their policy is projected from those requirement records directly, never by looking an ID up again. A test has a native/agreed ID collision in which the wrong row comes first, in both directions (wrong row guided: the car lands; right row guided: the car is refused). A coverage read that fails refuses.
+    Still before the setting may be switched on, as ruled: the protected-path match at the transport, the unreadable hold ledger, the malformed label entry; S3-3 for the design note.
+  created_at: 2026-12-19T03:25:31.841812087Z
+  modified_at: 2026-12-19T03:25:31.841812087Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
