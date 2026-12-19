@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T06:23:25.180045814Z
+modified_at: 2026-12-19T06:28:34.689827356Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:145abe20
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
+- deferred-comment:finding-hash:29149990
 - deferred-comment:finding-hash:2b33999b
 - deferred-comment:finding-hash:2c9d0a08
 - deferred-comment:finding-hash:2e6ac113
@@ -2355,6 +2356,18 @@ comments:
   modified_at: 2026-12-19T06:23:25.180030517Z
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28cfc-e901-76f1-8b96-c2ac01a14eb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29149990
+
+    from-review:PR-6353
+    Reviewed sha: 3731e82312cb5e513cc9aaca93504322d82a647c
+
+    F5. aida-cli-lib/src/merge_hold.rs:912–919 puts origin discovery under the new per-try deadline. If git remote get-url origin times out on both tries, forge.rs:1949–1958 discards the error and pin_from_origin reports that the remote does not exist. Pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 has no such deadline in this merge path. Preserve a timeout or read-error diagnostic distinct from a confirmed missing origin.
+  created_at: 2026-12-19T06:28:34.689822703Z
+  modified_at: 2026-12-19T06:28:34.689822703Z
+  session_id: 01a28cf5150e
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
