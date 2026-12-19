@@ -99,6 +99,8 @@ const SUPERSEDE_GRACE: std::time::Duration = if cfg!(test) {
 } else {
     std::time::Duration::from_secs(20)
 };
+// trace:BUG-2863 | ai:codex
+const SETTLE_LIMIT: std::time::Duration = std::time::Duration::from_secs(90);
 // How often one head's readiness is re-evaluated: each evaluation costs
 // several forge reads. Tests evaluate every pass. trace:TASK-1945 | ai:claude
 const READY_INTERVAL: chrono::Duration = if cfg!(test) {
@@ -344,6 +346,53 @@ impl PickupRetry {
     }
 }
 
+/// Process exit is confirmed and a completion receipt is owed.
+// trace:BUG-2863 | ai:codex
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Settle {
+    /// Identifies one in-flight try. A result with another nonce is stale.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    nonce: Option<String>,
+    /// Identity and time of the last try, retained between tries.
+    settler: Identity,
+    tried_at: chrono::DateTime<chrono::Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    first_error_at: Option<chrono::DateTime<chrono::Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+impl Settle {
+    // A try dated in the future is expired after a clock rollback.
+    fn recent(at: chrono::DateTime<chrono::Utc>) -> bool {
+        (chrono::Utc::now() - at)
+            .to_std()
+            .is_ok_and(|age| age < SETTLE_LIMIT)
+    }
+
+    fn live(&self) -> bool {
+        Self::recent(self.tried_at) && self.settler.alive()
+    }
+
+    fn valid(&self) -> bool {
+        let nonce = self.nonce.as_deref();
+        let error = self.error.as_deref();
+        self.settler.pid > 0
+            && nonce.is_none_or(|n| uuid::Uuid::parse_str(n).is_ok())
+            && error.is_none_or(|e| e.len() <= DIAGNOSTIC_LIMIT)
+    }
+
+    // Reporting readers also deserialize directly, without validate_state.
+    fn deserialize_checked<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Option<Self>, D::Error> {
+        let settle = Option::<Self>::deserialize(deserializer)?;
+        if settle.as_ref().is_some_and(|s| !s.valid()) {
+            return Err(serde::de::Error::custom("invalid review-watch settlement"));
+        }
+        Ok(settle)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Attempt {
     // Pin distributed mode through child launch, even if configuration vanishes.
@@ -407,8 +456,20 @@ struct Attempt {
     pgid: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     supersede: Option<Supersede>,
+    // trace:BUG-2863 | ai:codex
+    #[serde(
+        default,
+        deserialize_with = "Settle::deserialize_checked",
+        skip_serializing_if = "Option::is_none"
+    )]
+    settle: Option<Settle>,
 }
 impl Attempt {
+    // trace:BUG-2863 | ai:codex
+    fn settling(&self) -> bool {
+        self.settle.as_ref().is_some_and(Settle::live)
+    }
+
     /// Recorded processes, leaf first: reviewer, queue work, dispatcher.
     // trace:TASK-1945 | ai:claude
     fn recorded(&self) -> Vec<&Identity> {
@@ -895,7 +956,10 @@ impl Store {
                     // Keep live/unknown descendants and distributed claims: a
                     // local discovery result cannot cancel hub authority.
                     // trace:BUG-2640 | ai:codex
-                    (active(attempt) && attempt.admission_hub.is_some())
+                    // Keep an owed receipt and its log even after closure.
+                    // trace:BUG-2863 | ai:codex
+                    (active(attempt)
+                        && (attempt.admission_hub.is_some() || attempt.settle.is_some()))
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -955,6 +1019,11 @@ impl Store {
             anyhow::ensure!(
                 !alive,
                 "a recorded review process for {key} is still running; let it finish first"
+            );
+            // trace:BUG-2863 | ai:codex
+            anyhow::ensure!(
+                !entry.attempts.iter().any(Attempt::settling),
+                "the completed review of {key} is still being recorded; retry in a minute, or stop the watcher first"
             );
             let released = entry.attempts.len();
             entry.attempts.clear();
@@ -1537,17 +1606,19 @@ fn valid_recording_key(key: &crate::gate::review_verdict::RecordingKey) -> bool 
 }
 
 impl State {
-    /// (change, token) of every superseding attempt.
-    // trace:TASK-1945 | ai:claude
+    /// (change, token) of every superseding attempt, least recently tried first.
+    // trace:TASK-1945 | ai:claude trace:BUG-2863 | ai:codex
     fn superseding(&self) -> Vec<(String, String)> {
-        self.entries
+        let mut attempts: Vec<_> = self
+            .entries
             .iter()
-            .flat_map(|(key, e)| {
-                e.attempts
-                    .iter()
-                    .filter(|a| a.phase == Phase::Superseding)
-                    .map(move |a| (key.clone(), a.token.clone()))
-            })
+            .flat_map(|(key, entry)| entry.attempts.iter().map(move |a| (key, a)))
+            .filter(|(_, a)| a.phase == Phase::Superseding)
+            .collect();
+        attempts.sort_by_key(|(_, a)| a.settle.as_ref().map(|s| s.tried_at));
+        attempts
+            .into_iter()
+            .map(|(key, a)| (key.clone(), a.token.clone()))
             .collect()
     }
 }
@@ -1616,6 +1687,11 @@ fn validate_state(state: &State, repository: &str) -> Result<()> {
                         .as_ref()
                         .is_none_or(|i| i.pid > 0 && !i.start.is_empty() && !i.boot.is_empty()),
                 "invalid review-watch diagnostic or dispatcher"
+            );
+            // Future slices may settle other phases. trace:BUG-2863 | ai:codex
+            anyhow::ensure!(
+                attempt.settle.as_ref().is_none_or(Settle::valid),
+                "invalid review-watch settlement"
             );
         }
         anyhow::ensure!(
@@ -2222,7 +2298,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None };
+        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None, settle: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -2560,6 +2636,14 @@ fn capacity_holders(state: &State) -> String {
 // trace:TASK-1945 | ai:claude
 fn hold_cause(key: &str, attempt: &Attempt) -> String {
     let receipt = attempt.supersede.as_ref();
+    // trace:BUG-2863 | ai:codex
+    if let Some(settle) = &attempt.settle {
+        return format!(
+            "superseded for head {}, its processes are gone and its completion is being recorded: {}",
+            receipt.map_or("unknown", |s| s.by.get(..12).unwrap_or(&s.by)),
+            settle.error.as_deref().unwrap_or("waiting for its turn or for a lock")
+        );
+    }
     format!(
         "superseded for head {}, held until its processes are confirmed gone: {}; if this persists, stop them and run `aida review watch --release {key}`",
         receipt.map_or("unknown", |s| s.by.get(..12).unwrap_or(&s.by)),
@@ -2817,13 +2901,17 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         }
         Ok(())
     })?;
+    still_held(store, &key, token)
+}
+
+fn still_held(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let state = store.load()?;
     Ok(state
         .entries
-        .get(&key)
+        .get(key)
         .and_then(|e| e.attempts.iter().find(|a| a.token == token))
         .filter(|a| a.phase == Phase::Superseding)
-        .map(|a| hold_cause(&key, a)))
+        .map(|a| hold_cause(key, a)))
 }
 
 // A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
