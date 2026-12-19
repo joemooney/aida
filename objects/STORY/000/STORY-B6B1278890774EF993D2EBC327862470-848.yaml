@@ -16,12 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T05:49:24.031695814Z
+modified_at: 2026-12-19T05:52:39.549131382Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
 - deferred-comment:finding-hash:0e35650f
+- deferred-comment:finding-hash:318bcf3a
 - deferred-comment:finding-hash:4bb87c12
+- deferred-comment:finding-hash:6b64b851
 - deferred-comment:finding-hash:6c8bbcaa
 - deferred-comment:finding-hash:9bcfdaf8
 - deferred-comment:finding-hash:a3cbeed4
@@ -29,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:a997cc74
 - deferred-comment:finding-hash:b4dbca5f
 - deferred-comment:finding-hash:b6193061
+- deferred-comment:finding-hash:c96f8c5f
 - deferred-comment:finding-hash:d5f074ac
 - deferred-comment:finding-hash:e7c69213
 relationships:
@@ -601,6 +604,42 @@ comments:
   created_at: 2026-12-19T05:47:16.680994798Z
   modified_at: 2026-12-19T05:47:16.680994798Z
   session_id: 01a28c8622a2
+- id: 01a28cdc-04ee-7c80-be53-51f280112dec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:318bcf3a
+
+    from-review:STORY-3321
+    Reviewed sha: caa7e2340ded743c935a470ef6e37ffe46e70422
+
+    STORY-3321.AC1 remains untraced in the supplied list. The changed integration test in aida-cli-lib/src/tests/maintenance_schedule_due_mail_tests.rs:139–157 links AC2 and AC4. Add AC1 trace coverage to due_mail_goes_to_every_seat_once_per_episode, which already asserts seat fan-out, trip and job details, deduplication, and a second delivery after acknowledgement.
+  created_at: 2026-12-19T05:52:39.150610235Z
+  modified_at: 2026-12-19T05:52:39.150610235Z
+  session_id: 01a28cd6fa2c
+- id: 01a28cdc-05ba-77d1-b1b2-0c496c01dda9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b64b851
+
+    from-review:STORY-3321
+    Reviewed sha: caa7e2340ded743c935a470ef6e37ffe46e70422
+
+    The new lookup test at aida-cli-lib/src/schedule_report.rs:68–77 does not reach timestamp parsing with malformed input from the same job. With the fixture job team@check, the input team@check splits to job team and short-circuits at the job comparison. Test that team@check@invalid is refused against a valid report and that an exact opaque legacy ID still matches.
+  created_at: 2026-12-19T05:52:39.354137204Z
+  modified_at: 2026-12-19T05:52:39.354137204Z
+  session_id: 01a28cd6fa2c
+- id: 01a28cdc-067d-75c0-85ac-f488a47769ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c96f8c5f
+
+    from-review:STORY-3321
+    Reviewed sha: caa7e2340ded743c935a470ef6e37ffe46e70422
+
+    The canonical STORY-3321 description still causes the worksheet to require the original per-trip mail, report bodies in shared mail and records, and escalation. Update its acceptance text to reflect the signed December 10 and December 18 rulings, including the STORY-3502 reference, so generated worksheets use the approved scope.
+  created_at: 2026-12-19T05:52:39.549126808Z
+  modified_at: 2026-12-19T05:52:39.549126808Z
+  session_id: 01a28cd6fa2c
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
