@@ -6724,18 +6724,20 @@ pub(crate) fn handle_queue_work(
                     &project_root_for_conflict,
                     &conflict,
                 );
-                match crate::pr_lease_takeover::plan_lease_end(
+                let missing = match crate::pr_lease_takeover::plan_lease_end(
                     &project_root_for_conflict,
                     &conflict,
                     pr_branch.as_deref(),
                 ) {
                     crate::pr_lease_takeover::LeaseEndAction::SafeEnd => {
+                        let folder = crate::pr_lease_takeover::seat_folder_exists(&conflict);
+                        let missing = matches!(folder, Ok(false));
                         eprintln!(
-                        "  {} lease {}'s session has exited and its seat on `{}` is clean and fully covered by origin — ending it",
-                        crate::glyph(crate::glyphs::Glyph::Info).cyan(),
-                        &conflict.id[..conflict.id.len().min(8)],
-                        conflict.branch
-                    );
+                            "  {} {}",
+                            crate::glyph(crate::glyphs::Glyph::Info).cyan(),
+                            crate::pr_lease_takeover::pickup_end_line(&conflict, missing),
+                        );
+                        missing
                     }
                     crate::pr_lease_takeover::LeaseEndAction::Bail(message) => {
                         anyhow::bail!(
@@ -6749,6 +6751,7 @@ pub(crate) fn handle_queue_work(
                     .with_context(|| {
                         format!("ownership reclaim could not end lease {}", conflict.id)
                     })?;
+                #[rustfmt::skip]
                 session_end(
                 Some(&conflict.id),
                 /* spec */ None,
@@ -6765,10 +6768,7 @@ pub(crate) fn handle_queue_work(
                 /* include_in_use */
                 false,
             )
-            .map_err(|error| anyhow::anyhow!(
-                "ownership reclaim could not end lease {}: {error:#}; retain the lane and resolve its tree or mail safeguards before retrying",
-                conflict_id,
-            ))?;
+            .map_err(|error| crate::pr_lease_takeover::pickup_end_refusal(&conflict, missing, error))?;
                 remaining -= 1;
                 if remaining == 0 {
                     anyhow::bail!(

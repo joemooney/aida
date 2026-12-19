@@ -10,6 +10,7 @@
 // trace:STORY-2325 | ai:codex
 
 use crate::leases::SessionLease;
+use anyhow::Error;
 
 use std::path::Path;
 
@@ -453,13 +454,46 @@ pub(crate) fn fetch_review_head(
     Ok(head)
 }
 
+// trace:BUG-2868 | ai:codex
+pub(crate) fn seat_folder_exists(lease: &SessionLease) -> std::io::Result<bool> {
+    lease.worktree_path.try_exists()
+}
+
+pub(crate) fn pickup_end_line(lease: &SessionLease, missing: bool) -> String {
+    let id = &lease.id[..lease.id.len().min(8)];
+    if missing {
+        format!(
+            "lease {id}'s session has exited, its folder `{}` is gone, and pickup is trying to end the lease",
+            lease.worktree_path.display().to_string().escape_debug()
+        )
+    } else {
+        format!(
+            "lease {id}'s session has exited and its seat on `{}` is clean and fully covered by origin — ending it",
+            lease.branch
+        )
+    }
+}
+
+pub(crate) fn pickup_end_refusal(lease: &SessionLease, missing: bool, error: Error) -> Error {
+    let id = &lease.id;
+    let mut message = format!(
+        "ownership reclaim could not end lease {id}: {error:#}; retain the lane and resolve its tree or mail safeguards before retrying"
+    );
+    if missing {
+        message.push_str(&format!(
+            ". Run `aida session end {id} --force --discard-unpushed` to release the lease. Work that was only in the missing folder cannot be checked."
+        ));
+    }
+    Error::msg(message)
+}
+
 /// Read the seat. Host git never runs in a seat clone: a clone is read through
 /// the sandboxed probe, as `session end` reads it.
 // trace:STORY-2315 | ai:claude
 // trace:TASK-2032 | ai:claude
 pub(crate) fn read_seat(main: &Path, lease: &SessionLease, pr_branch: &str) -> SeatReading {
     let path = &lease.worktree_path;
-    if path.as_os_str().is_empty() || !path.exists() {
+    if path.as_os_str().is_empty() || !seat_folder_exists(lease).unwrap_or(false) {
         return SeatReading::Missing;
     }
     if lease.tree_kind == crate::seat_clone::TreeKind::Clone {

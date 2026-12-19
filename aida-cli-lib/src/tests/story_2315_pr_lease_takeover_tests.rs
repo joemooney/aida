@@ -265,6 +265,27 @@ fn seat_lease(seat: &Path) -> crate::SessionLease {
     }
 }
 
+// trace:BUG-2868 | ai:codex
+#[test]
+fn bug_2868_missing_folder_is_not_called_clean() {
+    let lease = seat_lease(Path::new("/missing/seat"));
+    let line = pickup_end_line(&lease, true);
+    assert!(!line.contains("clean") && !line.contains("covered"));
+    assert!(line.contains("/missing/seat"), "{line}");
+    let refusal = pickup_end_refusal(&lease, true, anyhow::anyhow!("unreadable clone")).to_string();
+    assert!(refusal.contains("unreadable clone"));
+    assert!(refusal.contains("`aida session end lease-story-2315 --force --discard-unpushed`"));
+}
+
+#[test]
+fn bug_2868_present_folder_keeps_the_text() {
+    let lease = seat_lease(Path::new("/present/seat"));
+    assert_eq!(pickup_end_line(&lease, false),
+        "lease lease-st's session has exited and its seat on `feat` is clean and fully covered by origin — ending it");
+    assert_eq!(pickup_end_refusal(&lease, false, anyhow::anyhow!("end cause")).to_string(),
+        "ownership reclaim could not end lease lease-story-2315: end cause; retain the lane and resolve its tree or mail safeguards before retrying");
+}
+
 /// The full read for a lease already known dead: seat, PR head, ancestry.
 fn check_dead(fx: &Fixture) -> PrLeaseCheck {
     let lease = seat_lease(&fx.seat);
