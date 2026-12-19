@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T02:29:07.940621971Z
+modified_at: 2026-12-19T02:30:37.620769074Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -493,6 +493,19 @@ comments:
   created_at: 2026-12-19T02:29:08.407261488Z
   modified_at: 2026-12-19T02:29:08.407261488Z
   session_id: 01a28c1e1052
+- id: 01a28c23-1016-72e0-a9f6-6648cf2a5a89
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 19:36 MST) on the review of PR 6343 at 42d81716e74 (STORY-3321 slice B, after its one fix round). A ruling on classes of findings, not an approval.
+
+    1. First delivery: CORRECT. When the check fails again in the same tick that delivers the route of the first failure, the report file already carries the newer trip, and the mail and `schedule due` leave the report line out. My D3 asked for exact equality of the trips, so the gap is mine, not the lane's. Deferred to slice C of this spec: the result is a missing line in a mail. The report itself is written, nothing is lost, and main has no report at all today. Slice C: a report of the same job with the same or a LATER trip is named; an older one is not; a regression test runs the check and the route in the same second tick.
+    2. Title: accepted. The PR is now a partial, `(Refs STORY-3321)`, and the body says which criteria stay open (AC2 and AC4 for this case). One fix round is the limit, so the part that is right lands and the rest is a new slice.
+    3. Spec status: the spec is set back from Done and stays open until slice C.
+    4. A job name with an embedded newline: not followed up. The line is left out for such a name and nothing else happens.
+  created_at: 2026-12-19T02:30:37.620769074Z
+  modified_at: 2026-12-19T02:30:37.620769074Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
