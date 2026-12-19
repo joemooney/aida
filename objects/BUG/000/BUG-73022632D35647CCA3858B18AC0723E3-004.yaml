@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-19T06:51:23.666435314Z
+modified_at: 2026-12-19T10:06:57.619913465Z
 req_type: Bug
 tags:
 - operator-held
@@ -23,6 +23,22 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Recommend operator revisit now. On current main numbered ship uses list-only best-effort metadata before branch/title policy and rechecks under lease. The Dec 9 review date has passed. Proposed supervised slice uses typed direct metadata before policy, fails closed on missing/incomplete evidence, preserves already-merged cleanup, and covers those cases with fake forge fixtures. Keep the hold until operator disposition.
   created_at: 2026-12-19T06:51:23.666435314Z
   modified_at: 2026-12-19T06:51:23.666435314Z
+- id: 01a28d68-3277-7b60-bcb8-cdd88b23bb83
+  author: joe
+  content: |
+    Product evidence at main 5048ddcae781. The numbered path still gets optional ChangeRef from an open-change list before supervised admission, even though the GitHub and GitLab adapters have typed exact-number observations. The GitHub observation's shared parser deliberately allows absent fields to become empty and unknown state to become Open. A successful response therefore needs a ship-specific completeness check before branch and title are used as policy evidence. Keep the adapter's existing semantics for other callers.
+
+    Proposed defensive acceptance for operator revisit: require fresh exact-target state, title, head and base branch identity and head SHA before unattended policy; recheck the policy-relevant identity under the merge lease, including title changes at the same SHA. An absent or incomplete observation must stop before any hold release or merge. A separately confirmed already-merged target goes through sync and cleanup only. Use fake forge adapters for complete metadata, incomplete/unknown metadata, changed policy inputs and confirmed already-merged status. No live ship or merge was attempted. The operator-held disposition remains in place.
+  created_at: 2026-12-19T08:25:45.696088061Z
+  modified_at: 2026-12-19T08:25:45.696088061Z
+- id: 01a28dc4-d8ee-7251-8747-ba9348380412
+  author: joe
+  content: |
+    Additional defensive acceptance for the held numbered-ship review. The merge lease is keyed by the resolved target base. The under-lease head probe and policy checks still use the earlier ship branch and optional title. A new exact-head observation therefore needs a separate lease-scope check: a changed target base at the same head is outside the branch lease already taken. Refuse before release or merge, or restart admission under the established protocol. Test retargeting independently from the title-only change, with a fully identified repository and numbered change. Keep title-based completion credit tied to the same observation used for policy.
+
+    GitLab's exact-number adapter already validates state spelling, branch presence and full head SHA. GitHub's shared adapter has a more permissive shape. Exercise each supported adapter at the ship boundary, with equivalent valid and incomplete observations, while preserving ordinary merge and already-merged cleanup semantics. This is source review for the operator-held draft. No live ship, retarget, hold release or merge was attempted.
+  created_at: 2026-12-19T10:06:57.619913465Z
+  modified_at: 2026-12-19T10:06:57.619913465Z
 history:
 - id: 01a20e83-7063-7501-817b-37b14154af70
   author: joe

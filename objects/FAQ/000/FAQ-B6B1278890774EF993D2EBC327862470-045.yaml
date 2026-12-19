@@ -2,18 +2,19 @@ id: 01a1bc8a-b94a-79c3-be71-963744f47630
 spec_id: FAQ-b6b1278890774ef993d2ebc327862470-045
 agreed_id: FAQ-152
 title: How do I see which reviews are running right now?
-description: |
-  Run `aida ps` and look for live sessions in the reviewer role. Use `aida ps --all` to include stale leases. Read the liveness verdict alongside the elapsed time.
+description: |+
+  Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
 
-  Run `aida review watch status` to see whether new launches are paused and which review reservations are outstanding. It also reports uncertain reviewer exits. For the actual verdicts already recorded on changes, run `aida review list`.
+  Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. With `--json`, `verdict` and `reviewed_sha` describe the saved review. `next_actor` describes current landing checks. When the next actor is unverified, keep the saved verdict as review evidence and check the unresolved landing gate from a context that can observe it. The projection can be absent, for example when the reviewed commit differs from the observed head. Check the verdict and head directly in that case. Use `aida review list` for the all-verdict inventory.
 
   See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-08T19:02:50.442706159Z
-modified_at: 2026-12-19T07:36:41.130302566Z
+modified_at: 2026-12-19T11:34:20.958826174Z
 req_type: Faq
 tags:
 - audience:dev
@@ -25,6 +26,29 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve after correction. Current `aida review watch status` shows pause and reservations including uncertain exits. `aida ps` shows live reviewer sessions and liveness, `aida ps --all` includes stale leases, and `aida review list` shows recorded verdicts. Elapsed age alone is insufficient to establish exit. Verified status and help.
   created_at: 2026-12-19T06:47:34.093389800Z
   modified_at: 2026-12-19T06:47:34.093389800Z
+- id: 01a28d79-9901-74d1-ac2b-1c9b3abc77c4
+  author: joe
+  content: |
+    Product verification with the installed CLI. For PR #6348, review watch status reported an unconfirmed exit from its recorded process while this lane's ps row reported unknown (foreign pidns). The PR has a saved approval at its current head, so the live evidence and recorded verdict are separate observations. The answer now gives the host-side check without treating an exit warning as proof of a live reviewer seat.
+  created_at: 2026-12-19T08:44:46.060044881Z
+  modified_at: 2026-12-19T08:44:46.060044881Z
+- id: 01a28dd1-269c-7f71-969d-1cfd309121ad
+  author: joe
+  content: |
+    Product CLI verification. Watch status printed reservation warnings in TOON and refused its JSON format as unsupported. The supported structured surface aida ps --all --json returned reviewer lease rows from this seat with liveness unknown (foreign pidns). The snippet now names an explicit supported watcher format so it works with a project-wide JSON default, and gives the separate structured session command. A saved verdict and either liveness observation answer independent questions. No watcher or release was started.
+  created_at: 2026-12-19T10:20:23.937762189Z
+  modified_at: 2026-12-19T10:20:23.937762189Z
+- id: 01a28dd2-47cc-76c1-8e1e-6ec19acc1dd1
+  author: joe
+  content: |
+    Product checked the narrower saved-verdict command after interrupting the broad review-list observation in the previous pass. aida review verdict PR-6348 --json completed in 6.9 seconds and returned the approved gate-ledger verdict at exact reviewed SHA 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. The FAQ now gives that targeted command first and tells operators to compare the reviewed commit. This verifies saved verdict retrieval only. Reviewer liveness, hold clearance and merge authority have their own observations.
+  created_at: 2026-12-19T10:21:37.973120459Z
+  modified_at: 2026-12-19T10:21:37.973120459Z
+- id: 01a28dfb-4a05-75b0-9eb2-c5d033797a99
+  author: joe
+  content: 'Product verification at 5048ddcae781. PR #6348''s JSON still reports an approved gate-ledger verdict at the exact reviewed SHA, while next_actor is unverified because the head fetch needed by the current landing projection was refused by local read-only Git metadata. The draft now names the fields and tells readers where the missing observation belongs. This confirms why saved review evidence, live reviewer liveness and landing evidence require distinct checks. Formal disposition remains with the advisor.'
+  created_at: 2026-12-19T11:06:25.517223622Z
+  modified_at: 2026-12-19T11:06:25.517223622Z
 history:
 - id: 01a28d3b-43aa-70b3-9754-5f679e453f30
   author: joe
@@ -48,6 +72,111 @@ history:
       Run `aida review watch status` to see whether new launches are paused and which review reservations are outstanding. It also reports uncertain reviewer exits. For the actual verdicts already recorded on changes, run `aida review list`.
 
       See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28d79-58f4-7ec2-8490-0aabb4c54807
+  author: joe
+  timestamp: 2026-12-19T08:44:29.812809921Z
+  changes:
+  - field_name: description
+    old_value: |
+      Run `aida ps` and look for live sessions in the reviewer role. Use `aida ps --all` to include stale leases. Read the liveness verdict alongside the elapsed time.
+
+      Run `aida review watch status` to see whether new launches are paused and which review reservations are outstanding. It also reports uncertain reviewer exits. For the actual verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. An exit warning describes the watcher's recorded process evidence. Use `aida ps` on the reviewer host when the current terminal cannot observe that process. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dc2-af50-7180-9ad0-4957cf613c23
+  author: joe
+  timestamp: 2026-12-19T10:04:36.048526795Z
+  changes:
+  - field_name: description
+    old_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. An exit warning describes the watcher's recorded process evidence. Use `aida ps` on the reviewer host when the current terminal cannot observe that process. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dd1-1d8b-7353-9236-8a2c6eba87d0
+  author: joe
+  timestamp: 2026-12-19T10:20:21.771297136Z
+  changes:
+  - field_name: description
+    old_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dd2-3eec-7042-91a7-f1bc94431b02
+  author: joe
+  timestamp: 2026-12-19T10:21:35.852574479Z
+  changes:
+  - field_name: description
+    old_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For verdicts already recorded on changes, run `aida review list`.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. Use `aida review list` for the all-verdict inventory.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dfb-0489-7491-aa76-2e0e7d097d77
+  author: joe
+  timestamp: 2026-12-19T11:06:07.881749429Z
+  changes:
+  - field_name: description
+    old_value: |
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. Use `aida review list` for the all-verdict inventory.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |+
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. With `--json`, `verdict` and `reviewed_sha` describe the saved review. `next_actor` describes current landing checks. When the next actor is unverified, keep the saved verdict as review evidence and check the unresolved landing gate from a context that can observe it. Use `aida review list` for the all-verdict inventory.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+
+- id: 01a28e14-da1e-73a1-906f-a545af140d0e
+  author: joe
+  timestamp: 2026-12-19T11:34:20.958810937Z
+  changes:
+  - field_name: description
+    old_value: |+
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. With `--json`, `verdict` and `reviewed_sha` describe the saved review. `next_actor` describes current landing checks. When the next actor is unverified, keep the saved verdict as review evidence and check the unresolved landing gate from a context that can observe it. Use `aida review list` for the all-verdict inventory.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+
+    new_value: |+
+      Run `aida ps` and look for sessions in the reviewer role with a live liveness verdict. Use `aida ps --all` to include stale leases. Use the verdict and scope to identify the review. Elapsed time is useful context.
+
+      Run `aida review watch status --format toon` to check launch pause, outstanding reservations and any reviewer exits the watcher could not confirm. For structured session evidence, use `aida ps --all --json` and check the matching scope, role and liveness. An unknown liveness verdict means the observer could not verify that process. If the watcher says a recorded process is still running under an unconfirmed-exit warning, it may be retaining the reservation because it cannot verify the process from its current observation context. Check `aida ps --all` from the reviewer host and a PID namespace that can observe the reviewer. Confirm the matching review scope and process identity before acting on an old PID. For a saved verdict on one change, run `aida review verdict PR-N` on GitHub or use the corresponding change or spec ID. Compare the reviewed commit with the head you are checking. With `--json`, `verdict` and `reviewed_sha` describe the saved review. `next_actor` describes current landing checks. When the next actor is unverified, keep the saved verdict as review evidence and check the unresolved landing gate from a context that can observe it. The projection can be absent, for example when the reviewed commit differs from the observed head. Check the verdict and head directly in that case. Use `aida review list` for the all-verdict inventory.
+
+      See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
+
 filed_at:
   code_sha: eeec474c545cbc8a354d386c8cb6d81460da7b9f
   branch: main

@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-05T14:20:04.332126651Z
-modified_at: 2026-06-06T08:14:08.422743403Z
+modified_at: 2026-12-19T11:22:22.983883606Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -20,5 +20,24 @@ comments:
   content: Disposition sweep 2026-06-06 — ARCHIVED (parked, recoverable). STORY-446 polish (shelved count -> aida usage telemetry). Low value, no demand. Parked.
   created_at: 2026-06-06T08:14:07.333282617Z
   modified_at: 2026-06-06T08:14:07.333282617Z
+- id: 01a28d82-ebd3-7860-9365-5b95b4319ff1
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. Drain exit summaries already count shelved members and batch-chain JSON exposes shelved_count. Queue progress JSON also reports shelved for the selected batch or session, while findings JSON exposes tracked shelf rows separately from punts. The existing usage drains rollup counts total, successful and failed auto-complete runs. Keep this draft archived unless a consumer needs a historical aggregate. A future spec should define the window and denominator and distinguish unique members from repeated shelving attempts before combining those data sources.
+  created_at: 2026-12-19T08:54:57.077734860Z
+  modified_at: 2026-12-19T08:54:57.077734860Z
+- id: 01a28dbb-9e74-7530-a6af-48248d9ab5a4
+  author: joe
+  content: |
+    A disposable batch fixture with one spec filed directly as NeedsAttention and one ordinary Draft reported two remaining and one shelved from queue progress. No drain ran. This confirms queue progress shelved is a current status count over selected rows, rather than a count of drain failure events. Existing batch exits carry their own historical member totals. If a named consumer justifies usage telemetry, compare a manually parked item, a drain shelf later reopened, and two shelves of the same spec in separate runs. Define which count the consumer wants and keep unresolved history visible.
+
+    Both JSON spellings currently emitted a human batch header before the document in this legacy fixture. That independent contract defect was submitted as host deputy intake job 01a28dbb-7f14-7ef1-a67b-bf2bc6f72194 under STORY-1352. The archived telemetry recommendation remains.
+  created_at: 2026-12-19T09:56:52.830521903Z
+  modified_at: 2026-12-19T09:56:52.830521903Z
+- id: 01a28e09-e622-70b2-a020-4c9d7b50b17f
+  author: joe
+  content: Product batch control at 5048ddcae781. The research batch reported shipped=15, including ten Completed and five Rejected, with one Approved remaining. Shipped rows have only id and title. The count represents terminal statuses. The prior parked-member fixture covers shelved as part of Remaining. A docs-only clarification is pending deputy 01a28e09-7b58-7170-8e67-ca4d2c899a71. Preserve the archive and the separate historical telemetry trigger. Nothing was dispatched.
+  created_at: 2026-12-19T11:22:22.983883606Z
+  modified_at: 2026-12-19T11:22:22.983883606Z
 archived: true
 archived_at: 2026-06-06T08:14:08.422743403Z

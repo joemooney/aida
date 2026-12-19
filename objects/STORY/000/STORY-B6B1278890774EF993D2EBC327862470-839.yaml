@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T04:53:48.124239076Z
-modified_at: 2026-12-19T07:41:43.648700560Z
+modified_at: 2026-12-19T11:54:30.341189928Z
 req_type: Story
 relationships:
 - rel_type:
@@ -62,6 +62,33 @@ comments:
     Product design finding on main 5048ddcae78. apply_allowlist_writes preflights the entire edit list then processes it sequentially through separate JSON and TOML writers. Even if each publication becomes atomic, a mixed batch can still report an error after an earlier file committed. The signed sketch should state whether the contract is atomic per file with explicit partial-batch reporting or requires all-or-nothing across files. A missing-JSON first slice should cover only a confirmed absent destination under validated ancestry, successful no-overwrite creation, clear refusal when evidence changes, and cleanup of private staging. Existing-file JSON and TOML replace paths need their own semantics and must not claim coverage from the create-only slice.
   created_at: 2026-12-19T07:41:43.648700560Z
   modified_at: 2026-12-19T07:41:43.648700560Z
+- id: 01a28d61-f8b2-76a1-9279-31f75653ffd4
+  author: joe
+  content: |
+    Product trace at main 5048ddcae781 adds a same-file case to the signed sketch question. plan_allowlist_writes groups by (file, key), and apply_allowlist_writes loads and publishes inside its loop over planned edits. Two changed keys in one document can therefore lead to two separate publications of that document. A per-file atomicity claim would require all planned keys for a document to be merged and staged together against one content revision. Keep this distinct from the open cross-file all-or-nothing decision.
+
+    If the advisor chooses per-file atomicity, propose fixtures for two keys in one document (no intermediate document with one edit), a pre-publication failure (no committed edits), a later-file failure (report which earlier file did publish), and cleanup or parent-sync failure after a publication (report publication separately from cleanup and durability). Compare final file bytes and outcomes in human and machine output, and document safe retry behavior. The current CLI returns before its normal JSON report on apply error, so do not assume callers already get a structured partial result. This is source evidence and proposed acceptance for the required advisor-signed sketch. No settings write ran.
+  created_at: 2026-12-19T08:18:57.691203291Z
+  modified_at: 2026-12-19T08:18:57.691203291Z
+- id: 01a28db2-43e9-7693-83f5-5da251068441
+  author: joe
+  content: |
+    Retry and reporting detail for the signed writer sketch. The planner currently filters list entries case-insensitively and skips a scalar already set by the user. The apply loop uses the plan's additions, appends list entries, and calls the scalar writer. The current byte-identical retry test performs a fresh successful plan, so it does not cover reuse after partial publication or observations changing between plan and apply. Keep the existing no-op control and add a fixture whose second document fails. A new attempt should resolve the first document as already satisfied, avoid duplicate list entries, preserve any intervening user scalar, and independently classify the failed document. Define whether an approved plan can ever be replayed or whether the caller must replan using fresh evidence.
+
+    In JSON, dry_run starts true and becomes false only after a nonempty successful apply. The current flag cannot distinguish a requested apply that found no work from preview, and apply error bypasses the JSON report. For the signed slice, report no-op, refusal, successful publication and uncertain durability explicitly at the chosen transaction boundary. Use only synthetic fixture settings and preserve current confirmation behavior. No writer was invoked.
+  created_at: 2026-12-19T09:46:39.827937082Z
+  modified_at: 2026-12-19T09:46:39.827937082Z
+- id: 01a28de3-619e-7162-80c3-8c698690c444
+  author: joe
+  content: |
+    Product checked the existing preview only. In a disposable Git repo, --report-allowlists --agent codex succeeded under TOON and default output with no new paths. JSON was refused before the preview for suffix flag, global-prefix flag and environment selection, despite the report help promising it and the handler containing a JSON branch. Queued that separate preview-format gap under deputy 01a28de3-3834-7b30-be52-a5669e381a2b. The signed transactional writer design remains pending. No --write or real settings changes.
+  created_at: 2026-12-19T10:40:18.694315185Z
+  modified_at: 2026-12-19T10:40:18.694315185Z
+- id: 01a28e27-4edc-7cd2-a096-88b32b2aaa74
+  author: joe
+  content: Product report-shape clarification for the signed design. The current human preview separately lists recommendations and planned additions. The handler JSON serializes AllowlistReport, without the PlannedEdit list. If the independent preview-format defect is repaired, a machine client still cannot use a recommended setting as proof of a planned addition or successful write. The transaction acceptance should label recommendations, changed keys and per-document outcomes explicitly. In a later-file read error, any already-published earlier document must remain visible in the result. The current generic nothing-was-written wording can describe only the failed file unless whole-batch atomicity is proven. Source only; no write mode ran.
+  created_at: 2026-12-19T11:54:30.341189928Z
+  modified_at: 2026-12-19T11:54:30.341189928Z
 history:
 - id: 01a22ad2-4b9e-7400-a20b-35514fb835e5
   author: joe

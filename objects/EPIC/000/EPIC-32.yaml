@@ -100,7 +100,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-05-24T17:31:02.682757847Z
-modified_at: 2026-06-06T13:49:40.870977377Z
+modified_at: 2026-12-19T10:57:33.056752931Z
 req_type: Epic
 tags:
 - batch:user-driven-substrate
@@ -198,5 +198,24 @@ comments:
   content: '✅ OPERATOR DECISION (2026-06-06): HOLD — honor TASK-546''s graduation trigger: prove the query/canned-answer/skill-prompt schema in aida-chat''s local SQLite first; graduate to the shared substrate only when 2+ consumers want it. WHEN it proceeds, it must clear a schema-sketch + advisor verdict (sketch-first sign-off) before code. Parked until the TASK-546 trigger.'
   created_at: 2026-06-06T13:49:38.272243764Z
   modified_at: 2026-06-06T13:49:38.272243764Z
+- id: 01a28d88-2f82-7dc3-ac23-171b4baf54df
+  author: joe
+  content: |
+    Product evidence. TASK-546 was rejected as a tickler and its graduation decision was explicitly moved here. The local aida-chat checkout at 3a5fb769fe0f contains landed EPIC-26 work ab2a608 with a SQLite query log and a TOML canned-answer library. The query log's served_from enum includes skill, which does not establish a persisted reusable skill-prompt collection. This source inspection establishes one product's implementation and leaves the required use duration and a second consumer unverified. AIDA's later STORY-2479 shipped closed-schema, no-spec intent envelopes for intake with optional separate transport. That path serves reviewed notes and does not implement the generic queryable observation entity here. Retain the archive and two-consumer trigger. On proof of demand, compare each consumer's actual read fields, payload ownership, access, retention and deletion requirements before submitting the shared schema for advisor verdict.
+  created_at: 2026-12-19T09:00:42.091539366Z
+  modified_at: 2026-12-19T09:00:42.091539366Z
+- id: 01a28dc5-a611-7d50-bdbc-9c61ef3d4292
+  author: joe
+  content: |
+    Cross-consumer source check for the operator trigger. In tracked local revisions aida-chat 3a5fb76 contains the executable query log and canned response path. Hub 2066d2b and monitor aadafa4 yielded no matches in a targeted application-source search for these consumer concepts. Web ea67bf3 matched inherited core scaffolding and templates, with no second application consumer demonstrated by that search. This is a bounded local source check, with no query logs or private records inspected and no inference about live use duration.
+
+    The chat v1 row starts before the answer, with nullable latency and served_from, then a completion step updates both. A shared query schema would need to preserve unfinished requests separately from completed answers, and admit the observed fields before requiring token costs or linked specs. Core META prompt templates and reviewed spec-origin prompts already have different readers and ownership. If another consumer is established, compare the actual data each needs, including whether raw question text is needed and how unfinished requests, access, retention and deletion are handled. Maintain the operator's two-consumer hold.
+  created_at: 2026-12-19T10:07:50.136242921Z
+  modified_at: 2026-12-19T10:07:50.136242921Z
+- id: 01a28df3-2a15-7690-817d-99b1566c6da3
+  author: joe
+  content: Product check at main 5048ddcae781. AIDA Core Web is a real second chat surface, so I inspected it explicitly. useChat and SkillChat hold conversations in browser component state and submit prior turns in each request. The project chat server reads requirement context and streams a provider response. The examined project chat and skill follow-up paths do not use aida-chat's durable query-log or canned-answer schema. This is source evidence only. It shows a potential consumer to interview if actual demand arises, without meeting the recorded two-consumer threshold. Preserve the archive. No provider request or stored user query was inspected.
+  created_at: 2026-12-19T10:57:33.056752931Z
+  modified_at: 2026-12-19T10:57:33.056752931Z
 archived: true
 archived_at: 2026-06-06T13:49:40.870977377Z

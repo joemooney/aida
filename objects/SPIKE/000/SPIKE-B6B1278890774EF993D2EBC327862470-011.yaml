@@ -17,7 +17,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T01:38:27.540916722Z
-modified_at: 2026-12-19T06:51:37.178911566Z
+modified_at: 2026-12-19T09:20:53.363646223Z
 req_type: Spike
 tags:
 - area:architecture
@@ -34,6 +34,14 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep deferred. The calendar check elapsed and main sync bug chain covered most audit cases. The old TASK-1067 pointer is unrelated. Revisit crate extraction once measurable dependency/build benefit or a second independent sync consumer emerges. Keep writer lock and ownership with the core store.
   created_at: 2026-12-19T06:51:37.178911566Z
   modified_at: 2026-12-19T06:51:37.178911566Z
+- id: 01a28d9a-ab0a-7d70-8385-abeb9c73ee75
+  author: joe
+  content: |
+    Product reconciliation at core 5048ddcae781 and aida-multinode 5f07202d4acc. Audit map: MN-001, MN-003 and MN-005 map to completed BUG-2609 (#4138); MN-002 to completed BUG-2613 (95825ee7ff8); MN-004 to completed BUG-2610 (#4142); MN-006 to completed BUG-2614 (#4145); MN-007 splits between completed BUG-2611 (#4141) and BUG-2615 (#4144); MN-008 maps to completed BUG-2612 (#4148). MN-009 remains in the separately owned STORY-2652 intake transport, which has a landed slice and is currently Deferred. This is ownership and landed-history mapping, not a replay of the audit or proof of all current intake behavior.
+
+    Proposed extraction dispositions for advisor review when revisited. Leave three-way field merge in core conflict.rs with the canonical store writer. Leave pull-conflict outcomes in the existing store push/pull and git_ops path. Leave FieldChange generation with edit_rebase.rs and author resolution with core provenance.rs. Leave rebase command construction in core git_ops with the writer-lock boundary. Leave multi-hub policy in core store_hubs.rs and the existing CLI orchestration. Keep the prototype as a reference fixture. The TASK-1067 pointer resolves to unrelated work. No real dependency/build reduction or second consumer was demonstrated. Retain the present deferral pending one of those triggers.
+  created_at: 2026-12-19T09:20:53.363646223Z
+  modified_at: 2026-12-19T09:20:53.363646223Z
 history:
 - id: 01a1e30f-50d6-7d40-b4ea-8f950a7db135
   author: joe

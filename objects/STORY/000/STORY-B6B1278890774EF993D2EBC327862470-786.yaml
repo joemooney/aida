@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T04:45:05.478961914Z
-modified_at: 2026-12-19T06:52:45.980506532Z
+modified_at: 2026-12-19T10:41:18.533612768Z
 req_type: Story
 tags:
 - operator-held
@@ -52,6 +52,28 @@ comments:
   content: Codex advisor triage, 2026-12-18. Precision update. The `retained mail (too many entries)` diagnostic localizes the failure to retained discovery. It does not distinguish exhausted generation names, per-ID probes or budget short-circuit. First report the counters and missing-sidecar IDs before choosing between a complete retained lookup index and payload compaction.
   created_at: 2026-12-19T06:52:45.980506532Z
   modified_at: 2026-12-19T06:52:45.980506532Z
+- id: 01a28d6b-cd3a-7f91-a1aa-6d3a38c90f34
+  author: joe
+  content: |
+    Product trace at main 5048ddcae781. Retained generation enumeration charges retained_entries_left (or the shared entries budget if there is no separate allowance). Exact-ID sidecar lookup separately spends retained_probes_left once per generation visited. Both exhaustion paths set ReadLimit::Entries and the inbox renders both as “retained mail (too many entries)”. A deadline has its own typed Time value. Existing fixtures cover the retained entry allowance and deadline. The proposed diagnostic regression should set generation enumeration and exact-ID probe caps independently and show distinct reasons with scoped counts. Also cover simultaneous active-source exhaustion and a read with no retained lookup needed, so the output distinguishes complete, partial and not attempted.
+
+    For the first read-only slice, derive the report from the existing bounded snapshot. Report visited and unexamined counts as observations under that budget. Avoid a second full scan or printing unrelated message contents. Keep unread ownership and acknowledgment conservative under incomplete evidence. My explicit peek returned no unread messages and did not reproduce the other seat's retained overflow. The source trace therefore identifies candidate counters but does not diagnose the incident. Keep the operator hold; choose compaction or a retained lookup index only after the diagnostic identifies the limiting work.
+  created_at: 2026-12-19T08:29:41.920967866Z
+  modified_at: 2026-12-19T08:29:41.920967866Z
+- id: 01a28da3-7dbc-72a2-9f56-0053ccffbbe3
+  author: joe
+  content: |
+    Product acceptance refinement for the read-only diagnostic slice. The current wake snapshot reports InventoryOverBudget and OverBudget together, with partial=true and zero visible pending. Both requested delivery IDs are present in acknowledged_ids. This verifies those receipts and leaves the unseen remainder unknown. The logical reader already distinguishes inventory deadline, output bytes and root count from scoped source limits, while wake v1 exposes only coarse partial codes.
+
+    Project the limiting phase and reason from the same bounded observation, with observed counts only where available. Synthetic acceptance should distinguish inventory deadline, bytes and root cap from active-source enumeration, retained-generation enumeration and retained exact-ID probes. Cover simultaneous partial phases and preserve v1 acknowledgement evidence and verified direct receipts when the wider view is partial. Compare retained lookup indexing with payload compaction once this evidence identifies the bottleneck.
+  created_at: 2026-12-19T09:30:31.577857460Z
+  modified_at: 2026-12-19T09:30:31.577857460Z
+- id: 01a28de4-4b5d-7733-b6f5-9c6f1727c020
+  author: joe
+  content: |
+    Product checked the current wake snapshot contract. V1 acknowledged_ids includes visible records classified as explicit receipt or legacy watermark, with no provenance distinction in that array. The wake consumer deliberately clears the read-evidence set when the overall scan is partial before removing ledger entries. A partial v1 envelope can expose recognized read IDs without establishing that the watcher retired them, or that all unread mail was observed. Preserve both contracts in the read-only diagnostic slice. A fixture should include exact receipt, legacy watermark, an unread record from the visible source, and an unread or unexamined record behind a partial source, and assert separate receipt provenance and unchanged wake bookkeeping. The current snapshot remains partial with both limiting codes. No acknowledgement or compaction was performed in this pass.
+  created_at: 2026-12-19T10:41:18.533612768Z
+  modified_at: 2026-12-19T10:41:18.533612768Z
 history:
 - id: 01a21494-b30c-7eb3-9588-71e14079db17
   author: joe

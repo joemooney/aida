@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:09:03.098964992Z
-modified_at: 2026-12-19T06:48:16.681902840Z
+modified_at: 2026-12-19T10:42:08.413755540Z
 req_type: Task
 tags:
 - decomposed
@@ -36,6 +36,26 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Recommend reject this standalone slice. STORY-2868 Dec 14 ruling retired the shadow/cutover track after #4652 and #5926 addressed readiness/routing. The original #4130 same-head case was not rerun and the extracted shared function did not ship. On new divergence, pin one PR/head/ledger and compare WAITING→APPROVED across the three readers in a narrowly scoped bug.'
   created_at: 2026-12-19T06:48:16.681902840Z
   modified_at: 2026-12-19T06:48:16.681902840Z
+- id: 01a28d6a-f052-7b23-9185-adbb963b6f6d
+  author: joe
+  content: |
+    Product evidence check. The forge pages for #4652 and #5926 are closed without mergeCommit metadata, but origin/main contains their landed work as 82c120dd1cf and 85771f27f0a. The first addresses WAITING dependencies and the second aligns auto-train admission with the readiness report. Neither diff establishes the standalone draft's three-reader contract. The current verdict display delegates next-actor observation to the train on GitHub, and a separate BUG-2500 fixture checks a bound WAITING approval transition. That fixture does not exercise land status and train together. This supports retiring the draft under STORY-2868's ruling without claiming the exact #4130 regression was verified. A fresh discrepancy should pin the same head, ledger and external observations across all readers.
+  created_at: 2026-12-19T08:28:45.371960247Z
+  modified_at: 2026-12-19T08:28:45.371960247Z
+- id: 01a28db0-d7a9-70d2-981a-2f5e58946191
+  author: joe
+  content: |
+    Product comparison detail for a future #4130 regression. On the GitHub verdict path, actionability can say current-head-approved while the separate next_actor still points to the reviewer or another gate owner. The next_actor field is delegated to the train reader only for an open authorized approval with exact-head binding. A WAITING verdict does not get that next-actor augmentation.
+
+    Land approval observes the corpus before it classifies missing approval; train check tests approval and FULL CI before the corpus. A future parity fixture therefore needs green FULL CI, one named exact-head change, and pinned author and hold evidence before comparing approval and corpus readiness. Check the raw verdict and next_actor separately and avoid treating a missing next_actor on a WAITING verdict as readiness. The BUG-2500 effective-state fixture exercises a later approval on a different head and is useful as that control. It does not establish the same-head, three-reader case. Keep the recommendation to retire the standalone extraction under STORY-2868. File a pinned discrepancy if it recurs.
+  created_at: 2026-12-19T09:45:06.579181159Z
+  modified_at: 2026-12-19T09:45:06.579181159Z
+- id: 01a28de5-0e35-7ff3-b3b0-652b55f51396
+  author: joe
+  content: |
+    Product checked a binding control for any future #4130 regression. BUG-2517's existing test records WAITING and APPROVED against a spec label at the same head with two change claims, then verifies that neither change ledger nor its claim is updated. That is correct for spec-local review and cannot substitute for a transition on one change. Pin both historical verdict events to the same canonical change key in the future fixture and add an unbound same-head approval and a second change sharing the spec as negative controls. Compare the selected record and approval authority before comparing the three readers' projected action. The original #4130 change ledger was unavailable in this checkout, so the original disagreement remains historical evidence. Retire the standalone extraction under the recorded STORY-2868 ruling unless a fresh pinned discrepancy warrants a bug.
+  created_at: 2026-12-19T10:42:08.413755540Z
+  modified_at: 2026-12-19T10:42:08.413755540Z
 history:
 - id: 01a24c6b-267b-7a13-a62b-376c1b319fd0
   author: joe

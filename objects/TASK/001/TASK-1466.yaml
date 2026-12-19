@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T02:26:22.463333032Z
-modified_at: 2026-12-19T06:52:42.395969776Z
+modified_at: 2026-12-19T10:34:26.544376383Z
 req_type: Task
 comments:
 - id: 01a0d27a-8fa2-7671-bad4-30f939f4fe16
@@ -45,6 +45,20 @@ comments:
   content: Codex advisor triage, 2026-12-18. Keep the operator deferral pending STORY-1469. Main still exposes `aida report bug`, `idea` and `--recheck`, while the installed `aida feedback` extension already owns that name for a distinct team hub. The proposed rename would collide with that public extension. At revisit retain the established paths and reconsider the upstream name with both owners before any migration.
   created_at: 2026-12-19T06:52:42.395969776Z
   modified_at: 2026-12-19T06:52:42.395969776Z
+- id: 01a28d72-6c5a-7f53-b534-687869e34b75
+  author: joe
+  content: |
+    Product compatibility evidence. Installed aida report bug and idea both composed the expected paste-ready subject and synthetic body with --no-file. The same report noun also owns backlog and ai-integration, so a future rename must identify the upstream composer subset. At extensions origin/main bab88c4c9196 the existing offline feedback integration test passed. It covers herdr-facing status, private team submission with a screenshot, and deliberate text-only promotion to a separate hub. That command family already owns a user journey and a distinct data-publication boundary.
+
+    Keep the compatibility decision open with both owners. At revisit, require existing team commands and status JSON to remain reachable through normal AIDA dispatch, preserve the no-file composer and the legacy bug/idea/recheck contracts, and test routes without sending real feedback. The extension's redacted promote flow does not replace the local upstream-report composer or its recheck. No real report was filed, copied or transmitted. STORY-1469 and the operator deferral remain in force.
+  created_at: 2026-12-19T08:36:55.871052131Z
+  modified_at: 2026-12-19T08:36:55.871052131Z
+- id: 01a28dde-0208-7c60-9d6a-db6525a600c6
+  author: joe
+  content: |
+    Product verified root ownership with an isolated stub-only PATH on 5048ddcae781. Built-in report help and report bug help did not invoke matching top-level or nested stubs. Root discovery advertised external feedback, and direct feedback help, help feedback and feedback status all dispatched through the top-level feedback executable. The nested feedback-status stub did not handle the call. A new built-in feedback root would therefore take over the existing entry path under the supported built-in precedence. On revival, treat this as one explicit naming and routing decision by both owners. Exercise help, team submission/status argument routing and the no-file upstream composer through the normal root dispatch, with local stubs and no publication. Keep the STORY-1469 prerequisite and the distinct cadence of the private team hub.
+  created_at: 2026-12-19T10:34:26.544376383Z
+  modified_at: 2026-12-19T10:34:26.544376383Z
 deferred: true
 deferred_at: 2026-09-24T08:13:56.440975437Z
 deferred_until: spec:STORY-1469=approved

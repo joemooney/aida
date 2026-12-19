@@ -2,13 +2,24 @@ id: 01a2465b-26cc-7261-8679-e4ea2e110755
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-895
 agreed_id: STORY-3501
 title: Renew a managed seat's delegated grant in place, without exiting the session or its rotate supervisor
-description: 'Problem (Joe, 2026-12-05 06:18): a managed agent''s child seat grant (e.g. integration''s implementer grant e32fa794, which expired 12:04Z while the mandate had 23h left) can only be renewed by exiting the agent, re-entering the parent role with --delegate-seat at the operator TTY, and relaunching. Under `aida agent new --rotate` the launching shell is busy running the rotate supervisor, so the operator must Ctrl-C the supervisor before they can re-enter the role, which kills the relay. --rotate mints each generation''s grant from the LAUNCHING SHELL''s parent grant, so an expired parent also stops further rotations. Meanwhile the seat silently loses every aida write (review record, comment) while git/gh keep working, so it degrades quietly. Proposal: an operator-TTY command, e.g. `aida role renew-delegation <handle|seat> --ttl <dur>`, runnable from ANY interactive terminal where the operator has entered the parent role with --delegate-seat for that seat. It re-mints the child grant for the live session, bound to the same agent and supervisor processes and keys, so the running agent''s hooks and MCP pick it up with no restart. It also refreshes the parent grant the rotate supervisor mints future generations from. Security invariant (unchanged): renewal still requires a human at an interactive TTY with a valid parent role that explicitly delegates that seat; a peer agent or the seat itself can never renew, and no new ambient authority is created. Acceptance: AC1, with an expired child grant, the operator runs the renew command from another terminal, and the running seat''s next aida write succeeds with no restart. AC2, a rotate supervisor whose parent grant was renewed this way mints the next generation''s grant without a Ctrl-C. AC3, the renew command refuses without an interactive TTY, without a parent role holding --delegate-seat for that seat, or when invoked from inside an agent session. AC4, the SessionStart and hook expiry warning names WHICH grant (mandate vs this seat''s delegated grant) and prints the exact renew command. Trust-boundary change: needs a sketch and advisor signoff before implementation, and runs on a Claude lane.'
+description: |
+  Joe's Dec 5 report described an expired child grant while the mandate still had 23 hours left. The managed agent could still run ordinary Git commands, but AIDA writes needed a fresh grant. Interrupting the launching terminal also stopped the rotate supervisor. The product goal remains operator-authorized renewal of the live managed seat and its relay without interrupting the current session.
+
+  ## Proposed first slice: read-only role status
+
+  1. In human and additive JSON output, distinguish the observed child deadline, observed parent deadline, the deadline enforced for the current presenter, and mandate expiry. When a source or presenter cannot be resolved, mark the affected observation unknown and show the reason. A stored deadline or active mandate alone does not establish usable session authority.
+  2. Describe recovery for the condition actually observed. An available relay-parent renewal path applies to future rotations. Mandate renewal can extend qualifying live grants; it never revives an expired child. If an expired child cannot be renewed by an existing path, show the supported operator handoff and relaunch guidance. Show a runnable command only when the evidence identifies the correct target and prerequisites.
+  3. Fixture coverage includes a parent earlier than the child, unobservable or refused presentation despite a readable child record, an active mandate with an expired child, and a relay with a known parent renewal path. Verify the legacy JSON fields, read-only behavior and exit status. Leave the existing role-expiry refusal and hook behavior as they are in this first slice.
+
+  ## Remaining live-renewal scope
+
+  Preserve the original acceptance for an expired child to resume AIDA writes without restart after explicit operator-TTY authorization from another terminal. The renewal must bind to the exact live managed session, be bounded by its authorized delegation, and refuse headless, in-agent and nondelegating callers. Future rotations should work without stopping the supervisor. Existing relay-parent replacement and pre-expiry holder extension are separate contracts (TASK-3118, BUG-2661 and TASK-3143). Identify any remaining gap before changing them. After the authority design is signed, update SessionStart and expiry-hook guidance to name the relevant clock and exact supported recovery. Live expired-child replacement requires an independent signed trust-boundary sketch before an implementation lane.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
-modified_at: 2026-12-19T07:42:55.944096434Z
+modified_at: 2026-12-19T11:55:13.810598888Z
 req_type: Story
 comments:
 - id: 01a2620c-cdcb-7261-9fba-1aca26fffd18
@@ -30,11 +41,53 @@ comments:
     Product verification at main 5048ddcae78. role status reports a single current-grant expiry and uses the same managed-relaunch guidance regardless of which clock or presenter explains the outcome. role expiry --refuse-within already reads validated grant lookup; root-relay rebinding (TASK-3118) and extension of an existing holder (TASK-3143) have separate contracts. First slice can improve role status only: distinguish effective authority expiry, observed parent/child expiries and mandate expiry, with an unknown value and reason whenever parent, presenter or scope evidence is unavailable. Test a parent earlier than child, an unresolvable presenter, and valid mandate with an expired child. Keep the existing launch refusal behavior. The live expired-child replacement still requires a signed authority proposal and separate review.
   created_at: 2026-12-19T07:42:55.944096434Z
   modified_at: 2026-12-19T07:42:55.944096434Z
+- id: 01a28d66-241a-72f0-9483-48f185aa17ec
+  author: joe
+  content: |
+    Product CLI check at main 5048ddcae781. role status --json emits grant and harness_pid, with one expires_at in the grant. mandate status has its own inventory, renewal diagnostics and remaining time. Installed help distinguishes role renew-parent --run-dir (mandate-authorized relay parent handoff) from mandate renew (qualifying live grants only, relay parents and expired children excluded). The draft separates these recovery cases and first asks for a role-status fixture, avoiding reuse of the tool-call notice handler, which already has deduplication and key-retime side effects. No renewal, role entry or hook ran.
+  created_at: 2026-12-19T08:23:30.947467048Z
+  modified_at: 2026-12-19T08:23:30.947467048Z
+- id: 01a28dc8-3181-7833-ad27-7b2248340d96
+  author: joe
+  content: |
+    Product compatibility check at origin/main 5048ddcae781. The existing grant.expires_at comes from a separate read of the child record, even when the authorization verdict refuses it. Preserve that field's meaning and add the presenter-effective result separately. Derive the new effective result from the same validated verdict used for the projected validity, so a reread across expiry or renewal cannot pair one verdict with another result. Preserve refusal reason separately from known stored deadlines. With no exported grant the installed CLI returned exit 0 and grant:null plus harness_pid. The existing role expiry --refuse-within 1h command also returned 0 with empty streams in that case.
+
+    The BUG-2011 test source has reusable earlier-parent and refusal fixtures, including parent expiry/revocation and subject mismatch. Its command assertion covers role expiry launch refusal, not role status projection. Extend those scenarios to exercise role status in human and JSON modes and pin the legacy observed deadline even when the effective result is unavailable. Use the isolated fixture's deliberate requirements-store read failure and no-cache assertion to guard the diagnostic path. No grant was changed and no test suite ran for this product evidence.
+  created_at: 2026-12-19T10:10:36.906400924Z
+  modified_at: 2026-12-19T10:10:36.906400924Z
+- id: 01a28e00-99f7-7b81-bb1e-af10aeeb7cf4
+  author: joe
+  content: Product read-only status control at main 5048ddcae781. Both role status JSON spellings returned top-level grant and harness_pid and the same grant field set. In this managed seat the grant was valid and binding_ok was true via key, the child deadline was readable, and harness_pid was null. Thus absent process visibility must remain independent of presenter validity and its effective expiry. Include this valid-key/no-visible-PID control alongside a truly unresolved presenter. The human status prints its harness line and the same generic relaunch guidance regardless of valid or refused grant. Keep that informational PID distinct from any selected recovery route. No grant, mandate or role change was made.
+  created_at: 2026-12-19T11:12:13.666388996Z
+  modified_at: 2026-12-19T11:12:13.666388996Z
+- id: 01a28e27-f8b1-7053-adcb-5e7c80107366
+  author: joe
+  content: 'Product read-only control at current main. The current presenter remained valid with an identical observed expiry across two checks. role expiry --refuse-within 1s returned 0 silently, while the same grant with --refuse-within 100h returned 3 and a refusal diagnostic. Current validity and remaining launch budget are separate facts: a valid presenter may still have too little time for the selected launch window. Add a fixed-clock fixture with a valid child and parent, and assert both sides of the threshold without conflating it with expired or unverified authority. The first read-only slice preserves existing refusal behavior. No grant or mandate operation ran.'
+  created_at: 2026-12-19T11:55:13.810598888Z
+  modified_at: 2026-12-19T11:55:13.810598888Z
 history:
 - id: 01a24661-59f4-7dd2-8726-7e125d71ba07
   author: joe
   timestamp: 2026-12-05T13:25:14.868027996Z
   changes: []
+- id: 01a28d66-21bf-7b23-a8b0-f96a82ea586e
+  author: joe
+  timestamp: 2026-12-19T08:23:30.495040095Z
+  changes:
+  - field_name: description
+    old_value: 'Problem (Joe, 2026-12-05 06:18): a managed agent''s child seat grant (e.g. integration''s implementer grant e32fa794, which expired 12:04Z while the mandate had 23h left) can only be renewed by exiting the agent, re-entering the parent role with --delegate-seat at the operator TTY, and relaunching. Under `aida agent new --rotate` the launching shell is busy running the rotate supervisor, so the operator must Ctrl-C the supervisor before they can re-enter the role, which kills the relay. --rotate mints each generation''s grant from the LAUNCHING SHELL''s parent grant, so an expired parent also stops further rotations. Meanwhile the seat silently loses every aida write (review record, comment) while git/gh keep working, so it degrades quietly. Proposal: an operator-TTY command, e.g. `aida role renew-delegation <handle|seat> --ttl <dur>`, runnable from ANY interactive terminal where the operator has entered the parent role with --delegate-seat for that seat. It re-mints the child grant for the live session, bound to the same agent and supervisor processes and keys, so the running agent''s hooks and MCP pick it up with no restart. It also refreshes the parent grant the rotate supervisor mints future generations from. Security invariant (unchanged): renewal still requires a human at an interactive TTY with a valid parent role that explicitly delegates that seat; a peer agent or the seat itself can never renew, and no new ambient authority is created. Acceptance: AC1, with an expired child grant, the operator runs the renew command from another terminal, and the running seat''s next aida write succeeds with no restart. AC2, a rotate supervisor whose parent grant was renewed this way mints the next generation''s grant without a Ctrl-C. AC3, the renew command refuses without an interactive TTY, without a parent role holding --delegate-seat for that seat, or when invoked from inside an agent session. AC4, the SessionStart and hook expiry warning names WHICH grant (mandate vs this seat''s delegated grant) and prints the exact renew command. Trust-boundary change: needs a sketch and advisor signoff before implementation, and runs on a Claude lane.'
+    new_value: |
+      Joe's Dec 5 report described an expired child grant while the mandate still had 23 hours left. The managed agent could still run ordinary Git commands, but AIDA writes needed a fresh grant. Interrupting the launching terminal also stopped the rotate supervisor. The product goal remains operator-authorized renewal of the live managed seat and its relay without interrupting the current session.
+
+      ## Proposed first slice: read-only role status
+
+      1. In human and additive JSON output, distinguish the observed child deadline, observed parent deadline, the deadline enforced for the current presenter, and mandate expiry. When a source or presenter cannot be resolved, mark the affected observation unknown and show the reason. A stored deadline or active mandate alone does not establish usable session authority.
+      2. Describe recovery for the condition actually observed. An available relay-parent renewal path applies to future rotations. Mandate renewal can extend qualifying live grants; it never revives an expired child. If an expired child cannot be renewed by an existing path, show the supported operator handoff and relaunch guidance. Show a runnable command only when the evidence identifies the correct target and prerequisites.
+      3. Fixture coverage includes a parent earlier than the child, unobservable or refused presentation despite a readable child record, an active mandate with an expired child, and a relay with a known parent renewal path. Verify the legacy JSON fields, read-only behavior and exit status. Leave the existing role-expiry refusal and hook behavior as they are in this first slice.
+
+      ## Remaining live-renewal scope
+
+      Preserve the original acceptance for an expired child to resume AIDA writes without restart after explicit operator-TTY authorization from another terminal. The renewal must bind to the exact live managed session, be bounded by its authorized delegation, and refuse headless, in-agent and nondelegating callers. Future rotations should work without stopping the supervisor. Existing relay-parent replacement and pre-expiry holder extension are separate contracts (TASK-3118, BUG-2661 and TASK-3143). Identify any remaining gap before changing them. After the authority design is signed, update SessionStart and expiry-hook guidance to name the relevant clock and exact supported recovery. Live expired-child replacement requires an independent signed trust-boundary sketch before an implementation lane.
 filed_at:
   code_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
   branch: main

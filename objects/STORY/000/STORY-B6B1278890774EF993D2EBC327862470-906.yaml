@@ -2,13 +2,22 @@ id: 01a2489a-5a9b-73e0-bfc7-35e1a0ba2bf7
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-906
 agreed_id: STORY-3531
 title: 'Cross-project agent addressing: aida whoami prints a mail address (handle@project) that works from any AIDA project'
-description: 'Joe 2026-12-05 16:43: wants the `aida whoami` output to be enough for an agent in another project to mail this one. Today it isn''t: whoami shows handle/role/session/node/worktree, but `aida mailbox send --to` resolves only inside the sender''s project store, and handles collide across projects (claude-advisor-01 can exist in aida and in herdr). Joe: ''we don''t mention a project specifically, maybe worktree is enough. but we may want the same agent seat to work on different target branches in a project.'' Design direction: the address is the seat''s identity plus the project, NOT the worktree/branch (both change as one seat works different target branches, and worktree paths are machine-local). AC1: whoami prints a ''mail:'' address line, e.g. `claude-advisor-01@herdr`, where the project part is a stable project identity (store/origin id, with a short alias registry on the machine). It also shows the current worktree and target branch as attributes, not part of the address. AC2: `aida mailbox send --to <handle>@<project>` from any AIDA project delivers into that project''s mailbox (resolving the project via the local registry of known AIDA repos, else its store remote), and the recipient sees the sender as <handle>@<origin-project> so --in-reply-to routes back. AC3: an unknown project or handle gives a named error listing the known projects, never a silent queue. AC4: `aida agent list --all-projects` lists addressable agents on this machine with their addresses. Related: BUG-2839 (addressable identity within one project).'
+description: |
+  Joe's 2026-12-05 request is for `aida whoami` output to contain enough information for an agent in another project to reply. Local handles can collide across projects. The address identifies the seat and a stable project identity. Worktree and target branch remain displayed attributes because the seat can move between them.
+
+  ## Proposed first slice, pending the operator's cross-project scope decision
+
+  1. On the same host, `aida whoami` displays a copyable `handle@project` address once the local handle and project have stable identities. Treat a short registered alias as a lookup selector. Verify it binds to one registered project and its expected store before enabling delivery. A scan-root path match or arbitrary repository path alone supplies no delivery authority.
+  2. `aida mailbox send --to <handle>@<project>` resolves a registered same-host destination and uses that project's recipient-side mailbox checks. The recipient sees the sender's project-qualified identity. A reply binds to the original source project identity even when another project has the same handle. A renamed or rebound alias must not silently reroute a reply.
+  3. Preserve address identity when liveness is unobservable and label eligibility unknown with a reason. Delivery continues to follow recipient-side checks. Refuse unknown or ambiguous projects and recipients before writing. Exercise duplicate aliases for distinct projects, duplicate handles across stores, unreadable or unobservable recipient state, verified delivery and reply, and movement between worktrees. A refused fixture leaves both mailboxes unchanged.
+
+  The wider request still includes cross-host routing via a verified store remote, informative project resolution errors, and `aida agent list --all-projects` showing addressable agents. Settle that scope and registry authority before expanding discovery or remote writes. Configured crew links already support explicit project and role routing. See EPIC-22 for the project-registry scope decision and BUG-2839 for addressable identity within one project.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:46:45.019296525Z
-modified_at: 2026-12-19T06:48:56.834890565Z
+modified_at: 2026-12-19T11:56:16.145382623Z
 req_type: Story
 tags:
 - mailbox
@@ -27,11 +36,54 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Retain pending narrower scope. aida-extensions f7344e2 crew peers supports explicit same-role local/remote links, with four guardrail tests passing. First remaining slice copyable same-host peer addresses using canonical registered store identity, recipient-side live resolution and read-only refusal for unknown/ambiguous peers. Universal discovery and remote reply routing need an explicit scope decision.
   created_at: 2026-12-19T06:48:56.834890565Z
   modified_at: 2026-12-19T06:48:56.834890565Z
+- id: 01a28d52-fef9-7f52-87c6-c5b3302e9718
+  author: joe
+  content: |
+    Product validation against aida-extensions origin/main bab88c4c9196 and AIDA main 5048ddcae78. All four existing offline crew peer tests passed; they use fake mailbox and message executables, so demonstrate configured routing and guardrails without proving live cross-project delivery. AIDA's real whoami JSON provides a local handle and mail summary, with no project-qualified address. Its real agent-list JSON from this seat returned complete=false, an unobservable-process reason and live=null rows. Feeding that shape to the extension in a disposable registry produced an empty live_roles array and the human text "no live seats", losing the distinction between unknown and absent. No mail was sent in that fixture.
+
+    Update the proposed same-host first slice to keep address identity and delivery eligibility separate. Display a copyable address only once the project and handle have stable registered identities. When process evidence is incomplete, preserve unknown with a reason and let the recipient-side resolver decide delivery eligibility. A two-project fixture should cover the same handle in both stores, an unobservable recipient, a verified live recipient, and a reply bound to the original source identity. Configured crew role handoff already exists; generic remote discovery remains a separate decision.
+  created_at: 2026-12-19T08:02:36.257996797Z
+  modified_at: 2026-12-19T08:02:36.257996797Z
+- id: 01a28d60-4fdb-7b00-a2f8-fbb0bb322421
+  author: joe
+  content: |
+    Product verified a duplicate alias against a disposable AIDA_PROJECTS_FILE. With two existing temporary directories registered under one alias, the installed aida project path selected the first entry and the extension crew registry selected the second. This demonstrates that the existing convenience lookups cannot serve as the mailbox resolver without an unambiguous project/store check. The scenario used only read-only resolution and sent no mail. The draft keeps the wider scope and labels the same-host contract as proposed pending the operator's decision.
+  created_at: 2026-12-19T08:17:08.934565463Z
+  modified_at: 2026-12-19T08:17:08.934565463Z
+- id: 01a28dc7-6a5d-7bf1-81b3-be46a8e763f3
+  author: joe
+  content: |
+    Product source check at origin/main 5048ddcae781. The local reply contract deliberately follows the sender's rotated seat, then role, then handle. An explicit --to selects the recipient separately from --in-reply-to, which validates and records the parent. The current message records sender handle, role, seat and optional session stamp with no structured source-project binding.
+
+    For the proposed same-host slice, resolve the original source project from persisted routing metadata before considering recipient candidates. Preserve current local reply semantics for legacy messages. In a two-project fixture, give both projects the same named seat, role and handle. Verify a remote reply reaches only the bound source project after sender-seat rotation, including when its registered alias changes. Exercise a missing or rebound source registration and a conflicting explicit --to. Decide whether intentional redirection is supported as a separate send. A conflicting reply must never appear to retain the original route after delivering to the other project. Repeat the positive case after reloading persisted mail and verify parent and thread IDs on delivery. Read-only inspection, no message sent.
+  created_at: 2026-12-19T10:09:45.927785197Z
+  modified_at: 2026-12-19T10:09:45.927785197Z
+- id: 01a28e28-ec26-7c53-ac80-4511851eb547
+  author: joe
+  content: Product registry control. A disposable registry bound an alias to a missing directory, with a different checkout by that name under configured scan roots. Installed aida project path returned the scanned checkout while the crew registry returned no registered path. For the proposed address route, a stale binding must stay unavailable and must not fall back to a same-name scanned checkout, even if it exists and looks like a project. Pair the stale-binding refusal with a verified registration and alias-rename control. No mailbox or registry outside the fixture was changed.
+  created_at: 2026-12-19T11:56:16.145382623Z
+  modified_at: 2026-12-19T11:56:16.145382623Z
 history:
 - id: 01a248b2-398d-72c2-bd9b-1e41d511e9df
   author: joe
   timestamp: 2026-12-06T00:12:49.421482873Z
   changes: []
+- id: 01a28d60-4c32-7b53-af06-40a3544c9163
+  author: joe
+  timestamp: 2026-12-19T08:17:08.146129484Z
+  changes:
+  - field_name: description
+    old_value: 'Joe 2026-12-05 16:43: wants the `aida whoami` output to be enough for an agent in another project to mail this one. Today it isn''t: whoami shows handle/role/session/node/worktree, but `aida mailbox send --to` resolves only inside the sender''s project store, and handles collide across projects (claude-advisor-01 can exist in aida and in herdr). Joe: ''we don''t mention a project specifically, maybe worktree is enough. but we may want the same agent seat to work on different target branches in a project.'' Design direction: the address is the seat''s identity plus the project, NOT the worktree/branch (both change as one seat works different target branches, and worktree paths are machine-local). AC1: whoami prints a ''mail:'' address line, e.g. `claude-advisor-01@herdr`, where the project part is a stable project identity (store/origin id, with a short alias registry on the machine). It also shows the current worktree and target branch as attributes, not part of the address. AC2: `aida mailbox send --to <handle>@<project>` from any AIDA project delivers into that project''s mailbox (resolving the project via the local registry of known AIDA repos, else its store remote), and the recipient sees the sender as <handle>@<origin-project> so --in-reply-to routes back. AC3: an unknown project or handle gives a named error listing the known projects, never a silent queue. AC4: `aida agent list --all-projects` lists addressable agents on this machine with their addresses. Related: BUG-2839 (addressable identity within one project).'
+    new_value: |
+      Joe's 2026-12-05 request is for `aida whoami` output to contain enough information for an agent in another project to reply. Local handles can collide across projects. The address identifies the seat and a stable project identity. Worktree and target branch remain displayed attributes because the seat can move between them.
+
+      ## Proposed first slice, pending the operator's cross-project scope decision
+
+      1. On the same host, `aida whoami` displays a copyable `handle@project` address once the local handle and project have stable identities. Treat a short registered alias as a lookup selector. Verify it binds to one registered project and its expected store before enabling delivery. A scan-root path match or arbitrary repository path alone supplies no delivery authority.
+      2. `aida mailbox send --to <handle>@<project>` resolves a registered same-host destination and uses that project's recipient-side mailbox checks. The recipient sees the sender's project-qualified identity. A reply binds to the original source project identity even when another project has the same handle. A renamed or rebound alias must not silently reroute a reply.
+      3. Preserve address identity when liveness is unobservable and label eligibility unknown with a reason. Delivery continues to follow recipient-side checks. Refuse unknown or ambiguous projects and recipients before writing. Exercise duplicate aliases for distinct projects, duplicate handles across stores, unreadable or unobservable recipient state, verified delivery and reply, and movement between worktrees. A refused fixture leaves both mailboxes unchanged.
+
+      The wider request still includes cross-host routing via a verified store remote, informative project resolution errors, and `aida agent list --all-projects` showing addressable agents. Settle that scope and registry authority before expanding discovery or remote writes. Configured crew links already support explicit project and role routing. See EPIC-22 for the project-registry scope decision and BUG-2839 for addressable identity within one project.
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main

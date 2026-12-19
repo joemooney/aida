@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-05T14:19:37.987274879Z
-modified_at: 2026-06-06T08:14:02.342881024Z
+modified_at: 2026-12-19T11:45:45.100044955Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -20,5 +20,27 @@ comments:
   content: Disposition sweep 2026-06-06 — ARCHIVED (parked, recoverable). STORY-446 resilient-drain polish (aida punts --include-shelved). Low priority, no demand signal, overlaps TASK-657. Parked — revisit if shelved-punt triage becomes a felt need.
   created_at: 2026-06-06T08:14:01.261699323Z
   modified_at: 2026-06-06T08:14:01.261699323Z
+- id: 01a28d82-e9f5-7880-adde-f6e3c72a5fc0
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. Plain aida punts list already includes shelved-by-failure rows. Its --resolution shelved-by-failure filter selects those rows alone. A local read-only comparison found the same 1,393 shelved records in both views, while the unfiltered view also contained other resolutions. The count describes ledger records, including repeat attempts, and differs in scope from the current findings shelf. Recommend advisor disposition as covered for the original human browsing need. Preserve the archived finding as provenance.
+  created_at: 2026-12-19T08:54:56.606864573Z
+  modified_at: 2026-12-19T08:54:56.606864573Z
+- id: 01a28dd5-dc14-7392-8e1d-ce9a5f61475d
+  author: joe
+  content: |
+    Product reverified the human browsing contract. The default view contained 1,450 records, and its shelved subset matched the filtered view's 1,393 rows over 684 recorded spec labels. Adding --all to the resolution filter produced the same count. JSON is unsupported on this human listing. The independent documented UUID filter is defective: for the existing STORY-465 label it silently returned zero while the display ID selected two. Registered that as its own pending draft under deputy 01a28dd5-b032-70f3-8ad2-2927478b2f8c. The shelving inclusion and filter requested here are covered. Recommend advisor closure of this archived draft against that scope.
+  created_at: 2026-12-19T10:25:32.541268056Z
+  modified_at: 2026-12-19T10:25:32.541268056Z
+- id: 01a28e08-8579-74e3-a95c-80fe0194629e
+  author: joe
+  content: Product cross-check at 5048ddcae781. The human shelved-by-failure ledger returned 1393 observations across 684 recorded labels. Findings JSON listed five current NeedsAttention shelves. Four current IDs matched exact historical labels, and their matching history had nine rows. The remaining current shelf, TASK-3048, had no exact label match in this read. The comparison does not establish that its earlier event is missing, because recorded IDs can differ. This verifies why the human ledger filter and machine current-shelf list should retain separate scope. The original human browsing request is covered and remains an advisor closure recommendation. No punts or findings were changed.
+  created_at: 2026-12-19T11:20:52.705748119Z
+  modified_at: 2026-12-19T11:20:52.705748119Z
+- id: 01a28e1f-4b2a-7cb1-b3ac-c187b89c2cbb
+  author: joe
+  content: Product history-coverage control. TASK-3048 currently has a structured reviewer failure in status JSON. Its agreed ID, native ID and object UUID matched no rows in the live punt JSONL file. The live event JSONL had forty matching records across requeue, phase entry, disposition change and unshipped work, with no matching SpecShelved event. The source writes shelf ledger telemetry best-effort, independently of the spec state, so absent historical evidence is not proof that a current shelf is wrong. This check was limited to the two live readable files. The original human browsing request remains fulfilled; maintain the advisor closure recommendation.
+  created_at: 2026-12-19T11:45:45.100044955Z
+  modified_at: 2026-12-19T11:45:45.100044955Z
 archived: true
 archived_at: 2026-06-06T08:14:02.342881024Z

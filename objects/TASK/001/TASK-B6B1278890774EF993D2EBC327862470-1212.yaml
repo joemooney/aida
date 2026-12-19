@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:15:41.901877318Z
-modified_at: 2026-12-19T06:51:32.518708775Z
+modified_at: 2026-12-19T09:36:19.282630849Z
 req_type: Task
 tags:
 - mass-change
@@ -29,6 +29,20 @@ comments:
   content: 'Codex advisor deferred-draft review, 2026-12-18. Keep with TASK-3826 under STORY-2660. #4373 closed unmerged and lane relay is absent. Current parent deferral is Feb 1 or second host. Carry original checks into any revived relay design.'
   created_at: 2026-12-19T06:51:32.518708775Z
   modified_at: 2026-12-19T06:51:32.518708775Z
+- id: 01a28d7f-38c5-7fa0-a985-9af22e71b7f7
+  author: joe
+  content: |
+    Product acceptance notes at origin/main 5048ddcae781. PR #4373 closed unmerged. Current aida lane help exposes no relay action, and the PR's lane_relay module is absent from main. If TASK-3826 returns under STORY-2660's date or second-host trigger, carry three checks forward. A refused replacement preserves any unconsumed brief. A fresh route rechecks its exact current open-change eligibility after a capacity wait before starting work. A relay uses one elapsed-time budget across the full attempt and accepts no late reply as a successful admission. Exercise all three with controlled state changes and a fake clock in the revived parent's review.
+  created_at: 2026-12-19T08:50:54.637970747Z
+  modified_at: 2026-12-19T08:50:54.637970747Z
+- id: 01a28da8-cbe9-7192-9fdb-e4d11659c2a2
+  author: joe
+  content: |
+    Current source reuse point for the held STORY-2660 relay design. Standalone implementer admission already uses a shared host slot lock, a typed capacity refusal, and a guard that releases the slot on drop. The concurrent fixture proves that six callers competing for two local slots produce two guards. The lock acquisition is currently blocking and takes no attempt deadline. This fixture proves local capacity, while the pool's wait, transport and fresh-eligibility recheck remain open.
+
+    For the revived parent, exercise a candidate that waits for host capacity and then receives a reservation after its route becomes stale. Refuse before starting a child, release that attempt's reservation, and preserve the prior pending brief. Add an in-budget success control and a late reservation or late probe control. Count gate, capacity and transport elapsed time against the same budget. Current source gives a local slot primitive and capacity fixture to reuse after the design is signed. Preserve the STORY-2660 trigger.
+  created_at: 2026-12-19T09:36:19.282630849Z
+  modified_at: 2026-12-19T09:36:19.282630849Z
 history:
 - id: 01a205b3-434c-7140-ab83-ae5e234a3448
   author: joe

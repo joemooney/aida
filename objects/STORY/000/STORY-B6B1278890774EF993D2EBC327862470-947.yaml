@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-19T07:39:14.751569800Z
+modified_at: 2026-12-19T11:56:51.898617341Z
 req_type: Story
 tags:
 - area:forge
@@ -47,6 +47,23 @@ comments:
     Product design check at main 5048ddcae78. Current forge.rs recognizes gitlab.com and names containing gitlab, so a registered self-hosted GitLab with an unrelated hostname may fall back to pure-git. First reviewable slice: exact canonical host matching from trusted operator configuration in read-only forge resolution. Exercise HTTPS, SSH, a near-match host, GitHub and pure-git fallback with fixture input and no network probe or config rewrite. A review checkout has separate prerequisites: pinned target base/head, target-repo trust, owned disposable workspace and cleanup, and a published owner under STORY-3963. Keep approval of checkout behavior separate from host classification.
   created_at: 2026-12-19T07:39:14.751569800Z
   modified_at: 2026-12-19T07:39:14.751569800Z
+- id: 01a28d92-6990-7633-84df-818eda9ef180
+  author: joe
+  content: |
+    Product source evidence at 5048ddcae781. The current detector is a pure URL classifier used by several forge entry points. AIDA already has a separate remembered-host list for remote creation and a host-scoped glab credential resolver. The remembered list is documented as a convenience, so it cannot by itself serve as operator trust. The credential resolver's tests cover normalization including a port and trailing dot. For the signed read-only classification slice, define which explicit config is authoritative and document normalization and precedence against the current project override. Exercise one trusted configured host across supported remote forms, a near-match and an ambiguous or unreadable config case while preserving existing GitHub and pure-git behavior. Use host metadata only and verify classification performs no auth lookup, network probe or config write. The external workspace remains separately gated with STORY-3963. Source and CLI help only were inspected.
+  created_at: 2026-12-19T09:11:52.309893305Z
+  modified_at: 2026-12-19T09:11:52.309893305Z
+- id: 01a28de5-9e84-7610-885c-e9b13893ac26
+  author: joe
+  content: |
+    Product source check at 5048ddcae781. AIDA already has a checked forge-kind reader that distinguishes malformed or unreadable project config and origin failures from an affirmative pure-Git result. Train status has its own bounded origin read and shares the checked TOML provider parser. The review metadata constructor separately pins the repository and the publication constructor has its own admission policy. In the signed classification sketch, name the read-only callers taking the new host evidence and carry the checked known/unknown outcomes. Test missing metadata, invalid configured provider, unavailable origin and explicit project provider with the exact-host controls. Keep repository pinning, credential use and publication admission independently verified by their existing owners. No remote, credentials, or publication command was invoked.
+  created_at: 2026-12-19T10:42:45.359788282Z
+  modified_at: 2026-12-19T10:42:45.359788282Z
+- id: 01a28e29-77d1-7a61-bb9f-02bc25423930
+  author: joe
+  content: 'Product classification fixture detail. The checked provider reader handles valid TOML table, inline-table and dotted-key forms; the separate legacy scanner recognizes section text. Before selecting callers for the new read-only host classifier, run equivalent explicit providers through all three valid TOML forms and assert the same result against a conflicting remote hint. Also pin the existing pure-git exception as its own compatibility control: checked resolution can prefer a recognized origin while leaving the saved config unchanged. Decide separately how an operator-configured exact-host hint participates in that exception. Source review only; no forge or credential lookup ran.'
+  created_at: 2026-12-19T11:56:51.898617341Z
+  modified_at: 2026-12-19T11:56:51.898617341Z
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe

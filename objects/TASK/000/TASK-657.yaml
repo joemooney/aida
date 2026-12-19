@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-05T14:19:56.729132571Z
-modified_at: 2026-06-06T08:14:06.213657047Z
+modified_at: 2026-12-19T12:23:20.838622641Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -20,5 +20,16 @@ comments:
   content: Disposition sweep 2026-06-06 — ARCHIVED (parked, recoverable). STORY-446 polish (findings list --shelved-only/--punts-only). Bounded but no demand yet. Parked — revisit on triage-volume pain.
   created_at: 2026-06-06T08:14:04.040086061Z
   modified_at: 2026-06-06T08:14:04.040086061Z
+- id: 01a28dd6-c009-7030-bb8d-ae7e0386348f
+  author: joe
+  content: |
+    Product rechecked current-list semantics on main 5048ddcae781. Both findings list JSON spellings returned identical documents with 1 finding, 8 punts and 5 shelves. The --source review view returned one finding and empty parks, and the unmatched --pr and --kind controls returned zero across all cohorts. Source explicitly disables the parked cohorts when any finding-specific selector is set. Use the unfiltered snapshot when selecting its parked arrays. The monitor fixture currently asserts only the findings array, so it gives limited evidence about parked-cohort compatibility. If recurring operator demand warrants dedicated human filters, define how they compose with finding-specific selectors and how totals behave, and test the both-reasons case that the current source classifies as shelved. Keep the archival trigger. No queue or finding was changed by the probes.
+  created_at: 2026-12-19T10:26:30.897742658Z
+  modified_at: 2026-12-19T10:26:30.897742658Z
+- id: 01a28e41-b6a0-7932-bf8a-78b19e452360
+  author: joe
+  content: Product compatibility check at 5048ddcae781. The unfiltered --count returned 14 and --source review --count returned 1. The JSON list distinguishes findings_total=1 from total=14 (one finding, eight punts and five shelves). Explicit --count --json returns the existing JSON object because machine output takes precedence over scalar count mode. If the archived filters are revived, define a count for the selected cohort while retaining unfiltered total and findings_total semantics and current machine shape. Keep current attention cohorts separate from the historical punts ledger. No recurring triage demand was established, so keep the recorded archival trigger.
+  created_at: 2026-12-19T12:23:20.838622641Z
+  modified_at: 2026-12-19T12:23:20.838622641Z
 archived: true
 archived_at: 2026-06-06T08:14:06.213657047Z

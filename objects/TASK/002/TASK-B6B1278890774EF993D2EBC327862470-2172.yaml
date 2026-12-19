@@ -2,19 +2,20 @@ id: 01a261e6-2de1-7040-8f6d-e60590495838
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2172
 agreed_id: TASK-4376
 title: A live train recheck treats an unreadable human-gate config as transient, not as a reason to eject the member
-description: |-
-  Split out of TASK-4030 (advisor ruling 2026-12-10 14:40 MST). When the live train rechecks a member and the human-gate config cannot be read at that moment, the member is ejected, although nothing about the member changed. Earlier work on this was PR 5101 (closed, branch kept); read its round 4 first.
+description: |
+  Split out of TASK-4030 by the advisor ruling of 2026-12-10 14:40 MST. When the live train rechecks a member and the human-gate config cannot be read, the member can be ejected even though the recheck produced no new decision about its content. Read round 4 of closed PR #5101 before drafting the required narrow advisor sketch. TASK-4030's shipped train --check alignment is a separate slice.
 
   ## Acceptance
-  - AC1: an unreadable gate config during a recheck never merges the member and is reported as transient, with the reason.
-  - AC2: the member is judged again on the next attempt; it is not recorded as refused or ejected for its content.
-  - AC3: a readable config that holds the member still ejects it, as today.
+  - AC1: The recording live pre-land observer carries typed human-gate config unreadability to the transient train outcome. The message includes the reason. The run stops before release or merge. The member remains on the train and no settled member rejection or ejection is recorded.
+  - AC2: The transient attempt retains the existing gate-held and mandate-drive refusal diagnostics for the failed coverage observation, consistent with the PR #5101 ruling. Those diagnostic records do not classify the train member. Verify that a later fresh recheck of the same retained member proceeds to normal judgment once the config is readable.
+  - AC3: A readable config with a genuine hold still ejects the member through the usual confirmed-refusal path. Preserve other decided refusals, including the no-named-spec control from round 4.
+  - AC4: Drive tests through the recording adapter and the pre-land decision, including a concurrent evidence read failure with typed config unreadability. Assert retention, zero releases or merges, zero member rejections, preserved attempt diagnostics, and a readable recovery on a fresh attempt. Keep the post-release verification and re-arm protocol outside this slice.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T21:40:04.705788988Z
-modified_at: 2026-12-19T07:42:55.234145785Z
+modified_at: 2026-12-19T11:31:54.932170164Z
 req_type: Task
 comments:
 - id: 01a28d0f-039c-7591-98af-4d1600164e6c
@@ -28,6 +29,25 @@ comments:
     Product sketch input at main 5048ddcae78. The recording pre-release LiveChecks mandate branch converts a typed refusal into a string and emits gate-held/ship-refused evidence before observe_gate can distinguish temporary unreadability. The final-gate loop already retains members and stops on Observed::Transient. A narrow signed slice should classify the typed configuration-read result before writing settled refusal evidence, reuse the existing transient branch, and preserve recording when a readable policy genuinely refuses. Test the recording pre-release path through the final-gate loop: an unreadable observation cannot merge or eject and leaves no settled refusal record; a later fresh attempt can proceed after verified readable evidence; a genuine hold is still recorded and enforced. Leave the post-release recheck and re-arm protocol outside this slice.
   created_at: 2026-12-19T07:42:55.234145785Z
   modified_at: 2026-12-19T07:42:55.234145785Z
+- id: 01a28d67-4979-7e13-9d42-a6c58687e0e6
+  author: joe
+  content: |
+    Correction to the earlier product note after reviewing PR #5101 round 4 and the TASK-4030 rulings. Preserve the existing BUG-2214 GateHeld and mandate-drive refusal diagnostics for an unreadable coverage attempt. The prohibited settled outcome is a train-member rejection or ejection. The current live adapter emits those diagnostics and then flattens the typed refusal into a message, while observe_gate already distinguishes Unavailable from Refused. Carry the typed config result through that boundary and exercise both diagnostic preservation and zero member-rejection records. Keep genuinely unresolved named-spec cases and post-release verification outside this draft unless the advisor's sketch explicitly changes their scope.
+  created_at: 2026-12-19T08:24:46.050535042Z
+  modified_at: 2026-12-19T08:24:46.050535042Z
+- id: 01a28db0-1183-7f71-8b4c-752b2ebbc1d4
+  author: joe
+  content: |
+    Product acceptance detail for the required signed sketch. The live mandate collection reads human-gate config before resolving and snapshotting store evidence. Only the nonrecording path returns the config error immediately. In the recording path a subsequent store collection error can return first, before the evaluator reaches the config result. A fixture that injects a typed member error only at LiveTrainForge would miss this masking case. Inject simultaneous failure where the real recording collector has both observations and assert that the final result still carries the human-gate config reason and both existing attempt diagnostics.
+
+    The final gate's confirmation pass makes up to three observations and accepts two matching known values. Hold the unreadable input through that whole pass for the retained-member test, then restore readability in a fresh attempt with the same pinned member and journal identity. Also exercise intermittent recovery within the confirmation pass so the sketch states whether the existing bounded confirmation contract applies. Distinguish diagnostic records from journal rejected, retirement, hold-release and merge events. The existing STORY-3607 resume fixture demonstrates retained journal identity after final CI unavailability, but it does not exercise the recording member adapter. Preserve post-release scope and confirmed genuine hold behavior.
+  created_at: 2026-12-19T09:44:15.849728385Z
+  modified_at: 2026-12-19T09:44:15.849728385Z
+- id: 01a28e12-a049-7e32-af63-f52e2609c34d
+  author: joe
+  content: Additional source controls for the signed pre-release sketch at 5048ddcae781. confirm_snapshot resets evidence on transient. Two transient reads followed by one Known yields Pending with a generic reason. A transient followed by two matching Known reads can settle. Pin those sequences and specify when the config reason survives to the reported outcome. Also cover an earlier car with a confirmed refusal and a later car with sustained unreadability. The current loop collects the earlier refusal in memory and returns before publishing the rejection, retiring the train, releasing holds or merging. Confirm that the whole train remains journaled on transient and that a new attempt separately judges both cars. Source inspection only.
+  created_at: 2026-12-19T11:31:54.932170164Z
+  modified_at: 2026-12-19T11:31:54.932170164Z
 history:
 - id: 01a261ea-5f8d-7ca3-a4cc-47d4b5445cce
   author: joe
@@ -35,6 +55,26 @@ history:
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a28d67-442e-7e93-ac0a-93e9918710de
+  author: joe
+  timestamp: 2026-12-19T08:24:44.846127280Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Split out of TASK-4030 (advisor ruling 2026-12-10 14:40 MST). When the live train rechecks a member and the human-gate config cannot be read at that moment, the member is ejected, although nothing about the member changed. Earlier work on this was PR 5101 (closed, branch kept); read its round 4 first.
+
+      ## Acceptance
+      - AC1: an unreadable gate config during a recheck never merges the member and is reported as transient, with the reason.
+      - AC2: the member is judged again on the next attempt; it is not recorded as refused or ejected for its content.
+      - AC3: a readable config that holds the member still ejects it, as today.
+    new_value: |
+      Split out of TASK-4030 by the advisor ruling of 2026-12-10 14:40 MST. When the live train rechecks a member and the human-gate config cannot be read, the member can be ejected even though the recheck produced no new decision about its content. Read round 4 of closed PR #5101 before drafting the required narrow advisor sketch. TASK-4030's shipped train --check alignment is a separate slice.
+
+      ## Acceptance
+      - AC1: The recording live pre-land observer carries typed human-gate config unreadability to the transient train outcome. The message includes the reason. The run stops before release or merge. The member remains on the train and no settled member rejection or ejection is recorded.
+      - AC2: The transient attempt retains the existing gate-held and mandate-drive refusal diagnostics for the failed coverage observation, consistent with the PR #5101 ruling. Those diagnostic records do not classify the train member. Verify that a later fresh recheck of the same retained member proceeds to normal judgment once the config is readable.
+      - AC3: A readable config with a genuine hold still ejects the member through the usual confirmed-refusal path. Preserve other decided refusals, including the no-named-spec control from round 4.
+      - AC4: Drive tests through the recording adapter and the pre-land decision, including a concurrent evidence read failure with typed config unreadability. Assert retention, zero releases or merges, zero member rejections, preserved attempt diagnostics, and a readable recovery on a fresh attempt. Keep the post-release verification and re-arm protocol outside this slice.
 filed_at:
   code_sha: cb3da0fa79ea9f3c5222f023ea3e4738a27d956b
   branch: main

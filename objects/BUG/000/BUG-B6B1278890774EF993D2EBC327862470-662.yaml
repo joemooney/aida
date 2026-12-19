@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-19T06:47:56.747298431Z
+modified_at: 2026-12-19T10:06:04.381325045Z
 req_type: Bug
 tags:
 - area:train
@@ -107,6 +107,14 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Keep parked under Joe's ruling. TASK-4295 changed the refusal wording only. Revisit with a stranded foreign-namespace receipt from an ordinary AIDA launch or a production refusal naming an ended namespace. Need positive ownership and liveness evidence before automatic clean-up. Unknown retains the receipt.
   created_at: 2026-12-19T06:47:56.747298431Z
   modified_at: 2026-12-19T06:47:56.747298431Z
+- id: 01a28dc4-08f2-7ff3-8a26-f80e11249ca4
+  author: joe
+  content: |
+    Read-only recurrence check at current main. Train status returned 41/orphaned with 20 journal views and no visible journal driver. Its driver observation starts from the journal lock. The separately reported auto-train and review-watcher admission claim fields were null from this lane, and the controller state was unknown. The train service also could not establish landing policy because its default-branch refresh was refused by this checkout's read-only Git metadata. These observations do not supply the required train admission refusal identifying an ended holder.
+
+    Preserve the existing trigger. A future case should bind the actual train refusal to the same project and admission holder, then verify the holder's ended context from an appropriate observer before asking the advisor to revive the fix. A journal without a driver or a policy observation failure belongs to its own recovery path. No train was started, and no journal or receipt was moved or cleared.
+  created_at: 2026-12-19T10:06:04.381325045Z
+  modified_at: 2026-12-19T10:06:04.381325045Z
 history:
 - id: 01a26368-84bb-7472-b0d1-e57e4f862438
   author: joe

@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:40:49.880980182Z
-modified_at: 2026-11-07T20:26:06.222520965Z
+modified_at: 2026-12-19T10:31:23.053012457Z
 req_type: Story
 tags:
 - docs
@@ -40,6 +40,12 @@ comments:
   modified_at: 2026-11-07T20:26:06.222514525Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28ddb-3545-7181-ac84-752ae1b3fa0f
+  author: joe
+  content: |
+    Product checked the original rewrite criteria against current main 5048ddcae781. ADR-4 is formally Superseded by approved VIS-2. README opens with intent bound to source and links to the current operator journey. OVERVIEW gives VIS-2's comparative wording and the aida why proof. TASK-1187's 22398d1bf7f already delivered the migration pitch update. The original zero-hit acceptance is still literally false: Makefile and both cross-agent onboarding copies retain the older acronym expansion, and OVERVIEW quotes the superseded headline as historical context. That does not establish a new naming mandate. Recommend retiring this held rewrite under VIS-2 with its history and trigger preserved pending formal disposition. Any current copy change should use an explicit audience, adopted wording and the generator/template ownership of the affected surfaces. No copy was edited.
+  created_at: 2026-12-19T10:31:23.053012457Z
+  modified_at: 2026-12-19T10:31:23.053012457Z
 archived: true
 archived_at: 2026-06-13T01:48:35.955681802Z
 deferred: true

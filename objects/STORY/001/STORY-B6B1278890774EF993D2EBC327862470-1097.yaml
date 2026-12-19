@@ -40,7 +40,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-19T07:39:15.290760465Z
+modified_at: 2026-12-19T11:57:38.437896574Z
 req_type: Story
 comments:
 - id: 01a28d0f-998f-77d0-bb65-5212f5fd6b74
@@ -54,6 +54,39 @@ comments:
     Product verification against aida-extensions origin/main. Crew has explicit peers/connect/handoff and aida msg brief already consumes AIDA_MSG_CHANNEL. The missing contract is passing an explicitly selected private channel consistently through aida agent new and its preview. Proposed first slice: an operator-chosen configured name and a parity test across preview and child environment, including an unknown-channel refusal. Leave topology heuristics, mailbox fallback, fetching peer text for launch prompts and the unified facade to separate decisions.
   created_at: 2026-12-19T07:39:15.290760465Z
   modified_at: 2026-12-19T07:39:15.290760465Z
+- id: 01a28d58-0e01-7bd2-bceb-d2900c661791
+  author: joe
+  content: |
+    Product verification at AIDA main 5048ddcae781. Installed Codex launch preview rejects `aida agent new codex --no-exec --channel fixture-review` as an unexpected argument. With only ambient `AIDA_MSG_CHANNEL=fixture-review`, preview succeeds without an AIDA-injected channel field. This preview reports injected inputs, so the result leaves actual child inheritance unverified. Extension source uses `AIDA_MSG_CHANNEL` as the default for `aida msg brief`, while `AIDA_MSG_HUB` selects a default named hub. Treat brief and ordinary send/read behavior as separate acceptance cases.
+
+    If the transport decision selects a private channel, resolve one explicit operator-selected channel before preview or spawn, carry it through the existing launch plan and execution-input policy, and assert preview and a child fixture agree on the resolved channel identity. Cover no-option launches, conflicting ambient defaults and invalid selections. Keep peer content and credentials out of preview. If ordinary messaging defaults are in scope, give send and read their own routing tests. The transport choice stays with the decision owner.
+  created_at: 2026-12-19T08:08:07.786658319Z
+  modified_at: 2026-12-19T08:08:07.786658319Z
+- id: 01a28d8e-4cb0-7290-959b-4e1ddd11ac20
+  author: joe
+  content: |
+    Product acceptance clarification from aida-extensions origin/main bab88c4c9196. AIDA_MSG_CHANNEL supplies a default channel for the brief command. The hub is resolved independently and can come from the environment, a directory override or one of two config layers. A channel name alone therefore does not identify a route. If the operator selects explicit private-channel projection, carry the resolved hub and channel pair through preview and child launch as one decision. Cover equal channel names on two fixture hubs, conflicting ambient defaults, and a missing hub or channel. Where the selected launch posture cannot carry the pair through its existing policy, report that before launch. Check ordinary send/read routing only if those commands are explicitly in scope. No peer traffic or runtime launch was used for this source check.
+  created_at: 2026-12-19T09:07:22.779902026Z
+  modified_at: 2026-12-19T09:07:22.779902026Z
+- id: 01a28db6-1477-73b0-b684-169f2ce8a972
+  author: joe
+  content: |
+    Private-route fixture at aida-extensions bab88c4c9196. The same environment hub and channel names resolve to different local repositories when only AIDA_MSG_HUBS_DIR changes. The classic default likewise resolves through AIDA_MSG_DIR. This was a pure resolver check in a temporary directory with no repository access or peer traffic. Existing brief output also renders its selected names without independently proving the selected channel is configured for that hub.
+
+    Before preview is approved as evidence, define whether the first slice binds an existing configured repository and channel or simply passes routing hints. For a bound launch, test separate parent and child hub roots with the same names, a missing configured hub or channel, and a successful control with the same resolved repository. Confirm that the selected launch posture preserves or explicitly refuses the route. A preview may show safe logical names, while the fixture must verify actual repository identity without rendering credentials or reading messages. Keep ordinary send/read defaults and transport choice with their existing owners.
+  created_at: 2026-12-19T09:50:49.823544733Z
+  modified_at: 2026-12-19T09:50:49.823544733Z
+- id: 01a28de6-2d96-7851-83c9-09588cec5b40
+  author: joe
+  content: |
+    Product checked launch projection at 5048ddcae781. The normal vendor adapter clears inheritance for Claude and retains ambient compatibility environment for Codex and Antigravity. The explicit launch fixture override skips the normal environment projection. An environment-only fake command at that bypass would therefore provide weak parity evidence. If the operator chooses a route-bound first slice, test through the real projection seam for both clearing and inheriting profiles, including implicit/no-option baseline and conflicting inherited hub lookup roots. Test the child-side resolver's repository identity independently of the safe logical preview name. Route admission must remain explicit if the selected launch posture cannot carry it. Peer content and credentials stay out of display and fixtures. No launch or messaging occurred.
+  created_at: 2026-12-19T10:43:21.981197509Z
+  modified_at: 2026-12-19T10:43:21.981197509Z
+- id: 01a28e2a-2d9f-7872-8bc2-2a6ebdecbd70
+  author: joe
+  content: Product transport compatibility control using a disposable local Git hub and synthetic default/routed messages. With AIDA_MSG_CHANNEL set, aida msg brief selected that channel, while aida msg list still returned both messages. Applying an explicit channel selector returned only its message. Environment projection plus a matching brief is therefore not evidence that normal message commands stay on the chosen route. If the operator selects route-bound launch, verify the actual scoped command path and refuse unsupported route evidence. If launch supplies routing hints, document their scope and name the explicit selector in the brief. Leave standalone command behavior as it is. No production hub, mailbox, peer or launch was used.
+  created_at: 2026-12-19T11:57:38.437896574Z
+  modified_at: 2026-12-19T11:57:38.437896574Z
 history:
 - id: 01a28a53-bba9-7db2-a020-7bdbca078dc9
   author: joe

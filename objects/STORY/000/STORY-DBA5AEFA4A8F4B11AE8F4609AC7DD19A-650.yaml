@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T03:24:27.387456264Z
-modified_at: 2026-12-19T07:38:55.242277925Z
+modified_at: 2026-12-19T12:24:19.427831841Z
 req_type: Story
 relationships:
 - rel_type:
@@ -44,6 +44,39 @@ comments:
     Product landing check, 2026-12-19. New independent APPROVED at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. E5 test-filtering stays as the signed follow-up. At this observation the forge still carried the merge-hold label, and the non-mutating train check refused at full-ci for lack of a completed green exact-head FULL run. GitHub CI run 50460252087 is in progress at that head. Verify the tier, Build, recorded clearance and ordinary train gates on that same head before dispatch. This is a Refs slice for STORY-3607.
   created_at: 2026-12-19T07:38:55.242277925Z
   modified_at: 2026-12-19T07:38:55.242277925Z
+- id: 01a28d54-b80e-7f33-8038-dbcd0ebdf509
+  author: joe
+  content: |
+    Fresh exact-head evidence for PR #6348 at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. AIDA still records APPROVED at that SHA and GitHub now shows ci:full plus the active and recorded hold labels. The visible green Build (ubuntu-latest) belongs to completed FAST run 50460252087. FULL run 50462292288 selected the full tier but was still in progress at the read. Keep the draft pending the completed green FULL run and recorded clearance at the current head.
+  created_at: 2026-12-19T08:04:29.175322542Z
+  modified_at: 2026-12-19T08:04:29.175322542Z
+- id: 01a28d69-61f0-73d3-bab9-0d60d676acb2
+  author: joe
+  content: |
+    Product evidence refresh. GitHub exact-head FULL run 50462292288 completed successfully on attempt 1 at 2026-12-19 08:26 UTC for 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. The full-tier job, all seven test shards and Build (ubuntu-latest) succeeded. AIDA's independent approval still names that same head. GitHub still shows the PR open with both aida:merge-hold and aida:merge-hold-recorded. This establishes the FULL CI result. Hold clearance and the remaining landing decision belong to the authorized advisor or operator.
+  created_at: 2026-12-19T08:27:03.383906350Z
+  modified_at: 2026-12-19T08:27:03.383906350Z
+- id: 01a28d69-ae76-7e82-a314-02b3ec124008
+  author: joe
+  content: |
+    PR #6348 landing evidence update. Exact-head FULL workflow 50462292288 completed successfully with the ci-tier: full marker and Build (ubuntu-latest) green. The matching AIDA verdict remains Approved at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. Both merge-hold labels still appear. The read-only train preflight reached head fetch and stopped because this companion's Git metadata is read-only; it did not establish readiness. The advisor driver should run host preflight, check the actual recorded hold clearance through the normal gate, and land once eligible. The owning STORY-3607 trailer remains Refs.
+  created_at: 2026-12-19T08:27:22.976953787Z
+  modified_at: 2026-12-19T08:27:22.976953787Z
+- id: 01a28dfa-84c9-7093-a032-863a149eb42d
+  author: joe
+  content: 'Product wave evidence at 11:05 UTC. GitHub reports #6348 open and blocked with both hold labels at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. The gate ledger approves that exact head. The two successful Build rows represent FAST run 50460252087 and FULL run 50462292288, both at that head. Only the latter has all seven FULL lanes. The local next-actor projection remains unverified because its read path attempted a fetch and Git metadata is read-only in this seat. Keep the wrapper open for owning advisor or operator disposition. No hold, release, or merge operation was invoked.'
+  created_at: 2026-12-19T11:05:35.026694444Z
+  modified_at: 2026-12-19T11:05:35.026694444Z
+- id: 01a28e2f-af0c-7261-9439-3ba1f30c3f37
+  author: joe
+  content: Product refreshed the exact head 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303 at 12:03 UTC. GitHub still reports OPEN/BLOCKED with active and recorded hold labels. The workflow run 50462292422 completed successfully because it published the intended status. The actual merge-hold-gate commit context remains pending, awaiting recorded clearance. Read that commit status alongside the green FAST and FULL CI records when assessing disposition. No merge, hold change or train action ran.
+  created_at: 2026-12-19T12:03:39.255515949Z
+  modified_at: 2026-12-19T12:03:39.255515949Z
+- id: 01a28e42-9b7a-7ec2-91d2-523e51f69b8b
+  author: joe
+  content: Product queue cross-check at 12:24 UTC. Local implementer pickup surfaced STORY-3607 with the older literal spec verdict requesting changes at 578270e5879067a71195e70c4d43d6d4fc8534f8. The direct spec-verdict query reports it cannot prove additional labels while canonical objects or mappings have local changes. The separate PR-6348 lookup records current-head approval at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. Landing next actor remains unverified in this seat because the forge-head observation cannot write Git fetch state. Before routing more work on the parent, have the owning seat reconcile the literal spec projection with the named PR and hold. Keep the wrapper open and preserve both historical assertions. No route or disposition was changed.
+  created_at: 2026-12-19T12:24:19.427831841Z
+  modified_at: 2026-12-19T12:24:19.427831841Z
 history:
 - id: 01a28c54-9d8d-78d2-bee9-d415d1636590
   author: dirtlab

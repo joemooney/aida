@@ -266,7 +266,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-19T07:43:29.168458548Z
+modified_at: 2026-12-19T10:39:19.881277450Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -424,6 +424,75 @@ comments:
     The proposed test-only child for finding 12641a3d is pending host allocation as command-deputy job 01a28d40-390c-7673-8aec-8fb4b6f55fa4. Direct allocation refused before creating an object. Verify this existing job's terminal result and search for the finding hash before retrying or creating another child.
   created_at: 2026-12-19T07:43:29.168458548Z
   modified_at: 2026-12-19T07:43:29.168458548Z
+- id: 01a28d4f-53ac-7c33-922d-c378d329882d
+  author: joe
+  content: |
+    Product reconciliation against main 5048ddcae78. The classifications below concern the individual findings; the sweep remains Draft.
+
+    - Resolved duplicate groups in b31978706c8 (#5538): d0c1db39 and 56303425 (p3 follows active project blocking policy), f56e0119 and de4c1c93 (Refs can complete a Done spec; wording no longer claims it always does). The generated skill and prompt assertions carry the corrections.
+    - Resolved duplicate groups and a distinct wording item in 83976141e96 (#5580): 143a945c, 490d0c99 and 5722512e (a failed initial promotion-policy read is retained); 3bd4087a and b27ad8fd (early containment refusal retains the trusted-read cause); 9e0bebb6 and b2a4cd90 (invalid TOML distinguished from a non-boolean value); 24e455e7 (one outer promotion refusal with the policy cause). Verified each owning change in the landed diff.
+    - Still distinct and open: eaedfdf4. The revised p3 guidance still only starts when a claimed criterion is unmet. Keep a separate documentation proposition for cases where a Refs slice satisfies every claimed criterion but leaves known criteria outside the slice. Have the advisor settle the wording against the actual completion filters before coding.
+    - Still open, test metadata only: 7bea3409. aida criteria TASK-3872 --json reports AC1 and AC2 untraced even though four AC1 fixtures and two AC2 fixtures exist in aida-core/src/review_engine.rs. Attach the respective criterion IDs to the existing tests and verify both report as traced. No engine change and no new behavioral tests needed.
+    - Still open, separate from coverage-only work: bff50fa7. deputy/worker.rs installs the explicit-unlock guard after the fallible PID header writes. The narrow defensive follow-up would establish the guard at lock acquisition and test initialization failure with injected fixture I/O.
+    - 8f7c61ce is already covered by the signed starter-proof prerequisite on TASK-4362. Do not create another activation item for the same finding.
+  created_at: 2026-12-19T07:58:35.795703806Z
+  modified_at: 2026-12-19T07:58:35.795703806Z
+- id: 01a28d4f-c995-7341-a0f0-1f4b7c0b7950
+  author: joe
+  content: |
+    PR-5443 delivery findings, checked against main 5048ddcae78. Keep these separate from the test-only items.
+
+    - 821e508b is the smallest isolated performance change. emit_verdict_findings collects forge Refs before update_atomically resolves a canonical refusal source. Use a read-only canonical lookup to avoid external metadata for a local refusal, then revalidate the same source at the writer boundary. If the source becomes missing or ambiguous, retain the existing typed fallback/diagnostic rather than authorizing from stale lookup. Add a fixture with a local canonical owner and a forge call counter, plus a no-local-owner control.
+    - 5c9e8ae5 is a delivery identity issue. The sweep has paired source keys, but a normal spec's deferred-comment tag is read only on the selected parent. The design needs durable source and finding identity independent of the mutable destination, and must account for preexisting per-parent tags. Test a retry after a committed comment and an interrupted finalization.
+    - a0d9c7c3 and 531d841d share the routing-evidence seam. Confirm exact head and collect the title and true commit subjects without treating commit bodies as subjects. Define whether disagreeing locally resolved Refs candidates must stay unlinked before changing routing. Pin that decision with agreeing, divergent and unavailable-source fixtures. Keep it scoped to deferred finding attribution.
+  created_at: 2026-12-19T07:59:05.984799296Z
+  modified_at: 2026-12-19T07:59:05.984799296Z
+- id: 01a28d9c-88ae-77f2-b717-2d359f0cb58c
+  author: joe
+  content: |
+    Product evidence for documentation finding 1c95b721 at 5048ddcae781. Parsing the showcase command metadata confirms its session leases --prune-stale entry still promises broad cleanup based on staleness. The installed command help instead distinguishes expired reviewer claims, implementer claims whose holder this host can prove gone, and the handoff for other hosts. BUG-2902 is completed and its source help is the current contract. The discrepancy is limited to the published command reference examined here. Route it as documentation maintenance under the showcase surface. Acceptance is parity with current CLI help for this entry, preserving unrelated prune flags and avoiding a behavior change. No prune command was run.
+  created_at: 2026-12-19T09:22:55.640974591Z
+  modified_at: 2026-12-19T09:22:55.640974591Z
+- id: 01a28db7-47c7-7a63-8eb6-ba32d68d2bad
+  author: joe
+  content: |
+    Product reconciliation of two guidance residuals at 5048ddcae781.
+
+    2449792b remains open under the TASK-4340 reviewer cleanup surface. Main stops the launch and keeps the hold, but the generic remediation still recommends dismiss whenever Git registers the path. A disposable locked worktree with a space in its path showed record and lock reason together in Git's porcelain listing. The narrow wording test should show how to inspect the existing lock for that path in the owning checkout, while keeping any state-changing cleanup separately conditional. Preserve the actual error, existing hold and no-launch result. No dismissal or unlock ran.
+
+    eaedfdf4 remains open under TASK-4337's generated reviewer wording. The current template only asks for status when a claimed criterion is unmet, and then calls Done correct when every claimed criterion passes. BUG-2696's current tests distinguish an ordinary Refs landing on a Done spec, which can complete, from a numbered nonfinal slice or an open spec, which stays open. Existing completion guards also apply. Scope the wording to known required work outside an intentionally partial slice and test the generated prompt against both that case and a complete-for-scope control. Keep status correction with the advisor and p3 handling under project policy. Do not treat this as a request to change completion behavior.
+  created_at: 2026-12-19T09:52:08.491313072Z
+  modified_at: 2026-12-19T09:52:08.491313072Z
+- id: 01a28ddf-d7f5-7a11-b5ce-0a29cb29e5d3
+  author: joe
+  content: |
+    Product verified 7bea3409 separately from the stalled-review test child. The four H2b fixtures have no criterion trace. The two H2c fixtures already carry TASK-3880 AC1 and AC2 traces because that task delivered the work deferred from TASK-3872. The TASK-3872 closeout audit subsequently maps both fixtures to its AC2. Preserve the TASK-3880 tags and add TASK-3872 coverage alongside them. Queued this trace-only draft under deputy 01a28ddf-774e-78e3-9946-776e06d4768a. Existing stalled-review receipt 01a28d40-390c-7673-8aec-8fb4b6f55fa4 still incoming. No engine or spec status change.
+  created_at: 2026-12-19T10:36:26.848647802Z
+  modified_at: 2026-12-19T10:36:26.848647802Z
+- id: 01a28de0-b6b5-75c3-a645-cefb1b91dfd3
+  author: joe
+  content: |
+    Product verified 1c95b721 remains in docs/showcase/features.html. Parsing COMMAND_FAMILIES isolates aida session leases --prune-stale from the unrelated stack prune option. The old code-inventory generator was removed by #6310, and the current embedded user-facing entry still carries the old text. Queued a documentation-only draft focused on that entry and parity with installed help under deputy 01a28de0-883f-7282-83df-282d73d8cd45. No prune command or site build was run.
+  created_at: 2026-12-19T10:37:23.871680969Z
+  modified_at: 2026-12-19T10:37:23.871680969Z
+- id: 01a28de1-476b-7c30-a81e-a6bdc12b7400
+  author: joe
+  content: |
+    Product confirmed eaedfdf4 persists in both the shared aida-review skill and review_blocking's generated prompt. Existing BUG-2696 tests prove a Done requirement can complete on an ordinary Refs landing. Numbered nonfinal slices and an open status have separate controls. The uncovered wording case is a passing slice whose stated scope leaves required work open. Queued a dedicated guidance-only draft under depot request 01a28de1-168e-79b1-8a08-9b33373c0a0b, with a paired complete-for-scope control and advisor confirmation of wording. No prompt, policy, or lifecycle behavior was changed.
+  created_at: 2026-12-19T10:38:00.917440773Z
+  modified_at: 2026-12-19T10:38:00.917440773Z
+- id: 01a28de1-e19e-7403-8e5f-8b784229420f
+  author: joe
+  content: |
+    Product tied 2449792b to the current TASK-4340 locked-dispatch fixture, which already asserts the original Git error, no launch, and preserved registration, branch and hold. It also asserts the generic dismiss suggestion that needs correction. Current dismiss creates its archive ref before attempting the removal. The narrower diagnostic draft will change the existing fixture to expect read-only inspection for a locked checkout, preserve failure behavior, and assert no archive ref is created by the refusal. Queued draft receipt 01a28de1-b4de-7353-8736-1b187c143037. No checkout was unlocked, dismissed or removed in this pass.
+  created_at: 2026-12-19T10:38:40.394374029Z
+  modified_at: 2026-12-19T10:38:40.394374029Z
+- id: 01a28de2-7bdf-79e3-a97a-ee4e87b61bb4
+  author: joe
+  content: |
+    Product verified 821e508b on current main and queued a dedicated draft under 01a28de2-4ee1-7aa3-9703-0744e7221d58. The existing BUG-2829 tests establish local precedence but no forge-call bound. The draft keeps a canonical writer-boundary check and requires zero injected forge metadata calls for a verified local refusal, an ordinary fallback when no local source exists, and unchanged behavior if the identity becomes missing or ambiguous. Remote observations stay outside the store writer lock. Other routing-disagreement and cross-destination retry findings stay separate. Source inspection only.
+  created_at: 2026-12-19T10:39:19.881277450Z
+  modified_at: 2026-12-19T10:39:19.881277450Z
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
   author: joe

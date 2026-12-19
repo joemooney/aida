@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-15T08:38:01.484588584Z
-modified_at: 2026-12-19T06:51:42.293896488Z
+modified_at: 2026-12-19T09:27:58.646841714Z
 req_type: Task
 tags:
 - operator-held
@@ -31,6 +31,12 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. STORY-2326 prerequisite is complete. Regen still runs the applicable helper without a PID namespace and records survivor flags. Keep under STORY-3962's trusted executor boundary unless operator commissions a strict slice. First slice opt-in for one scoring phase with supported host evidence and a normal descendant teardown fixture.
   created_at: 2026-12-19T06:51:42.293896488Z
   modified_at: 2026-12-19T06:51:42.293896488Z
+- id: 01a28da1-284e-79a2-8c8a-ff52c77e3471
+  author: joe
+  content: |
+    Product executor evidence at 5048ddcae781. STORY-2326 completed, but the regeneration scorer still uses its existing confinement helper and best-effort survivor accounting. The separate review/vendor runner has its own namespace and bounded process lifecycle. Its existence does not establish scoring-phase parity. The accepted STORY-3962 plan treats the regenerated work folder and allowed writes as a separate executor contract. If the operator commissions a strict slice, name one scoring phase and its supported host profile, preserve its current inputs and outputs, and verify ordinary child cleanup after success, cancellation and timeout. Include an unrelated harmless child as a positive control that it stays alive. Treat an unsupported host as unavailable before execution. Keep the existing survivor diagnostic until the independent review proves the new path. Source and help inspection only.
+  created_at: 2026-12-19T09:27:58.646841714Z
+  modified_at: 2026-12-19T09:27:58.646841714Z
 history:
 - id: 01a154dc-1358-78c0-8e98-744fdcef396a
   author: joe

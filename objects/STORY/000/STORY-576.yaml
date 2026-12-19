@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:41:51.960195662Z
-modified_at: 2026-11-07T20:26:20.766880771Z
+modified_at: 2026-12-19T10:47:14.201213801Z
 req_type: Story
 tags:
 - docs
@@ -31,6 +31,11 @@ comments:
   modified_at: 2026-11-07T20:26:20.766874571Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28de9-b8b0-7b02-93aa-0912271eb625
+  author: joe
+  content: Product review at origin/main 5048ddcae781. Keep the archived ADR-4 campaign under the manual operator hold. The executive briefing and June management deck still lead with the retired missing-index line, while the public README leads with intent and code links under VIS-2. The old rendered HTML demo lives in the archive. If an owner requests a successor, name the two living presentation sources and verify their rendered outputs. Current init refresh can refresh the managed block in an existing AGENTS.md while preserving surrounding prose and leaves an absent file absent. It is not a general CLAUDE.md project guidance rewrite. Name and test the specific managed downstream surface before promising refresh coverage.
+  created_at: 2026-12-19T10:47:14.201213801Z
+  modified_at: 2026-12-19T10:47:14.201213801Z
 archived: true
 archived_at: 2026-06-13T01:48:39.553601590Z
 deferred: true

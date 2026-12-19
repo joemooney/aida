@@ -11,7 +11,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T21:57:39.386119936Z
-modified_at: 2026-11-07T20:26:27.268769464Z
+modified_at: 2026-12-19T10:49:27.019848636Z
 req_type: Story
 tags:
 - governance
@@ -35,6 +35,17 @@ comments:
   modified_at: 2026-11-07T20:26:27.268762636Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d8a-3432-70d2-b815-7e60fcb2a344
+  author: joe
+  content: |
+    Product evidence at code origin/main 5048ddcae781 and local committed store da2f3dddcf04. This repo's FULL pull-request gates shard already runs the blocking SPEC-ID trailer validity check. Changed-code coverage remains a separate report-only step, and the shipped commit-hook template still defaults AIDA_COMMIT_STRICT to false. A read-only count of committed YAML under objects/ found 8,600 of 11,009 with a top-level block-style history key, about 78.1%. This replaces the historical 11% figure for this snapshot and measures key presence only. It cannot prove that the transition sequence is complete. The old positioning-driven copy sweep is superseded by the EPIC-39/VIS-2 decision. Keep the archive. Any revived policy needs a fresh-init opt-out test, an existing-project migration decision, calibrated coverage on the intended CI tier, and a separate history-completeness definition before backfill.
+  created_at: 2026-12-19T09:02:54.359556016Z
+  modified_at: 2026-12-19T09:02:54.359556016Z
+- id: 01a28deb-bf85-7ad2-b174-0f7e91d3597e
+  author: joe
+  content: Product acceptance check at origin/main 5048ddcae781. Installed trace gate returned ok=true on single-commit ranges for linked fix 5048ddcae781, untrailed generated commit 1ca99bf0a19e, and plan commit 20e98b1cddf. The validity loop explicitly skips plan subjects and validates only extracted IDs. FULL pull-request CI calls the same gate, while diff coverage is report-only. If this is revived under VIS-2, separate validity, required presence and changed-code coverage in acceptance and exercise each in the intended CI tier with explicit exemptions. No enforcement policy or history backfill changed. Preserve the operator hold.
+  created_at: 2026-12-19T10:49:27.019848636Z
+  modified_at: 2026-12-19T10:49:27.019848636Z
 archived: true
 archived_at: 2026-06-13T01:48:40.768116891Z
 deferred: true

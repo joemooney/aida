@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T07:44:54.935852899Z
-modified_at: 2026-12-19T07:45:03.262091445Z
+modified_at: 2026-12-19T12:11:43.747449693Z
 req_type: Story
 relationships:
 - rel_type:
@@ -31,6 +31,18 @@ relationships:
   target_id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
   created_at: 2026-12-19T07:45:03.261785255Z
   created_by: dirtlab
+comments:
+- id: 01a28d90-5c6c-7dc1-ab72-46a1544c0c5e
+  author: joe
+  content: |
+    Product rework scope at PR #6355 head 9ad90db52c48. Exact-head REQUEST CHANGES, green Build, pending merge-hold-gate, both hold labels present. The B2 review lists two coverage blockers. The settlement fixture should independently vary each checked aspect of the saved ownership snapshot and demonstrate that the old result is retained without changing the current attempt. A separate fixture at the watcher call boundary should capture the B2 receipt and lease-write budgets passed by the actual caller, so an ordinary success or timeout cannot stand in for both assertions. Keep the clock-rollback issue visible under the reviewer's separate follow-up ruling. B3's per-tick budget and D's lost-dispatcher path remain separate. B2 requires fresh independent verdict and its own operator decision. No dispatch or disposition was performed.
+  created_at: 2026-12-19T09:09:37.877228184Z
+  modified_at: 2026-12-19T09:09:37.877228184Z
+- id: 01a28e37-139a-7ca3-b13d-f922c0b29674
+  author: joe
+  content: 'Product exact-head fixture trace for #6355 at 9ad90db52c48. The stale-result test changes phase, removes settlement state, or changes nonce and settler together. It does not independently replace only the persisted review_lease snapshot while retaining the same phase, token and nonce. Add that fixture and a nonce-only control. Compare complete attempt state before and after the stale result. An immutable receipt may already have been published from the captured lease before compare; assert idempotent receipt evidence and separately assert that the current attempt is untouched. This clarifies the existing B2 freshness acceptance and leaves B3 timing and the separate clock follow-up in their signed scope. Source review only.'
+  created_at: 2026-12-19T12:11:43.747449693Z
+  modified_at: 2026-12-19T12:11:43.747449693Z
 history:
 - id: 01a28d43-0110-7550-b547-7075a430e982
   author: dirtlab

@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:41:43.025734467Z
-modified_at: 2026-11-07T20:26:17.591533111Z
+modified_at: 2026-12-19T10:48:22.831796719Z
 req_type: Story
 tags:
 - parent:EPIC-39
@@ -38,6 +38,17 @@ comments:
   modified_at: 2026-11-07T20:26:17.591527153Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d85-8253-7b61-82a8-2cbe45f40f2c
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. No top-level audit command is registered in the tested CLI. The shipped pieces already answer parts of the proposed 10-minute journey. History TASK-4324 in full event mode returned dated, attributed status moves through Done and Completed from the Git walk. History STORY-4413 showed creation, relationship and comment events for the review wrapper. Review verdict PR-6348 returned a recorded approver, time, exact reviewed SHA and gate-ledger source. These are different records: a store history author identifies the recorded Git author, while review approval is attached to the reviewed head. The lifecycle guide already presents autonomy modes and separately explains review, merge and release. If EPIC-39 is reopened, test one read-only evaluator journey using these existing sources, include a case where attribution is unavailable, and scope any new projection to the remaining gap. The samples do not support a historical coverage percentage or a trace-enforcement claim.
+  created_at: 2026-12-19T08:57:46.681428826Z
+  modified_at: 2026-12-19T08:57:46.681428826Z
+- id: 01a28dea-c4c6-7f61-a609-4c4fd07a93e7
+  author: joe
+  content: 'Product evidence at 5048ddcae781. TASK-873 supplies an existing local lifecycle-authority walkthrough, but it stops at Done. The positive promotion example is stale: it uses a role label where the CLI resolves a validated seat. Separate corrective intake is queued under deputy job 01a28dea-81ad-7e33-8362-ccf30ffaf8f9 based on source and docs, with no demo execution. If STORY-575 is ever reopened, use a current proof of supported authority, merge-ancestry evidence and distinct event and review attribution. Preserve the archive and manual hold.'
+  created_at: 2026-12-19T10:48:22.831796719Z
+  modified_at: 2026-12-19T10:48:22.831796719Z
 archived: true
 archived_at: 2026-06-13T01:48:38.947153241Z
 deferred: true

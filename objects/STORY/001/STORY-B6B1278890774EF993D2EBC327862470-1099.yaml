@@ -5,8 +5,9 @@ title: 'aida init: offer to push scaffold commit to origin right after committin
 description: |
   When interactive aida init successfully creates a scaffold commit, it currently prints a manual push hint. Offer a separate default-no prompt after a verified scaffold commit, once STORY-3315 guarantees the scaffold tree excludes private posture backups.
 
-  1. In a host TTY after a verified commit with origin configured, show the credential-redacted effective push destination, exact branch and commit, and whether earlier local commits would also publish. Require explicit consent. Revalidate the branch, candidate tip and destination at publication. Preserve existing host push authorization and hooks.
-  2. Test against a disposable local remote. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave the remote untouched. A push rejection leaves the local commit and prints a safe retry hint anchored to the project.
+  1. In a host TTY after a verified commit, resolve the full effective push destination for origin, including Git URL rewriting. Require a single unambiguous destination. Show the credential-redacted destination, exact remote branch and commit, and whether earlier local commits would also publish. Base the earlier-commit disclosure on the branch at the push destination. If its state cannot be established, do not present an exact publication range or proceed with this offer.
+  2. Explicit consent applies to the displayed destination, branch and tip. Revalidate them and the publication range before pushing. A changed snapshot requires new consent or refusal. Preserve the existing host push authorization and hooks. Publish only the confirmed ref. If repository settings or a known mirror path would widen publication beyond the confirmed endpoint and ref, leave the offer unavailable and report why.
+  3. Test against disposable local remotes. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave every remote untouched. Cover a different fetch and push URL, a pushInsteadOf rewrite, multiple push URLs and an unexpected extra ref. Assert the preview reports earlier commits using the push endpoint. A push rejection leaves the local commit and prints a credential-redacted retry hint anchored to the project.
 
   An unattended push flag requires its own follow-up decision and is outside this slice.
 status: Draft
@@ -14,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T02:22:12.795356524Z
-modified_at: 2026-12-19T07:37:43.954961929Z
+modified_at: 2026-12-19T11:51:42.223224773Z
 req_type: Story
 relationships:
 - rel_type: BlockedBy
@@ -27,6 +28,25 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Keep behind STORY-3315. Offer default-no TTY push only after a verified scaffold commit. Show the credential-redacted effective destination and exact branch/tip, account for prior commits that would publish, and preserve ordinary host push gates. First slice excludes unattended setup.
   created_at: 2026-12-19T06:48:42.706768909Z
   modified_at: 2026-12-19T06:48:42.706768909Z
+- id: 01a28d65-1d6a-72b1-8022-9d5a3cf20205
+  author: joe
+  content: |
+    Product verified the Git URL baseline in a disposable repo without pushing. A pushInsteadOf rule made the effective push endpoint differ from the fetch endpoint. With two explicit pushurl values, git remote get-url --push returned one while adding --all returned two. Consent must therefore identify the full push URL set and use the actual push target as the basis for the earlier-commit disclosure. The AIDA transport code already shows a single-endpoint lookup, though its extra fetch/push equality requirement is transport-specific. Scope the first init offer to one effective destination and one ref, keep existing push gates, and exercise changed destination/range and ambiguous configuration without publishing.
+  created_at: 2026-12-19T08:22:23.696557003Z
+  modified_at: 2026-12-19T08:22:23.696557003Z
+- id: 01a28db2-f7d5-7793-8e09-cf024c87d604
+  author: joe
+  content: |
+    Disposable local push fixture for the one-ref promise. With push.followTags enabled, a dry-run with one explicit branch refspec proposed both the branch and a reachable annotated tag. The control with follow-tags disabled proposed only the branch. The bare destination kept zero refs. This gives a concrete positive fixture for the draft's unexpected-extra-ref case, beyond the existing URL-rewrite evidence.
+
+    The signed design should specify how the chosen command proves exactly one accepted destination ref while preserving ordinary hook and host authorization. A preview alone is not publication evidence. Test remote-ref movement after preview, including a movement that an ordinary fast-forward could still accept with a different earlier-commit range. Honor consent only for the shown ref and range, and retain the existing no-history-rewrite policy. Test declined consent and scope refusal for zero remote changes. STORY-3315 still blocks implementation.
+  created_at: 2026-12-19T09:47:25.885936408Z
+  modified_at: 2026-12-19T09:47:25.885936408Z
+- id: 01a28e24-be23-7ac3-bd53-efa6c03b909e
+  author: joe
+  content: Product acceptance clarification at 5048ddcae781. Existing first distributed init can publish the orphan store and, when origin is empty, an earlier code tip before it creates the scaffold commit. Therefore the current AC3 wording about a decline leaving every remote untouched needs a stated observation boundary. For the scoped offer, snapshot destination refs immediately before the offer and prove decline makes no further ref updates or scaffold-tip publication. Include both initially empty and existing disposable origins. If zero publication across the entire init is intended, resolve the existing bootstrap pushes in the signed design before implementation. This is source inspection only; no push or init against a remote ran.
+  created_at: 2026-12-19T11:51:42.223224773Z
+  modified_at: 2026-12-19T11:51:42.223224773Z
 history:
 - id: 01a28c1d-251a-7b60-89ce-d586e7587c8c
   author: joe
@@ -57,6 +77,26 @@ history:
   author: joe
   timestamp: 2026-12-19T07:37:46.337090233Z
   changes: []
+- id: 01a28d65-1bc3-73f3-ace5-d56bd86f0fdc
+  author: joe
+  timestamp: 2026-12-19T08:22:23.427788035Z
+  changes:
+  - field_name: description
+    old_value: |
+      When interactive aida init successfully creates a scaffold commit, it currently prints a manual push hint. Offer a separate default-no prompt after a verified scaffold commit, once STORY-3315 guarantees the scaffold tree excludes private posture backups.
+
+      1. In a host TTY after a verified commit with origin configured, show the credential-redacted effective push destination, exact branch and commit, and whether earlier local commits would also publish. Require explicit consent. Revalidate the branch, candidate tip and destination at publication. Preserve existing host push authorization and hooks.
+      2. Test against a disposable local remote. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave the remote untouched. A push rejection leaves the local commit and prints a safe retry hint anchored to the project.
+
+      An unattended push flag requires its own follow-up decision and is outside this slice.
+    new_value: |
+      When interactive aida init successfully creates a scaffold commit, it currently prints a manual push hint. Offer a separate default-no prompt after a verified scaffold commit, once STORY-3315 guarantees the scaffold tree excludes private posture backups.
+
+      1. In a host TTY after a verified commit, resolve the full effective push destination for origin, including Git URL rewriting. Require a single unambiguous destination. Show the credential-redacted destination, exact remote branch and commit, and whether earlier local commits would also publish. Base the earlier-commit disclosure on the branch at the push destination. If its state cannot be established, do not present an exact publication range or proceed with this offer.
+      2. Explicit consent applies to the displayed destination, branch and tip. Revalidate them and the publication range before pushing. A changed snapshot requires new consent or refusal. Preserve the existing host push authorization and hooks. Publish only the confirmed ref. If repository settings or a known mirror path would widen publication beyond the confirmed endpoint and ref, leave the offer unavailable and report why.
+      3. Test against disposable local remotes. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave every remote untouched. Cover a different fetch and push URL, a pushInsteadOf rewrite, multiple push URLs and an unexpected extra ref. Assert the preview reports earlier commits using the push endpoint. A push rejection leaves the local commit and prints a credential-redacted retry hint anchored to the project.
+
+      An unattended push flag requires its own follow-up decision and is outside this slice.
 filed_at:
   code_sha: 072269e46b340cbb325cea2b8c9293fa203b80c8
   branch: main

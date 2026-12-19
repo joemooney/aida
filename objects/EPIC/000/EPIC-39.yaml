@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:39:27.770511448Z
-modified_at: 2026-11-07T20:26:03.343676909Z
+modified_at: 2026-12-19T09:01:28.548663460Z
 req_type: Epic
 tags:
 - from-spike:SPIKE-53
@@ -114,6 +114,12 @@ comments:
   modified_at: 2026-11-07T20:26:03.343668429Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d88-e4fe-7cd0-a63e-2bea7c0c3db9
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. The Sept 26 operator decision to archive this umbrella under VIS-2 supersedes the older stabilization-first positioning plan. ADR-4 is formally Superseded, VIS-2 is Approved, and the current README leads with binding intent to source. The epic record currently lists ten child-direction relationship entries for the old workstreams, though the parent-filtered list returns no direct children. This differs from the September comment's zero-children shorthand. The ten named workstreams remain covered in the draft review. Recommend preserving this archive decision. A future comparison, docs update or generated-message rollout needs a current VIS-2-aligned brief and its own evidence. The old document cluster does not become ready merely because stabilization ends.
+  created_at: 2026-12-19T09:01:28.548663460Z
+  modified_at: 2026-12-19T09:01:28.548663460Z
 archived: true
 archived_at: 2026-06-13T01:48:34.570938033Z
 deferred: true

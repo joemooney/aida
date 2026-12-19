@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T03:40:18.124683521Z
-modified_at: 2026-12-19T06:48:02.673885810Z
+modified_at: 2026-12-19T12:10:20.869402365Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,17 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Await rework and fresh exact-head review. PR #6349 head 36e7191ffcc8 has REQUEST CHANGES. Dec 18 20:59 ruling retired the reminder knob and prior successful-monitor criteria and signed the remaining scheduled-health scope. Keep current hold/routing and close after verified merge.'
   created_at: 2026-12-19T06:48:02.673885810Z
   modified_at: 2026-12-19T06:48:02.673885810Z
+- id: 01a28d8f-0b83-7a23-a04b-4417f62d808d
+  author: joe
+  content: |
+    Product rework evidence at held head 979409eea23b. The exact-head record is REQUEST CHANGES. Build passed, merge-hold-gate is pending and both hold labels remain. The existing HealthReceipt probe returns Disabled both when a receipt is absent and when an admission or deputy pause suppresses observation. The scheduled rule will also suppress controller dispatch NoProgress, while direct doctor must still report it. As a result, an empty scheduled finding set cannot by itself prove the unhealthy episode ended. Include a fixture sequence of unhealthy, paused or suppressed observation, then the same unhealthy state, with one delivery total. A later confirmed healthy observation followed by new unhealthy evidence should allow the next delivery. This clarifies the signed once-per-episode outcome. Any intentional policy treating a pause as the end of an episode belongs in the advisor's rework ruling. No new disposition, route or merge action.
+  created_at: 2026-12-19T09:08:11.629489978Z
+  modified_at: 2026-12-19T09:08:11.629489978Z
+- id: 01a28e35-cfdc-7b82-808f-12185d32426b
+  author: joe
+  content: Product rework acceptance detail for exact held head 979409eea23b. The added route listens for each bound CronJobFailed. Existing scheduler mail deduplicates by a due record, and schedule done clears that due record. A later scheduled failure can therefore open a new due record after acknowledgement even when controller health has not recovered. Add a synthetic sequence unhealthy → delivered → route acknowledged → same unhealthy, and assert one delivery for the continuous health episode. A later confirmed healthy receipt followed by a new unhealthy observation should allow another delivery. Also check scheduled versus direct doctor independently because this head changes their shared finding projection. Source inspection only; no schedule, mail, hold or merge action.
+  created_at: 2026-12-19T12:10:20.869402365Z
+  modified_at: 2026-12-19T12:10:20.869402365Z
 history:
 - id: 01a28c63-0f1f-7560-bd9e-41ebc08c952d
   author: dirtlab

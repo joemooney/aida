@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-26T01:54:26.310961852Z
-modified_at: 2026-12-19T06:52:44.138799199Z
+modified_at: 2026-12-19T11:09:17.741010770Z
 req_type: Epic
 tags:
 - architecture
@@ -1232,6 +1232,19 @@ comments:
   content: Codex advisor triage, 2026-12-18. Additional Dec 18 trigger check. `aida land mode status` is ci-gated and the Dec 14 STORY-2868 ruling records auto-train as the driver. The default-train prerequisite appears met for a new guided design decision. Keep the operator hold until the fresh branch-target sketch explains how side targets and default-main selectors remain isolated. Do not revive the rejected children.
   created_at: 2026-12-19T06:52:44.138799199Z
   modified_at: 2026-12-19T06:52:44.138799199Z
+- id: 01a28d6d-a239-7280-af56-f385663ab191
+  author: joe
+  content: |
+    Product trigger check at main 5048ddcae781. The CLI train help and train-check discovery bind admission to origin's protected default branch, including for numbered PR checks. Default-branch auto-train being the current driver is evidence for revisiting the idea. It does not supply an explicit side-target selector. EPIC-76, the historical common-publisher dependency, was rejected and points to completed STORY-2326/2325. Those outcomes alone do not establish side-target publication authority. A decision search for the named V4 draft found no canonical record in this pass. The three old feature-lane children remain rejected.
+
+    For a fresh guided sketch, identify which reviewed policy binds an epic to one explicit (repository, target branch) pair. Use that binding for admission, ownership/journal resume, and publication checks. Preserve the existing default branch resolver and protected policy source for normal auto-train. A two-target fixture should show a default named trunk, a side-target member excluded from default enumeration and completion credit, a retargeted member refused on resume, and ordinary default-target work still eligible. Side-target delivery must be recorded distinctly from default-branch completion until a separate approved landing of the epic reaches the default branch. Keep the existing operator hold and request independent review before changing selectors or dispatch.
+  created_at: 2026-12-19T08:31:41.986529259Z
+  modified_at: 2026-12-19T08:31:41.986529259Z
+- id: 01a28dfd-eac2-72d1-89f6-608bd17120a1
+  author: joe
+  content: Product branch-identity check at 5048ddcae781. The version-1 train journal persists the train branch, base commit, tip and member identities. Recovery matches the requested PR set and checks any found forge change's head and base against the live train context. The base commit is not a target-ref identifier when two targets share a tip. If EPIC-74 reopens, require the reviewed repository and target ref before journaling an unopened train and revalidate that binding on resume. Test two branches at the same commit and a subsequent changed target, and decide how old default-only journals remain safely interpretable. Treat this as guided design intake. No train, branch changes or publication were attempted.
+  created_at: 2026-12-19T11:09:17.741010770Z
+  modified_at: 2026-12-19T11:09:17.741010770Z
 history:
 - id: 01a154db-3bc2-7791-9b8b-74b2a1179e78
   author: joe

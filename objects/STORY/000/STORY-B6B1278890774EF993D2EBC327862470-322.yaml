@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-02T19:20:32.021326811Z
-modified_at: 2026-11-06T13:48:43.536918417Z
+modified_at: 2026-12-19T12:09:25.430810119Z
 req_type: Story
 tags:
 - architecture
@@ -386,6 +386,16 @@ comments:
   created_at: 2026-11-06T12:36:39.522345461Z
   modified_at: 2026-11-06T12:36:39.522345461Z
   session_id: 01a1b0d40bc7
+- id: 01a28e31-b1ca-7aa2-bd31-aeb4bb360f03
+  author: joe
+  content: 'Product evidence for diagnostic intake 01a28e30-c1fe-7902-9170-37e9f7ca2b0a. Three exact-head held PRs reproduced the comparison-only native versus agreed ID mismatch: PR-6348 drive member STORY-3607, PR-6352 drive member BUG-2980, and PR-6355 operator member BUG-2863. Each pair resolves to one UUID and the same mode. PR-6349 is a zero-difference control. PR-6349, PR-6352 and PR-6355 project changes requested plus open hold and refused; PR-6348 projects approved plus open hold and refused. Fix the diagnostic comparison while preserving all decisions and labels. No gate mutation ran.'
+  created_at: 2026-12-19T12:05:51.026840100Z
+  modified_at: 2026-12-19T12:05:51.026840100Z
+- id: 01a28e34-f74e-73a2-8dff-d80847450192
+  author: joe
+  content: Additional CLI control for diagnostic intake 01a28e30-c1fe-7902-9170-37e9f7ca2b0a. Exact-head PR-6348 still reports one alias-only supervised difference with explicit --canonical-ids and JSON. Human output also prints one difference and the same unattended merge refusal. The fix needs an identity-aware comparison shared by both renderers. Preserve each command output mode, and continue to reject unresolved or genuinely different identities rather than collapsing them by display text. No gate state was mutated.
+  created_at: 2026-12-19T12:09:25.430810119Z
+  modified_at: 2026-12-19T12:09:25.430810119Z
 history:
 - id: 01a19ec9-2f7e-7e41-b3a1-1cb5a299a222
   author: joe

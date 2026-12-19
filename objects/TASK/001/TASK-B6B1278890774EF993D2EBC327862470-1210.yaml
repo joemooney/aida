@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:14:53.489586279Z
-modified_at: 2026-12-19T06:51:30.565638708Z
+modified_at: 2026-12-19T08:50:53.495782669Z
 req_type: Task
 tags:
 - mass-change
@@ -37,6 +37,12 @@ comments:
   content: 'Codex advisor deferred-draft review, 2026-12-18. Keep with unmerged #4381 / TASK-3827. BUG-2715 is delivered. The proposed lane host module is absent and the original FIFO symptom is partially addressed. Reslice only residual exact identity, bounded typed read and sanitized reporting after parent revival.'
   created_at: 2026-12-19T06:51:30.565638708Z
   modified_at: 2026-12-19T06:51:30.565638708Z
+- id: 01a28d7f-344d-7790-bdf3-90244c5ee504
+  author: joe
+  content: |
+    Product evidence refresh at origin/main 5048ddcae781. PR #4381 closed unmerged. The current generic lease reader opens nonblocking and checks that the opened file is regular. Its list path still supplies u64::MAX as the size limit and skips failed reads. A separate strict lease reader supplies a 1 MiB cap and no-follow. The landing report takes host counts from the pass's local and foreign lanes. Its landing-history failure currently forwards Git stderr into the report's unknown detail, with surrounding whitespace trimmed. If TASK-3827 is reopened, audit the actual owner-read path against the eight retained findings. Acceptance should distinguish absent from uncertain ownership, bound bytes and enumeration work, and render landing-history failure as a safe diagnostic while preserving Unknown. This evidence carries forward with the parked parent.
+  created_at: 2026-12-19T08:50:53.495782669Z
+  modified_at: 2026-12-19T08:50:53.495782669Z
 history:
 - id: 01a205bc-a332-7490-ac80-486306049ffa
   author: joe

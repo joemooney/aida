@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-13T04:25:29.001367290Z
-modified_at: 2026-12-19T06:51:38.046361335Z
+modified_at: 2026-12-19T12:31:11.390436595Z
 req_type: Story
 tags:
 - boundaries
@@ -42,6 +42,31 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Prerequisite STORY-2326 completed. Recommend transfer relevant dependency, CI filtering and public API contract criteria into the applicable approved STORY-3962 and ADR-602 slices, then supersede this older umbrella. The accepted architecture keeps the TUI and separates server/web with their own criteria.
   created_at: 2026-12-19T06:51:38.046361335Z
   modified_at: 2026-12-19T06:51:38.046361335Z
+- id: 01a28d51-5a2f-7413-a99e-f238d59918ef
+  author: joe
+  content: |
+    Criterion-transfer evidence at main 5048ddcae78. The TUI and server manifests list aida-core and no direct aida-cli-lib dependency. This does not prove an enforced transitive guard. The React workflow already filters on aida-web-react, shared/types.ts and its own workflow, while Rust workspace CI remains a separate surface. The server already uses /api/v2, which does not prove regenerated TypeScript stays compatible. Carry the outstanding requirements into the approved separation workflow with explicit owners: the retained TUI dependency contract stays in core; server/web own the public API/type drift check and UI path-filter coverage. Check that aggregate required status still reports on CLI-only work. Preserve the current operator hold and require the advisor to confirm each transfer before supersession.
+  created_at: 2026-12-19T08:00:48.536129974Z
+  modified_at: 2026-12-19T08:00:48.536129974Z
+- id: 01a28d6e-9fc7-73f2-bef4-b1e20b0ca098
+  author: joe
+  content: |
+    Product transfer evidence at main 5048ddcae781. Locked offline Cargo trees show no aida-cli-lib in the default normal/build graphs of either aida-tui or aida-server. The inverse edge is intentional: default aida-cli enables aida-cli-lib's tui feature and compiles aida-tui. The retained-core criterion should enforce the forbidden dependency direction under supported features. CI savings should test skipping independent UI jobs, while preserving compilation of code linked into the CLI.
+
+    The type generator already has a checked-in equality test and the FULL rest shard includes that crate. It generates some declarations from core, but QueueEntry is hand-written to mirror a private server response. That test would compare the same generated string after a server-only field change. Transfer the remaining API contract criterion as a server/web compatibility test against the serialized public response, using that response as the first fixture candidate. The Web workflow's path filter includes shared/types.ts but omits the Rust server and core sources; merge-group builds are unconditional. Require a workflow fixture or observation covering a CLI-only PR and a server-contract change, with aggregate required status intact. No formal criterion transfer or disposition was applied; the operator hold remains.
+  created_at: 2026-12-19T08:32:46.897548671Z
+  modified_at: 2026-12-19T08:32:46.897548671Z
+- id: 01a28d9b-7a36-7e90-bd8b-a24c41c6ad32
+  author: joe
+  content: |
+    Product transfer evidence at core 5048ddcae781. Locked offline Cargo trees for aida-tui and aida-server with all enabled features still show no aida-cli-lib normal/build dependency. The graph result does not supply the requested negative CI guard fixture. Inspecting the queue contract gives a concrete server/web acceptance case: the existing v2 list wrapper returns entries and total, and the generated client type hand-mirrors camelCase keys including nullable specId and note. Verify a real serialized response with an absent spec ID and note, and make a server-only field drift fail against the public type without requiring a TypeScript edit first. STORY-3962's latest ownership correction says the W1–W4 offer has not been accepted. The local aida-web checkout ea67bf314158 still contains aida-core as a workspace member, so it cannot supply the independence proof for core removal. Recommend criterion transfer once owners accept it, then advisor supersession. No build, release, or cross-repository change was made.
+  created_at: 2026-12-19T09:21:46.398944720Z
+  modified_at: 2026-12-19T09:21:46.398944720Z
+- id: 01a28e48-e4b8-7252-80ca-e7d21c72ebce
+  author: joe
+  content: Product compatibility ownership at 5048ddcae781. The web client declares the v2 queue DTO from shared/types.ts but apiFetch uses a TypeScript assertion after JSON.parse. The Web pull-request workflow watches the web directory, shared types file and workflow itself, with no aida-server path. A server-only DTO edit can therefore escape that workflow, and compiling the client against unchanged declarations would still not validate the response. If transferring AC3, exercise a camelCase v2 queue response with nullable specId and note plus the entries/total envelope. Include a server-only key or nullability drift while shared/types.ts stays fixed, and require the chosen check to run and fail on that diff. The route version remains v2. Keep the existing operator hold pending acceptance transfer. Source inspection only.
+  created_at: 2026-12-19T12:31:11.390436595Z
+  modified_at: 2026-12-19T12:31:11.390436595Z
 history:
 - id: 01a154eb-c933-7572-8b37-1991f16149ee
   author: joe

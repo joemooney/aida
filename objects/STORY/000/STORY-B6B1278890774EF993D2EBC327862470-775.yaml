@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T03:59:44.396486907Z
-modified_at: 2026-12-19T06:51:39.685338651Z
+modified_at: 2026-12-19T11:11:29.300588273Z
 req_type: Story
 tags:
 - area:portability
@@ -56,6 +56,37 @@ comments:
   content: 'Codex advisor deferred-draft review, 2026-12-18. Keep deferred with a narrowed remaining scope. STORY-2839 and #4660 shipped workflow/operator setup docs. Relay host pool is owned by deferred STORY-2660. Remaining work here concerns project standing orders, default schedules and fleet policy, to be defined with operator input.'
   created_at: 2026-12-19T06:51:39.685338651Z
   modified_at: 2026-12-19T06:51:39.685338651Z
+- id: 01a28d7d-59a8-70a0-81cd-6d39398d5f79
+  author: joe
+  content: |
+    Product baseline at main 5048ddcae781. Built-in discipline masters contain advisor and integration standing orders. The extension ships a separate crew product orders template, and the core operator guide documents a project-local override. Existing fleet knobs also have distinct ownership: protected host lane admission lives in the host file, while this project's review-watch cap is set in project config. A handoff text limit and a cold-start admission cap are different controls.
+
+    Installed schedule status reported 43 configured entries in this checkout. Fleet heartbeat is a project advisor seat job. Throughput guard is a project-enabled substrate job every 20 minutes, ships off according to project config comments, and creates routed seat jobs through due/done when an observation requires them. There was no explicit product landing-sweep row and schedule due for product returned no current entries. This shows effective project state and does not establish fresh-init defaults or the absence of future routed product duties.
+
+    Propose a product-pass setup matrix with source and owner for each duty: fresh full init, existing project override, optional crew setup and host-only configuration. If the operator wants a default product duty, exercise actual product due-job delivery on a quiet and a stalled fixture using the existing scheduler route, with no duplicate landing sweep. Keep remote host placement with STORY-2660 and preserve user-written orders and schedules when adopting any template. No jobs or setup commands were run.
+  created_at: 2026-12-19T08:48:51.986555437Z
+  modified_at: 2026-12-19T08:48:51.986555437Z
+- id: 01a28da5-c411-7ad2-9bf2-9f976e1265d9
+  author: joe
+  content: |
+    Fresh Codex init fixture for the remaining portability gap. A disposable full-footprint project with no remote, user role bootstrap, hooks or cron installation scaffolded the two-seat protocol and advisor and integration standing orders. No product standing-orders file was generated. Schedule status returned eight project jobs, including the enabled product-wave-relaunch seat job. It returned no product landing sweep, fleet heartbeat, throughput guard or red-main watch. Current main's init template and init schedule fixture also name product-wave-relaunch.
+
+    This establishes that wave relaunch already has a shipped default seat job. Scope any resumed slice to product landing observation and standing-order packaging. Test fresh init with the crew extension absent, presence in schedule status and the discipline README, and no duplicate route when a project already configures equivalent observation. Keep host-pool placement and fleet limits with their existing owners. The original hold remains for the advisor.
+  created_at: 2026-12-19T09:33:00.667440403Z
+  modified_at: 2026-12-19T09:33:00.667440403Z
+- id: 01a28dbd-48e2-7000-97cd-87f55150a4de
+  author: joe
+  content: |
+    Fresh versus existing project schedule evidence. The fresh Codex fixture has an enabled product-wave-relaunch row. The current AIDA project reports 43 configured rows, no job explicitly routed to product, and an empty schedule due --seat product result. It relies on other project substrate and advisor routes. The template's fresh default therefore proves availability for new projects only and gives no evidence of migration into an existing project.
+
+    On revival, distinguish the new-project default from a deliberate existing-project adoption path. Use an existing project fixture with its own advisor route, a disabled operator override, and a semantically equivalent product job to test any reconciliation preview. Confirm it preserves those choices, reports which recurring duties are configured, and does not create a second route for the same duty. No schedule was changed or executed. Preserve the deferred disposition and operator scope decision.
+  created_at: 2026-12-19T09:58:41.994845054Z
+  modified_at: 2026-12-19T09:58:41.994845054Z
+- id: 01a28dff-eca9-7851-8134-56299e33fc9c
+  author: joe
+  content: Product portability check at 5048ddcae781. This checkout has an operator-local product standing-orders file and no tracked product standing-orders file. The existing handoff reader renders tracked orders followed by local operator orders with different source headers. Keep both visible and preserve the operator file when adding a tracked template. Schedule list filtered to product returned 26 project substrate jobs with wildcard seats and zero product seat jobs, although the complete registry has 43 entries. Due for product was empty. Use the seat-job kind and explicit routing to verify fresh product duties, and include an existing-project fixture showing separate operator orders and no duplicate job. No schedule or standing order was modified.
+  created_at: 2026-12-19T11:11:29.300588273Z
+  modified_at: 2026-12-19T11:11:29.300588273Z
 history:
 - id: 01a1f9b7-480e-7ec1-8f31-2716b68362cf
   author: joe

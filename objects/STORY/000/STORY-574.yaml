@@ -14,7 +14,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:41:24.659625510Z
-modified_at: 2026-11-07T20:26:15.944206708Z
+modified_at: 2026-12-19T10:33:08.702947315Z
 req_type: Story
 tags:
 - beads
@@ -38,6 +38,18 @@ comments:
   modified_at: 2026-11-07T20:26:15.944201222Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d86-01d0-76a3-8c57-325e947ec939
+  author: joe
+  content: |
+    Product disposition evidence at origin/main 5048ddcae781. The later operator-approved regroup rejected STORY-664 on Oct 28 unless Beads becomes a demonstrated acquisition channel. That ruling matters to the one-way importer proposed here. SPIKE-65's earlier completed mapping remains design evidence against replacing the backing store. SPIKE-58 still requires the operator's hands-on result and a live schema and conflict map. Main's tracked core and CLI sources show no Beads-specific import or watch implementation. Keep the archive and manual trigger. If a concrete Beads user workflow reopens the decision, select migration or a live sidecar explicitly. A migration check should pin one export version and verify IDs, graph links and both repeat-import and local-edit conflicts. The sidecar needs its own proof of field ownership through the actual write path.
+  created_at: 2026-12-19T08:58:19.321509521Z
+  modified_at: 2026-12-19T08:58:19.321509521Z
+- id: 01a28ddc-d1f4-7e43-b7a5-d01c21ad6707
+  author: joe
+  content: |
+    Product boundary check using two disposable legacy stores and native tree import. Repeated import with the same title and skip preserved the local UUID and comment. Replace allocated a new UUID and lost that local comment. Changing only the imported title while retaining original_uuid produced a second destination row under default skip. This establishes the current native transfer's title-policy behavior and why it cannot prove external-ID idempotency or owned-field reimport. If migration is commissioned, a stable source ID with a changed title, two source IDs with the same title, and surviving AIDA-local comments, disposition and links are distinct acceptance cases. Live sidecar ownership remains a separate operator decision. No Beads instance or live store was modified. Preserve the manual trigger.
+  created_at: 2026-12-19T10:33:08.702947315Z
+  modified_at: 2026-12-19T10:33:08.702947315Z
 archived: true
 archived_at: 2026-06-13T01:48:38.114842840Z
 deferred: true

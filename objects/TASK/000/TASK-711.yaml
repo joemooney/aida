@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-08T15:47:49.495521737Z
-modified_at: 2026-11-07T20:25:57.224004788Z
+modified_at: 2026-12-19T11:04:10.971452426Z
 req_type: Task
 tags:
 - ci
@@ -26,6 +26,23 @@ comments:
   modified_at: 2026-11-07T20:25:57.223997983Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d84-661b-7d90-a582-f190ee786feb
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. The GitHub FULL matrix runs workspace Clippy only on the hosted gates shard, with floating stable and -W clippy::all -D clippy::correctness. The operator-pinned dell1 path admits four test shards and excludes gates. FAST does not select the full-only Run clippy check. The handwritten GitLab verify job uses its own builder image and denies correctness for aida-cli only. TASK-710's completed cleanup did not activate the requested policy. Keep the operator hold. A decision to revive can scope the fixed lint version to the blocking Clippy invocation and explicitly decide whether other compilation and release jobs keep floating stable. Before making the lint step blocking, prove a clean workspace run with the exact selected compiler, lint version and CI flags, and verify the FULL aggregate sees the expected result. Version probes alone do not prove lint cleanliness.
+  created_at: 2026-12-19T08:56:33.920432835Z
+  modified_at: 2026-12-19T08:56:33.920432835Z
+- id: 01a28dd7-498f-7d83-8573-a92ba26a4130
+  author: joe
+  content: |
+    Product checked the exact invocation scopes at 5048ddcae781. make -n lint prints workspace Clippy with --all-targets and -D warnings. The GitHub FULL gates shard runs workspace Clippy without --all-targets and denies correctness. GitLab's verify job uses a CLI-only invocation inside its prebuilt builder. Each answers a different question, so a local lint pass, FULL CI result and GitLab result are distinct evidence. The hosted workflow also resets rustup's default to stable after the install step, so changing only the setup action would leave the later unqualified cargo invocation dependent on that selection. A future pinned candidate should pin the actual lint invocation and log the resolved rustc and Clippy identity at that step. The local installed 1.96.0 pair was observable via version probes only. Keep the manual operator hold. No compile, lint or CI run was started.
+  created_at: 2026-12-19T10:27:06.106045841Z
+  modified_at: 2026-12-19T10:27:06.106045841Z
+- id: 01a28df9-3c71-7e03-ae6d-fd448912bb2d
+  author: joe
+  content: Product verification at main 5048ddcae781. Forge job-step evidence shows Run clippy completed successfully in the gates shard for main run 50456903595 and PR run 50462292288 at 0ef4afa6e0d487f49e3ebb7b2fcb8ba36a794303. These are baselines for current floating-stable correctness denial. The aggregate Build validates the tier job result, while the Clippy step is conditional on changed paths. If the operator reopens this, require the actual step outcome and tool identities on a code-changing PR, plus a docs-only control proving the skip remains. Local gate planner lists Clippy as skipped in fast and planned in full. No new lint or workflow run started. Preserve the archive and manual hold.
+  created_at: 2026-12-19T11:04:10.971452426Z
+  modified_at: 2026-12-19T11:04:10.971452426Z
 archived: true
 archived_at: 2026-06-10T06:40:38.138193571Z
 deferred: true

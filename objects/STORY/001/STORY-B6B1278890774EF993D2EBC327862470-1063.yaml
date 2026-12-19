@@ -43,7 +43,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:08:10.608024291Z
-modified_at: 2026-12-19T07:39:14.123621124Z
+modified_at: 2026-12-19T08:30:36.536063662Z
 req_type: Story
 tags:
 - config
@@ -62,6 +62,14 @@ comments:
     Product design check at main 5048ddcae78. There are two production publication routes in store_push_pull.rs: digest_mailbox_to_canonical (manual and exit hooks) and mailbox_publish_snapshot/publish_mailbox_snapshot (the regular store transaction). Both reach digest_snapshot_to_canonical. A switch in autosync alone misses manual and lifecycle publication. For an explicit local-only first slice, resolve policy at the common publication-admission boundary so callers can report a deliberate skip before canonical mutation. Keep local delivery and existing canonical history readable. In fixtures, assert no new mailbox files, staging or commits through manual sync, ordinary store sync and exit triggers; use an unset-mode control. Separately inventory existing staged/canonical mail that a later Git push could publish and cross-node dependencies under BUG-2615. Product recommends keeping the default unchanged until Joe chooses migration behavior.
   created_at: 2026-12-19T07:39:14.123621124Z
   modified_at: 2026-12-19T07:39:14.123621124Z
+- id: 01a28d6c-a28e-72e1-8200-1c4376f7efca
+  author: joe
+  content: |
+    Product decision input for Joe. A disposable repository and bare local remote confirmed an opt-in migration edge: a mailbox record committed locally before the switch, deleted in a later commit, and followed by an unrelated spec commit left no mailbox paths in the net tip diff. A normal push still transferred the earlier commit and its message remained readable in destination history. Suppressing new digests alone therefore provides a forward-write guarantee. The stronger no-new-remote-mail guarantee also needs an outgoing ancestry check for every destination, including differently advanced mirrors, or an operator-reviewed migration before publication. Never silently rewrite or delete existing history.
+
+    The existing BUG-2615 multinode record separately observed A-to-B broadcast after store push/pull. That is a shipped compatibility dependency, even though the particular direct recipient was refused by roster policy. Keep current defaults and the local-only migration policy undecided until Joe and the advisor choose what to do with pending mailbox history and cross-host consumers. No real mail or project refs were published in this test.
+  created_at: 2026-12-19T08:30:36.536063662Z
+  modified_at: 2026-12-19T08:30:36.536063662Z
 history:
 - id: 01a270db-bb68-7482-bc02-1db26042ac25
   author: joe

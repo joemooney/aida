@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-29T20:55:14.269786986Z
-modified_at: 2026-12-19T06:51:34.432658915Z
+modified_at: 2026-12-19T09:33:52.031882448Z
 req_type: Task
 tags:
 - carried-from:BUG-2715
@@ -36,6 +36,20 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep pending dell1 lanes under the existing hold. The Unknown refusal still names a relative path; its production caller already has the main root. Small follow-up after lift is an absolute canonical lease-record diagnostic with a different-cwd fixture. Preserve evidence semantics.
   created_at: 2026-12-19T06:51:34.432658915Z
   modified_at: 2026-12-19T06:51:34.432658915Z
+- id: 01a28d91-cb50-7480-a6ae-2432f1be48f5
+  author: joe
+  content: |
+    Product evidence at 5048ddcae781. The retained Unknown diagnostic still constructs the lease path from an empty root. Its production caller has the main root and uses that root for the subsequent seat read. The lease inventory error next to this path already demonstrates an absolute path and a quoted inspection hint. Keep the manual advisor/dell1 hold. On release, test from an unrelated cwd with an owning-root fixture containing spaces. The diagnostic should name the expected absolute lease path and any inspection hint should be rooted there. Assert the verdict remains Unknown and existing evidence is retained. A local ps read has no remote-session rows and does not resolve the dell1 trigger. No live holder, lease, or worktree was touched.
+  created_at: 2026-12-19T09:11:11.801505095Z
+  modified_at: 2026-12-19T09:11:11.801505095Z
+- id: 01a28da6-8cb6-7120-8dde-cfff3d279c1f
+  author: joe
+  content: |
+    Validation seam for the held wording fix. The BUG-2715 section of ownership::reader::tests::task_3420_free_form_scope_is_not_a_store_failure already uses synthetic holders for Alive, Dead, and four invalid-evidence Unknown cases. Its text assertion currently matches a relative suffix, which would also pass after an absolute path is added. Compare the complete expected owning-project lease path, with a root containing spaces, to catch the old wording. Keep the four Unknown and positive controls.
+
+    At the call site the force-claim Unknown becomes PrLeaseCheck::NotProvable and then a retained refusal. Check the rendered refusal as well as the reader result. The existing bare aida session leases --all hint has no project argument, so the hint needs to identify the owning checkout when the operator starts elsewhere. No live force claim or pruning is needed for acceptance. Preserve the manual hold.
+  created_at: 2026-12-19T09:33:52.031882448Z
+  modified_at: 2026-12-19T09:33:52.031882448Z
 history:
 - id: 01a23048-cc44-75b3-bf2b-babbcfa01a77
   author: joe

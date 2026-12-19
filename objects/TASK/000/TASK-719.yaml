@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-09T04:49:07.021268432Z
-modified_at: 2026-11-07T20:25:58.696458254Z
+modified_at: 2026-12-19T12:25:34.637624948Z
 req_type: Task
 tags:
 - digest
@@ -24,6 +24,36 @@ comments:
   modified_at: 2026-11-07T20:25:58.696451Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d83-c136-7d52-8425-ec5e42aeeae1
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. STORY-542 shipped in PR #713 and already persists interface changes on completed specs. The operator digest uses that capture for the whole window when at least one eligible row exists and falls back to commit subjects otherwise. That is a durable input to the current projection. The JSON is rendered during invocation, the local cadence marker holds only window_end and written_at, and the release script regenerates CHANGELOG.md without emitting the proposed release manifest. If an operator revives this, identify the release consumer and measured repeat-render cost first. In a signed slice, pin the source revisions and an explicit window, exercise windows with capture, without capture, and with mixed history, preserve the chosen exclusion policy, and require byte-identical facts on repeated generation. Scope narrative caching to a separate acceptance decision with a measured need.
+  created_at: 2026-12-19T08:55:51.709077448Z
+  modified_at: 2026-12-19T08:55:51.709077448Z
+- id: 01a28dab-0637-7aa0-a947-cfcdc96ae8ca
+  author: joe
+  content: |
+    Cache input boundary from a disposable digest fixture. With source and store HEAD unchanged, a new local version tag and an untracked dated plan appeared in the operator JSON. Both invocations used the same explicit lower bound and audience, with next and process sections disabled. The live command computes its upper bound on each invocation. Source inspection independently shows the release loop enumerates tag refs and the plan loop scans the filesystem. A full digest with next enabled also reads the live implementer queue.
+
+    On a named release consumer's request, define the facts manifest as a versioned projection of frozen inputs. Require a fixed upper bound, explicit tag selection and frozen store revision, plus a decision on whether any live-only sections participate. Keep the existing live digest usable. If narrative caching is justified by measured cost, key it to the actual normalized manifest and the narrative renderer inputs. Acceptance includes a same-head tag change, an untracked plan control, and a store-only change. No release or repository change was made outside the disposable fixture. Preserve the operator trigger.
+  created_at: 2026-12-19T09:38:45.282407970Z
+  modified_at: 2026-12-19T09:38:45.282407970Z
+- id: 01a28dd8-9adf-71a3-81ac-766a5f36fb00
+  author: joe
+  content: |
+    Product verified the cadence boundary in a disposable Git-canonical project. Narrative JSON with an explicit lower bound advanced last-digest.toml, and the next narrative run without --since started at that saved window_end. The successful throughput JSON run left the marker byte-identical. A future frozen release manifest should define preview versus publication explicitly and avoid advancing the live narrative cadence on preview or failure. Preserve narrative behavior and test both marker bytes and fixed window bounds in that fixture. The documented throughput global JSON flag refused before rendering, while --digest-format json produced schema version 1. That separate STORY-2844 compatibility draft is queued as deputy 01a28dd8-7056-7771-8ba6-4b71247617f8. Operator hold intact. No live marker or release was changed.
+  created_at: 2026-12-19T10:28:32.455783791Z
+  modified_at: 2026-12-19T10:28:32.455783791Z
+- id: 01a28e0c-e4da-7961-a80d-ffc6a5c302d4
+  author: joe
+  content: Product source check at main 5048ddcae781. The current digest completion and captured-capability collectors accept both Done and Completed. They prefer implementation_info.completed_at and otherwise date the row by modified_at. This supports the existing live view but would let a pending PR or an unrelated legacy edit affect a claimed release snapshot. If a named release consumer reopens TASK-719, define release inclusion and timestamp provenance explicitly. Cover Done with captured interface changes, a late edit to a legacy Completed item lacking a completion stamp, and a pinned released change. Keep the current live digest and cadence behavior. No digest marker, tag, release or spec status changed.
+  created_at: 2026-12-19T11:25:39.269262690Z
+  modified_at: 2026-12-19T11:25:39.269262690Z
+- id: 01a28e43-c146-7ca0-8af9-73f81c93f5bf
+  author: joe
+  content: Product release-window check at 5048ddcae781. The live digest includes events on both time bounds. Adjacent closed windows therefore include an event at their shared endpoint in both. A future named manifest consumer needs an explicit boundary rule and a fixture with adjacent fixed windows and a completion exactly at the shared instant. The throughput path already uses terminal_timestamps::completed_at, which prefers the persisted stamp, then a Completed history transition for a legacy Completed record, and leaves absent evidence unknown instead of falling back to modified_at. Reuse that evidence model where it fits, with separate proof of released inclusion and explicit policy for a stale persisted stamp after a reopen. Live completion and capability ordering compare time alone, so add an equal-timestamp shuffled-input fixture and a stable final identity key if this manifest is commissioned. Preserve the manual operator trigger. Source inspection only.
+  created_at: 2026-12-19T12:25:34.637624948Z
+  modified_at: 2026-12-19T12:25:34.637624948Z
 archived: true
 archived_at: 2026-06-10T06:40:37.531485217Z
 deferred: true

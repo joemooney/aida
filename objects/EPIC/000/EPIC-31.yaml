@@ -66,7 +66,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-05-23T16:20:33.465215952Z
-modified_at: 2026-06-06T13:49:35.788541369Z
+modified_at: 2026-12-19T12:00:53.726041987Z
 req_type: Epic
 tags:
 - agent-launcher
@@ -93,5 +93,29 @@ comments:
   content: '✅ OPERATOR DECISION (2026-06-06): HOLD the remainder post-stability — the operational core (registry + Claude launcher) is shipped; the rest (per-agent Codex/Antigravity launchers, MCP busy/idle heartbeat, role-context auto-injection) is multi-agent/non-Claude expansion the bugs-before-marketing phase defers and the spec itself flags tentative-pending-evidence. Parked (unarchive to resume when multi-agent scale justifies it).'
   created_at: 2026-06-06T13:49:33.262967656Z
   modified_at: 2026-06-06T13:49:33.262967656Z
+- id: 01a28d86-f95a-7143-897c-77b0d37c3bc3
+  author: joe
+  content: |
+    Product recommends closing the archived umbrella as delivered against its stated acceptance. On origin/main 5048ddcae781, all six named phases are Completed with landed commits: registry STORY-431 #249 at 2cbfd336c28, Claude STORY-432 #255 at 4940dd4e37c, Codex STORY-433 #256 at ee50f97af20, Antigravity STORY-434 #257 at 6272c1b9997, heartbeat STORY-435 #263 at 14799713b7d and supervised context injection STORY-436 #266 at baed62afbc3. Current agent new help still lists the three vendor launchers. The EPIC's JSON has no relationships and the parent view returns no child rows, so its displayed derived Draft is insufficient evidence about the named phases. The 2026-06-06 hold described work that was still outstanding then. Preserve that history, and use named vendor, role and entry-point evidence to evaluate any new parity issue. Formal disposition remains with the advisor.
+  created_at: 2026-12-19T08:59:22.690018893Z
+  modified_at: 2026-12-19T08:59:22.690018893Z
+- id: 01a28dca-6028-73f3-ba5c-52ae68f41331
+  author: joe
+  content: |
+    Product follow-up. aida graph EPIC-31 --json shows a current empty child rollup, and all six named phases are archived Completed. Existing graph-walk fixtures count archived children with hierarchy edges. The evidence here is missing hierarchy, not archived children being excluded. The independent closure recommendation stands.
+
+    Separate defect observed while inspecting incoming edges: rel list --target EPIC-31 --all --dangling labels the STORY-528 references edge as removed, although show resolves the archived UUID and report-only doctor excludes this edge from its three real dangling reports. Rel list builds its target map from an active-only list. Draft filing queued under deputy 01a28dca-2d06-7512-a518-36fa01c3ce91 after direct ID allocation refused without writing an object. No hierarchy, archive, status or relationship repair was performed.
+  created_at: 2026-12-19T10:12:59.918899624Z
+  modified_at: 2026-12-19T10:12:59.918899624Z
+- id: 01a28e2c-3c6e-7ec1-9d87-492a5279d4fe
+  author: joe
+  content: Product correction on chronology. The six cited commits for STORY-431 through STORY-436 have author and committer dates May 23–24, before the explicit June 6 operator HOLD. They confirm shipped artifacts and recorded phase completion. They do not establish that later operational concerns named in the HOLD were resolved. Preserve the archived umbrella pending authorized reconciliation of the June decision with current vendor-specific runtime evidence. Keep the missing rollup links and rel-list reporting issue separate from lifecycle acceptance. No archive, spec status or graph edges were changed.
+  created_at: 2026-12-19T11:59:53.304300535Z
+  modified_at: 2026-12-19T11:59:53.304300535Z
+- id: 01a28e2d-2875-7a02-84a5-032c87ecb3a2
+  author: joe
+  content: Product doc for the existing archived-target listing defect, deputy 01a28dca-2d06-7512-a518-36fa01c3ce91. Both supported rel list formats, human and TOON, mark the STORY-528 references edge as removed when targeting EPIC-31 with --all --dangling. JSON is explicitly unsupported for rel list. The separate aida show STORY-528 JSON resolves that same target as EPIC-31 with its title. Use both supported listing formats for the regression and use show JSON as the identity control. No projection expansion or graph repair is needed for this intake.
+  created_at: 2026-12-19T12:00:53.726041987Z
+  modified_at: 2026-12-19T12:00:53.726041987Z
 archived: true
 archived_at: 2026-06-06T13:49:35.788541369Z

@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-19T16:44:40.960788392Z
-modified_at: 2026-09-20T10:11:53.050190112Z
+modified_at: 2026-12-19T11:41:07.752722845Z
 req_type: Story
 tags:
 - api-stability
@@ -211,6 +211,19 @@ comments:
   created_at: 2026-09-20T10:11:53.050190112Z
   modified_at: 2026-09-20T10:11:53.050190112Z
   session_id: 01a0adee-16e1-7982-ac9f-e15abb207b6c
+- id: 01a28dbc-6f31-7f72-99be-3b248ac0070c
+  author: joe
+  content: |
+    Queue-progress contract regression, corroborated on the canonical Git-backed AIDA checkout at 5048ddcae781. For the existing 16-row batch followups-0918i, both aida queue progress --batch followups-0918i --json and its --format json spelling emit a human progress header before an otherwise identical JSON body. Strict stdout parsing fails at byte zero. The body includes the declared integer fields. The missing-batch control emits valid JSON with total zero. A separate disposable legacy fixture has the same nonempty behavior.
+
+    The current MCP fixture covers status buckets through its own entry point. Use a CLI fixture with a nonempty batch and parse all stdout for each JSON spelling to cover framing. Retain the empty control and the human header in human mode. The standalone draft request is already queued through host deputy job 01a28dbb-7f14-7ef1-a67b-bf2bc6f72194. The job is incoming. Use that receipt to avoid a duplicate filing.
+  created_at: 2026-12-19T09:57:46.266798829Z
+  modified_at: 2026-12-19T09:57:46.266798829Z
+- id: 01a28e1b-0fc4-75c0-9f0b-c5205bee9657
+  author: joe
+  content: Product reproduced the event-kind SemVer gap at the verifier entry point in a disposable Git fixture. The baseline was the checked-in source and 12 fixtures, with a fake AIDA command returning the installed 1.14.0 manifest. Against baseline HEAD, an addition to the registry source only exited 1. Updating that source and the event fixture together exited 0 at unchanged 1.14.0. This confirms registry/fixture synchronization is enforced independently of version compatibility. Draft intake 01a28e1a-428b-7301-8b6c-7248b8ea7c9f is incoming. No production registry, version or code was changed.
+  created_at: 2026-12-19T11:41:07.752722845Z
+  modified_at: 2026-12-19T11:41:07.752722845Z
 history:
 - id: 01a0bcea-5980-7873-a5fc-df081af1a267
   author: aida-auto-bump

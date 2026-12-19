@@ -79,7 +79,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-20T15:34:30.040702070Z
-modified_at: 2026-12-19T06:51:26.128429972Z
+modified_at: 2026-12-19T11:42:05.910525664Z
 req_type: Story
 tags:
 - contract
@@ -120,6 +120,44 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep deferred until monitor graph work is scheduled. STORY-1352 and STORY-2324's gate state carry already-owned evidence. First slice versioned read-only per-spec projection with unknown and terminal states, tested with a late event after merge.
   created_at: 2026-12-19T06:51:26.128429972Z
   modified_at: 2026-12-19T06:51:26.128429972Z
+- id: 01a28d6f-9655-77c2-9c16-060e509338e9
+  author: joe
+  content: |
+    Product contract trace at main 5048ddcae781. Installed per-spec status JSON returned lifecycle, liveness, parked and drain fields, but no ordered path or shared graph topology. gate state PR-6348 returned separate change, state, store_head, freshness, ambiguous and unresolved fields. It is change-scoped and evaluates the committed store. A per-spec projection must preserve those observation anchors and only attach gate evidence when the canonical spec/PR relationship and head are verified. Cover a missing live drain, an ambiguous associated change, a stale or mismatched gate head, and a held change with current evidence. Mark unverified gate evidence unknown.
+
+    BUG-1286 is completed and already emits SpecCompleted for completions outside a drain. The generic terminal-kind predicate also includes run outcomes such as shelved, skipped and advisor escalation. The sketch should keep those distinct from terminal completion of the spec itself. A late phase event from a completed attempt must not move the current node backward. A deliberate reopen can begin a new attempt using existing reopen provenance, while old merge evidence remains fenced. Test both the late-event and legitimate-reopen sequences. Keep the projection read-only under STORY-1352's monitor contract and the operator hold until graph work is scheduled.
+  created_at: 2026-12-19T08:33:50.016408009Z
+  modified_at: 2026-12-19T08:33:50.016408009Z
+- id: 01a28d98-33d5-7d53-9370-b43b31411f6b
+  author: joe
+  content: |
+    Product contract evidence at core 5048ddcae781 and the local aida-monitor checkout aadafa461011. Monitor derives phase and round panels from the local event feed, polls merge-hold data as a separate panel, and documents local/offline-first hot-path polling. Installed aida contract --json 1.14.0 lists general status and the watch feed. It does not list gate state or a per-spec graph projection. The current gate state CLI fetches change information through the forge before invoking the canonical effective-state evaluator. When the operator resumes the graph, reuse the evaluator and pinned evidence in core. A passive contracted projection should distinguish already-observed exact-head evidence, stale or unknown evidence, and missing binding, without silently adding a forge poll to the monitor. Verify an injected offline fixture and an unavailable-evidence fixture before attaching the UI. The monitor checkout was inspected as source, not run or modified.
+  created_at: 2026-12-19T09:18:11.774995868Z
+  modified_at: 2026-12-19T09:18:11.774995868Z
+- id: 01a28daa-1ed1-70c1-9aed-fd74ac9933fb
+  author: joe
+  content: |
+    Read-path evidence for the held monitor graph. Local workflow events are best effort, and read_all_with_archive reads the archive and live files separately, silently discards malformed rows and maps an unreadable file to an empty vector. An event can also omit its run UUID outside a live drain. The existing trailing-phase unit test verifies kind classification only. It gives no evidence of a complete per-spec path, coherent archive/live read or a known time of entry.
+
+    For the versioned projection, expose current-node evidence independently of path coverage and node-entry time. A current lifecycle state can be known while earlier steps and time in state remain unknown. Add fixture cases for a missing or unreadable generation, a malformed row, rotation during a read, and an unscoped late event after a deliberate reopen. Keep independently verified current-head gate evidence usable when path coverage is partial. Preserve the monitor scheduling hold.
+  created_at: 2026-12-19T09:37:46.042665097Z
+  modified_at: 2026-12-19T09:37:46.042665097Z
+- id: 01a28dde-a79c-7081-ba05-21847ef7b998
+  author: joe
+  content: |
+    Product verified the existing timing projection as prior art. With forge disabled, history STORY-1641 --timeline --json returned a version-1 completed endpoint and incomplete=false, but still showed an unmatched implementer start and 4,752 seconds in the unknown class. Use its timeline evidence and span model where applicable. Its incomplete field tracks particular endpoint/source conditions and is insufficient by itself to establish a complete graph path. The timeline reader already counts malformed lines and deduplicates exact local events, and can include published timing records, while a single unreadable generation alongside a readable one is still skipped. Add a graph contract case with a terminal current state, a valid done endpoint, and a missing phase transition, asserting the path gap independently. Keep forge disabled in the monitor hot path and preserve the scheduling trigger. No monitor or dispatch ran.
+  created_at: 2026-12-19T10:35:08.933535595Z
+  modified_at: 2026-12-19T10:35:08.933535595Z
+- id: 01a28e07-0a0e-7731-8b8d-f89cd3c61b12
+  author: joe
+  content: Product offline timeline controls at 5048ddcae781. With forge lookup off, STORY-4413 returned current_status Draft, last-observed, incomplete=true, zero elapsed seconds and no measurable window because the only boundary was filing. The as_of timestamp was hours later. STORY-3607 returned InProgress with a last-observed boundary about five and a half hours before as_of, plus a separate 9 percent unknown share inside its measured window. Zero elapsed and a stale endpoint therefore answer different questions from current inactivity, live residence time and separately observed PR approval or hold. Future graph acceptance should carry as_of and observed_end separately, preserve null entry/age evidence when it is missing, and never extend a last-observed span to now automatically. No forge query or dispatch ran. Preserve the monitor hold.
+  created_at: 2026-12-19T11:19:15.575553714Z
+  modified_at: 2026-12-19T11:19:15.575553714Z
+- id: 01a28e1b-f2ed-7082-afaf-c3bdc314a5f0
+  author: joe
+  content: 'Product per-spec status control. At main 5048ddcae781, aida status STORY-4413 --json returned Draft, no-session and null session, drain and parked. The existing parked field is derived from spec-level failure or punt reasons. The separately recorded PR #6348 exact-head hold is therefore not expressed by this view. A future versioned graph should require a pinned spec-to-change binding before projecting holds, and preserve an unknown result when binding or change evidence is unavailable. Keep existing status JSON meaning for consumers. No live forge or dispatch ran and the deferral remains.'
+  created_at: 2026-12-19T11:42:05.910525664Z
+  modified_at: 2026-12-19T11:42:05.910525664Z
 history:
 - id: 01a1b7cd-6270-7672-9fd7-7269c4bc0203
   author: joe

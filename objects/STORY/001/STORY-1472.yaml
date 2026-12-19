@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T03:53:34.672459865Z
-modified_at: 2026-12-19T06:49:29.058815417Z
+modified_at: 2026-12-19T09:19:46.749978762Z
 req_type: Story
 tags:
 - operator-held
@@ -40,6 +40,12 @@ comments:
   content: 'Codex advisor deferred-draft review, 2026-12-18. Keep operator deferral through 2027-01-15. TASK-1470 landed via #2167, JevEvaluator exists on main and there is no top-level Jev status/catalog path. At the product revisit, scope the first slice to local capability/credential-presence reporting with no network access, then evaluate demand for stable named questions and recorded results separately.'
   created_at: 2026-12-19T06:49:29.058815417Z
   modified_at: 2026-12-19T06:49:29.058815417Z
+- id: 01a28d99-a6d3-7950-8beb-1cc8e76cd541
+  author: joe
+  content: |
+    Product evidence at 5048ddcae781 for the Jan 15 revisit. There is no installed top-level jev command. Current consumers have different opt-in rules. Explain's advisory resolver accepts only its documented dedicated environment key. Graded review and the contradictions doctor use the general evaluator resolver, which supports legacy sources, and graded review also has a configured local evaluator fallback. A local-only status slice should report capability and credential presence per consumer from each consumer's own policy. Presence does not establish successful authentication or service availability. Test absent, empty, dedicated-only, legacy-only and unavailable inputs using injected fixtures, and verify that neither values nor secret-bearing endpoint text are rendered. Keep named questions, persistence and live calls as separate decisions. No credential files or values were read, and no evaluator was invoked.
+  created_at: 2026-12-19T09:19:46.749978762Z
+  modified_at: 2026-12-19T09:19:46.749978762Z
 history:
 - id: 01a1b7d5-0352-7ba2-85f6-3073451d0429
   author: joe

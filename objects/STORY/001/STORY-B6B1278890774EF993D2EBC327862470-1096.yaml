@@ -3,18 +3,18 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1096
 agreed_id: STORY-4390
 title: 'aida msg: allow short sequence numbers (#seq) in show and save'
 description: |
-  `aida msg show` and `aida msg save` currently require either `--last` or the full 26-character message ID (e.g. `20261218T160919Z-home-22525`), even though `aida msg audit`, `read`, and `log` display concise sequence numbers like `#411`.
+  Before short references shipped, explicit lookup in `aida msg show`, `aida msg save`, and `aida msg reply` used the full message ID (e.g. `20261218T160919Z-home-22525`). The `show` command also accepted `--last`. Audit, read, and log display concise sequence numbers like `#411`.
 
   Goal:
   - Accept short sequence numbers (e.g. `411` or `#411`, scoped by `--channel` when specified) in `aida msg show`, `aida msg save`, and `aida msg reply`.
   - Fail closed with an explicit ambiguity list if the same sequence number matches messages from multiple senders/branches, prompting the user to add `--from` or the full ID.
-  - Keep existing full-ID and `--last` behavior unchanged.
+  - Preserve full-ID lookup in all three commands and the existing `show --last` behavior.
 status: Draft
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:46.783834794Z
-modified_at: 2026-12-19T07:39:34.389577096Z
+modified_at: 2026-12-19T12:08:39.721854192Z
 req_type: Story
 comments:
 - id: 01a28d0f-6b0b-7a02-ba99-b6e4a90c1e79
@@ -34,6 +34,43 @@ comments:
     Exact shipped syntax at aida-extensions origin/main bab88c4: bare or # numbers resolve machine sequence across refs. With --ch, a bare number selects that channel's ordinal. A collision lists machine-qualified references and full message IDs, and suggests machine#seq or channel#n. This meets the disambiguation need through the full ID and qualified forms. The lookup subcommands did not gain a --from selector. If --from itself is required, keep only that difference as a narrowly scoped follow-up rather than reopening the resolver.
   created_at: 2026-12-19T07:39:34.389577096Z
   modified_at: 2026-12-19T07:39:34.389577096Z
+- id: 01a28d54-b4f1-7961-91c8-f0e1ced4b460
+  author: joe
+  content: |
+    Recovered product evidence after the local store handoff entry was absent. Offline fixture on aida-extensions bab88c4c9196 used three disposable clones of one local Git hub. Bare sequence, #sequence, full ID and channel-scoped show --last resolved. A short-reference save preserved attachment bytes. Duplicate sequences were refused with both qualified references and full IDs. A channel-scoped short reply addressed the original sender. Lookup --from is unsupported. This supports advisor closure if the full-ID and qualified-reference migration meets the request.
+  created_at: 2026-12-19T08:04:28.377341768Z
+  modified_at: 2026-12-19T08:04:28.377341768Z
+- id: 01a28d59-1660-72b2-bda7-302df1d621f2
+  author: joe
+  content: |
+    Independent release-path check on aida-extensions origin/main bab88c4. The checked-out bin/aida-msg and tests/test_msg_aliases.py matched origin/main. An offline fixture with a disposable bare Git hub passed the exact long --channel spelling for short show (#1), short save (1, attachment bytes compared) and short reply (1, received back on the originating clone). The existing fixture and product transcript supply ambiguity and full-ID/--last coverage. The draft allows the ambiguity hint to prompt for --from or the full ID; it already lists full IDs. Recommend the advisor close this as delivered by the extension. If a lookup --from filter is requested independently, it can be considered on its own, since reply --from already selects the sender identity.
+  created_at: 2026-12-19T08:09:15.464350899Z
+  modified_at: 2026-12-19T08:09:15.464350899Z
+- id: 01a28d97-643f-74e2-85df-a1ca00a232fb
+  author: joe
+  content: |
+    Product compatibility clarification. The aida-extensions source before c967a05 required full IDs for explicit save/reply lookup. Its show command had the separate --last form. Current parser probes still reject bare save --last and reply --last, with no attachment write or reply attempted. The shared short resolver adds qualified #last references, which are a different syntax. Updated the draft to state the old and preserved contracts accurately. The full-ID ambiguity choice remains sufficient under the original wording, and a reply --from option is sender identity for the outgoing message. Prior offline fixtures establish delivery of the requested short references. Advisor closure is still recommended.
+  created_at: 2026-12-19T09:17:18.633168615Z
+  modified_at: 2026-12-19T09:17:18.633168615Z
+- id: 01a28dbe-1ae4-7c02-a559-d7d86ec357bb
+  author: joe
+  content: |
+    Reference-scope boundary in the shipped extension at bab88c4c9196. An offline resolver fixture confirmed that bare #1 with channel alpha selects the alpha ordinal. A channel-qualified beta#1 with the same separate alpha selector uses its embedded beta channel. The sender-style reference and full-ID behavior are separate from the bare-number acceptance. No repository or message content was accessed and no reply was sent.
+
+    The original draft explicitly requires scoping bare short references and permits full IDs for ambiguity recovery. The evidence still supports closure for that scope. If the operator wants a policy on contradictory qualified references and explicit channels, define it as a separate compatibility decision across show, save and reply. A reply needs source-resolution and destination-channel assertions separately. Lookup --from remains an independent feature request, and reply's existing --from remains a sending identity option.
+  created_at: 2026-12-19T09:59:35.757071375Z
+  modified_at: 2026-12-19T09:59:35.757071375Z
+- id: 01a28dcf-6820-7f41-84cc-380594773e44
+  author: joe
+  content: |
+    Product closeout evidence. Installed aida-msg resolved to the extension install tree and its Git blob e584f6b6faa9ac931ee7de75bdf8652efc142a45 matched bin/aida-msg at extension origin/main bab88c4c9196 byte-for-byte. The installed --version label is a6c78a5, which is not a revision in the development clone, so use the content match and upstream commits c967a0532b86fe31c1982daa373c6ca0b181f4c9 and e4e57175131dd449860a9cc4f213c9e1eb9293ad as the delivery proof. Reran TestMsgAliasesEndToEnd.test_list_and_short_seq_references successfully against the checkout using its disposable local Git hub. The core linkage field shows no landed core commit because this change shipped in the extension. Closure remains for the advisor.
+  created_at: 2026-12-19T10:18:29.641949616Z
+  modified_at: 2026-12-19T10:18:29.641949616Z
+- id: 01a28e34-44c2-7c23-9fb5-d978eb7c61de
+  author: joe
+  content: 'Product negative end-to-end control in a disposable local Git hub. Two synthetic senders each had sequence 1. Show, save and reply all refused bare #1 and listed both full message IDs. No save file appeared and the local hub refs remained byte-identical after each refusal. The tested executable blob matches extension origin/main bab88c4c9196. This covers ambiguity and zero side effects for all three advertised commands alongside the prior positive fixtures. The closure recommendation remains for advisor disposition.'
+  created_at: 2026-12-19T12:08:39.721854192Z
+  modified_at: 2026-12-19T12:08:39.721854192Z
 history:
 - id: 01a28a3f-e88c-7110-90dc-fbe49f189cde
   author: joe
@@ -41,6 +78,25 @@ history:
   session_id: 01a289d9-e967-7843-aaa2-d641165304b6
   harness_version: 2.1.352 (Claude Code)
   changes: []
+- id: 01a28d97-62da-78b0-8efa-bbca4b9ed992
+  author: joe
+  timestamp: 2026-12-19T09:17:18.426245667Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida msg show` and `aida msg save` currently require either `--last` or the full 26-character message ID (e.g. `20261218T160919Z-home-22525`), even though `aida msg audit`, `read`, and `log` display concise sequence numbers like `#411`.
+
+      Goal:
+      - Accept short sequence numbers (e.g. `411` or `#411`, scoped by `--channel` when specified) in `aida msg show`, `aida msg save`, and `aida msg reply`.
+      - Fail closed with an explicit ambiguity list if the same sequence number matches messages from multiple senders/branches, prompting the user to add `--from` or the full ID.
+      - Keep existing full-ID and `--last` behavior unchanged.
+    new_value: |
+      Before short references shipped, explicit lookup in `aida msg show`, `aida msg save`, and `aida msg reply` used the full message ID (e.g. `20261218T160919Z-home-22525`). The `show` command also accepted `--last`. Audit, read, and log display concise sequence numbers like `#411`.
+
+      Goal:
+      - Accept short sequence numbers (e.g. `411` or `#411`, scoped by `--channel` when specified) in `aida msg show`, `aida msg save`, and `aida msg reply`.
+      - Fail closed with an explicit ambiguity list if the same sequence number matches messages from multiple senders/branches, prompting the user to add `--from` or the full ID.
+      - Preserve full-ID lookup in all three commands and the existing `show --last` behavior.
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main

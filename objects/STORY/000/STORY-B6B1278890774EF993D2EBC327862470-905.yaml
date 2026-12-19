@@ -2,13 +2,26 @@ id: 01a2488b-8c4d-75f3-92c2-591f01d95e93
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-905
 agreed_id: STORY-3528
 title: 'Spec priority hierarchy: user-facing usability issues rank above internal debt; tag taxonomy drives queue order'
-description: 'Joe 2026-12-05 16:29: ''we probably need a hierarchy of tags on specs, user facing issues like this should be high, I need to use agy and not have to revert to not using it via aida agent new agy''. Today a blocker on the operator''s own daily workflow (aida agent new agy refused) was filed at the same rank as internal machinery debt, and nothing put it at the front. AC1: a defined tag hierarchy (e.g. user-facing > adoption > machinery > debt > hygiene), configurable per project, that sets a default priority floor on add (user-facing => at least high) and orders `aida list`/the ready queue/the filler. AC2: `aida add` and triage suggest the tag from the spec text (e.g. the operator was blocked from doing X) and flag a user-facing spec filed below its floor. AC3: the product seat''s due jobs surface open user-facing specs older than N hours. Project knob; default keeps today''s ordering for other projects.'
+description: |
+  Joe 2026-12-05 16:29 reported that a blocker in his daily workflow (`aida agent new agy` refused) ranked alongside internal debt. The goal is for the project to surface user-facing blockers sooner.
+
+  ## Proposal pending the operator's tag taxonomy and rank decision
+
+  Start with an opt-in tie-break inside one priority band in the burndown ready order. The operator still decides the tag hierarchy, how to rank multiple tags, and whether category rank should ever take precedence over explicit priority.
+
+  1. Apply the configured category rank after eligibility and advisor signoff, inside the existing priority band. For equal category ranks, preserve the existing insertion key and final display-ID tie-break. Before implementation, choose a stable placement for unclassified items and a precedence among multiple matching tags. Require a total order across ranked and unclassified items, including missing insertion timestamps. Disabled configuration preserves the existing ready order. Explicit queue/input mode ignores category rank and keeps the existing insertion key: the earliest recorded timestamp across queue memberships, then display ID, with missing timestamps last.
+  2. Verify the order through the burndown plan with an older internal item and a newer user-facing item at equal priority, a blocked tagged item, an unqueued tagged item, and items in different priority bands. Only already-ready items within the same priority band can change order under this proposal. Verify shuffled inputs with equal timestamps and include one requirement with two memberships in different user queues. Verify the per-run queue/input choice overrides a project setting.
+  3. Cover two ready items sharing a serialize group. Category ordering can change which one claims the group. The other stays in the existing serialize-held bucket and cannot fan out in the same wave. Verify the winner follows the existing order in disabled and queue/input modes.
+
+  ## Full product scope
+
+  The original request also covers a configurable priority floor on add, list and filler ordering, taxonomy suggestions and below-floor flags during intake or triage, and a product-seat due job for aging user-facing specs. Keep those open for separate design after the taxonomy and precedence decision. Projects that do not opt in keep their current behavior.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-19T07:47:17.917275021Z
+modified_at: 2026-12-19T12:19:43.229584051Z
 req_type: Story
 tags:
 - spec-hygiene
@@ -40,11 +53,89 @@ comments:
     Product design check at main 5048ddcae78. burndown::sort_ready already sorts after eligibility by priority band and insertion order, and has a separate explicit queue-order mode. An opt-in tie-break has a small owner there once the operator chooses the taxonomy: preserve the priority band and explicit queue-order mode, use the agreed rank only within a ready same-priority group, then fall back to existing insertion order. Fixture cases should cover disabled parity, an eligible tagged tie and a blocked high-priority candidate through pre-sort classification. Keep filing-time priority floors, generic list sort and filler ordering outside this slice. Their effects differ from ordering an already admitted ready set.
   created_at: 2026-12-19T07:47:17.917275021Z
   modified_at: 2026-12-19T07:47:17.917275021Z
+- id: 01a28d61-112a-7e93-9204-84aa60c2fd5d
+  author: joe
+  content: |
+    Product source trace at main 5048ddcae781. The burndown plan partitions for eligibility and advisor signoff, sorts ready IDs, then collapses serialize groups. Adding a same-band category tie-break at the existing sort seam can change which same-group member claims the wave. Acceptance now covers that observable effect and the unchanged single-member rule. The scoped queue fallback is separate and orders by creation time, so a burndown-only slice cannot prove queue next or general filler/list behavior. Taxonomy and precedence remain operator decisions.
+  created_at: 2026-12-19T08:17:58.418566734Z
+  modified_at: 2026-12-19T08:17:58.418566734Z
+- id: 01a28db1-964c-77b0-a6f7-a516acead826
+  author: joe
+  content: |
+    Ordering design detail for the operator decision. The draft's missing-rank fallback needs a total-order definition. If a comparator uses rank only when both items have a category and otherwise uses insertion order, three rows can contradict each other. In insertion order internal, uncategorized, user-facing, insertion prefers internal before uncategorized and uncategorized before user-facing, while the proposed rank prefers user-facing before internal.
+
+    Choose an explicit placement for unclassified rows within each priority band, or define how to reorder classified rows within their existing positions while keeping unclassified positions. Settle multi-tag precedence at the same time. Test that exact three-row case with shuffled inputs and stable added_at, a two-tag item, equal ranks and queue/input mode. A true total result also keeps the serialize-group winner deterministic. The existing numeric weight supports a separately selected list ordering. The burndown sorter does not read it, so the scope and interaction should be explicit before adding another priority signal. No taxonomy default has been selected.
+  created_at: 2026-12-19T09:45:55.380399943Z
+  modified_at: 2026-12-19T09:45:55.380399943Z
+- id: 01a28ddd-7848-7663-a25a-38199da666ce
+  author: joe
+  content: |
+    Product verified the existing ordering evidence at 5048ddcae781. Burndown joins the earliest recorded added_at across users for one requirement. The existing insertion key sorts missing timestamps last and uses display ID on equality. The per-run order flag is forwarded through the environment and wins over the project and global order settings. Updated the draft with those compatibility fixtures and replaced the ambiguous mixed-rank wording with an explicit pending decision on unclassified placement. This does not choose a taxonomy or change the queue. Waiting for the operator's rank decision before implementation.
+  created_at: 2026-12-19T10:33:51.280426040Z
+  modified_at: 2026-12-19T10:33:51.280426040Z
+- id: 01a28e3e-6493-75d2-ac74-d6df150433a9
+  author: joe
+  content: Product caller inventory at 5048ddcae781. The proposed ordering seam is shared by burndown plan, initial run admission, the fresh-store residual pass, and the advisor dashboard. In the three-row overlapping serialize fixture, making the dual-group row first can reduce ready count from two to one, so advisor dashboard burndown.ready and later wave membership can change even though the eligibility set stays fixed. Cover plan/dashboard counts from the same snapshot and check that the residual pass reapplies the selected setting after a prior winner completes. Keep picker, list, and filing changes in separate slices. The operator still owns taxonomy and precedence.
+  created_at: 2026-12-19T12:19:43.229584051Z
+  modified_at: 2026-12-19T12:19:43.229584051Z
 history:
 - id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
   author: joe
   timestamp: 2026-12-06T00:12:49.186827964Z
   changes: []
+- id: 01a28d61-0e5f-7fd2-b3ab-e846005e8978
+  author: joe
+  timestamp: 2026-12-19T08:17:57.855051495Z
+  changes:
+  - field_name: description
+    old_value: 'Joe 2026-12-05 16:29: ''we probably need a hierarchy of tags on specs, user facing issues like this should be high, I need to use agy and not have to revert to not using it via aida agent new agy''. Today a blocker on the operator''s own daily workflow (aida agent new agy refused) was filed at the same rank as internal machinery debt, and nothing put it at the front. AC1: a defined tag hierarchy (e.g. user-facing > adoption > machinery > debt > hygiene), configurable per project, that sets a default priority floor on add (user-facing => at least high) and orders `aida list`/the ready queue/the filler. AC2: `aida add` and triage suggest the tag from the spec text (e.g. the operator was blocked from doing X) and flag a user-facing spec filed below its floor. AC3: the product seat''s due jobs surface open user-facing specs older than N hours. Project knob; default keeps today''s ordering for other projects.'
+    new_value: |
+      Joe 2026-12-05 16:29 reported that a blocker in his daily workflow (`aida agent new agy` refused) ranked alongside internal debt. The goal is for the project to surface user-facing blockers sooner.
+
+      ## Proposal pending the operator's tag taxonomy and rank decision
+
+      Start with an opt-in tie-break inside one priority band in the burndown ready order. The operator still decides the tag hierarchy, how to rank multiple tags, and whether category rank should ever take precedence over explicit priority.
+
+      1. Apply the configured category rank after eligibility and advisor signoff, inside the existing priority band. Missing or equal category ranks fall back to existing insertion order, then display ID. Disabled configuration preserves the existing ready order. The explicit queue/input mode remains ordered by insertion timestamp.
+      2. Verify the order through the burndown plan with an older internal item and a newer user-facing item at equal priority, a blocked tagged item, an unqueued tagged item, and items in different priority bands. Only already-ready items within the same priority band can change order under this proposal.
+      3. Cover two ready items sharing a serialize group. Category ordering can change which one claims the group. The other stays in the existing serialize-held bucket and cannot fan out in the same wave. Verify the winner follows the existing order in disabled and queue/input modes.
+
+      ## Full product scope
+
+      The original request also covers a configurable priority floor on add, list and filler ordering, taxonomy suggestions and below-floor flags during intake or triage, and a product-seat due job for aging user-facing specs. Keep those open for separate design after the taxonomy and precedence decision. Projects that do not opt in keep their current behavior.
+- id: 01a28ddd-7573-7be3-953e-9ffecf0bbb24
+  author: joe
+  timestamp: 2026-12-19T10:33:50.707423337Z
+  changes:
+  - field_name: description
+    old_value: |
+      Joe 2026-12-05 16:29 reported that a blocker in his daily workflow (`aida agent new agy` refused) ranked alongside internal debt. The goal is for the project to surface user-facing blockers sooner.
+
+      ## Proposal pending the operator's tag taxonomy and rank decision
+
+      Start with an opt-in tie-break inside one priority band in the burndown ready order. The operator still decides the tag hierarchy, how to rank multiple tags, and whether category rank should ever take precedence over explicit priority.
+
+      1. Apply the configured category rank after eligibility and advisor signoff, inside the existing priority band. Missing or equal category ranks fall back to existing insertion order, then display ID. Disabled configuration preserves the existing ready order. The explicit queue/input mode remains ordered by insertion timestamp.
+      2. Verify the order through the burndown plan with an older internal item and a newer user-facing item at equal priority, a blocked tagged item, an unqueued tagged item, and items in different priority bands. Only already-ready items within the same priority band can change order under this proposal.
+      3. Cover two ready items sharing a serialize group. Category ordering can change which one claims the group. The other stays in the existing serialize-held bucket and cannot fan out in the same wave. Verify the winner follows the existing order in disabled and queue/input modes.
+
+      ## Full product scope
+
+      The original request also covers a configurable priority floor on add, list and filler ordering, taxonomy suggestions and below-floor flags during intake or triage, and a product-seat due job for aging user-facing specs. Keep those open for separate design after the taxonomy and precedence decision. Projects that do not opt in keep their current behavior.
+    new_value: |
+      Joe 2026-12-05 16:29 reported that a blocker in his daily workflow (`aida agent new agy` refused) ranked alongside internal debt. The goal is for the project to surface user-facing blockers sooner.
+
+      ## Proposal pending the operator's tag taxonomy and rank decision
+
+      Start with an opt-in tie-break inside one priority band in the burndown ready order. The operator still decides the tag hierarchy, how to rank multiple tags, and whether category rank should ever take precedence over explicit priority.
+
+      1. Apply the configured category rank after eligibility and advisor signoff, inside the existing priority band. For equal category ranks, preserve the existing insertion key and final display-ID tie-break. Before implementation, choose a stable placement for unclassified items and a precedence among multiple matching tags. Require a total order across ranked and unclassified items, including missing insertion timestamps. Disabled configuration preserves the existing ready order. Explicit queue/input mode ignores category rank and keeps the existing insertion key: the earliest recorded timestamp across queue memberships, then display ID, with missing timestamps last.
+      2. Verify the order through the burndown plan with an older internal item and a newer user-facing item at equal priority, a blocked tagged item, an unqueued tagged item, and items in different priority bands. Only already-ready items within the same priority band can change order under this proposal. Verify shuffled inputs with equal timestamps and include one requirement with two memberships in different user queues. Verify the per-run queue/input choice overrides a project setting.
+      3. Cover two ready items sharing a serialize group. Category ordering can change which one claims the group. The other stays in the existing serialize-held bucket and cannot fan out in the same wave. Verify the winner follows the existing order in disabled and queue/input modes.
+
+      ## Full product scope
+
+      The original request also covers a configurable priority floor on add, list and filler ordering, taxonomy suggestions and below-floor flags during intake or triage, and a product-seat due job for aging user-facing specs. Keep those open for separate design after the taxonomy and precedence decision. Projects that do not opt in keep their current behavior.
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main

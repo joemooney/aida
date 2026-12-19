@@ -3,10 +3,11 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1094
 agreed_id: STORY-4392
 title: 'vendor run: return server-reported model slug and token usage from CLI JSON output'
 description: |
-  AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor actually reported.
+  AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor reported.
 
-  1. Add opt-in, bounded Codex terminal usage metadata under STORY-3966. Preserve schema-1 answer text and the reviewer entry point. Keep requested and observed model separate. Populate observed model and input/output/reasoning counters only from explicit terminal vendor evidence with documented semantics. An absent model, missing counter, failed run or untrustworthy terminal record leaves the affected observation unknown.
-  2. Exercise a complete supported terminal event and absent, malformed, failed, capped and secret-bearing output with fixtures. Preserve the current timeout, output cap and redaction rules. Normal schema-1 runs and callers that omit the option retain their existing answer and behavior.
+  1. Add versioned, opt-in terminal usage metadata for one fresh Codex turn under STORY-3966. Preserve the schema-1 field set, answer text, exit status and cancellation behavior for existing callers. Keep reviewers on their current text path. The opted-in answer and usage must come from the same run.
+  2. Keep requested and observed model separate. Codex 0.177.4 has no observed model field in the supported turn.completed record, so observed model is unknown on that release. Report only explicitly supported input, output and reasoning counters from a completed run with trustworthy terminal evidence. The upstream counters are cumulative thread totals, so report them only under the fresh single-turn contract. Do not sum multiple records or infer totals from breakdowns. An all-zero tuple without independent attestation is ambiguous with missing usage and leaves the counters unknown.
+  3. Cover a supported terminal record, missing and untrusted records, the default zero tuple, multiple terminal records, a failed run after partial output, cancellation, size caps and secret-bearing output. Verify answer text parity for the opted-in fixture. Keep the current timeout, output bounds and redaction rules. Raw event streams and credential-bearing data are not returned.
 
   Other vendors and wiring these observations into provenance reporting are later slices.
 status: Draft
@@ -14,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
-modified_at: 2026-12-19T07:42:09.436365608Z
+modified_at: 2026-12-19T12:29:22.306529800Z
 req_type: Story
 comments:
 - id: 01a28d0f-a2a5-7c03-b030-2485dc767eb2
@@ -30,6 +31,47 @@ comments:
     For the opt-in Codex path, parse only documented terminal events under the current runner budget, return allowlisted typed counters, and project unobserved model or unavailable counts as null. Require a completed run with a trustworthy terminal record before reporting usage. Keep the answer and telemetry from one run. A fixture with partial terminal output followed by a failed, cancelled or over-cap end should show no usage claim and preserve the established outcome.
   created_at: 2026-12-19T07:42:09.436365608Z
   modified_at: 2026-12-19T07:42:09.436365608Z
+- id: 01a28d56-05fb-76e3-9156-9b7e8014fb65
+  author: joe
+  content: |
+    Pinned upstream contract check for the installed Codex CLI 0.177.4. In that release, turn.completed carries usage and no observed server-model field. Its JSONL projector copies the last cumulative thread totals and emits a default zero tuple when no token-usage notification was observed. For the first slice, document fresh single-turn execution only, preserve nullable counters and do not treat an all-zero terminal tuple as attested: that input is also how missing data is represented. Do not sum terminal events or add cached/reasoning breakdowns to a derived total. Leave observed model unknown on this release instead of copying the requested model. Later versions may add an explicit source.
+
+    Extend the fixture matrix with the upstream event shape, a default zero tuple with no independent evidence, malformed values, multiple terminal records, and answer parity when JSON capture is enabled. Treat any no-usage/default ambiguity as unknown without changing existing successful answer behavior.
+
+    Sources:
+    - https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/exec/src/exec_events.rs
+    - https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/exec/src/event_processor_with_jsonl_output.rs
+  created_at: 2026-12-19T08:05:54.662089402Z
+  modified_at: 2026-12-19T08:05:54.662089402Z
+- id: 01a28d5f-3606-79e2-bac6-975c236f2f1c
+  author: joe
+  content: |
+    The installed Codex CLI 0.177.4 advertises JSONL on stdout and a separate --output-last-message file in exec --help. This gives the implementer a candidate for answer parity from the same invocation. If selected, keep the answer file inside the invocation's private writable scope and read and redact it under the existing answer-size and timeout rules. A separately written file must not bypass the existing limits, and it must not cause a second model call. Product checked the command help and the current schema-1 definitions only.
+  created_at: 2026-12-19T08:15:56.784110965Z
+  modified_at: 2026-12-19T08:15:56.784110965Z
+- id: 01a28db5-2e96-76f3-b69e-3427bb897c43
+  author: joe
+  content: |
+    Diagnostic and parser boundary at current main. The shared runner may select stdout as the redacted diagnostic tail on a failed vendor exit with empty stderr. That is appropriate for the existing text contract. When opted-in stdout becomes JSONL, forwarding that tail would return raw event content even if generic credential redaction succeeded. Test a fake Codex failure with empty stderr and event stdout carrying a synthetic secret marker and ordinary event fields. Preserve the vendor-error outcome and bounded useful detail, and assert that no raw event body, marker, or usage counter reaches the response. Non-opted-in schema 1 retains its existing diagnostic behavior.
+
+    The legacy drain tally intentionally sums multiple turn.completed events and can substitute zero for missing individual counters. Reuse only parsing that preserves the new typed and nullable contract. Require that a finished, in-budget successful request with missing or malformed usage still returns its valid answer with unknown usage. Keep distinct fixtures for cap or cancellation ending the request and for valid answer text that merely resembles an event. No vendor call ran.
+  created_at: 2026-12-19T09:49:50.976246611Z
+  modified_at: 2026-12-19T09:49:50.976246611Z
+- id: 01a28dfc-0189-7012-8628-11578cdd73e2
+  author: joe
+  content: Product protocol baseline at 5048ddcae781. Three synthetic input refusals, unsupported schema, unknown field in schema 1, and malformed JSON, all returned exit 10 and exactly one schema-1 object with the same ten fields. Vendor and program were null and stderr empty. No vendor launched. A versioned opt-in needs an explicit contract for failure before a recognized version is known, versus a validation refusal or vendor failure after a supported opt-in version is recognized. Add acceptance fixtures for both phases and schema-1 field parity. Preserve no-response cancellation. This supplement selects no schema number or parser implementation.
+  created_at: 2026-12-19T11:07:12.499391503Z
+  modified_at: 2026-12-19T11:07:12.499391503Z
+- id: 01a28e2b-6337-7372-b198-3a4f29591102
+  author: joe
+  content: Product refusal-stage controls at 5048ddcae781. A parsed schema-1 request naming recognized Codex but with deadline_ms=0 or stdout_max=0 refused before program or sandbox selection. Both returned the same ten-field schema-1 object, vendor:null and program:null, exit 10 and the specific validation error. An extra JSON value after a complete object is a separate decoder rejection. An opted-in response version must follow the recognized envelope boundary, even when vendor and program are still null. Preserve one-request/one-answer framing and existing schema-1 outcomes. Fixtures intentionally stopped before program selection. No model, sandbox, or sign-in ran.
+  created_at: 2026-12-19T11:58:57.696491337Z
+  modified_at: 2026-12-19T11:58:57.696491337Z
+- id: 01a28e47-3a99-78b3-8622-041ee0c8c11d
+  author: joe
+  content: Product wire boundary control at 5048ddcae781. A Codex request with an intentionally invalid zero deadline and JSON padding to exactly 16 MiB reached deadline validation. One extra byte was refused by the request-size check. Duplicate schema fields in either order were refused by the decoder. Every case returned one ten-field schema-1 refusal, null vendor/program and exit 10. When adding an opt-in version, select its envelope only after the entire framed request passes the byte cap and has one unambiguous schema field. A prefix or last-value-wins parser would change that contract. Cover both limit edges and duplicate field orders without launching a vendor.
+  created_at: 2026-12-19T12:29:22.306529800Z
+  modified_at: 2026-12-19T12:29:22.306529800Z
 history:
 - id: 01a28a3f-ea12-75b3-961e-30e5d469a877
   author: joe
@@ -54,6 +96,26 @@ history:
 
       1. Add opt-in, bounded Codex terminal usage metadata under STORY-3966. Preserve schema-1 answer text and the reviewer entry point. Keep requested and observed model separate. Populate observed model and input/output/reasoning counters only from explicit terminal vendor evidence with documented semantics. An absent model, missing counter, failed run or untrustworthy terminal record leaves the affected observation unknown.
       2. Exercise a complete supported terminal event and absent, malformed, failed, capped and secret-bearing output with fixtures. Preserve the current timeout, output cap and redaction rules. Normal schema-1 runs and callers that omit the option retain their existing answer and behavior.
+
+      Other vendors and wiring these observations into provenance reporting are later slices.
+- id: 01a28d5f-139e-7b00-b353-8f49b208e21e
+  author: joe
+  timestamp: 2026-12-19T08:15:48.126256327Z
+  changes:
+  - field_name: description
+    old_value: |
+      AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor actually reported.
+
+      1. Add opt-in, bounded Codex terminal usage metadata under STORY-3966. Preserve schema-1 answer text and the reviewer entry point. Keep requested and observed model separate. Populate observed model and input/output/reasoning counters only from explicit terminal vendor evidence with documented semantics. An absent model, missing counter, failed run or untrustworthy terminal record leaves the affected observation unknown.
+      2. Exercise a complete supported terminal event and absent, malformed, failed, capped and secret-bearing output with fixtures. Preserve the current timeout, output cap and redaction rules. Normal schema-1 runs and callers that omit the option retain their existing answer and behavior.
+
+      Other vendors and wiring these observations into provenance reporting are later slices.
+    new_value: |
+      AIDA vendor run schema 1 returns model answer text and a run outcome. The requested model is available to callers, but it does not tell them which model or token usage the vendor reported.
+
+      1. Add versioned, opt-in terminal usage metadata for one fresh Codex turn under STORY-3966. Preserve the schema-1 field set, answer text, exit status and cancellation behavior for existing callers. Keep reviewers on their current text path. The opted-in answer and usage must come from the same run.
+      2. Keep requested and observed model separate. Codex 0.177.4 has no observed model field in the supported turn.completed record, so observed model is unknown on that release. Report only explicitly supported input, output and reasoning counters from a completed run with trustworthy terminal evidence. The upstream counters are cumulative thread totals, so report them only under the fresh single-turn contract. Do not sum multiple records or infer totals from breakdowns. An all-zero tuple without independent attestation is ambiguous with missing usage and leaves the counters unknown.
+      3. Cover a supported terminal record, missing and untrusted records, the default zero tuple, multiple terminal records, a failed run after partial output, cancellation, size caps and secret-bearing output. Verify answer text parity for the opted-in fixture. Keep the current timeout, output bounds and redaction rules. Raw event streams and credential-bearing data are not returned.
 
       Other vendors and wiring these observations into provenance reporting are later slices.
 filed_at:

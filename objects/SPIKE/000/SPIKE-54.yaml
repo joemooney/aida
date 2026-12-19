@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-10T06:26:24.764935279Z
-modified_at: 2026-06-10T06:40:29.173107723Z
+modified_at: 2026-12-19T10:51:19.026166212Z
 req_type: Spike
 tags:
 - advisor
@@ -29,6 +29,18 @@ tags:
 - from-scan:2026-06-10
 - naming
 - ride-not-build
+comments:
+- id: 01a28d8a-d4ac-7273-a4c0-b3aac673d883
+  author: joe
+  content: |
+    Product recommends supersession by completed SPIKE-75. The accepted July evaluation landed on main in PR #1536 at f2d23bc89aa. It addressed the same vendor-native tactical advice question and recorded Build Later, gated on an opt-in vendor-adapter policy and auditable launch metadata. Its design keeps the durable advisor seat and normal AIDA verdict and punt artifacts. TASK-586 separately settled the canonical AIDA role name. The report is dated July 19 and this check did not revalidate the vendor interface or benchmark a live session. A future implementation can use SPIKE-75's trigger and acceptance as its starting point, with current vendor validation and a bounded before/after dogfood. Retain SPIKE-54 as archived research provenance.
+  created_at: 2026-12-19T09:03:35.444304285Z
+  modified_at: 2026-12-19T09:03:35.444304285Z
+- id: 01a28ded-7509-74b2-817a-a780479539a4
+  author: joe
+  content: Product source refresh 2026-12-19 at origin/main 5048ddcae781. Current first-party Claude Code docs https://code.claude.com/docs/en/advisor document session-scoped advisor selection with an experimental provider/model-dependent capability and cases where a configured session continues without advisor consultation. No AIDA adapter integration was found in the inspected launch/vendor paths. If SPIKE-75's opt-in policy trigger is met, compare one bounded task against a baseline on a pinned provider and model pair. Distinguish requested configuration from observed consultation. Measure latency, cost and outcome only with that evidence, while preserving AIDA's independent advisor routing. This is a docs and source check, with no vendor call or benchmark. Recommend supersession by SPIKE-75 and retain the archive.
+  created_at: 2026-12-19T10:51:19.026166212Z
+  modified_at: 2026-12-19T10:51:19.026166212Z
 archived: true
 archived_at: 2026-06-10T06:40:29.173107723Z
 human_only: true

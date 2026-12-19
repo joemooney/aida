@@ -20,7 +20,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-17T04:50:00.274505887Z
-modified_at: 2026-12-19T06:47:58.002096841Z
+modified_at: 2026-12-19T12:32:08.250384416Z
 req_type: Story
 tags:
 - backlog
@@ -32,6 +32,19 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Keep deferred under Joe's Dec 16 decision. Night shift status is off with no waves. Revisit on a project with unattended demand, eligible work and morning review ownership. Any mode that initiates unattended waves needs a separate bounded operator-authority decision.
   created_at: 2026-12-19T06:47:58.002096841Z
   modified_at: 2026-12-19T06:47:58.002096841Z
+- id: 01a28dc0-abac-7a12-84c3-1f6b5ce662f4
+  author: joe
+  content: |
+    Current project evidence from read-only shift status. The scheduled job remains registered, while the per-clone switch is off, state is readable, and the 24-hour wave count is zero. The last recorded wave settled without progress. Eighteen wave log files are visible locally, and each contains a dispatch-authority refusal. Thirteen fall in the December 10–16 MST dates when classified by the UTC filename. This is a local availability check, independent of the historical count in the draft.
+
+    Keep the operator's no-lane decision. If a qualifying project appears, evaluate status from that project's intended scheduled principal and distinguish registry presence, per-clone enablement, fresh eligibility and actual launch admission. An off clone with a registered job is a useful negative control. If the operator later chooses retirement, identify any consumers of the read-only historical projection and keep access to the recorded outcomes in the proposal. No shift command with apply or launch behavior was run.
+  created_at: 2026-12-19T10:02:23.894219457Z
+  modified_at: 2026-12-19T10:02:23.894219457Z
+- id: 01a28e49-c2d0-78f0-a959-725f61d85bc6
+  author: joe
+  content: Product read-only status control. The night-shift scheduler recorded a later 12:22 UTC run and the clone remains disabled with zero waves and the Dec 17 tick. One shift status report prints STOPPED for the persisted breaker while its no-progress guard passes with breaker closed. JSON likewise has a persisted breaker and a passing guard. Source renders the saved state alongside a dry-run tick that can clear the breaker in memory when the queue fingerprint changes. If this feature is revisited, label stored breaker state and dry-run forecast separately and cover the changed-queue case and unchanged-queue control. Neither establishes scheduled launch authority. Keep the existing no-lane decision. No shift state was changed.
+  created_at: 2026-12-19T12:32:08.250384416Z
+  modified_at: 2026-12-19T12:32:08.250384416Z
 history:
 - id: 01a28256-9bb7-7ad0-87c4-54f4c96ac80c
   author: joe

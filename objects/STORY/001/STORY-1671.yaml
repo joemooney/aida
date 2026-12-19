@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:13:00.283963835Z
-modified_at: 2026-12-19T06:51:48.593348576Z
+modified_at: 2026-12-19T09:28:43.100975480Z
 req_type: Story
 tags:
 - from:aida-host
@@ -104,6 +104,20 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. STORY-2662 shipped a bounded recovery packet, while transcript-derived authored candidates remain separate. The existing one-trial example with test visibility does not support a causal conclusion. If restarted, use explicit bounded/redacted input, local candidate output and session/commit provenance before any write authority or activation.
   created_at: 2026-12-19T06:51:48.593348576Z
   modified_at: 2026-12-19T06:51:48.593348576Z
+- id: 01a28d76-c922-7fb0-9b95-307c9b5b8e21
+  author: joe
+  content: |
+    Product fixture at main 5048ddcae781. The shipped PreCompact template ran with fake Git, forge and AIDA commands and a synthetic transcript pointer. It emitted a bounded local snapshot with the matching PR finding, omitted an unrelated finding and the transcript marker, and wrote no packet for an oversized hook event. Source confirms it collects bounded current facts rather than mining transcript contents. Installed root CLI has neither capture nor distill as a subcommand. Keep existing recovery behavior as the positive control for F6.
+
+    For any authorized on-demand transcript pilot, accept one explicitly selected synthetic or reviewed session input, with bounded contents and a local candidate output. Each candidate should point to the session, source message sequence and any verified commit. Fixtures should distinguish accepted user intent from assistant proposals, peer/tool text, superseded remarks and unavailable provenance. Require a scrubbed output and repeatable candidate identity before opt-in filing, and an independent comparison against the curated store before declaring a capture gap. Keep automatic hook activation, filing and a test-blind comparative trial as separate reviewed decisions. No real transcript, vendor, forge request or canonical write was used in the fixture.
+  created_at: 2026-12-19T08:41:41.771278881Z
+  modified_at: 2026-12-19T08:41:41.771278881Z
+- id: 01a28da1-d5f5-7d10-897c-8f2564e78b61
+  author: joe
+  content: |
+    Product synthetic Stop-hook check at main 5048ddcae781. TASK-496's shipped reminder emitted the same generic output for identical phrasing in nominal user, assistant and tool rows. A neutral row was silent. This is consistent with its purpose as a recent-text reminder and makes it a useful contrasting fixture for structured transcript review. If an operator authorizes on-demand distillation, require candidates to carry checked source role and sequence and to identify explicitly accepted user intent. Assistant proposals and tool or peer wording can provide supporting context without receiving approval credit. Keep the existing safe reminder and PreCompact recovery packet separate from any filing step. The fixture used only synthetic transcripts in disposable files, with rotation disabled, and made no model call or canonical write.
+  created_at: 2026-12-19T09:28:43.100975480Z
+  modified_at: 2026-12-19T09:28:43.100975480Z
 history:
 - id: 01a154db-cd63-7121-a3f4-74ca17970965
   author: joe

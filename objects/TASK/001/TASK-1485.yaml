@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T15:09:38.693878746Z
-modified_at: 2026-12-19T06:51:49.271484749Z
+modified_at: 2026-12-19T11:49:07.351234584Z
 req_type: Task
 tags:
 - operator-held
@@ -67,6 +67,23 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold pending stop/continue and a cross-surface sketch. If commissioned, first observe one orchestrator failure keyed by run, phase and attempt, retaining nullable unavailable evidence and deduping retries/replays. Add avoidability judgments and aggregates as a separately reviewed step.
   created_at: 2026-12-19T06:51:49.271484749Z
   modified_at: 2026-12-19T06:51:49.271484749Z
+- id: 01a28d71-511b-7dc2-a997-fa1cb9f2311a
+  author: joe
+  content: |
+    Read-only reporting baseline for a future authorized slice. The cycle-time query for the preceding six hours selected eight completed specs. Their reconstructed spans included earlier intervals, with about 16.1% of measured elapsed time unexplained, no attributed work in that sample, and no CI rate denominator. The query window selects completions and is not a six-hour resource-consumption total. Use explicit measured/unavailable states and a stable run/phase/attempt join before estimating downtime, queue occupancy or avoidability. DOC-4 now records a separate head-pinned example of a mandate observation timeout after successful CI. Keep the operator hold.
+  created_at: 2026-12-19T08:35:43.365947919Z
+  modified_at: 2026-12-19T08:35:43.365947919Z
+- id: 01a28d9f-9441-74e2-9cc6-f61dff261cb5
+  author: joe
+  content: |
+    Product correlation evidence at 5048ddcae781. The lifecycle envelope can carry the orchestrator run UUID, with an empty value for some outside-drain observations. The local auto-complete rollup has spec and start/end times, failed phase, kind and phase durations, but no matching run UUID in its event schema. Published timing records union exact typed event rows. That merges a copied row and does not establish that differently timestamped observations refer to a single failed attempt. An authorized pilot should add or preserve a stable run/phase/attempt identity at the observation source, leave unjoinable historical rows unknown, and exercise a copied observation, a second report of the same attempt, and a genuine retry. Keep each source's counts visible until joins are established. Preserve local telemetry opt-out and treat avoidability as a separate reviewed judgment. No telemetry settings, stored logs or assessor runs were changed.
+  created_at: 2026-12-19T09:26:15.208342705Z
+  modified_at: 2026-12-19T09:26:15.208342705Z
+- id: 01a28e22-612f-7ce0-bb1e-278e9175e658
+  author: joe
+  content: Product window control for the deferred failure-learning design. With one synthetic home-log failure, usage --since 1h --json drains --pattern excluded the row when completed_at was a valid eight-day-old timestamp. It included the same row in the one-hour count when completed_at was unparseable. The existing reader deliberately retains rows with unparseable completion times. A new versioned pilot should preserve such observations while reporting unknown-time counts independently of confirmed in-window counts and denominators. Test exclusion, inclusion and unknown-time retention with a fixed cutoff. No live drain or telemetry changes.
+  created_at: 2026-12-19T11:49:07.351234584Z
+  modified_at: 2026-12-19T11:49:07.351234584Z
 history:
 - id: 01a1a465-e36f-7250-a2d5-330a165ef490
   author: joe

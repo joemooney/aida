@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T02:15:53.618911294Z
-modified_at: 2026-12-19T06:49:27.586146916Z
+modified_at: 2026-12-19T10:32:00.304391975Z
 req_type: Story
 tags:
 - operator-held
@@ -71,6 +71,34 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator deferral through 2027-01-15. Joe explicitly withdrew the reject recommendation. Current draft sample consists of ordinary implementation/decision drafts and no open idea-tag cases; no evidence of sustained nonactionable idea backlog. If demand arrives, validate capture and promotion before adding signed-off vote merge semantics.
   created_at: 2026-12-19T06:49:27.586146916Z
   modified_at: 2026-12-19T06:49:27.586146916Z
+- id: 01a28d73-49f0-7cd0-8b0a-ae84a39efd33
+  author: joe
+  content: |
+    Product baseline for the Jan 15 revisit. The installed root CLI has no idea command. The live inventory had 39 active drafts and 91 including deferred/archived; neither list contained a literal idea, suggestion or suggestion-box tag. This is a point-in-time tagged count. It does not measure untagged suggestions, incoming team feedback or recurring demand against the earlier >10 trigger.
+
+    If the operator commissions a capture-and-promotion pilot, measure where suggestions currently become actionable and where people lose them. Acceptance should include an idea visible to search and discussion but absent from ordinary eligible queue views, its promotion into exactly one unqueued Draft requirement with typed provenance, and a retry after an interrupted or concurrent promotion that returns the existing target without losing the discussion. Keep project idea capture distinct from report's upstream composer and feedback's private hub. Take the separately proposed vote-merge semantics through review after the capture and promotion contract is proven. Keep the date and operator hold.
+  created_at: 2026-12-19T08:37:52.603300428Z
+  modified_at: 2026-12-19T08:37:52.603300428Z
+- id: 01a28d99-0e8a-7e81-b548-2ebf7064dfe6
+  author: joe
+  content: |
+    Product baseline at 5048ddcae781 for the Jan 15 revisit. In a disposable folder with telemetry disabled, aida intent note generated a six-field request envelope on stdout and made no file changes. TASK-3096 already supplies explicit create/comment processing for an enrolled private inbox. Its receipt replay returns the existing destination for a repeated completed action, and its recovery handling can retain evidence when another operation won receipt publication. That is useful prior art for retry and recovery. The envelope stays distinct from the draft's durable searchable project idea and typed idea-to-spec relationship. For an approved pilot, test one ordinary retry, one interrupted write and two independent promoters, proving one destination and retained discussion. Keep the January hold and the separate vote-merge decision. No publication, promotion or store write was attempted in the fixture.
+  created_at: 2026-12-19T09:19:07.761133344Z
+  modified_at: 2026-12-19T09:19:07.761133344Z
+- id: 01a28da9-7aa1-7642-bcd0-ffcdbb482626
+  author: joe
+  content: |
+    Promotion atomicity evidence for the January revisit. TASK-3096 writes the destination before publishing its intake receipt. The journal can recover an interrupted attempt without creating another destination. When another operation wins receipt publication after a local create, process explicitly reports an orphaned duplicate spec write and retains the journal. The existing receipt protocol therefore supplies a recovery example while leaving the proposed exactly-one promotion invariant unproven across independent clones.
+
+    For a commissioned pilot, decide where the authoritative decision by idea ID occurs before either promoter creates a destination. Exercise two initially unsynced clones, each with the same idea. The successful result is one durable target and a typed link, with both attempts eventually reporting the same target. Test interruption after the destination decision and before the caller receives it, and confirm that discussion survives. If an authoritative promotion decision cannot be reached, preserve the idea and current discussion without creating a provisional target. Keep the January hold and vote policy decision.
+  created_at: 2026-12-19T09:37:04.010235041Z
+  modified_at: 2026-12-19T09:37:04.010235041Z
+- id: 01a28ddb-c6c8-7672-9304-1e040fbaeb20
+  author: joe
+  content: |
+    Product checked the proposed reuse of graph sync at 5048ddcae781. Existing three-way merge unions comments by comment UUID and preserves independently added relationships keyed by (relationship type, target UUID). That supports retaining discussion but means two independently created destination UUIDs would keep two promotion links. Merge is therefore a preservation mechanism, and the exactly-one rule must be enforced at the authoritative promotion decision. The future two-clone fixture should edit discussion independently on both clones, then assert both comments survive with one destination and one typed link. If votes are later approved, TASK-951's case-insensitive comparisons preserve stored strings and do not define cross-account identity. Test case variants, genuinely distinct people, and a mapped cross-node account explicitly before selecting a vote key. No merge or promotion ran. January hold remains.
+  created_at: 2026-12-19T10:32:00.304391975Z
+  modified_at: 2026-12-19T10:32:00.304391975Z
 history:
 - id: 01a1b7d5-1b24-7883-b157-5bdc43350447
   author: joe

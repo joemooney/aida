@@ -15,7 +15,7 @@ description: |-
   The drudgery-reduction goal points at #3. Delegated (#2) still depends on a human nudge in prose; real leverage is proactive invocation (hooks, discipline pack, oversight loop).
 
   ## Vendor terminology does NOT map 1:1
-  Claude: skills (instructions) + commands (the /name entry point). Codex: skills + prompts (~/.codex/prompts is Codex's /name). Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
+  Claude: skills (instructions) + commands (the /name entry point). Codex: AIDA's portable project skills live under .agents/skills on fresh Codex installs. Use $aida-*, /skills, or the underlying CLI verbs. A full Codex scaffold installs the portable pack, memory-lane supplies capture and learn, and minimal provides the CLI without a scaffolded pack. Existing .codex/skills packs and scaffolded prompt files are legacy layouts. Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
 
   ## A few are genuine human tools
   /aida-capture (periodic 'did I miss anything?' net) and the read surfaces are legitimately human-facing. Serve those deliberately and keep them good.
@@ -23,7 +23,7 @@ description: |-
   ## Investment consequences
   - Invest in: proactive agent invocation (hooks/discipline/substrate signals); the few human-facing read surfaces; a coherent, well-described, discoverable catalog (the map role).
   - Do NOT invest in: polishing 48 slash commands as if humans will browse them daily; pitching the command count to a human as a headline feature (that is surface complexity — the Trojan-horse anti-pattern).
-  - Measure skill quality by whether agents invoke the right skill correctly and often (aida usage telemetry), not by whether --help reads nicely.
+  - Measure whether agents choose the right skill and complete the expected workflow. Use a scenario with a known expected skill and outcome. Use aida usage for command frequency, and measure invocation intent and correctness in the scenario.
 
   ## Related
   The memory-lane README on-ramp (query-first + capture-as-you-go, agent guidance) already embodies this. Ties to the Trojan-horse positioning (OVERVIEW.md), the discipline pack (proactive invocation), and the oversight work (STORY-1096/TASK-1221 — the digest is a human-facing surface; the loop is agent-proactive).
@@ -32,7 +32,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-13T20:52:50.919097069Z
-modified_at: 2026-12-19T06:47:39.115620387Z
+modified_at: 2026-12-19T11:37:12.908271445Z
 req_type: Principle
 tags:
 - agent-surface
@@ -46,3 +46,131 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve as a product principle. Prioritize discoverability and correct natural-language/delegated invocation. The supported installation guide supplies current vendor-specific entry points.
   created_at: 2026-12-19T06:47:39.115620387Z
   modified_at: 2026-12-19T06:47:39.115620387Z
+- id: 01a28d94-8dee-7b62-8206-2d5325020b94
+  author: joe
+  content: |
+    Product clarification at 5048ddcae781. Keep the language-first and proactive recommendation. Current AIDA setup and cross-agent onboarding document the scaffolded Codex skills and the CLI fallback; the prompt-body scaffolding is legacy. The usage CLI records command shapes and frequency, which cannot show whether a skill was correctly selected from a request or triggered without a request. The draft now points to the maintained guide and asks for an expected-skill-and-outcome scenario before making a discoverability or correctness claim. No change to the formal principle disposition.
+  created_at: 2026-12-19T09:14:12.694821720Z
+  modified_at: 2026-12-19T09:14:12.694821720Z
+- id: 01a28dd3-c349-7fb1-b242-541113785f34
+  author: joe
+  content: |
+    Product checked the onboarding guide against the shipped BUG-1639 contract and current scaffold fixtures. Fresh Codex uses .agents/skills, while existing .codex/skills is the legacy pack. The current onboarding and CLI project-setup guide still send fresh users to that legacy location. The isolated tests/test_skill_discovery.py suite passed against the installed AIDA CLI, including portable CLI/MCP rendering, overlays, lint and fallback precedence. It exercises AIDA discovery, not model selection of a skill. Updated the principle to name the actual current footprint and queued the documentation draft under deputy 01a28dd3-8283-76c2-9eda-59c246b69409.
+  created_at: 2026-12-19T10:23:15.122915419Z
+  modified_at: 2026-12-19T10:23:15.122915419Z
+- id: 01a28e17-7a65-7be3-a3e6-145a2d88b412
+  author: joe
+  content: Product docs intake detail at 5048ddcae781. The refresh pack list in docs/cli/07-project-setup.md also omits the installed .agents/skills pack. The Codex setup guide has the correct portable-plus-existing-legacy list. Existing scaffold_refresh fixtures verify that refresh delivers to a manifested legacy Codex pack in place and leaves a third-party-only .agents/skills directory without an AIDA manifest. Include these controls when processing the existing docs intake 01a28dd3-8283-76c2-9eda-59c246b69409. That request remains incoming. Source and help only, with no scaffold mutation.
+  created_at: 2026-12-19T11:37:12.908271445Z
+  modified_at: 2026-12-19T11:37:12.908271445Z
+history:
+- id: 01a28d94-8c8e-7653-a9bf-af5ee620a1ce
+  author: joe
+  timestamp: 2026-12-19T09:14:12.494983862Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Recorded 2026-09-13 from an operator observation: the operator (AIDA's author) essentially never types the slash commands — they rely on the LLM agent to invoke skills, running only the occasional /aida-capture as a periodic sanity net. That is the intended state, and it defines how we should think about the skill surface.
+
+      ## The stance
+      AIDA's skills/commands are primarily (a) the AGENT API — named entry points an LLM invokes with context — and (b) a landscape MAP of what AIDA can do, useful to both an interested human browsing 'what can this do?' and an agent understanding its surface. They are NOT a human command-palette UI. The human interface is conversation plus a few sharp read/query surfaces (aida why, list, status, the TUI, the oversight digest).
+
+      ## Three invocation styles (design for the third)
+      1. Explicit — human types the slash command.
+      2. Delegated — human asks in natural language; the agent picks the skill. (The operator's style.)
+      3. Proactive — the agent invokes from discipline/hooks/substrate signals with NO human trigger.
+      The drudgery-reduction goal points at #3. Delegated (#2) still depends on a human nudge in prose; real leverage is proactive invocation (hooks, discipline pack, oversight loop).
+
+      ## Vendor terminology does NOT map 1:1
+      Claude: skills (instructions) + commands (the /name entry point). Codex: skills + prompts (~/.codex/prompts is Codex's /name). Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
+
+      ## A few are genuine human tools
+      /aida-capture (periodic 'did I miss anything?' net) and the read surfaces are legitimately human-facing. Serve those deliberately and keep them good.
+
+      ## Investment consequences
+      - Invest in: proactive agent invocation (hooks/discipline/substrate signals); the few human-facing read surfaces; a coherent, well-described, discoverable catalog (the map role).
+      - Do NOT invest in: polishing 48 slash commands as if humans will browse them daily; pitching the command count to a human as a headline feature (that is surface complexity — the Trojan-horse anti-pattern).
+      - Measure skill quality by whether agents invoke the right skill correctly and often (aida usage telemetry), not by whether --help reads nicely.
+
+      ## Related
+      The memory-lane README on-ramp (query-first + capture-as-you-go, agent guidance) already embodies this. Ties to the Trojan-horse positioning (OVERVIEW.md), the discipline pack (proactive invocation), and the oversight work (STORY-1096/TASK-1221 — the digest is a human-facing surface; the loop is agent-proactive).
+    new_value: |-
+      Recorded 2026-09-13 from an operator observation: the operator (AIDA's author) essentially never types the slash commands — they rely on the LLM agent to invoke skills, running only the occasional /aida-capture as a periodic sanity net. That is the intended state, and it defines how we should think about the skill surface.
+
+      ## The stance
+      AIDA's skills/commands are primarily (a) the AGENT API — named entry points an LLM invokes with context — and (b) a landscape MAP of what AIDA can do, useful to both an interested human browsing 'what can this do?' and an agent understanding its surface. They are NOT a human command-palette UI. The human interface is conversation plus a few sharp read/query surfaces (aida why, list, status, the TUI, the oversight digest).
+
+      ## Three invocation styles (design for the third)
+      1. Explicit — human types the slash command.
+      2. Delegated — human asks in natural language; the agent picks the skill. (The operator's style.)
+      3. Proactive — the agent invokes from discipline/hooks/substrate signals with NO human trigger.
+      The drudgery-reduction goal points at #3. Delegated (#2) still depends on a human nudge in prose; real leverage is proactive invocation (hooks, discipline pack, oversight loop).
+
+      ## Vendor terminology does NOT map 1:1
+      Claude: skills (instructions) + commands (the /name entry point). Codex: AIDA's current onboarding guide directs users to scaffolded skills through $aida-*, /skills, or the underlying CLI verbs. The scaffolded prompt files are legacy artifacts. Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
+
+      ## A few are genuine human tools
+      /aida-capture (periodic 'did I miss anything?' net) and the read surfaces are legitimately human-facing. Serve those deliberately and keep them good.
+
+      ## Investment consequences
+      - Invest in: proactive agent invocation (hooks/discipline/substrate signals); the few human-facing read surfaces; a coherent, well-described, discoverable catalog (the map role).
+      - Do NOT invest in: polishing 48 slash commands as if humans will browse them daily; pitching the command count to a human as a headline feature (that is surface complexity — the Trojan-horse anti-pattern).
+      - Measure whether agents choose the right skill and complete the expected workflow. Use a scenario with a known expected skill and outcome. Use aida usage for command frequency, and measure invocation intent and correctness in the scenario.
+
+      ## Related
+      The memory-lane README on-ramp (query-first + capture-as-you-go, agent guidance) already embodies this. Ties to the Trojan-horse positioning (OVERVIEW.md), the discipline pack (proactive invocation), and the oversight work (STORY-1096/TASK-1221 — the digest is a human-facing surface; the loop is agent-proactive).
+- id: 01a28dd3-c1cc-7ab2-95b5-81986c4754cd
+  author: joe
+  timestamp: 2026-12-19T10:23:14.892142100Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Recorded 2026-09-13 from an operator observation: the operator (AIDA's author) essentially never types the slash commands — they rely on the LLM agent to invoke skills, running only the occasional /aida-capture as a periodic sanity net. That is the intended state, and it defines how we should think about the skill surface.
+
+      ## The stance
+      AIDA's skills/commands are primarily (a) the AGENT API — named entry points an LLM invokes with context — and (b) a landscape MAP of what AIDA can do, useful to both an interested human browsing 'what can this do?' and an agent understanding its surface. They are NOT a human command-palette UI. The human interface is conversation plus a few sharp read/query surfaces (aida why, list, status, the TUI, the oversight digest).
+
+      ## Three invocation styles (design for the third)
+      1. Explicit — human types the slash command.
+      2. Delegated — human asks in natural language; the agent picks the skill. (The operator's style.)
+      3. Proactive — the agent invokes from discipline/hooks/substrate signals with NO human trigger.
+      The drudgery-reduction goal points at #3. Delegated (#2) still depends on a human nudge in prose; real leverage is proactive invocation (hooks, discipline pack, oversight loop).
+
+      ## Vendor terminology does NOT map 1:1
+      Claude: skills (instructions) + commands (the /name entry point). Codex: AIDA's current onboarding guide directs users to scaffolded skills through $aida-*, /skills, or the underlying CLI verbs. The scaffolded prompt files are legacy artifacts. Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
+
+      ## A few are genuine human tools
+      /aida-capture (periodic 'did I miss anything?' net) and the read surfaces are legitimately human-facing. Serve those deliberately and keep them good.
+
+      ## Investment consequences
+      - Invest in: proactive agent invocation (hooks/discipline/substrate signals); the few human-facing read surfaces; a coherent, well-described, discoverable catalog (the map role).
+      - Do NOT invest in: polishing 48 slash commands as if humans will browse them daily; pitching the command count to a human as a headline feature (that is surface complexity — the Trojan-horse anti-pattern).
+      - Measure whether agents choose the right skill and complete the expected workflow. Use a scenario with a known expected skill and outcome. Use aida usage for command frequency, and measure invocation intent and correctness in the scenario.
+
+      ## Related
+      The memory-lane README on-ramp (query-first + capture-as-you-go, agent guidance) already embodies this. Ties to the Trojan-horse positioning (OVERVIEW.md), the discipline pack (proactive invocation), and the oversight work (STORY-1096/TASK-1221 — the digest is a human-facing surface; the loop is agent-proactive).
+    new_value: |-
+      Recorded 2026-09-13 from an operator observation: the operator (AIDA's author) essentially never types the slash commands — they rely on the LLM agent to invoke skills, running only the occasional /aida-capture as a periodic sanity net. That is the intended state, and it defines how we should think about the skill surface.
+
+      ## The stance
+      AIDA's skills/commands are primarily (a) the AGENT API — named entry points an LLM invokes with context — and (b) a landscape MAP of what AIDA can do, useful to both an interested human browsing 'what can this do?' and an agent understanding its surface. They are NOT a human command-palette UI. The human interface is conversation plus a few sharp read/query surfaces (aida why, list, status, the TUI, the oversight digest).
+
+      ## Three invocation styles (design for the third)
+      1. Explicit — human types the slash command.
+      2. Delegated — human asks in natural language; the agent picks the skill. (The operator's style.)
+      3. Proactive — the agent invokes from discipline/hooks/substrate signals with NO human trigger.
+      The drudgery-reduction goal points at #3. Delegated (#2) still depends on a human nudge in prose; real leverage is proactive invocation (hooks, discipline pack, oversight loop).
+
+      ## Vendor terminology does NOT map 1:1
+      Claude: skills (instructions) + commands (the /name entry point). Codex: AIDA's portable project skills live under .agents/skills on fresh Codex installs. Use $aida-*, /skills, or the underlying CLI verbs. A full Codex scaffold installs the portable pack, memory-lane supplies capture and learn, and minimal provides the CLI without a scaffolded pack. Existing .codex/skills packs and scaffolded prompt files are legacy layouts. Antigravity: skills only. AIDA maintains one capability landscape and projects it into each vendor's invocation surface; do not assume the words are equivalent across vendors.
+
+      ## A few are genuine human tools
+      /aida-capture (periodic 'did I miss anything?' net) and the read surfaces are legitimately human-facing. Serve those deliberately and keep them good.
+
+      ## Investment consequences
+      - Invest in: proactive agent invocation (hooks/discipline/substrate signals); the few human-facing read surfaces; a coherent, well-described, discoverable catalog (the map role).
+      - Do NOT invest in: polishing 48 slash commands as if humans will browse them daily; pitching the command count to a human as a headline feature (that is surface complexity — the Trojan-horse anti-pattern).
+      - Measure whether agents choose the right skill and complete the expected workflow. Use a scenario with a known expected skill and outcome. Use aida usage for command frequency, and measure invocation intent and correctness in the scenario.
+
+      ## Related
+      The memory-lane README on-ramp (query-first + capture-as-you-go, agent guidance) already embodies this. Ties to the Trojan-horse positioning (OVERVIEW.md), the discipline pack (proactive invocation), and the oversight work (STORY-1096/TASK-1221 — the digest is a human-facing surface; the loop is agent-proactive).

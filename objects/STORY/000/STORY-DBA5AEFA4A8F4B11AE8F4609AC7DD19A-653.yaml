@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T06:01:28.408504673Z
-modified_at: 2026-12-19T06:48:09.092504954Z
+modified_at: 2026-12-19T12:11:03.631514111Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,17 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Await rework and fresh exact-head review. PR #6352 head c32959026327 has REQUEST CHANGES. The Dec 18 23:10 ruling signed a bounded foreground signal-forwarding helper, isolated cancellation and URL fixture coverage. Keep present hold/routing and verify merge before closure.'
   created_at: 2026-12-19T06:48:09.092504954Z
   modified_at: 2026-12-19T06:48:09.092504954Z
+- id: 01a28d8f-b3b2-7653-af89-cdd8cce658d6
+  author: joe
+  content: |
+    Product scope check for PR #6352 at c32959026327. The exact-head REQUEST CHANGES still stands, Build is green and both hold labels are present. Apply the later signed Dec 18 23:10 ruling when preparing the rework. It retains the isolated foreground cancellation regression, the existing timeout and warning contract, and a fixture that remains local with inherited Git settings. It explicitly leaves production executable resolution outside this bug and keeps the completing trailer if the scoped fix passes independent exact-head review. For the cancellation fixture, wait for positive evidence that the fake subprocess entered the write, then verify the caller's interruption and that the child can no longer execute. This avoids credit for a signal delivered before the relevant code ran. Record timeout separately from interruption. No forge write or signal test was run by product.
+  created_at: 2026-12-19T09:08:54.682453097Z
+  modified_at: 2026-12-19T09:08:54.682453097Z
+- id: 01a28e36-76e4-7a41-8fcc-1a34e4c33ac3
+  author: joe
+  content: Product cancellation acceptance detail at c32959026327. The existing regression calls the bounded runner through the label sync helper and asserts two timeout attempts and an unsynced marker. That covers exhaustion and retry, without testing the foreground review command receiving a signal. Keep this timeout control. The signed foreground cancellation fixture should separately observe child readiness and signal termination through the real caller, then verify the recorded hold remains and that nothing reports successful label synchronization based on the interruption. A retained zombie may count as ended, consistent with the ruling. Preserve the common helper contract for SIGINT, SIGTERM and SIGHUP. Source and existing fixture inspection only.
+  created_at: 2026-12-19T12:11:03.631514111Z
+  modified_at: 2026-12-19T12:11:03.631514111Z
 history:
 - id: 01a28ce4-65fd-78c3-9ec8-3be3ea67fa2c
   author: dirtlab

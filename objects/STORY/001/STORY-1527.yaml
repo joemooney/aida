@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-06T03:58:29.391669890Z
-modified_at: 2026-12-19T06:51:46.651916491Z
+modified_at: 2026-12-19T11:01:32.067332298Z
 req_type: Story
 tags:
 - operator-held
@@ -63,6 +63,22 @@ comments:
   content: 'Codex advisor deferred-draft review, 2026-12-18. Keep operator hold pending the overdue stop/continue decision. Current representative monitor/hub check found zero criterion-tagged code. October ruling withheld numerical cutoff and prohibited backfill as independent evidence. Reconstitution was deleted in #6286. Require organic subject readiness and an explicit refreshed evaluation harness before any rerun.'
   created_at: 2026-12-19T06:51:46.651916491Z
   modified_at: 2026-12-19T06:51:46.651916491Z
+- id: 01a28d9e-2229-7dd0-a4a6-f413fd5c8ba4
+  author: joe
+  content: |
+    Product readiness evidence at core 5048ddcae781. A tracked-source scan found no criterion-qualified trace markers in the tested Rust, JS/TS, Python or Go files at local aida-monitor aadafa461011 or aida-hub 2066d2b6ee34. The search included ACn and other label spellings. Current reporting docs explain the convention and evidence types; the capture template did not show the requested worked criterion example. The old reconstitution entry point was removed in #6286. The current regen report says no ordinary trial recorded and covers a different discriminating-oracle measure. It cannot replace the paired VIS-2 delta. Preserve the null result, the operator's hold on a numeric threshold, and the requirement for organic independently observed criterion traces. If renewed, agree on the replacement harness and its denominator before measuring. Only read-only local checks were run.
+  created_at: 2026-12-19T09:24:40.466838233Z
+  modified_at: 2026-12-19T09:24:40.466838233Z
+- id: 01a28df4-accb-77f0-b81c-608fb3fa8a57
+  author: joe
+  content: Product readiness control at 5048ddcae781. TASK-3925's landed commit 3cddf2b6c3a introduced actual Rust tests and their display-ID AC markers together. Nevertheless the installed per-spec criteria command reports all three criteria untraced. Source inspection shows the CLI resolves the requirement before passing only its stored canonical ID into the marker scan. This is a measurement gap, separate from the readiness rule. Submitted bounded per-spec reporting intake via deputy 01a28df4-66ab-7060-a732-8b2b086ab2d0. The added shell, JSX and TSX tracked-source checks found no criterion-qualified markers in the local monitor or hub candidates. Preserve the operator hold and the null paired result. No tests, backfill or regeneration ran.
+  created_at: 2026-12-19T10:59:12.055467757Z
+  modified_at: 2026-12-19T10:59:12.055467757Z
+- id: 01a28df6-cfb8-7972-8b95-d9552198a847
+  author: joe
+  content: Aggregate coverage follow-up at 5048ddcae781. The project-wide path independently picks req.spec_id ahead of agreed_id for both scanner input and the denominator, so the display-ID gap is also present in the rollup's source path. It also uses only successful scans when collecting the numerator, while criteria remain in the denominator. Preserve a separate incomplete observation when a scan fails. The existing deputy request 01a28df4-66ab-7060-a732-8b2b086ab2d0 is scoped to the proven per-spec behavior. Do not treat that fix alone as aggregate verification. A throwaway Git fixture refused transport ownership, and I cancelled a separate legacy coverage attempt before it emitted a report. The aggregate observation here is source-only. Preserve the operator hold.
+  created_at: 2026-12-19T11:01:32.067332298Z
+  modified_at: 2026-12-19T11:01:32.067332298Z
 history:
 - id: 01a1a464-7fe8-7d63-84c9-064921cd2236
   author: joe

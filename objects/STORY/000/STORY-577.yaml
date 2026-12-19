@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:42:01.933795456Z
-modified_at: 2026-11-07T20:26:22.487717080Z
+modified_at: 2026-12-19T10:53:43.076797176Z
 req_type: Story
 tags:
 - advisor
@@ -35,6 +35,17 @@ comments:
   modified_at: 2026-11-07T20:26:22.487711922Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d8c-15e4-7933-888d-88f598da437e
+  author: joe
+  content: |
+    Product disposition evidence at origin/main 5048ddcae781. Recommend retiring the archived ADR-4 sweep under approved VIS-2 and the Sept 26 EPIC-39 archive decision. Its named backlog candidates already have independent evidence. STORY-550 carries the operator's explicit hybrid communications decision, and STORY-551 landed the intent and traceability framing. STORY-708 shipped the current advisor disposition entry point. Current CLI help distinguishes propose-mode aida groom from backlog groom's approved queue selection. The repository also retains its backlog-grooming discipline and memory hygiene guidance. The old blanket sweep and requested memory audit do not have completion evidence. Reopen individual current rows or owned guidance only when a concrete conflict is observed under the current vision.
+  created_at: 2026-12-19T09:04:57.678497046Z
+  modified_at: 2026-12-19T09:04:57.678497046Z
+- id: 01a28def-a7bf-7853-aead-7b8c07619248
+  author: joe
+  content: Product follow-up at origin/main 5048ddcae781. STORY-708's landed commit 4bac9b57584 shipped the groom rename and aliases. The current CLI rejects STORY-577 as a positional target in both canonical groom and advisor assess dry-run commands with exit 2 before candidate selection. Scoped selection belongs in its own follow-up under STORY-708, pending deputy 01a28def-68c8-7b93-bd4e-32d03be62876. Preserve STORY-577's archive and operator hold under VIS-2.
+  created_at: 2026-12-19T10:53:43.076797176Z
+  modified_at: 2026-12-19T10:53:43.076797176Z
 archived: true
 archived_at: 2026-06-13T01:48:39.966214305Z
 deferred: true

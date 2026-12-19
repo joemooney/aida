@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T06:37:35.287083569Z
-modified_at: 2026-12-19T06:48:44.925565962Z
+modified_at: 2026-12-19T11:33:08.697197705Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -73,6 +73,27 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Relevant and blocked on shared STORY-3315 design. doctor/uncommitted_scaffold.rs has a separate manual list. Derive warn-only coverage from the actual scaffolder-owned file inventory and compare only managed regions of shared files with focused drift and ordinary-pending-change coverage.
   created_at: 2026-12-19T06:48:44.925565962Z
   modified_at: 2026-12-19T06:48:44.925565962Z
+- id: 01a28d64-378b-7640-9888-96811ff66ef1
+  author: joe
+  content: |
+    Product verified the installed doctor check in disposable repos at the current mainline baseline. A new prose-only CLAUDE.md without an import produced no finding. New LF and CRLF imports both produced a finding. An existing CRLF import with prose-only edits was quiet, and removing that import produced a finding on both the staged and unstaged sides. The carried CRLF miss did not reproduce in those cases. Keep the CRLF cases as compatibility coverage and treat the missing required import as a distinct finding from changed managed content.
+
+    Changing only a user Stop hook alongside an unchanged AIDA heartbeat in the same settings.json event produced a finding. The scaffolder already has an entry-owner projection for that shared event. The sketch should specify comparison against each Git edge (HEAD to index and index to working copy) using the relevant managed entries. Test a user edit inside the same event as a quiet control, an AIDA-managed edit as the positive control, and staged managed changes even when the working copy returns to HEAD. Keep the check warn-only and the shared inventory gated on STORY-3315. No production scaffold or Git state was changed.
+  created_at: 2026-12-19T08:21:24.849604479Z
+  modified_at: 2026-12-19T08:21:24.849604479Z
+- id: 01a28db4-786b-7f73-b858-b86c2f8209f1
+  author: joe
+  content: |
+    Inventory coverage detail for the signed STORY-3315 design. The existing managed-slot comparator is intended for template upgrades. Its Claude Stop and SubagentStop entry ownership covers the heartbeat, but the fresh generator also emits the separate subagent-stop release handler. The managed slot catalog does not list SubagentStart, which the same generator emits. Reusing template-upgrade equivalence as the entire doctor inventory would miss those generated entry changes. Its JSON diff renderer can also include the full differing slot, while doctor currently reports paths.
+
+    Define the scaffold inventory from the active footprint and generated entries. Verify a user handler edited alongside an unchanged AIDA entry remains quiet, and changes to the generated heartbeat and subagent start and release entries each produce a path-only warning when appropriate for that footprint. Compare both Git edges. Check malformed managed settings and absent paths as distinct outcomes, without treating malformed content as a clean comparison or printing settings bodies. Keep the check warn-only and behind the shared-inventory sketch.
+  created_at: 2026-12-19T09:49:04.340288578Z
+  modified_at: 2026-12-19T09:49:04.340288578Z
+- id: 01a28e13-c073-72d1-83fa-30c8e6416f8d
+  author: joe
+  content: Product source control at 5048ddcae781. The scaffold preview enumerates Codex handlers and hook wiring only when codex_hooks_wired sees a managed handler path in the working-copy hooks.json. Using that current-file signal alone to build the doctor path inventory would hide a staged deletion of the last managed entry or its whole wiring file. The signed design should derive candidate ownership from both sides of the Git comparison. Test a previously wired footprint with the last entry removed in the index and working tree, plus a never-wired checkout with only user hooks as a quiet control. Keep this under the existing shared inventory sketch. Source only.
+  created_at: 2026-12-19T11:33:08.697197705Z
+  modified_at: 2026-12-19T11:33:08.697197705Z
 history:
 - id: 01a23253-9d94-7ff2-848f-33810095f23d
   author: joe

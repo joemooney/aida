@@ -50,7 +50,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:52.425752547Z
-modified_at: 2026-12-19T06:51:47.942985186Z
+modified_at: 2026-12-19T12:15:55.892273530Z
 req_type: Story
 tags:
 - from:aida-host
@@ -106,6 +106,25 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold. Consensus already separates all-fail and partial-fail checks but no reverse or ablation command shipped. If explicitly commissioned, start a read-only candidate gap report against matched controls and test precision with an independent reader.
   created_at: 2026-12-19T06:51:47.942985186Z
   modified_at: 2026-12-19T06:51:47.942985186Z
+- id: 01a28d75-b380-7b43-98c9-4ba1b36a6c91
+  author: joe
+  content: |
+    Product scope evidence at main 5048ddcae781. STORY-1679 already reports all-fail and partial-fail checks with exact matching oracle, bundle, corpus and discriminating check sets. It permits unclean scored trials and warns about them and a one-vendor sample. TASK-446 adds a trusted check-to-clause mapping and explicit missing/invalid/stale states. A mapping identifies an investigation target. It does not establish a missing production decision or a false spec. Current committed store has no ordinary trial records and the installed report says no gap data, so this checkout supplies no empirical candidate list.
+
+    If F16 is commissioned, start from the existing report-only consensus and mapping inputs. Exercise clean diverse agreement, unclean or narrowly sampled agreement, stale/missing mapping and a reference-control failure. Have an independent reviewer label which candidates reflect a real live-system decision gap before estimating precision. For F12, current consensus deliberately refuses mixed corpus hashes, while ablation changes the corpus by design. Compare pinned tiers that vary only the declared input layer, checking the other controls are stable, and keep those deltas outside ordinary consensus. F5's code-to-spec comparison remains a distinct candidate source. Keep the operator hold. No agent, installer, oracle or filing command ran.
+  created_at: 2026-12-19T08:40:30.696768918Z
+  modified_at: 2026-12-19T08:40:30.696768918Z
+- id: 01a28d9e-e1c4-7e91-9204-7280a15fd66f
+  author: joe
+  content: |
+    Product reverse-trial baseline at 5048ddcae781. Existing deterministic trace coverage on aida-cli-lib/src/gc_cmd.rs reports seven production functions, three traced and four untraced. TASK-4324 is Completed and the file carries that spec's traces. This supplies a documented positive control for the difference between missing function-level provenance and a missing contract. If F5 is recommissioned, pin the code and store revisions, report deterministic trace coverage as a baseline, compare inferred requirements only after the code-only pass, and have an independent reader classify candidates that are expected, ambiguous or unsupported. Include this case and a known decision absent from code to test both false-positive directions. Keep F12 matched ablation and F16 oracle-gap review separate. The read-only coverage command ran; no agent, scorer, or filing command ran.
+  created_at: 2026-12-19T09:25:29.520285277Z
+  modified_at: 2026-12-19T09:25:29.520285277Z
+- id: 01a28e3a-ec8a-7910-8cdf-7895c4135a91
+  author: joe
+  content: Product ablation acceptance detail. Current corpus export reads committed requirement objects and excludes external docs and attachments. The score record identifies the corpus and oracle controls plus model/vendor/harness, and consensus compares corpus, oracle, bundle and the discriminating check set. It does not identify the complete artifact set delivered to a generator. An authorized ablation needs a per-arm record of the declared delivered inputs, including docs/README selection and revision, before treating an unchanged store corpus as matched input. Test one variable at a time, plus an undeclared extra input as unavailable evidence. Leave longitudinal consensus and independent candidate review as separate outputs. Source inspection only; no corpus export, prompt, trial or oracle ran.
+  created_at: 2026-12-19T12:15:55.892273530Z
+  modified_at: 2026-12-19T12:15:55.892273530Z
 history:
 - id: 01a154db-c338-7d12-8ddc-999baf6de88b
   author: joe

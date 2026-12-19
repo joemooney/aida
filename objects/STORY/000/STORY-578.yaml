@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T21:57:28.334576297Z
-modified_at: 2026-11-07T20:26:25.702505462Z
+modified_at: 2026-12-19T10:50:31.668407390Z
 req_type: Story
 tags:
 - multi-vendor
@@ -37,6 +37,17 @@ comments:
   modified_at: 2026-11-07T20:26:25.702498954Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d89-8b3b-7da2-9a39-e7e521045d03
+  author: joe
+  content: |
+    Product triage at origin/main 5048ddcae781. Recommend retiring this archived ADR-4 umbrella. The historical Claude-only premise has changed: queue work exposes vendor selection for interactive pickup and headless drain, and STORY-2326 landed the shared launcher. The help still describes some paths in Claude-only terms, so use the route actually exercised and the trusted project posture when describing capability. STORY-2593 documents a specific fresh headless Codex AIDA-posture path and explicitly leaves live conformance evidence open. STORY-2460 and its TASK-3048 are still Needs Attention for the Antigravity containment surface. Their landed slices are not a conformance verdict. Keep new work scoped to one vendor, phase, posture, entry point and expected refusal or success. This source and help check did not launch a drain or establish runtime parity.
+  created_at: 2026-12-19T09:02:11.108631848Z
+  modified_at: 2026-12-19T09:02:11.108631848Z
+- id: 01a28dec-bc09-7021-b9f9-974a45e9a2fe
+  author: joe
+  content: 'Product review at origin/main 5048ddcae781. STORY-683 shipped vendor-neutral headless launch in PR #1115. TASK-1182''s September 6 closeout records a Codex implementer completing TASK-1 on the home testbed, and subsequent merge and pull moving Done to Completed. The reviewer leg remained open at that closeout, and TASK-1196 preserves separate employer-environment field findings. Current queue help makes vendor a run-wide headless selection with explicit flag, environment and config precedence. Cite the bounded implementer evidence for the old non-Claude criterion and use separate acceptance for reviewer parity, mixed-vendor per-phase selection and containment. Recommend advisor retirement of this archived ADR-4 umbrella under VIS-2. Preserve the operator hold.'
+  created_at: 2026-12-19T10:50:31.668407390Z
+  modified_at: 2026-12-19T10:50:31.668407390Z
 archived: true
 archived_at: 2026-06-13T01:48:40.349367645Z
 deferred: true

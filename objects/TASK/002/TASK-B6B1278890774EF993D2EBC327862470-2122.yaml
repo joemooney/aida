@@ -2,25 +2,28 @@ id: 01a24c17-39ec-7fd0-b95d-48d5e7886869
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2122
 agreed_id: TASK-4322
 title: 'STORY-2711 S3: aida gc --apply applies each collector''s eligible set, host-interactive only'
-description: |-
-  Add `aida gc --apply` over the report from S1/S2. It applies only each collector's own eligible set, through that collector's existing mutation path and authority checks, and never widens them: worktrees through worktree_lifecycle_gc's apply loop with `authorize_apply` (worktree_lifecycle_gc.rs:1400; host-only, interactive operator terminal, refused in a seat clone or headless/scheduled) and a revalidation of the head and dirty/lease/lock state just before each delete; sessions through session_reap.rs:1196 `reap_one`; mail through the archive path; queue through the revalidated dead-entry removal (prune_gc.rs:205 `revalidate_dead_queue_entries`); store via the non-squash compact only. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven apply.
+description: |
+  Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
 
   ## Acceptance
-  1. `aida gc --apply` removes only items the dry run marked eligible; dirty, leased, locked, unmerged, live-session, unread and young items survive. A collector failure is reported with a nonzero exit while the other collectors' results are still printed (partial outcome, not all-or-nothing).
-  2. `aida gc --apply` is refused in a seat clone and under scheduled/headless execution (AIDA_SCHEDULE_CHILD=1 / autonomous), with the same refusal as `worktree gc --apply`, and is not in the scheduler's allowed command list.
+  1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact. Session reap is limited to planned leases and any explicitly planned releases. Keep independent agent-registry and orphan-pin sweeps outside apply. When the session and worktree views refer to the same checkout, attribute each confirmed change once.
+  2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks the planned row identity and authoritative target under the queue writer boundary. Keep same-role replacements and later routes. Report an already absent row separately and count only a confirmed removal. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+  3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+  4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. JSON mode emits one complete result object before the nonzero exit. Preserve the outcomes of earlier mutations within the failing collector and of successful steps on the failing item. For example, distinguish a removed directory with a retained ref or registration from a retained directory.
+  5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
 
   ## Tests
-  - Fixture with eligible + retained items per collector: after --apply only eligible ones are gone.
-  - A worktree that turns dirty between plan and apply is kept (revalidation).
-  - Refusal tests for seat clone and AIDA_SCHEDULE_CHILD=1; maintenance_schedule allow-list test asserts no `gc --apply` entry.
+  - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Cover an already absent queue row and a same-role replacement for a still-terminal target. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+  - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Exercise a teardown whose directory removal succeeds but whose ref cleanup declines, with an unrelated orphan pin or registry entry left untouched. Verify ordinary non-squash compact preserves store HEAD and history.
+  - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
 
-  Size estimate: ~280 lines. Depends on: S1 and S2 landed. Vendor: codex (supervised: destructive gc; needs an independent review, not the fast lane).
+  Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:02:00.300016053Z
-modified_at: 2026-12-19T07:38:21.984982647Z
+modified_at: 2026-12-19T12:28:01.985593777Z
 req_type: Task
 tags:
 - decomposed
@@ -46,6 +49,41 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve as blocked by TASK-4319. Host-interactive apply must invoke existing owner APIs, enforce fresh per-item eligibility and obtain independent review. Store disk-size alone identifies no safe object set, so name the independent non-squash compact action and prerequisites. Slice per collector if implementation exceeds review scope.
   created_at: 2026-12-19T06:47:47.507429571Z
   modified_at: 2026-12-19T06:47:47.507429571Z
+- id: 01a28d8d-a8c0-7cb3-b9df-5135d350aff0
+  author: joe
+  content: |
+    Product clarification at 5048ddcae781. STORY-2711's rejection concerned the scheduled disk-guard exception, and the individual disk fixes landed under BUG-2684 and BUG-2828. This draft stays limited to host-interactive apply and remains blocked by TASK-4319, for advisor disposition. In current main the mailbox age archive selects candidates and writes their markers in one pass. An umbrella invoking that whole command after planning could include mail newly read since the plan. Reuse mailbox eligibility and marker ownership through a selected-item boundary. A planned collector with unavailable membership stays untouched. Its report should retain the results of earlier item writes if a later write in the same collector fails. Source review only. No apply paths executed.
+  created_at: 2026-12-19T09:06:40.805403184Z
+  modified_at: 2026-12-19T09:06:40.805403184Z
+- id: 01a28db8-bd81-7c22-8a55-a54a540ef9a1
+  author: joe
+  content: |
+    Apply outcome and selection controls at current main. The non-squash store helper returns Ok(()) both after a successful repack and when the host lock is held, lane capacity is exceeded, or memory is low. Printed text currently explains the resource skip. The umbrella needs a typed result from the same owner operation to report skipped versus applied without parsing text or re-running those probes. Treat a failure to read resource evidence as a separate outcome under the existing policy.
+
+    Current queue_remove_many_if revalidates by requirement UUID and then removes by UUID. This does not by itself establish that the selected queue row survived unchanged or that a later row for the same target was planned. Test replacing a routed row for the same still-terminal requirement between selection and apply, and adding an additional route for that requirement. Only remove the unchanged row from the confirmed plan. Revalidate both the row and owning target at the locked boundary. If a prior item was already removed and a later one fails, a new run should report the prior item as absent and avoid treating its absence as a second removal. None of the mutation APIs were run.
+  created_at: 2026-12-19T09:53:44.171585069Z
+  modified_at: 2026-12-19T09:53:44.171585069Z
+- id: 01a28dcd-82bd-7ae0-bc81-04349c68a8b3
+  author: joe
+  content: |
+    Product source check at 5048ddcae781. The quiet session sweep performs independent registry GC, releases gone leases before scanning, and releases orphan pins. Reusing that whole command would exceed the umbrella plan. Use the selected-item owner boundary, with a control that leaves an unrelated orphan pin or registry entry untouched. The worktree owner can remove the directory before compare-deleting its ref and separately reports a teardown error after removal. The session owner can release a lease yet keep its registration or branch. Carry those distinct outcomes through apply and report a shared checkout's removal once. Failure injection belongs at the existing owner seam in a disposable fixture. No prune, release, remove or apply command was run.
+  created_at: 2026-12-19T10:16:25.383804687Z
+  modified_at: 2026-12-19T10:16:25.383804687Z
+- id: 01a28df1-8e04-7bd2-8339-f6ac3f9cd3a7
+  author: joe
+  content: Product source check at 5048ddcae781. Treat apply admission and result aggregation as separate boundaries. The current umbrella registry is read-only, and worktree GC's owner is the appropriate admission reuse point after the scheduled-context hardening in deputy 01a28df1-42ed-7d22-9265-72231ed35d41. Keep preview read policy and test the apply policy before any collector runs. Existing worktree GC renders its result before returning an error on item failures. For umbrella apply, assert a single parseable JSON report on stdout even when the process exits nonzero, with earlier successes, the partially changed item and the results of other planned collectors visible. No apply or schedule invocation occurred.
+  created_at: 2026-12-19T10:55:47.566372617Z
+  modified_at: 2026-12-19T10:55:47.566372617Z
+- id: 01a28e11-558c-7a50-a0ad-df1632d769ac
+  author: joe
+  content: Product source check at 5048ddcae781. The current Git queue writer upserts by requirement within the user file. A same-role replacement can therefore leave the requirement and role unchanged. In GitBackend, queue_remove_for_role_if returns true after the target predicate and an Ok removal call, including when the queue file was absent or no row matched. This is not confirmation of a row removal. For umbrella apply, test a still-terminal target whose selected row disappears and one replaced with the same role but a new added_at. Report the first as absent and the second as changed and retained. Confirm removal from the matched planned row under the writer before reporting it. This was source inspection only.
+  created_at: 2026-12-19T11:30:30.264281172Z
+  modified_at: 2026-12-19T11:30:30.264281172Z
+- id: 01a28e46-00d6-7272-8ef9-22a9c85a23a8
+  author: joe
+  content: 'Product acceptance detail at 5048ddcae781. Queue writes and requirement writes share the same re-entrant store lock, so exact planned-row matching and fresh target eligibility can share the existing writer boundary without a second lock. QueueEntry includes for_scope and for_session in addition to role, and legacy rows may lack optional provenance. Add a control with the same requirement, role and added_at but a changed scope or session target: retain it and report changed. The signed design should define whether a position-only reorder invalidates the planned row. Keep old optional fields supported, and verify absent, changed and removed without using the current Boolean as proof of a write. The allocated prerequisite is still TASK-4319; scheduled-context admission remains pending intake 01a28df1-42ed-7d22-9265-72231ed35d41. Source inspection only.'
+  created_at: 2026-12-19T12:28:01.985593777Z
+  modified_at: 2026-12-19T12:28:01.985593777Z
 history:
 - id: 01a24c1a-8e72-73c2-9f41-e8d2382d58a7
   author: joe
@@ -61,6 +99,151 @@ history:
   author: joe
   timestamp: 2026-12-19T07:38:24.370768653Z
   changes: []
+- id: 01a28d5d-7e26-74a1-aeb0-a8422eda3797
+  author: joe
+  timestamp: 2026-12-19T08:14:04.326336097Z
+  changes:
+  - field_name: description
+    old_value: |-
+      Add `aida gc --apply` over the report from S1/S2. It applies only each collector's own eligible set, through that collector's existing mutation path and authority checks, and never widens them: worktrees through worktree_lifecycle_gc's apply loop with `authorize_apply` (worktree_lifecycle_gc.rs:1400; host-only, interactive operator terminal, refused in a seat clone or headless/scheduled) and a revalidation of the head and dirty/lease/lock state just before each delete; sessions through session_reap.rs:1196 `reap_one`; mail through the archive path; queue through the revalidated dead-entry removal (prune_gc.rs:205 `revalidate_dead_queue_entries`); store via the non-squash compact only. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven apply.
+
+      ## Acceptance
+      1. `aida gc --apply` removes only items the dry run marked eligible; dirty, leased, locked, unmerged, live-session, unread and young items survive. A collector failure is reported with a nonzero exit while the other collectors' results are still printed (partial outcome, not all-or-nothing).
+      2. `aida gc --apply` is refused in a seat clone and under scheduled/headless execution (AIDA_SCHEDULE_CHILD=1 / autonomous), with the same refusal as `worktree gc --apply`, and is not in the scheduler's allowed command list.
+
+      ## Tests
+      - Fixture with eligible + retained items per collector: after --apply only eligible ones are gone.
+      - A worktree that turns dirty between plan and apply is kept (revalidation).
+      - Refusal tests for seat clone and AIDA_SCHEDULE_CHILD=1; maintenance_schedule allow-list test asserts no `gc --apply` entry.
+
+      Size estimate: ~280 lines. Depends on: S1 and S2 landed. Vendor: codex (supervised: destructive gc; needs an independent review, not the fast lane).
+    new_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. A later-eligible item also survives.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+- id: 01a28d8d-a75a-7660-be4e-496bc3112011
+  author: joe
+  timestamp: 2026-12-19T09:06:40.602083593Z
+  changes:
+  - field_name: description
+    old_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. A later-eligible item also survives.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+    new_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. Preserve the outcomes of earlier mutations within the failing collector.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+- id: 01a28dcd-7d6e-7a03-8c90-bb15a9ada45e
+  author: joe
+  timestamp: 2026-12-19T10:16:24.174460253Z
+  changes:
+  - field_name: description
+    old_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. Preserve the outcomes of earlier mutations within the failing collector.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+    new_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact. Session reap is limited to planned leases and any explicitly planned releases. Keep independent agent-registry and orphan-pin sweeps outside apply. When the session and worktree views refer to the same checkout, attribute each confirmed change once.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. Preserve the outcomes of earlier mutations within the failing collector and of successful steps on the failing item. For example, distinguish a removed directory with a retained ref or registration from a retained directory.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Exercise a teardown whose directory removal succeeds but whose ref cleanup declines, with an unrelated orphan pin or registry entry left untouched. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+- id: 01a28e33-2910-7521-9d0d-3d3d765d7a13
+  author: joe
+  timestamp: 2026-12-19T12:07:27.248496662Z
+  changes:
+  - field_name: description
+    old_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact. Session reap is limited to planned leases and any explicitly planned releases. Keep independent agent-registry and orphan-pin sweeps outside apply. When the session and worktree views refer to the same checkout, attribute each confirmed change once.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks it under the queue writer boundary. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. Preserve the outcomes of earlier mutations within the failing collector and of successful steps on the failing item. For example, distinguish a removed directory with a retained ref or registration from a retained directory.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Exercise a teardown whose directory removal succeeds but whose ref cleanup declines, with an unrelated orphan pin or registry entry left untouched. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+    new_value: |
+      Add `aida gc --apply` over the report from S1/S2. Use each collector's existing mutation path and authority checks. Apply the planned eligible set through worktree lifecycle GC, session reap, mail archive and revalidated dead queue removal. Use only the existing non-squash compact operation for store maintenance. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven umbrella apply.
+
+      ## Acceptance
+      1. Build the eligible set from the shared dry-run selectors at the start of apply. Revalidate only that set through each owner immediately before mutation. Keep items that become ineligible or whose identity cannot be re-established. Dirty, leased, locked and unmerged worktrees, live sessions, unread and young mail survive. An item first becoming eligible after the scan waits for a later run. If a collector cannot establish its planned set, report that collector as skipped and leave its items intact. Session reap is limited to planned leases and any explicitly planned releases. Keep independent agent-registry and orphan-pin sweeps outside apply. When the session and worktree views refer to the same checkout, attribute each confirmed change once.
+      2. Queue apply uses the local terminal-or-archived target predicate from S2 and rechecks the planned row identity and authoritative target under the queue writer boundary. Keep same-role replacements and later routes. Report an already absent row separately and count only a confirmed removal. Keep reopened targets, orphans and forge-only stale review rows. Do not invoke the broader queue GC sweep as the umbrella apply path.
+      3. Compact uses the existing host repack lock, lane-cap and memory checks. Report a resource skip as skipped. S2's observed object sizes do not identify reclaimable objects. Never request squash or a history rewrite.
+      4. Report applied, retained, skipped and failed outcomes per collector so the operator can see what changed before any failure. One collector failure yields a nonzero exit while other collectors still produce results. JSON mode emits one complete result object before the nonzero exit. Preserve the outcomes of earlier mutations within the failing collector and of successful steps on the failing item. For example, distinguish a removed directory with a retained ref or registration from a retained directory.
+      5. Refuse the entire apply command before mutation in a seat clone and under scheduled or headless execution (including AIDA_SCHEDULE_CHILD=1), using the same authority check as worktree GC apply. Keep umbrella apply outside the scheduler allow-list.
+
+      ## Tests
+      - Exercise an eligible and retained item per collector. Between selection and mutation, dirty an eligible worktree and reopen an eligible queue target. Both survive. Cover an already absent queue row and a same-role replacement for a still-terminal target. Also cover a mail item first becoming read after planning and an unavailable collector. Leave both untouched.
+      - Inject a collector failure and a store resource skip, and check the reported results and exit status alongside a successful collector. Include one successful item followed by a failed item in the same collector. Exercise a teardown whose directory removal succeeds but whose ref cleanup declines, with an unrelated orphan pin or registry entry left untouched. Verify ordinary non-squash compact preserves store HEAD and history.
+      - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
+
+      Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

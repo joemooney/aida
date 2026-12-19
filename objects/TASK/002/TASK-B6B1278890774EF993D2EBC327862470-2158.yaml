@@ -2,22 +2,24 @@ id: 01a2555b-e849-7470-8cef-c301ed03e73f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2158
 agreed_id: TASK-4362
 title: 'TASK-HOME-2142 slice 2c: a Codex session asks for its next spec, and the launch loop starts it'
-description: |
+description: |+
   Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
 
   ## Acceptance
   - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
-  - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID.
-  - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over.
-  - AC4: a completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
-  - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start.
-  - AC6: docs, and end-to-end tests with a fake Codex.
+  - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+  - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+  - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+  - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. Before admitting B, distinguish confirmed clean finalization from a punt or hold that left work pending. Exercise both outcomes after a valid request and ordinary exit. The fixture must observe no successor on commit failure, a punt, a hold or unverified finalization, and exactly one successor after successful finalization and reaping with no interruption. For the latter, exercise an authenticated Stop that causes the launcher to end the vendor by signal. Pair it with an operator interruption after a valid request, including successful salvage. Verify the vendor exit and enclosing launcher outcome separately.
+  - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+  - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-19T07:38:30.578173952Z
+modified_at: 2026-12-19T12:08:01.964021016Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -53,6 +55,30 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve blocked by TASK-4359 with signed activation gates. The helpers are still dormant and starter_mark samples on entry. Require trusted pre-entry starter proof integrated with authorship, fresh eligibility and admission, successful predecessor publication and reaping, precise option carryover including existing effort behavior, terminal and interruption veto, and the signed fake-Codex/PTY matrix.
   created_at: 2026-12-19T06:49:09.980695714Z
   modified_at: 2026-12-19T06:49:09.980695714Z
+- id: 01a28d5c-a78f-77d0-8cce-5a4bc71c2a85
+  author: joe
+  content: |
+    Product trace at main 5048ddcae781. The dormant launch_sequence::run helper reaps the child and rejects successor launch on an observed interruption or signal exit. The existing test intentionally allows B after A writes a valid report and exits with ordinary status 17, so helper coverage does not establish successful predecessor publication. Put the publication gate in the production handoff path that emits or accepts the resolved request, and assert the outcome with a fake Codex and an observable B creation marker. Cover a valid request followed by a required commit failure, a valid request followed by successful finalization, and an ordinary launch without a request preserving its status. No production launch was exercised.
+  created_at: 2026-12-19T08:13:09.240456972Z
+  modified_at: 2026-12-19T08:13:09.240456972Z
+- id: 01a28daf-3f92-78a2-8e75-851a65001e76
+  author: joe
+  content: |
+    Foreground finalization seam at current main. post_exit_commit_reported already returns NotASeat, Clean, Committed or Failed. run_tracked_agent currently runs that step under exit_step then discards its result and preserves the vendor exit status. The existing TASK-4361 PTY test proves a closed terminal can still result in a salvage commit, including when the vendor exits zero. A saved commit on terminal hangup must therefore never be read as permission to continue.
+
+    At the production launcher boundary, use distinct controls with the same ordinary vendor exit status and a valid request: required commit failed, required commit succeeded, and a verified clean seat if the signed contract permits no pending commit. Confirm no successor for failed or unverified finalization. In the PTY interruption case after the request exists, confirm salvage may occur but no successor is created. Check actual finalization before the successor marker and preserve existing status and terminal behavior when there is no request. This does not change the TASK-4359 blocker.
+  created_at: 2026-12-19T09:43:22.107467576Z
+  modified_at: 2026-12-19T09:43:22.107467576Z
+- id: 01a28e02-beb4-7723-b0b0-153bfb8c1baa
+  author: joe
+  content: Product finalization evidence at 5048ddcae781. post_exit_commit_as returns Clean both for a successful no-pending-work result and when its existing punt/hold path leaves pending work untouched. The typed value alone does not establish clean finalization. The draft now requires a positive verified clean control and separate punt and hold controls after a valid request and ordinary exit. Assert the owner veto survives, pending work remains, and no successor is launched in either veto fixture. Keep the existing no-request UX and exit status and preserve terminal interruption as an independent stop condition. Source inspection only. TASK-4359 remains a blocker.
+  created_at: 2026-12-19T11:14:34.144038764Z
+  modified_at: 2026-12-19T11:14:34.144038764Z
+- id: 01a28e19-af77-7853-8342-c6be0eb34567
+  author: joe
+  content: Product cross-slice acceptance at 5048ddcae781. TASK-4359 can intentionally end the vendor with TERM or KILL after authenticated Stop. Current foreground post-exit handling distinguishes clean exit for completion credit, while the dormant outer sequence rejects a launcher ended by signal. Exercise a fake vendor with a real generated Stop, a valid request and an intentional launcher-caused vendor signal, through verified finalization and exactly one B. Pair that with operator interruption after the same request, which must still suppress B even after successful salvage. Capture both vendor and enclosing launcher wait status in the fixture. Preserve existing completion-credit rules unless the signed design explicitly changes them. No launch or signal was performed.
+  created_at: 2026-12-19T11:39:37.568728968Z
+  modified_at: 2026-12-19T11:39:37.568728968Z
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe
@@ -70,6 +96,89 @@ history:
   author: joe
   timestamp: 2026-12-19T07:38:33.697389754Z
   changes: []
+- id: 01a28d5c-8456-7442-8410-8bd354f73081
+  author: joe
+  timestamp: 2026-12-19T08:13:00.374111497Z
+  changes:
+  - field_name: description
+    old_value: |
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over.
+      - AC4: a completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start.
+      - AC6: docs, and end-to-end tests with a fake Codex.
+    new_value: |
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+      - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. The fixture must observe no successor creation on commit failure, and exactly one successor after successful finalization and reaping with no interruption.
+      - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+      - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+- id: 01a28e02-7877-7710-862e-a33f3fd6cf90
+  author: joe
+  timestamp: 2026-12-19T11:14:16.311585171Z
+  changes:
+  - field_name: description
+    old_value: |
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+      - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. The fixture must observe no successor creation on commit failure, and exactly one successor after successful finalization and reaping with no interruption.
+      - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+      - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+    new_value: |+
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+      - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. Before admitting B, distinguish confirmed clean finalization from a punt or hold that left work pending. Exercise both outcomes after a valid request and ordinary exit. The fixture must observe no successor on commit failure, a punt, a hold or unverified finalization, and exactly one successor after successful finalization and reaping with no interruption.
+      - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+      - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+
+- id: 01a28e33-b0ac-77e0-bde3-a8e34f4b4b60
+  author: joe
+  timestamp: 2026-12-19T12:08:01.964014838Z
+  changes:
+  - field_name: description
+    old_value: |+
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+      - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. Before admitting B, distinguish confirmed clean finalization from a punt or hold that left work pending. Exercise both outcomes after a valid request and ordinary exit. The fixture must observe no successor on commit failure, a punt, a hold or unverified finalization, and exactly one successor after successful finalization and reaping with no interruption.
+      - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+      - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+
+    new_value: |+
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2c; signoff of 04:10, and conditions a to f of 2026-12-07 18:50). At most 400 changed lines; if that is not enough, stop and report.
+
+      ## Acceptance
+      - AC1: `aida agent new codex` with a spec runs through the launch loop. Without a request, everything the user sees and every exit status stay as today.
+      - AC2: `aida worktree add B` in such a session writes the request. The launcher reads it once, after the child is gone, and reports only a resolved spec ID. The request grants no authority. Refuse A itself and any request bound to a lease other than the launcher's.
+      - AC3: B passes every admission check of a fresh launch, and only the options on the fixed list carry over. Exercise a request that was eligible when written but becomes ineligible before successor admission.
+      - AC4: A completed spec is refused as the next one, and a value that starts with "-" can't be taken for an option.
+      - AC5: Ctrl-C and a closed terminal start no B. If A's work can't be committed, B does not start. Exercise both failure and success after a valid request has been written. A report and an ordinary process exit alone do not establish that A's required commit succeeded. Before admitting B, distinguish confirmed clean finalization from a punt or hold that left work pending. Exercise both outcomes after a valid request and ordinary exit. The fixture must observe no successor on commit failure, a punt, a hold or unverified finalization, and exactly one successor after successful finalization and reaping with no interruption. For the latter, exercise an authenticated Stop that causes the launcher to end the vendor by signal. Pair it with an operator interruption after a valid request, including successful salvage. Verify the vendor exit and enclosing launcher outcome separately.
+      - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
+      - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
+
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration

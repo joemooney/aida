@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-12T20:42:13.347386912Z
-modified_at: 2026-11-07T20:26:24.145145792Z
+modified_at: 2026-12-19T11:51:08.232663678Z
 req_type: Spike
 tags:
 - parent:EPIC-39
@@ -32,6 +32,25 @@ comments:
   modified_at: 2026-11-07T20:26:24.145139830Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d8b-7c4b-71f2-af75-22634cfadcb6
+  author: joe
+  content: |
+    Product evidence at origin/main 5048ddcae781. The shipped import/export CLI has a native AIDA tree JSON round trip but no ReqIF option. The native tree exporter stores original IDs as references and includes external relationship records. Non-structural edges between two nodes inside the tree are outside that export's external-edge list. The importer detects conflicts by title and allocates new IDs for new requirements. This is a concrete fidelity boundary for an evaluator's exchange fixture. Keep the spike archived under the operator's watch-level research decision. Reopen only for a named evaluator and representative redacted exchange data. Compare stable external IDs, link types and directions, duplicate titles, replay behavior and the required audit evidence before choosing a build. Source and help inspection did not perform an exchange or establish regulatory sufficiency.
+  created_at: 2026-12-19T09:04:18.355108902Z
+  modified_at: 2026-12-19T09:04:18.355108902Z
+- id: 01a28dac-c7f8-74c2-8e6b-270089fe296c
+  author: joe
+  content: |
+    Native tree exchange fixture in two disposable legacy SQLite projects. The documented tree export of a parent returned only that parent, while exporting its child nested the parent. In that payload a reference between the included nodes was omitted, and the two references to nodes outside the payload were emitted. Import created two new identities and reported those external references as unresolved. Replaying under the default skip policy imported zero and skipped two. The replay check shows behavior for these titles only. An earlier malformed fixture aborted locally, so safe refusal is another native export acceptance case before relying on the tool for supplied graphs.
+
+    For an evaluator's redacted sample, verify hierarchy direction, typed internal and external edges, retained external identity, and unchanged replay after title edits. This fixture used only native tree JSON and legacy storage. No ReqIF compatibility, external identity guarantee or compliance evidence was validated. Preserve the watch-level operator trigger.
+  created_at: 2026-12-19T09:40:40.415218581Z
+  modified_at: 2026-12-19T09:40:40.415218581Z
+- id: 01a28e24-395e-7593-be06-a1aebe0e1d1c
+  author: joe
+  content: Product native exchange replay control in two disposable legacy SQLite projects. A single task exported via --export-format tree imported as TASK-017. After renaming the destination task, replaying the unchanged payload under the default skip policy created TASK-018 and kept the renamed TASK-017. Read-only SQLite enumeration verified both records. This confirms skip uses the current title and cannot preserve identity across a destination title edit. Include this case in any evaluator fixture. Native JSON only, no ReqIF or production data. The operator research hold and separate hierarchy defect intake remain.
+  created_at: 2026-12-19T11:51:08.232663678Z
+  modified_at: 2026-12-19T11:51:08.232663678Z
 archived: true
 archived_at: 2026-06-13T01:48:43.977380049Z
 deferred: true

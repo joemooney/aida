@@ -15,7 +15,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-25T07:05:08.198553641Z
-modified_at: 2026-12-19T07:47:16.623076727Z
+modified_at: 2026-12-19T10:30:41.239668337Z
 req_type: Task
 tags:
 - codex
@@ -60,6 +60,12 @@ comments:
     Eight direct renderer samples against AIDA 5048ddcae78 measured median 800 ms, max 813 ms in the current seat context, and median 1038 ms, max 1060 ms with AIDA_* variables unset. Changing cwd to /tmp still showed a spec from outside that directory. These timings include process startup and do not measure MCP. First prove a bounded, neutral, thread-specific read path: no inherited seat credentials, no fallback to unrelated session context, and a prompt empty or cached response well before the provider deadline. Validate two displayed threads on separate checkouts, a slow renderer, and the ordinary built-in footer fallback. The experimental feature was not enabled and no TUI integration was installed. Recommend operator review of the stale upstream trigger while retaining the recorded deferral.
   created_at: 2026-12-19T07:47:16.623076727Z
   modified_at: 2026-12-19T07:47:16.623076727Z
+- id: 01a28dda-91ef-7df1-b189-bbb1d7389420
+  author: joe
+  content: |
+    Product checked the local adapter contract at 5048ddcae781. The print-only statusline setup --client codex still gives built-in fields and a tmux fallback. The ordinary statusline renderer can claim a background-fetch file and launch a detached fetch worker when policy allows it. That behavior belongs to the existing shell renderer. A structured footer resource should have an explicit read-only contract from the first slice. A cold-cache and stale-cache fixture should verify no fetch worker, lock or cache mutation, provider restart or write, including when the requested thread has no matching project or lease. Keep a valid fresh result and a prompt empty fallback for no bound thread. The observer's permission, process ancestry or tmux pane may help validate identity but must not substitute a different thread's data. Leave current shell and tmux behavior intact. Source review and print-only setup check, with no integration installed. Preserve the Feb 1 operator decision.
+  created_at: 2026-12-19T10:30:41.239668337Z
+  modified_at: 2026-12-19T10:30:41.239668337Z
 history:
 - id: 01a192ac-17ee-79d2-b225-21d52db62ccc
   author: joe

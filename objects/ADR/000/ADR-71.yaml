@@ -42,7 +42,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-10T04:48:02.642963920Z
-modified_at: 2026-12-19T06:47:29.490289460Z
+modified_at: 2026-12-19T11:24:39.101407791Z
 req_type: Decision
 tags:
 - architecture
@@ -75,6 +75,23 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend supersede with ADR-602. STORY-1641 shipped dispatch and built-in precedence. ADR-601 adopted the boundary and Joe approved ADR-602 in full Dec 11. ADR-602 now controls engine definition, versioned process interface, vetoes and migration order. Cite STORY-1641 for dispatch behavior.
   created_at: 2026-12-19T06:47:29.490289460Z
   modified_at: 2026-12-19T06:47:29.490289460Z
+- id: 01a28d93-04f5-7e81-8bfa-0ca9ecd4277a
+  author: joe
+  content: |
+    Product disposition evidence at 5048ddcae781. Recommend superseding this draft with the operator-approved ADR-601 and ADR-602 composite policy. ADR-602 replaces ADR-601 points 2 and 3 and preserves the other points. It adds a versioned process contract, engine vetoes and a migration order with a measured coupling gate. The older ADR-71 rule alone would omit those obligations. STORY-1641 landed external PATH dispatch in PR #2520 at 437bbb43d15, and the current CLI guide documents the intended precedence. BUG-2979 still owns the identified term-alias edge and should remain separately dispositioned. The current CI admission guard checks for an engine rationale on additions to the top-level help snapshot. That proves this guard exists and does not certify individual migrations. Preserve ADR-71 as provenance and test each proposed move under the accepted composite policy.
+  created_at: 2026-12-19T09:12:32.089159944Z
+  modified_at: 2026-12-19T09:12:32.089159944Z
+- id: 01a28dd9-4eca-7c10-bbd0-c22774d68c87
+  author: joe
+  content: |
+    Product checked a shipped instance of the successor boundary. STORY-2704 moved flow into the same-repository aida-porcelain program. Installed root help shows flow as external. Its dependency on aida-core is used for output-format and execution-context utilities, and its flow reader starts the core CLI as a process. ADR-602 explicitly permits the in-repository dependency under point 5 and retains writer/gate restrictions. Do not read ADR-71's CLI-only wording as banning that documented same-repository use. The two successor records are Approved and each has an operator acceptance comment, despite their historical draft-status prose. Recommend formal supersession with both successors cited. The original named shell recipe remains separate potential intake if the workflow is requested again. No extension was executed.
+  created_at: 2026-12-19T10:29:18.512632400Z
+  modified_at: 2026-12-19T10:29:18.512632400Z
+- id: 01a28e0b-f9d2-7e91-81af-632269cafbb6
+  author: joe
+  content: Product contract check at 5048ddcae781. The installed monitor contract is 1.14.0 and its verifier passed all 12 registered surfaces against origin/main fixtures. Both JSON spellings agreed. The verifier checks advertised fields, version/fixture compatibility and known event kinds without invoking each payload-producing command. It lists queued, in_progress and done for queue progress and does not register vendor run, which has its own schema contract. Do not use this monitor verifier as proof that an unrelated external component is ready to separate. Require its versioned real command path and consumer fixtures under accepted ADR-601 and ADR-602. Recommend advisor supersession of this draft.
+  created_at: 2026-12-19T11:24:39.101407791Z
+  modified_at: 2026-12-19T11:24:39.101407791Z
 filed_at:
   code_sha: a6d9bc88154bc68f8959f32c775d39fe547384b3
   branch: task-1538-kernel

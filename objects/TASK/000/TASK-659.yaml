@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-06-05T14:20:17.949604527Z
-modified_at: 2026-06-06T08:14:12.921708989Z
+modified_at: 2026-12-19T11:46:37.072437919Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -20,5 +20,24 @@ comments:
   content: Disposition sweep 2026-06-06 — ARCHIVED (parked, recoverable). STORY-446 polish (cluster-of-shelved auto-tag). Low, no demand. Parked.
   created_at: 2026-06-06T08:14:10.064337599Z
   modified_at: 2026-06-06T08:14:10.064337599Z
+- id: 01a28d90-ee7c-7ee3-bc05-2f92ea5da6e3
+  author: joe
+  content: |
+    Product evidence at 5048ddcae781. Read-only local punt output had 1,393 shelving records for 684 distinct rendered spec IDs. Of those IDs, 311 repeated and one appeared 31 times. Reviewer phase alone accounted for 1,179 records across 608 rendered IDs. These are since-ledger samples and phase labels, with no proof of common cause or deduplicated canonical identities. The shelved event producer also records typed phase and failure kind, while the punt record stores a phase slug and generic category. Keep this archived. If recurring triage demand appears, start with a reviewed read-only candidate report that declares its window, deduplicates attempts and IDs, retains unknown failure kinds, and checks examples against actual causes before considering any persisted roadmap tag.
+  created_at: 2026-12-19T09:10:15.263219550Z
+  modified_at: 2026-12-19T09:10:15.263219550Z
+- id: 01a28dbf-9d19-74c3-8bb1-c7975e8d135c
+  author: joe
+  content: |
+    Product seven-day local evidence, 2026-12-12 10:00 to 2026-12-19 10:00 UTC. The workflow event stream and punt ledger each contain 118 shelf rows over 61 literal IDs. Against the current store list, each resolves to 60 unique canonical spec IDs and one unresolved row. None of the 118 shelf events recorded a run UUID. All recorded the same request-changes verdict category, while the punt rows lack the typed failure kind. Equal totals and one broad category do not establish one-to-one event pairing, independent attempts or a common underlying cause. The local event file also contains two malformed rows, and this checkout has no rotated event file.
+
+    Keep the archived recommendation. If a consumer needs a grouping, preview counts by evidence source and declared time window. Prefer corroborated run and canonical spec identity when present, and keep unbound attempts and unresolved IDs visible. Test a genuine retry, an exact duplicate, a display ID change, and a missing source. Review actual examples before any automatic tag. No tags or telemetry records were written.
+  created_at: 2026-12-19T10:01:14.623996824Z
+  modified_at: 2026-12-19T10:01:14.623996824Z
+- id: 01a28e20-1627-7653-995c-d288f40f0676
+  author: joe
+  content: Product join control in the original seven-day window. The live shelf event file and punt ledger both returned 118 rows over 61 shared literal spec plus phase keys, with at least one repeated row under 31 shared keys. Joining on exact timestamps matched zero. Every event was over one second later than the closest same-key punt timestamp, with absolute nearest distances spanning 1.16 to 52.21 seconds. The writer uses the failure time for the punt and the emission time for the event. An exact-time join or an arbitrary fixed tolerance is therefore insufficient to establish retry identity. If revived, show time fields and unmatched or ambiguous rows separately, and require provenance before deduplicating across sources. The operator hold remains.
+  created_at: 2026-12-19T11:46:37.072437919Z
+  modified_at: 2026-12-19T11:46:37.072437919Z
 archived: true
 archived_at: 2026-06-06T08:14:12.921708989Z

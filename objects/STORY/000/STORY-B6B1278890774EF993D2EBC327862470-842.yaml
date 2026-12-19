@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-19T07:38:32.632169813Z
+modified_at: 2026-12-19T09:48:05.589176443Z
 req_type: Story
 tags:
 - init
@@ -66,6 +66,22 @@ comments:
     Second slice, before publication: derive an isolated candidate for the pinned current branch and parent, validate its entire tree for prohibited posture backups including inherited tracked paths, and preserve the user's staged/unstaged content and the ordinary hook/authorization path. Decline or fail closed if a candidate cannot isolate edits to shared files or callbacks change the pinned evidence. Test on disposable repositories with a poisoned tracked backup, a nested re-include and unrelated staged work. Keep retry hint and machine-scope Codex selection coverage as separately reviewed slices. This is design input, not a signed sketch.
   created_at: 2026-12-19T07:38:32.632169813Z
   modified_at: 2026-12-19T07:38:32.632169813Z
+- id: 01a28d62-dad9-7a73-9913-9e4f973a1971
+  author: joe
+  content: |
+    Product sketch evidence at main 5048ddcae781. Recovery text survives in the declined-commit path, clone-suppressed paths for each footprint, and the generated onboarding task. Those strings still suggest ordinary git add followed by git commit. A disposable local Git fixture staged an unrelated caller file, then ran an exact-path scaffold add and ordinary commit. The commit included both files, so merely narrowing the displayed path list or adding git -C does not preserve caller staging. The current bootstrap mirror helper already receives the resolved directory and propagates its failure. No standalone mirror retry string survives in that helper.
+
+    Proposed AC2 cases for the signed sketch: invoke from a different checkout and include spaces in the resolved project directory. Check each surviving recovery surface, including the generated onboarding task, against the same invocation-owned candidate and backup prohibitions as automatic commit. Use harmless staged unrelated content in the fixture. A suggested replay must preserve it, or the hint should stop at inspection and direct the operator to a path that performs the same candidate checks. No production init, commit or push ran.
+  created_at: 2026-12-19T08:19:55.582474914Z
+  modified_at: 2026-12-19T08:19:55.582474914Z
+- id: 01a28db3-92ed-7663-847b-78b68a536d1d
+  author: joe
+  content: |
+    Shared-file recovery control for the strict sketch. In a disposable Git repository, a path-only commit correctly excluded an unrelated staged file and left it staged. The commit nevertheless included the caller's staged and unstaged lines in the same file as the scaffold line, because it used the working-tree version of that selected file. The exact-path list alone therefore protects other paths but does not identify changes owned by this invocation inside a shared file.
+
+    For init-owned regions in a shared settings or guidance file, verify actual commit content and both caller views after success: the caller's earlier staged changes remain staged relative to the new parent, and the caller's unstaged changes remain unstaged. Include one separable case and one overlapping case where ownership cannot be established and the scaffold commit is refused without disturbing the caller's staging. Apply the same requirement to any runnable recovery hint. Keep the existing whole-candidate backup checks, and preserve the strict signoff requirement. Only harmless text in the disposable fixture was committed. No AIDA init or publication ran.
+  created_at: 2026-12-19T09:48:05.589176443Z
+  modified_at: 2026-12-19T09:48:05.589176443Z
 history:
 - id: 01a22f95-35b3-7873-9816-41c22469627e
   author: joe

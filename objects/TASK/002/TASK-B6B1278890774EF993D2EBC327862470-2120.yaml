@@ -5,14 +5,16 @@ title: 'STORY-2711 S2: aida gc dry-run adds mail, queue and store collectors'
 description: |
   Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
 
-  1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They report current loose and packed store sizes and a compactable estimate when available. Incomplete or unavailable observations are shown as incomplete or unknown. Cover read-old, unread-old, read-young and dead-queue fixtures.
+  1. Human and JSON output report deduplicated mail eligible for archive, strictly older than retention and read by every selected identity that can see it, using receipts or the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Identify the effective primary object database observed by the Git command under the same execution context used for size collection. Label a shared primary directory explicitly. A separate directory with an alternate reports only its own observed sizes, which can legitimately be zero. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Detect when Git exits zero with an object-directory error and avoid presenting those figures as a complete observation. Cover read-old, unread-old, read-young, age-boundary, dead-queue, linked and separate store, valid alternate, and unavailable alternate fixtures. An ordinary garbage warning and the garbage count are separate from failed object-directory observation and from reclaimable space.
   2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+  3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+  4. Preserve dry_run, sessions and worktrees_and_build_folders and add the new sections in both JSON spellings. After repository setup succeeds, unavailable evidence in one new collector leaves the independent sections available. Preserve the existing startup refusal when no default-branch commit can be resolved.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:37:35.857109266Z
-modified_at: 2026-12-19T07:45:06.102678377Z
+modified_at: 2026-12-19T12:21:20.439047831Z
 req_type: Task
 tags:
 - decomposed
@@ -62,6 +64,46 @@ comments:
     Live baseline confirmed at 5048ddcae78. Running git rev-parse --path-format=absolute --git-path objects from both main and .aida-store resolves the same common object database. git count-objects -v from the store reports loose and pack sizes for that shared database, including code history, and also has independent garbage counters. In this layout the proposed store section must describe the size as the shared Git object database observed from the store, with reclaimable bytes unknown. A physically separate store can report its own database. Add linked-worktree and standalone cases and avoid treating temporary pack/garbage diagnostics as a reclaim estimate or an authorization to modify Git. The baseline used only read-only Git probes.
   created_at: 2026-12-19T07:45:06.102678377Z
   modified_at: 2026-12-19T07:45:06.102678377Z
+- id: 01a28d8c-dd26-7a83-8f62-85d7c274ea4a
+  author: joe
+  content: |
+    Product acceptance clarification on 5048ddcae781. Current queue GC uses cache-selected candidates and canonical revalidation before deletion. That keeps a reopened spec safe, but it cannot discover a newly terminal spec whose stale summary never entered the candidate set. For the exact dry-run count, cover both directions of drift and preserve the difference between a missing and an unreadable authoritative object. A stale projection can still be a hint when the report exposes that it could not establish an exact count. Mail receipt evidence and mailbox inventory have independent partial states, and either should propagate to the existing incomplete reporting expectation. This was source inspection only.
+  created_at: 2026-12-19T09:05:48.684960912Z
+  modified_at: 2026-12-19T09:05:48.684960912Z
+- id: 01a28db7-fad2-7b30-a3c1-c02b17ccb2fb
+  author: joe
+  content: |
+    Store size scope control for the ready GC draft. In a disposable ordinary repository and a local shared clone, the clone had a separate Git objects directory and successfully read its HEAD commit through an alternate. git count-objects -v on the clone reported zero loose and packed object size and a separate alternate line, while the source reported two loose objects. No GC or repack ran.
+
+    Report the measured size of the primary object directory without adding reachable alternate objects or calling its zero sizes an empty store. Distinguish this case from linked worktrees whose primary object directory is literally shared. If alternate presence is surfaced, keep it as basic scope information without scanning or sizing the alternate. The known-zero measurement, unknown reclaimable size, and unavailable observation remain independent. The draft remains ready for advisor disposition.
+  created_at: 2026-12-19T09:52:54.331218662Z
+  modified_at: 2026-12-19T09:52:54.331218662Z
+- id: 01a28dcc-e239-7ba0-b781-432f1ae0ffd7
+  author: joe
+  content: |
+    Product verified two more object-scope cases in a disposable Git repository. An unavailable configured alternate made git count-objects -v emit an object-directory error to stderr and still exit 0 with all numeric fields present. A GIT_OBJECT_DIRECTORY override made both git rev-parse --git-path objects and count-objects -v observe the overridden primary directory, whose sizes were zero instead of the baseline's nonzero loose size. Keep path identification and size measurement on the same approved Git execution context. Preserve absent or failed scope as partial, separate from any primary measurement still available, and avoid echoing raw alternate paths as diagnostics. The proposed fixture checks a complete valid alternate and an unavailable one. No GC, repack or live repository configuration change occurred.
+  created_at: 2026-12-19T10:15:44.289810185Z
+  modified_at: 2026-12-19T10:15:44.289810185Z
+- id: 01a28df0-7b9f-7860-8552-893f4c022505
+  author: joe
+  content: 'Product acceptance review at 5048ddcae781. The legacy mailbox gc age sweep defaults to 30 days, requires timestamp strictly earlier than the cutoff, filters archived and deleted IDs, and archives by writing a marker. Count eligible-for-archive IDs in dry-run, without estimating freed bytes. Share the owned merge and all-selected-visible-identities read predicate. Fixture: an old broadcast receipted by one visible identity but unread by another is excluded. Once both have read evidence, one via receipt and one via watermark, the local/canonical replicas count once. At the cutoff is ineligible. Include a duplicate with one replica outside the session audience and verify it contributes no count. Any incomplete inventory or read evidence should mark the collector incomplete in both formats. Source and existing fixture inspection only. No mailbox archive, read acknowledgement or apply ran. The draft remains ready for advisor disposition.'
+  created_at: 2026-12-19T10:54:37.323254162Z
+  modified_at: 2026-12-19T10:54:37.323254162Z
+- id: 01a28e10-b895-70f1-8cd7-32a3aa5d90b9
+  author: joe
+  content: Product acceptance control for the store collector. In a disposable Git repository, adding a synthetic tmp_pack file made git count-objects -v report garbage=1, size-garbage=0 and a garbage warning with exit 0. Its loose and packed size fields matched the clean control. Cover this next to the unavailable-alternate diagnostic so the report explicitly handles a diagnostic about garbage versus failed scope observation. Keep the garbage count separate from reclaimable size and avoid surfacing the raw file path. The draft remains ready for advisor disposition.
+  created_at: 2026-12-19T11:29:50.078877455Z
+  modified_at: 2026-12-19T11:29:50.078877455Z
+- id: 01a28e25-89e3-7c43-82d5-ed0bb97cd96d
+  author: joe
+  content: Product CLI compatibility control for S2. In a disposable Git repository, aida gc with either JSON spelling refused an unborn main (exit 1, cannot resolve default branch). After a synthetic base commit both spellings emitted a report with dry_run=true, sessions, and worktrees_and_build_folders. Preserve those existing top-level fields and ordinary startup refusal. Exercise a failure in one new collector after common repository setup succeeds, and require both formats to retain the other collector sections. S1 already covers a session scan failure that retains worktree results. No GC apply ran.
+  created_at: 2026-12-19T11:52:34.381493325Z
+  modified_at: 2026-12-19T11:52:34.381493325Z
+- id: 01a28e3f-e04d-7111-a699-76d0164a07d2
+  author: joe
+  content: Product acceptance boundary for the mail count at 5048ddcae781. The age sweep reads message payloads from the invoking checkout and selected canonical store, but uses receipts from every product worktree through ReadEvidence. Those are different scopes. Cover an old receipt from a sibling for an in-scope message and a distinct old payload visible only in the sibling; the former can establish read evidence, while the latter stays outside the existing age-sweep payload scope. Do not substitute the broader logical inbox inventory for the age-sweep selector. The legacy payload readers silently skip unreadable or malformed JSON, so they cannot alone establish a complete zero. Add a malformed payload in a selected source alongside healthy read evidence, and a separate unavailable receipt case with healthy payload files. Both machine and human reports should preserve incomplete status while leaving independent collectors available. Source inspection only.
+  created_at: 2026-12-19T12:21:20.439047831Z
+  modified_at: 2026-12-19T12:21:20.439047831Z
 history:
 - id: 01a24c09-2e3c-7693-9ea2-0bb321a69e65
   author: joe
@@ -100,6 +142,89 @@ history:
   author: joe
   timestamp: 2026-12-19T07:38:28.073138671Z
   changes: []
+- id: 01a28d54-b360-76c0-a987-a1ce4f6c4b30
+  author: joe
+  timestamp: 2026-12-19T08:04:28.128835274Z
+  changes:
+  - field_name: description
+    old_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They report current loose and packed store sizes and a compactable estimate when available. Incomplete or unavailable observations are shown as incomplete or unknown. Cover read-old, unread-old, read-young and dead-queue fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+- id: 01a28d59-788b-7833-baea-fa86920afc05
+  author: joe
+  timestamp: 2026-12-19T08:09:40.747040253Z
+  changes:
+  - field_name: description
+    old_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. Cover a Done row, an orphan, and a row whose stale terminal summary points to a reopened object. None counts as dead. If available evidence cannot establish the full count, label the section incomplete in both formats. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+- id: 01a28d8c-dbc1-7261-bfbf-9adacadad5b7
+  author: joe
+  timestamp: 2026-12-19T09:05:48.481564999Z
+  changes:
+  - field_name: description
+    old_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. Cover a Done row, an orphan, and a row whose stale terminal summary points to a reopened object. None counts as dead. If available evidence cannot establish the full count, label the section incomplete in both formats. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+- id: 01a28dcc-dd00-7ee0-862a-29bd1f49fea4
+  author: joe
+  timestamp: 2026-12-19T10:15:43.104950360Z
+  changes:
+  - field_name: description
+    old_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Label a linked store as sharing the code repository object database and a physically separate store as observing its own database. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Cover read-old, unread-old, read-young, dead-queue, linked-store and separate-store fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Identify the effective primary object database observed by the Git command under the same execution context used for size collection. Label a shared primary directory explicitly. A separate directory with an alternate reports only its own observed sizes, which can legitimately be zero. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Detect when Git exits zero with an object-directory error and avoid presenting those figures as a complete observation. Cover read-old, unread-old, read-young, dead-queue, linked and separate store, valid alternate, and unavailable alternate fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+- id: 01a28e32-c2b0-7e12-a50c-63cb2a609b9d
+  author: joe
+  timestamp: 2026-12-19T12:07:01.040841107Z
+  changes:
+  - field_name: description
+    old_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report eligible read mail older than retention, respecting the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Identify the effective primary object database observed by the Git command under the same execution context used for size collection. Label a shared primary directory explicitly. A separate directory with an alternate reports only its own observed sizes, which can legitimately be zero. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Detect when Git exits zero with an object-directory error and avoid presenting those figures as a complete observation. Cover read-old, unread-old, read-young, dead-queue, linked and separate store, valid alternate, and unavailable alternate fixtures.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+    new_value: |
+      Extend the existing aida gc dry-run report from TASK-4324 (completed via PR #5893) with mail, queue and store sections. Keep this data-only slice in core and share the mailbox eligibility and dead-queue selectors. Read store statistics with git count-objects -v. Target roughly 230 changed lines.
+
+      1. Human and JSON output report deduplicated mail eligible for archive, strictly older than retention and read by every selected identity that can see it, using receipts or the read watermark, and the count of dead queue entries. They show observed loose and packed object sizes with explicit units and scope. Identify the effective primary object database observed by the Git command under the same execution context used for size collection. Label a shared primary directory explicitly. A separate directory with an alternate reports only its own observed sizes, which can legitimately be zero. Reclaimable space remains unknown. Report incomplete or unavailable evidence as such. Detect when Git exits zero with an object-directory error and avoid presenting those figures as a complete observation. Cover read-old, unread-old, read-young, age-boundary, dead-queue, linked and separate store, valid alternate, and unavailable alternate fixtures. An ordinary garbage warning and the garbage count are separate from failed object-directory observation and from reclaimable space.
+      2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
+      3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
+      4. Preserve dry_run, sessions and worktrees_and_build_folders and add the new sections in both JSON spellings. After repository setup succeeds, unavailable evidence in one new collector leaves the independent sections available. Preserve the existing startup refusal when no default-branch commit can be resolved.
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

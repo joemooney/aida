@@ -5,14 +5,15 @@ title: 'TASK-HOME-2142 slice 2b: the end of the turn ends a session that has a r
 description: |
   Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
-  1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
-  2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
+  1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Include a valid managed payload without hook_event_name. Verify that Stop reaches the launcher once without relying on a goal reminder or refreshing human presence, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
+  2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. With a foreground PTY, cover a child that handles TERM, exits normally and leaves modified terminal modes, and a child requiring escalation. Assert restoration when the launcher still owns the foreground. Keep an ordinary no-pipe launch as a compatibility control. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+  3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-19T07:43:16.164252569Z
+modified_at: 2026-12-19T12:07:58.746479101Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -36,6 +37,30 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Recommend approve existing signed bounded slice after making Stop tests explicit. #5579/#5552 delivered predecessors. Use fresh launch/session-bound evidence only for the authenticated report-pipe path, retain pinned-child TERM then KILL sequence and terminal restoration, and leave producer and activation dormant. Cover no-pipe, stale/wrong Stop and ordinary launch controls.'
   created_at: 2026-12-19T06:49:05.823903732Z
   modified_at: 2026-12-19T06:49:05.823903732Z
+- id: 01a28dae-a7ba-7163-8d3e-a9f2ba34c75d
+  author: joe
+  content: |
+    Test evidence for the signed Stop slice at current main. Ordinary rotation's fake-child fixture verifies notice, fresh matching handoff and Stop, then asserts a non-success exit. It does not distinguish TERM from grace-period escalation or exercise terminal restoration at the launcher. The launch-sequence creator fixtures already cover creator evidence and missing report-pipe cases. Use their positive control to test an authenticated launch at the actual Stop consumer boundary, without changing the producer or activation.
+
+    Have the fake child signal that it installed its TERM behavior before sending Stop. Check the TERM-responsive child by its recorded receipt and reaped status, and check the escalation case by its TERM receipt and exact termination signal. A bounded watchdog is fixture cleanup only. During overlap or a Stop arriving after ordinary exit, assert the signal request count and terminal restore outcome rather than inferring them from any non-success status. Keep ordinary rotation's existing controls.
+  created_at: 2026-12-19T09:42:43.236103875Z
+  modified_at: 2026-12-19T09:42:43.236103875Z
+- id: 01a28dce-7bca-74b3-8abe-00907c9adb56
+  author: joe
+  content: |
+    Product source check at 5048ddcae781. The Codex template installs the activity heartbeat and aida-capture-prompt.sh on Stop. The latter is the path that calls aida awaiting --notice with the named Stop event. Its shell gate currently requires AIDA_ROTATION_GENERATION before invoking the handler. A fixture starting inside the Rust monitor would miss that no-rotate drop. Added coverage at the generated shell hook entry, through the existing bounded hook call to the authenticated report-pipe consumer. Use the ordinary heartbeat and no-pipe controls, and exercise a goal reminder as independent output so it cannot stand in for or consume Stop evidence. The child signal still belongs to the launcher. No hook or child was run for this source check.
+  created_at: 2026-12-19T10:17:29.139243578Z
+  modified_at: 2026-12-19T10:17:29.139243578Z
+- id: 01a28dff-10fb-7613-a6b6-88bbe81548ae
+  author: joe
+  content: Product fixture refinement at 5048ddcae781. The installed Stop relay supplies the event name for harness payloads that omit hook_event_name. The awaiting Stop branch returns before human-input presence, turn-clock and notice processing. For the generated-hook fixture, include a valid authenticated payload that omits the optional event key and a malformed payload. Verify valid Stop is recorded once without a presence refresh, and malformed evidence does not signal. Existing TurnMonitor fails closed if the child cannot be pinned. Preserve that behavior in the report-pipe path with an injected pin-refusal control. No hook or child ran. Producer and activation remain in TASK-4362.
+  created_at: 2026-12-19T11:10:33.058680831Z
+  modified_at: 2026-12-19T11:10:33.058680831Z
+- id: 01a28e19-25c5-7de2-832c-eb6e637a5dd2
+  author: joe
+  content: Product acceptance gap at 5048ddcae781. The native TerminalRestore owner returns early for a normal exit status and also refuses when the launcher no longer owns the foreground terminal. A fake child that handles launcher TERM and exits zero can leave changed terminal modes without exercising the signal-status cleanup. Make the TERM-handled PTY control leave modes changed and assert restore only while the launcher still owns the foreground. Separately check the signal-exit escalation path and normal no-pipe behavior. This only clarifies the existing restoration acceptance. Source review only; no children were signaled.
+  created_at: 2026-12-19T11:39:02.321247952Z
+  modified_at: 2026-12-19T11:39:02.321247952Z
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
@@ -70,6 +95,56 @@ history:
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
+- id: 01a28d5a-9eaf-7b12-af47-797188553811
+  author: joe
+  timestamp: 2026-12-19T08:10:56.047527229Z
+  changes:
+  - field_name: description
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Verify that the descriptor environment setting by itself cannot enable the behavior.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+- id: 01a28dce-7689-7432-bd0a-bfaee258b7e3
+  author: joe
+  timestamp: 2026-12-19T10:17:27.945665016Z
+  changes:
+  - field_name: description
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Verify that the descriptor environment setting by itself cannot enable the behavior.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Verify that the Stop reaches the launcher once without relying on a goal reminder, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+- id: 01a28e33-a41a-7f92-a0f9-fb1c228ff5d9
+  author: joe
+  timestamp: 2026-12-19T12:07:58.746473390Z
+  changes:
+  - field_name: description
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Verify that the Stop reaches the launcher once without relying on a goal reminder, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
+
+      1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Include a valid managed payload without hook_event_name. Verify that Stop reaches the launcher once without relying on a goal reminder or refreshing human presence, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
+      2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. With a foreground PTY, cover a child that handles TERM, exits normally and leaves modified terminal modes, and a child requiring escalation. Assert restoration when the launcher still owns the foreground. Keep an ordinary no-pipe launch as a compatibility control. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
   branch: integration

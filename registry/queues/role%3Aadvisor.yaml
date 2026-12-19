@@ -30,3 +30,19 @@
   added_at: 2026-12-19T07:43:10.509342638Z
   for_role: advisor
   added_by_machine: imac
+- user_id: role:advisor
+  requirement_id: 01a2555a-64d2-76e2-9e0e-36159279d4be
+  position: 5000
+  added_by: role:advisor
+  note: Disposition requested on existing signed slice 2b with fresh Stop evidence and pinned-child tests. Activation remains in TASK-4362.
+  added_at: 2026-12-19T08:04:30.621292803Z
+  for_role: advisor
+  added_by_machine: imac
+- user_id: role:advisor
+  requirement_id: 01a28a33-e61f-7af3-860b-971ee1c03b45
+  position: 6000
+  added_by: role:advisor
+  note: External delivery disposition requested. Offline fixture verified short show/save/reply and duplicate handling. Qualified and full IDs work; lookup --from remains absent.
+  added_at: 2026-12-19T08:04:30.947412456Z
+  for_role: advisor
+  added_by_machine: imac

@@ -2,19 +2,22 @@ id: 01a28a33-6cc3-7e81-a4ea-9e024c253422
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1095
 agreed_id: STORY-4391
 title: 'vendor confinement: surface active credential and network isolation tier explicitly'
-description: |
+description: |+
   Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
 
-  1. Vendor list reports supported configurations as static capabilities. Vendor check and vendor run report additive typed evidence for the selected filesystem boundary, credential delivery and network route. Derive observations from the existing launch outcome and selected runner path. Before launch or when evidence is unavailable, report only what is known and leave the remaining fields unknown. Output carries no credential values or paths to credential files.
-  2. Fixture tests cover a shared-network launch, a launch without shared networking, and a refused or unobserved launch. Verify that advertised capability and the selected configuration cannot substitute for applied evidence. Existing launch behavior and schema-1 consumers keep working.
+  1. Vendor list reports supported configurations as static capabilities and continues to perform no probes. Preserve the existing fields and types of each schema-1 layout. The legacy list includes confinement_verified; discovery list uses per-vendor limits and has_sign_in_check. Identify capability scope in additive output.
+  2. Vendor check reports typed readiness evidence separately from applied-run evidence. The existing credential-free sandbox startup probe can establish that the probe started. It leaves the prospective run's filesystem, credential delivery and network route unobserved. If a sign-in probe runs, report its result as sign-in evidence without treating it as credential delivery to a model run. Cover the default check layout with ready and the discovery layout with can_run. Both --json and --format json select the discovery layout. Preserve not_checked for stages skipped after an earlier refusal.
+  3. Vendor run reports additive typed evidence for the run's filesystem boundary, credential delivery and network route using the existing launch outcome and runner path. If the launch was refused or boundary evidence is missing, report each unobserved field as unknown. Keep existing schema-1 fields, run outcomes, answer text and cancellation behavior. Carry no credential values or paths to credential files in the added fields.
+  4. Use fixtures for a successful readiness probe followed by a refused run, and a probe using an isolated network namespace followed by a credential-bearing fixture using the shared network namespace. Also cover a run with no applied evidence. Verify that the probe's route stays attached to the probe, that configured capability cannot stand in for applied evidence, and that no actual external service is needed.
 
   This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:15.715206695Z
-modified_at: 2026-12-19T07:37:42.362696651Z
+modified_at: 2026-12-19T12:28:47.352474383Z
 req_type: Story
 comments:
 - id: 01a28d0f-5405-7953-844c-46d91e81ce40
@@ -22,6 +25,27 @@ comments:
   content: 'Codex advisor draft review, 2026-12-18. Relevant after draft correction. vendor run shares the current runner and does not use the described API-key inference proxy. Approve a read-only slice after rewriting AC: list reports static capabilities, check/run report typed observations of the selected key, filesystem and network route with additive versioned output, unknown for unperformed observations, and no credential values. Separate proxy design.'
   created_at: 2026-12-19T06:48:41.228833461Z
   modified_at: 2026-12-19T06:48:41.228833461Z
+- id: 01a28d5e-750c-7263-9706-ff167d51ff17
+  author: joe
+  content: |
+    Product trace at 5048ddcae781. Installed vendor list emits schema 1 with a static confinement_verified field. Source confirms vendor check launches system true through confined(None, ...), which selects an isolated network namespace without staging vendor credentials. A confined vendor run constructs the wrapper with Some(auth), which selects the shared network namespace. Successful check therefore verifies startup of the probe and leaves actual run boundaries unobserved. Keep the observations separate in default and discovery check output. This check used list and source inspection. It launched no vendor or sign-in probe.
+  created_at: 2026-12-19T08:15:07.384866270Z
+  modified_at: 2026-12-19T08:15:07.384866270Z
+- id: 01a28dfc-ed2d-7f63-8f27-1c3cd5d604e0
+  author: joe
+  content: Product schema baseline at 5048ddcae781. Default vendor list and check return the legacy schema-1 layouts. For each command, --json and --format json returned byte-identical discovery outputs in the fixture. Check with an invalid synthetic vendor exited 10 in all three cases. Program was failed and later sandbox/sign-in stages were not_checked, with ready=false in default output and can_run=false in discovery. No valid vendor check, sandbox or sign-in probe ran. The description now protects both field sets and the skipped-stage distinction.
+  created_at: 2026-12-19T11:08:12.825436841Z
+  modified_at: 2026-12-19T11:08:12.825436841Z
+- id: 01a28e2a-bb36-73a0-8fdb-50e9a612276e
+  author: joe
+  content: Product shape-selector compatibility at main 5048ddcae781. For list and an invalid synthetic vendor check, AIDA_OUTPUT_FORMAT=json selected discovery layout with no flag. Explicit --format toon selected legacy JSON layout despite that environment default. Adding the command-local --json switch to explicit --format toon selected discovery again. Both layouts use schema 1 and JSON encoding. Pin these precedence cases in the additive reporting fixtures and keep invalid-vendor exit 10 with later stages not_checked. No valid vendor, sign-in, or sandbox probe ran.
+  created_at: 2026-12-19T11:58:14.685734076Z
+  modified_at: 2026-12-19T11:58:14.685734076Z
+- id: 01a28e46-b20f-7f72-8961-44e9a431da9b
+  author: joe
+  content: Product early-refusal control at 5048ddcae781. Isolated empty PATH and HOME let the real CLI check a recognized but missing Codex program without launching anything. It exited 10 with vendor=codex, program failed, sandbox and sign_in not_checked in both layouts. The unknown-vendor control returned the same stage states and exit 10 but vendor=null. Preserve that distinction and the existing ready/can_run flags. Additive applied-run evidence stays unknown in both controls. No vendor, sandbox or sign-in probe executed.
+  created_at: 2026-12-19T12:28:47.352474383Z
+  modified_at: 2026-12-19T12:28:47.352474383Z
 history:
 - id: 01a28a3f-e92b-7ef1-be7b-8faad6608ba0
   author: joe
@@ -49,6 +73,51 @@ history:
       2. Fixture tests cover a shared-network launch, a launch without shared networking, and a refused or unobserved launch. Verify that advertised capability and the selected configuration cannot substitute for applied evidence. Existing launch behavior and schema-1 consumers keep working.
 
       This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+- id: 01a28d5e-57b5-79b1-a07f-a524a4c0bcaa
+  author: joe
+  timestamp: 2026-12-19T08:15:00.021968864Z
+  changes:
+  - field_name: description
+    old_value: |
+      Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
+
+      1. Vendor list reports supported configurations as static capabilities. Vendor check and vendor run report additive typed evidence for the selected filesystem boundary, credential delivery and network route. Derive observations from the existing launch outcome and selected runner path. Before launch or when evidence is unavailable, report only what is known and leave the remaining fields unknown. Output carries no credential values or paths to credential files.
+      2. Fixture tests cover a shared-network launch, a launch without shared networking, and a refused or unobserved launch. Verify that advertised capability and the selected configuration cannot substitute for applied evidence. Existing launch behavior and schema-1 consumers keep working.
+
+      This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+    new_value: |
+      Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
+
+      1. Vendor list reports supported configurations as static capabilities and continues to perform no probes. Preserve the legacy schema-1 fields, including confinement_verified, and identify their capability scope in additive output.
+      2. Vendor check reports typed readiness evidence separately from applied-run evidence. The existing credential-free sandbox startup probe can establish that the probe started. It leaves the prospective run's filesystem, credential delivery and network route unobserved. If a sign-in probe runs, report its result as sign-in evidence without treating it as credential delivery to a model run. Cover both the default and discovery check output.
+      3. Vendor run reports additive typed evidence for the run's filesystem boundary, credential delivery and network route using the existing launch outcome and runner path. If the launch was refused or boundary evidence is missing, report each unobserved field as unknown. Keep existing schema-1 fields, run outcomes, answer text and cancellation behavior. Carry no credential values or paths to credential files in the added fields.
+      4. Use fixtures for a successful readiness probe followed by a refused run, and a probe using an isolated network namespace followed by a credential-bearing fixture using the shared network namespace. Also cover a run with no applied evidence. Verify that the probe's route stays attached to the probe, that configured capability cannot stand in for applied evidence, and that no actual external service is needed.
+
+      This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+- id: 01a28dfc-a0f6-7560-819a-73d4733fe017
+  author: joe
+  timestamp: 2026-12-19T11:07:53.462802928Z
+  changes:
+  - field_name: description
+    old_value: |
+      Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
+
+      1. Vendor list reports supported configurations as static capabilities and continues to perform no probes. Preserve the legacy schema-1 fields, including confinement_verified, and identify their capability scope in additive output.
+      2. Vendor check reports typed readiness evidence separately from applied-run evidence. The existing credential-free sandbox startup probe can establish that the probe started. It leaves the prospective run's filesystem, credential delivery and network route unobserved. If a sign-in probe runs, report its result as sign-in evidence without treating it as credential delivery to a model run. Cover both the default and discovery check output.
+      3. Vendor run reports additive typed evidence for the run's filesystem boundary, credential delivery and network route using the existing launch outcome and runner path. If the launch was refused or boundary evidence is missing, report each unobserved field as unknown. Keep existing schema-1 fields, run outcomes, answer text and cancellation behavior. Carry no credential values or paths to credential files in the added fields.
+      4. Use fixtures for a successful readiness probe followed by a refused run, and a probe using an isolated network namespace followed by a credential-bearing fixture using the shared network namespace. Also cover a run with no applied evidence. Verify that the probe's route stays attached to the probe, that configured capability cannot stand in for applied evidence, and that no actual external service is needed.
+
+      This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+    new_value: |+
+      Operators need to tell which filesystem, credential and network boundaries were active for a specific vendor run. The shared runner selects among different launch paths. The requested vendor or the presence of bubblewrap alone does not establish the effective credential or network boundary.
+
+      1. Vendor list reports supported configurations as static capabilities and continues to perform no probes. Preserve the existing fields and types of each schema-1 layout. The legacy list includes confinement_verified; discovery list uses per-vendor limits and has_sign_in_check. Identify capability scope in additive output.
+      2. Vendor check reports typed readiness evidence separately from applied-run evidence. The existing credential-free sandbox startup probe can establish that the probe started. It leaves the prospective run's filesystem, credential delivery and network route unobserved. If a sign-in probe runs, report its result as sign-in evidence without treating it as credential delivery to a model run. Cover the default check layout with ready and the discovery layout with can_run. Both --json and --format json select the discovery layout. Preserve not_checked for stages skipped after an earlier refusal.
+      3. Vendor run reports additive typed evidence for the run's filesystem boundary, credential delivery and network route using the existing launch outcome and runner path. If the launch was refused or boundary evidence is missing, report each unobserved field as unknown. Keep existing schema-1 fields, run outcomes, answer text and cancellation behavior. Carry no credential values or paths to credential files in the added fields.
+      4. Use fixtures for a successful readiness probe followed by a refused run, and a probe using an isolated network namespace followed by a credential-bearing fixture using the shared network namespace. Also cover a run with no applied evidence. Verify that the probe's route stays attached to the probe, that configured capability cannot stand in for applied evidence, and that no actual external service is needed.
+
+      This slice reports the existing runner. An inference proxy for subscription/OAuth credentials is a separate design.
+
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main

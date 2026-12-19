@@ -3,11 +3,11 @@ spec_id: FAQ-b6b1278890774ef993d2ebc327862470-046
 agreed_id: FAQ-153
 title: Is aida review watch always running in the background?
 description: |
-  `aida review watch` follows new heads for as long as its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in a single pass, then leaves admitted reviews running.
+  `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
 
-  Check your project's supervisor for watcher liveness. Run `aida review watch status` for the launch pause and outstanding reservations, and `aida awaiting` for parked heads and their reasons.
+  If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status --format toon` for the launch pause and outstanding reservations. You can also use `--format human`. In advisor-loop status JSON, read `status` for the service observation and `last_pass.at` for recorded activity. A numeric `controller` is a recorded PID and can coexist with `status: unknown`. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
 
-  For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Check the active supervisor's grant status when dispatch reports an authority error.
+  For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
 
   See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
 status: Draft
@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-09T03:00:37.307089457Z
-modified_at: 2026-12-19T07:36:43.615090843Z
+modified_at: 2026-12-19T11:35:19.000105914Z
 req_type: Faq
 tags:
 - audience:dev
@@ -27,6 +27,12 @@ comments:
   content: Codex advisor draft review, 2026-12-18. Recommend approve after correction. `aida review watch` follows while running or while a supervisor keeps it running. `--once` dispatches one pass. Check the project supervisor for watcher liveness, `aida review watch status` for pause/reservations, and `aida awaiting` for parked heads. Operator `--release PR-N`/`MR-N` is a retry after confirming no reviewer is live.
   created_at: 2026-12-19T06:47:37.940138411Z
   modified_at: 2026-12-19T06:47:37.940138411Z
+- id: 01a28d79-a24a-7082-b7a9-85d17bba1243
+  author: joe
+  content: |
+    Product verification. Advisor loops status --json returned a persisted controller status of unknown from this lane, while review watch status reported an inactive launch pause and unresolved exits. The FAQ names each surface and explains the release behavior verified in command help and source. No watcher, review, pause or release operation was started.
+  created_at: 2026-12-19T08:44:48.436122318Z
+  modified_at: 2026-12-19T08:44:48.436122318Z
 history:
 - id: 01a28d3b-4d5f-7d13-89e5-984c4965487a
   author: joe
@@ -50,6 +56,90 @@ history:
       Check your project's supervisor for watcher liveness. Run `aida review watch status` for the launch pause and outstanding reservations, and `aida awaiting` for parked heads and their reasons.
 
       For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Check the active supervisor's grant status when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28d79-623e-7e90-b30c-be7494200999
+  author: joe
+  timestamp: 2026-12-19T08:44:32.190165645Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida review watch` follows new heads for as long as its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in a single pass, then leaves admitted reviews running.
+
+      Check your project's supervisor for watcher liveness. Run `aida review watch status` for the launch pause and outstanding reservations, and `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Check the active supervisor's grant status when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its persisted binding and controller status. Treat an unknown controller result as unverified and check the supervisor on its host. Run `aida review watch status` for launch pause and reservations. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dc1-aab0-73d3-9c3e-e1ffe70291e6
+  author: joe
+  timestamp: 2026-12-19T10:03:29.328093720Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its persisted binding and controller status. Treat an unknown controller result as unverified and check the supervisor on its host. Run `aida review watch status` for launch pause and reservations. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status` in human or TOON format for the launch pause and outstanding reservations. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28dd1-71e6-7000-86cf-f6f09f82d8fc
+  author: joe
+  timestamp: 2026-12-19T10:20:43.366090253Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status` in human or TOON format for the launch pause and outstanding reservations. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status --format toon` for the launch pause and outstanding reservations. You can also use `--format human`. The advisor-loop status command supports JSON for the persisted binding and controller receipt. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a28e15-bcd8-7b12-91f1-5ad3c766a36c
+  author: joe
+  timestamp: 2026-12-19T11:35:19.000104829Z
+  changes:
+  - field_name: description
+    old_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status --format toon` for the launch pause and outstanding reservations. You can also use `--format human`. The advisor-loop status command supports JSON for the persisted binding and controller receipt. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
+
+      See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+    new_value: |
+      `aida review watch` follows new heads while its process or the project's supervisor keeps it running. `aida review watch --once` discovers and dispatches in one pass, then leaves any admitted reviews running.
+
+      If the project uses the AIDA advisor-loop supervisor, run `aida advisor loops status` for its binding, controller state and last recorded pass. The last-pass timestamp describes recorded activity at that time. If controller status is unknown, check the supervisor from its host. Run `aida review watch status --format toon` for the launch pause and outstanding reservations. You can also use `--format human`. In advisor-loop status JSON, read `status` for the service observation and `last_pass.at` for recorded activity. A numeric `controller` is a recorded PID and can coexist with `status: unknown`. An inactive pause means launches are permitted by that pause check. Run `aida awaiting` for parked heads and their reasons.
+
+      For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
 
       See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
 filed_at:

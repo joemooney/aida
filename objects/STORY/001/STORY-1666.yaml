@@ -67,7 +67,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:14.771299093Z
-modified_at: 2026-12-19T10:45:21.941195433Z
+modified_at: 2026-12-19T12:02:18.990081109Z
 req_type: Story
 tags:
 - from:aida-host
@@ -146,6 +146,11 @@ comments:
   content: Product review at main 5048ddcae781. The implement skill already asks authors to update descriptions during implementation. Its Step 6 completion checklist records status, a comment, verification links and headless findings. It has no explicit comparison of the current description with the delivered scope before handoff. If the operator reopens the line, the smallest pilot can use this existing checklist and the ordinary description editor. Verify an approved criterion change is reflected in the current text and its previous text remains in history. An in-scope implementation detail should stay in the completion record. The template check verifies distribution and link integrity, so also inspect the generated checklist for the actual decision point. Preserve the operator hold.
   created_at: 2026-12-19T10:45:21.941195433Z
   modified_at: 2026-12-19T10:45:21.941195433Z
+- id: 01a28e2e-758a-7c71-85b7-5ec65b357554
+  author: joe
+  content: Product durable history fixture for a future approved pilot. aida history ADR-602 --full --format json returned a description_edited event with store commit 98f550b9eaf7. Its detail object was empty and from/to were null. Reading the committed ADR object at that commit and its parent recovered two different description bodies. Treat the history event as an index, not as the prior text or approval rationale. A pilot should pin both committed bodies and the independent scope decision, and mark evidence unavailable when an object revision or rationale is missing. Preserve the operator hold. Read-only history and store inspection.
+  created_at: 2026-12-19T12:02:18.990081109Z
+  modified_at: 2026-12-19T12:02:18.990081109Z
 history:
 - id: 01a154db-9e81-7ef1-ae92-ea6d99eb4de1
   author: joe

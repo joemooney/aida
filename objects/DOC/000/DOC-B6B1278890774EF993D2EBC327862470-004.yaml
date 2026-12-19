@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T15:20:04.914684182Z
-modified_at: 2026-12-19T06:51:46.022766664Z
+modified_at: 2026-12-19T11:48:20.086699320Z
 req_type: Doc
 tags:
 - exposition
@@ -79,6 +79,24 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator hold as the human explanation for TASK-1485. Current usage primitives exist but no reviewed correlated failure-learning report or avoidability contract. Refresh this after the first real telemetry slice if Joe restarts north-star work.
   created_at: 2026-12-19T06:51:46.022766664Z
   modified_at: 2026-12-19T06:51:46.022766664Z
+- id: 01a28d71-1229-7181-8626-f925b39adbe4
+  author: joe
+  content: |
+    Product evidence candidate for the eventual explanatory document. PR #6348 at head 0ef4afa6e0d4 received an AIDA approval at 07:37:32 UTC on Dec 19. The exact-head FULL run started at 07:55:01 and its successful run record updated at 08:26:14. Those timestamps give about 17m29s from approval to run start and 31m13s from run start to the completion update. The PR still carried active and recorded holds. A later read-only train check exhausted its mandate observation budget and returned not-checked. Record that check as an observation failure, with no supported inference about queue slot occupancy, cause of the earlier interval, CI failure or avoidability.
+
+    The current cycle-time report only includes completed specs and reconstructs work, wait and unknown using store transitions and the local feed. This still-open example cannot be read as a completed-item time, and the drain-failure JSON projection lacks the exact run/attempt correlation needed for attribution. If the operator reopens TASK-1485, use a public incident example with pinned head/run/attempt, measured intervals, unknown fields, and a separate reviewed avoidability judgment. Keep DOC-4 deferred until that correlation exists.
+  created_at: 2026-12-19T08:35:27.251216921Z
+  modified_at: 2026-12-19T08:35:27.251216921Z
+- id: 01a28df8-26d0-71a1-893b-639412227470
+  author: joe
+  content: 'Product timing evidence at 5048ddcae781. An independent six-hour sample of the local gate-held feed showed four approval-authority observations for three PRs, with two rows for #6351. This counts observations, without establishing distinct attempts or durations. The filtered usage timeline JSON returned command shape, timestamp, duration and exit code and no PR or attempt ID, so it cannot establish a join. Keep the prior #6348 exact-head example separate from this local sample. If TASK-1485 reopens, use a demonstrated join before publishing queue-slot impact, failure rates or avoidability. Keep DOC-4 deferred. Inspection only, with no gate action or telemetry configuration changes.'
+  created_at: 2026-12-19T11:02:59.899071629Z
+  modified_at: 2026-12-19T11:02:59.899071629Z
+- id: 01a28e21-a88d-75d3-bd8b-dbb4fc959392
+  author: joe
+  content: Product evidence for DOC-4. Both the CLI usage event and timeline surfaces omit change and attempt identity. A synthetic one-record auto-complete log in a disposable AIDA_HOME produced a usage drains JSON failure with spec_id, completed_at, failed_phase, failure_kind, failure_message and drafted_bug. It omitted the stored failure_comment reference. The same report compared that one drain with the current project headless-session tally. Source confirms aggregate rates from independent populations, with no run-level attribution. Any future incident explanation must distinguish those aggregate cohorts from a matched attempt, and validate comment or BUG linkage independently. No live drain ran. DOC-4 remains deferred.
+  created_at: 2026-12-19T11:48:20.086699320Z
+  modified_at: 2026-12-19T11:48:20.086699320Z
 history:
 - id: 01a1942b-5e14-7a20-a631-f993cc3bcd2e
   author: aida-backfill-agreed-ids

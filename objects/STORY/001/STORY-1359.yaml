@@ -15,7 +15,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-19T21:54:24.074021232Z
-modified_at: 2026-12-19T06:49:25.451292197Z
+modified_at: 2026-12-19T11:16:53.377003808Z
 req_type: Story
 tags:
 - codegraph
@@ -50,6 +50,25 @@ comments:
   content: Codex advisor deferred-draft review, 2026-12-18. Keep operator deferral through 2027-01-15. SPIKE-84 commit 1710bd2333 confirmed complementary use and filed this follow-up, leaving implementation scope undecided. A future slice can derive read-only candidate traces from the reviewed CodeGraph query path and preserve explicit human acceptance.
   created_at: 2026-12-19T06:49:25.451292197Z
   modified_at: 2026-12-19T06:49:25.451292197Z
+- id: 01a28d78-28fd-7463-8914-4f42b3e0fb84
+  author: joe
+  content: |
+    Product baseline. Whole-file trace coverage already provides per-function results, anchor counts and a separate unparsed-file list. The installed read-only check on init_allowlist_report.rs reported 27 functions covered under its current trace rules. In a separate synthetic fixture, why resolved the preceding trace for a neighboring function without its own marker. The tools answer different questions. A future hygiene candidate should use the existing region ownership and trace resolution as evidence, and attach codegraph call context only when the approved host client can identify its indexed revision and coverage. Test file-level anchors, an uncovered sibling, a malformed file, and unavailable or stale graph evidence. Do not infer requirements from a missing edge. No CodeGraph client was invoked or state changed. Keep the January operator hold.
+  created_at: 2026-12-19T08:43:11.844062374Z
+  modified_at: 2026-12-19T08:43:11.844062374Z
+- id: 01a28dc8-e08a-7f81-ada7-7bed33238990
+  author: joe
+  content: |
+    Product baseline evidence for the January revisit, with the operator hold intact. Installed tree coverage on a disposable directory counted a readable Rust function and listed a separate syntax-error file as unparsed. It omitted the non-UTF-8 Rust file. Running coverage --path on only that last file with --fail-on uncovered exited 0 and emitted zero functions, ratio 1.0 and an empty unparsed list. At HEAD and origin/main 5048ddcae781 the tree collector reads worktree paths and silently skips source read failures. Its JSON has no source revision or requirements-store provenance. Source also warns on stderr when the store is unavailable and treats all IDs as live in that case.
+
+    At the revisit, interpret the CLI output as scoped observations. Before generating hygiene candidates, carry the source snapshot and requirements-resolution availability with the observations. A fixture with no measured functions, skipped input, or unresolved store evidence should show incomplete evidence without suggesting that the requested scope is fully traced. A per-function candidate needs an observed coverage result and, if attributed to a CodeGraph edge, coverage at the corresponding indexed revision. No CodeGraph client ran and no graph or hold state changed.
+  created_at: 2026-12-19T10:11:21.715035573Z
+  modified_at: 2026-12-19T10:11:21.715035573Z
+- id: 01a28e04-de97-7060-a5fd-bb1dd65ce40b
+  author: joe
+  content: Product control at 5048ddcae781. The same disposable Rust function with a synthetic unresolved marker reported 0/1 traced and exit 1 with --fail-on uncovered from the AIDA project. From an isolated checkout with no requirement store it reported 1/1 and exit 0, with a fallback warning only on stderr. Filed an additive resolution-availability draft through deputy 01a28e04-9f47-77f2-a027-d2566854ce1b. This is independent of whole-scan completeness and any approved codegraph revision evidence. Retain the January operator hold. No graph client or trace writer ran.
+  created_at: 2026-12-19T11:16:53.377003808Z
+  modified_at: 2026-12-19T11:16:53.377003808Z
 history:
 - id: 01a1b7d5-0f06-7f11-b203-b4b125cc2dfc
   author: joe

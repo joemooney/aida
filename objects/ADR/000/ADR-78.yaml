@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-18T06:32:32.187575640Z
-modified_at: 2026-12-19T07:47:17.097749265Z
+modified_at: 2026-12-19T11:42:53.231890373Z
 req_type: Decision
 comments:
 - id: 01a14db6-cdee-7ce1-95a8-af249a671ef0
@@ -37,6 +37,25 @@ comments:
     Product compatibility fixture on aida 5048ddcae78, using disposable directories and no remote. A fresh Git project rejected init --centralized with "Cannot establish transport policy ownership; refused." In a separate unversioned directory centralized init succeeded, and legacy add created a draft parent and child with a recorded Parent link. The documented db export-git --output on a new destination created an empty Git repo and then refused because there was no node binding. The source requirements.db checksum was unchanged. This is a failed clean-destination migration fixture, not proof that every destination fails. Keep existing legacy read paths until a supported local migration recovers IDs, contents and links from such a fixture and documents any destination bootstrap safely. The old STORY-1728 registry milestone is already complete and does not decide legacy removal.
   created_at: 2026-12-19T07:47:17.097749265Z
   modified_at: 2026-12-19T07:47:17.097749265Z
+- id: 01a28d51-5862-7433-b66e-44c693e6c14a
+  author: joe
+  content: |
+    Second disposable migration fixture on 5048ddcae78. I created a separate repository with local-only Git identity, initialized it with aida init --footprint minimal, confirmed it had no remotes and obtained its .aida-store HEAD 0392e2d. Running db export-git from the copied legacy SQLite fixture to this initialized destination refused with "new or changed global display IDs refuse on a non-authoritative clone; nothing was written." The target HEAD remained 0392e2d, the target worktree stayed clean, neither fixture title appeared as an object, and the source DB checksum and TASK-017/TASK-018 listing were unchanged. This confirms that destination initialization alone does not make the documented offline migration succeed. A renewed migration design must name the supported authority path and prove IDs and links are retained without bypassing allocator policy. This fixture did not exercise a separately enrolled authoritative host.
+  created_at: 2026-12-19T08:00:48.070772702Z
+  modified_at: 2026-12-19T08:00:48.070772702Z
+- id: 01a28d7b-c1cb-7043-9745-0bcc62ad3571
+  author: joe
+  content: |
+    Product migration contract trace at main 5048ddcae781. The existing provenance tests exercise Git save_imported in an authoritative backend fixture, including retained history and retry behavior. They do not exercise the archived SQLite-to-Git CLI sequence or establish a supported offline destination bootstrap. Both export dispatchers print the source requirement count after save_imported. SQLite's requirements schema allows a null spec_id and the Git save loop skips a row with no spec_id if it reaches the write plan. On a non-authoritative target the absence may instead fail at admission. The printed source count therefore cannot by itself verify what reached committed Git history.
+
+    Before removing legacy access, require a CLI migration fixture with an explicitly supported destination authority, a null or malformed legacy identity with a documented refusal or verified mapping, historical comments and typed relationships, a destination collision, and an idempotent retry. Compare committed destination identities and content to an enumerated source manifest, verify the source database stayed unchanged, and demonstrate that the migrated store is the one attached by the documented post-export step. Keep the legacy path and operator decision open. This was a source and existing-test coverage review; no new export was attempted.
+  created_at: 2026-12-19T08:47:07.571333357Z
+  modified_at: 2026-12-19T08:47:07.571333357Z
+- id: 01a28e1c-abc7-7e92-8e78-2414c5e2efd2
+  author: joe
+  content: Product migration acceptance detail at 5048ddcae781. Both archived export dispatchers clear the source load snapshot before saving. On the Git side a save without a metadata baseline treats the imported non-counter fields as writer values, while the ordinary counter merge uses maxima. A fixture with matching requirement counts can therefore still miss replacement of destination metadata. Decide whether export is supported only to a new destination or also into a populated one. For the supported case, verify title, custom types, feature and relationship definitions and counters alongside committed object IDs, with an explicit collision outcome and repeat export. This is source evidence only. Preserve legacy access and the operator decision pending a supported-authority fixture.
+  created_at: 2026-12-19T11:42:53.231890373Z
+  modified_at: 2026-12-19T11:42:53.231890373Z
 filed_at:
   code_sha: 188adef04b9056f190f0f8436ee652f4e4272d00
   branch: main

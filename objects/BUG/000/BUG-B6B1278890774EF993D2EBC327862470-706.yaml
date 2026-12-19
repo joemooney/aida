@@ -3,18 +3,19 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-706
 agreed_id: BUG-2979
 title: aida term collides between BUILTIN_TYPE_WORDS shorthand and external aida-term
 description: |
-  When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help and term --version can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. The two entry points disagree about which command owns the name.
+  When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
 
   Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
 
-  1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub and aida term --help and aida term --version never run it.
-  2. Test the same reservation with a second built-in type. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name.
+  1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert the same omission in the External commands group for both JSON spellings, alias list --json and alias list --format json. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it. Compare each command with the same invocation without the stub. The typo termm --help must omit the reserved companion from similar-name suggestions.
+  2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+  3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command, term add --help, TERM list --help and nested extension dispatch. Nonreserved companion names retain exact case matching and first executable selection on PATH. A project-defined term alias still expands in a human PTY and remains visible in the User aliases group, while an agent PTY or a noninteractive invocation lists built-in terms. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-19T07:44:46.969007564Z
+modified_at: 2026-12-19T12:27:24.386525252Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -42,6 +43,42 @@ comments:
     Verified baseline on installed AIDA 0.17.0 at 5048ddcae78. Used a private temporary PATH prefix containing only a marker-writing aida-term stub. Bare term, term list and bare uppercase TERM did not invoke the stub. Root help advertised that stub. Both term --version and help term invoked it. This confirms the inconsistent reservation across type rewriting, direct dispatch and help on the current mainline binary. Add help term to the focused acceptance fixture, and let its harmless invocation marker detect regressions independently of text or exit code. No external extension code was run.
   created_at: 2026-12-19T07:44:46.969007564Z
   modified_at: 2026-12-19T07:44:46.969007564Z
+- id: 01a28d5b-c594-7593-ad99-883c39f4b8d5
+  author: joe
+  content: |
+    Verified the case-sensitive filesystem fixture on the installed mainline CLI with distinct temporary stubs. A top-level --help invocation advertised aida-TERM without executing it, and bare TERM ran no stub. TERM --help, TERM --version and help TERM each ran the uppercase stub. The nonreserved herdr control still executed. The draft now captures the uppercase executable and both help paths in acceptance. No production companion was executed.
+  created_at: 2026-12-19T08:12:11.389788586Z
+  modified_at: 2026-12-19T08:12:11.389788586Z
+- id: 01a28d93-dc1e-7673-92ea-c0a00ac9e325
+  author: joe
+  content: |
+    Product isolated PATH check on the current binary. alias list advertises both the reserved top-level aida-term and aida-fr stubs alongside the valid aida-review-term and aida-herdr controls. help fr executes the reserved top-level stub. review term --help executes the valid nested aida-review-term stub. The existing acceptance now exercises both discovery surfaces and proves that reserving a top-level type name leaves the same child name available on a real parent. The fixture executed only temporary marker-writing stubs.
+  created_at: 2026-12-19T09:13:27.176098296Z
+  modified_at: 2026-12-19T09:13:27.176098296Z
+- id: 01a28db9-e7cd-7432-85cb-b7e2cd3d8615
+  author: joe
+  content: |
+    Interactive alias compatibility control. In a disposable Git-backed project with a legacy store and a project-defined term alias pointing to status help, a human PTY invocation expanded the alias. The same PTY with agent identity followed the builtin term listing. No PATH companion was invoked. Current CLI expands user aliases before builtin type shorthand and external dispatch. The real-subcommand name set is shared with user-alias validation and resolution, so adding type words to that shared set would change a separate existing contract.
+
+    Keep the reservation at top-level external dispatch and discovery. Add positive controls for the ordinary interactive project alias and the canonical agent or non-TTY listing, and check that the external section of alias list omits the reserved companion while the user-defined alias row remains. Nested extension behavior stays as specified. The draft remains ready for advisor disposition.
+  created_at: 2026-12-19T09:55:00.535975820Z
+  modified_at: 2026-12-19T09:55:00.535975820Z
+- id: 01a28dcc-413b-7ca1-a150-a888e9717f4b
+  author: joe
+  content: |
+    Product checked both machine alias-registry spellings on the installed mainline binary with temporary stub-only PATH. Both returned valid JSON and listed the reserved TERM and term stubs in External commands, alongside herdr and review term. The nested parent help listed its term child. Neither alias registry nor parent help executed a stub. The acceptance now includes filtering the External commands group in both JSON spellings and preserving the user-alias group and human-PTY behavior already verified. This gives machine consumers a direct assertion while retaining the positive nested controls.
+  created_at: 2026-12-19T10:15:03.073820851Z
+  modified_at: 2026-12-19T10:15:03.073820851Z
+- id: 01a28df2-803d-7c00-b48e-9dad5d6eafda
+  author: joe
+  content: Product fixture at 5048ddcae781. A temporary aida-term stub is suggested as an installed extension by the typo route termm --help, even though term belongs to the builtin type shorthand. The discovery reservation should remove that suggestion too. On the no-stub PATH, term --help and term --version returned the ordinary unrecognized-subcommand outcome, while help term fell back to AIDA topic help. Use the no-stub results as compatibility controls and compare exit/status ownership plus execution marker. On stub PATH, term add --help, TERM list --help and doc --help stayed built-in even with aida-term and aida-doc installed. Only exact Herdr invoked a mixed-case aida-Herdr stub, so restrict case normalization to testing reserved type words. One read-only help term check on ordinary PATH returned the installed terminal companion help. No product status changed.
+  created_at: 2026-12-19T10:56:49.576437959Z
+  modified_at: 2026-12-19T10:56:49.576437959Z
+- id: 01a28e45-6df8-7953-9e18-0120afb55f94
+  author: joe
+  content: Product discovery control at 5048ddcae781. With only disposable aida-term and aida-review-term PATH stubs, root help advertised the top-level term stub and parent-specific aida help review independently advertised the nested review term stub. The JSON help commands catalog was byte-identical with and without the stubs because it enumerates the static clap tree. Use parent help as the nested discovery positive control and keep the static catalog stable. Compare discovery and execution through the top-level reservation and nested paths separately. The draft remains ready for advisor disposition.
+  created_at: 2026-12-19T12:27:24.386525252Z
+  modified_at: 2026-12-19T12:27:24.386525252Z
 history:
 - id: 01a28d10-5b13-7c20-bb56-a179bc617297
   author: joe
@@ -62,6 +99,89 @@ history:
 
       1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub and aida term --help and aida term --version never run it.
       2. Test the same reservation with a second built-in type. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name.
+- id: 01a28d5b-871a-7f62-9b9e-73c229778b7a
+  author: joe
+  timestamp: 2026-12-19T08:11:55.546413449Z
+  changes:
+  - field_name: description
+    old_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help and term --version can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. The two entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub and aida term --help and aida term --version never run it.
+      2. Test the same reservation with a second built-in type. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name.
+    new_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and the existing nested-extension dispatch.
+- id: 01a28d93-dabb-7ea1-bbd0-f82144003fd9
+  author: joe
+  timestamp: 2026-12-19T09:13:26.971343094Z
+  changes:
+  - field_name: description
+    old_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help omits the stub. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and the existing nested-extension dispatch.
+    new_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and nested extension dispatch. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
+- id: 01a28dcc-3947-78c0-9038-0a9ee5ff8397
+  author: joe
+  timestamp: 2026-12-19T10:15:01.191554289Z
+  changes:
+  - field_name: description
+    old_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and nested extension dispatch. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
+    new_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert the same omission in the External commands group for both JSON spellings, alias list --json and alias list --format json. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and nested extension dispatch. A project-defined term alias still expands in a human PTY and remains visible in the User aliases group, while an agent PTY or a noninteractive invocation lists built-in terms. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
+- id: 01a28e32-5bc4-7bd3-a5b7-92c1c6103818
+  author: joe
+  timestamp: 2026-12-19T12:06:34.692726561Z
+  changes:
+  - field_name: description
+    old_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert the same omission in the External commands group for both JSON spellings, alias list --json and alias list --format json. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command and nested extension dispatch. A project-defined term alias still expands in a human PTY and remains visible in the User aliases group, while an agent PTY or a noninteractive invocation lists built-in terms. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
+    new_value: |
+      When an aida-term companion is installed on PATH, root help advertises it as an external command, and term --help, term --version and help term can invoke it. Bare term and term list instead use AIDA's built-in knowledge-type shorthand. These entry points disagree about which command owns the name.
+
+      Keep the built-in type shorthand precedence established by STORY-1641, following the advisor's 2026-12-18 triage. Limit the fix to top-level external-command discovery and dispatch and the tests for that boundary. Target at most 300 changed lines.
+
+      1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert the same omission in the External commands group for both JSON spellings, alias list --json and alias list --format json. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it. Compare each command with the same invocation without the stub. The typo termm --help must omit the reserved companion from similar-name suggestions.
+      2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
+      3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command, term add --help, TERM list --help and nested extension dispatch. Nonreserved companion names retain exact case matching and first executable selection on PATH. A project-defined term alias still expands in a human PTY and remains visible in the User aliases group, while an agent PTY or a noninteractive invocation lists built-in terms. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
 filed_at:
   code_sha: 36f3ec23f0e60474392367385273335e9397a4dc
   branch: main
