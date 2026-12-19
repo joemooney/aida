@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:16:56.523971731Z
+modified_at: 2026-12-19T01:18:10.899922225Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -372,6 +372,17 @@ comments:
   created_at: 2026-12-19T01:16:56.953645920Z
   modified_at: 2026-12-19T01:16:56.953645920Z
   session_id: 01a28bdab3e5
+- id: 01a28be0-bd02-72c1-a481-2ae1e4f35064
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 18:18 MST) on the review of PR 6343 at db9fe7cf351 (STORY-3321 slice B): one fix round, signed brief e08220995c68, codex, at most 80 added lines.
+    Accepted: the report folder may be a symlink, and the write then replaces a file elsewhere (blocking: the write is refused); two job names can share one file (the ledger's own name mapping is used); an older report is offered for a new failure (the report is named only if its trip is the trip of that failure).
+    Declined: a report line in a mail that another checkout sends, because the ledger format stays unchanged and no host name goes into the public store for it; the host in .aida/schedule.log, which is itself a local file.
+    With these fixes the completing title is right.
+  created_at: 2026-12-19T01:18:10.899922225Z
+  modified_at: 2026-12-19T01:18:10.899922225Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
