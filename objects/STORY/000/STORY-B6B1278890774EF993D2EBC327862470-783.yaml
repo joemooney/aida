@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-15T10:45:48.550822074Z
+modified_at: 2026-12-19T04:55:01.620775478Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:521348fc
@@ -416,6 +416,14 @@ comments:
   modified_at: 2026-12-15T10:45:48.550822074Z
   session_id: 01a27939-778e-7c02-a831-dbf978b96cfb
   harness_version: 2.1.347 (Claude Code)
+- id: 01a28ca7-43e3-74d3-9ae3-aaea27218fa8
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:54 MST, backlog pass with product). Cut to slices 1 and 2: a watchdog that relaunches a dead advisor seat, and the pre-authorized relaunch by the product seat (launch only, no decisions). Slice 5 is delivered (aida seat-alert). Dropped: slice 3 (standby by another vendor) and slice 4 (degraded mode, which would let a seat act without an advisor). A sketch first, as an extension if it can be one.
+  created_at: 2026-12-19T04:55:01.620775478Z
+  modified_at: 2026-12-19T04:55:01.620775478Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
   author: joe
