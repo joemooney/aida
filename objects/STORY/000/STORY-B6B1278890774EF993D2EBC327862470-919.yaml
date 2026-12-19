@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T04:42:42.350474305Z
+modified_at: 2026-12-19T04:42:52.831856556Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1416,6 +1416,13 @@ comments:
   created_at: 2026-12-19T03:36:20.522514882Z
   modified_at: 2026-12-19T03:36:20.522514882Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c9c-2379-7301-9f07-d75ecf302f6d
+  author: joe
+  content: 'Advisor ruling: Fix round 1, the last, signed (86e38888fea9, cap 179, codex, strict): F1 a refused proof reads once for each poll; F2 a test for another SHA in the second reading; F3 TrainCiUnavailable keeps its type up to the merge caller; F4 only the text of the timeout. Lands only on a clean independent review, otherwise PR 6348 is closed.'
+  created_at: 2026-12-19T04:42:52.665636426Z
+  modified_at: 2026-12-19T04:42:52.665636426Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
