@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-05-27T06:56:30.740409919Z
-modified_at: 2026-11-07T20:25:52.987023013Z
+modified_at: 2026-12-19T10:46:18.700878456Z
 req_type: Story
 tags:
 - audit
@@ -90,6 +90,11 @@ comments:
   modified_at: 2026-11-07T20:25:52.987012138Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28de8-e020-7be0-9bda-6b394e539495
+  author: joe
+  content: Product review at origin/main 5048ddcae781. The installed mcp-serve help and serve entry point show stdio. Completed STORY-474 already filters discovery and calls with one profile, resolved from local environment and config with a built-in full default. If the stability and concrete-client trigger is met, resolve the original write-capable acceptance against the later read-only first slice before drafting acceptance. For that first slice test explicit profile selection, project binding and audit redaction while keeping inherited local full defaults scoped to stdio. The cross-agent onboarding currently says local socket where it should say stdio. Preserve the archive and manual operator hold.
+  created_at: 2026-12-19T10:46:18.700878456Z
+  modified_at: 2026-12-19T10:46:18.700878456Z
 archived: true
 archived_at: 2026-06-10T06:40:40.129747743Z
 deferred: true
