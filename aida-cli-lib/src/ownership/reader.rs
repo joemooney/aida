@@ -472,15 +472,31 @@ fn lease_owner_record(
 /// The caller must still guard the disposable tree and all its live holders.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn review_lease_ended(root: &Path, lease: &crate::SessionLease) -> bool {
+    self::review_lease_ended_until(root, lease, None).unwrap_or(false)
+}
+
+/// Bounds ownership locks by `until`. On expiry the receipt call can defer
+/// using the same deadline.
+// trace:BUG-2863 | ai:codex
+pub(crate) fn review_lease_ended_until(
+    root: &Path,
+    lease: &crate::SessionLease,
+    until: Option<std::time::Instant>,
+) -> Result<bool> {
     if crate::pr_lease_takeover::reviewer_target(lease).is_none() {
-        return false;
+        return Ok(false);
     }
-    if let Ok(Some(record)) = lease_record(root, lease) {
-        if review_receipt_recorded(lease, &record) {
-            return true;
-        }
-    }
-    matches!(lease_owner(root, lease), OwnerVerdict::Dead { .. })
+    let record = match receipt_record(root, lease, until) {
+        Err(error) if error.is::<super::store::WaitExpired>() => return Ok(false),
+        record => record?.map(|(_, record)| record),
+    };
+    Ok(record.is_some_and(|record| {
+        review_receipt_recorded(lease, &record)
+            || matches!(
+                lease_owner_record(lease, Ok(Some(record))),
+                OwnerVerdict::Dead { .. }
+            )
+    }))
 }
 
 // Bind completion to the lease identity and worker generation. A
@@ -806,7 +822,7 @@ pub(crate) fn stamped_agent_gone(lease: &crate::SessionLease) -> Option<bool> {
 
 #[cfg(test)]
 #[path = "receipt_tests.rs"]
-mod receipt_tests;
+pub(crate) mod receipt_tests;
 
 #[cfg(test)]
 mod tests {

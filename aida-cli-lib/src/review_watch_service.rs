@@ -78,6 +78,32 @@ mod tests {
             .unwrap();
         (temp, guard, grant)
     }
+    // trace:BUG-2863 | ai:codex
+    #[test]
+    fn bug2863_supervisor_leaves_only_a_live_settler_alone() {
+        use super::super::supersede_tests::{dead_process, edit, owe_receipt};
+
+        let live = Identity::current().unwrap();
+        for (settler, age, expected) in [
+            (live.clone(), chrono::Duration::zero(), Phase::Superseding),
+            (live, chrono::Duration::seconds(90), Phase::Superseded),
+            (dead_process(), chrono::Duration::zero(), Phase::Superseded),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let store = Store::open(root, "github:github.com/owner/repo").unwrap();
+            owe_receipt(&store, settler);
+            edit(&store, "PR-1", |attempt| {
+                attempt.settle.as_mut().unwrap().tried_at -= age;
+            });
+            reconcile_reviews(root, &store.dir).unwrap();
+            let state = store.load().unwrap();
+            let attempt = &state.entries["PR-1"].attempts[0];
+            assert_eq!(attempt.phase, expected);
+            assert_eq!(attempt.settle.is_some(), expected == Phase::Superseding);
+        }
+    }
+
     // trace:BUG-2640 | ai:codex
     #[test]
     fn bug2640_closed_superseding_reservation_does_not_block_new_change() {
