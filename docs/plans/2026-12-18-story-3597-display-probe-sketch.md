@@ -2,16 +2,24 @@
 
 <!-- trace:STORY-3597 | ai:claude -->
 
-Sketch for advisor signature before any code. Read at `origin/main` `7f61f9ecb9b`. Line numbers are at that commit.
+Design for the operator's decision before any code. Read at `origin/main` `7f61f9ecb9b`. Line numbers are at that commit.
 
-**Bottom line.** Claude Code 2.1.337 has no documented command that runs one shell command in its sandbox. Without a model call, the only way found to run a command in the seat's own sandbox is a local stand-in for the API (point 2). The spike of 2026-12-18 showed that it works (see the last section). Until the later slices are signed, paste stays off by default (Joe's condition b) and production keeps passing a fixed `Unknown`.
+**Bottom line.** Claude Code 2.1.337 has no documented command that runs one shell command in its sandbox. The only way found to drive that sandbox without asking a model to run the command is a local stand-in for the API (point 2). The spike of 2026-12-18 ran a sandboxed command with the stand-in in print mode with hand-written settings. The network and credential conditions remain unresolved (see the last section). Until the later slices are signed, paste stays off by default (Joe's condition b) and production keeps passing a fixed `Unknown`.
+
+## For the operator's decision
+
+- A Yes would let people paste images in a contained seat. The seat's Claude process gets the display variables, while its sandboxed commands still cannot connect to the display.
+- Each time, paste requires a current probe that a person started and that answered “blocked”. The facts that answer depends on must still match.
+- Wayland, an interactive seat and settings made by the launcher are still untested.
+- A No keeps paste off in contained seats. Uncontained seats keep what they have.
+- The design has five more slices, estimated here at about 720 lines.
 
 ## 1. Is another order needed at all?
 
 Main today: `build_generation_command` (`agent_launch.rs:8024`) calls `apply` only for posture "aida" with Claude's own sandbox (`:8041`). It passes a fixed `Probe::Unknown` (`:8049`). `apply` (`display_checks.rs:70`) returns at `:78` before any check or read.
 
 - **(A) Keep main's order; the probe answer is cheap.** The probe never runs at launch. The launch reads one small cached answer (point 3). Only an answer of `Blocked` lets any other read run.
-- **(B) Probe last, every earlier read bounded.** Every attended contained launch reads two settings files per root, the home `agents.toml`, and runs up to eleven Git commands, even when the answer is a miss.
+- **(B) Probe last, every earlier read bounded.** Every attended contained launch reads two settings files per root, the home `agents.toml`, and runs Git lookups under one shared five-second deadline, even when the answer is a miss.
 
 **Recommendation: A.** S1b moved the probe last only because a live probe is expensive. With a cached answer that reason is gone. The reorder of S1b is dropped for good. One small change is allowed: the checks that read nothing (attended, `--settings` argv, edit deny, `DISPLAY`) may move before the cached read, so that headless lanes and `--bg` seats never touch the cache file. These checks are pure functions of argv and environment.
 
@@ -26,15 +34,15 @@ It prints one JSON line: the errno of `socket()` and of each `connect()`.
 
 **The answer.** `Blocked` only when `socket(AF_UNIX)` or every `connect()` fails with EPERM or EACCES, **and** the same probe run on the host, outside the sandbox, connects to at least the X11 target. That positive control shows the probe would have seen an open socket. Any connect that succeeds gives `Open`. Anything else (ENOENT, timeout, bad output, no display on the host) gives `Unknown`.
 
-**How it reaches the sandbox without a model call.** aida starts the seat's own Claude binary with `-p --bare`, the exact `--settings` JSON and `--setting-sources project` that the seat gets. `ANTHROPIC_BASE_URL` points to a stand-in served by aida on loopback, with a dummy key. The stand-in answers the first request with one Bash tool call (the probe), reads the tool result from the second request and ends the turn. `--bare` skips hooks, so no project hook runs. The probe's output comes from the tool result, not from a model. If Claude Code changes its protocol, the probe fails and the answer is `Unknown`, so it fails closed. Whether `--bare` keeps the `--settings` sandbox block is not yet known (open question 1).
+**How it reaches the sandbox without a model call.** aida starts the seat's own Claude binary with `-p --bare`, the exact `--settings` JSON and `--setting-sources project` that the seat gets. `ANTHROPIC_BASE_URL` points to a stand-in served by aida on loopback, with a dummy key. The stand-in answers the first request with one Bash tool call (the probe), reads the tool result from the second request and ends the turn. `--bare` skips hooks, so no project hook runs. The probe's output comes from the tool result, not from a model. If Claude Code changes its protocol, the probe fails and the answer is `Unknown`, so it fails closed. Q1 records where `--bare` was shown to keep the sandbox block.
 
 **If this cannot be made to work.** The answer stays `Unknown`, paste stays off, and the story keeps only its other slices. The standalone sandbox runtime package is not used. It is a different copy from the one inside the Claude binary, so it would not show what the seat gets.
 
-**Who starts it, and when.** A person runs a host command (working name `aida agent display-probe`). It never runs inside a seat. A later, optional slice may start it in the background after a launch on a cache miss, as its own process group with stdin and stdout closed, after the spawn. It never runs before the spawn.
+**Who starts it, and when.** Only a person starts the probe by running a host command (working name `aida agent display-probe`). It never runs inside a seat.
 
 **Time limit.** 20 seconds for the whole probe, through `command_output_with_timeout_capped` (`bounded_process.rs:75`). The process group is killed at the limit, output is capped at 64 KiB, and the answer is `Unknown`.
 
-**Showing it is the seat's sandbox.** The cache key (point 3) holds the binary's identity and a hash of the `sandbox` object the probe used. At launch, the check computes the same hash from the `--settings` document the seat really gets (`settings`, `display_checks.rs:139`). A cached answer counts only when both match. Both sides build the JSON with the same builder `contained_settings_json_with_boundary` (`session/containment.rs:1463`, sandbox object at `:1495`).
+**Showing it is the seat's sandbox.** The cache key (point 3) holds the binary's identity and the PROVISIONAL `sandbox` hash defined there. At launch, the check computes the same hash from the `--settings` document the seat really gets (`settings`, `display_checks.rs:139`). A cached answer counts only when both match. Both sides build the JSON with the same builder `contained_settings_json_with_boundary` (`session/containment.rs:1463`, sandbox object at `:1495`).
 
 ## 3. The cached answer
 
@@ -42,9 +50,11 @@ It prints one JSON line: the errno of `socket()` and of each `connect()`.
 
 **Why a seat cannot write it.** Sandboxed Bash can write only its write roots. The Write and Edit tools are allowed only on the write roots (`write_allow_rules`, `contained_boundary.rs:95`). An attended person could still approve a write prompt. So the generated settings also deny the cache folder with `path_deny_rules` (`contained_boundary.rs:117`). The check then refuses unless (a) that deny is in the document and (b) the cache path is under no write root. Both are in-memory checks of the document, like `edit_deny_ok` (`display_checks.rs:224`). When the file is read, the open handle must be a regular file owned by this user and not writable by group or other. Hooks and the Claude process run on the host as the same user. They were outside this boundary from the start (design sketch of 2026-12-09).
 
-**Key.** Resolved binary path plus device, inode, size and mtime from one `stat`. A hash of the `sandbox` object. `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`. The kernel release (`uname`) and the boot id (`/proc/sys/kernel/random/boot_id`). The aida version.
+**Key.** Resolved binary path plus device, inode, size and mtime from one `stat`. The `sandbox` hash below. `DISPLAY`, `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`. The kernel release (`uname`) and the boot id (`/proc/sys/kernel/random/boot_id`). The aida version.
 
-**Expiry.** Any change of key, or 7 days after the probe ran. **Refresh.** Only the host command (and the optional background start). A launch never writes it.
+**Sandbox hash (PROVISIONAL until the slice is signed).** Hash every field of `sandbox` except `filesystem.allowWrite`, `filesystem.denyWrite` and `network.allowedDomains`. An unknown field is a cache miss. The evidence is two hand-written settings in print mode with paths and domains changed together. Before signature, show the same answer with settings made by the launcher and in an attended seat.
+
+**Expiry.** Any change of key, or 7 days after the probe ran. **Refresh.** Only when a person runs the host command. A launch never writes it.
 
 ## 4. Every read on the launch path
 
@@ -119,38 +129,38 @@ Each slice keeps production on the fixed `Unknown` until slice 5, so none depend
 
 On the iMac (X11): run `aida agent display-probe`, then `aida agent new claude` in a terminal. Paste an image; it works. In the seat, ask for a Bash command that connects to `/tmp/.X11-unix/X1`; it is refused. Change the Claude binary (update) and launch again: paste is off until the probe is run again. Wayland stays untested unless a host has it.
 
-## Open questions for the advisor
+## Questions for the advisor
 
-1. Answered, see the last section: yes. Does `claude -p --bare` keep the `--settings` sandbox block and run Bash in the sandbox? Slice 1 answers this.
-2. Is a local API stand-in acceptable under Joe's condition b, or does it count as a model call? If not, the story keeps paste off for contained seats and closes its probe slices.
+1. Does `--bare` keep the `--settings` sandbox block and run Bash in the sandbox? Yes, on Claude Code 2.1.352 in print mode (`-p`) with hand-written settings.
+2. Is a local API stand-in acceptable under Joe's condition b? Yes, a loopback stand-in is not a model call as long as nothing leaves the host. Use a dummy key and do not read or pass a real credential. The last section records what is still needed to show this condition holds.
 3. 7 days as the maximum age, or less?
-4. May a launch start the probe in the background after the spawn, or only a person?
+4. Who may start the probe? Only a person.
 5. Is it acceptable that a stalled read leaves a blocked helper thread, which can delay the exit of aida after the seat ends?
 6. Should `GIT_CONFIG_NOSYSTEM=1` and the removal of `GIT_EXEC_PATH` be added too? This sketch leaves them out to keep `safe.directory` and odd installs working.
 7. Is `LaunchContext` `Send`, or must `check` copy what it needs onto the helper thread? Not checked.
-8. Answered, see the last section: yes. Does the `sandbox` object carry per-seat paths (filesystem or network lists)? If so, every seat misses the cache and the key must hash only the fields that govern sockets. Not checked.
+8. Does the `sandbox` object carry per-seat paths? Yes, the launcher puts per-seat paths in `filesystem.denyWrite`. With Claude Code 2.1.352 in print mode (`-p`), two hand-written settings varied paths and domains together and gave the same answer. Point 3 states what the proposed key still needs before signature.
 
 ## Result of slice 1 (spike, 2026-12-18)
 
-**The stand-in runs a sandboxed Bash command without a model call.** Claude Code 2.1.352 on the operator's Linux host (X11) ran with `-p`, `--setting-sources project`, a `--settings` document, an empty home directory, a dummy key and `ANTHROPIC_BASE_URL` pointing to a small server on loopback. The server answered the first request with one Bash tool call and ended the turn on the second. The probe's output came back in the tool result. Each run took about 1 second and two requests.
+**The stand-in runs a sandboxed Bash command in print mode.** Claude Code 2.1.352 on the operator's Linux host (X11) ran with `-p`, `--setting-sources project`, hand-written settings, a dummy key and `ANTHROPIC_BASE_URL` pointing to a small server on loopback. The server answered the first request with one Bash tool call and ended the turn on the second. The probe's output came back in the tool result. Each run took about 1 second and two requests.
 
 The probe tried four AF_UNIX targets: the X11 socket by path and by abstract name, and a test listener by path and by abstract name.
 
-| Where and which `sandbox` object | AF_UNIX by path | AF_UNIX by abstract name |
-|---|---|---|
-| on the host, no Claude | connected | connected |
-| the four fixed fields that aida generates | `socket()` EPERM | `socket()` EPERM |
-| the same, plus paths A and one allowed domain | `socket()` EPERM | `socket()` EPERM |
-| the same, plus other paths B and two other domains | `socket()` EPERM | `socket()` EPERM |
-| control: the four fields plus `network.allowAllUnixSockets: true` | connected | ECONNREFUSED |
-| control: `enabled: false` | connected | connected |
+| Configuration | X11 path | X11 abstract | listener path | listener abstract |
+|---|---|---|---|---|
+| host, no Claude | connected | connected | connected | connected |
+| four fixed fields | socket EPERM | socket EPERM | socket EPERM | socket EPERM |
+| plus paths A, one domain | socket EPERM | socket EPERM | socket EPERM | socket EPERM |
+| plus paths B, two domains | socket EPERM | socket EPERM | socket EPERM | socket EPERM |
+| plus `network.allowAllUnixSockets: true` | connected | connect ECONNREFUSED | connected | connect ECONNREFUSED |
+| `enabled: false` | connected | connected | connected | connected |
 
-- Every row except the host row ran with and without `--bare`. The answers were the same, so `--bare` keeps the sandbox block (open question 1).
+- The table names the failing call, `socket()` or `connect()`. Claude rows gave the same answers with and without `--bare`. The host row ran without Claude, so `--bare` does not apply there.
 - `socket(AF_INET)` worked in every row, so the probe itself ran.
 - The controls show that the probe sees an open socket when there is one.
-- One run under `strace -f` (`connect` and `sendto`) showed one internet destination: the stand-in on 127.0.0.1.
+- One run with paths A and without `--bare` under `strace -f` (`connect` and `sendto`) showed only the stand-in at 127.0.0.1. The inherited environment variable names and credential sources were not recorded. The condition that nothing leaves the host and no real credential is read remains **UNRESOLVED**. Repeat the trace and record the inherited variable names, the empty home and the file opens to settle it.
 
-**Which fields decide the answer (open question 8).** `enabled` and `network.allowAllUnixSockets` do. `filesystem.allowWrite`, `filesystem.denyWrite` and `network.allowedDomains` differ between seats and did not change the answer. In an earlier run with 2.1.351, a `network.allowUnixSockets` list had no effect on Linux either. So a cache key may leave out the paths and domains that belong to one seat. It must hold `enabled`, `failIfUnavailable`, `allowUnsandboxedCommands` and every `network` field except the domain list, and treat an unknown field as a miss.
+**Evidence for the provisional hash (Q8).** The controls changed the outcome when `enabled` was false or `network.allowAllUnixSockets` was true. In an earlier run with 2.1.351, a `network.allowUnixSockets` list had no effect on Linux. Paths A and B varied the filesystem paths and allowed domains together in two hand-written settings in print mode and gave the same answer. This is the basis for the proposal and the evidence still required in point 3.
 
 **Limits.** The settings were written by hand in the shape that aida generates, not taken from the launcher. Only `-p` was run, not an interactive seat. Wayland was not tested. The probe cannot run inside another sandbox. The stand-in speaks a wire format that can change with any Claude Code version, so every answer but the exact expected one must stay `Unknown`.
 
