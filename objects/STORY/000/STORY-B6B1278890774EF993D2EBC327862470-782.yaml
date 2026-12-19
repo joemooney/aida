@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T05:52:53.614834884Z
+modified_at: 2026-12-19T06:59:30.800980554Z
 req_type: Story
 tags:
 - advisor-loop
@@ -873,6 +873,26 @@ comments:
   modified_at: 2026-12-19T05:32:34.427679598Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28d19-3c19-7f33-94fe-78daf20e35fa
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 7197633c4e3 plus the pending native-seat diff. I reviewed the combined diff from the origin/main merge base and checked the pending file list.
+
+    Typed receipts and findings [evidence: behavioral-test]. advisor_loop_health.rs keeps the serialized and displayed outcomes and reports a stopped or unreadable component and a stale supervisor. The receipt regression covers controller NoProgress, supervisor NoProgress, and controller Stopped. M5 and M6 fail the corresponding finding assertions.
+
+    Atomic threshold notice and config error [evidence: behavioral-test]. advisor_loop_service.rs checks the TOML parse error on all three calls, the mailbox count, and the persisted sent alert. The test walks every captured write and requires at least one threshold write with a matching alert. M1 catches an early return, M2 catches a split write, M3 catches an empty capture, and M4 catches a substituted error. review_watch.rs records successful failures.json writes only while the current test enables it.
+
+    Scheduled stopped-service check [evidence: configuration-validation]. The job, event subscription, and completion prompt in .aida/config.toml use matching identifiers. The table entry in maintenance_schedule.rs uses the existing doctor arguments and sets hook_allowed to false. The built CLI listed both jobs without warnings. The doctor check ran and printed both service receipts.
+
+    Probe findings. The scheduler validates the exact normalized command and event target. The TOML prompt and route parse under the real CLI. An empty capture, duplicate sends, and multiple ledger writes are checked by the fixture. Malformed TOML preserves its error type while the threshold mail still arrives. The health probes and receipt I/O are inherited. This round changes the findings decision and adds a fixed read-only scheduler command.
+
+    Residual limit. A trusted dispatch_failure_threshold below three can show controller NoProgress before the service reaches its third-failure mail threshold. Schedule listing and the doctor call exercised the configuration and disabled service receipts on this worktree. The mutation tests and final targeted run exercise the finding and notice logic.
+  created_at: 2026-12-19T06:59:30.800980554Z
+  modified_at: 2026-12-19T06:59:30.800980554Z
+  session_id: 01a28cdbd7c5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
