@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:22:31.942345423Z
+modified_at: 2026-12-19T00:23:46.132914607Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3448,6 +3448,12 @@ comments:
   content: Implementer push 87297fd33b71 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-19T00:21:39.266907188Z
   modified_at: 2026-12-19T00:21:39.266907188Z
+  session_id: 01a28b7c6f87
+- id: 01a28bae-ead4-7481-a964-5d70e5c7af50
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-missing-folder-text` at head `87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a`.'
+  created_at: 2026-12-19T00:23:46.132910283Z
+  modified_at: 2026-12-19T00:23:46.132910283Z
   session_id: 01a28b7c6f87
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
