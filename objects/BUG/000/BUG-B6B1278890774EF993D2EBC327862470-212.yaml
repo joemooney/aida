@@ -15,12 +15,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T01:33:52.338057747Z
-modified_at: 2026-11-08T18:37:47.805250834Z
+modified_at: 2026-12-19T04:55:52.693645270Z
 req_type: Bug
 tags:
 - area:containment
 - from-implementer:TASK-3046
 - kind:bug-spotted
+- operator-held
 - vendor:codex
 relationships:
 - rel_type: Child
@@ -151,6 +152,16 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28ca8-0c92-70c2-b81a-7b85b09543c2
+  author: joe
+  timestamp: 2026-12-19T04:55:53.234715774Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-19T04:55:52.693645270Z
+deferred_until: spec:STORY-2238=completed
+deferred_reason: keystone parked behind the vendor-neutral sandbox; the open store grant is a documented limit and gates nothing (operator ruling 2026-11-06)
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: fb2086e9008
