@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-19T02:18:13.702437923Z
+modified_at: 2026-12-19T05:56:23.272451975Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2337,6 +2337,13 @@ comments:
     A reference merge (commit 072269e46b34, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-19T02:18:13.702430178Z
   modified_at: 2026-12-19T02:18:13.702430178Z
+- id: 01a28cdf-730f-7411-8394-fcd97939b861
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 22:56 MST): slice B2 is signed (cca2f23130b6, codex). Cap 320 instead of the 300 of R5: the reference has exactly 300, and the 20 lines above it are only for changes that a guard or a moved main forces. Points 1 to 4 land together with their tests. Landing needs a clean independent review and Joe''s own yes.'
+  created_at: 2026-12-19T05:56:23.272451975Z
+  modified_at: 2026-12-19T05:56:23.272451975Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
