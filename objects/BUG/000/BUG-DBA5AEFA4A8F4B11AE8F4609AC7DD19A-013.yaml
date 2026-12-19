@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-19T03:06:22.298300595Z
+modified_at: 2026-12-19T03:34:48.768633980Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -621,6 +621,15 @@ comments:
   modified_at: 2026-12-19T03:04:36.767796170Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c5d-d2c0-7572-9c7d-e0cddb872ad8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 93c035a0e3d (PR 6346, fix round 1). Round diff: one fault row in bug_2877_broken_batch_changes_nothing (complete content answer + 1 trailing byte, exit 0) and three wording changes in docs/cli/02-specs.md (an older checkpoint counts only if it is still there; the read-ahead has its own ~10 s allowance per command that does not shorten the 30 s; the read-ahead Git calls end with that allowance). intent_intake.rs unchanged (blob dbd5ac5d20e3). M13: with the rest.is_empty() check removed, the test fails at the new row (left 0, right 1); restored. Probes: 1 byte stays under the cap of 128 bytes per object, so the parser tail check decides, not the transport cap. Docs match the PREFETCH_LIMIT credit-back in prefetch. Gates: fmt, ratchets, structural guards, ci-guards 58, gate-path/registry 81, check-ci-fast 51, cargo check; final task_3096 run ok 57/57. Residual risk: none new; review findings 1–3 addressed.
+  created_at: 2026-12-19T03:34:48.768633980Z
+  modified_at: 2026-12-19T03:34:48.768633980Z
+  session_id: 01a28c437d2f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
