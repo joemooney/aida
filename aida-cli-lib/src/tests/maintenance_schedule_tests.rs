@@ -2721,6 +2721,7 @@ fn due_jobs_block_renders_report_back_line() {
         last_by: Some("advisor/claude".into()),
         due_since: None,
         failure: None,
+        report: None,
     }];
     let block = render_due_jobs_block(&due, "advisor");
     assert!(block.starts_with("DUE JOBS (seat: advisor):\n"));
@@ -3163,6 +3164,7 @@ fn bug_1655_timeout_is_labelled_as_not_a_finding() {
         last_by: None,
         due_since: ledger.due_since,
         failure: ledger.due_failure.clone(),
+        report: None,
     };
     let line = due.line(at(14));
     assert!(

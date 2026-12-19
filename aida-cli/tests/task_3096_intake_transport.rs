@@ -2985,15 +2985,23 @@ fn untrusted_review_receipt_retry_recovers_same_finding() {
 
 // Pulls once; asserts the commits checked (one `ls-tree -rtz` each), in order.
 // trace:BUG-2877 | ai:claude
-const COUNT: &str = "#!/bin/sh\necho \"git $*\" >> 'LOG'\nPATH=${PATH#*:}\nexec git \"$@\"\n";
+// `LOG.in` keeps the ids asked for, `LOG.fault` a fault for that call (`LOG.check.*`: sizes).
+const COUNT: &str = r#"#!/bin/sh
+echo "git $*" >> 'LOG'
+PATH=${PATH#*:}
+case "$*" in *" cat-file --batch --buffer") F='LOG';; *" cat-file --batch-check") F='LOG.check';;
+  *) F=;; esac
+[ -z "$F" ] || { IN="$F.in"; cat > "$IN"; [ ! -f "$F.fault" ] || . "$F.fault"; exec git "$@" < "$IN"; }
+exec git "$@"
+"#;
 #[track_caller]
 fn counted_pull(f: &Fixture, expected: &[&String]) -> Output {
     use aida_core::exec_context::Environment;
     use std::os::unix::fs::PermissionsExt;
     let (dir, env) = (f._temp.path().join("count"), Environment::capture());
     let log = dir.join("log");
-    if !dir.exists() {
-        fs::create_dir(&dir).unwrap();
+    if !dir.join("git").exists() {
+        fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("git"), COUNT.replace("LOG", log.to_str().unwrap())).unwrap();
         fs::set_permissions(dir.join("git"), fs::Permissions::from_mode(0o755)).unwrap();
     }
@@ -3188,4 +3196,136 @@ fn bug_2877_forged_checkpoint_cannot_skip_incoming_commits() {
     let file = format!("validated-tip-aida-feedback-{PRODUCER}");
     let reason = "Path is forbidden for this intake branch role";
     forged_checkpoint(true, &producer_ref(), &file, reason);
+}
+// What the last counted pull asked of `cat-file`, and its `ls-tree -rz` calls.
+// trace:BUG-2877 | ai:claude
+fn reads(f: &Fixture) -> (Vec<String>, usize) {
+    let log = fs::read_to_string(f._temp.path().join("count/log")).unwrap();
+    let cat = log.lines().filter_map(|l| l.split_once(" cat-file "));
+    let trees = log.lines().filter(|l| l.contains(" ls-tree -rz ")).count();
+    (cat.map(|(_, args)| args.into()).collect(), trees)
+}
+fn three_messages() -> (Fixture, PathBuf, Vec<String>) {
+    let work = Fixture::new();
+    let remote = remote(&work._temp);
+    good(&enroll_writer(&work, &remote, false));
+    for title in ["one", "two", "three"] {
+        work.note(title);
+        good(&work.publish());
+    }
+    let c = git(&remote, &["rev-list", "--reverse", &producer_ref()]);
+    let c = c.lines().map(String::from).collect();
+    (work, remote, c)
+}
+fn processor(remote: &Path) -> Fixture {
+    let home = Fixture::new();
+    good(&enroll_writer(&home, remote, true));
+    home
+}
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_pull_reads_the_history_in_two_processes() {
+    let (work, remote, c) = three_messages();
+    let two = vec!["--batch-check".to_string(), "--batch --buffer".into()];
+    let home = processor(&remote);
+    good(&counted_pull(&home, &[&c[0], &c[1], &c[2], &c[2]]));
+    assert_eq!(reads(&home), (two.clone(), 2));
+    for title in ["four", "five"] {
+        work.note(title);
+        good(&work.publish());
+    }
+    let list = git(&remote, &["rev-list", "--reverse", &producer_ref()]);
+    let n: Vec<String> = list.lines().skip(3).map(String::from).collect();
+    good(&counted_pull(&home, &[&c[2], &n[0], &n[1], &n[1]]));
+    assert_eq!(reads(&home), (two, 2));
+    // A failed ancestry probe (too much output) means a full check.
+    let script = home._temp.path().join("count/git");
+    let noisy = "case \"$*\" in *--is-ancestor*) seq 999; exit;; esac\nexec git \"$@\"\n";
+    let text = fs::read_to_string(&script).unwrap();
+    fs::write(
+        &script,
+        text.replace("}\nexec git \"$@\"\n", &format!("}}\n{noisy}")),
+    )
+    .unwrap();
+    let all = [&c[0], &c[1], &c[2], &n[0], &n[1]];
+    good(&counted_pull(&home, &[all, all].concat()));
+}
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_large_file_is_refused_before_it_is_read() {
+    let (work, remote, c) = three_messages();
+    let home = processor(&remote);
+    good(&counted_pull(&home, &[&c[0], &c[1], &c[2], &c[2]]));
+    let file = format!(".git/aida-intake/validated-tip-aida-feedback-{PRODUCER}");
+    let (intake, file) = (home.intake(), home.root.join(file));
+    let (wt, branch) = (work.intake(), producer_ref());
+    let accepted = || {
+        (
+            git(&intake, &["rev-parse", &branch]),
+            fs::read(&file).unwrap(),
+        )
+    };
+    let before = accepted();
+    git(&wt, &["symbolic-ref", "HEAD", &branch]);
+    let file = format!("observations/{}.json", "e".repeat(64));
+    fs::write(wt.join(&file), vec![b' '; 131_073]).unwrap();
+    git(&wt, &["add", &file]);
+    git(&wt, &["commit", "-qm", "Record reviewed intake data"]);
+    let refspec = format!("HEAD:{branch}");
+    git(&wt, &["push", "-q", remote.to_str().unwrap(), &refspec]);
+    let big = git(&wt, &["rev-parse", &format!("HEAD:{file}")]);
+    let tip = git(&wt, &["rev-parse", "HEAD"]);
+    let out = counted_pull(&home, &[&c[2], &tip]);
+    bad(&out, "Intake object exceeds size limit");
+    assert_eq!(accepted(), before);
+    let asked = fs::read_to_string(home._temp.path().join("count/log.in")).unwrap();
+    assert!(asked.contains(&tip) && !asked.contains(&big), "{asked}");
+    assert!(!reads(&home).0.contains(&format!("blob {big}")));
+}
+// Nothing of a broken answer is used, and it is not asked for again.
+// trace:BUG-2877 | ai:claude
+#[test]
+fn bug_2877_broken_batch_changes_nothing() {
+    let (_work, remote, c) = three_messages();
+    let (all, check) = ("log.fault", "log.check.fault");
+    let faults = [
+        (all, "exit 1"),
+        (all, "git \"$@\" < \"$IN\" | head -c 300; exit 0"),
+        (all, "sed '2{h;d};3{G}' \"$IN\" | git \"$@\"; exit 0"),
+        (all, "sleep 60"),
+        (all, "git \"$@\" < \"$IN\"; printf x; exit 0"),
+        (check, "git \"$@\" < \"$IN\" | head -n 1; exit 0"),
+        (
+            check,
+            "git \"$@\" < \"$IN\"; head -n 1 \"$IN\" | git \"$@\"; exit 0",
+        ),
+        (
+            check,
+            "git \"$@\" < \"$IN\" | sed '2s/[0-9]*$/bogus/'; exit 0",
+        ),
+    ];
+    for (name, fault) in faults {
+        let home = processor(&remote);
+        let dir = home._temp.path().join("count");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join(name), fault).unwrap();
+        let start = std::time::Instant::now();
+        good(&counted_pull(&home, &[&c[0], &c[1], &c[2], &c[2]]));
+        assert!(start.elapsed().as_secs() < 25, "10 s at most: {fault}");
+        let calls = reads(&home).0;
+        let count = |what: &str| calls.iter().filter(|l| *l == what).count();
+        assert_eq!(count("--batch-check"), 1, "{fault}");
+        let batches = (name == all) as usize;
+        assert_eq!(count("--batch --buffer"), batches, "{fault}");
+        for id in &c {
+            assert_eq!(
+                count(&format!("commit {id}")),
+                1 + (id == &c[2]) as usize,
+                "{fault}"
+            );
+        }
+        let list = home.run(&["intent", "list", "--all", "--json"]);
+        let list: Value = serde_json::from_slice(&list.stdout).unwrap();
+        assert_eq!(list["messages"].as_array().unwrap().len(), 3, "{fault}");
+    }
 }

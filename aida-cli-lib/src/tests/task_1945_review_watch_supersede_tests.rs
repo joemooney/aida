@@ -122,7 +122,7 @@ fn reserve(store: &Store, c: &forge::Change) -> Attempt {
         other => panic!("expected dispatch: {other:?}"),
     }
 }
-fn edit(store: &Store, key: &str, f: impl FnOnce(&mut Attempt)) {
+pub(super) fn edit(store: &Store, key: &str, f: impl FnOnce(&mut Attempt)) {
     store
         .transaction(key, |state| {
             f(&mut state.entries.get_mut(key).unwrap().attempts[0]);
@@ -988,4 +988,91 @@ fn story_3131_review_heads_classify_the_latest_attempt() {
         heads(tempfile::tempdir().unwrap().path()).is_empty(),
         "no watcher state"
     );
+}
+
+// trace:BUG-2863 | ai:codex
+pub(super) fn dead_process() -> Identity {
+    let mut child = Command::new("true").spawn().unwrap();
+    let identity = Identity::child(&child);
+    child.wait().unwrap();
+    identity.unwrap()
+}
+
+pub(super) fn owe_receipt(store: &Store, settler: Identity) {
+    reserve(store, &change(1, 1));
+    intent(store, "PR-1", &change(1, 2));
+    edit(store, "PR-1", |attempt| {
+        attempt.identity = Some(dead_process());
+        attempt.review_lease = Some("id = \"review-receipt\"\n".into());
+        attempt.settle = Some(Settle {
+            nonce: Some(uuid::Uuid::new_v4().to_string()),
+            settler,
+            tried_at: chrono::Utc::now(),
+            first_error_at: None,
+            error: None,
+        });
+    });
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_owed_receipt_keeps_the_slot() {
+    let (temp, store) = fixture();
+    let root = temp.path();
+    owe_receipt(&store, Identity::current().unwrap());
+    assert_eq!(store.prune(&BTreeSet::new()).unwrap(), 0);
+    assert!(claim_pickup_in(&store, "PR-1", 1, &change(1, 1).head)
+        .unwrap()
+        .err()
+        .is_some_and(|why| why.contains("review-watch reservation PR-1")));
+    assert!(select_train_members(root, &[1], false).is_err());
+    let busy = admission_quiescent(root)
+        .unwrap_err()
+        .downcast::<crate::admission_owner::AdmissionBusy>()
+        .unwrap();
+    assert!(busy.0.contains("PR-1"), "{busy}");
+    assert!(held_slots(root)[0]
+        .1
+        .contains("its completion is being recorded"));
+    assert!(store.release("PR-1").is_err());
+    edit(&store, "PR-1", |attempt| {
+        attempt.settle.as_mut().unwrap().settler = dead_process();
+    });
+    assert_eq!(store.prune(&BTreeSet::new()).unwrap(), 0);
+    assert_eq!(store.release("PR-1").unwrap(), 1);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_settlement_record_is_checked_but_not_tied_to_a_phase() {
+    let (_temp, store) = fixture();
+    owe_receipt(&store, Identity::current().unwrap());
+    let mut state = store.load().unwrap();
+    state.entries.get_mut("PR-1").unwrap().attempts[0].phase = Phase::Running;
+    validate_state(&state, REPO).unwrap();
+    let saved = serde_json::to_value(state).unwrap();
+    for (field, value) in [
+        ("nonce", serde_json::json!("invalid")),
+        ("error", serde_json::json!("x".repeat(DIAGNOSTIC_LIMIT + 1))),
+    ] {
+        let mut body = saved.clone();
+        body["entries"]["PR-1"]["attempts"][0]["settle"][field] = value;
+        assert!(serde_json::from_value::<State>(body).is_err());
+    }
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_least_recently_tried_receipt_is_first() {
+    let (_temp, store) = fixture();
+    owe_receipt(&store, Identity::current().unwrap());
+    let mut state = store.load().unwrap();
+    for id in [2, 3] {
+        let mut attempt = first(&store, "PR-1");
+        attempt.settle.as_mut().unwrap().tried_at -= chrono::Duration::minutes(id - 1);
+        let entry = state.entries.entry(format!("PR-{id}")).or_default();
+        entry.attempts.push(attempt);
+    }
+    let (keys, _): (Vec<_>, Vec<_>) = state.superseding().into_iter().unzip();
+    assert_eq!(keys, ["PR-3", "PR-2", "PR-1"]);
 }

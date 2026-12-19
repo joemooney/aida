@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-fn fixture() -> (tempfile::TempDir, AmbientGuard, crate::SessionLease) {
+pub(crate) fn fixture() -> (tempfile::TempDir, AmbientGuard, crate::SessionLease) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let ambient =
@@ -66,7 +66,7 @@ fn set_holder(root: &Path, lease: &crate::SessionLease) {
         .unwrap();
 }
 
-fn receipt_count(root: &Path) -> usize {
+pub(crate) fn receipt_count(root: &Path) -> usize {
     store(root)
         .journal()
         .iter()
@@ -371,4 +371,29 @@ fn bug2863_published_batch_is_adopted_after_a_crash() {
     assert!(!pending.exists());
     assert_eq!(store.peek_record(&receipt.key).unwrap(), Some(receipt));
     assert_eq!(receipt_count(root), 1);
+}
+
+pub(crate) fn hold_ownership(root: &Path) -> File {
+    store(root).lock(Duration::ZERO).unwrap()
+}
+
+#[test]
+fn bug2863_ended_read_stops_at_the_deadline_and_keeps_real_errors() {
+    let (tmp, _ambient, lease) = fixture();
+    let root = tmp.path();
+    publish(root, &lease);
+    let lock = hold_ownership(root);
+    let start = Instant::now();
+    let ended = review_lease_ended_until(root, &lease, Some(start + Duration::from_millis(50)));
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "ownership wait exceeded deadline"
+    );
+    assert!(!ended.unwrap());
+    drop(lock);
+    assert!(review_lease_ended_until(root, &lease, None).unwrap());
+
+    fs::write(store(root).dir().join(".pending.json"), "{").unwrap();
+    assert!(review_lease_ended_until(root, &lease, None).is_err());
+    assert!(!review_lease_ended(root, &lease));
 }
