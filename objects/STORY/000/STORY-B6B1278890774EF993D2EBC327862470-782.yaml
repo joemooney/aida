@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T05:32:22.904141762Z
+modified_at: 2026-12-19T05:32:34.621220308Z
 req_type: Story
 tags:
 - advisor-loop
@@ -864,6 +864,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES. Reviewed the full landed diff (tree 54f59bc30bfc27e8ea8b3b566e589431d6c405be onto pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124), and attributed it against merge base 072269e46b340cbb325cea2b8c9293fa203b80c8. The one intervening base commit (#6340) changes queue pickup and PR lease takeover. No finding depends on those changes. The original reviewed head is 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350. The mailbox fix itself passes source review: after saving the notice with the failure count, the threshold error is retained while the existing delivery path runs. The completing trailer is the blocker. The current AIDA status is Done, so switching to Refs alone still leaves BUG-2696 completion risk.. It was punted on: design-fork: D1 cannot run within the signed file and production-code limits. In the worktree, aida schedule list renders controller-health-guard invalid (unsupported). The scheduler requires a fixed command-table entry in aida-cli-lib/src/maintenance_schedule.rs and otherwise routes an exit-127 failure instead of running the health probe. Please authorize that inventory entry to deliver D1.. No triage reason was given.'
   created_at: 2026-12-19T05:32:22.904128276Z
   modified_at: 2026-12-19T05:32:22.904128276Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28cc9-a2fb-77d0-b1ce-29117bb3c417
+  author: joe
+  content: 'Advisor ruling: Fix round 1b signed (dff87331fd6e, cap 90, last round): D1 with one table entry, D2 and D3 from the lane''s diff, D4 controller no_progress is no finding of the scheduled check.'
+  created_at: 2026-12-19T05:32:34.427679598Z
+  modified_at: 2026-12-19T05:32:34.427679598Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
