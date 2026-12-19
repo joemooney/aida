@@ -45,7 +45,13 @@ fn tick(
         state,
         now,
         hook,
-        |_, _| unreachable!(),
+        |_, _| {
+            Ok(TaskOutcome {
+                status: 1,
+                stdout: FINDING.into(),
+                stderr: "boom".into(),
+            })
+        },
         snap,
         ev,
     )
@@ -60,13 +66,13 @@ fn mail(root: &Path) -> Vec<Message> {
 const REPORT: &str = ".aida/schedule-reports/r-check.txt";
 const FINDING: &str = "SECRET-FINDING";
 
-fn tick_failed_check_and_route(root: &Path) {
+fn first_failed_check(root: &Path) -> (Task, ScheduleState) {
     let mut state = ScheduleState::default();
     let command = "doctor check landing-drought --fail-on-findings";
     let check = task("r-check", "1h", command);
     tick_core(
         root,
-        config(vec![check]),
+        config(vec![check.clone()]),
         &mut state,
         at(9),
         false,
@@ -81,6 +87,11 @@ fn tick_failed_check_and_route(root: &Path) {
         &[],
     )
     .unwrap();
+    (check, state)
+}
+
+fn tick_failed_check_and_route(root: &Path) {
+    let (_, mut state) = first_failed_check(root);
     let events = events::read_all(root);
     tick(
         root,
@@ -123,6 +134,27 @@ fn report_due(root: &Path) -> Vec<DueJob> {
          [[schedule.jobs]]\nname = 'r'\nprompt = 'do r'\nseats = ['advisor']\non = ['CronJobFailed:r-check']\nenabled = true\n",
     ).unwrap();
     scheduled_due(root, Some("advisor"), false)
+}
+
+// trace:STORY-3321.AC2 | ai:codex
+// trace:STORY-3321.AC4 | ai:codex
+#[test]
+fn story_3321_due_mail_names_the_later_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (check, mut state) = first_failed_check(root);
+    let jobs = [check, route("r", &["advisor"])];
+    tick(root, &jobs, &mut state, 10, false, &events::read_all(root));
+    let due = &report_due(root)[0];
+    let routed = &due.failure.as_ref().unwrap().trip_id;
+    let report = std::fs::read_to_string(root.join(REPORT)).unwrap();
+    let header = report.lines().next().unwrap();
+    assert_eq!(header, "trip: r-check@2026-09-11T10:00:00.000000000Z");
+    assert_ne!(header, format!("trip: {routed}"));
+    let body = &mail(root)[0].body;
+    assert!(body.contains(&format!("Trip: {routed}\n")));
+    assert!(body.contains(REPORT) && due.line(at(10)).contains(REPORT));
+    assert!(!body.contains(FINDING));
 }
 
 #[test]
