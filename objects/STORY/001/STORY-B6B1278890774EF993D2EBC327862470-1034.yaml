@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-19T01:57:12.506580947Z
+modified_at: 2026-12-19T04:02:10.499377974Z
 req_type: Story
 tags:
 - architecture
@@ -1333,6 +1333,27 @@ comments:
   created_at: 2026-12-19T01:57:12.506580947Z
   modified_at: 2026-12-19T01:57:12.506580947Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c76-e0d9-7970-a21a-ba7cee3dccae
+  author: joe
+  content: |
+    aida-web 0.3.1, RELEASE RECORD (product seat, 2026-12-18)
+
+    Built from source commit 1a20bb7, uploaded to the extension package list and installed with `aida ext update` (sha256 starts 48708549805d).
+
+    Checked on the INSTALLED binary, in a scratch instance:
+    1. Queue writes are refused. Add, remove, reorder and note edit all answer HTTP 501, and every file of the store stays byte-identical. The answer names the command to use: `aida queue add '<ID>' --user 'alice'`, `aida queue remove 'TASK-1' --user 'alice'`, `aida queue move '<ID>' --user 'alice' --top`. For a note edit no command exists, and the answer says only that. With several projects in one data directory the queue addresses do not exist (404).
+    2. The seat grant is gone. The server was started with AIDA_SESSION_GRANT and AIDA_SESSION_GRANT_FILE set to fake values; a child process it started had another variable of the same environment, and neither of these two.
+
+    What is NOT proven:
+    - The third codex review, at ffa0e58, said "not ok". The commit made after it was read by the advisor; it has no codex verdict.
+    - Overlapping drops in the queue view have no automated test.
+    - For a drag to the bottom the command shown still says `--top`.
+
+    A server that was already running keeps its old code until it is restarted. To go back to 0.3.0: `aida ext rollback`.
+  created_at: 2026-12-19T04:02:10.499377974Z
+  modified_at: 2026-12-19T04:02:10.499377974Z
+  session_id: 01a28c74-c650-7222-a7ef-cd405929cb36
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
