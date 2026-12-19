@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T04:19:16.971672267Z
+modified_at: 2026-12-19T05:31:14.332804988Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -559,6 +559,25 @@ comments:
     A reference merge (commit 59154ebaeea7, `(Refs STORY-3321)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-19T04:07:20.318881090Z
   modified_at: 2026-12-19T04:07:20.318881090Z
+- id: 01a28cc8-6b14-7561-b200-bb2e05bb9951
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 59154ebaeea7dc7ef80f4ebfaa75b16acb997bf8 (PR 6343). The committed merge-base diff is empty in this native lane. I reviewed the three-file pending diff and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] Slice A shipped in PR 5843. The targeted scheduler run covers `due_mail_goes_to_every_seat_once_per_episode` alongside the report regression.
+    - AC2: [evidence: behavioral-test] Slice B shipped in PR 6343. The test at aida-cli-lib/src/tests/maintenance_schedule_due_mail_tests.rs:142 asserts that tick 2 replaces the file with its own trip while the route still names the first trip. The lookup tests at aida-cli-lib/src/schedule_report.rs:68 cover a later report, an earlier report, a different job and a malformed trip.
+    - AC3: N/A for this story following the December 10 ruling that moved escalation to STORY-3502.
+    - AC4: [evidence: behavioral-test] The traced two-tick regression at aida-cli-lib/src/tests/maintenance_schedule_due_mail_tests.rs:142 checks the locator in both mail and the due line and checks that mail excludes the finding. Exact-match-only, time-blind and job-blind variants each failed their intended assertion.
+
+    The writer and reader agree on the byte-exact prefix and LF terminator. Last-`@` splitting preserves embedded `@` in job names, and the test compares timestamps across offsets. The 4096-byte read limit rejects an incomplete header. An atomic replacement gives a reader the version it opened, and a missing or unreadable report yields no locator. The lookup remains scoped to the machine reading its local report, as described at docs/cli/03-work-autonomy.md:640. No authority or gate paths changed.
+
+    The final scheduler run passed all 100 tests on pending tree 6ae72c19004b5d097f3a96f09054c65e83722adc. The non-test build check, formatting, the ratchet manifest, structural fixtures, all 51 FAST gates, 58 CI guard tests and 81 gate-path and registry tests passed.
+  created_at: 2026-12-19T05:31:14.332804988Z
+  modified_at: 2026-12-19T05:31:14.332804988Z
+  session_id: 01a28c8622a2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
