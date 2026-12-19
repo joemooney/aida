@@ -3354,3 +3354,49 @@ fn bug2798_resolving_supervised_id_is_kept_from_prose_and_named() {
 // trace:STORY-3181 | ai:codex
 #[path = "story_3181_auto_train_knob_tests.rs"]
 mod story_3181_auto_train_knob_tests;
+
+// trace:STORY-3607 | ai:codex
+#[test]
+#[rustfmt::skip]
+fn story_3607_refresh_keeps_only_the_same_proof() {
+    use check::train_ci_display::refresh;
+    let proof = json!({"run_id":10,"attempt":1,"tree":"1".repeat(40)});
+    let original = Some(Ok(proof.clone()));
+    let mut reuse = original.clone();
+    assert!(refresh(&mut reuse, || original.clone()));
+    assert_eq!(reuse, original);
+    let changed = "source CI proof changed or disappeared";
+    let change = |field: &str, value| {
+        let mut fresh = proof.clone();
+        fresh[field] = value;
+        Some(Ok(fresh))
+    };
+    for (fresh, reason) in [(change("attempt", json!(2)), changed),
+                            (change("run_id", json!(11)), changed),
+                            (change("tree", json!("2".repeat(40))), changed), (None, changed),
+                            (Some(Err("unreadable".into())), "unreadable")] {
+        let mut reuse = original.clone();
+        assert!(!refresh(&mut reuse, || fresh.clone()), "{fresh:?}");
+        assert_eq!(reuse, Some(Err(reason.into())));
+        assert!(!refresh(&mut reuse, || panic!("read refused proof")));
+    }
+    assert!(!refresh(&mut None, || panic!("read absent proof")));
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_always_makes_no_proof_reads() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::new(true);
+    let (mut train, change) = f.opened(&mut f.live(&GitHubForge::new(f.root())));
+    train.cars.truncate(1);
+    let (send, reads) = std::sync::mpsc::channel();
+    let api = Box::new(move |_: &Path, _: &str| {
+        send.send(()).unwrap();
+        anyhow::bail!("unexpected proof read")
+    });
+    assert!(check::train_ci_display::skip_identical(f.root(), &train, &change, api).is_none());
+    assert_eq!(reads.try_iter().count(), 0);
+}
