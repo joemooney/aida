@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-19T02:44:18.024567920Z
+modified_at: 2026-12-19T02:44:28.342524944Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -590,6 +590,22 @@ comments:
   content: 'Advisor ruling: Fix round 1 (last) on PR 6346 by the signed brief ae3a4b6558c0: one test row for a complete answer with extra bytes, two doc sentences; no change of intent_intake.rs'
   created_at: 2026-12-19T02:44:17.857641539Z
   modified_at: 2026-12-19T02:44:17.857641539Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c2f-bb5d-75e1-b4e1-1f24c12bc196
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2877):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c9692f5d5d76
+    Recorded: 2026-12-19T02:42:23.433207229+00:00
+    Findings:
+    1. aida-cli/tests/task_3096_intake_transport.rs:3288–3325 and aida-cli-lib/src/intent_intake.rs:864–880. The new trust-boundary tests omit a successful-status content response with every expected record followed by trailing bytes within the output cap. The excess-line fixture faults --batch-check, while the content fixtures cover exit failure, truncation, reordering and timeout. Removing the new rest.is_empty() check would leave all those cases and the reported M3/M4 evidence unchanged. Pinned main 072269e46b340cbb325cea2b8c9293fa203b80c8 reads objects individually and has no content-batch tail or all-or-nothing cache publication to protect. Add a late content failure case that asserts both caches stay untouched or that every expected commit and blob is read through the single-object fallback. Cover a complete response followed by a short suffix so the parser's tail check, rather than the transport cap, determines the outcome.
+    2. docs/cli/02-specs.md:797–798 gives an unconditional guarantee that an older checkpoint remains after a failed write. The private writer can report an error at its final directory sync after renameat has already replaced the older file (aida-core/src/transport_private.rs:270–289). Say an older checkpoint remains eligible if it is still present, and keep the existing eligibility conditions.
+    3. docs/cli/02-specs.md:790 and :804 describe a 30-second history validation deadline and a 30-second timeout for each Git call without accounting for the new behavior at aida-cli-lib/src/intent_intake.rs:795–816. Document the separate roughly 10-second read-ahead allowance shared across a command, under which the batch Git calls run, and the time credit returned to ordinary validation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-19T02:44:28.125200567Z
+  modified_at: 2026-12-19T02:44:28.125200567Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
 history:
