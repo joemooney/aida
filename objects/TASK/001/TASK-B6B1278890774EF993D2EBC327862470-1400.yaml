@@ -13,7 +13,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-25T04:20:51.625484185Z
-modified_at: 2026-12-19T04:55:07.506478527Z
+modified_at: 2026-12-19T05:03:51.921353082Z
 req_type: Task
 tags:
 - privacy
@@ -32,6 +32,19 @@ comments:
   created_at: 2026-12-19T04:55:07.506478527Z
   modified_at: 2026-12-19T04:55:07.506478527Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28caf-5b5d-7443-9caf-40d718194878
+  author: joe
+  content: |
+    FINDING (product, 2026-12-18 22:06 MST): there is nothing to redact. The 31 entries that this task counts (25 block owners, 6 nodes) hold `@work.example`, the stand-in that the redaction writes. `.example` is a reserved domain, so it can never be a real mailbox.
+
+    Measured on aida-store of both hubs (origin e04a6b07efd, gitlab 1a4cc4620de), registry/blocks.yaml and registry/nodes.toml together: 31 entries `@work.example`, 92 `@node.invalid`, 7 `@gmail.com` (the public address of the repository), no other domain.
+    BUG-724 says the same from July: the files were scrubbed on both hubs then. It also says that the real address remains in two old history commits. Removing that needs a history rewrite, which is Joe's separate decision and not part of this task.
+
+    Product recommends closing this task as rejected: its premise was wrong. No sketch and no commit are needed.
+  created_at: 2026-12-19T05:03:51.921353082Z
+  modified_at: 2026-12-19T05:03:51.921353082Z
+  session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a210ef-8407-78c1-834c-abce880fd3c5
