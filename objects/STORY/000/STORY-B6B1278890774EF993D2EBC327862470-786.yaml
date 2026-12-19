@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T04:45:05.478961914Z
-modified_at: 2026-12-07T12:04:11.807286244Z
+modified_at: 2026-12-19T06:52:45.980506532Z
 req_type: Story
 tags:
 - operator-held
@@ -42,6 +42,16 @@ comments:
   modified_at: 2026-12-07T12:04:11.807286244Z
   session_id: 01a2503b-a408-7f62-8652-5133b4bd1b4d
   harness_version: 2.1.337 (Claude Code)
+- id: 01a28d10-1258-73b3-9634-06183cb60481
+  author: joe
+  content: Codex advisor deferred-draft review, 2026-12-18. Recommend revisit the prior deferred judgment at a read-only design stage. On 2026-12-18 codex-advisor-28 `aida mailbox inbox --unread` returned 37 and reported retained mail (too many entries), with zero results. This establishes retained-inventory exhaustion here. BUG-2892 diagnosed/bounded discovery, and BUG-2641 deferred compaction obligations to this story. First slice shared read-only active/retained counts and candidate/receipt reasons. Before mutation, require archive lookup, durable disposition before reclamation, crash retry and cross-node reconciliation preventing resurrection. Prove overflow recovery with unrelated unread delivery preserved.
+  created_at: 2026-12-19T06:49:30.200660395Z
+  modified_at: 2026-12-19T06:49:30.200660395Z
+- id: 01a28d13-0f2a-7673-93b1-605699a78998
+  author: joe
+  content: Codex advisor triage, 2026-12-18. Precision update. The `retained mail (too many entries)` diagnostic localizes the failure to retained discovery. It does not distinguish exhausted generation names, per-ID probes or budget short-circuit. First report the counters and missing-sidecar IDs before choosing between a complete retained lookup index and payload compaction.
+  created_at: 2026-12-19T06:52:45.980506532Z
+  modified_at: 2026-12-19T06:52:45.980506532Z
 history:
 - id: 01a21494-b30c-7eb3-9588-71e14079db17
   author: joe
