@@ -14,12 +14,12 @@ description: |-
   - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
   - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T01:55:39.636289753Z
+modified_at: 2026-12-19T04:15:53.181271249Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -57,6 +57,13 @@ comments:
   created_at: 2026-12-19T01:55:39.636286216Z
   modified_at: 2026-12-19T01:55:39.636286216Z
   session_id: 01a28bc27db2
+- id: 01a28c83-6d5d-7082-a334-e82324bded62
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: D3 is blocked outside the brief’s allowed files. With both fixture refs present, bug_2980_fixture_stays_off_the_network still fails because gate/ledger/hold.rs:318 calls gate/ledger/event.rs:255, which invokes gate/review_carryover.rs:327 and unconditionally runs git ls-remote --symref origin HEAD for protected-base evidence. The brief forbids changes under gate/ and requires the test to reject this command. D1 and D2 passed; the focused gate returned 101, so publication is blocked.. No triage reason was given.'
+  created_at: 2026-12-19T04:15:53.181261193Z
+  modified_at: 2026-12-19T04:15:53.181261193Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
@@ -80,6 +87,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a28c83-6d5d-7082-a334-e81f4fbc76d0
+  author: joe
+  timestamp: 2026-12-19T04:15:53.181236057Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
@@ -90,8 +106,3 @@ filed_at:
   vendor: claude
   session: 01a28b73-baee-74f3-b0f0-70dba5426376
   harness_version: 2.1.353 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: D3 is blocked outside the brief’s allowed files. With both fixture refs present, bug_2980_fixture_stays_off_the_network still fails because gate/ledger/hold.rs:318 calls gate/ledger/event.rs:255, which invokes gate/review_carryover.rs:327 and unconditionally runs git ls-remote --symref origin HEAD for protected-base evidence. The brief forbids changes under gate/ and requires the test to reject this command. D1 and D2 passed; the focused gate returned 101, so publication is blocked.
-  raised_by: implementer
-  raised_at: 2026-12-19T01:54:05.816362746Z
