@@ -11,12 +11,12 @@ description: |
   - AC3: a route left unconsumed for more than 2 trips escalates once to the operator (a doctor finding or a PushNotification-class alert).
   - AC4: regressions: a failing check produces mail with a non-empty body; an unconsumed route escalates.
   Out of scope: STORY-3131's dedup and episode findings (separate slice, sketch first).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T01:22:23.223466174Z
+modified_at: 2026-12-19T01:24:42.452369032Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -531,6 +531,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28be6-b554-7db2-9451-52353500f748
+  author: aida-session-start
+  timestamp: 2026-12-19T01:24:42.452367997Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
