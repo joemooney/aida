@@ -101,6 +101,9 @@ const SUPERSEDE_GRACE: std::time::Duration = if cfg!(test) {
 };
 // trace:BUG-2863 | ai:codex
 const SETTLE_LIMIT: std::time::Duration = std::time::Duration::from_secs(90);
+/// One try's time for the ownership locks, and its wait for the lease-write lock.
+const SETTLE_TRY: std::time::Duration = std::time::Duration::from_secs(10);
+const SETTLE_LEASE_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
 // How often one head's readiness is re-evaluated: each evaluation costs
 // several forge reads. Tests evaluate every pass. trace:TASK-1945 | ai:claude
 const READY_INTERVAL: chrono::Duration = if cfg!(test) {
@@ -377,6 +380,8 @@ impl Settle {
         let nonce = self.nonce.as_deref();
         let error = self.error.as_deref();
         self.settler.pid > 0
+            && !self.settler.start.is_empty()
+            && !self.settler.boot.is_empty()
             && nonce.is_none_or(|n| uuid::Uuid::parse_str(n).is_ok())
             && error.is_none_or(|e| e.len() <= DIAGNOSTIC_LIMIT)
     }
@@ -2830,6 +2835,7 @@ fn supersede(
 // trace:TASK-1945 | ai:claude
 fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
     let key = key.to_string();
+    let mut owed = None;
     // Confirm, or claim the next signal; never signal under the lock.
     let claim = store.transaction(&key, |state| {
         let Some(a) = attempt_mut(state, &key, token).filter(|a| a.phase == Phase::Superseding)
@@ -2842,15 +2848,11 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
                 // ownership evidence cannot be recorded. Pickup still requires
                 // a valid receipt before retiring the retained checkout.
                 // trace:BUG-2498 | ai:codex
-                if let Err(error) = finish_confirmed_review(&store.root, a) {
-                    let diagnostic = bounded_diagnostic(&format!(
-                        "review completion receipt refused; retained checkout requires recovery: {error:#}"
-                    ));
-                    eprintln!("{key}: {diagnostic}");
-                    a.diagnostic = Some(diagnostic);
+                if a.review_lease.is_some() {
+                    owed = claim_settlement(a)?;
+                } else {
+                    a.phase = Phase::Superseded;
                 }
-                a.review_lease = None;
-                a.phase = Phase::Superseded;
                 return Ok(None);
             }
             Err(cause) => cause,
@@ -2877,8 +2879,11 @@ fn advance(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         };
         Ok(Some((signal, cause, killed, a.clone())))
     })?;
+    if let Some((nonce, snapshot)) = owed {
+        settle_receipt(store, &key, token, &nonce, &snapshot)?;
+    }
     let Some((signal, cause, killed, attempt)) = claim else {
-        return Ok(None);
+        return still_held(store, &key, token);
     };
     // Every holding pass rebuilds the cause from the processes running now,
     // so it never names one that has since exited.
@@ -2912,6 +2917,118 @@ fn still_held(store: &Store, key: &str, token: &str) -> Result<Option<String>> {
         .and_then(|e| e.attempts.iter().find(|a| a.token == token))
         .filter(|a| a.phase == Phase::Superseding)
         .map(|a| hold_cause(key, a)))
+}
+
+/// Under admission.lock, after `confirm`: record that this process now tries to
+/// publish the receipt. Returns the nonce and the lease snapshot, or `None` when
+/// another live settler is at it.
+// trace:BUG-2863 | ai:codex
+fn claim_settlement(a: &mut Attempt) -> Result<Option<(String, String)>> {
+    let settler = Identity::current()?;
+    // One process settles one receipt at a time, so an open try of its own is
+    // a try whose result could not be recorded.
+    let busy = |s: &Settle| s.nonce.is_some() && s.settler != settler && s.live();
+    if a.settle.as_ref().is_some_and(busy) {
+        return Ok(None);
+    }
+    let nonce = uuid::Uuid::new_v4().to_string();
+    let (first_error_at, error) = a
+        .settle
+        .take()
+        .map_or((None, None), |s| (s.first_error_at, s.error));
+    a.settle = Some(Settle {
+        nonce: Some(nonce.clone()),
+        settler,
+        tried_at: chrono::Utc::now(),
+        first_error_at,
+        error,
+    });
+    Ok(a.review_lease.clone().map(|snapshot| (nonce, snapshot)))
+}
+
+/// Publish or adopt the owed receipt with admission.lock free, then record the
+/// result in a short second hold. A result changes nothing unless the attempt
+/// still waits for exactly this try.
+// trace:BUG-2863 | ai:codex
+fn settle_receipt(
+    store: &Store,
+    key: &str,
+    token: &str,
+    nonce: &str,
+    snapshot: &str,
+) -> Result<()> {
+    let ended = review_ended(
+        &store.root,
+        snapshot,
+        std::time::Instant::now() + SETTLE_TRY,
+    );
+    #[cfg(test)]
+    if let Some(seam) = BEFORE_SETTLE_RESULT.with(|s| s.borrow_mut().take()) {
+        seam();
+    }
+    let refused = store.transaction(key, |state| {
+        let Some(a) = attempt_mut(state, key, token).filter(|a| {
+            a.phase == Phase::Superseding && a.review_lease.as_deref() == Some(snapshot)
+        }) else {
+            return Ok(None);
+        };
+        let Some(settle) = a
+            .settle
+            .as_mut()
+            .filter(|s| s.nonce.as_deref() == Some(nonce))
+        else {
+            return Ok(None);
+        };
+        settle.nonce = None;
+        let refused = match &ended {
+            Ok(true) => None,
+            Ok(false) => return Ok(None),
+            Err(error) => Some(bounded_diagnostic(&format!(
+                "review completion receipt refused; retained checkout requires recovery: {error:#}"
+            ))),
+        };
+        if refused.is_some() {
+            let first = *settle.first_error_at.get_or_insert_with(chrono::Utc::now);
+            settle.error = refused.clone();
+            if Settle::recent(first) {
+                return Ok(None);
+            }
+            a.diagnostic = refused.clone();
+        }
+        a.review_lease = None;
+        a.settle = None;
+        a.phase = Phase::Superseded;
+        Ok(refused)
+    })?;
+    if let Some(diagnostic) = refused {
+        eprintln!("{key}: {diagnostic}");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_SETTLE_RESULT: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Whether the captured review lease has ended, publishing its receipt if it is
+/// still owed. `false` means a lock or `until` ran out. Never call this with
+/// admission.lock held. The answer frees a slot and permits no cleanup.
+// trace:BUG-2863 | ai:codex
+fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Result<bool> {
+    let lease: crate::SessionLease = toml::from_str(snapshot)?;
+    if !crate::lease_path(root, &lease.id).try_exists()?
+        || crate::ownership::reader::review_lease_ended_until(root, &lease, Some(until))?
+    {
+        return Ok(true);
+    }
+    let outcome = crate::ownership::reader::review_finished_until(
+        root,
+        &lease,
+        Some(std::time::Instant::now() + SETTLE_LEASE_WAIT),
+        Some(until),
+    )?;
+    Ok(outcome != crate::ownership::reader::ReceiptOutcome::Deferred)
 }
 
 // A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
