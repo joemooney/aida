@@ -26,12 +26,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:45:51.303774638Z
-modified_at: 2026-12-19T04:54:55.410483652Z
+modified_at: 2026-12-19T04:54:58.264445783Z
 req_type: Story
 tags:
 - extension-candidate
 - gitlab
 - install
+- operator-held
 - release
 - update
 comments:
@@ -227,6 +228,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a28ca7-384d-7260-9ed2-7488fef92259
+  author: joe
+  timestamp: 2026-12-19T04:54:58.893669984Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-19T04:54:58.264445783Z
+deferred_until: manual:advisor
+deferred_reason: core install is parked until a design note is signed; requirements 2 and 3 are not delivered
 execution_mode: operator
 filed_at:
   code_sha: b62a66369a882ea54e34d7ef782cbd26f0531a94
