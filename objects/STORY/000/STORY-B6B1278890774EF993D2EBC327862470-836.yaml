@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-18T23:26:38.839608702Z
+modified_at: 2026-12-19T01:14:00.197840530Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -498,6 +498,13 @@ comments:
   created_at: 2026-12-18T23:26:38.839603331Z
   modified_at: 2026-12-18T23:26:38.839603331Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28bdc-ea4e-7153-a88e-8f87b8acebe9
+  author: joe
+  content: 'OPERATOR DECISION (Joe, 2026-12-18 18:13 MST, "yes to all 4"): closed. The automated adversarial review does NOT become a landing gate; the existing independent reviewer stays the gate. Evidence: batch 8 above. AC1 and AC2 were dropped by the ruling of 2026-12-16 23:02. The engine leaves core through STORY-4399.'
+  created_at: 2026-12-19T01:14:00.197840530Z
+  modified_at: 2026-12-19T01:14:00.197840530Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
