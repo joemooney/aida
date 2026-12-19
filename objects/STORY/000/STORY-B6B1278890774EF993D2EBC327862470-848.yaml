@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-19T02:22:38.419263589Z
+modified_at: 2026-12-19T02:28:44.586222992Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00e13852
@@ -24,7 +24,10 @@ tags:
 - deferred-comment:finding-hash:6c8bbcaa
 - deferred-comment:finding-hash:9bcfdaf8
 - deferred-comment:finding-hash:a3cbeed4
+- deferred-comment:finding-hash:a997cc74
 - deferred-comment:finding-hash:b4dbca5f
+- deferred-comment:finding-hash:b6193061
+- deferred-comment:finding-hash:e7c69213
 relationships:
 - rel_type:
     custom: implemented-by
@@ -448,6 +451,42 @@ comments:
   created_at: 2026-12-19T02:22:38.419256834Z
   modified_at: 2026-12-19T02:22:38.419256834Z
   session_id: 01a28be66a28
+- id: 01a28c21-5392-7302-89ad-f8b5fc9755ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a997cc74
+
+    from-review:STORY-3321
+    Reviewed sha: 42d81716e74ac37a29e62ddcac06016dd69b90a7
+
+    AC2 and AC4 miss first delivery on the normal timer cadence. The signed acceptance is a failed check's report 'in a local file that the mail names.' On one checkout with an established route cursor, let the configured 10-minute landing-drought check fail on two successive 15-minute cron ticks. The second tick snapshots the first failure (maintenance_schedule.rs:1182–1188), then replaces its successfully written report (maintenance_schedule.rs:1477–1478, 4362–4364 and schedule_report.rs:30) before delivering the route for the first trip (maintenance_schedule.rs:1536–1537). The trip check at schedule_report.rs:39–44 then correctly rejects the newer file, so both the first due mail and schedule due omit the report. Episode deduplication prevents later mail from adding it. The pinned base 072269e46b340cbb325cea2b8c9293fa203b80c8 has the same tick order and mail delivery. Report replacement and lookup are new in the merge-base diff. Keep the routed trip's report available through initial delivery and add a regression running both the source check and the route on the second tick. The existing fixture at maintenance_schedule_due_mail_tests.rs:84–91 removes the source check from that tick.
+  created_at: 2026-12-19T02:28:44.050128132Z
+  modified_at: 2026-12-19T02:28:44.050128132Z
+  session_id: 01a28c1e1052
+- id: 01a28c21-549e-7ea0-8bde-9459d6e80841
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6193061
+
+    from-review:STORY-3321
+    Reviewed sha: 42d81716e74ac37a29e62ddcac06016dd69b90a7
+
+    Deferred follow-up for the advisor. STORY-3321 is Done. If shipping this partial with a Refs trailer, return it to In Progress before landing because BUG-2696 can complete a Done spec from Refs evidence.
+  created_at: 2026-12-19T02:28:44.318351718Z
+  modified_at: 2026-12-19T02:28:44.318351718Z
+  session_id: 01a28c1e1052
+- id: 01a28c21-55aa-7631-bf0b-f463d41bf293
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7c69213
+
+    from-review:STORY-3321
+    Reviewed sha: 42d81716e74ac37a29e62ddcac06016dd69b90a7
+
+    Deferred follow-up for job-name handling. The registry accepts an embedded newline in a job name, and failure_trip copies the name into the trip ID (maintenance_schedule.rs:4546–4558). The report writer emits that ID verbatim, while the reader stops at the first newline (schedule_report.rs:19, 39–44). Even with only one failure and a successful write, due mail and due output omit the locator for such a job. Use a reversible single-line representation of the trip ID and cover it with a focused test.
+  created_at: 2026-12-19T02:28:44.586213786Z
+  modified_at: 2026-12-19T02:28:44.586213786Z
+  session_id: 01a28c1e1052
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
