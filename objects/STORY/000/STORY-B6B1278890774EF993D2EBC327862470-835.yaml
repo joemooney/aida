@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-18T23:25:24.002784331Z
+modified_at: 2026-12-19T00:18:25.353294631Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0b0f823d
@@ -2045,6 +2045,27 @@ comments:
   modified_at: 2026-12-18T23:21:24.445506743Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28baa-0627-7510-9499-42cfd3abe0e8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `32c7d9b6c82d97ce3c6255102fa455196c2085f7` with the pending native-seat change in frozen tree `b0f328e803a91375b6f11055d3b9b9c0f6f88454`.
+
+    - AC1: [evidence: behavioral-test] This Refs slice rechecks automatic car eligibility at transport. The label, mode, draft-only, store, floor, seat and uncovered-hold fixtures drive the production merge path and demand zero merge calls on refusals. See `aida-cli-lib/src/pr_train_verified.rs:195` and `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:746`.
+    - AC2: [evidence: behavioral-test] The existing merge child verifies that the actual journal checkpoint at launch is still GitHub merge attempt. M3 independently demonstrated that the old label reader overwrites it. Landing-history changes are outside this slice. See `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:647`.
+    - AC3: [evidence: behavioral-test] The S3-1 stop, expiry and retry fixtures cover the late mandate path retained at `aida-cli-lib/src/pr_train_verified.rs:279`. Canonical holds also run for automatic Drain cars without covers.
+    - AC4: [evidence: configuration-validation] The activation remains a separate slice after S3-3 and BUG-2833. The tracked project configuration is unchanged and the fixture knob is enabled only in its temporary repositories. See `docs/plans/2026-12-18-story-3181-s3-policy-proof-design.md:12`.
+
+    I reviewed the merge-base diff, the pending native-seat diff and the untracked-file inventory. The transport uses the existing pinned repo and label recognizer, with explicit refusal for unavailable reads. The proof's IDs are resolved before policy projection, so an alias cannot silently drop its policy. Each car gets its own store read and a required changed-path read reports unavailability. The automatic-mode flag controls entry to the added checks, and the existing judges decide floor, seat and eligibility. The cover and hold loops preserve S3-1 ordering and manual behavior. I checked the one-car and train-wide cases against the per-car loops and the empty or ambiguous evidence cases against the refusal paths.
+
+    Residuals are the signed late label window, the final local-read-to-forge window, the existing inner text-file-busy respawn, and reuse of the earlier author check. The verified base tip is used for unset-mode path withdrawal, and the shared evaluator can append to the exclusion list.
+
+    Final production check and all 51 fast gates passed. All 11 mutations produced the expected 14 test failures. The final targeted run reported `test result: ok. 303 passed; 0 failed; 0 ignored; 0 measured; 16420 filtered out; finished in 61.66s`
+  created_at: 2026-12-19T00:18:25.353294631Z
+  modified_at: 2026-12-19T00:18:25.353294631Z
+  session_id: 01a28b793b96
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
