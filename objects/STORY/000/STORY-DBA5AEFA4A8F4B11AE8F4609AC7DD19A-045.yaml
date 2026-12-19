@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-19T02:06:27.582744038Z
+modified_at: 2026-12-19T02:12:37.549700019Z
 req_type: Story
 tags:
 - containment
@@ -1075,6 +1075,19 @@ comments:
   created_at: 2026-12-19T02:06:27.582744038Z
   modified_at: 2026-12-19T02:06:27.582744038Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c12-9681-7712-998c-1c4e903e9a00
+  author: joe
+  content: |-
+    ADVISOR (19:14 MST 2026-12-18): the limited measurement Joe allowed at 18:13 is done (.aida/tmp/result-STORY-3597-trace.md, 5711828b3340; Claude Code 2.1.353, one host, print mode, hand-written settings).
+    - "Nothing leaves the host" does NOT hold for the call as designed: it made 16 connects to the DNS resolver in each of the two runs of the proposed call. Run without a network, so which hosts it wanted is unknown.
+    - No credential file was opened in those runs. A terminal's environment does carry tokens, so the launch must start from an empty environment.
+    - The probe gives its full answer with no network. The design can therefore be repaired: loopback-only namespace, empty environment plus a fixed list, working folder outside the home. With the namespace the egress condition holds by construction.
+    - Still untested: Wayland, an attended seat, settings made by the launcher.
+    Waits for Joe: go on with the repaired design, or stop. No slice and no design PR starts before the answer; paste stays off in contained seats.
+  created_at: 2026-12-19T02:12:37.549700019Z
+  modified_at: 2026-12-19T02:12:37.549700019Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
