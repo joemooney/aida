@@ -9,6 +9,21 @@ Carry forward §3's error tagging, §4's floor check, and the signed answers to 
 Q3 and Q4. S3 needs advisor signoff. Keep `[landing] auto_train_supervised_under_mandate` off through S3.
 Only Drive uses the supervised automatic lane. Guided and protected paths stay with a human.
 
+## Decision (advisor, 2026-12-18)
+
+The advisor signed design A in the 05:30 MST ruling, superseding the recommendation for design B below. Fresh eligibility is sufficient, including a switch to another eligible store or mode.
+
+- A1. Run `check_at_transport` after the merge checkpoint before each merge attempt, including outer retries. Store nothing. Exercise the production path in tests.
+- A2. Automatic trains reread pinned labels without checkpointing, then evaluate mode and draft-only policy against the verified base and car head, then check floor, seat and grant as required, live covers, and canonical holds last.
+- A3. Manual trains retain the S3-1 covered-car check and existing policy and store behavior.
+- A4. Give label reads 5 seconds per try and one retry. Try local reads once without worker threads. Name the car and failed read on refusal. A slow local disk is an accepted residual.
+- A5. Accept label-only holds placed after their label read and the window from the last local read to the forge merge. `aida merge-hold` writes the canonical marker read last.
+- A6. Keep the existing routing behavior for cars from multiple stores.
+- A7. Complete BUG-2833 under its separate sketch before enabling the setting.
+
+Land S3-1, S3-2a (labels and authority), S3-2b (spec policy), S3-3, and BUG-2833 in that order, then enable the setting in its own PR.
+The signed decision supersedes the stored row, source binding, source-switch tests, routing refusals, and read budgets proposed in sections 2 to 5.
+
 ## 1. What is really still open
 
 `collect` re-runs the member gate before each transport attempt. Its spec read precedes source metadata and later forge work

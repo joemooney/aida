@@ -900,6 +900,25 @@ pub(crate) fn fetch_pinned_change(
     fetch_pinned_change_with(project_root, &pin, pr, run_forge_cli_stdout).map(Some)
 }
 
+/// [`fetch_pinned_change`] at the merge transport: no journal checkpoint, so the
+/// saved "GitHub merge attempt" stays the last step. Allow 5 s per try and one retry.
+// trace:STORY-3181 | ai:codex
+pub(crate) fn fetch_pinned_change_at_transport(
+    project_root: &Path,
+    kind: crate::forge::ForgeKind,
+    pr: u64,
+) -> Result<Option<PinnedChange>, String> {
+    let read = || {
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let Some(pin) = resolve_pinned_repo(project_root, kind)? else {
+                return Ok(None);
+            };
+            fetch_pinned_change_with(project_root, &pin, pr, read_forge_cli).map(Some)
+        })
+    };
+    read().or_else(|_| read())
+}
+
 /// The argv for the pinned change read, per forge — pure for testing.
 // trace:TASK-1455 | ai:claude
 fn pinned_change_command(pin: &PinnedRepo, pr: u64) -> Option<(&'static str, Vec<String>)> {
@@ -1492,6 +1511,15 @@ fn run_forge_cli_stdout(
 ) -> Result<(bool, String), String> {
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("read hold labels").map_err(|e| format!("{e:#}"))?;
+    read_forge_cli(project_root, cli, args)
+}
+
+// trace:STORY-3181 | ai:codex
+fn read_forge_cli(
+    project_root: &Path,
+    cli: &str,
+    args: &[String],
+) -> Result<(bool, String), String> {
     let mut cmd = std::process::Command::new(cli);
     cmd.current_dir(project_root).args(args);
     let out =
