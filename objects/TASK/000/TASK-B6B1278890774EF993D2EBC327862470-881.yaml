@@ -8,12 +8,13 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-06T13:40:12.329099628Z
-modified_at: 2026-11-06T13:41:17.583538329Z
+modified_at: 2026-12-19T04:55:44.070945092Z
 req_type: Task
 tags:
 - architecture
 - containment
 - keystone
+- operator-held
 - vertical-slice
 relationships:
 - rel_type: BlockedBy
@@ -42,6 +43,16 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a28ca7-ea7c-7f72-8056-a8f7cbd157dc
+  author: joe
+  timestamp: 2026-12-19T04:55:44.508949543Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-19T04:55:44.070945092Z
+deferred_until: spec:STORY-2238=completed
+deferred_reason: keystone parked behind the vendor-neutral sandbox; the open store grant is a documented limit and gates nothing (operator ruling 2026-11-06)
 execution_mode: guided
 filed_at:
   code_sha: 50ce509da3f7edbd12ff6636fe996c9c3a65c68f
