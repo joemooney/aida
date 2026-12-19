@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T06:01:51.182079946Z
+modified_at: 2026-12-19T06:03:34.079400948Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -100,6 +100,12 @@ comments:
   content: Implementer push c32959026327 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-19T06:00:58.146224560Z
   modified_at: 2026-12-19T06:00:58.146224560Z
+  session_id: 01a28c8c6c79
+- id: 01a28ce6-033f-7aa0-bb9a-2d15b62d2a4a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2980-label-write-local-origin` at head `c32959026327f27759fa6e2d36f9ffddca881833`.'
+  created_at: 2026-12-19T06:03:34.079390715Z
+  modified_at: 2026-12-19T06:03:34.079390715Z
   session_id: 01a28c8c6c79
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
