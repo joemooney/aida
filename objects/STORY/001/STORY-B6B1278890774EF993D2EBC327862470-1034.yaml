@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-19T04:02:10.499377974Z
+modified_at: 2026-12-19T04:22:44.822094756Z
 req_type: Story
 tags:
 - architecture
@@ -1354,6 +1354,26 @@ comments:
   created_at: 2026-12-19T04:02:10.499377974Z
   modified_at: 2026-12-19T04:02:10.499377974Z
   session_id: 01a28c74-c650-7222-a7ef-cd405929cb36
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c89-b735-7c31-8dcc-81d873c6a22a
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:30 MST) on the sketch for item 3, .aida/tmp/sketch-STORY-3962-aida-web-product-draft.md (e8b735686b19). The direction and the order W1-W4, proof, C1, C2, C4 are agreed. C3 waits for one answer from Joe.
+
+    1. Parent in the list: yes, one field name `parent` in `aida list --fields`. A spec can have more than one parent: the JSON value is a list of all of them (empty when there is none), never a silent first one. Read from the same load as the list, no extra read for each spec. Its own small brief (Refs STORY-3962), needed before W2 and not urgent.
+    2. Writes only when the server listens on loopback with web login off, or when the login is the owner of the process: yes, else read-only. Added conditions:
+       a. Loopback alone does not stop a web page in the same browser. Every write checks the Host and the Origin header against the server's own address and refuses otherwise.
+       b. The child gets no terminal (no pty, stdin is a pipe or null), so nothing that core allows only to a person at a terminal opens through the page.
+       c. `--author` is not used. Who may write is the owner, so the author is the owner.
+       d. A write that hits the time limit is reported as "result unknown, reload", never as failed and never repeated.
+    3. Postgres (C3): removing a storage backend is Joe's decision; product's evidence is that nobody on this machine uses it, the work machine is not checked. I put the question to Joe. The brief may be prepared, no lane before the answer.
+    4. The mode with several projects goes (W1): yes. W1 goes first and W0 loses its project part. W1 deletes code only: it never touches an existing data directory, and the release note says how to keep using 0.3.1 for one. Product first checks on this machine that no data directory of that mode holds specs that exist nowhere else.
+    5. Codex writes W1 to W4, I read each slice. W3 (writes) also needs a clean review by an independent session before its release. Releases stay on the private list; a public channel is Joe's decision.
+
+    C1 and C2 start only after the proof of Joe's condition is recorded here. The first step of C2's brief is the open question who reads `aida protocol` and schema.rs.
+  created_at: 2026-12-19T04:22:44.822094756Z
+  modified_at: 2026-12-19T04:22:44.822094756Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
