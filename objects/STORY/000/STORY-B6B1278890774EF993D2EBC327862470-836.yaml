@@ -19,12 +19,12 @@ description: |
 
   ## Out of scope
   Making it a gate; that is a follow-up decision based on the report. No vendor or effort changes beyond the defaults.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-19T01:14:13.193499310Z
+modified_at: 2026-12-19T01:14:17.581028386Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -618,6 +618,15 @@ history:
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a28bdd-2c6d-7bd1-9376-0e47697f0e54
+  author: joe
+  timestamp: 2026-12-19T01:14:17.581022295Z
+  session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: cb26bf94b379497686eaaaae5ad1e1e4b2ab18a0
@@ -628,3 +637,6 @@ filed_at:
   vendor: claude
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-19T01:14:17.358365964Z
