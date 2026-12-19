@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T04:15:53.181271249Z
+modified_at: 2026-12-19T04:16:09.255112730Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -62,6 +62,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: D3 is blocked outside the brief’s allowed files. With both fixture refs present, bug_2980_fixture_stays_off_the_network still fails because gate/ledger/hold.rs:318 calls gate/ledger/event.rs:255, which invokes gate/review_carryover.rs:327 and unconditionally runs git ls-remote --symref origin HEAD for protected-base evidence. The brief forbids changes under gate/ and requires the test to reject this command. D1 and D2 passed; the focused gate returned 101, so publication is blocked.. No triage reason was given.'
   created_at: 2026-12-19T04:15:53.181261193Z
   modified_at: 2026-12-19T04:15:53.181261193Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28c83-ab82-74c2-b0dd-a83404263c3e
+  author: joe
+  content: 'Advisor ruling: Second brief signed (fe238d8a6179, cap 180, completes, strict review, one fix round at most). New against the first: D3 only. The fixture''s origin is reached through core.sshCommand in its own git config, so no git command of the bug_2738 tests leaves the machine and gate/ does not change. New branch bug-2980-label-write-local-origin; the first lane''s branch is not used.'
+  created_at: 2026-12-19T04:16:09.090804903Z
+  modified_at: 2026-12-19T04:16:09.090804903Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
 history:
