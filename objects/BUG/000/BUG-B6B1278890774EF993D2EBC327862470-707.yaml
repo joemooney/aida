@@ -19,8 +19,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T00:39:04.092191718Z
+modified_at: 2026-12-19T00:39:07.033261481Z
 req_type: Bug
+comments:
+- id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
+  author: joe
+  content: 'ADVISOR RULING (2026-12-18 17:39 MST): brief signed (cap 150, completes, strict review, one fix round at most). Reading of AC1: in test builds the label write uses AIDA_TEST_GH_BINARY / AIDA_TEST_GLAB_BINARY when set; production keeps the literal program name. Not the shared resolver: it probes with --version and falls back to the next gh on PATH, so a fake that fails the probe would start the real gh, and it reads the variable in production, where an environment variable must not redirect a hold write. Limit 20 s per try, two tries.'
+  created_at: 2026-12-19T00:39:07.033261481Z
+  modified_at: 2026-12-19T00:39:07.033261481Z
+  session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
