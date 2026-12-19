@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:23:46.132914607Z
+modified_at: 2026-12-19T00:24:08.643175835Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3454,6 +3454,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-missing-folder-text` at head `87297fd33b711d7e5c9a65660c5ac9a69c1a6e3a`.'
   created_at: 2026-12-19T00:23:46.132910283Z
   modified_at: 2026-12-19T00:23:46.132910283Z
+  session_id: 01a28b7c6f87
+- id: 01a28baf-42c3-7552-975a-3cdd02878833
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-missing-folder-text` at head `unavailable`.'
+  created_at: 2026-12-19T00:24:08.643172138Z
+  modified_at: 2026-12-19T00:24:08.643172138Z
   session_id: 01a28b7c6f87
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
