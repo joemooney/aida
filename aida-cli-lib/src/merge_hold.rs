@@ -1467,22 +1467,58 @@ pub(crate) fn sync_label_with_probe(
     Err(sync_error.unwrap_or(LabelSyncError::Other(legacy)))
 }
 
-pub(crate) fn run_forge_cli(
+// trace:BUG-2980 | ai:codex
+const LABEL_WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
+pub(crate) fn run_forge_cli_within(
     project_root: &Path,
     cli: &str,
     args: &[String],
+    timeout: std::time::Duration,
 ) -> Result<(bool, String), String> {
     // Hold release/re-arm can run inside a train's live gate. Persist each
     // mutation attempt, including retries after a successful label probe.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("write hold labels").map_err(|e| format!("{e:#}"))?;
-    let mut cmd = std::process::Command::new(cli);
-    let out = crate::forge_calls::output(cmd.current_dir(project_root).args(args))
-        .map_err(|e| format!("could not run {cli}: {e}"))?;
+    use crate::bounded_process::{command_output_with_timeout_io, BoundedCommandOutput::*};
+    use std::process::{Command, Stdio};
+    let program = std::ffi::OsStr::new(cli);
+    #[cfg(test)]
+    let env = aida_core::exec_context::Environment::capture();
+    #[cfg(test)]
+    let program = match cli {
+        "gh" => env.get("AIDA_TEST_GH_BINARY"),
+        "glab" => env.get("AIDA_TEST_GLAB_BINARY"),
+        _ => None,
+    }
+    .unwrap_or(program);
+    let mut cmd = Command::new(program);
+    cmd.stdin(Stdio::null());
+    cmd.current_dir(project_root).args(args);
+    let out = match command_output_with_timeout_io(cmd, timeout)
+        .map_err(|e| format!("could not run {cli}: {e}"))?
+    {
+        Completed(out) => out,
+        TimedOut => {
+            let seconds = timeout.as_secs();
+            return Err(format!(
+                "{cli} timed out after {seconds}s; the change may still have arrived"
+            ));
+        }
+        SpawnFailed => unreachable!("the I/O result carries spawn errors"),
+    };
     Ok((
         out.status.success(),
         String::from_utf8_lossy(&out.stderr).to_string(),
     ))
+}
+
+pub(crate) fn run_forge_cli(
+    project_root: &Path,
+    cli: &str,
+    args: &[String],
+) -> Result<(bool, String), String> {
+    run_forge_cli_within(project_root, cli, args, LABEL_WRITE_TIMEOUT)
 }
 
 fn run_forge_cli_stdout(

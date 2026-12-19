@@ -27,6 +27,55 @@ impl Drop for ChildPidGuard {
     }
 }
 
+// trace:BUG-2980 | ai:codex
+#[test]
+fn bug_2980_label_write_ends_at_its_limit() {
+    use std::time::{Duration, Instant};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::test_git::commit_fixture(root);
+    let out = crate::test_git::git_command()
+        .current_dir(root)
+        .args(["remote", "add", "origin", "git@github.com:o/r.git"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    write_hold(root, 42, "drive").unwrap();
+    let gh = root.join("gh");
+    let script = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> calls\nsleep 60 &\necho $! >> pids\nwait\n";
+    crate::test_exec::write_executable(&gh, script);
+    let gh = gh.to_str().unwrap();
+    let started = Instant::now();
+    let result = sync_label_via(
+        root,
+        42,
+        true,
+        |root, _, args| run_forge_cli_within(root, gh, args, Duration::from_secs(1)),
+        |_, _, _| panic!("placing a hold requires no label read"),
+    );
+    let pids = std::fs::read_to_string(root.join("pids")).unwrap();
+    let pids: Vec<_> = pids
+        .lines()
+        .map(|pid| ChildPidGuard(pid.parse().unwrap()))
+        .collect();
+    assert!(started.elapsed() < Duration::from_secs(10));
+    let timeout = format!("{gh} timed out after 1s; the change may still have arrived");
+    assert!(result.unwrap_err().to_string().contains(&timeout));
+    assert_eq!(read_label_state(root, 42), LabelState::Unsynced(timeout));
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    let calls: Vec<_> = calls.lines().collect();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls[0], calls[1]);
+    assert_eq!(pids.len(), 2);
+    let deadline = Instant::now() + Duration::from_secs(3);
+    for ChildPidGuard(pid) in &pids {
+        while Path::new("/proc").join(pid.to_string()).exists() {
+            assert!(Instant::now() < deadline, "child {pid} survived");
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+}
+
 // STORY-1165: the label mirror must route to the right forge CLI — gh for
 // GitHub, glab for GitLab (mr update --label/--unlabel), nothing for pure-git.
 fn pin(kind: crate::forge::ForgeKind, origin: &str) -> PinnedRepo {
