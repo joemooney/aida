@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2877",
+  "publishes": [
+    {
+      "at": "2026-12-19T04:44:13.405298462Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-19T02:42:34.173344408Z",
+      "spec": "BUG-2877",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6346,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c9692f5d5d761616349896fbc153b77f8f712cf3"
+      }
+    },
+    {
+      "ts": "2026-12-19T02:42:48.782880617Z",
+      "spec": "BUG-2877",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep — REQUEST CHANGES on PR #6346, head c9692f5d5d761616349896fbc153b77f8f712cf3. Reviewed all 23,811 bytes of the landing diff against protected main 072269e46b340cbb325cea2b8c9293fa203b80c8, tree 671a98e234f1e56ef816928681fdc7cd800848ca, and attributed the changes against merge base 7ff039a2491d6fa0c803c5379bf78d4fc80407cf. The two base commits changed other files; no finding depends on either base change.\n\nBUG-2877 (bug protocol): the PR touches at least one test file — met, aida-cli/tests/task_3096_intake_transport.rs.\n\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-013.ac0c1089 — verified by cargo test -p aida-cli --test task_3096_intake_transport bug_2877_pull_reads_the_history_in_two_processes and the retained bug_2877_enrolled_pull_checks_only_new_commits fixture. The cold path walks all intermediate trees; the warm path skips validated intermediate trees, reconstructs the checkpoint tree, and walks the new commits.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-013.ac7b4f89 — verified by the changed branch_history v2 ancestry-error case in cargo test -p aida-cli --test task_3096_intake_transport bug_2877_pull_reads_the_history_in_two_processes, the retained bug_2877_changed_checkpoint_means_a_full_check and rewritten-history fixtures, and source inspection of enrollment() and the checkpoint eligibility predicates. The enrollment covers the remote, writer and branch, and reuse requires membership in the incoming history plus ancestry of the accepted local tip.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-013.ac48b046 — verified by the cold and fallback cases in cargo test -p aida-cli --test task_3096_intake_transport bug_2877_pull_reads_the_history_in_two_processes, the retained bug_2877_forged_checkpoint_cannot_skip_incoming_commits and bug_2877_unusable_checkpoint_never_stops_an_enrolled_reader fixtures, and inspection of the validation-before-update-ref ordering. The new oversized-object case checks that refusal preserves both the accepted ref and checkpoint.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-013.acbe244f — verified by the advisor-signed benchmark evidence for implementation blob dbd5ac5d20e345afeeffc497564d31b08ffeb6ea, which matches the implementation on the pinned landed tree. All three first pulls of 1,600 small synthetic messages against a local remote on one host finished (9.6, 9.8 and 9.6 s). This verifies the finishing option for that fixture. The changed three-message process-count fixture checks the optimization independently of the 1,600-message timings.\n\nI used the supplied untraced-criterion list and inspected behavioral assertions in the diff and retained fixtures. The completing PR title and sole commit subject both end in (BUG-2877), consistent with the verified criteria and signed completion condition. AIDA shows the spec as Done. The remaining blocker is an ADR-76 evidence gap in the new content-batch rejection path. Two documentation findings are deferred. FAST compile and FAST gates were pending at review time. Test and mutation results are existing author/product evidence; no local build or test ran.",
+        "recovery_hint": "address the review findings, move BUG-2877 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-19T03:45:55.193852850Z",
+      "spec": "BUG-2877",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6346,
+        "verdict": "APPROVED",
+        "reviewed_sha": "93c035a0e3df039fb7427c2909c529b58b26182d"
+      }
+    },
+    {
+      "ts": "2026-12-19T04:43:22.764697419Z",
+      "spec": "BUG-2877",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6346
+      }
+    },
+    {
+      "ts": "2026-12-19T04:44:13.051564180Z",
+      "spec": "BUG-2877",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4d01c20c6ad9022ce0351f68246483fff6aa9069",
+        "pr": 6346,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
