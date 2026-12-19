@@ -15,9 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T00:30:02.045492504Z
+modified_at: 2026-12-19T00:35:32.362010893Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:07e181bb
 - deferred-comment:finding-hash:0b0f823d
 - deferred-comment:finding-hash:1043c9df
 - deferred-comment:finding-hash:145abe20
@@ -34,6 +35,7 @@ tags:
 - deferred-comment:finding-hash:552f26dd
 - deferred-comment:finding-hash:6876068d
 - deferred-comment:finding-hash:6bc2cb5b
+- deferred-comment:finding-hash:70f97c01
 - deferred-comment:finding-hash:7f7199b7
 - deferred-comment:finding-hash:87a31b4b
 - deferred-comment:finding-hash:8f838ed4
@@ -50,8 +52,10 @@ tags:
 - deferred-comment:finding-hash:b46e848f
 - deferred-comment:finding-hash:b47904ad
 - deferred-comment:finding-hash:bca765ca
+- deferred-comment:finding-hash:c96d9992
 - deferred-comment:finding-hash:cbe1095e
 - deferred-comment:finding-hash:cc8ca5af
+- deferred-comment:finding-hash:e0867509
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
 - deferred-comment:finding-hash:f8decabe
@@ -2078,6 +2082,54 @@ comments:
   created_at: 2026-12-19T00:28:07.903222930Z
   modified_at: 2026-12-19T00:28:07.903222930Z
   session_id: 01a28b793b96
+- id: 01a28bb9-af84-7391-8802-3b75f11b6e2a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c96d9992
+
+    from-review:PR-6341
+    Reviewed sha: 928426bec1d956dfaa57dfb7d62f4fb41b995169
+
+    AC1 says protected paths follow the mandate's include-gate-paths flag. A2 and design section 4 require evaluating against the verified base and car head and reapplying current operator path protection. Lines 239–255 only read the diff for unset-mode defaults and pass the built cover's cached gate_match into drive_lane_refusal. For explicit Drive, a path newly protected by the operator after the earlier cover refresh remains clear at the transport check even when that cover would refuse under current policy. Pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 also misses that late edit. Recompute the applicable gate match from the pinned car paths and current operator protection at transport.
+  created_at: 2026-12-19T00:35:31.844607895Z
+  modified_at: 2026-12-19T00:35:31.844607895Z
+  session_id: 01a28bb42d7c
+- id: 01a28bb9-b02a-7163-a01a-715744ab61d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07e181bb
+
+    from-review:PR-6341
+    Reviewed sha: 928426bec1d956dfaa57dfb7d62f4fb41b995169
+
+    Signed A4 requires an unreadable local check to refuse and name the PR and failed read. The new uncovered automatic branch at lines 321–325 uses read_hold_record, whose unchecked ledger fold turns a failed ledger read into an empty event list and skips malformed rows (gate/ledger/store.rs:388). When a car's hold ledger becomes unreadable between refresh and transport and there is no compatibility marker, the new check reads it as clear. The same unchecked reader exists on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350. Use a checked hold observation for the new branch, distinguish confirmed absence from unreadable evidence, and exercise that distinction at transport.
+  created_at: 2026-12-19T00:35:32.010791862Z
+  modified_at: 2026-12-19T00:35:32.010791862Z
+  session_id: 01a28bb42d7c
+- id: 01a28bb9-b0d0-7f33-bb59-bca491c1a80e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:70f97c01
+
+    from-review:PR-6341
+    Reviewed sha: 928426bec1d956dfaa57dfb7d62f4fb41b995169
+
+    The PR claims unavailable label evidence refuses with the affected PR and read. The new transport reader uses labels_json_contains at lines 1063–1077, which validates the array container but counts malformed entries such as a label object with a missing or non-string name as absent. A pinned response with unreadable label entries therefore yields a clear observation without a retry. The same parser is permissive on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350. Treat unreadable label entries as a read error and assert two failed observations result in zero merge calls.
+  created_at: 2026-12-19T00:35:32.176152638Z
+  modified_at: 2026-12-19T00:35:32.176152638Z
+  session_id: 01a28bb42d7c
+- id: 01a28bb9-b18a-7212-8682-f0f04e77edb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0867509
+
+    from-review:PR-6341
+    Reviewed sha: 928426bec1d956dfaa57dfb7d62f4fb41b995169
+
+    The decision preface records design A, but the same document still presents the incompatible design B test matrix and slice instructions as current, including source-switch refusals, local retries and a manual floor check. The advisor's PR 6305 follow-up asked to update the active matrix and slice order. Mark the superseded instructions as historical throughout or update them to match A1–A7.
+  created_at: 2026-12-19T00:35:32.362007012Z
+  modified_at: 2026-12-19T00:35:32.362007012Z
+  session_id: 01a28bb42d7c
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
