@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T07:10:06.475812912Z
+modified_at: 2026-12-19T07:12:53.787875668Z
 req_type: Story
 tags:
 - advisor-loop
@@ -27,6 +27,8 @@ tags:
 - deferred-comment:finding-hash:6d0234c8
 - deferred-comment:finding-hash:6fce9c3e
 - deferred-comment:finding-hash:78f6e1b2
+- deferred-comment:finding-hash:8475ccfa
+- deferred-comment:finding-hash:8852d1cf
 - deferred-comment:finding-hash:8d413e27
 - deferred-comment:finding-hash:9e637059
 - deferred-comment:finding-hash:ae183dc2
@@ -905,6 +907,30 @@ comments:
   created_at: 2026-12-19T07:10:06.475809473Z
   modified_at: 2026-12-19T07:10:06.475809473Z
   session_id: 01a28cdbd7c5
+- id: 01a28d25-7b88-72f2-87d9-4706fbd15f04
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8475ccfa
+
+    from-review:STORY-2859
+    Reviewed sha: 979409eea23b701f703ebf38c9ea495f6c48ab26
+
+    The advisor-approved criterion says the scheduled check “mails the advisor once for each episode.” The new route at .aida/config.toml:736–747 is keyed to every CronJobFailed. In one uninterrupted stopped-service episode, let the first failure mail arrive, then clear the route with the configured `aida schedule done controller-health-guard-route` while a restart is still pending. The next 15-minute failure can mark the route due again and send a second mail before any healthy check: maintenance_schedule.rs:4397–4457 emits on each failure, :1493–1505 assigns a fresh due_since after the clear, :1595–1604 hashes that timestamp into the mail ID, and :1869–1877 clears due state independently of guard health. Conversely, a recovery and new stop while the original route is still due reuse the same mail ID. The pinned base 5048ddcae781 has no controller-health schedule. Track an episode by the guard’s observed health transitions and verify mail across acknowledgement, recovery and a second stop.
+  created_at: 2026-12-19T07:12:53.640852562Z
+  modified_at: 2026-12-19T07:12:53.640852562Z
+  session_id: 01a28d2344a1
+- id: 01a28d25-7c1b-7391-bc4e-cb6cfc685876
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8852d1cf
+
+    from-review:STORY-2859
+    Reviewed sha: 979409eea23b701f703ebf38c9ea495f6c48ab26
+
+    If the PR lands as `(Refs STORY-2859)`, the advisor should move STORY-2859 from Done to In Progress before landing. `aida show STORY-2859` reports Done from the 979409eea23b publication, and BUG-2696 can complete an already-Done spec when a Refs commit lands.
+  created_at: 2026-12-19T07:12:53.787871703Z
+  modified_at: 2026-12-19T07:12:53.787871703Z
+  session_id: 01a28d2344a1
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
