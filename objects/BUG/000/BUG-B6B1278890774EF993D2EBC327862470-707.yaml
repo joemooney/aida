@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T06:10:28.628138081Z
+modified_at: 2026-12-19T06:10:31.574656562Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -167,6 +167,19 @@ comments:
   created_at: 2026-12-19T06:09:10.759914309Z
   modified_at: 2026-12-19T06:09:10.759914309Z
   session_id: 01a28ce670a8
+- id: 01a28cec-630e-73c2-b93d-d194df56f0cf
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 23:10 MST) on review round 1 of PR 6352 at c3295902632 (request-changes). One fix round, the last one, on the same branch; codex; adds at most 90 changed lines to the PR. No landing on a ruling: clean review needed.
+    F1 (Ctrl-C) VALID, fix it: run_forge_cli_within uses the existing command_output_with_timeout_forwarding instead of command_output_with_timeout_io, with no output cap. When it returns a forwarded signal: forwarded_signals::reraise(sig), and if the process is still alive return an error that says the write was interrupted and may still have arrived. Its other behaviour (ETXTBSY retry, spawn error text, call budget, limit) must stay; check each. Test: a delayed fake forge program is ended when the caller gets SIGINT during the write; use the existing test gate of forwarded_signals so that no other test's child gets the signal. Must fail with the non-forwarding runner.
+    F2 (shared resolver) REJECTED, as ruled on 2026-12-18 17:39: AC1 is now worded that way. Production resolution does not change in this bug.
+    F3 (test gap): the printed warning does not change, AC2 is now exact. The zombie point is valid: count an adopted child in state Z as ended, and guard the cleanup kill against PID reuse as the existing test in bounded_process.rs does, if it fits in a few lines.
+    F4 (URL rewrite) VALID, small: the fixture's environment guard shuts out the developer's and the command-scope git configuration for every test of the file (GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM, GIT_CONFIG_COUNT, GIT_CONFIG_PARAMETERS). A test with a rewriting configuration set before the fixture must fail without it.
+    F5, F6 (trailer, status): settled by the above. The PR completes the bug, so "(BUG-2980)" stays.
+  created_at: 2026-12-19T06:10:31.574656562Z
+  modified_at: 2026-12-19T06:10:31.574656562Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
