@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T03:34:42.624447159Z
+modified_at: 2026-12-19T03:36:20.522514882Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1403,6 +1403,20 @@ comments:
   created_at: 2026-12-19T03:34:42.624442589Z
   modified_at: 2026-12-19T03:34:42.624442589Z
   session_id: 01a28c57e8cd
+- id: 01a28c5f-3b32-7113-a457-438e39cec56f
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-18 20:36 MST) on the review of PR 6348 at 050bd057f10 (STORY-3607 2ii). One fix round, the last; landing code, so it lands only on a clean independent review. The signed brief follows.
+
+    F1, blocking, accepted. Final gate: an initially REFUSED proof still causes the second CI read, because "the setting is on" and "there is a proof" are one flag. They become two. Only a valid proof takes the path with the second reading; a refused one reads once for each poll, as with the setting off, and keeps only the resumable timeout of E3.
+    F2, blocking, accepted (the test gap). A test in which the first reading can be left out and is pinned to the right SHA, and the second reading is green with ANOTHER SHA: refused, also with a valid proof. Its mutation removes only the second SHA check.
+    F3, deferred by the reviewer, taken into this round. The timeout of E3 loses its type when the final gate runs again just before the transport (the error goes through an I/O error), so the train is aborted and its members are ejected. That is not what E3 was signed for. The type survives that boundary, and a test through the real merge caller shows that journal, PR and members are kept. An error after the merge call was issued keeps today's handling.
+    F4, ruled: a resumed train MAY use a proof that is read new and valid at that time. It is the same check as in a first run; "with ordinary CI" in my brief was too narrow. The text of the timeout says so: the train is kept, and CI or a new proof is read on resume. No code for an "ordinary CI only" state.
+    F5, not in this round: the source guard counts a name with its tests. The call sites are right today.
+  created_at: 2026-12-19T03:36:20.522514882Z
+  modified_at: 2026-12-19T03:36:20.522514882Z
+  session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
