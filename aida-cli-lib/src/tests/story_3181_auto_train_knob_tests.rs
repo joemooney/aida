@@ -679,6 +679,206 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
     });
 }
 
+/// One automatic car whose `change` happens right after the merge checkpoint.
+// trace:STORY-3181 | ai:codex
+fn late_change(
+    config: &str,
+    change: impl Fn(&Path) + 'static,
+    check: impl FnOnce(&Fixture, Result<()>),
+) {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        if !config.is_empty() {
+            let path = root.join(".aida/config.toml");
+            let body = fs::read_to_string(&path).unwrap();
+            fs::write(path, format!("{body}{config}\n")).unwrap();
+            commit(&root, "Late policy fixture config");
+            g(&root, &["push", "-q", "origin", "main"]);
+            fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
+        }
+        let _hook = MergeCheckpoint::install(move |_| change(&root));
+        let result = late_cover_merge(f, None, |_| {});
+        check(f, result);
+    });
+}
+
+fn late_refusal(config: &str, change: impl Fn(&Path) + 'static, reasons: &[&str]) {
+    late_change(config, change, |f, result| {
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        for reason in reasons {
+            assert!(why.contains(reason), "{reason}: {why}");
+        }
+        assert!(calls(f.root()).is_empty(), "{why}");
+    });
+}
+
+fn edit_state(root: &Path, edit: impl FnOnce(&mut Value)) {
+    let path = root.join("transport.json");
+    let mut state = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    edit(&mut state);
+    save(root, &state);
+}
+
+fn edit_spec(root: &Path, edit: impl FnOnce(&mut aida_core::Requirement)) {
+    let store_root = root.join(".aida-store");
+    let backend = crate::test_env::home_fixture_backend(&store_root)
+        .unwrap()
+        .with_auto_commit(false);
+    let mut store = backend.load().unwrap();
+    edit(store.get_requirement_by_spec_id_mut("BUG-2400").unwrap());
+    backend.save(&store).unwrap();
+}
+
+// trace:STORY-3181 | ai:codex
+fn late_label_hold(pr: &'static str) {
+    late_refusal(
+        "",
+        move |root| {
+            edit_state(root, |state| {
+                state["prs"][pr]["labels"] = json!([{"name": "aida:merge-hold"}]);
+            })
+        },
+        &[&format!("#{pr} is not merged"), "aida:merge-hold label"],
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_a_car() {
+    late_label_hold("11");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_the_train() {
+    late_label_hold("77");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_changed_mode() {
+    let guided = |spec: &mut aida_core::Requirement| {
+        spec.execution_mode = Some(ExecutionMode::Guided);
+    };
+    late_refusal(
+        "",
+        move |root| edit_spec(root, guided),
+        &["car #11 is not merged", "is guided"],
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_draft_only_tag() {
+    let tag = |spec: &mut aida_core::Requirement| {
+        spec.tags.insert("review:draft-only".into());
+    };
+    late_refusal(
+        "",
+        move |root| edit_spec(root, tag),
+        &["car #11 is not merged", "tagged `review:draft-only`"],
+    );
+}
+
+fn late_store_loss(lost: &'static str, reason: &str) {
+    late_refusal(
+        "",
+        move |root| fs::rename(root.join(lost), root.join("transport-gone")).unwrap(),
+        &["the specs of car #11 could not be read", reason],
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_an_unreadable_store() {
+    late_store_loss(".aida-store", "no readable spec store");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_spec_missing_from_the_store() {
+    late_store_loss(".aida-store/objects", "is not in the spec store");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_lost_seat() {
+    late_refusal(
+        "merger = \"advisor\"",
+        |_| fs::remove_dir_all(crate::gate::seat_authority::grant_dir().unwrap()).unwrap(),
+        &["has the advisor perform"],
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_lost_floor() {
+    let terminal = |root: &Path, yes| {
+        crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
+            project_root: root.into(),
+            stdin_is_terminal: yes,
+            stdout_is_terminal: yes,
+            stderr_is_terminal: yes,
+        }))
+    };
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        terminal(&root, true);
+        let _hook = MergeCheckpoint::install(move |_| drop(terminal(&root, false)));
+        let result = late_cover_merge(f, None, |_| {});
+        crate::test_ambient::replace(None);
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("has lapsed while it waited"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_reads_holds_without_a_cover() {
+    use crate::gate::merge_hold_core as hold;
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        let mut hook = None;
+        let result = late_cover_merge(f, None, |train| {
+            let member = &train.cars[0].member;
+            assert!(member.live_cover().is_none());
+            let record = hold_on(11, &member.head);
+            hook = Some(MergeCheckpoint::install(move |_| {
+                hold::place_hold(&root, &record).unwrap();
+            }));
+        });
+        let why = format!("{:#}", result.expect_err("expected a late hold refusal"));
+        assert!(why.contains("refusing to merge PR-11"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+/// The first `failures` label reads at the transport hang past their deadline.
+// trace:STORY-3181 | ai:codex
+fn hang_label_reads(failures: usize) -> impl Fn(&Path) {
+    move |root: &Path| {
+        let gh = GH.replace(
+                "def meta(n):",
+                &format!(
+                    "if 'url,state,headRefOid,labels' in a:\n    t=r/'transport-late'; k=len(t.read_text()) if t.exists() else 0; t.write_text('x'*(k+1))\n    if k<{failures}:\n        import time; time.sleep(12)\ndef meta(n):"
+                ),
+            );
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&root.join("bin/gh"), gh);
+    }
+}
+
+#[test]
+fn story_3181_late_policy_label_read_retries_once() {
+    late_change("", hang_label_reads(1), |f, result| {
+        result.unwrap();
+        assert_eq!(calls(f.root()).len(), 1);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_read_that_hangs_twice() {
+    late_refusal(
+        "",
+        hang_label_reads(2),
+        &["the labels of #77 could not be read before the merge call"],
+    );
+}
+
 // trace:STORY-3181 | ai:codex
 fn during_final_hold_history(f: &Fixture, change: impl FnOnce(u64, &str) + Send) -> String {
     use crate::gate::merge_hold_core as hold;

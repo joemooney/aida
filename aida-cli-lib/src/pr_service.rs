@@ -200,11 +200,20 @@ pub(crate) fn ship_gate_spec_records(project_root: &std::path::Path) -> Vec<Ship
 // trace:STORY-1690 | ai:claude
 pub(crate) fn ship_gate_spec_records_for_ids(
     project_root: &std::path::Path,
+    ids: Vec<String>,
+) -> Vec<ShipGateSpecRecord> {
+    load_store_for_lookup(project_root)
+        .map(|store| ship_gate_spec_records_in(&store, project_root, ids))
+        .unwrap_or_default()
+}
+
+/// [`ship_gate_spec_records_for_ids`] over a store the caller has read.
+// trace:STORY-3181 | ai:codex
+pub(crate) fn ship_gate_spec_records_in(
+    store: &aida_core::RequirementsStore,
+    project_root: &std::path::Path,
     mut ids: Vec<String>,
 ) -> Vec<ShipGateSpecRecord> {
-    let Some(store) = load_store_for_lookup(project_root) else {
-        return Vec::new();
-    };
     ids.sort();
     ids.dedup();
     // STORY-2884: read from the default branch's config, once per lookup.

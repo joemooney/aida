@@ -190,10 +190,97 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    /// An automatic train reads its labels, spec policy and authority again.
+    /// Covers follow and holds come last. trace:STORY-3181 | ai:codex
+    fn automatic_at_transport(&self, cars: &[Car]) -> Result<()> {
+        use crate::gate::{role_authority, seat_authority, ship};
+        let prs = std::iter::once(self.change.id).chain(cars.iter().map(|car| car.member.pr));
+        for pr in prs {
+            let labels = crate::merge_hold::fetch_pinned_change_at_transport(
+                &self.root,
+                crate::forge::ForgeKind::GitHub,
+                pr,
+            )
+            .and_then(|labels| labels.ok_or_else(|| "no pinned forge".into()))
+            .map_err(|why| {
+                anyhow::anyhow!(
+                    "the labels of #{pr} could not be read before the merge call ({why})"
+                )
+            })?;
+            if let Some(why) = member_label_refusal(&labels, false) {
+                anyhow::bail!("#{pr} is not merged: {why} (read before the merge call)");
+            }
+        }
+        for car in cars {
+            let pr = car.member.pr;
+            let unreadable = |why: String| {
+                anyhow::anyhow!(
+                    "the specs of car #{pr} could not be read before the merge call ({why})"
+                )
+            };
+            let ids: Vec<String> = self.evidence["sources"]
+                .as_array()
+                .and_then(|sources| sources.iter().find(|source| source["pr"] == pr))
+                .and_then(|source| serde_json::from_value::<Vec<_>>(source["specs"].clone()).ok())
+                .filter(|ids| !ids.is_empty())
+                .ok_or_else(|| unreadable("the proof has no readable spec IDs".into()))?;
+            let store = crate::load_store_for_lookup(&self.root)
+                .ok_or_else(|| unreadable("no readable spec store".into()))?;
+            let mut policy_ids = Vec::new();
+            for id in &ids {
+                let spec = source_spec(&store, id)
+                    .map_err(|error| unreadable(format!("{error:#}")))?
+                    .ok_or_else(|| unreadable(format!("{id} is not in the spec store")))?;
+                policy_ids.extend(spec.spec_id.iter().chain(&spec.agreed_id).cloned());
+            }
+            let mut records =
+                crate::pr_cmd::ship_gate_spec_records_in(&store, &self.root, policy_ids);
+            let mut paths_unavailable = false;
+            crate::pr_cmd::withdraw_unset_defaults(&mut records, || {
+                let paths = crate::gate::unset_mode::changed_paths(
+                    &self.root,
+                    &self.base_tip,
+                    &car.member.head,
+                );
+                paths_unavailable = paths.is_none();
+                paths
+            });
+            if paths_unavailable {
+                return Err(unreadable("the changed paths could not be read".into()));
+            }
+            let cover = || match car.member.live_cover() {
+                None => Err(None),
+                Some(cover) => {
+                    drive_lane_refusal(&ids, Some(&store), cover.gate_match.as_ref()).map_err(Some)
+                }
+            };
+            let refusal = member_spec_policy_refusal_at(records, false, |_| String::new(), cover);
+            if let Some(why) = refusal {
+                anyhow::bail!(
+                    "car #{pr} is not merged: {} (read before the merge call)",
+                    why.reason()
+                );
+            }
+        }
+        let subject = format!("PR-{}", self.change.id);
+        let floor = role_authority::has_integrity_floor_authority();
+        let refusal =
+            ship::floor_lapse_refusal(self.landing.floor, floor, &subject).or_else(|| {
+                let seat = seat_authority::current_seat(&self.root);
+                let advisor_merges = self.landing.policy.advisor_merges();
+                ship::advisor_merge_refusal(advisor_merges, seat.as_deref(), floor, &subject)
+            });
+        refusal.map_or(Ok(()), |why| Err(anyhow::anyhow!(why)))
+    }
+
     // trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
+
+        if let Some(cars) = self.automatic_cars {
+            self.automatic_at_transport(cars)?;
+        }
 
         let ended = |pr| {
             anyhow::anyhow!(
@@ -231,7 +318,7 @@ impl VerifiedTrainMerge<'_> {
                 }
             }
         }
-        if !accepted.is_empty() {
+        if self.automatic_cars.is_some() || !accepted.is_empty() {
             for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
                 if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
                     return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
