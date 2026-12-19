@@ -122,6 +122,17 @@ fn drive_case_at(
     member_path: &str,
     check: impl FnOnce(&Fixture, Option<&str>),
 ) {
+    drive_case_env(knob, with_mandate, member_path, &[], check);
+}
+
+// trace:STORY-3181 | ai:codex
+fn drive_case_env(
+    knob: bool,
+    with_mandate: bool,
+    member_path: &str,
+    env: &[(&'static str, Option<&str>)],
+    check: impl FnOnce(&Fixture, Option<&str>),
+) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -143,11 +154,13 @@ fn drive_case_at(
     let principal = mandate::operator_principal();
     let grant =
         crate::gate::seat_authority::test_support::mint_grant_for(root, &principal, "advisor", &[]);
-    fixture.reenv(&[
-        ("AIDA_SESSION_GRANT", Some(&grant)),
+    let mut pairs = env.to_vec();
+    pairs.extend([
+        ("AIDA_SESSION_GRANT", Some(grant.as_str())),
         ("AIDA_USER", Some(&principal)),
         ("AIDA_SESSION_ID", Some("fixture-independent-advisor")),
     ]);
+    fixture.reenv(&pairs);
     let root = fixture.root();
     set_mode(root, ExecutionMode::Drive);
     let mandate = with_mandate.then(|| {
@@ -337,15 +350,36 @@ fn story_3181_stopped_mandate_refuses_at_final_merge() {
 }
 
 // trace:STORY-3181 | ai:codex
+thread_local! {
+    /// The expiry [`soon`] gave out, consumed by the late hold hook.
+    static SOON: std::cell::Cell<Option<chrono::DateTime<chrono::Utc>>> = const { std::cell::Cell::new(None) };
+    static LATE_HOLDS_DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn soon() -> chrono::DateTime<chrono::Utc> {
+    let end = chrono::Utc::now() + chrono::Duration::seconds(6);
+    SOON.set(Some(end));
+    end
+}
+
+// trace:STORY-3181 | ai:codex
 struct MergeCheckpoint;
 
 impl MergeCheckpoint {
     fn install(mut on_attempt: impl FnMut(usize) + 'static) -> Self {
         let mut attempts = 0;
+        LATE_HOLDS_DONE.set(false);
         journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| {
             if label == "GitHub merge attempt" {
                 attempts += 1;
                 on_attempt(attempts);
+            } else if label == "late hold reads done" {
+                if let Some(end) = SOON.take() {
+                    while let Ok(left) = (end - chrono::Utc::now()).to_std() {
+                        std::thread::sleep(left);
+                    }
+                    LATE_HOLDS_DONE.set(true);
+                }
             }
         })));
         Self
@@ -366,6 +400,7 @@ impl MergeCheckpoint {
 impl Drop for MergeCheckpoint {
     fn drop(&mut self) {
         journal::AFTER_CHECKPOINT.set(None);
+        SOON.set(None);
     }
 }
 
@@ -481,36 +516,18 @@ fn story_3181_late_cover_reads_holds_last() {
 // trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_late_cover_expires_during_the_hold_reads() {
-    use chrono::{Duration, Utc};
-    use std::{cell::Cell, rc::Rc};
-
     drive_case(true, true, |f, id| {
         let path = mandate::mandate_dir()
             .unwrap()
             .join(format!("{}.json", id.unwrap()));
-        let reached = Rc::new(Cell::new(false));
-        let reached_in_hook = reached.clone();
-        let mut expiry = None;
-        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| match label {
-            "GitHub merge attempt" => {
-                let mut record: mandate::Mandate =
-                    serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-                record.expires_at = Utc::now() + Duration::seconds(2);
-                mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
-                expiry = Some(record.expires_at);
-            }
-            "late hold reads done" => {
-                reached_in_hook.set(true);
-                let expiry = expiry.expect("merge checkpoint set the expiry");
-                while let Ok(remaining) = (expiry - Utc::now()).to_std() {
-                    std::thread::sleep(remaining);
-                }
-            }
-            _ => {}
-        })));
-        let _hook = MergeCheckpoint;
+        let _hook = MergeCheckpoint::install(move |_| {
+            let mut record: mandate::Mandate =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            record.expires_at = soon();
+            mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
+        });
         let result = late_cover_merge(f, None, |_| {});
-        assert!(reached.get(), "the late hold reads must finish");
+        assert!(LATE_HOLDS_DONE.get(), "the late hold reads must finish");
         assert!(calls(f.root()).is_empty(), "gh merge started after expiry");
         late_cover_refusal(result, "expired, was revoked");
     });
@@ -677,6 +694,244 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
             serde_json::from_slice(&fs::read(f.root().join("journal-at-merge")).unwrap()).unwrap();
         assert_eq!(at_merge.call, "GitHub merge attempt");
     });
+}
+
+/// One automatic car whose `change` happens right after the merge checkpoint.
+// trace:STORY-3181 | ai:codex
+fn late_change(
+    config: &str,
+    change: impl Fn(&Path) + 'static,
+    check: impl FnOnce(&Fixture, Result<()>),
+) {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        if !config.is_empty() {
+            let path = root.join(".aida/config.toml");
+            let body = fs::read_to_string(&path).unwrap();
+            fs::write(path, format!("{body}{config}\n")).unwrap();
+            commit(&root, "Late policy fixture config");
+            g(&root, &["push", "-q", "origin", "main"]);
+            fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
+        }
+        let _hook = MergeCheckpoint::install(move |_| change(&root));
+        let result = late_cover_merge(f, None, |_| {});
+        check(f, result);
+    });
+}
+
+fn late_refusal(config: &str, change: impl Fn(&Path) + 'static, reasons: &[&str]) {
+    late_change(config, change, |f, result| {
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        for reason in reasons {
+            assert!(why.contains(reason), "{reason}: {why}");
+        }
+        assert!(calls(f.root()).is_empty(), "{why}");
+    });
+}
+
+fn late_expiry(config: &str, expire: impl Fn(&Path) + 'static) {
+    late_change(config, expire, |f, result| {
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("expired before the merge call"), "{why}");
+        assert!(LATE_HOLDS_DONE.get(), "the late hold reads must finish");
+        assert!(calls(f.root()).is_empty(), "{why}");
+    });
+}
+
+fn edit_state(root: &Path, edit: impl FnOnce(&mut Value)) {
+    let path = root.join("transport.json");
+    let mut state = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    edit(&mut state);
+    save(root, &state);
+}
+
+// trace:STORY-3181 | ai:codex
+fn late_label_hold(pr: &'static str) {
+    late_refusal(
+        "",
+        move |root| {
+            edit_state(root, |state| {
+                state["prs"][pr]["labels"] = json!([{"name": "aida:merge-hold"}]);
+            })
+        },
+        &[&format!("#{pr} is not merged"), "aida:merge-hold label"],
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_a_car() {
+    late_label_hold("11");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_the_train() {
+    late_label_hold("77");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_lost_seat() {
+    late_refusal(
+        "merger = \"advisor\"",
+        |_| fs::remove_dir_all(crate::gate::seat_authority::grant_dir().unwrap()).unwrap(),
+        &["has the advisor perform"],
+    );
+}
+
+/// The advisor's grant, or the parent that issued it, ends during the hold reads.
+// trace:STORY-3181 | ai:codex
+fn late_grant_expiry(parent: bool) {
+    late_expiry("merger = \"advisor\"", move |_| {
+        use crate::gate::seat_authority as seat;
+        let path = |id: &str| seat::grant_dir().unwrap().join(format!("{id}.json"));
+        let write = |id: &str, grant: &Value| fs::write(path(id), grant.to_string()).unwrap();
+        let id = seat::current_grant_id().unwrap();
+        let mut grant: Value = serde_json::from_slice(&fs::read(path(&id)).unwrap()).unwrap();
+        if parent {
+            let issuer = uuid::Uuid::new_v4().to_string();
+            grant["parent_grant_id"] = json!(issuer);
+            write(&id, &grant);
+            grant["id"] = json!(issuer);
+            grant["delegable_seats"] = json!(["advisor"]);
+            grant["parent_grant_id"] = Value::Null;
+        }
+        grant["expires_at"] = json!(soon());
+        write(grant["id"].as_str().unwrap(), &grant);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_grant_that_expires_during_the_hold_reads() {
+    late_grant_expiry(false);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_parent_grant_that_expires_during_the_hold_reads() {
+    late_grant_expiry(true);
+}
+
+fn terminal(root: &Path, yes: bool) -> Option<crate::test_ambient::Ambient> {
+    crate::test_ambient::replace(Some(crate::test_ambient::Ambient {
+        project_root: root.into(),
+        stdin_is_terminal: yes,
+        stdout_is_terminal: yes,
+        stderr_is_terminal: yes,
+    }))
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_refuses_a_deputy_job_that_expires_during_the_hold_reads() {
+    use crate::gate::kernel_deps as deputy;
+    use std::os::unix::fs::DirBuilderExt;
+    let temp = tempfile::tempdir().unwrap();
+    let spool = temp.path().join("spool");
+    let job = uuid::Uuid::new_v4().to_string();
+    let running = deputy::deputy_running_job_path(&spool, &job);
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(running.parent().unwrap())
+        .unwrap();
+    mandate::write_private(&running, b"{}").unwrap();
+    let (job_dev, job_ino) = deputy::deputy_file_identity(&fs::metadata(&running).unwrap());
+    let path = deputy::deputy_tty_marker_path(&spool, &job);
+    let env = [
+        (deputy::DEPUTY_JOB_ENV, Some(job.as_str())),
+        (deputy::DEPUTY_SPOOL_ENV, spool.to_str()),
+    ];
+    let marked = job.clone();
+    drive_case_env(true, true, "car11", &env, |f, _| {
+        let mark = move |expires_at| {
+            let marker = deputy::DeputyTtyMarker {
+                job: marked.clone(),
+                entry: "fixture".into(),
+                expires_at,
+                job_dev,
+                job_ino,
+            };
+            mandate::write_private(&path, &serde_json::to_vec(&marker).unwrap()).unwrap();
+        };
+        mark(chrono::Utc::now() + chrono::Duration::hours(1));
+        terminal(f.root(), true);
+        assert!(crate::gate::role_authority::has_integrity_floor_authority());
+        let _hook = MergeCheckpoint::install(move |_| mark(soon()));
+        let result = late_cover_merge(f, None, |_| {});
+        crate::test_ambient::replace(None);
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("expired before the merge call"), "{why}");
+        assert!(LATE_HOLDS_DONE.get(), "the late hold reads must finish");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_lost_floor() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        terminal(&root, true);
+        let _hook = MergeCheckpoint::install(move |_| {
+            terminal(&root, false);
+        });
+        let result = late_cover_merge(f, None, |_| {});
+        crate::test_ambient::replace(None);
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("has lapsed while it waited"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_reads_holds_without_a_cover() {
+    use crate::gate::merge_hold_core as hold;
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        let mut hook = None;
+        let result = late_cover_merge(f, None, |train| {
+            let member = &train.cars[0].member;
+            assert!(member.live_cover().is_none());
+            let record = hold_on(11, &member.head);
+            hook = Some(MergeCheckpoint::install(move |_| {
+                hold::place_hold(&root, &record).unwrap();
+            }));
+        });
+        let why = format!("{:#}", result.expect_err("expected a late hold refusal"));
+        assert!(why.contains("refusing to merge PR-11"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+/// The first `failures` label reads at the transport hang past their deadline.
+// trace:STORY-3181 | ai:codex
+fn hang_label_reads(failures: usize) -> impl Fn(&Path) {
+    move |root: &Path| {
+        let gh = GH.replace(
+                "def meta(n):",
+                &format!(
+                    "if 'url,state,headRefOid,labels' in a:\n    t=r/'transport-late'; k=len(t.read_text()) if t.exists() else 0; t.write_text('x'*(k+1))\n    if k<{failures}:\n        import time; time.sleep(12)\ndef meta(n):"
+                ),
+            );
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&root.join("bin/gh"), gh);
+    }
+}
+
+#[test]
+fn story_3181_late_policy_label_read_retries_once() {
+    late_change("", hang_label_reads(1), |f, result| {
+        result.unwrap();
+        assert_eq!(calls(f.root()).len(), 1);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_read_that_hangs_twice() {
+    late_refusal(
+        "",
+        hang_label_reads(2),
+        &["the labels of #77 could not be read before the merge call"],
+    );
 }
 
 // trace:STORY-3181 | ai:codex
