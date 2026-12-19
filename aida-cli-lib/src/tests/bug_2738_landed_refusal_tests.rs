@@ -3,6 +3,7 @@
 //! end to end through `aida review record`; TASK-3501 extends the guard to
 //! `aida review stranded --fix` and the orchestrator's phase-3 shelve.
 //! trace:BUG-2738 | ai:claude
+//! trace:BUG-2980 | ai:codex
 use super::landed_refusal;
 use aida_core::{DatabaseBackend, Requirement, RequirementStatus};
 
@@ -10,7 +11,8 @@ const SPEC: &str = "BUG-9738";
 const PR: u64 = 9738;
 
 /// A project at a temp root holding [`SPEC`] at `status`, with a GitHub
-/// origin and a fake `gh` answering every PR read with `pr_state`.
+/// origin and a fake `gh` answering every PR read with `pr_state`. Git reaches
+/// that origin through a fixture "ssh" that serves this same repository.
 struct Fixture {
     root: tempfile::TempDir,
     head: String,
@@ -33,24 +35,28 @@ impl Fixture {
         req.status = status;
         backend(root.path()).add_requirement(req).unwrap();
         let head = crate::test_git::commit_fixture(root.path());
-        let ok = crate::test_git::git_command()
-            .arg("-C")
-            .arg(root.path())
-            .args([
-                "remote",
-                "add",
-                "origin",
-                "https://github.com/test/repo.git",
-            ])
-            .status()
-            .unwrap()
-            .success();
-        assert!(ok, "git remote add");
+        let ssh = root.path().join("fixture-ssh");
+        crate::test_exec::write_executable(
+            &ssh,
+            &format!(
+                "#!/bin/sh\necho \"$@\" >> '{0}/ssh-calls'\nexec git-upload-pack '{0}'\n",
+                root.path().display()
+            ),
+        );
+        for args in [
+            ["remote", "add", "origin", "git@github.com:test/repo.git"].as_slice(),
+            &["config", "core.sshCommand", ssh.to_str().unwrap()],
+            &["config", "ssh.variant", "simple"],
+        ] {
+            let mut git = crate::test_git::git_command();
+            let ok = git.arg("-C").arg(root.path()).args(args).status();
+            assert!(ok.unwrap().success(), "git {args:?}");
+        }
         let gh = root.path().join("gh");
         crate::test_exec::write_executable(
             &gh,
             &format!(
-                "#!/bin/sh\nprintf '%s\\n' '{{\"state\":\"{pr_state}\",\"headRefOid\":\"{head}\"}}'\n"
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"${{0%/*}}/gh-calls\"\nprintf '%s\\n' '{{\"state\":\"{pr_state}\",\"headRefOid\":\"{head}\"}}'\n"
             ),
         );
         let root_str = root.path().to_str().unwrap().to_string();
@@ -59,6 +65,8 @@ impl Fixture {
             ("AIDA_DRIVE_ROOT", Some(&root_str)),
             ("AIDA_REVIEW_VERDICT_FILE", None),
             ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
+            ("GIT_SSH_COMMAND", None),
+            ("GIT_SSH_VARIANT", None),
         ]);
         Fixture { root, head, _env }
     }
@@ -89,6 +97,36 @@ impl Fixture {
             .unwrap()
             .expect("fixture spec")
     }
+}
+
+#[test]
+fn bug_2980_fixture_reaches_neither_the_real_gh_nor_the_network() {
+    use crate::gate::merge_hold_core::{read_label_state, LabelState};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let mut f = Fixture::new(RequirementStatus::InProgress, "OPEN");
+    let root = f.root.path().to_path_buf();
+    let decoys = tempfile::tempdir().unwrap();
+    let script = "#!/bin/sh\necho \"$0 $*\" >> \"${0%/*}/called\"\nexit 1\n";
+    for name in ["gh", "ssh"] {
+        crate::test_exec::write_executable(&decoys.path().join(name), script);
+    }
+    let path = format!("{}:/usr/bin:/bin", decoys.path().display());
+    f._env.set_key("PATH", path);
+    f._env.set_key("GIT_TRACE", root.join("git-trace"));
+    f.request_changes();
+    let read = |path: std::path::PathBuf| std::fs::read_to_string(path).unwrap_or_default();
+    assert_eq!(read(decoys.path().join("called")), "", "a real program ran");
+    let gh = read(root.join("gh-calls"));
+    let write = "pr edit 9738 -R test/repo --add-label aida:merge-hold,aida:merge-hold-recorded";
+    assert!(gh.lines().any(|call| call.starts_with(write)), "{gh}");
+    assert_eq!(read_label_state(&root, PR), LabelState::Synced);
+    // The default branch is asked of origin, and only the fixture answers.
+    let trace = read(root.join("git-trace"));
+    assert!(trace.contains("ls-remote --symref origin HEAD"), "{trace}");
+    assert!(!trace.contains("remote-http"), "{trace}");
+    assert!(read(root.join("ssh-calls")).contains("git@github.com"));
 }
 
 fn backend(root: &std::path::Path) -> aida_core::CachedGitBackend {
