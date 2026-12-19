@@ -14,12 +14,12 @@ description: |-
   - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
   - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T06:04:10.745160017Z
+modified_at: 2026-12-19T06:06:06.507692115Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -165,6 +165,15 @@ history:
   timestamp: 2026-12-19T06:01:54.663658149Z
   session_id: 01a28c8c6c79
   changes: []
+- id: 01a28ce8-56ab-7043-948a-ceb42a41a918
+  author: joe
+  timestamp: 2026-12-19T06:06:06.507680748Z
+  session_id: 01a28cdc-2a9d-7630-ae15-b7f908140b6b
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
@@ -175,3 +184,6 @@ filed_at:
   vendor: claude
   session: 01a28b73-baee-74f3-b0f0-70dba5426376
   harness_version: 2.1.353 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9
