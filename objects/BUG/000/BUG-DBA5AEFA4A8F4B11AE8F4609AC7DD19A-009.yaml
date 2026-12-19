@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:10:27.369079331Z
+modified_at: 2026-12-19T00:21:39.266907732Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3437,6 +3437,12 @@ comments:
   modified_at: 2026-12-19T00:10:27.369079331Z
   session_id: 01a28b7c6f87
   harness_version: codex-cli 0.167.0
+- id: 01a28bac-fb42-7362-ab07-6a92cec52f91
+  author: aida-publication-done
+  content: Implementer push 87297fd33b71 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-19T00:21:39.266907188Z
+  modified_at: 2026-12-19T00:21:39.266907188Z
+  session_id: 01a28b7c6f87
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -4169,6 +4175,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a28bac-fb42-7362-ab07-6a890172c9e5
+  author: aida-publication-done
+  timestamp: 2026-12-19T00:21:39.266905417Z
+  session_id: 01a28b7c6f87
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
