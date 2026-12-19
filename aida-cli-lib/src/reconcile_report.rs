@@ -6,7 +6,7 @@
 
 use crate::coordination::{self, Claim};
 use crate::report_cmd::backlog_report::{self, Signals};
-use aida_core::models::{Requirement, RequirementStatus};
+use aida_core::models::{Requirement, RequirementStatus, RequirementType};
 use chrono::{DateTime, Duration, Utc};
 use std::path::Path;
 
@@ -26,12 +26,17 @@ pub(crate) fn lines(project_root: &Path, now: DateTime<Utc>) -> Vec<String> {
             )]
         }
     };
-    let open: Vec<&Requirement> = reqs
-        .iter()
-        .filter(|r| !r.archived && r.status == RequirementStatus::InProgress)
-        .collect();
+    let open: Vec<&Requirement> = reqs.iter().filter(|r| is_open_work(r)).collect();
     let signals = backlog_report::read_holders(project_root, now);
     report(&open, &signals, read_claims(&store), now)
+}
+
+// trace:STORY-4063 | ai:codex
+fn is_open_work(req: &Requirement) -> bool {
+    !req.archived
+        && req.status == RequirementStatus::InProgress
+        && !crate::status_display::is_deferred(req)
+        && req.req_type != RequirementType::Epic
 }
 
 /// Every shared claim on the store; one unreadable or unparseable file makes
@@ -206,6 +211,31 @@ mod tests {
         assert_eq!(report(&[&old], &pr, Ok(vec![]), now()).len(), 1);
         let leased = signals(Ok(vec![]), Ok(vec!["story-1"]));
         assert_eq!(report(&[&old], &leased, Ok(vec![]), now()).len(), 1);
+    }
+
+    #[test]
+    fn story_4063_deferred_specs_and_epics_are_not_stuck() {
+        let idle = Duration::hours(3);
+        let plain = in_progress("STORY-1", idle);
+        let mut deferred = in_progress("STORY-2", idle);
+        deferred.deferred = true;
+        let mut tagged = in_progress("STORY-3", idle);
+        tagged.tags.insert("deferred:later".into());
+        let mut epic = in_progress("EPIC-4", idle);
+        epic.req_type = RequirementType::Epic;
+        let mut archived = in_progress("STORY-5", idle);
+        archived.archived = true;
+
+        let specs = [plain, deferred, tagged, epic, archived];
+        let open: Vec<_> = specs.iter().filter(|r| is_open_work(r)).collect();
+        let out = report(&open, &signals(Ok(vec![]), Ok(vec![])), Ok(vec![]), now());
+        assert_eq!(
+            out,
+            [
+                "reconcile (report only): 1 stuck spec(s), 0 releasable claim(s)",
+                "  STORY-1 in-progress 3h, no lease/claim/PR",
+            ]
+        );
     }
 
     // T3: an unreadable PR or lease source lists nothing and names the source.
