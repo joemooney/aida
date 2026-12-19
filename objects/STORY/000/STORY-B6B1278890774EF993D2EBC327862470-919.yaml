@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T05:50:56.621384421Z
+modified_at: 2026-12-19T07:20:08.795861181Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1442,6 +1442,23 @@ comments:
   modified_at: 2026-12-19T04:43:02.975966250Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28d2c-1fc0-78c1-8084-e0405d64506a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 22d08982a91 and the pending fix over it. The two pending source blobs are 447a0de8659 and 7e4a997f5f6, which match the signed reference. I reviewed the merge-base diff, the pending diff, and the untracked-file listing.
+
+    - AC1 [evidence: behavioral-test]. `story_3607_exact_tip_reads_twice_only_with_a_valid_proof` exercises 19 ordinary snapshots with the setting off and 19 with a refused proof. Only the refused-proof timeout suspends the train.
+    - AC2 [evidence: behavioral-test]. The same regression exercises a valid refreshed proof and rejects a green second snapshot with a different SHA. `story_3607_recorded_proof_at_both_waits` exercises a late red job and withdrawal at both waits.
+    - AC4 [evidence: behavioral-test]. `story_3607_proof_gone_before_the_merge_call_keeps_the_train` reaches the forge's second gate with a journal and withdraws proof after the first gate passed. It asserts both PRs remain open, the journal remains pending, and no merge call was issued.
+    - AC3, AC5, AC6, and AC7 are outside this fix round. The signed brief also defers the source-guard change.
+
+    I checked that both snapshots use the same exact SHA comparison, the forge I/O wrapper preserves the timeout text through the side channel, and a failed I/O operation exits the retry loop immediately. No input format changed. The zero-proof, one-valid-proof, and withdrawn-proof cases leave no path for a missing proof to omit CI. Red CI and unknown snapshots still refuse, and the existing post-call reconciliation path takes precedence after any merge call. The nearby authority, lease, journal ownership, and transport gates retain their existing entry points. No test was removed or weakened. Independent review remains pending.
+  created_at: 2026-12-19T07:20:08.795861181Z
+  modified_at: 2026-12-19T07:20:08.795861181Z
+  session_id: 01a28cc4d418
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
