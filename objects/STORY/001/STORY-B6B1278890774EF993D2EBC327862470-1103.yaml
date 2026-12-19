@@ -26,13 +26,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:39.483426888Z
-modified_at: 2026-12-19T20:31:39.483426888Z
+modified_at: 2026-12-19T20:32:46.963496404Z
 req_type: Story
 tags:
 - agent
 - extensions
 - hooks
 - worktree
+relationships:
+- rel_type: Parent
+  target_id: 01a28fff-c296-74f0-b496-de15e588df04
+  created_at: 2026-12-19T20:32:46.963436639Z
+  created_by: joe
+history:
+- id: 01a29001-d66d-7831-8ef1-1740e068bef2
+  author: joe
+  timestamp: 2026-12-19T20:32:49.261974205Z
+  changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
