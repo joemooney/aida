@@ -788,21 +788,22 @@ JSON. Unknown paths, empty trees, foreign commit
 metadata, links, tampering, rewritten/deleted files, invalid receipts and denied
 text refuse, including in intermediate commits. Validation is bounded to 4096
 commits, 8192 files and 32 MiB of blob data, with a 30-second deadline checked
-between commits and blobs. An owner-only `validated-tip` checkpoint skips
+between commits and blobs. Reading ahead has its own allowance of about 10 seconds
+for a whole command; the time it takes does not shorten the 30 seconds. An owner-only `validated-tip` checkpoint skips
 previously validated intermediate trees. It counts only with the same compiled
 validator, the same enrollment and branch, and only if its commit is the accepted
 local tip or an ancestor of it; everything else means full validation.
 For an enrolled writer this includes a checkpoint file that AIDA refuses to read.
 Such a file stays in place, and every read is a full check until the file is removed
 or, if only its permissions were wrong, has mode 0600 again. If a new checkpoint
-cannot be written, an older one stays and still counts under the same rules.
+cannot be written, an older one, if it is still there, still counts under the same rules.
 The checkpoint does not protect against a process of the same user: by editing
 the file it can only skip the repeated check of commits this clone has already
 accepted, and if it also moves the local intake branch it owns the whole folder. Only accepted tips advance the
 checkpoint; unpublished candidates and rejected incoming history do not. The checkpoint tree and all its live
 files are checked again, and blobs are reused within one command. Removing the
 checkpoint triggers full validation. Each Git call has a 30-second timeout and bounded
-output.
+output; the calls of the read-ahead end with its allowance.
 
 These are **lifetime limits per intake repository**, not a rolling window. Rotate
 before reaching 4096 commits, 8192 files or 32 MiB; maximum-size envelopes can

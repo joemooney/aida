@@ -3293,6 +3293,7 @@ fn bug_2877_broken_batch_changes_nothing() {
         (all, "git \"$@\" < \"$IN\" | head -c 300; exit 0"),
         (all, "sed '2{h;d};3{G}' \"$IN\" | git \"$@\"; exit 0"),
         (all, "sleep 60"),
+        (all, "git \"$@\" < \"$IN\"; printf x; exit 0"),
         (check, "git \"$@\" < \"$IN\" | head -n 1; exit 0"),
         (
             check,
