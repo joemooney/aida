@@ -42,7 +42,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-19T20:32:08.664219035Z
+modified_at: 2026-12-19T23:13:57.123976041Z
 req_type: Story
 tags:
 - agent
@@ -63,6 +63,11 @@ comments:
   content: 'Extension side implemented in aida-extensions (STORY-HOME-008): share/hooks/herdr-pane-name + aida ext link automatic hook drop-in wiring under ~/.config/aida/hooks/{agent-launch,agent-exit}.d/.'
   created_at: 2026-12-19T19:43:53.575155886Z
   modified_at: 2026-12-19T19:43:53.575155886Z
+- id: 01a29095-5b84-7d13-b869-45953ac3b225
+  author: joe
+  content: Implemented on branch feat/story-home-1100-host-hooks in worktree /home/joe/ai/aida-STORY-HOME-1100 (commit fd45278d647). Added aida-cli-lib/src/host_hooks.rs and wired AgentHookGuard into agent_launch.rs. All 5 host_hooks unit tests pass.
+  created_at: 2026-12-19T23:13:57.123976041Z
+  modified_at: 2026-12-19T23:13:57.123976041Z
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
