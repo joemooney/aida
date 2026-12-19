@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T04:13:13.184104363Z
-modified_at: 2026-12-14T20:42:41.259386287Z
+modified_at: 2026-12-19T04:56:00.297696607Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03c205f2
@@ -1542,6 +1542,14 @@ comments:
     A reference merge (commit 3d4e42ae69b2, `(Refs STORY-4089)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-14T20:42:41.259380274Z
   modified_at: 2026-12-14T20:42:41.259380274Z
+- id: 01a28ca8-2929-7fc1-ad47-a8c7496ce932
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-18 21:54 MST, backlog pass with product). Deferred until STORY-2460 is complete: seated Antigravity lanes are refused until then. The rotation parts are on main; the approval posture is open. TASK-3049 is NOT deferred with it, because it is acceptance 5 of STORY-2460 itself.
+  created_at: 2026-12-19T04:56:00.297696607Z
+  modified_at: 2026-12-19T04:56:00.297696607Z
+  session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a26d9b-6fe9-7262-9e6c-106619934b55
   author: joe
