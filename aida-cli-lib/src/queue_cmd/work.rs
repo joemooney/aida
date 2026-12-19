@@ -6724,18 +6724,19 @@ pub(crate) fn handle_queue_work(
                     &project_root_for_conflict,
                     &conflict,
                 );
-                match crate::pr_lease_takeover::plan_lease_end(
+                let refusal = match crate::pr_lease_takeover::plan_lease_end(
                     &project_root_for_conflict,
                     &conflict,
                     pr_branch.as_deref(),
                 ) {
                     crate::pr_lease_takeover::LeaseEndAction::SafeEnd => {
+                        let (line, refusal) = crate::pr_lease_takeover::pickup_end(&conflict);
                         eprintln!(
-                        "  {} lease {}'s session has exited and its seat on `{}` is clean and fully covered by origin — ending it",
-                        crate::glyph(crate::glyphs::Glyph::Info).cyan(),
-                        &conflict.id[..conflict.id.len().min(8)],
-                        conflict.branch
-                    );
+                            "  {} {}",
+                            crate::glyph(crate::glyphs::Glyph::Info).cyan(),
+                            line,
+                        );
+                        refusal
                     }
                     crate::pr_lease_takeover::LeaseEndAction::Bail(message) => {
                         anyhow::bail!(
@@ -6749,6 +6750,7 @@ pub(crate) fn handle_queue_work(
                     .with_context(|| {
                         format!("ownership reclaim could not end lease {}", conflict.id)
                     })?;
+                #[rustfmt::skip]
                 session_end(
                 Some(&conflict.id),
                 /* spec */ None,
@@ -6765,10 +6767,7 @@ pub(crate) fn handle_queue_work(
                 /* include_in_use */
                 false,
             )
-            .map_err(|error| anyhow::anyhow!(
-                "ownership reclaim could not end lease {}: {error:#}; retain the lane and resolve its tree or mail safeguards before retrying",
-                conflict_id,
-            ))?;
+            .map_err(refusal)?;
                 remaining -= 1;
                 if remaining == 0 {
                     anyhow::bail!(
