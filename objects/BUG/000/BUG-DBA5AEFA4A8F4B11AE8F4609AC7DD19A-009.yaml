@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276Z
-modified_at: 2026-12-19T00:36:18.214782704Z
+modified_at: 2026-12-19T00:37:39.807468907Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00a2bb32
@@ -3480,6 +3480,22 @@ comments:
   created_at: 2026-12-19T00:36:18.214782704Z
   modified_at: 2026-12-19T00:36:18.214782704Z
   session_id: 01a28b73-baee-74f3-b0f0-70dba5426376
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a28bbb-a280-7dc1-89e7-ebc012aefd8c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2868):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 87297fd33b71
+    Recorded: 2026-12-19T00:32:13.985084615+00:00
+    Findings:
+    1. Worktree-less leases are misreported as interrupted seat cleanup. A dead spec claim created without a worktree has an empty worktree_path by claim.rs:76–84, and the scope sweep accepts the lease shape. read_seat treats the empty path as Missing for reclaim eligibility. The new queue_cmd/work.rs:6733–6739 lookup interprets the empty pathname as absent and prints “its folder `` is gone.” If guarded end fails, the same flag can also append explicit discard guidance for a lease that never had a folder. Pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 emits no missing-folder claim or discard instruction for this case. Distinguish a lease without a seat from a nonempty recorded seat path whose directory is gone, and use a neutral lease-only message for the former.
+    2. Cover the new pickup decision and refusal wiring for AC ac277f0d. story_2315_pr_lease_takeover_tests.rs:269–286 hands literal booleans to the two formatters, and the present-folder test never creates a folder. Compared with the unconditional text on pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350, queue_cmd/work.rs:6732–6739 and :6771 add a filesystem-driven choice and propagate it into guarded-end failure handling. Inverting that choice or dropping its use at the refusal call would leave both tests and the reported formatter mutations green. Exercise the production pickup seam with an existing directory, a missing recorded seat directory and a controlled guarded-end refusal. Assert the selected line, preserved cause and full-ID recovery hint only for the appropriate missing-seat case, and trace the evidence to AC ac277f0d.
+    3. Deferred follow-up. For a nonempty recorded seat path whose metadata lookup fails with an error such as permission denied, the pickup should describe the state as unreadable. read_seat maps that error to Missing and the new display path maps it to the clean-and-covered line at queue_cmd/work.rs:6733–6739. Pinned main 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350 already prints the same claim in that case. Use a neutral diagnostic for indeterminate filesystem evidence while preserving the guarded end decision.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-19T00:37:39.584419756Z
+  modified_at: 2026-12-19T00:37:39.584419756Z
+  session_id: 01a28ba7-9cc6-7553-8a91-41d11880f869
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
