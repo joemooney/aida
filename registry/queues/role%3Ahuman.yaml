@@ -565,3 +565,10 @@
   note: 'operator hold retained; spec:STORY-3321=completed: met (STORY-3321 is completed)'
   added_at: 2026-12-19T07:57:40.447240375Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a23288-d791-7460-8355-e2283a28c5ce
+  position: 99000
+  added_by: aida:defer-resurface
+  note: 'operator hold retained; spec:STORY-3321=completed: met (STORY-3321 is completed)'
+  added_at: 2026-12-19T07:57:40.447240375Z
+  for_role: human
