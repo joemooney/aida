@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-19T01:12:37.386502846Z
+modified_at: 2026-12-19T02:28:13.495092735Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -490,6 +490,27 @@ comments:
   modified_at: 2026-12-19T00:47:30.866246254Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
+- id: 01a28c20-dca6-7363-9cbe-c47f1aa64419
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7ff039a2491d6fa0c803c5379bf78d4fc80407cf and the pending native-seat diff. The pending intake implementation is blob dbd5ac5d20e345afeeffc497564d31b08ffeb6ea, exactly the signed reference.
+
+    - AC1: [evidence: behavioral-test] `bug_2877_enrolled_pull_checks_only_new_commits` counts the checkpoint tree and new trees, including a separate receipt branch.
+    - AC2: [evidence: behavioral-test] `bug_2877_changed_checkpoint_means_a_full_check` exercises enrollment, profile, validator, and branch mismatch. `bug_2877_enrolled_pull_checks_only_new_commits` refuses rewritten history and preserves the accepted ref and checkpoint.
+    - AC3: [evidence: behavioral-test] `bug_2877_forged_checkpoint_cannot_skip_incoming_commits` and `bug_2877_unusable_checkpoint_never_stops_an_enrolled_reader` exercise unaccepted tips and damaged checkpoints. `bug_2877_large_file_is_refused_before_it_is_read` checks both persisted outputs.
+    - AC4: [evidence: behavioral-test] `bug_2877_pull_reads_the_history_in_two_processes` counts the two batched object processes on cold and incremental pulls. The signed reference measured three successful first pulls of 1,600 synthetic messages on one host. The timings are specific to that host and fixture.
+
+    Probes covered exact object IDs and kinds in returned headers, decimal sizes, empty payloads, missing and extra lines, reordered and truncated responses, and the empty and failed budget paths. The batch publishes cached bytes only after the complete response validates. The existing validation loop checks topology, paths, modes, bytes, and ancestry before moving the accepted branch. Version 2 treats a failed checkpoint probe as a full validation. The existing refusal tests retain their original test bodies. The read-ahead may put up to 32 MiB of object bytes in memory, including ordinary files at forbidden paths, which the loop rejects before parsing.
+
+    The counting fixture clears its log for every pull and keeps independent size and content fault inputs. Existing checkout and checkpoint refusal fixtures retain their original assertions. The CLI manual's permission-recovery sentence matches the reader and writer behavior, and its older-checkpoint sentence retains the validator, enrollment, and accepted-ancestry conditions.
+
+    The final frozen tree 96e044232da09552bbdf38dfb34502f8345a67ae passed all 57 transport tests. N1–N9 each failed their intended regression test in separate launcher snapshots. The source gate, Rust guards, and legacy CI relay suite passed. Product's timing and optional M mutation evidence applies to the exact implementation blob identified above.
+  created_at: 2026-12-19T02:28:13.495092735Z
+  modified_at: 2026-12-19T02:28:13.495092735Z
+  session_id: 01a28bdb5c42
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
   author: dirtlab
