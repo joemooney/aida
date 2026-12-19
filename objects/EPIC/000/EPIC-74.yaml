@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-26T01:54:26.310961852Z
-modified_at: 2026-11-07T20:57:29.567158847Z
+modified_at: 2026-12-19T06:52:44.138799199Z
 req_type: Epic
 tags:
 - architecture
@@ -1222,6 +1222,16 @@ comments:
   modified_at: 2026-11-07T20:27:09.542409018Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a28d11-d101-7df3-bb82-53bcc41455cd
+  author: joe
+  content: 'Codex advisor deferred-draft review, 2026-12-18. Keep deferred. The original STORY-1481/82/83 slices were rejected for reslicing and #2277 supplied terminology only. Revisit when the operator confirms merge-train default and resulting feature-lane decision rules. Start with a guided design for one explicit landing boundary.'
+  created_at: 2026-12-19T06:51:24.567640271Z
+  modified_at: 2026-12-19T06:51:24.567640271Z
+- id: 01a28d13-07d3-7a00-b2c0-b1f99ac9c5a3
+  author: joe
+  content: Codex advisor triage, 2026-12-18. Additional Dec 18 trigger check. `aida land mode status` is ci-gated and the Dec 14 STORY-2868 ruling records auto-train as the driver. The default-train prerequisite appears met for a new guided design decision. Keep the operator hold until the fresh branch-target sketch explains how side targets and default-main selectors remain isolated. Do not revive the rejected children.
+  created_at: 2026-12-19T06:52:44.138799199Z
+  modified_at: 2026-12-19T06:52:44.138799199Z
 history:
 - id: 01a154db-3bc2-7791-9b8b-74b2a1179e78
   author: joe
