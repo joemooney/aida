@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:09.419181490Z
-modified_at: 2026-12-19T02:38:35.566918787Z
+modified_at: 2026-12-19T02:38:56.934686698Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0a7aada9
@@ -528,6 +528,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2877-read-batch-full-time` at head `c9692f5d5d761616349896fbc153b77f8f712cf3`.'
   created_at: 2026-12-19T02:38:35.566915486Z
   modified_at: 2026-12-19T02:38:35.566915486Z
+  session_id: 01a28bdb5c42
+- id: 01a28c2a-ada6-7f50-9b5c-a62bb6cb8126
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2877-read-batch-full-time` at head `unavailable`.'
+  created_at: 2026-12-19T02:38:56.934683004Z
+  modified_at: 2026-12-19T02:38:56.934683004Z
   session_id: 01a28bdb5c42
 history:
 - id: 01a24ed7-56c7-7f23-9f7a-67bd79e414ff
