@@ -455,11 +455,15 @@ pub(crate) fn fetch_review_head(
 }
 
 // trace:BUG-2868 | ai:codex
-pub(crate) fn seat_folder_exists(lease: &SessionLease) -> std::io::Result<bool> {
-    lease.worktree_path.try_exists()
+pub(crate) fn pickup_end(lease: &SessionLease) -> (String, impl FnOnce(Error) -> Error + '_) {
+    let path = &lease.worktree_path;
+    let missing = !path.as_os_str().is_empty() && matches!(path.try_exists(), Ok(false));
+    (pickup_end_line(lease, missing), move |error| {
+        pickup_end_refusal(lease, missing, error)
+    })
 }
 
-pub(crate) fn pickup_end_line(lease: &SessionLease, missing: bool) -> String {
+fn pickup_end_line(lease: &SessionLease, missing: bool) -> String {
     let id = &lease.id[..lease.id.len().min(8)];
     if missing {
         format!(
@@ -474,7 +478,7 @@ pub(crate) fn pickup_end_line(lease: &SessionLease, missing: bool) -> String {
     }
 }
 
-pub(crate) fn pickup_end_refusal(lease: &SessionLease, missing: bool, error: Error) -> Error {
+fn pickup_end_refusal(lease: &SessionLease, missing: bool, error: Error) -> Error {
     let id = &lease.id;
     let mut message = format!(
         "ownership reclaim could not end lease {id}: {error:#}; retain the lane and resolve its tree or mail safeguards before retrying"
@@ -493,7 +497,7 @@ pub(crate) fn pickup_end_refusal(lease: &SessionLease, missing: bool, error: Err
 // trace:TASK-2032 | ai:claude
 pub(crate) fn read_seat(main: &Path, lease: &SessionLease, pr_branch: &str) -> SeatReading {
     let path = &lease.worktree_path;
-    if path.as_os_str().is_empty() || !seat_folder_exists(lease).unwrap_or(false) {
+    if path.as_os_str().is_empty() || !path.exists() {
         return SeatReading::Missing;
     }
     if lease.tree_kind == crate::seat_clone::TreeKind::Clone {

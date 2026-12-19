@@ -6724,20 +6724,19 @@ pub(crate) fn handle_queue_work(
                     &project_root_for_conflict,
                     &conflict,
                 );
-                let missing = match crate::pr_lease_takeover::plan_lease_end(
+                let refusal = match crate::pr_lease_takeover::plan_lease_end(
                     &project_root_for_conflict,
                     &conflict,
                     pr_branch.as_deref(),
                 ) {
                     crate::pr_lease_takeover::LeaseEndAction::SafeEnd => {
-                        let folder = crate::pr_lease_takeover::seat_folder_exists(&conflict);
-                        let missing = matches!(folder, Ok(false));
+                        let (line, refusal) = crate::pr_lease_takeover::pickup_end(&conflict);
                         eprintln!(
                             "  {} {}",
                             crate::glyph(crate::glyphs::Glyph::Info).cyan(),
-                            crate::pr_lease_takeover::pickup_end_line(&conflict, missing),
+                            line,
                         );
-                        missing
+                        refusal
                     }
                     crate::pr_lease_takeover::LeaseEndAction::Bail(message) => {
                         anyhow::bail!(
@@ -6768,7 +6767,7 @@ pub(crate) fn handle_queue_work(
                 /* include_in_use */
                 false,
             )
-            .map_err(|error| crate::pr_lease_takeover::pickup_end_refusal(&conflict, missing, error))?;
+            .map_err(refusal)?;
                 remaining -= 1;
                 if remaining == 0 {
                     anyhow::bail!(

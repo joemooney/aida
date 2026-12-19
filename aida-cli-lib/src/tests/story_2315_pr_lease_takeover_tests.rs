@@ -268,22 +268,44 @@ fn seat_lease(seat: &Path) -> crate::SessionLease {
 // trace:BUG-2868 | ai:codex
 #[test]
 fn bug_2868_missing_folder_is_not_called_clean() {
-    let lease = seat_lease(Path::new("/missing/seat"));
-    let line = pickup_end_line(&lease, true);
-    assert!(!line.contains("clean") && !line.contains("covered"));
-    assert!(line.contains("/missing/seat"), "{line}");
-    let refusal = pickup_end_refusal(&lease, true, anyhow::anyhow!("unreadable clone")).to_string();
-    assert!(refusal.contains("unreadable clone"));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("gone");
+    let expected = format!(
+        "lease lease-st's session has exited, its folder `{}` is gone, and pickup is trying to end the lease",
+        path.display()
+    );
+    let refusal = refused_pickup(&path, &expected, || {});
+    assert!(refusal.contains("lease-story-2315: end cause;"));
     assert!(refusal.contains("`aida session end lease-story-2315 --force --discard-unpushed`"));
 }
 
 #[test]
 fn bug_2868_present_folder_keeps_the_text() {
-    let lease = seat_lease(Path::new("/present/seat"));
-    assert_eq!(pickup_end_line(&lease, false),
-        "lease lease-st's session has exited and its seat on `feat` is clean and fully covered by origin — ending it");
-    assert_eq!(pickup_end_refusal(&lease, false, anyhow::anyhow!("end cause")).to_string(),
-        "ownership reclaim could not end lease lease-story-2315: end cause; retain the lane and resolve its tree or mail safeguards before retrying");
+    let dir = tempfile::tempdir().unwrap();
+    let line = "lease lease-st's session has exited and its seat on `feat` is clean and fully covered by origin — ending it";
+    for (path, remove) in [
+        (dir.path(), false),
+        (Path::new(""), false),
+        (dir.path(), true),
+    ] {
+        let refusal = refused_pickup(path, line, || {
+            if remove {
+                std::fs::remove_dir(path).unwrap();
+            }
+        });
+        assert_eq!(refusal, "ownership reclaim could not end lease lease-story-2315: end cause; retain the lane and resolve its tree or mail safeguards before retrying");
+    }
+}
+
+fn refused_pickup(path: &Path, expected: &str, during_end: impl FnOnce()) -> String {
+    let lease = seat_lease(path);
+    let (line, refuse) = pickup_end(&lease);
+    assert_eq!(line, expected, "path: {path:?}");
+    let end = || -> anyhow::Result<()> {
+        during_end();
+        anyhow::bail!("end cause")
+    };
+    end().map_err(refuse).unwrap_err().to_string()
 }
 
 /// The full read for a lease already known dead: seat, PR head, ancestry.
