@@ -14,12 +14,12 @@ description: |-
   - AC1: the label write uses the same resolver for the forge program as the other forge calls, so a test fixture's fake gh gets it. A test shows that the fake receives the `pr edit` call and no real gh starts.
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the caller gets the existing warning. A test with a fake gh that never ends shows it.
   - AC3: the bug_2738 fixture makes no call to github.com (a local origin/HEAD, or a local remote).
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-19T04:16:09.255112730Z
+modified_at: 2026-12-19T04:26:12.640135738Z
 req_type: Bug
 comments:
 - id: 01a28bbc-f902-76c3-a6cd-61bc0931e4cf
@@ -103,6 +103,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a28c8c-e120-7163-bfd0-fd8b82deccf8
+  author: aida-session-start
+  timestamp: 2026-12-19T04:26:12.640131658Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
