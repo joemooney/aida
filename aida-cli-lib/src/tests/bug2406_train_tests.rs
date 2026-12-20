@@ -763,7 +763,8 @@ fn bug2406_real_builder_binding_and_production_gate(bound: bool) {
         .iter()
         .any(
             |e| matches!(&e.body, ledger::EventBody::TrainCoverage { proof }
-            if proof["ci_key"] == serde_json::to_value(&ci_key).unwrap())
+            if proof["ci_key"] == serde_json::to_value(&ci_key).unwrap()
+                && proof.get("train_ci").is_none())
         ));
     assert!(ledger::project::events(f.root(), ledger::ChangeKey::pr(77))
         .iter()
@@ -2369,14 +2370,19 @@ fn story_3607_recorded_proof_at_both_waits() {
     assert_eq!(initial(&mut live), CiVerdict::Skipped);
     let lease = live.lease(change.id).unwrap();
     let exact = |live: &mut LiveTrainForge<'_>| {
-        collect(live, &change, &train, lease.downcast_ref().unwrap(), "test").map(|_| ())
+        collect(live, &change, &train, lease.downcast_ref().unwrap(), "test")
+            .map(|(evidence, _)| evidence["train_ci"].clone())
     };
-    exact(&mut live).unwrap();
+    let record = exact(&mut live).unwrap();
+    assert_eq!(record["decision"], "skip");
+    assert_eq!(record["proof"]["run_id"], 10);
     mode("red");
     assert!(matches!(initial(&mut live), CiVerdict::Red(_)));
     // Its own CI passed: nothing was left out, so the train is green and not skipped.
     mode("green");
     assert_eq!((initial(&mut live), waits.get()), (CiVerdict::Green, 0));
+    let own = json!({"decision": "run", "reason": "the train's own CI passed"});
+    assert_eq!(exact(&mut live).unwrap(), own);
     // A proof that is withdrawn makes the train wait for its own CI.
     mode("withdrawn");
     assert_eq!((initial(&mut live), waits.get()), (CiVerdict::Green, 1));
@@ -2386,6 +2392,37 @@ fn story_3607_recorded_proof_at_both_waits() {
         let unavailable = error.downcast_ref::<TrainCiUnavailable>().is_some();
         assert_eq!(unavailable, case == "withdrawn", "{error:#}");
     }
+    // The train's own CI passes between the record and the last check. The
+    // landing goes on, and the saved record still names the source run.
+    mode("pending");
+    let options = MergeOptions {
+        method: MergeMethod::Rebase,
+        squash_subject: None,
+        squash_body: None,
+        delete_branch: true,
+        match_head: Some(train.tip.clone()),
+    };
+    let guard = lease.downcast_ref().unwrap();
+    let mut context = verified(&mut live, &change, &train, guard).unwrap();
+    mode("green");
+    context.enforce(&forge, root, &change, &options).unwrap();
+    let events = ledger::project::events(root, ledger::ChangeKey::pr(77));
+    assert!(events.iter().any(|event| matches!(&event.body,
+        ledger::EventBody::TrainCoverage { proof } if proof["train_ci"] == record)));
+}
+
+// trace:STORY-3607 | ai:codex
+#[test]
+fn story_3607_record_says_why_the_train_ran_its_own_ci() {
+    assert_eq!(train_ci_record(None, false), None);
+    let record = train_ci_record(Some(Err("trees differ".into())), false).unwrap();
+    assert_eq!(record, json!({"decision": "run", "reason": "trees differ"}));
+    let reason = format!("  proof\r\n\t unavailable  {}\n", "é".repeat(200));
+    let record = train_ci_record(Some(Err(reason)), false).unwrap();
+    assert_eq!(
+        record["reason"],
+        format!("proof unavailable {}", "é".repeat(182))
+    );
 }
 
 // trace:STORY-3607 | ai:codex
@@ -2436,7 +2473,7 @@ fn story_3607_exact_tip_reads_twice_only_with_a_valid_proof() {
     };
     let pending = (runs::HEAD, "in_progress");
     let (result, reads) = judge(Some(true), pending);
-    assert_eq!((result.unwrap(), reads), ((), 2));
+    assert_eq!((result.unwrap(), reads), (true, 2));
     // The second reading is green, but of another commit.
     let (result, reads) = judge(Some(true), ("other", "success"));
     let why = result.unwrap_err().to_string();
