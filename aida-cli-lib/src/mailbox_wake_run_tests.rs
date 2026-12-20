@@ -1778,3 +1778,159 @@ fn bug_2909_followup_retired_thread_drops_its_role_fallback() {
     let queue = FakeQueue::ok();
     assert!(!run_tick(&mut ledger(), roles(&["a"], false), 0.0, &queue, &thread).queue_submitted);
 }
+
+// trace:BUG-2984 | ai:antigravity
+#[test]
+fn bug2984_default_seat_send_inbox_reply_isolation_and_wake() {
+    use crate::cli::MailboxCommand;
+    use crate::mailbox_cmd::handle_mailbox_command;
+    let r = mail_repo();
+    crate::role::scaffold_starter_roles(&r.main).unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let path = register_self(&r.main, "codex-product-01", Some("armed"));
+    let mut row: toml::Table = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    row.insert("role".into(), toml::Value::String("product".into()));
+    std::fs::write(&path, toml::to_string(&row).unwrap()).unwrap();
+    let handles = crate::agent_registry::agents_dir(&r.main).join("handles");
+    std::fs::create_dir_all(&handles).unwrap();
+    std::fs::write(
+        handles.join("codex-product-01.toml"),
+        format!(
+            "handle = \"codex-product-01\"\nrecipient_id = \"11111111-1111-4111-8111-111111111111\"\n\
+             agent_type = \"codex\"\nrole = \"product\"\nnative_session_id = \"{THREAD}\"\n\
+             registry_id = \"codex-{}\"\n",
+            std::process::id()
+        ),
+    )
+    .unwrap();
+    let send = |to: Option<&str>, reply: Option<&str>, body: &str| MailboxCommand::Send {
+        to: to.map(str::to_string),
+        broadcast: false,
+        subject: Some("subj".into()),
+        body_file: None,
+        stdin: false,
+        thread: None,
+        in_reply_to: reply.map(str::to_string),
+        from: None,
+        urgent: false,
+        intent: "request".into(),
+        relayed_from: None,
+        allow_second_person: false,
+        queue_for_role: false,
+        body: Some(body.into()),
+    };
+    let unread_has = |id: &str| {
+        let aud = crate::mailbox_view::own_audience_in(&r.main);
+        crate::mailbox_view::read_own_mail(
+            &r.main,
+            &r.store,
+            &aud,
+            &aida_core::mailbox_logical::ReadLimits::explicit_read(),
+        )
+        .unread()
+        .iter()
+        .any(|m| m.id == id)
+    };
+    let sender_env = [
+        ("AIDA_AGENT_NAME", Some("advisor-1")),
+        ("AIDA_SESSION_ROLE", Some("advisor")),
+        ("AIDA_ROTATION_SEAT", None),
+    ];
+    let prod_env = [
+        ("AIDA_AGENT_NAME", Some("codex-product-01")),
+        ("AIDA_SESSION_ROLE", Some("product")),
+        ("AIDA_ROTATION_SEAT", None),
+        ("CODEX_THREAD_ID", Some(THREAD)),
+    ];
+    let inbox_cmd = MailboxCommand::Inbox {
+        agent: None,
+        all: false,
+        archived: false,
+        peek: false,
+        unread: false,
+        recent_read_tail: 0,
+    };
+    let _cwd = crate::session::contained_cwd_seam::pin(&r.main);
+    // 1. Send to `seat:product` via the command; address stays `seat:product`.
+    {
+        let _s = crate::test_env::AgentSessionIsolation::apply(&sender_env);
+        handle_mailbox_command(&send(Some("seat:product"), None, "hello-seat"), &r.store).unwrap();
+    }
+    let find_body = |b: &str| {
+        crate::mailbox_store::read_local_messages(&r.main)
+            .unwrap()
+            .into_iter()
+            .find(|m| m.body == b)
+            .unwrap()
+    };
+    let m1 = find_body("hello-seat");
+    assert_eq!(
+        m1.to,
+        aida_core::mailbox::Recipient::Agent("seat:product".into())
+    );
+    // 2. Wake-run wakes the armed seatless `product` Codex thread on `seat:product`.
+    let lock = WatchLock::acquire(state.path(), &r.main).unwrap();
+    let queue = FakeQueue::ok();
+    run_once(
+        &options(&r, state.path()),
+        &lock,
+        &own("operator", None),
+        &queue,
+    );
+    assert!(queue.sent.borrow().iter().any(|n| n.contains(&m1.id)));
+    // 3. A `product` session holding ANOTHER explicit seat does NOT see `seat:product`.
+    row.insert("seat".into(), toml::Value::String("beta".into()));
+    std::fs::write(&path, toml::to_string(&row).unwrap()).unwrap();
+    {
+        let _o = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_AGENT_NAME", Some("codex-product-01")),
+            ("AIDA_SESSION_ROLE", Some("product")),
+            ("AIDA_ROTATION_SEAT", Some("beta")),
+        ]);
+        assert!(!unread_has(&m1.id));
+    }
+    row.remove("seat");
+    std::fs::write(&path, toml::to_string(&row).unwrap()).unwrap();
+    // 4. Seatless `product` runs `mailbox inbox`: sees m1 and marks it read.
+    {
+        let _p = crate::test_env::AgentSessionIsolation::apply(&prod_env);
+        assert!(unread_has(&m1.id));
+        handle_mailbox_command(&inbox_cmd, &r.store).unwrap();
+        assert!(!unread_has(&m1.id));
+    }
+    // 5. Reply to a parent with `from_seat = "product"` resolves to `seat:product` & marks read.
+    let mut parent = mail("from-prod-seat", "advisor", 20, false);
+    parent.from_seat = Some("product".into());
+    crate::mailbox_store::write_message(&r.main, &parent).unwrap();
+    {
+        let _s = crate::test_env::AgentSessionIsolation::apply(&sender_env);
+        handle_mailbox_command(&send(None, Some(&parent.id), "reply-seat"), &r.store).unwrap();
+    }
+    let m2 = find_body("reply-seat");
+    assert_eq!(
+        m2.to,
+        aida_core::mailbox::Recipient::Agent("seat:product".into())
+    );
+    {
+        let _p = crate::test_env::AgentSessionIsolation::apply(&prod_env);
+        assert!(unread_has(&m2.id));
+        handle_mailbox_command(&inbox_cmd, &r.store).unwrap();
+        assert!(!unread_has(&m2.id));
+    }
+    // 6. F5: mail to bare role `product` is also seen and marked read by the same session.
+    {
+        let _s = crate::test_env::AgentSessionIsolation::apply(&sender_env);
+        handle_mailbox_command(&send(Some("product"), None, "bare-role"), &r.store).unwrap();
+    }
+    let m3 = find_body("bare-role");
+    assert_eq!(
+        m3.to,
+        aida_core::mailbox::Recipient::Agent("product".into())
+    );
+    {
+        let _p = crate::test_env::AgentSessionIsolation::apply(&prod_env);
+        assert!(unread_has(&m3.id));
+        handle_mailbox_command(&inbox_cmd, &r.store).unwrap();
+        assert!(!unread_has(&m3.id));
+    }
+}
