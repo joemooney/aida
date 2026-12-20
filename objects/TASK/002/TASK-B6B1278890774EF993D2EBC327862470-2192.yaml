@@ -16,12 +16,12 @@ description: |
   - [ ] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
   - [ ] `?` help option continues to explain the one-time grant and re-prompt.
   - [ ] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-20T15:10:25.647263816Z
+modified_at: 2026-12-20T15:10:30.030135074Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -53,6 +53,16 @@ history:
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a29401-1a8e-7ff3-a1d2-65c55a79743e
+  author: joe
+  timestamp: 2026-12-20T15:10:30.030127728Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
