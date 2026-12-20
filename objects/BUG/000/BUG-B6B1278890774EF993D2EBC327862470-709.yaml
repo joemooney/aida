@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T20:08:37.555565329Z
+modified_at: 2026-12-20T21:34:08.470293498Z
 req_type: Bug
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
@@ -39,6 +39,19 @@ comments:
   modified_at: 2026-12-20T19:58:12.375278626Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29560-5656-7d31-95c1-bad0135bf313
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 764e4585eec (slice a, Refs). Diff against origin/main: 189 changed lines.
+    Acceptance evidence: one test per backend refuses a home-folder project (wrapper bind renderer, Claude settings, native Codex, both os_wrap builders); a missing hook folder refuses (Claude, Codex, os_wrap home cases); ~/.config linked into the project refuses (Claude); a hooks path linked to the Codex mailbox grant refuses; an ordinary project below home still gets its settings and mailbox grant; the uncontained Claude resume keeps --permission-mode bypassPermissions with no sandbox settings. All six brief mutations went red, each at its own line.
+    Probes: symlinks are resolved via resolve_through_existing; '..' or relative paths refuse (fail closed); an empty list succeeds; an unknown ambient cwd refuses. No existing test was weakened; callers of the renderer only unwrap their fixture.
+    Deviation: the lane-job check is in lane_job_wrapped_program_and_args (the only production caller), so lane_job_bwrap_argv stays pure; this avoids about 12 test callers in files outside the list.
+    Residual risks: TOCTOU between the check and bind (out of scope); a lease, handle or log may already exist when a backend refuses (AC3 open, slice b).
+  created_at: 2026-12-20T21:34:08.470293498Z
+  modified_at: 2026-12-20T21:34:08.470293498Z
+  session_id: 01a295119c4d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
