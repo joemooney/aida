@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T20:08:24.997797154Z
+modified_at: 2026-12-20T20:11:33.603204072Z
 req_type: Story
 tags:
 - architecture
@@ -1200,6 +1200,17 @@ comments:
   created_at: 2026-12-20T20:08:24.997793499Z
   modified_at: 2026-12-20T20:08:24.997793499Z
   session_id: 01a2950eced1
+- id: 01a29514-bd7f-7e02-b20f-0d4149c25fff
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 13:1x MST) on review round 2 of PR 6360 at c5c79c480af (STORY-3966 spawn retry, last round, request-changes). LANDS ON THIS RULING, NOT ON AN APPROVAL (operator rule of 2026-12-07 06:09). Checked by the codex reviewer at c5c79c480af (source inspection); ruled by the advisor.
+    Findings at this head, all minor under the operator rules of 2026-12-06: (1) AC2: sandbox preparation can move the relative retry budget past the caller's absolute cutoff; (2) deferred: a sign-in probe or the sandbox probe that ends just after its own limit, during a 20 ms poll, is accepted (review_runner.rs:1134-1143 and :796-808); the same order exists on main for a probe that starts at once. Neither loses work, touches security or permissions, or breaks what works on main: at worst a review answer comes a few milliseconds after its limit. The review found AC4 and AC5 met for the slice; the PR says (Refs STORY-3966).
+    Follow-up on this spec, not a new PR round: check the effective deadline before accepting a finished probe, and take the retry budget from the absolute cutoff. It goes into the next STORY-3966 slice (V3b-2 or its own small PR).
+    Landing needs green full CI at c5c79c480af.
+  created_at: 2026-12-20T20:11:33.603204072Z
+  modified_at: 2026-12-20T20:11:33.603204072Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
