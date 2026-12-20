@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T18:32:10.890106873Z
+modified_at: 2026-12-20T18:35:26.769099442Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -84,6 +84,13 @@ comments:
   content: 'ADVISOR RULING (2026-12-20): the 400-line total for slice 2c is replaced by four sequential PRs, B1.1 to B1.4 of docs/plans/2026-12-20-codex-seat-slices.md, each at most 300 changed lines with its own clean independent review; only B1.4 completes TASK-4362 and TASK-4345, the others say Refs. B1.2 first shows the check of the real terminal after TERM, as the signoff of 2026-12-07 18:50 asks. ''Successful predecessor publication'' in the 12-18 review means a verified clean finalization, not a push: unpublished A after its required commit may hand over. No production caller before B1.4.'
   created_at: 2026-12-20T18:32:10.890106873Z
   modified_at: 2026-12-20T18:32:10.890106873Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a294bc-bfba-75c1-bdf2-16c25541e31d
+  author: joe
+  content: 'B1.1 brief SIGNED by the advisor 2026-12-20 (signed e0fd05b5f69f, draft 2598dd2317d8): effort stays in the carry-over list; the caller supplies the starter''s PID and start time and run never measures it; in B1.4 the first aida process reads its parent''s pair as its first act, the rest of the window is an accepted, named limit. Approved for B1.1 to B1.3 as dormant slices; TASK-4359 still blocks activation (B1.4).'
+  created_at: 2026-12-20T18:35:26.769099442Z
+  modified_at: 2026-12-20T18:35:26.769099442Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
 history:
