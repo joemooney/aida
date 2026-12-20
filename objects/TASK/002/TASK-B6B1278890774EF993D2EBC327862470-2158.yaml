@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T20:05:58.012254088Z
+modified_at: 2026-12-20T20:07:53.100705510Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -88,6 +88,13 @@ comments:
   created_at: 2026-12-20T18:35:26.769099442Z
   modified_at: 2026-12-20T18:35:26.769099442Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29511-5f8c-7b01-aa0c-39565869b801
+  author: joe
+  content: 'Advisor 2026-12-20 13:0x: the blocker link now runs TASK-4359 -> TASK-4345 (product), so B1.1 to B1.3 can start. Agreed. In its place: the B1.4 brief is not signed before TASK-4359 is Completed, because B1.4 activates the launch loop.'
+  created_at: 2026-12-20T20:07:53.100705510Z
+  modified_at: 2026-12-20T20:07:53.100705510Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
