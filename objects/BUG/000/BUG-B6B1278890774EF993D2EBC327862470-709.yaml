@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T22:27:20.362081342Z
+modified_at: 2026-12-20T23:36:41.116494852Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -143,6 +143,18 @@ comments:
   modified_at: 2026-12-20T22:00:08.490512499Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a295d0-879c-7563-a6da-576fd5bcd2cc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bf207d9a1e2 (PR 6375 round 1, 143 changed lines).
+    Acceptance evidence: F1 bug_2985_agent_new_checks_the_rescoped_child; F2 bug_2985_private_runtime_remap_launches; F3 bug_2985_claude_resume_checks_its_cwd; F4 bug_2985_os_wrap_refuses_non_utf8_writable; F5 bug_2985_unresolvable_grant_refuses + bug_2985_dangling_hook_ancestor_refuses. Each red under its own mutation (F1, F2, F3, F5a, F5b), green in control.
+    Probe findings: (probe 5) the F1 deferral is a thread-local scope held only around agent new's preliminary apply_agent_default_flags; a drop guard restores it on early return and unwind. The rescope (rescope_contained_settings) re-runs the check for native Codex (posture present) and contained Claude (--settings present); the shared wrapper checks in WriteProfile::args. --show-context/--show-prompt/--no-exec previews now render launcher-tree flags without the hook refusal (previews spawn nothing).
+    Residual risks: the F1 test drives tool_contained_flags under the deferral plus rescope_codex_native_flags (the calls agent new makes), not agent_new_with_config_wake itself; the two wiring lines in agent_launch.rs are not covered by a mutation. F4 refuses non-UTF-8 writable paths in os_wrap only (other backends unchanged).
+  created_at: 2026-12-20T23:36:41.116494852Z
+  modified_at: 2026-12-20T23:36:41.116494852Z
+  session_id: 01a29590c947
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
