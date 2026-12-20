@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:15:24.893820024Z
+modified_at: 2026-12-20T21:22:37.101443081Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -51,10 +51,12 @@ tags:
 - deferred-comment:finding-hash:2243b495
 - deferred-comment:finding-hash:232196d1
 - deferred-comment:finding-hash:294034ba
+- deferred-comment:finding-hash:2e2776f9
 - deferred-comment:finding-hash:44bd706b
 - deferred-comment:finding-hash:50329553
 - deferred-comment:finding-hash:518e8e4f
 - deferred-comment:finding-hash:5a1b379a
+- deferred-comment:finding-hash:711ce60b
 - deferred-comment:finding-hash:76c8f540
 - deferred-comment:finding-hash:7c8bd878
 - deferred-comment:finding-hash:9aaadc11
@@ -62,6 +64,7 @@ tags:
 - deferred-comment:finding-hash:a0b04a31
 - deferred-comment:finding-hash:ac2466a1
 - deferred-comment:finding-hash:d07a178a
+- deferred-comment:finding-hash:d363bd9b
 relationships:
 - rel_type: Parent
   target_id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
@@ -1536,6 +1539,42 @@ comments:
   created_at: 2026-12-20T21:15:24.893816609Z
   modified_at: 2026-12-20T21:15:24.893816609Z
   session_id: 01a294f5ed51
+- id: 01a29555-c85e-76f0-a2ab-3dd5dd7c788f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d363bd9b
+
+    from-review:STORY-3607
+    Reviewed sha: e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba
+
+    STORY-3607.AC6 requires the record to say “which proof the final gate used when the record was written, or why the train ran its own CI.” With skip-identical, a valid source proof, a green required merge-hold-gate, and no train workflow run in the exact-tip Actions results (for example before its run registers), judge_commit_checks can return Green based on the hold check alone. There is no selected run to omit, so wait_exact_tip_ci returns false and the new train_ci_record branch records decision run with “the train’s own CI passed.” The observations establish neither passage of train CI nor omission of a pending train run. The pinned base has the same gate decision and writes no such CI assertion. Carry the CI evidence actually observed into the audit record and cover the no-run snapshot in the final-gate fixture.
+  created_at: 2026-12-20T21:22:36.766538237Z
+  modified_at: 2026-12-20T21:22:36.766538237Z
+  session_id: 01a295505b35
+- id: 01a29555-c905-77a3-a2e2-5376e4ded703
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e2776f9
+
+    from-review:STORY-3607
+    Reviewed sha: e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba
+
+    The supplied untraced criteria list names AC1–AC7. The added tests use story-level traces and omit direct new assertions for AC2 newest/full/shard selection, AC3 protected inputs, AC4 base movement and the post-merge warning, AC5 red main, and AC7 a persisted record from a multi-car train with skip-identical selected. Add acceptance-level traces to the existing relevant fixtures and retain a skip-identical multi-car record case when extending reporting coverage. AC1 and AC6 have direct record assertions in this diff but those assertions also lack criterion-specific traces. The inherited gate behaviors identified here have source and earlier fixture evidence and are unchanged at the pinned base.
+  created_at: 2026-12-20T21:22:36.933099641Z
+  modified_at: 2026-12-20T21:22:36.933099641Z
+  session_id: 01a295505b35
+- id: 01a29555-c9ad-78f2-9a48-6d038929d877
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:711ce60b
+
+    from-review:STORY-3607
+    Reviewed sha: e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba
+
+    aida show STORY-3607 reports done. If the PR proceeds as Refs-only while AC6 remains unmet, the advisor should put the story back in-progress before landing. BUG-2696 can otherwise complete an already-done spec from a Refs commit.
+  created_at: 2026-12-20T21:22:37.101438143Z
+  modified_at: 2026-12-20T21:22:37.101438143Z
+  session_id: 01a295505b35
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
