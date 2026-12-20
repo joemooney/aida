@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-19T07:46:28.399024151Z
+modified_at: 2026-12-20T15:06:53.368760685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2403,6 +2403,18 @@ comments:
   created_at: 2026-12-19T07:49:29.971157251Z
   modified_at: 2026-12-19T07:49:29.971157251Z
   session_id: 01a28d43e9d0
+- id: 01a293fd-ce00-76f0-acf2-7d39d2f8be88
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20) on the review at 9ad90db52c4 (BUG-2863 slice B2, PR 6355). One last fix round, cap 110 changed lines.
+    1. Stale result: add a token-only and a lease-text-only rewrite, each alone, with the state file unchanged afterwards. FIX.
+    2. Limits: prove the 200 ms lease-write limit and the 10 s try limit at the watcher, with a busy lease writer and a busy ownership lock. FIX.
+    3. Clock set back: a first_error_at in the future starts the 90 s again from now; it neither frees the slot at once nor holds it longer. FIX, taken from the deferred list because it is 3 lines.
+    Landing needs a clean independent review and Joe's own yes. If this round is not clean, the PR is closed and cut again.
+  created_at: 2026-12-20T15:06:53.368760685Z
+  modified_at: 2026-12-20T15:06:53.368760685Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
