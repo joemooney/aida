@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T20:11:21.349201232Z
+modified_at: 2026-12-20T21:02:36.202994658Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -96,6 +96,27 @@ comments:
   modified_at: 2026-12-20T20:07:53.100705510Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29543-77cd-7ed3-be61-cebc412f6717
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e, with the pending B1.1 worktree diff. The host creates the publication commit.
+
+    - AC2: [evidence: behavioral-test] Request validation. `task_home_2150_request` and `task_home_2150_same_spec_after_id_agreement` cover the lease, canonical IDs, a single store snapshot, and the same-spec error. See `aida-cli-lib/src/next_spec_request.rs:186` and `:214`. Routing and reporting are deferred.
+    - AC3: [evidence: behavioral-test] Option construction. `task_home_2150_options` parses valid argv and excludes predecessor overrides. `story_985_next_spec_retains_effort` parses the carried effort. See `aida-cli-lib/src/next_spec_request.rs:297` and `:346`. Fresh admission is deferred.
+    - AC4: [evidence: behavioral-test] `task_home_2150_request` accepts Approved B from Completed A, then rejects Completed B without changing the stored request bytes. `task_4362_next_spec_refuses_dash_values` covers each value-bearing flag and a lone dash. See `aida-cli-lib/src/next_spec_request.rs:214` and `:366`.
+    - AC7: [evidence: behavioral-test] `task_2156_creator_processes` checks the exact shell token through the review authorship reader after same-session adoption, with correct, missing and mismatched starter evidence and the existing process controls. `task_home_2151_sequence` retains descriptor-limit, signal and exit coverage. See `aida-cli-lib/src/launch_sequence_creator_tests.rs:124` and `aida-cli-lib/src/launch_sequence.rs:368`.
+
+    Cross-reference and format checks confirmed the canonical store resolution, same-spec precedence, unchanged request serialization and literal ASCII dash handling. Absent options and absent starter evidence take their existing paths, and multiple options preserve their order. The supplied pair gates only the creator mark and is compared to the live direct parent. The descriptor and live identity checks remain in place. Missing or mismatched evidence falls back to the direct launcher. Adoption before the caller samples its parent can still misattribute the same session, as documented on `run`.
+
+    AC1, AC5 and AC6 are outside B1.1. Any production activation awaits a later slice.
+
+    The green control ran 13 tests successfully. All five brief mutations failed at their intended assertions, and the restored diff matched the green control byte for byte.
+  created_at: 2026-12-20T21:02:36.202994658Z
+  modified_at: 2026-12-20T21:02:36.202994658Z
+  session_id: 01a295144f0d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe

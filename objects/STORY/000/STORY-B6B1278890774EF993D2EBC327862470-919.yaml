@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T19:38:14.159904658Z
+modified_at: 2026-12-20T21:02:47.829335042Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1491,6 +1491,28 @@ comments:
   modified_at: 2026-12-20T19:32:57.504506054Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29543-a4c5-7651-93d7-0f2bc85524cf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed the working-tree diff against origin/main. Reviewed HEAD `7098cb7380ac70403e5c8c0a39526f33f15f3765` plus the uncommitted diff `3e2e5e979b5589c63e942ba649145ca9d74d7e0c`. The native lane retains the base at HEAD until host publication.
+
+    - AC1 [evidence: behavioral-test] Both real-builder binding fixtures check that the production event for `always` lacks `train_ci`. `story_3607_always_makes_no_proof_reads` verifies the route avoids source proof reads.
+    - AC2 [evidence: behavioral-test] `story_3607_recorded_proof_at_both_waits` uses run 10 at the pinned head and verifies both a red run and a withdrawn source proof refuse the live gate. Source proof coordinates still come from `ci_tested::read` and `train_ci_display::read`.
+    - AC3 [evidence: behavioral-test] `train_ci_decisions` exercises CI proof-path changes. The eligibility check in `gate/train_ci.rs:118` covers CI workflows, scripts and landing configuration. The record path takes the same proof result and performs no independent admission.
+    - AC4 [evidence: behavioral-test] The exact-tip reread rejects a changed SHA. The final gate still checks the pinned base and merge identity. K6 demonstrates that changed source metadata must still refuse.
+    - AC5 [evidence: behavioral-test] `train_ci_decisions` covers red main and a newer red job. The source proof calls `main_ci_state::read` before `train_ci::decide`. The wait still uses this route before omitting any train jobs.
+    - AC6 [evidence: behavioral-test] The record tests cover proof use, own CI green, the saved record surviving a fresh green run, and refusal reasons with whitespace and a multibyte length boundary. `story_3607_skip_identical_gives_the_recorded_proof` covers the check view.
+    - AC7 [evidence: behavioral-test] `train_ci_decisions` requires a run for two cars. `train_ci_display::skip_identical` returns no reuse for zero or multiple cars, `always` and `skip-disjoint`. `train_ci_record` only adds a key for an available reuse result.
+
+    Checked exact JSON key matching, Unicode whitespace and truncation, zero/one/multiple-car routing, and a proof withdrawal between coverage and merge. The fresh collect and exact saved-event match remain mandatory. Existing tests were retained and the assertion additions strengthen coverage. The prescribed independent strict review is pending host publication.
+
+    All seven mutations failed the expected tests individually. The focused suite passed 22 tests, the supervised-member fixture passed alone, and the final unchanged diff passed 270 tests with zero failures. Both Rust guard suites, the production check, fmt, structural tests, the ratchet check and the FAST gate exited 0.
+  created_at: 2026-12-20T21:02:47.829335042Z
+  modified_at: 2026-12-20T21:02:47.829335042Z
+  session_id: 01a294f5ed51
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
