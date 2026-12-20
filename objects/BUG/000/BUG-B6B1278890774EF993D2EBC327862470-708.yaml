@@ -17,12 +17,12 @@ description: |+
   - [x] Messages sent to `--to seat:product` and `--to product` are both seen and marked read by a session launched via `aida agent new codex --role product`.
   - [x] Regression test covers `mailbox send --to seat:<role>` followed by `mailbox inbox` for an agent launched with `--role <role>` and no `--seat` flag.
 
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:27:54.270265462Z
-modified_at: 2026-12-20T20:57:12.195196923Z
+modified_at: 2026-12-20T20:57:22.057454027Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d071f71
@@ -137,6 +137,15 @@ history:
       - [x] Messages sent to `--to seat:product` and `--to product` are both seen and marked read by a session launched via `aida agent new codex --role product`.
       - [x] Regression test covers `mailbox send --to seat:<role>` followed by `mailbox inbox` for an agent launched with `--role <role>` and no `--seat` flag.
 
+- id: 01a2953e-ab89-74b2-8fd0-2bf14facc686
+  author: joe
+  timestamp: 2026-12-20T20:57:22.057438816Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -145,6 +154,9 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 5048ddcae78
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-20T20:57:21.640146144Z
 failure_reason:
   phase: reviewer
   phase_index: 3
