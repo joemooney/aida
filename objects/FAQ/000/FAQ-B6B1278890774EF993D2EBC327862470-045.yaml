@@ -9,12 +9,12 @@ description: |+
 
   See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
 
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-08T19:02:50.442706159Z
-modified_at: 2026-12-19T11:34:20.958826174Z
+modified_at: 2026-12-20T14:42:46.605055735Z
 req_type: Faq
 tags:
 - audience:dev
@@ -177,6 +177,15 @@ history:
 
       See BUG-2498 and the review-watch section of docs/cli/06-roles-sessions.md.
 
+- id: 01a293e7-b8cd-7b13-b166-b99c14b0db79
+  author: joe
+  timestamp: 2026-12-20T14:42:46.605049092Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: eeec474c545cbc8a354d386c8cb6d81460da7b9f
   branch: main
