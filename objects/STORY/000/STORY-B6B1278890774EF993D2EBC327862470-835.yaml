@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T21:30:21.350904347Z
+modified_at: 2026-12-20T22:22:23.667639300Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2545,6 +2545,26 @@ comments:
   modified_at: 2026-12-20T20:21:59.059578268Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2958c-8412-7141-8626-f50fdb0adc7c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 63ae0ce292ac6073216b60f421c9fd073ddf225d, including the pending native-seat diff (SHA-256 b4446d73132e1631c95a91ca1325719506aa40d3d76fd6dc8fe2dab1b24f72d4). I reviewed the merge-base branch diff and both pending files. The round changes 147 lines and keeps the setting off.
+
+    - F1: [evidence: behavioral-test] The production retarget fixture changes the destination in the authority phase. It refuses with zero merge calls. Moving the destination read ahead of authority made the fixture fail with “expected a late refusal: ()”.
+    - F3: [evidence: behavioral-test] The automatic attempt reaches the last check on an injected three-second deadline. Exhaustion refuses with zero merge calls. Removing the check made the fixture fail with “expected a late budget refusal: ()”.
+    - F4: [evidence: behavioral-test] The separate train PR and second-car fixtures both name the held PR and record zero merge calls with no covers. Limiting the scan to the first source car made the second-car fixture fail with “expected a late hold refusal: ()”.
+
+    The proof and transport checks compare the full SHA and exact Git ref. The protected branch's symbolic ref and tip must each appear exactly once for HEAD. A retarget that keeps the same head and a protected-default change that keeps the same tip both refuse. The hold pass covers the train and every car, including a train with no mandates. The automatic attempt still requires current policy, per-car authorship and applicable seat and floor authority. The test hooks are excluded from production. The authority gate, exact-head merge option, restarted journal step and local cover and hold checks remain in the merge path.
+
+    Individual Git and forge observations can change after they are read. The advisor deferred the local has_origin probe to a follow-up. Independent review is pending host publication.
+
+    The final green targeted rerun skipped only the documented sandbox process-scan fixture. test result: ok. 413 passed; 0 failed; 0 ignored; 0 measured; 16350 filtered out; finished in 62.41s
+  created_at: 2026-12-20T22:22:23.667639300Z
+  modified_at: 2026-12-20T22:22:23.667639300Z
+  session_id: 01a2955c797c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
