@@ -164,3 +164,11 @@
   added_by: dirtlab
   added_at: 2026-12-20T18:29:31.588620098Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a294c1-394a-7793-be67-4135a21320d3
+  position: 3721000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a29473); covers 1 spec
+  added_at: 2026-12-20T18:40:45.810498096Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
