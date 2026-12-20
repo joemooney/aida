@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-12-20T15:29:03.764184651Z
+modified_at: 2026-12-20T15:29:37.257331386Z
 req_type: Story
 tags:
 - advisor
@@ -58,6 +58,33 @@ comments:
   created_at: 2026-12-20T15:29:03.764184651Z
   modified_at: 2026-12-20T15:29:03.764184651Z
   session_id: 01a29403-af28-7231-a4db-ed86416315df
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29412-9ddc-7b12-b82f-84538ecd2b57
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20) on the sketch docs/plans/2026-12-20-seat-stand-in.md: design APPROVED with the changes below. It is the signoff for slice 1 once the brief contains them. Joe's request: the waiting session stays open.
+
+    Answers
+    Q1 Mandate: yes. A mandate is given to the seat, so the acting holder may use it, with its own valid grant. `lend` prints the mandates that go along and their end times before the person confirms. Lending never creates, widens or extends one.
+    Q2 Deputy jobs: a running job finishes; stopping a merge halfway is worse. A queued job of the normal holder that has not started is refused at its start. `lend` lists running and queued jobs.
+
+    Changes to the design
+    1. Where the check sits. The present companion mark is an environment variable that each process carries. The lent state must be read from the record at the moment of the act, where the grant is checked (grant_check and the functions of role_authority.rs), so that shells, timers and old children of the waiting session are covered too. The brief lists every caller of current_role_instance_is_companion and of grant_check and says for each what happens while the seat is lent.
+    2. Both directions. The acting session was often started as a companion. The record must lift that mark for exactly this session and this seat, and for nothing else.
+    3. Work already started goes on: implementer and reviewer children of the waiting session keep their own child grants. Only acts of the lent seat are refused. The brief says what happens to auto-train and review-watch, which are bound to a grant of the seat; my preference: they keep running.
+    4. Identity is the registry handle with its lease, not a process number. Both sessions may rotate while the seat is lent, and a rotation must not return the seat or lose the record. "The acting process is gone" means: no live process and no rotation in progress.
+    5. Return at the end time: no act may start after it. An act that has started finishes, and the normal holder's own checks (merge leases, exact heads) protect against doing it twice.
+    6. The grant of the waiting session may end while it waits. `return` says so and names the renew command.
+    7. The record lives in host state that no contained seat can write.
+
+    Order
+    A. First a trial with today's code, in ~/ai/aida-advisor-lab, where nothing has to be ended: Codex alone in the advisor seat lands one real PR through the deputy. It needs Joe's terminal for the launch. If Codex cannot land, its blockers come before slice 1, because a lent seat would then help nobody.
+    B. Slice 1 (record, commands, gate function), strict tier, gate/ code: clean independent review only; at most 300 lines per PR, cut again if needed. C. Slice 2. D. The real trial, slice 3.
+    Priority: after the open fix rounds and STORY-2859 slice B, before the EPIC-614 sketch.
+    Until this works: before a token limit both seats submit every approved PR and queue signed Codex briefs, so that lanes keep working.
+  created_at: 2026-12-20T15:29:37.257331386Z
+  modified_at: 2026-12-20T15:29:37.257331386Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
