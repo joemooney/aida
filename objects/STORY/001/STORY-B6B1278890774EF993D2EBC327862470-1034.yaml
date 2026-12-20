@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T17:03:24.754869406Z
+modified_at: 2026-12-20T17:03:40.112873418Z
 req_type: Story
 tags:
 - architecture
@@ -1503,6 +1503,24 @@ comments:
   content: 'Advisor ruling: Signed brief 6c76ef4eecb9: .aida/tmp/brief-STORY-3962-parent-r1-signed.md. Cap 110, last round.'
   created_at: 2026-12-20T17:03:24.466427915Z
   modified_at: 2026-12-20T17:03:24.466427915Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29468-b4cd-7410-9fd9-01f200763016
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6357):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ad948a8c3e70
+    Recorded: 2026-12-20T15:50:09.798277239+00:00
+    Findings:
+    1. Preserve search JSON compatibility when parent was never requested. The signed brief says “Without the field, every output stays as it is.” On pinned main b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25, aida search fixture --format json --fields id,unknown_column reaches the JSON renderer and emits the usual rows successfully because that branch ignores the field list. The landed run_search at requirements_cli.rs:10283 validates it before projection and returns an unknown-field error instead. Keep existing global-JSON output for selections without parent and cover the compatibility case alongside JSON parent opt-in. Evidence is the base and landed source flow.
+    2. Keep parent IDs joinable when the list relabels a colliding ID. Signed item 3 requires “the IDs in the same form as spec_id in the same answer, so that a program can join them.” If EPIC-2 is the native and agreed ID of one epic and another epic with native ID EPIC-8 also claims agreed ID EPIC-2, a child linked to EPIC-8 should join to the row whose spec_id is EPIC-8. The existing BUG-1535 relabel at requirements_cli.rs:5153 correctly emits that parent row under its native ID. Cache::parent_ids at cache.rs:3258 still returns EPIC-2, so the child joins to the other epic. When both epics parent the child, DISTINCT on the projected text also collapses the two UUIDs into one. Deduplicate on the edge UUID pair and project list parent IDs using the same collision policy as the rows. The pinned base already relabels rows and had no parent column.
+    3. Read parent edges with the result rows from one pinned cache snapshot. The advisor ruling on STORY-3962 requires “Read from the same load as the list,” and signed item 3 requires joinable JSON. Let a list or search select both a child and its parent, then let a committed parent-ID reassignment refresh the cache after the result read and before parents_for. The result still contains the parent row under its old ID, while parent_ids can emit the new ID, which matches no row. requirements_cli.rs:5085/5698 and :10228/10285/:10332 invoke separately pinned tolerant reads. Run the batch hierarchy query inside the same snapshot as the summaries and cover an intervening refresh. Pinned main has only the result read for search and no parent column.
+    4. Clarify the new search JSON combination in --fields help. search --json --fields parent now succeeds, but the help at list_render.rs:235 promises exactly the selected columns in their requested order and mirrors list. The JSON branch at requirements_cli.rs:10278 keeps spec_id, title, req_type, status and tags and adds parent. Document the additive JSON rule while keeping the exact-column language for human and TOON output. The pinned base refused the explicit --json and --fields combination.
+    5. Avoid the unused whole-graph query on grouped tree output. list --tree --fields parent --format human now accepts the field and performs parents_for at requirements_cli.rs:5698, but the tree renderer at :6089 never consumes it. A nonempty tree still uses the separate store load for its groups. Skip the projection for this format or explicitly refuse the unsupported combination. The base already used a separate grouped tree layout.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T17:03:39.725169001Z
+  modified_at: 2026-12-20T17:03:39.725169001Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
