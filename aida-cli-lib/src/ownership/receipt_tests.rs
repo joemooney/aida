@@ -81,9 +81,10 @@ fn writer_lock_file(root: &Path) -> File {
     File::create(path).unwrap()
 }
 
-fn hold_writer(root: &Path) -> File {
+pub(crate) fn hold_writer(root: &Path) -> File {
     let file = writer_lock_file(root);
-    fs2::FileExt::try_lock_exclusive(&file).unwrap();
+    // Waits: a parallel fork can hold a released lock for a moment.
+    fs2::FileExt::lock_exclusive(&file).unwrap();
     file
 }
 
