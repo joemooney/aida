@@ -1,5 +1,6 @@
 id: 01a29568-e687-7f42-846a-064d426424de
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-666
+agreed_id: STORY-4431
 title: 'Review PR-6375: [AI:claude] fix(containment): refuse writable folders that overlap host hooks (Refs BUG-2985)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a29511`) for branch `bug-2985-a-backend-refusal`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-20T21:43:59.729228693Z
   session_id: 01a295119c4d
+  changes: []
+- id: 01a2956c-967d-7f81-9c54-a030172f5120
+  author: joe
+  timestamp: 2026-12-20T21:47:31.325768574Z
   changes: []
 filed_at:
   code_sha: 1b63e4caa672d6d52d8bc3286929a322efb139d2

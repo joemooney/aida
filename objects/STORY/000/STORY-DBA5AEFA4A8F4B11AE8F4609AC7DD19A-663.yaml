@@ -1,5 +1,6 @@
 id: 01a2954d-0379-7832-a074-be6ac0d46132
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-663
+agreed_id: STORY-4432
 title: 'Review PR-6372: [AI:codex] feat(train): the landing record says which CI proof a train used, or why it ran its own CI (STORY-3607)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a294f5`) for branch `story-3607-landing-record`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-20T21:13:15.077406978Z
   session_id: 01a294f5ed51
+  changes: []
+- id: 01a2956c-967f-7623-8c74-1a42bae676f9
+  author: joe
+  timestamp: 2026-12-20T21:47:31.327891296Z
   changes: []
 filed_at:
   code_sha: a8669ff00f6874718610b476e65b5ff5730553f2

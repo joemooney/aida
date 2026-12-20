@@ -1,5 +1,6 @@
 id: 01a29561-8672-7a20-8688-4f2e78828fd3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-665
+agreed_id: STORY-4434
 title: 'Review PR-6376: [AI:codex] fix(codex): finish the interim publish and lane-job guidance (Refs STORY-3665)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2951f`) for branch `story-3665-s2-interim-guidance`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-20T21:35:37.286262991Z
   session_id: 01a2951fe822
+  changes: []
+- id: 01a2956c-987c-7870-8ccc-1fee5c9d6fb6
+  author: joe
+  timestamp: 2026-12-20T21:47:31.836635123Z
   changes: []
 filed_at:
   code_sha: 1b63e4caa672d6d52d8bc3286929a322efb139d2
