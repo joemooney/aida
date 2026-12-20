@@ -1,5 +1,6 @@
 id: 01a29417-16f4-7712-a848-16799125aada
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-655
+agreed_id: STORY-4424
 title: 'Review PR-6353: [AI:codex] fix(train): labels and authority are read again before an automatic merge call (Refs STORY-3181)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a28c9e`) for branch `story-3181-s3-2a-labels-authority`.
@@ -46,6 +47,12 @@ history:
 - id: 01a29419-d4a5-72c2-9846-41b5b26102c2
   author: joe
   timestamp: 2026-12-20T15:37:30.533076904Z
+  session_id: 01a29403-af28-7231-a4db-ed86416315df
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a2941c-fa82-7bf2-a70e-b96c3479f486
+  author: joe
+  timestamp: 2026-12-20T15:40:56.834595265Z
   session_id: 01a29403-af28-7231-a4db-ed86416315df
   harness_version: 2.1.353 (Claude Code)
   changes: []
