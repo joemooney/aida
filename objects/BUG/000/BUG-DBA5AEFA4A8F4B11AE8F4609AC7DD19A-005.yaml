@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-20T16:10:43.462816525Z
+modified_at: 2026-12-20T16:21:22.964901312Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2440,6 +2440,12 @@ comments:
   modified_at: 2026-12-20T16:10:43.462816525Z
   session_id: 01a29402e4b1
   harness_version: codex-cli 0.167.0
+- id: 01a29441-ff94-7893-bd57-c5a8d8171d87
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-sb-settle` at head `23dd5408f1623fcb2a48b4d00bec1231794eaac0`.'
+  created_at: 2026-12-20T16:21:22.964898072Z
+  modified_at: 2026-12-20T16:21:22.964898072Z
+  session_id: 01a29402e4b1
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
