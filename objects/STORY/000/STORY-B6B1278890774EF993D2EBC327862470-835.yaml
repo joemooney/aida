@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T17:08:49.269103459Z
+modified_at: 2026-12-20T17:15:53.540095539Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2428,6 +2428,25 @@ comments:
   content: 'ADVISOR RULING (2026-12-20 09:23 MST) on STORY-3181 S3-2a fix round 1 (PR 6353): the lane was stopped by the vendor''s cyber filter during mutation M4; the edits were complete and M1 to M3 failed as required. Product may finish the evidence outside the lane and publish by hand: restore the clean file first (the seat probably still holds the M4 mutation), confirm the 234-line diff against signed brief 1dbe291147ff, run M4, the brief''s final wide command and check-ci-fast on that tree, then publish exactly that tree with the hold kept. No other code change. A clean independent review is still required; no landing on a ruling.'
   created_at: 2026-12-20T16:23:21.412833673Z
   modified_at: 2026-12-20T16:23:21.412833673Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29473-e8af-7481-b7f0-d66d9845b07c
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 10:15 MST) on review round 2 of PR 6353 at 7fe25094bb2 (STORY-3181 S3-2a, request-changes). This was the last round and it is landing code, so the PR is closed without landing; the branch story-3181-s3-2a-labels-authority is kept.
+
+    F1 and F2 are VALID, and they come from my ruling of 07:13, not from the implementer: that ruling asked for the deputy marker and the whole grant chain to be read before and after the checks. The result refuses a merge because of a grant it does not use, and reads the marker without the checks of the floor reader.
+    F3 is VALID as a test gap.
+
+    NEW DESIGN, smaller: authority_records, authority_ends, the separate floor and seat block and the comparison of expiry times are DROPPED. The existing recheck (train_recheck, called through self.authority) already ends with the floor and seat checks, uses only the authority that the policy needs, and reads the marker through the checked reader. It becomes the LAST step that can wait on the network. After it come only local reads: live covers, then canonical holds. What can still change between that recheck and the merge call is the same kind of gap as on main today, plus the local hold reads; that is an accepted limit and the PR body says so.
+
+    TWO PRs, each new from main, "Refs STORY-3181", codex (Claude if the filter refuses), at most 300 changed lines, clean independent review:
+    S3-2a1. Automatic trains read the target again at the transport: head and base of the train PR, the protected base, then the existing authority recheck, all within the one 15 s limit that refuses; then live covers and canonical holds, also when no car has a cover. Tests: moved base tip, retargeted train, CHANGED PROTECTED DEFAULT with base and tip unchanged (F3), a grant that ends before the recheck refuses, an unused grant that changes does NOT refuse (F1), an unreadable deputy marker without a terminal does not matter (F2), and a hold placed during the target reads is seen.
+    S3-2a2. The label reads of the train and every car, placed BEFORE the target reads, with the retry and two-car tests of the closed PR. Only after S3-2a1 is on main.
+    Then S3-2b1 as signed (its reference must be rebased), S3-2b2, S3-3. The setting stays off.
+    STOP AND ASK if train_recheck does not refuse an expired or revoked seat grant when the policy needs one, or if the label reads would end up after the target reads.
+  created_at: 2026-12-20T17:15:53.540095539Z
+  modified_at: 2026-12-20T17:15:53.540095539Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
