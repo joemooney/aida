@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-20T18:33:23.106513498Z
+modified_at: 2026-12-20T19:43:01.371404450Z
 req_type: Story
 tags:
 - agent
@@ -177,6 +177,21 @@ comments:
   created_at: 2026-12-20T18:29:23.243021861Z
   modified_at: 2026-12-20T18:29:23.243021861Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a294fa-9e2f-77c1-8ac0-d555b143995c
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 12:4x MST) on the Step 0 report for STORY-4419. The report is accepted. The advisor checked the shared wrapper in contained.rs: the project root is mounted writable and nothing covers ~/.config. The lines for Claude's own sandbox and for Codex are taken from the report.
+    WHY NOT SOMETHING SMALLER: skipping hooks for a launch in such a project does not help, because a planted hook runs at the next launch from any normal project. "It can write ~/.bashrc anyway" is true for a project at the home folder, but not for a project at ~/.config/aida, and not when ~/.config is a link into a dotfiles project.
+    1. The gap is older than the hooks and gets its own spec (BUG-2985), not code in the STORY-4419 PR: a CONTAINED launch is refused when its writable project root and <home>/.config/aida/hooks overlap, that is when one contains the other or they are the same, compared by resolved paths, also when the hooks folder does not exist yet. The refusal comes before any state is written and names the reason. It covers the shared wrapper, Claude's own sandbox and Codex workspace-write. Launches without containment are not changed; they were never protected.
+    2. STORY-4419: go on now with the new PR after the ruling of 11:4x, all eight points. Point 3 is answered by this ruling: no containment code in that PR.
+    3. Point 2 is made stricter: from the home folder down, EVERY part of the path (.config, aida, hooks, <event>.d, the file) is opened without following links. If one of them is a link, no hook runs. A project can otherwise own the folder through a link.
+    4. Hooks stay under ~/.config/aida/hooks; not under ~/.aida.
+    5. The PR of STORY-4419 may be built and reviewed at once. It LANDS only after BUG-2985 is on main.
+    6. `aida ext link` copies the hook file instead of linking it: go on with that in aida-extensions. It also must not create any part of the path as a link.
+  created_at: 2026-12-20T19:43:01.371404450Z
+  modified_at: 2026-12-20T19:43:01.371404450Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
