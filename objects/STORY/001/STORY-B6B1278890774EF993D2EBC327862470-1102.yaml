@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:23.973602186Z
-modified_at: 2026-12-19T20:32:59.588572297Z
+modified_at: 2026-12-20T01:52:39.200326750Z
 req_type: Story
 tags:
 - agent
@@ -43,6 +43,12 @@ relationships:
   target_id: 01a29000-4fd7-7e02-95eb-68fa0c711aff
   created_at: 2026-12-19T20:32:59.588533797Z
   created_by: joe
+comments:
+- id: 01a29126-a720-7de2-897b-4acbe19478d6
+  author: joe
+  content: 'Implemented on branch feat/epic-614-hooks-architecture in worktree /home/joe/ai/aida-STORY-HOME-1100 (commits fd45278d647 + bf32b4d408f). Verified: 28/28 aida-core hook/scaffolding tests, 42/42 aida-cli-lib hook/command_registry/golden-snapshot/format-collision tests, and 36/36 advisor_code_gate/grant_expiry_notice/hook_activity tests. Ready for AIDA review.'
+  created_at: 2026-12-20T01:52:39.200326750Z
+  modified_at: 2026-12-20T01:52:39.200326750Z
 history:
 - id: 01a29001-a31d-7b11-876b-b87385d7db53
   author: joe
