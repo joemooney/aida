@@ -1,0 +1,34 @@
+id: 01a2950e-354c-7ca2-8b0e-259ff55b6cf5
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-662
+title: 'Review PR-6369: [AI:codex] feat(train): an automatic train reads its target and merge authority again at the merge call (Refs STORY-3181)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a294b3`) for branch `story-3181-s3-2a1-target`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6369>
+  - Branch: `story-3181-s3-2a1-target` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3181
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6369` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-20T20:04:26.060923293Z
+modified_at: 2026-12-20T20:04:26.060923293Z
+req_type: Story
+filed_at:
+  code_sha: 7098cb7380ac70403e5c8c0a39526f33f15f3765
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7098cb7380a
+  session: 01a294b3f154
