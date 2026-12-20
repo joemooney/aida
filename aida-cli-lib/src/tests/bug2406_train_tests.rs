@@ -160,6 +160,7 @@ if a[0]=='api':
         if '/actions/' in endpoint:
             main = '/workflows/' in endpoint or '/runs/11/' in endpoint
             train_run = 'head_sha='+train in endpoint or '/runs/20/' in endpoint
+            if train_run and case == 'no-run': emit(dict(total_count=0,workflow_runs=[]))
             id, sha = (11,base) if main else (20,train) if train_run else (10,source)
             result = ('success' if case == 'green' else 'failure' if s['proof_reads'] >= 2 and case == 'red' else None) if train_run else 'success'
             status = 'completed' if result else 'in_progress'
@@ -191,7 +192,8 @@ if a[0]=='api':
         if pending:
             s['pending_ci_reads']-=1
             (r/'transport.json').write_text(json.dumps(s))
-        emit(dict(total_count=2,check_runs=[dict(name=n,head_sha=s.get('ci_sha',sha),status='in_progress' if pending and n=='merge-hold-gate' else 'completed',conclusion=None if pending and n=='merge-hold-gate' else s.get('ci','success')) for n in ['Build (ubuntu-latest)','merge-hold-gate']]))
+        names = ['merge-hold-gate'] if s.get('proof_case') == 'no-run' and sha==s['prs']['77']['headRefOid'] else ['Build (ubuntu-latest)','merge-hold-gate']
+        emit(dict(total_count=len(names),check_runs=[dict(name=n,head_sha=s.get('ci_sha',sha),status='in_progress' if pending and n=='merge-hold-gate' else 'completed',conclusion=None if pending and n=='merge-hold-gate' else s.get('ci','success')) for n in names]))
     if endpoint.split('?',1)[0].endswith('/status'):
         sha=endpoint.split('/commits/')[1].split('/')[0]; emit(dict(sha=sha,total_count=0,statuses=[]))
     if '/pulls/' in endpoint: emit(meta(endpoint.split('/pulls/')[1].split('/')[0]))
@@ -2336,6 +2338,14 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
 // trace:STORY-3607 | ai:codex
 #[test]
 fn story_3607_recorded_proof_at_both_waits() {
+    story_3607_final_gate_record(false);
+}
+fixture_case!(
+    story_3607_refuses_changed_train_ci_audit,
+    story_3607_final_gate_record,
+    true
+);
+fn story_3607_final_gate_record(tamper: bool) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -2405,20 +2415,48 @@ fn story_3607_recorded_proof_at_both_waits() {
     let guard = lease.downcast_ref().unwrap();
     let mut context = verified(&mut live, &change, &train, guard).unwrap();
     mode("green");
+    if tamper {
+        let path = ledger::store::ledger_file(root, ledger::ChangeKey::pr(77));
+        let mut rewritten = String::new();
+        for line in fs::read_to_string(&path).unwrap().lines() {
+            let mut event: Value = serde_json::from_str(line).unwrap();
+            if event["kind"] == "train-coverage" && event["proof"]["train_ci"] == record {
+                event["proof"]["train_ci"] = json!("tampered");
+            }
+            rewritten.push_str(&format!("{event}\n"));
+        }
+        fs::write(path, rewritten).unwrap();
+        let sink = &mut crate::network_retry::NoopSink;
+        let result = forge.merge_train_change(&change, &options, sink, &mut context);
+        let error = format!("{:#}", result.unwrap_err());
+        assert!(error.contains("train coverage audit missing or changed"));
+        assert!(calls(root).is_empty());
+        return;
+    }
     context.enforce(&forge, root, &change, &options).unwrap();
+    drop(context);
+    mode("no-run");
+    verified(&mut live, &change, &train, guard).unwrap();
     let events = ledger::project::events(root, ledger::ChangeKey::pr(77));
-    assert!(events.iter().any(|event| matches!(&event.body,
-        ledger::EventBody::TrainCoverage { proof } if proof["train_ci"] == record)));
+    let no_run = json!({"decision": "run", "reason": "no passing train CI run was selected; the final gate passed on the required checks present"});
+    for expected in [record, no_run] {
+        assert!(
+            events.iter().any(|event| matches!(&event.body,
+            ledger::EventBody::TrainCoverage { proof } if proof["train_ci"] == expected)),
+            "missing persisted train CI record: {expected}"
+        );
+    }
 }
 
 // trace:STORY-3607 | ai:codex
 #[test]
 fn story_3607_record_says_why_the_train_ran_its_own_ci() {
-    assert_eq!(train_ci_record(None, false), None);
-    let record = train_ci_record(Some(Err("trees differ".into())), false).unwrap();
+    let green = Some("the train's own CI passed");
+    assert_eq!(train_ci_record(None, green), None);
+    let record = train_ci_record(Some(Err("trees differ".into())), green).unwrap();
     assert_eq!(record, json!({"decision": "run", "reason": "trees differ"}));
     let reason = format!("  proof\r\n\t unavailable  {}\n", "é".repeat(200));
-    let record = train_ci_record(Some(Err(reason)), false).unwrap();
+    let record = train_ci_record(Some(Err(reason)), green).unwrap();
     assert_eq!(
         record["reason"],
         format!("proof unavailable {}", "é".repeat(182))
@@ -2473,7 +2511,7 @@ fn story_3607_exact_tip_reads_twice_only_with_a_valid_proof() {
     };
     let pending = (runs::HEAD, "in_progress");
     let (result, reads) = judge(Some(true), pending);
-    assert_eq!((result.unwrap(), reads), (true, 2));
+    assert_eq!((result.unwrap(), reads), (None, 2));
     // The second reading is green, but of another commit.
     let (result, reads) = judge(Some(true), ("other", "success"));
     let why = result.unwrap_err().to_string();
