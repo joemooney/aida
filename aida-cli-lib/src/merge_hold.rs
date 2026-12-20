@@ -1476,7 +1476,19 @@ pub(crate) fn run_forge_cli(
     // mutation attempt, including retries after a successful label probe.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("write hold labels").map_err(|e| format!("{e:#}"))?;
-    let mut cmd = std::process::Command::new(cli);
+    let program = std::ffi::OsStr::new(cli);
+    // Use the fixture executable directly for test label writes.
+    // trace:BUG-2980 | ai:codex
+    #[cfg(test)]
+    let env = aida_core::exec_context::Environment::capture();
+    #[cfg(test)]
+    let program = match cli {
+        "gh" => env.get("AIDA_TEST_GH_BINARY"),
+        "glab" => env.get("AIDA_TEST_GLAB_BINARY"),
+        _ => None,
+    }
+    .unwrap_or(program);
+    let mut cmd = std::process::Command::new(program);
     let out = crate::forge_calls::output(cmd.current_dir(project_root).args(args))
         .map_err(|e| format!("could not run {cli}: {e}"))?;
     Ok((
