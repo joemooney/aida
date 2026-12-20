@@ -79,6 +79,26 @@ pub(crate) fn confirm_with_context(
     confirm_with_context_io(question, default, card, &mut input, &mut output, None)
 }
 
+/// Strict form for authority-minting prompts: an answer counts only when its
+/// line ends with a newline; EOF (with or without partial text) is `Ok(false)`.
+// trace:TASK-4403 | ai:antigravity
+pub(crate) fn confirm_with_context_strict(
+    question: &str,
+    default: bool,
+    card: &ContextCard,
+) -> Result<bool> {
+    let (stdin, stdout) = (std::io::stdin(), std::io::stdout());
+    confirm_with_context_io_mode(
+        question,
+        default,
+        card,
+        &mut stdin.lock(),
+        &mut stdout.lock(),
+        None,
+        true,
+    )
+}
+
 pub(crate) fn confirm_with_context_and_ai<F>(
     question: &str,
     default: bool,
@@ -108,7 +128,19 @@ fn confirm_with_context_io<R: BufRead, W: Write>(
     card: &ContextCard,
     input: &mut R,
     output: &mut W,
+    ask_ai: Option<&mut dyn FnMut(&mut dyn Write) -> Result<()>>,
+) -> Result<bool> {
+    confirm_with_context_io_mode(question, default, card, input, output, ask_ai, false)
+}
+
+fn confirm_with_context_io_mode<R: BufRead, W: Write>(
+    question: &str,
+    default: bool,
+    card: &ContextCard,
+    input: &mut R,
+    output: &mut W,
     mut ask_ai: Option<&mut dyn FnMut(&mut dyn Write) -> Result<()>>,
+    require_newline: bool,
 ) -> Result<bool> {
     loop {
         write!(
@@ -121,9 +153,8 @@ fn confirm_with_context_io<R: BufRead, W: Write>(
 
         let mut answer = String::new();
         let bytes = input.read_line(&mut answer)?;
-        if bytes == 0 {
+        if require_newline && (bytes == 0 || !answer.ends_with('\n')) {
             // trace:TASK-4403 | ai:antigravity
-            // EOF (Ctrl-D / closed stdin) must always fail closed, even when default is true.
             return Ok(false);
         }
         match parse_context_prompt_answer(&answer) {
@@ -217,21 +248,51 @@ mod tests {
     // trace:TASK-4403 | ai:antigravity
     #[test]
     fn eof_fails_closed_even_when_default_is_true() {
-        let mut input = Cursor::new(Vec::<u8>::new());
-        let mut output = Vec::new();
-
-        let accepted = confirm_with_context_io(
-            "Launch the product under a one-time grant from you (operator)?",
+        let q = "Launch the product under a one-time grant from you (operator)?";
+        let run_strict = |raw: &[u8]| {
+            let mut out = Vec::new();
+            let ok = confirm_with_context_io_mode(
+                q,
+                true,
+                &card(),
+                &mut Cursor::new(raw),
+                &mut out,
+                None,
+                true,
+            )
+            .unwrap();
+            (ok, String::from_utf8(out).unwrap())
+        };
+        // Strict: empty EOF, spaces without newline, and "y" without newline mint nothing.
+        for raw in [b"".as_slice(), b"   ", b"y"] {
+            let (ok, out) = run_strict(raw);
+            assert!(!ok && out.contains("[Y/n/?]"), "input={raw:?}");
+        }
+        // Strict: `?` shows facts, re-asks [Y/n/?], grants nothing before next answer.
+        let (ok, out) = run_strict(b"?\n");
+        assert!(!ok && out.contains("Deciding: whether to open a PR before review"));
+        assert_eq!(out.matches("[Y/n/?]").count(), 2);
+        assert!(run_strict(b"?\n\n").0);
+        // Shared prompt: queue advance ("Close <epic>?") and rebase keep main's EOF result.
+        let mut cb = |_o: &mut dyn Write| Ok(());
+        assert!(confirm_with_context_io(
+            "Close EPIC-001?",
             true,
             &card(),
-            &mut input,
-            &mut output,
-            None,
+            &mut Cursor::new(&b""[..]),
+            &mut Vec::new(),
+            None
         )
-        .unwrap();
-
-        assert!(!accepted);
-        assert!(String::from_utf8(output).unwrap().contains("[Y/n/?]"));
+        .unwrap());
+        assert!(confirm_with_context_io(
+            "Rebase now?",
+            true,
+            &card(),
+            &mut Cursor::new(&b""[..]),
+            &mut Vec::new(),
+            Some(&mut cb)
+        )
+        .unwrap());
     }
 
     #[test]

@@ -4802,7 +4802,8 @@ fn offer_inline_parent_grant(project_root: &std::path::Path, seat: &str) -> Resu
     // trace:STORY-2215 | ai:claude
     // trace:TASK-4403 | ai:antigravity
     println!("{}", card.render());
-    let yes = crate::context_prompt::confirm_with_context(&question, true, &card).unwrap_or(false);
+    let yes =
+        crate::context_prompt::confirm_with_context_strict(&question, true, &card).unwrap_or(false);
     if !yes {
         return Ok(());
     }

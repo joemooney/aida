@@ -456,7 +456,6 @@ this shell. Launch the `<seat>` under a one-time grant from you (operator)?
 [Y/n/?]*. Pressing Enter or typing `y` at an interactive terminal with no agent
 environment issues the grant: that is the proof a person is present. `n` or end
 of input (Ctrl-D) issues nothing; `?` shows the details again. On yes, AIDA issues an `advisor` grant
-<!-- trace:TASK-4403 | ai:antigravity -->
 the same way `aida role enter advisor --delegate-seat <seat>` does (your
 roster must allow both seats), marked `origin: agent-new-inline` in its grant
 record. That grant lasts at most 8 hours (less if `[seat] max_grant_hours` is
@@ -472,6 +471,7 @@ that is invalid, expired, or does not delegate the seat; those cases refuse as
 before.
 Scripts that want only the refusal pass `--grant-inline no`.
 <!-- trace:STORY-2215 | ai:claude -->
+<!-- trace:TASK-4403 | ai:antigravity -->
 
 Interactive Codex launches expand portable `/aida-*` invocation lines into
 their embedded workflow bodies, including queue pickup, planning, review and
