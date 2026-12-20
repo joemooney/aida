@@ -10,12 +10,12 @@ description: |
   1. With a stub aida-term on an isolated PATH, bare aida term and aida term list still query knowledge terms. Root help and the external entries in alias list omit the stub. Assert the same omission in the External commands group for both JSON spellings, alias list --json and alias list --format json. Assert via the stub's execution marker that aida term --help, aida term --version and aida help term never run it. Compare each command with the same invocation without the stub. The typo termm --help must omit the reserved companion from similar-name suggestions.
   2. Test the same reservation with a second built-in type and a case variant of a reserved name backed by its own executable stub, such as aida-TERM. Bare aida TERM still lists terms. Root help omits the case variant and the top-level help and version forms do not run its stub. Match the type shorthand's case handling for these reservations.
   3. A nonreserved companion such as aida-herdr, when installed on the stub PATH, is still advertised and invoked through its own name. Preserve the real doc command, term add --help, TERM list --help and nested extension dispatch. Nonreserved companion names retain exact case matching and first executable selection on PATH. A project-defined term alias still expands in a human PTY and remains visible in the User aliases group, while an agent PTY or a noninteractive invocation lists built-in terms. In the same fixture, a matching child name such as aida-review-term remains discoverable and executes through aida review term even though top-level term is reserved.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-20T14:45:41.523506077Z
+modified_at: 2026-12-20T14:45:46.143043835Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -205,6 +205,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a293ea-761f-7f12-821d-699a139a1bd2
+  author: joe
+  timestamp: 2026-12-20T14:45:46.143036233Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 36f3ec23f0e60474392367385273335e9397a4dc
