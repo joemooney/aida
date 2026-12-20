@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T18:38:29.934501408Z
+modified_at: 2026-12-20T19:25:16.480780930Z
 req_type: Story
 tags:
 - architecture
@@ -1165,6 +1165,22 @@ comments:
   modified_at: 2026-12-20T18:25:59.070913227Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294ea-5dd6-7cd0-960c-54809f14c2fd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 04ecdeffb92 (launcher merge) and pending `review_runner.rs` blob `029234f1c4f8b78b3fb5c8955f3053b75561ae2f`. Compared the branch to the merge base and reviewed the native seat's pending diff and untracked-file list.
+
+    - AC2: [evidence: behavioral-test] The real ETXTBSY fixture drives the sandbox and guarded spawn to their respective deadlines, including the runner's own deadline without a cutoff. Both paths use the earlier applicable limit and retain their existing timeout classifications. See `review_runner.rs:127`, `:787`, `:1072`, and `:1777`.
+    - AC4: [evidence: behavioral-test] Cancellation at a refused guarded spawn prevents the next start. The test checks the existing typed error, the unset started-program field and absence of the vendor's start marker. Vendor CLI sandbox preflight remains uncancellable during its bounded retry wait, with the existing cancellation check immediately afterward. See `review_runner.rs:142`, `:1817`, and `vendor_run.rs:223`.
+    - AC5: [evidence: behavioral-test] The same fixture releases the busy program only after a refused start and exercises sandbox preflight, sign-in and review through the shared helper. It also checks final ETXTBSY and five retries when the writer stays open. The Refs slice covers these spawn rules. AC1, AC3 and AC6 are outside this slice.
+
+    Probes: the helper uses Linux's numeric ETXTBSY and the existing typed errors, with no text parser or serialized format change. Success and other errors leave the retry loop immediately. A live writer stays bounded to one initial start and five repeats. The fake program writes a start marker and the guard records successful spawn before child cleanup, so cancellation cleanup cannot conceal a late start. Program and sandbox admission still run before spawn. No grant, bypass, or new command entry is added, and the fixture covers refusal before vendor execution.
+  created_at: 2026-12-20T19:25:16.480780930Z
+  modified_at: 2026-12-20T19:25:16.480780930Z
+  session_id: 01a294bf42f6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
