@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T22:38:00.400955579Z
+modified_at: 2026-12-20T22:42:45.808116516Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2571,6 +2571,17 @@ comments:
   created_at: 2026-12-20T22:32:38.164155930Z
   modified_at: 2026-12-20T22:32:38.164155930Z
   session_id: 01a2955c797c
+- id: 01a2959f-2be8-7cb1-ae14-8ef7930f8476
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 15:4x MST) on review round 2 of PR 6369 at b92eb1e86bd (STORY-3181 S3-2a1, request-changes). Landing machinery after its one fix round: CLOSE and RE-SLICE (standing rule: no land-on-ruling and no third round for train/deputy code). Branch story-3181-s3-2a1-target is KEPT at b92eb1e86bd; the r1 work is not lost.
+    F1 VALID, blocking (authority): after the new target reads (pr_train_verified.rs:208-238), re-run the policy-required seat and floor checks with LOCAL validation only (no network) immediately before transport; nothing slow between that check and the merge call. Production-path test: the grant lapses while a target read is pending -> refusal, zero merge launches.
+    F2 VALID: a fixture that advances main AFTER the authority fetch, with the protected branch name and train metadata unchanged; assert the transport-specific refusal (not the landing_merge 'main moved since its stacked proof' text) and zero merge launches. Its mutation removes the tips comparison at pr_train_verified.rs:222-226 and must fail.
+    FRESH SLICE S3-2a1b: a new PR from the kept branch with ONE new commit on top (F1 + F2, each mutation in the PR body), at most 100 changed lines in that commit, codex, (Refs STORY-3181), the setting stays off, no gate/ files. Fresh independent review of the whole PR; clean review only. The has_origin follow-up stays out (13:2x amendment). S3-2a2 is NOT signed until S3-2a1b is on main.
+  created_at: 2026-12-20T22:42:45.808116516Z
+  modified_at: 2026-12-20T22:42:45.808116516Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
