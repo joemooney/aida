@@ -254,3 +254,87 @@ fn narrowed_json_emits_opened_for_the_field_and_its_alias() {
         );
     }
 }
+
+/// Both edge directions count, including an edge stored on both endpoints.
+// trace:STORY-3962 | ai:codex
+#[test]
+fn parent_field_lists_every_parent_in_every_format() {
+    let (_tmp, repo, home) = init_repo();
+    let run = |args: &[&str]| {
+        let out = aida(&repo, &home, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{args:?}: {err}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let rows = |verb: &[&str]| -> Vec<serde_json::Value> {
+        let args = [verb, &["--fields", "id,title,parent", "--format", "json"]].concat();
+        serde_json::from_str(&run(&args)).expect("parseable JSON")
+    };
+    let id_of = |title: &str| {
+        let row = rows(&["list"])
+            .into_iter()
+            .find(|r| r["title"] == title)
+            .unwrap();
+        row["spec_id"].as_str().unwrap().to_string()
+    };
+    for title in ["parent one fixture", "parent two fixture"] {
+        run(&["add", "--title", title, "--type", "epic"]);
+    }
+    let (one, two, child) = (
+        id_of("parent one fixture"),
+        id_of("parent two fixture"),
+        id_of("BUG-1520 fixture"),
+    );
+    run(&["rel", "add", &child, &one, "--type", "child", "-b"]);
+    run(&["rel", "add", &two, &child, "--type", "parent"]);
+
+    // Search JSON ignores a list without `parent`, also one it does not know.
+    let plain = ["search", "fixture", "--format", "json"];
+    let other = [&plain[..], &["--fields", "id,unknown_column"]].concat();
+    assert_eq!(run(&other), run(&plain));
+
+    let mut want = vec![one.clone(), two.clone()];
+    want.sort();
+    let cell = want.join(" ");
+    for verb in [&["list"][..], &["search", "fixture"]] {
+        let args = [verb, &["--format", "json"]].concat();
+        let default: Vec<serde_json::Value> = serde_json::from_str(&run(&args)).unwrap();
+        assert!(default.iter().all(|row| row.get("parent").is_none()));
+        let json = rows(verb);
+        assert_eq!(json.len(), 3, "{verb:?}: {json:?}");
+        for row in json {
+            let expected = if row["spec_id"] == child.as_str() {
+                serde_json::json!(want)
+            } else {
+                serde_json::json!([])
+            };
+            assert_eq!(row["parent"], expected, "{verb:?}: {row}");
+        }
+        for format in ["human", "toon"] {
+            let args = [verb, &["--fields", "id,parent", "--format", format]].concat();
+            let text = run(&args);
+            assert!(text.contains(&cell), "{args:?}: {text}");
+        }
+    }
+
+    // Both epics claim one agreed ID: two parents still, named as their rows are.
+    let store = repo.join(".aida-store");
+    let path = store.join(format!("objects/EPIC/000/{two}.yaml"));
+    let body = std::fs::read_to_string(&path).unwrap();
+    let (old, new) = (format!("agreed_id: {two}"), format!("agreed_id: {one}"));
+    assert!(body.contains(&old), "{body}");
+    std::fs::write(&path, body.replace(&old, &new)).unwrap();
+    git(&store, &["commit", "-qam", "collide"]);
+    run(&["cache", "rebuild"]);
+    let same = format!("\"spec_id\": \"{one}\"");
+    assert_eq!(run(&plain).matches(&same).count(), 2, "search as before");
+    for verb in [&["list"][..], &["search", "fixture"]] {
+        let json = rows(verb);
+        let named = |id: &str| json.iter().find(|row| row["spec_id"] == id);
+        assert_eq!(named(&child).unwrap()["parent"], serde_json::json!(want));
+        assert!(
+            want.iter().all(|id| named(id).is_some()),
+            "{verb:?}: {json:?}"
+        );
+    }
+}
