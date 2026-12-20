@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-20T16:52:41.430618968Z
+last_run: 2026-12-20T19:39:10.108941192Z
 last_by:
   seat: advisor
-  session: 01a29435-f090-7302-bcf7-1645080afefa
+  session: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6357 is approved at bda63278 and has not landed for 62 min (approved at bda632789537) -> land #6357 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6365 is approved at 00b3c1ec and has not landed for 51 min (approved at 00b3c1ec3b05) -> land #6365 (the reconciler shows READY: add to next train)'
-due_since: 2026-12-20T19:37:40.915094894Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-20T19:37:40Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6357 is approved at bda63278 and has not landed for 62 min (approved at bda632789537) -> land #6357 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6365 is approved at 00b3c1ec and has not landed for 51 min (approved at 00b3c1ec3b05) -> land #6365 (the reconciler shows READY: add to next train)'
