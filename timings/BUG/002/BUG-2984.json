@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2984",
+  "publishes": [
+    {
+      "at": "2026-12-20T20:58:03.382025703Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-20T18:28:24.537263239Z",
+      "spec": "BUG-2984",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6363,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ebd5167282255467cef07d091b2ed191b2812cbe"
+      }
+    },
+    {
+      "ts": "2026-12-20T18:28:47.474841621Z",
+      "spec": "BUG-2984",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep, request changes. Reviewed original head ebd5167282255467cef07d091b2ed191b2812cbe as landed on main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 (landed tree 1de8b18d2972dc102fffe65e4764a28f694b5ac0). The one intervening base commit changes advisor_loop_service.rs and review_watch.rs. No finding depends on those changes. Attribution comes from the diff at merge base b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25.\n\nBUG-2984 bug protocol, the PR touches at least one test file — met. It changes mailbox_wake_run_tests.rs and mailbox_identity_tests.rs.\n\nBUG-b6b1278890774ef993d2ebc327862470-708.acf76f3c — unverified. The new test covers send, inbox, and wake-run with matching registry and environment roles. Source inspection found disagreement when a verified seatless product session lacks the role environment in its inbox process. Send and wake use the recorded role, while inbox drops the default seat.\n\nBUG-b6b1278890774ef993d2ebc327862470-708.ac28bc25 — verified by source inspection of the normal launch and both recipient paths. The fixture tests visibility and acknowledgement for seat:product. The existing bare-product resolver and shared-role audience still generate and acknowledge the matching delivery for the same recipient UUID. The diff lacks the explicit bare-product send and acknowledgement assertion.\n\nBUG-b6b1278890774ef993d2ebc327862470-708.ac0621fc — verified by inspection of `cargo test -p aida-cli-lib bug2984_default_seat_send_inbox_reply_isolation_and_wake`. The regression fixture models the resulting role=product, seat absent Codex registry row and launch environment, and exercises the real send and inbox handlers with the wake runner and a fake queue.\n\nBlocking issues are inconsistent default-seat authority, loss of cross-host lane alerts, mixed-case pool aliases, and the completion trailer while the claimed behavior is incomplete. The additional bare-role assertion and existing-mail wording are follow-ups. FAST gates passed, FAST compile was pending, and the test shards were skipped. Evidence is source inspection and existing CI status. No local tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2984 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-20T19:18:51.514764453Z",
+      "spec": "BUG-2984",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6363,
+        "verdict": "APPROVED",
+        "reviewed_sha": "adca6c1fc9a2ca845f8847484bb7b55040b639d2"
+      }
+    },
+    {
+      "ts": "2026-12-20T20:54:29.214561552Z",
+      "spec": "BUG-2984",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6363
+      }
+    },
+    {
+      "ts": "2026-12-20T20:57:59.776368226Z",
+      "spec": "BUG-2984",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1b63e4caa672d6d52d8bc3286929a322efb139d2",
+        "pr": 6363,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
