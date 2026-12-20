@@ -363,6 +363,46 @@ impl WriteProfile {
     }
 }
 
+/// Ensure no contained seat can write or create files inside the host's
+/// lifecycle hooks directory, even if `AIDA_HOOKS_DIR` or `XDG_CONFIG_HOME`
+/// was relocated under a writable project or state ancestor.
+// trace:STORY-4419 | ai:antigravity
+pub(super) fn protect_host_hooks_root(profile: &mut WriteProfile, hooks_root: &Path) -> Result<()> {
+    anyhow::ensure!(
+        hooks_root.is_absolute(),
+        "host hooks directory must be absolute"
+    );
+    if hooks_root.exists() {
+        let canonical = std::fs::canonicalize(hooks_root)?;
+        profile.add(&canonical, false)?;
+        return Ok(());
+    }
+    // Hooks dir does not exist yet. Root `/` is mounted read-only (`--ro-bind / /`),
+    // so the seat cannot create it unless it falls inside a writable mount.
+    // Canonicalize the nearest existing ancestor to catch symlink aliases too.
+    let mut probe = hooks_root;
+    while let Some(parent) = probe.parent() {
+        if parent.exists() {
+            let canonical_parent = std::fs::canonicalize(parent)?;
+            let tail = hooks_root.strip_prefix(parent).unwrap_or(Path::new(""));
+            let resolved = canonical_parent.join(tail);
+            if profile
+                .mounts
+                .iter()
+                .any(|m| m.writable && resolved.starts_with(&m.path))
+            {
+                anyhow::bail!(
+                    "refusing contained launch: host hooks directory {} lies inside a writable mount",
+                    hooks_root.display()
+                );
+            }
+            break;
+        }
+        probe = parent;
+    }
+    Ok(())
+}
+
 // Existing hard links inside a writable bind could alias protected host files.
 // Symlinks are not traversed: their targets retain the outer mount permissions.
 fn reject_hardlink_aliases(root: &Path) -> Result<()> {
@@ -1392,6 +1432,12 @@ impl PreparedLaunch {
         let authority_state = authority_home.join(".aida");
         ensure_dir(&authority_state)?;
         profile.add(&authority_state, false)?;
+        // Protect host lifecycle hooks even when an operator relocated
+        // AIDA_HOOKS_DIR or XDG_CONFIG_HOME inside a writable ancestor.
+        // trace:STORY-4419 | ai:antigravity
+        if let Some(hooks_root) = crate::host_hooks::resolve_hooks_root() {
+            protect_host_hooks_root(&mut profile, &hooks_root)?;
+        }
         // Cache is an explicit exception below the protected .aida parent.
         let cache = aida_core::db::cache_dir_in(&main.join(".aida"));
         profile.add(&std::fs::canonicalize(cache)?, runtime_policy.is_none())?;
@@ -2364,3 +2410,8 @@ mod tests;
 #[cfg(test)]
 #[path = "../containment/tests/mediated_store_tests.rs"]
 mod mediated_store_tests;
+
+// trace:STORY-4419 | ai:antigravity
+#[cfg(test)]
+#[path = "../containment/tests/story_4419_hooks_tests.rs"]
+mod story_4419_hooks_tests;

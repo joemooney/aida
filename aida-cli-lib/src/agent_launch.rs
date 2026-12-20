@@ -8495,6 +8495,8 @@ pub(crate) fn run_agent_generation_with_io(
             plan.role.as_deref().map(canonical_role_name),
         )
     });
+    // trace:STORY-4419 | ai:antigravity
+    let mut host_hook_guard: Option<crate::host_hooks::AgentHookGuard> = None;
     let status = supervise_spawned_child(
         config.agent_type,
         child_pid,
@@ -8504,6 +8506,22 @@ pub(crate) fn run_agent_generation_with_io(
             None => register.take().expect("registry callback")(),
         },
         || {
+            // Fire host agent-launch hooks only after the agent is registered
+            // so slow hooks never delay its registry row.
+            // trace:STORY-4419 | ai:antigravity
+            if !background {
+                host_hook_guard = Some(crate::host_hooks::AgentHookGuard::enter(
+                    crate::host_hooks::AgentHookContext::new(
+                        &plan.project_root,
+                        config.agent_type,
+                        &plan.name,
+                        plan.role.as_deref(),
+                        child_seat.as_deref(),
+                        plan.current_spec.as_deref(),
+                        child_pid,
+                    ),
+                ));
+            }
             let pending = mail_wake == Some(agent_registry::MailWake::Pending);
             let root = &plan.project_root;
             let _wake_stop = (pending && !background).then(|| {
@@ -8563,6 +8581,10 @@ pub(crate) fn run_agent_generation_with_io(
     }
     if let Some(restore) = title_restore {
         agent_registry::restore_terminal_title(restore);
+    }
+    // trace:STORY-4419 | ai:antigravity
+    if let Some(guard) = host_hook_guard {
+        guard.finish(status.code());
     }
     let native_session_id =
         match agent_registry::mark_agent_ended(&plan.project_root, config.agent_type, child_pid) {

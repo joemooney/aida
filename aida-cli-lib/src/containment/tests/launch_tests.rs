@@ -54,7 +54,7 @@ fn skip_under(required: bool, reason: &str) -> bool {
 pub(super) fn skip(reason: &str) -> bool {
     skip_under(live_required(), reason)
 }
-fn live_available() -> bool {
+pub(super) fn live_available() -> bool {
     live_available_under(live_required())
 }
 fn live_available_under(required: bool) -> bool {
@@ -81,7 +81,7 @@ fn live_available_under(required: bool) -> bool {
     }
     true
 }
-fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
+pub(super) fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
     let state = tempfile::tempdir().unwrap();
     std::fs::set_permissions(state.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
     let mut profile = WriteProfile::new();
