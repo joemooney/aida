@@ -595,20 +595,23 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         let now = chrono::Utc::now();
         let review = crate::review_watch::service::health_receipt(&project_root, now, &policy);
         let train = crate::review_watch::train_service::health_receipt(&project_root, now, &policy);
-        let findings = [review.finding(), train.finding()].into_iter().flatten();
         if opts.category.is_some() {
             if opts.json {
                 println!("{}", serde_json::to_string_pretty(&(&review, &train))?);
             } else {
                 println!("{review}\n{train}");
             }
+            let env = aida_core::exec_context::Environment::capture();
+            let scheduled = env.var("AIDA_SCHEDULE_CHILD") == Ok("1");
+            let failed = review.fails_check(scheduled) || train.fails_check(scheduled);
             anyhow::ensure!(
-                !opts.fail_on_findings || findings.count() == 0,
+                !(opts.fail_on_findings && failed),
                 "advisor loop health finding"
             );
             return Ok(());
         }
-        findings.collect()
+        let findings = [review.finding(), train.finding()];
+        findings.into_iter().flatten().collect()
     } else {
         Vec::new()
     };

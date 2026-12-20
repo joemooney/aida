@@ -1550,6 +1550,17 @@ impl CachedGitBackend {
         })
     }
 
+    /// Every parent of every spec; see [`super::cache::Cache::parent_ids`].
+    // trace:STORY-3962 | ai:codex
+    pub fn parent_ids(
+        &self,
+        native: &std::collections::HashSet<Uuid>,
+    ) -> Result<std::collections::HashMap<Uuid, Vec<String>>> {
+        self.with_cache_schema_retry("read cached parents", || {
+            self.tolerant_read(|cache| cache.parent_ids(native))
+        })
+    }
+
     /// [`Self::descendant_ids`] for a write-path gate: a stale cache is always
     /// brought to the store's HEAD first, so a child added (or re-parented) by
     /// another writer since the last refresh is classified correctly.
