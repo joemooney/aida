@@ -23,6 +23,8 @@ req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
 - deferred-comment:finding-hash:6b5b0ff9
+- deferred-comment:finding-hash:79b42068
+- deferred-comment:finding-hash:88a1979e
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
   author: joe
@@ -143,6 +145,30 @@ comments:
   modified_at: 2026-12-20T22:00:08.490512499Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a295cf-07d5-72c0-a21d-54b4a2ff40f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79b42068
+
+    from-review:PR-6375
+    Reviewed sha: bf207d9a1e2cd6f6f7d8916ec31ba142e460408c
+
+    Include the startup directory in the fresh Claude sandbox check. AC1 requires refusal for an overlapping writable project root, and AC2 says the check covers “Claude’s own sandbox.” For a fresh legacy Claude launch whose admitted AIDA directory is outside Git and overlaps the resolved hook directory, agent_launch.rs:2242 derives no write roots and session/containment.rs:1100 checks only roots plus explicit grants. With an empty grant list, the new helper succeeds and settings composition can proceed, although Claude’s Bash sandbox grants writes in its startup directory. The explicit cwd check added at session/interactive.rs:92 covers interactive resume only. Expected an overlap refusal at final fresh settings composition. Pinned base 3a7138f25f78128bd0f3897d18ab9ee5422179ce also has no overlap refusal, so this is a missed claim. Pass the effective cwd into the shared legacy settings check and cover the no-Git case. Claude documentation https://code.claude.com/docs/en/sandboxing.
+  created_at: 2026-12-20T23:35:02.869579073Z
+  modified_at: 2026-12-20T23:35:02.869579073Z
+  session_id: 01a295cb25e0
+- id: 01a295cf-0885-7430-b4b9-e5af21eec083
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88a1979e
+
+    from-review:PR-6375
+    Reviewed sha: bf207d9a1e2cd6f6f7d8916ec31ba142e460408c
+
+    Update the PR evidence for the reviewed head. The round-one advisor ruling asks for mutation results for F1, F2, F3 and F5 in the PR body. The body reports only the first-round mutations and identifies 764e4585eec as the head for its gate runs. Publish the round-two mutation results with their tested SHA.
+  created_at: 2026-12-20T23:35:03.045606810Z
+  modified_at: 2026-12-20T23:35:03.045606810Z
+  session_id: 01a295cb25e0
 - id: 01a295d0-879c-7563-a6da-576fd5bcd2cc
   author: dirtlab
   content: |-
