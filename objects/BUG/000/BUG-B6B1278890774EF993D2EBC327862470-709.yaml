@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T23:57:38.941812958Z
+modified_at: 2026-12-20T23:58:48.914608607Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -198,6 +198,13 @@ comments:
     FRESH SLICE a2: a NEW PR from the kept branch with ONE new commit on top (F1, F2, F3; F4 in its body), at most 120 changed lines in that commit, Claude (claude-opus-5-5), (Refs BUG-2985). Fresh independent codex review of the whole PR; clean review only. If a2 also gets request-changes on a containment finding, it goes to Joe.
   created_at: 2026-12-20T23:57:28.261155261Z
   modified_at: 2026-12-20T23:57:28.261155261Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a295e4-cbbd-7172-a6fc-b8694d354e3e
+  author: joe
+  content: 'ADVISOR SIGNED (2026-12-20 16:5x MST): slice a2 brief .aida/tmp/brief-BUG-2985-a2.md sha 382cd77c2ae8 (product). Claude opus, branch bug-2985-a2 @ bf207d9a1e2, one new commit <=120 lines, new PR, (Refs BUG-2985), F1 never dropped; fresh codex review, clean review only; a further containment CR goes to Joe.'
+  created_at: 2026-12-20T23:58:48.914608607Z
+  modified_at: 2026-12-20T23:58:48.914608607Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
