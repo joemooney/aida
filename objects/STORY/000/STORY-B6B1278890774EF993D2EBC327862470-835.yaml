@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T15:27:01.726365744Z
+modified_at: 2026-12-20T15:27:19.395883333Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2390,6 +2390,13 @@ comments:
   content: 'ADVISOR (2026-12-20): the fix round for slice S3-2a (PR 6353, review at 3731e82312c) is signed, brief 1dbe291147ff. F1: the target and the base are read again after the label reads, under one 15 s limit that refuses and never merges. F2: the authority records are read before and after their checks; any change refuses. F3 and F4: tests. F5 stays deferred. Last round; only a clean independent review lands it.'
   created_at: 2026-12-20T15:26:56.730064654Z
   modified_at: 2026-12-20T15:26:56.730064654Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29410-7fd7-7451-bea1-07926915b89a
+  author: joe
+  content: 'Advisor ruling: Signed brief 1dbe291147ff: .aida/tmp/brief-STORY-3181-s3-2a-r1-signed.md. F1 to F4 only, cap 240, last round.'
+  created_at: 2026-12-20T15:27:18.999031340Z
+  modified_at: 2026-12-20T15:27:18.999031340Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
 history:
