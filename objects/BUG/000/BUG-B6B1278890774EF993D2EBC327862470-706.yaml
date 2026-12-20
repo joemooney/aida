@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-19T12:27:24.386525252Z
+modified_at: 2026-12-20T14:42:30.084492764Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -79,6 +79,13 @@ comments:
   content: Product discovery control at 5048ddcae781. With only disposable aida-term and aida-review-term PATH stubs, root help advertised the top-level term stub and parent-specific aida help review independently advertised the nested review term stub. The JSON help commands catalog was byte-identical with and without the stubs because it enumerates the static clap tree. Use parent help as the nested discovery positive control and keep the static catalog stable. Compare discovery and execution through the top-level reservation and nested paths separately. The draft remains ready for advisor disposition.
   created_at: 2026-12-19T12:27:24.386525252Z
   modified_at: 2026-12-19T12:27:24.386525252Z
+- id: 01a293e7-7977-7290-befb-aa97197f5d79
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20): APPROVED, drain, codex, cap 300 changed lines, completes. Reserve the built-in type words only in top-level external discovery and dispatch, with one predicate; leave the name set shared with user aliases unchanged. The verified controls in the comments are fixtures, not extra criteria. Runs after the open fix rounds.'
+  created_at: 2026-12-20T14:42:30.084492764Z
+  modified_at: 2026-12-20T14:42:30.084492764Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28d10-5b13-7c20-bb56-a179bc617297
   author: joe
