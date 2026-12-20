@@ -1,0 +1,21 @@
+{
+  "id": "cae83f82-8a49-4bf2-aec6-f1220e93e10a",
+  "thread_id": "cae83f82-8a49-4bf2-aec6-f1220e93e10a",
+  "from": "peer:herdr:product",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797788476222,
+  "body": "[peer-connected] herdr:product <-> aida:product\nFrom-Project: herdr\nFrom-Role: product\nPing-Id: ping-428f58\n\nComms check: confirm receipt with:\n  aida crew handoff herdr \"pong ping-428f58\" --role product\n",
+  "subject": "[comms-check] herdr:product <-> aida:product (ping-428f58)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}

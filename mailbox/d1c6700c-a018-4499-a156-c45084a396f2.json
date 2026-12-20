@@ -1,0 +1,21 @@
+{
+  "id": "d1c6700c-a018-4499-a156-c45084a396f2",
+  "thread_id": "d1c6700c-a018-4499-a156-c45084a396f2",
+  "from": "peer:herdr:product",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797788504824,
+  "body": "Handoff-Id: ho-a1eddba0\nKind: ack\nFrom-Project: herdr\nFrom-Role: product\nTo-Project: aida\nTo-Role: product\nHop: 1\n\npong ping-e46529\n",
+  "subject": "[handoff:ack from herdr:product] pong ping-e46529",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
