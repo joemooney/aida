@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T23:55:31.491462342Z
+modified_at: 2026-12-20T23:57:28.261155261Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -187,6 +187,19 @@ comments:
   created_at: 2026-12-20T23:55:31.491458150Z
   modified_at: 2026-12-20T23:55:31.491458150Z
   session_id: 01a29590c947
+- id: 01a295e3-90a9-78e2-a53d-26dd41ad861f
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 16:4x MST) on review round 2 of PR 6375 at bf207d9a1e2 (BUG-2985 slice a, containment, request-changes). The PR has had its one fix round, and containment code never lands on a ruling over a request-changes verdict: CLOSE and RE-SLICE. Branch bug-2985-a-backend-refusal is KEPT at bf207d9a1e2; the r1 work is not lost.
+    F1 VALID, BLOCKING (AC4 regression): background Claude dispatch (agent_launch.rs:3827 -> session/containment.rs:1100) still checks the launcher's Git root before rescoping to the child (agent_launch.rs:3986). Apply the same final-write-set rule as the foreground defer scope (agent_launch.rs:3387) to --bg dispatch. Test: --bg, launcher root overlaps the hooks folder, disjoint nested child -> launches; overlapping child -> refuses.
+    F2 VALID: the Codex agent-new test calls DeferHookCheck and rescope_codex_native_flags itself (task_2712_codex_native_sandbox_tests.rs:482). Replace it with a test through the real launch boundary (fixture or fake vendor). Mutations: removing the defer scope (agent_launch.rs:3387) fails it; skipping the final rescope (agent_launch.rs:3575) fails it.
+    F3 VALID (claimed AC1/AC2 coverage): pass the effective cwd into the shared legacy Claude settings check (agent_launch.rs:2242 / session/containment.rs:1100), not only interactive resume. Test: a fresh launch outside Git whose cwd overlaps the hooks folder, empty grants -> refuses.
+    F4 VALID: the PR body gives the mutation results with the tested SHA of the head that is reviewed.
+    FRESH SLICE a2: a NEW PR from the kept branch with ONE new commit on top (F1, F2, F3; F4 in its body), at most 120 changed lines in that commit, Claude (claude-opus-5-5), (Refs BUG-2985). Fresh independent codex review of the whole PR; clean review only. If a2 also gets request-changes on a containment finding, it goes to Joe.
+  created_at: 2026-12-20T23:57:28.261155261Z
+  modified_at: 2026-12-20T23:57:28.261155261Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
