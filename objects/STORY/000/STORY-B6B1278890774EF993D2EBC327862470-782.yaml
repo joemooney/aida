@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T14:18:08.197579771Z
+modified_at: 2026-12-20T15:14:43.891641485Z
 req_type: Story
 tags:
 - advisor-loop
@@ -961,6 +961,19 @@ comments:
   modified_at: 2026-12-20T14:14:05.711141838Z
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29404-fafd-7e60-b57a-f35a41e12387
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 5048ddcae781f9d1390e58c66818c416a75d36f8 with pending diff SHA-256 bba262cbeb395224bee7158cf82eb943cb00faa29bc91cc068559260fa00c8cf
+
+    - AC1 [evidence: behavioral-test] `advisor_loop_service.rs:1708` retains the saved count and alert, sends mail, persists its sent marker, and returns the TOML error. The malformed-config fixture covers both services. M1, M2, and M4 each failed at the expected assertion in both instances. The existing readable-config push threshold, throttle, and delivery order are preserved by inspection.
+    - AC2 [evidence: behavioral-test] `review_watch.rs:611` defines an opt-in test-only recorder that appends after successful writes to the exact `failures.json` filename. M3 failed the nonempty threshold-capture assertion in both service instances.
+    - Probes checked the exact filename, typed TOML errors, pre-threshold and threshold writes, and mail delivery order under a malformed config. The existing locked write and retry path still handles filesystem errors. No actionable defect was found in this Refs slice.
+  created_at: 2026-12-20T15:14:43.891641485Z
+  modified_at: 2026-12-20T15:14:43.891641485Z
+  session_id: 01a293d0e789
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
