@@ -22,12 +22,12 @@ description: |
   AC5. After the wave: lines of aida-cli-lib and the number of top-level commands, before and after, are recorded here.
 
   Architecture change: sketch and advisor signature before any code.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T18:28:17.081851909Z
+modified_at: 2026-12-20T18:30:43.594899742Z
 req_type: Story
 tags:
 - architecture
@@ -1844,6 +1844,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a294b8-6a8a-7602-9fc9-d95b75652a08
+  author: joe
+  timestamp: 2026-12-20T18:30:43.594891831Z
+  session_id: 01a294af-25af-7a40-9d3e-9c568b6029b4
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
