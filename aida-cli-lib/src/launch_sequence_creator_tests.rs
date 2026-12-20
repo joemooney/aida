@@ -1,4 +1,5 @@
 // trace:TASK-HOME-2156 | ai:codex
+// trace:TASK-4362 | ai:codex
 use super::*;
 use crate::gate::review_authority;
 use crate::session_start::{creator_shell, creator_shell_pid};
@@ -105,7 +106,12 @@ fn launch(mode: &str, mut env: Environment) {
     );
     if matches!(
         mode,
-        "first" | "plain-child" | "adopt-after" | "adopt-before" | "changed-starter"
+        "first"
+            | "plain-child"
+            | "adopt-after"
+            | "adopt-before"
+            | "adopt-before-same-session"
+            | "changed-starter"
     ) {
         shell_token(pid, start.as_deref());
     }
@@ -118,13 +124,27 @@ fn launch(mode: &str, mut env: Environment) {
 fn task_2156_creator_processes() {
     let env = Environment::capture();
     if let Ok(mode) = env.var(FIXTURE) {
+        let starter = env.var("LOOP_STARTER_START").ok().map(|start| {
+            let pid = env.var("LOOP_STARTER").unwrap().parse::<u32>().unwrap();
+            (pid, start)
+        });
         match mode {
-            "adopt-before" | "adopt-after" | "changing-starter"
+            "adopt-before" | "adopt-before-same-session" | "adopt-after" | "changing-starter"
                 if env.get(KEY.to_str().unwrap()).is_none() =>
             {
-                if mode == "adopt-before" {
+                if mode.starts_with("adopt-before") {
                     let adopter = env.var("LOOP_ADOPTER").unwrap().parse::<u32>().unwrap();
                     wait_for_parent(|parent| parent == adopter);
+                    let original_session = env
+                        .var("LOOP_STARTER_SESSION")
+                        .unwrap()
+                        .parse::<i32>()
+                        .unwrap();
+                    assert_eq!(unsafe { libc::getsid(0) }, original_session);
+                    assert_eq!(
+                        unsafe { libc::getsid(adopter as i32) } == original_session,
+                        mode == "adopt-before-same-session"
+                    );
                 } else if mode == "adopt-after" {
                     assert_eq!(io::stdin().read_line(&mut String::new()).unwrap(), 0);
                 }
@@ -134,13 +154,14 @@ fn task_2156_creator_processes() {
                 } else {
                     mode
                 };
-                exit(run(|_| fixture(mode)).unwrap());
+                exit(run(starter, |_| fixture(mode)).unwrap());
             }
-            "loop" | "wrong-reader" | "no-pipe-loop" | "dying-loop" | "changing-loop" => {
+            "loop" | "missing-starter" | "wrong-start" | "wrong-reader" | "no-pipe-loop"
+            | "dying-loop" | "changing-loop" => {
                 let (wrong_reader, wrong_writer) = io::pipe().unwrap();
                 drop(wrong_reader);
                 exit(
-                    run(|next| {
+                    run(starter, |next| {
                         let mut cmd = fixture(match mode {
                             "wrong-reader" => "wrong-pipe",
                             "no-pipe-loop" => "no-pipe",
@@ -201,7 +222,10 @@ def start(pid):
 starter = '''
 import os, subprocess as sp, sys
 mode, *cmd = sys.argv[1:]
-loop = sp.Popen(cmd, stdin=sp.PIPE, env=dict(os.environ, LOOP_STARTER=str(os.getpid())))
+with open('/proc/self/stat') as stat:
+    ticks = stat.read().rsplit(')', 1)[1].split()[19]
+loop = sp.Popen(cmd, stdin=sp.PIPE, env=dict(os.environ, LOOP_STARTER=str(os.getpid()),
+    LOOP_STARTER_START='linux-starttime:' + ticks, LOOP_STARTER_SESSION=str(os.getsid(0))))
 with open(f'/proc/{loop.pid}/stat') as stat:
     print('LOOP', loop.pid, 'linux-starttime:' + stat.read().rsplit(')', 1)[1].split()[19], flush=True)
 loop.stdin.close()
@@ -223,9 +247,15 @@ def check(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0):
         adoption = mode.startswith('adopt-')
         if adoption:
             env['LOOP_ADOPTER'] = str(os.getpid())
+        elif mode != 'missing-starter':
+            env['LOOP_STARTER'] = str(os.getpid())
+            env['LOOP_STARTER_START'] = start(os.getpid()) + ('0' if mode == 'wrong-start' else '')
+        else:
+            env.pop('LOOP_STARTER_START', None)
+        separate_session = adoption and mode != 'adopt-before-same-session'
         argv = [sys.executable, '-c', starter, mode, *cmd] if adoption else cmd
         p = sp.Popen(argv, env=env, pass_fds=inherited,
-                     start_new_session=adoption, process_group=-1 if adoption else 0,
+                     start_new_session=separate_session, process_group=-1 if separate_session else 0,
                      stdout=sp.PIPE, stderr=sp.PIPE, text=True)
         if pipe:
             os.close(writer)
@@ -256,11 +286,14 @@ def check(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0):
                 assert wanted != p.pid, (mode, err)
             identity = parent_start if wanted == fixture_pid else start(wanted)
             assert identity != 'missing', (mode, wanted, err)
+            if shells:
+                ns = os.stat('/proc/self/ns/pid').st_ino
+                prefix = '' if ns == 4026531836 else f'pidns-{ns}/'
+                tokens = [line for line in err.splitlines() if line.startswith('SHELL ')]
+                assert tokens == [f'SHELL shell:{wanted}@{prefix}{identity}'] * shells, (mode, err)
             assert (int(pid), ticks) == (wanted, identity), (mode, wanted, identity, err)
-        ns = os.stat('/proc/self/ns/pid').st_ino
-        prefix = '' if ns == 4026531836 else f'pidns-{ns}/'
-        tokens = [line for line in err.splitlines() if line.startswith('SHELL ')]
-        assert tokens == [f'SHELL shell:{wanted}@{prefix}{identity}'] * shells, (mode, err)
+        if not shells:
+            assert not any(line.startswith('SHELL ') for line in err.splitlines()), (mode, err)
     finally:
         for fd in fds:
             os.close(fd)
@@ -273,6 +306,8 @@ def launch(mode, *args, **kwargs):
         failures.append((mode, error.args))
 
 launch('loop', 'shell', 2, shells=1)
+launch('missing-starter', 'fixture', 2, shells=1)
+launch('wrong-start', 'fixture', 2, shells=1)
 # The Python parent holds the exact pipe and the valid mark. Only its image differs.
 launch('ordinary', 'shell', pipe=True, flags=os.MFD_CLOEXEC)
 launch('plain', 'fixture', shells=1)
@@ -286,6 +321,7 @@ launch('changing-starter', 'fixture', shells=1)
 assert ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) == 0
 launch('adopt-after', 'fixture', shells=1, code=-signal.SIGKILL)
 launch('adopt-before', 'fixture', shells=1)
+launch('adopt-before-same-session', 'fixture', shells=1)
 assert not failures, failures
 "#
         ])
