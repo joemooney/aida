@@ -1,0 +1,18 @@
+{
+  "id": "relay-grant-e9b3c26f-1797749588-soon-1",
+  "thread_id": "relay-grant-e9b3c26f-1797749588-soon-1",
+  "from": "aida-relay",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797742396690,
+  "body": "The advisor seat grant e9b3c26f expires at 2026-12-20 06:53 UTC (in 1h59m). Relay codex-advisor-28 and every relay started under it cannot rotate after that; each keeps its current session until a human renews the grant from any terminal: eval \"$(aida role enter advisor --delegate-seat advisor --delegate-seat implementer --delegate-seat integrator --delegate-seat reviewer --bind-pid 3876357)\"",
+  "subject": "Relay seat grant renewal due",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
