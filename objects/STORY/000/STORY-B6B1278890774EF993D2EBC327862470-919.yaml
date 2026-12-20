@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:22:57.075964890Z
+modified_at: 2026-12-20T21:24:36.397086467Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1581,6 +1581,21 @@ comments:
   created_at: 2026-12-20T21:22:57.598070340Z
   modified_at: 2026-12-20T21:22:57.598070340Z
   session_id: 01a295505b35
+- id: 01a29557-9d8f-7263-80be-54150682dc00
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 14:3x MST) on review round 1 of PR 6372 at e60ba3314a6 (STORY-3607 last slice, request-changes). One fix round, the last one. Codex (head author). The round adds at most 80 lines.
+    F1 VALID, blocking (AC6 not met): the record may say only what the final gate observed. When the exact-tip judge is Green and no train workflow run was seen in the exact-tip results (for example the hold check alone), the record must NOT say "the train's own CI passed". Record what was seen instead (for example decision "run", reason "no train CI run was observed; the final gate passed on the required checks present"). Carry the observed CI evidence into the audit record. Test: the final-gate fixture with a green merge-hold-gate and no train run; assert the recorded text.
+    F3 VALID, in this round: add one final-gate test that changes or removes ONLY the persisted train_ci field and asserts refusal before the forge call.
+    F2: resolved by F1. With F1 done the slice completes STORY-3607, so "(STORY-3607)" stays in title and commit.
+    F4 (criterion-level traces and extra AC2-AC5/AC7 fixtures): NOT blocking under the operator rules of 2026-12-06; existing fixtures cover the behavior as the reviewer states. Deferred as a comment on STORY-3607. Do not add it to this round.
+    F5: the advisor sets STORY-3607 back to Approved now; done.
+    Out of this round, tracked on STORY-3607: a green hold-only snapshot can satisfy the exact-tip judge before the train's run registers (predates this PR). Do not change gate behavior here.
+    After this round: a clean review lands it; a further request-changes on landing machinery means close and re-slice, not a land-on-ruling.
+  created_at: 2026-12-20T21:24:36.397086467Z
+  modified_at: 2026-12-20T21:24:36.397086467Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
