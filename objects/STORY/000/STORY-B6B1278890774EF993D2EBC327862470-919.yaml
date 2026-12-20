@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:25:04.726736904Z
+modified_at: 2026-12-20T21:25:18.316215339Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1615,6 +1615,24 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6372-r1.txt'
   created_at: 2026-12-20T21:25:04.487865362Z
   modified_at: 2026-12-20T21:25:04.487865362Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29558-3e3a-7690-94de-9952b234a055
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3607):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e60ba3314a6a
+    Recorded: 2026-12-20T21:22:24.448434628+00:00
+    Findings:
+    1. STORY-3607.AC6 requires the record to say “which proof the final gate used when the record was written, or why the train ran its own CI.” With skip-identical, a valid source proof, a green required merge-hold-gate, and no train workflow run in the exact-tip Actions results (for example before its run registers), judge_commit_checks can return Green based on the hold check alone. There is no selected run to omit, so wait_exact_tip_ci returns false and the new train_ci_record branch records decision run with “the train’s own CI passed.” The observations establish neither passage of train CI nor omission of a pending train run. The pinned base has the same gate decision and writes no such CI assertion. Carry the CI evidence actually observed into the audit record and cover the no-run snapshot in the final-gate fixture.
+    2. STORY-3607.AC6 is unmet, but both the PR title and the sole commit subject at e60ba3314a6a end in the completing trailer (STORY-3607). Fix AC6 before claiming completion. If AC6 remains open, use (Refs STORY-3607) in both the PR title and commit subject.
+    3. The new train_ci field is excluded from equality for the live CI recheck, while the persisted coverage audit must still match that field exactly. The new skip-to-green fixture exercises the live exception but only reads back an intact audit. The existing forged-audit fixture changes proof.v, which would still be caught if the persisted comparison also ignored train_ci. Add a final-gate test that changes or removes only the persisted train_ci field and asserts refusal before the forge call. This gap concerns the new field and distinction introduced by this PR.
+    4. The supplied untraced criteria list names AC1–AC7. The added tests use story-level traces and omit direct new assertions for AC2 newest/full/shard selection, AC3 protected inputs, AC4 base movement and the post-merge warning, AC5 red main, and AC7 a persisted record from a multi-car train with skip-identical selected. Add acceptance-level traces to the existing relevant fixtures and retain a skip-identical multi-car record case when extending reporting coverage. AC1 and AC6 have direct record assertions in this diff but those assertions also lack criterion-specific traces. The inherited gate behaviors identified here have source and earlier fixture evidence and are unchanged at the pinned base.
+    5. aida show STORY-3607 reports done. If the PR proceeds as Refs-only while AC6 remains unmet, the advisor should put the story back in-progress before landing. BUG-2696 can otherwise complete an already-done spec from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T21:25:18.010057161Z
+  modified_at: 2026-12-20T21:25:18.010057161Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
