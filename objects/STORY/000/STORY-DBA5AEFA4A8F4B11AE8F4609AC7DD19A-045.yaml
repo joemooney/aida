@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:32:35.056930Z
-modified_at: 2026-12-20T18:10:43.692728087Z
+modified_at: 2026-12-20T18:10:46.246247245Z
 req_type: Story
 tags:
 - containment
@@ -1088,6 +1088,13 @@ comments:
   created_at: 2026-12-19T02:12:37.549700019Z
   modified_at: 2026-12-19T02:12:37.549700019Z
   session_id: 01a28c0e-6f77-7aa2-ada3-866d0066908a
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a294a6-2704-7f80-a518-87b1a9f0b688
+  author: joe
+  content: 'Joe (2026-12-20): dropped; image paste into Claude seats is not wanted as a work item.'
+  created_at: 2026-12-20T18:10:46.246247245Z
+  modified_at: 2026-12-20T18:10:46.246247245Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24ec6-d3a6-7601-9f7c-c53967dd9c16
