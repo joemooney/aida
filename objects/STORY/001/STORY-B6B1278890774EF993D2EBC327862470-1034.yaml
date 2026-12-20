@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T17:07:16.322457808Z
+modified_at: 2026-12-20T18:18:14.686357071Z
 req_type: Story
 tags:
 - architecture
@@ -1523,6 +1523,24 @@ comments:
   modified_at: 2026-12-20T17:03:39.725169001Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294ac-ff1e-7b03-9e85-f0d58a4959d9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 46ca9a11794ccae522e1712c76014af56d9cd58b and the 92-line pending Round 1 diff (SHA-256 `c597e2a384307d129904a50e5ab5aa8e8b575bc744ad337b656b1aee9ab20c8f`).
+
+    - AC1 [evidence: behavioral-test] The real-binary fixture checks byte-for-byte output equality for JSON search with and without `id,unknown_column`. Q1 caused that command to exit unsuccessfully. See `aida-cli/tests/bug_1520_list_fields_json.rs:291`.
+    - AC2 [evidence: behavioral-test] The fixture creates two parents claiming one agreed ID, checks that both parent labels match rows in list and opted-in search, and checks the repeated claimed ID in plain search. Q3 returned duplicate parent text, Q4 omitted the native-ID search row, and Q5 changed plain search. See `aida-cli/tests/bug_1520_list_fields_json.rs:320`. The edge query now selects distinct child and parent UUID pairs before ID projection. See `aida-core/src/db/cache.rs:3256`.
+    - AC3 [evidence: documentation-inspection] Search help and both golden representations describe additive JSON and the collision rule. See `aida-cli-lib/src/list_render.rs:236`.
+
+    The tokenizer matches the field parser's comma, whitespace and case handling. The fixture exercises root and multiple-parent projections and is unchanged in test count. The signed deferrals cover the split cache reads and the unused grouped-tree parent projection.
+
+    Production cargo check, formatting, ratchets, structural tests, fast gates and both Rust guard suites passed. The final two real-binary integration targets passed 5 and 3 tests against frozen tree `3e33de03cb053cdcc50d4d891f82e4adc391f3ca`. PR 6357 carries the Round 1 evidence.
+  created_at: 2026-12-20T18:18:14.686357071Z
+  modified_at: 2026-12-20T18:18:14.686357071Z
+  session_id: 01a2946bb96d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
