@@ -160,6 +160,24 @@ comments:
   created_at: 2026-12-20T18:27:40.370602664Z
   modified_at: 2026-12-20T18:27:40.370602664Z
   session_id: 01a294b0ef18
+- id: 01a294b7-3460-7162-9b2b-f5dbd978d94b
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 11:4x MST) on review round 1 of PR 6364 at 51a82332f14 (STORY-4419, request-changes). The findings on containment are VALID. They come from three freedoms: a folder chosen by a variable, symbolic links, and protection added to some launch forms only. More protection code is the wrong answer; the freedoms go.
+    NEW DESIGN, smaller, as a NEW PR from main; PR 6364 is closed and its branch kept:
+    1. ONE fixed folder: <home of the account>/.config/aida/hooks/<event>.d/. No AIDA_HOOKS_DIR, no XDG_CONFIG_HOME. Tests put the home in a fixture by the normal test path.
+    2. Only regular files, opened without following symbolic links; links are skipped, for the folder, the event folder and the files. Each of them belongs to the user and is not writable by group or others, else it is skipped. `aida ext link` COPIES a hook file instead of linking it (aida-extensions, own change).
+    3. No change in contained.rs. FIRST STEP, before any code: show with code lines and one test per launch form (shared wrapper; Claude with its own sandbox; Codex; Antigravity; ungated forms named as such) that this folder is not writable for the contained process, also when the project is the home folder or lies above ~/.config. If one form can write it, STOP and bring the facts to the advisor: no protection is designed in the PR.
+    4. Hooks off (AIDA_NO_HOOKS=1) or no folder: nothing is read and no launch is refused.
+    5. Output and input are null, not pipes. One clock of 4 s for the event covers listing, starting, running and cleaning up; a hook has at most 2 s of it. The whole process group is killed at the limit.
+    6. Hooks run only after the registry row was written with success.
+    7. The environment loses AIDA's session credentials and the names in AIDA's existing credential list, nothing else. No rule by name ending.
+    8. No direct environment reads in tests (the red gate in CI). A process that ended but is not yet reaped counts as ended.
+    Clean independent review. At most 600 changed lines. The acceptance criteria of the story follow this ruling: I change the folder and the link rule there.
+  created_at: 2026-12-20T18:29:23.243021861Z
+  modified_at: 2026-12-20T18:29:23.243021861Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
