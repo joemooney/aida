@@ -13,12 +13,12 @@ description: |
 
   ## Not here
   No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:44:11.223962945Z
+modified_at: 2026-12-20T21:48:48.405141137Z
 req_type: Bug
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
@@ -72,6 +72,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2956d-c395-72d2-951e-b483623c1514
+  author: joe
+  timestamp: 2026-12-20T21:48:48.405134627Z
+  session_id: 01a2951f-b63a-75a3-b83e-3760460149be
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e
