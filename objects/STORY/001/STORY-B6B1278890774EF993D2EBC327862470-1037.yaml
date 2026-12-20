@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T20:11:33.603204072Z
+modified_at: 2026-12-20T21:11:22.219134766Z
 req_type: Story
 tags:
 - architecture
@@ -1210,6 +1210,13 @@ comments:
   created_at: 2026-12-20T20:11:33.603204072Z
   modified_at: 2026-12-20T20:11:33.603204072Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2954b-8f8a-73b3-9feb-46e7e56dbdd1
+  author: joe
+  content: 'Advisor 14:1x: #6360 @c5c79c48 lands on the 13:1x ruling (no approval). Its green full CI tested main before #6363/#6368, so the deputy job .aida/tmp/direct-land-6360.sh waits for the open train, closes+reopens the PR to re-test the SAME head on current main, and squash-merges pinned to head and that base only when that run is green. Files are disjoint from #6363/#6368. Deferred to this spec: (1) sandbox preparation can push the relative retry budget past the caller''s absolute cutoff; (2) a probe ending just after its limit during a 20 ms poll is accepted (review_runner.rs:1134-1143, :796-808).'
+  created_at: 2026-12-20T21:11:22.219134766Z
+  modified_at: 2026-12-20T21:11:22.219134766Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
