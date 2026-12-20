@@ -19,12 +19,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 6355` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T07:44:54.935852899Z
-modified_at: 2026-12-19T12:11:43.747449693Z
+modified_at: 2026-12-20T18:40:24.440502421Z
 req_type: Story
 relationships:
 - rel_type:
@@ -44,6 +44,11 @@ comments:
   content: 'Product exact-head fixture trace for #6355 at 9ad90db52c48. The stale-result test changes phase, removes settlement state, or changes nonce and settler together. It does not independently replace only the persisted review_lease snapshot while retaining the same phase, token and nonce. Add that fixture and a nonce-only control. Compare complete attempt state before and after the stale result. An immutable receipt may already have been published from the captured lease before compare; assert idempotent receipt evidence and separately assert that the current attempt is untouched. This clarifies the existing B2 freshness acceptance and leaves B3 timing and the separate clock follow-up in their signed scope. Source review only.'
   created_at: 2026-12-19T12:11:43.747449693Z
   modified_at: 2026-12-19T12:11:43.747449693Z
+- id: 01a294c1-4778-7cb1-a0ef-1a1cfa5249a0
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6355 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-20T18:40:24.440722939Z
+  modified_at: 2026-12-20T18:40:24.440722939Z
 history:
 - id: 01a28d43-0110-7550-b547-7075a430e982
   author: dirtlab
@@ -56,6 +61,13 @@ history:
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a294c1-4778-7cb1-a0ef-1a22fd482232
+  author: aida-auto-bump
+  timestamp: 2026-12-20T18:40:24.440726978Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
@@ -63,3 +75,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 5048ddcae78
   session: 01a28ce93353
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-20T18:40:24.440721742Z
