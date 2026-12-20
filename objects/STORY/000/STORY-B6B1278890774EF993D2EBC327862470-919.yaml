@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-19T07:33:06.322508200Z
+modified_at: 2026-12-20T14:37:24.363778569Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1465,6 +1465,11 @@ comments:
   created_at: 2026-12-19T07:33:06.322504814Z
   modified_at: 2026-12-19T07:33:06.322504814Z
   session_id: 01a28cc4d418
+- id: 01a293e2-ce0b-7e21-b544-1f4eee800997
+  author: lane-recovery
+  content: Reference merge `14410df965b91cef2f0c3a206c9fdc25a2da5274` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-20T14:37:24.363760386Z
+  modified_at: 2026-12-20T14:37:24.363760386Z
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
@@ -1858,6 +1863,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a293e2-ce0b-7e21-b544-1f56c610c732
+  author: lane-recovery
+  timestamp: 2026-12-20T14:37:24.363778442Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
