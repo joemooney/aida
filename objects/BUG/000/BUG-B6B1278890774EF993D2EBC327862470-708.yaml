@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:27:54.270265462Z
-modified_at: 2026-12-20T20:57:22.057454027Z
+modified_at: 2026-12-20T20:57:51.647595100Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d071f71
@@ -79,6 +79,13 @@ comments:
   created_at: 2026-12-20T18:29:14.283284302Z
   modified_at: 2026-12-20T18:29:14.283284302Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2953f-20f6-7d81-9dd6-813fd02e1451
+  author: joe
+  content: 'Advisor 13:58: landed in #6363 (squash on main). All three acceptance criteria met by that PR: effective_seat(role, seat) is shared by mailbox inbox, seat: address checks and wake-run; seat:product and product mail are both read by a seatless product session; regression test runs send -> wake-run -> inbox through the commands. Boxes ticked and status set Completed by the advisor.'
+  created_at: 2026-12-20T20:57:51.647595100Z
+  modified_at: 2026-12-20T20:57:51.647595100Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29401-4ebe-7c83-bfb9-936ec9f6b539
