@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-19T07:38:05.174633545Z
+modified_at: 2026-12-20T14:05:47.132274049Z
 req_type: Story
 tags:
 - advisor-loop
@@ -947,6 +947,13 @@ comments:
     In a scheduler fixture on the signed scope, exercise unhealthy, acknowledgement, same unhealthy, confirmed healthy, and new unhealthy. Show one notice for the first continuous episode, a new notice for the next even if the previous due item stayed open, and no notification on a normal disabled instance. Check that generic direct doctor still reports controller dispatch NoProgress. If a completing fix cannot stay bounded, get the advisor's separate disposition and status correction before any Refs landing. Existing hold stays through fresh exact-head review.
   created_at: 2026-12-19T07:38:05.174633545Z
   modified_at: 2026-12-19T07:38:05.174633545Z
+- id: 01a293c5-dc52-7f32-bbd4-4b5ce93e1f7d
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20 07:05 MST) on review round 2 of PR 6349 at 979409eea23: PR 6349 closes without landing, its branch is kept, and the story is cut in two. Slice A (Refs): an unreadable config no longer holds back the saved notice, with its test. Slice B (completes): the scheduled check controller-health-guard and its route; direct ''aida doctor check controller-health'' and the general doctor report keep their findings and exit codes as on main, and only the scheduled check may ignore a controller NoProgress. D4 of the brief of 2026-12-18 22:32 is withdrawn: it removed the finding from the direct check. The scope of 2026-12-18 20:59 changes in one point: ''mails the advisor once for each episode'' becomes ''mails the advisor when the check fails, with the same route behaviour as the other scheduled guards''.'
+  created_at: 2026-12-20T14:05:47.132274049Z
+  modified_at: 2026-12-20T14:05:47.132274049Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
