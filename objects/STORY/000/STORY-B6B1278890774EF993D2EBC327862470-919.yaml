@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T19:32:54.003623449Z
+modified_at: 2026-12-20T19:32:57.504506054Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1484,6 +1484,13 @@ comments:
     A reference merge (commit b2135c4ff4bc, `(Refs STORY-3607)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-20T14:38:38.092517516Z
   modified_at: 2026-12-20T14:38:38.092517516Z
+- id: 01a294f1-66c7-7cd0-baa9-2977d0a50dce
+  author: joe
+  content: 'ADVISOR SIGNOFF (2026-12-20): the last slice is signed, brief .aida/tmp/brief-STORY-3607-last-slice-signed.md (sha256 2390045c30ff, draft eed57cc5601b), codex, strict, cap 120, completes the spec; lands only on a clean independent review. The new evidence key train_ci is a record only and stays out of the comparison in enforce, because the fresh evidence judges the CI of the exact tip again by itself. No record for a train with several PRs. Added: a refusal reason is stored on one line with at most 200 characters. AC4, AC6 and the skip-disjoint paragraph are reworded accordingly. The setting stays always until its own config PR.'
+  created_at: 2026-12-20T19:32:57.504506054Z
+  modified_at: 2026-12-20T19:32:57.504506054Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
