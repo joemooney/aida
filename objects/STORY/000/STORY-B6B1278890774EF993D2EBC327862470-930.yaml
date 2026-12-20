@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-20T22:36:47.156043898Z
+modified_at: 2026-12-20T23:19:45.682903118Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -626,6 +626,23 @@ comments:
   modified_at: 2026-12-20T21:54:00.524986865Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a295c1-0984-7751-8452-01a3b143d4e5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `d3f8eb9b5c2` via `git diff origin/main...HEAD`, plus the pending native-seat diff and untracked-file inventory. The Round 1 diff is 55 added lines across the two existing test files. The untracked-file inventory is empty.
+
+    - AC3 (S2 publication guidance, F1) [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_2169_contained_clone_bwrap_tests.rs:2181` exercises matching worktree and branch, distinct IDs and ages, and a readable marker stored separately from the leases. The older eligible scope is rendered. Removing the marker ID insertion selects the newer advisory scope and fails the test. The previous tests retain wrong-branch, ending-retained, and bounded-read cases.
+    - AC3 (S2 runner guidance, F2) [evidence: behavioral-test] `aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:1570` drives the CLI submission handler with exact fast-gate argv and compares the entire runner refusal. The existing tests cover shell quoting and the headless and wait cases. The environment override copy-command case is the advisor's deferred F3.
+
+    I checked marker and lease parsing against their expected identifiers and TOML types, zero and multiple candidate handling, scan read errors, and the job validator and runner resolution paths. These paths render guidance after read or refusal checks. The round adds coverage for both requested regressions. Existing tests and authorization checks remain intact.
+
+    The green control ran both new tests. Each isolated mutation then failed its intended assertion at exit 101. The restored worktree diff SHA-256 is `c53d73ebe63a437f6831410473b42c1692cd7336836337150af9edf148e57936`.
+  created_at: 2026-12-20T23:19:45.682903118Z
+  modified_at: 2026-12-20T23:19:45.682903118Z
+  session_id: 01a295996a8d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
