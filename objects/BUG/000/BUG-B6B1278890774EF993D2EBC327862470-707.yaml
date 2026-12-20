@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T18:52:49.731565255Z
+modified_at: 2026-12-20T19:52:14.464353495Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -287,6 +287,22 @@ comments:
   modified_at: 2026-12-20T18:47:57.967139800Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29503-0be6-7f53-9ed4-548a1261d88b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 7098cb7380ac70403e5c8c0a39526f33f15f3765 and the 114-line pending diff on bug-2980-fixture-stays-local.
+
+    - AC1: [evidence: behavioral-test] The test-only dispatch at aida-cli-lib/src/merge_hold.rs:1480 uses the fake directly. The isolated regression at aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:113 saw the expected label edit and the synced marker. M1 independently failed on the gh decoy.
+    - AC3: [evidence: behavioral-test] The fixture sets local SSH and pins Git configuration at aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:25. The isolated test exercised a developer URL rewrite and observed local upload-pack without a PATH decoy or HTTP helper. M4 independently failed on the ssh decoy.
+    - The label arguments match the held-state writer, including cleared-label removal. The shim path uses the shared POSIX quoting helper, and a fixture path containing spaces passed a local ls-remote smoke check. The trace assertions allow repeated fixture calls and reject decoy calls. The synthetic rewrite is written after child isolation and only targets temporary HOME.
+    - Test configuration adds no production authority. The train gate still precedes the write and the existing refusal tests retain their assertions.
+    - The final run had 341 passes after excluding one unrelated reviewer cleanup test under the brief's mail-retention sandbox exception. The exact requested filters had 341 passes and that one failure. AC2 and AC4 are deferred to slice B.
+  created_at: 2026-12-20T19:52:14.464353495Z
+  modified_at: 2026-12-20T19:52:14.464353495Z
+  session_id: 01a294cc35c1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
