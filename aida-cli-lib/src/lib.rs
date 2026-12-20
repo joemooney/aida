@@ -58,6 +58,7 @@ mod auto_complete;
 mod auto_complete_telemetry;
 mod autonomy_cmd;
 mod autopilot;
+mod host_hooks;
 mod launch_permission_profile;
 // Disabled host-only transport; no command or consumer is registered.
 // trace:TASK-3368 | ai:codex

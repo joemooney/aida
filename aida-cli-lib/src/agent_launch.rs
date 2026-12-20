@@ -8495,15 +8495,37 @@ pub(crate) fn run_agent_generation_with_io(
             plan.role.as_deref().map(canonical_role_name),
         )
     });
+    // trace:STORY-4419 | ai:antigravity
+    let registered_ok = std::cell::Cell::new(false);
+    let mut host_hook_guard: Option<crate::host_hooks::AgentHookGuard> = None;
     let status = supervise_spawned_child(
         config.agent_type,
         child_pid,
         deferred_warnings,
-        || match registered {
-            Some(id) => Ok(id),
-            None => register.take().expect("registry callback")(),
+        || {
+            let res = match registered {
+                Some(id) => Ok(id),
+                None => register.take().expect("registry callback")(),
+            };
+            if res.is_ok() {
+                registered_ok.set(true);
+            }
+            res
         },
         || {
+            // Fire host agent-launch hooks only after the registry row was written.
+            // trace:STORY-4419 | ai:antigravity
+            if !background && registered_ok.get() {
+                host_hook_guard = Some(crate::host_hooks::AgentHookGuard::enter(
+                    &plan.project_root,
+                    config.agent_type,
+                    &plan.name,
+                    plan.role.as_deref(),
+                    child_seat.as_deref(),
+                    plan.current_spec.as_deref(),
+                    child_pid,
+                ));
+            }
             let pending = mail_wake == Some(agent_registry::MailWake::Pending);
             let root = &plan.project_root;
             let _wake_stop = (pending && !background).then(|| {
@@ -8563,6 +8585,10 @@ pub(crate) fn run_agent_generation_with_io(
     }
     if let Some(restore) = title_restore {
         agent_registry::restore_terminal_title(restore);
+    }
+    // trace:STORY-4419 | ai:antigravity
+    if let Some(guard) = host_hook_guard {
+        guard.finish(status.code());
     }
     let native_session_id =
         match agent_registry::mark_agent_ended(&plan.project_root, config.agent_type, child_pid) {
