@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-20T18:10:40.254907485Z
+modified_at: 2026-12-20T18:11:29.402342374Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -51,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:fd86f276
 - deferred-comment:finding-hash:ffe0edcc
 - fast-lane
+- operator-held
 - usability
 - user-facing
 relationships:
@@ -1753,6 +1754,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a294a7-9c23-7d92-939b-28439aefcca7
+  author: joe
+  timestamp: 2026-12-20T18:12:22.179922633Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-20T18:11:29.402342374Z
+deferred_until: manual:joe
+deferred_reason: 'Joe 2026-12-20: only sessions started by hand are affected'
 execution_mode: drive
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
