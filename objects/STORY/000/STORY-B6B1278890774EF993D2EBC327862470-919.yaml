@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:24:36.397086467Z
+modified_at: 2026-12-20T21:24:39.419545264Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1594,6 +1594,13 @@ comments:
     After this round: a clean review lands it; a further request-changes on landing machinery means close and re-slice, not a land-on-ruling.
   created_at: 2026-12-20T21:24:36.397086467Z
   modified_at: 2026-12-20T21:24:36.397086467Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29557-a8d5-7183-8aa8-ce555c36fdee
+  author: joe
+  content: 'Deferred review finding (PR-6372 r1, F4, not blocking): add criterion-level traces (AC1-AC7) to the existing fixtures and a persisted-record case for a multi-car skip-identical train. Also deferred: a green hold-only snapshot can satisfy the exact-tip judge before the train''s own run registers (pre-existing gate behavior; stronger CI registration evidence).'
+  created_at: 2026-12-20T21:24:39.419545264Z
+  modified_at: 2026-12-20T21:24:39.419545264Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
