@@ -1785,6 +1785,7 @@ fn bug2984_default_seat_send_inbox_reply_isolation_and_wake() {
     use crate::cli::MailboxCommand;
     use crate::mailbox_cmd::handle_mailbox_command;
     let r = mail_repo();
+    crate::role::scaffold_starter_roles(&r.main).unwrap();
     let state = tempfile::tempdir().unwrap();
     let path = register_self(&r.main, "codex-product-01", Some("armed"));
     let mut row: toml::Table = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
@@ -1915,5 +1916,21 @@ fn bug2984_default_seat_send_inbox_reply_isolation_and_wake() {
         assert!(unread_has(&m2.id));
         handle_mailbox_command(&inbox_cmd, &r.store).unwrap();
         assert!(!unread_has(&m2.id));
+    }
+    // 6. F5: mail to bare role `product` is also seen and marked read by the same session.
+    {
+        let _s = crate::test_env::AgentSessionIsolation::apply(&sender_env);
+        handle_mailbox_command(&send(Some("product"), None, "bare-role"), &r.store).unwrap();
+    }
+    let m3 = find_body("bare-role");
+    assert_eq!(
+        m3.to,
+        aida_core::mailbox::Recipient::Agent("product".into())
+    );
+    {
+        let _p = crate::test_env::AgentSessionIsolation::apply(&prod_env);
+        assert!(unread_has(&m3.id));
+        handle_mailbox_command(&inbox_cmd, &r.store).unwrap();
+        assert!(!unread_has(&m3.id));
     }
 }

@@ -374,10 +374,20 @@ impl RecipientDirectory {
     }
 
     // trace:TASK-3978 | ai:codex
+    // trace:BUG-2984 | ai:antigravity
     pub(crate) fn resolve_report_seat(&self, seat: &str) -> Result<ResolvedRecipient> {
-        if let Ok(holder) = self.resolve_send(seat, true) {
-            if holder.reader_notice.is_some() {
-                return Ok(holder);
+        use aida_core::mailbox_identity::seat_address;
+        let explicit = seat_address(seat.trim_start_matches("seat:")).is_some_and(|addr| {
+            self.agents
+                .iter()
+                .filter(|a| self.reader_may_exist(a))
+                .any(|a| a.seat.as_deref().and_then(seat_address).as_deref() == Some(&addr))
+        });
+        if explicit {
+            if let Ok(holder) = self.resolve_send(seat, true) {
+                if holder.reader_notice.is_some() {
+                    return Ok(holder);
+                }
             }
         }
         if let Some(warning) = &self.skipped_registry_record {
