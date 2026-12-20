@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-782
 agreed_id: STORY-2859
 title: 'STORY-2691 slice 1c: typed controller health outcomes and operator alerts'
 description: 'Slice 1c of STORY-2691 (design = sketch comments 32-35). Deliver: typed health outcomes/receipts; trusted threshold, stopped and reminder knobs; independent read-only stopped-controller and stopped-supervisor probes with a successful-monitor prerequisite; BUG-2621 holder/no-progress integration; operator alerts via the BUG-2631 channel (opt-in push, always-on mailbox, per-channel retry, independent recovery). Acceptance: stopped/disabled/contention/multi-channel-outage regressions. Starts after 1a, BUG-2621 and BUG-2631 land; the last slice completes STORY-2691.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T14:05:47.132274049Z
+modified_at: 2026-12-20T14:14:05.711150902Z
 req_type: Story
 tags:
 - advisor-loop
@@ -954,6 +954,13 @@ comments:
   modified_at: 2026-12-20T14:05:47.132274049Z
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
+- id: 01a293cd-768f-72a2-9b99-d28e09869a70
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 — Request changes. Reviewed the complete landed diff against pinned main 5048ddcae781f9d1390e58c66818c416a75d36f8 (landed tree 8a38ffe8e28056294ce0aa2c8e19fd1d85cbcaee, merge base 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9). The PR head is one commit behind. The intervening base change (#6351) affects report lookup in mail text. No finding depends on that change. STORY-2859 acceptance: PASS for typed receipts and read-only stopped-controller and stopped-supervisor observations. PASS for the paired threshold write and mailbox delivery through a config parse error. The original parse error is returned after mailbox delivery, and the opt-in capture and reported mutations cover the early return, split write, empty capture and wrong error. PARTIAL for the scheduled guard. The fixed command and advisor route are wired, but the route deduplicates by due item rather than by continuous service-health episode. The scheduled NoProgress exemption also regresses the existing direct doctor exit status and general findings. The advisor''s amended scope supersedes the earlier reminder, monitor prerequisite, recovery-event, contention and per-channel retry criteria. Keep STORY-2859 open if once-per-episode delivery remains partial. The title and both implementation commit subjects claim completion, and the spec is already Done, so a Refs revision also needs an advisor status correction before landing. Exact-head FAST gates and compile were still running at review time. Judgment is based on source and the supplied test and mutation evidence.. No triage reason was given.'
+  created_at: 2026-12-20T14:14:05.711141838Z
+  modified_at: 2026-12-20T14:14:05.711141838Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
@@ -1196,6 +1203,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a293cd-768f-72a2-9b99-d27d09fddceb
+  author: joe
+  timestamp: 2026-12-20T14:14:05.711115901Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 814406fcd13bddc46cc0307331f8d74f5c9174b1
@@ -1209,11 +1225,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4b652bd475584bfb07d8eea07970bcc5f2ebb124
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 2 — Request changes. Reviewed the complete landed diff against pinned main 5048ddcae781f9d1390e58c66818c416a75d36f8 (landed tree 8a38ffe8e28056294ce0aa2c8e19fd1d85cbcaee, merge base 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9). The PR head is one commit behind. The intervening base change (#6351) affects report lookup in mail text. No finding depends on that change. STORY-2859 acceptance: PASS for typed receipts and read-only stopped-controller and stopped-supervisor observations. PASS for the paired threshold write and mailbox delivery through a config parse error. The original parse error is returned after mailbox delivery, and the opt-in capture and reported mutations cover the early return, split write, empty capture and wrong error. PARTIAL for the scheduled guard. The fixed command and advisor route are wired, but the route deduplicates by due item rather than by continuous service-health episode. The scheduled NoProgress exemption also regresses the existing direct doctor exit status and general findings. The advisor''s amended scope supersedes the earlier reminder, monitor prerequisite, recovery-event, contention and per-channel retry criteria. Keep STORY-2859 open if once-per-episode delivery remains partial. The title and both implementation commit subjects claim completion, and the spec is already Done, so a Refs revision also needs an advisor status correction before landing. Exact-head FAST gates and compile were still running at review time. Judgment is based on source and the supplied test and mutation evidence.'
-  recovery_hint: address the review findings, move STORY-2859 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-19T07:13:08.138655916Z
