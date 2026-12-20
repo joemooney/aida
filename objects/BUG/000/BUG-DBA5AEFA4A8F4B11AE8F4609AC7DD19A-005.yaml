@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-20T16:42:43.073816505Z
+modified_at: 2026-12-20T16:45:38.464383088Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -56,6 +56,7 @@ tags:
 - deferred-comment:finding-hash:a20f4848
 - deferred-comment:finding-hash:a504285e
 - deferred-comment:finding-hash:aa020944
+- deferred-comment:finding-hash:aa8959b2
 - deferred-comment:finding-hash:ab0577f4
 - deferred-comment:finding-hash:ad7d9d3e
 - deferred-comment:finding-hash:af293458
@@ -2446,6 +2447,18 @@ comments:
   created_at: 2026-12-20T16:21:22.964898072Z
   modified_at: 2026-12-20T16:21:22.964898072Z
   session_id: 01a29402e4b1
+- id: 01a29458-3520-76a3-af05-427b1f6e2f80
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa8959b2
+
+    from-review:PR-6355
+    Reviewed sha: 23dd5408f1623fcb2a48b4d00bec1231794eaac0
+
+    BUG-2863, F3, aida-cli-lib/src/review_watch.rs:2992. The signed criterion says a future first_error_at “starts the 90 s again from now.” On a receipt error, let the first wall-clock sample be 12:00:00 and the persisted first_error_at be 11:59:59. If the clock steps back to 11:00:00 before Settle::recent samples it again, the stored time is now in the future. The negative duration makes recent return false and the code clears the owed receipt and releases the slot immediately. Use one wall-clock sample for both normalization and expiration so a rollback cannot split one expiry decision. This is a source-level interleaving. Pinned main b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25 already releases the slot immediately on a receipt error.
+  created_at: 2026-12-20T16:45:38.464379255Z
+  modified_at: 2026-12-20T16:45:38.464379255Z
+  session_id: 01a2944ff100
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
