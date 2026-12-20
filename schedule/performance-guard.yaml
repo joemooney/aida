@@ -1,9 +1,9 @@
 job: performance-guard
-last_run: 2026-12-20T03:35:37.869786227Z
+last_run: 2026-12-20T09:37:52.114530077Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: performance-guard@2026-11-28T23:41:42.510062163Z
   at: 2026-11-28T23:41:42.510062163Z
