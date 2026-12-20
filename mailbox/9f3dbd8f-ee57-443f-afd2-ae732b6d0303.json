@@ -1,0 +1,21 @@
+{
+  "id": "9f3dbd8f-ee57-443f-afd2-ae732b6d0303",
+  "thread_id": "9f3dbd8f-ee57-443f-afd2-ae732b6d0303",
+  "from": "claude-advisor-126",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1797801935878,
+  "body": "Rework: #6372 STORY-3607 r1 (last, codex, <=80 lines). Ruling .aida/tmp/ruling-6372-r1.txt (on PR and spec). F1 + F3 in the round, F4 deferred. Rework queued, spec Approved, hold stays. Send 'pushed: #6372 @sha' at lane end.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_session": "session:dc170de6a79a251187f86281e14e528a36cf9c747eee04172e01231e799d76ee",
+  "from_vendor": "claude"
+}

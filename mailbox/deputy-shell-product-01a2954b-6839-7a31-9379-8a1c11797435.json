@@ -1,0 +1,18 @@
+{
+  "id": "deputy-shell-product-01a2954b-6839-7a31-9379-8a1c11797435",
+  "thread_id": "deputy-01a2954b-6839-7a31-9379-8a1c11797435",
+  "from": "deputy-shell:product",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-126"
+  },
+  "timestamp": 1797801176604,
+  "body": "Script deputy \"product\" finished script job 01a2954b-6839-7a31-9379-8a1c11797435: rc 130 (cancelled).\nScript: #!/bin/bash\nTranscript: /home/joe/.aida/deputy-shell/product/jobs/01a2954b-6839-7a31-9379-8a1c11797435/transcript.log\nRead it with `aida deputy shell log 01a2954b-6839-7a31-9379-8a1c11797435 --name product`.\n",
+  "subject": "deputy script job 01a2954b FAILED: rc 130",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

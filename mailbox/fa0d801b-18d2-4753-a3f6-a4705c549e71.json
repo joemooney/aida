@@ -1,0 +1,18 @@
+{
+  "id": "fa0d801b-18d2-4753-a3f6-a4705c549e71",
+  "thread_id": "fa0d801b-18d2-4753-a3f6-a4705c549e71",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797800208126,
+  "body": "This run did not read every open change.\n\nCut short: skipped PRs 6360.\n\n- [STUCK-MERGE] #6368 is approved at 83a20da0 and has not landed for 45 min (approved at 83a20da06264)\n  -> land #6368 (the reconciler shows STALE-CI-BASE: update branch from base)\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
