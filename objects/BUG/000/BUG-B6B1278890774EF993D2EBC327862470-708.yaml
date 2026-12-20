@@ -21,8 +21,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:27:54.270265462Z
-modified_at: 2026-12-20T15:10:43.390453150Z
+modified_at: 2026-12-20T18:28:18.111222946Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:9d071f71
+- deferred-comment:finding-hash:e120e432
 comments:
 - id: 01a29401-2ebe-7391-8cec-03c487dd290f
   author: joe
@@ -38,6 +41,30 @@ comments:
   modified_at: 2026-12-20T15:10:34.811061929Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294b6-317b-7500-a80f-580e4403fb98
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d071f71
+
+    from-review:BUG-2984
+    Reviewed sha: ebd5167282255467cef07d091b2ed191b2812cbe
+
+    Add the bare-product half of BUG-2984.ac28bc25. The untraced criterion requires both --to seat:product and --to product to be seen and marked read by the same seatless product Codex session. The new test sends a seat address and a reply to that same seat address. Add a direct send to product and check visibility before inbox and acknowledgement afterward.
+  created_at: 2026-12-20T18:28:17.915748571Z
+  modified_at: 2026-12-20T18:28:17.915748571Z
+  session_id: 01a294b0f14e
+- id: 01a294b6-323f-7d10-83cf-a63d252f732b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e120e432
+
+    from-review:BUG-2984
+    Reviewed sha: ebd5167282255467cef07d091b2ed191b2812cbe
+
+    Qualify the PR body's existing-mail statement. It says mail already waiting at seat:<role> becomes visible. Eligible queued deliveries with retained sidecars can become visible. Mail in a former holder's UUID cohort and canonical-only seat mail without a readable sidecar remain gated by mailbox_logical.rs:2671–2741.
+  created_at: 2026-12-20T18:28:18.111218521Z
+  modified_at: 2026-12-20T18:28:18.111218521Z
+  session_id: 01a294b0f14e
 history:
 - id: 01a29401-4ebe-7c83-bfb9-936ec9f6b539
   author: joe
