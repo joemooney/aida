@@ -1,13 +1,7 @@
 job: landing-health-guard-route
-last_run: 2026-12-20T16:39:11.691048140Z
+last_run: 2026-12-20T16:52:17.185837083Z
 last_by:
   seat: advisor
   session: 01a29435-f090-7302-bcf7-1645080afefa
   vendor: claude
 result: done
-due_since: 2026-12-20T16:39:49.403143543Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-20T16:32:18.903029621Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 120 minutes; 5 open PRs; #6358: awaiting review; #6357: merge hold; #6355: merge hold; #6353: merge hold; #6352: merge hold'
