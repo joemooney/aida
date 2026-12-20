@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T18:30:43.594899742Z
+modified_at: 2026-12-20T18:34:25.959980851Z
 req_type: Story
 tags:
 - architecture
@@ -36,8 +36,11 @@ tags:
 - deferred-comment:finding-hash:070e6d9b
 - deferred-comment:finding-hash:1d2a67ff
 - deferred-comment:finding-hash:1e0beda0
+- deferred-comment:finding-hash:1e5209cc
 - deferred-comment:finding-hash:3d6f1be6
+- deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
+- deferred-comment:finding-hash:4559ef24
 - deferred-comment:finding-hash:6cacfcd6
 - deferred-comment:finding-hash:745be0fd
 - deferred-comment:finding-hash:747c62c7
@@ -53,6 +56,7 @@ tags:
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
+- deferred-comment:finding-hash:c75bfe4a
 - deferred-comment:finding-hash:c81ba5ee
 - deferred-comment:finding-hash:ca856d40
 - deferred-comment:finding-hash:dc63c3bc
@@ -1547,6 +1551,54 @@ comments:
   created_at: 2026-12-20T18:28:17.081847817Z
   modified_at: 2026-12-20T18:28:17.081847817Z
   session_id: 01a2946bb96d
+- id: 01a294bb-cc58-7540-8fff-5b497b2e7dfc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e5209cc
+
+    from-review:PR-6357
+    Reviewed sha: bda6327895375dc0f4cfaf5bafb72045326cd007
+
+    The PR claims that the field names every parent “in ID order.” With unpadded parent IDs EPIC-2 and EPIC-10, aida-core/src/db/cache.rs:3277 sorts the strings and gives EPIC-10 first in both commands and all formats. The expected order is EPIC-2 then EPIC-10, following the natural numeric ID ordering on pinned main in aida-core/src/id_order.rs and documented by list --sort id. The new fixture only compares single-digit IDs. Use the shared comparator and cover a digit boundary.
+  created_at: 2026-12-20T18:34:25.240426407Z
+  modified_at: 2026-12-20T18:34:25.240426407Z
+  session_id: 01a294b940dc
+- id: 01a294bb-cd2f-7623-80d5-a5e051d6ecc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c75bfe4a
+
+    from-review:PR-6357
+    Reviewed sha: bda6327895375dc0f4cfaf5bafb72045326cd007
+
+    Parent edges, result rows and collision decisions use separate cache reads at aida-cli-lib/src/list_render.rs:287 and aida-cli-lib/src/requirements_cli.rs:10276. A cache refresh that changes an agreed-ID collision between the reads can leave a parent value that does not join with the parent row in the same output. Read these inputs from one snapshot and reuse the collision decision. This follow-up is also noted in the PR body.
+  created_at: 2026-12-20T18:34:25.455164313Z
+  modified_at: 2026-12-20T18:34:25.455164313Z
+  session_id: 01a294b940dc
+- id: 01a294bb-ce23-77f0-84c4-66b27f26e2cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:44dc02b2
+
+    from-review:PR-6357
+    Reviewed sha: bda6327895375dc0f4cfaf5bafb72045326cd007
+
+    A human list --tree --fields parent runs the new parent query at aida-cli-lib/src/requirements_cli.rs:5698 before taking the grouped tree renderer at line 6089. That renderer prints no parent column from the query. Skip the unused query when the grouped renderer is selected, as noted in the PR body.
+  created_at: 2026-12-20T18:34:25.699135524Z
+  modified_at: 2026-12-20T18:34:25.699135524Z
+  session_id: 01a294b940dc
+- id: 01a294bb-cf27-7e40-8252-e54de4feed84
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4559ef24
+
+    from-review:PR-6357
+    Reviewed sha: bda6327895375dc0f4cfaf5bafb72045326cd007
+
+    The shared field help advertises parent in legacy centralized projects too. The legacy list and search handlers at aida-cli-lib/src/requirements_cli.rs:6380 and line 10419 bypass field rendering and silently omit it. Document that the parent projection requires the Git-backed cache.
+  created_at: 2026-12-20T18:34:25.959976429Z
+  modified_at: 2026-12-20T18:34:25.959976429Z
+  session_id: 01a294b940dc
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
