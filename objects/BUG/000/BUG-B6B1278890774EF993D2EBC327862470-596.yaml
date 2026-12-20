@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-13T19:06:38.908928993Z
+modified_at: 2026-12-20T18:10:40.254907485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -1419,6 +1419,13 @@ comments:
   content: Reference merge `0fc9b3cb7d9224f9cfb4f7b4a2e748825815db54` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-13T19:07:20.291020926Z
   modified_at: 2026-12-13T19:07:20.291020926Z
+- id: 01a294a6-0f52-7d61-a4c9-61fbdb12d9b2
+  author: joe
+  content: 'Joe (2026-12-20): deferred. Only sessions started by hand lack their own mailbox; sessions from aida agent new have one.'
+  created_at: 2026-12-20T18:10:40.254907485Z
+  modified_at: 2026-12-20T18:10:40.254907485Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
