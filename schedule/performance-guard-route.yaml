@@ -8,13 +8,13 @@ result: done
 due_since: 2026-12-19T09:35:06.872439953Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-19T21:32:04.938106991Z
+  trip_id: performance-guard@2026-12-20T03:35:37.869786227Z
   performance:
   - command: show
     budget_ms: 2000
     over_budget: 35
-    denominator: 685
-    proportion_millipercent: 5109
+    denominator: 368
+    proportion_millipercent: 9511
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 7392
