@@ -14,12 +14,12 @@ description: |+
   - AC6: Docs and end-to-end tests with a fake Codex. Use a PTY for the terminal interruption and restoration checks required by the signoff.
   - AC7: Before enabling the production loop, verify the original starter identity using evidence established before loop entry, as recorded in TASK-4345 for BUG-2906. Exercise a same-session adoption before entry through the existing review-authority reader and preserve the direct-parent fallback when starter evidence is unavailable. Keep the signed restriction on changes under gate/.
 
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T20:07:53.100705510Z
+modified_at: 2026-12-20T20:11:21.349201232Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -217,6 +217,13 @@ history:
   session_id: 01a294c9-48eb-75f1-9b3b-393443becccb
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a29514-8b85-7410-9c4b-890e9447e5c6
+  author: aida-session-start
+  timestamp: 2026-12-20T20:11:21.349199275Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
