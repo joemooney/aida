@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T18:21:11.144063912Z
+modified_at: 2026-12-20T18:21:40.407265632Z
 req_type: Story
 tags:
 - architecture
@@ -1132,6 +1132,13 @@ comments:
     CAP: the round adds at most 120 lines. Files as in the signed brief.
   created_at: 2026-12-20T18:20:30.598458483Z
   modified_at: 2026-12-20T18:20:30.598458483Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a294af-fa4f-7433-b151-6928e7b8da90
+  author: joe
+  content: 'Advisor ruling: PR 6360 r1, last round: signed brief from product follows .aida/tmp/ruling-6360-r1.txt; cap 120 added lines'
+  created_at: 2026-12-20T18:21:30.575775400Z
+  modified_at: 2026-12-20T18:21:30.575775400Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
 history:
