@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T18:21:40.407265632Z
+modified_at: 2026-12-20T18:21:59.299981281Z
 req_type: Story
 tags:
 - architecture
@@ -1139,6 +1139,23 @@ comments:
   content: 'Advisor ruling: PR 6360 r1, last round: signed brief from product follows .aida/tmp/ruling-6360-r1.txt; cap 120 added lines'
   created_at: 2026-12-20T18:21:30.575775400Z
   modified_at: 2026-12-20T18:21:30.575775400Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a294b0-684c-7870-922f-f1586a5b38ea
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6360):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4b6ee6ccc42f
+    Recorded: 2026-12-20T18:16:36.441851667+00:00
+    Findings:
+    1. STORY-3966 AC4. Recheck cancellation before every retry. At review_runner.rs:1028–1048, run_guarded checks the caller flag once. If a launch returns ETXTBSY, the flag is set during backoff, and the writer closes before the next attempt, the cancelled call still starts the vendor or sign-in probe. Cleanup at :1108–1126 happens after spawn and pipe setup. The shared retry at :752 also has no cancellation check, so a cancelled vendor CLI call can start its bubblewrap preflight on a later attempt. Pinned main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 uses one spawn at :751 and :1033, so an initial ETXTBSY never starts a process in this scenario. Thread the existing caller cancellation state through sandbox preflight and check it at each retry boundary for both cutoff forms.
+    2. STORY-3966 AC2 and signed brief item 3, “A call with a cutoff stays under that cutoff.” vendor_run.rs:209–229 passes only the remaining caller budget to sandbox_check_outside and waits for it before checking the absolute cutoff. At review_runner.rs:752–758 the new shared retry ignores that budget and the sandbox timer starts only after success. With 20 ms left and bwrap busy on the first attempt until 75 ms later, the patched code can start the sandbox at about 100 ms, then return TimedOut only after the check. Pinned main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 refuses initial ETXTBSY immediately and starts no sandbox. Bound sandbox retries by the effective absolute cutoff and charge the retry wait against the check's remaining budget.
+    3. STORY-3966 AC2 and signed brief item 3. A vendor run with a long overall cutoff has a separate sign-in limit at vendor_run.rs:252–276. review_runner.rs:679–691 sets that limit in the probe, but the new retry at :1033–1044 checks only the outer cutoff and :1094–1095 grants a fresh child-runtime allowance after the retry. For example, with a 20 s sign-in limit and 60 s overall remaining, a busy bwrap that delays the probe by 200 ms and a login that takes 19.9 s can be accepted past the sign-in limit. Pinned main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 never starts that probe after an initial ETXTBSY. For calls with a cutoff, keep the retry and probe inside the earlier of the sign-in and overall cutoffs and preserve the existing sign-in timeout classification.
+    4. ADR-76. Cover the new retry boundaries in review_runner.rs:752–758 and :1033–1048. The fixture at :1748–1766 always releases the writer early under a generous allowance and never cancels. The existing deadline and cancellation tests do not exercise ETXTBSY. The reported N1/N2 mutations establish the recovery path, but a mutation removing the per-retry cutoff check still passes that fixture when the writer releases early. Also, its bare-spawn control runs before the release thread starts, so the 50 ms timer can expire before the runner actually attempts spawn under load. Add synchronized coverage for a retry cancelled during backoff, a writer held through the applicable cutoff, and exhaustion, with child-start assertions. Pin the positive release to an observed retry so it reliably tests the changed path. Pinned main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 has no retry boundary at either site.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T18:21:58.732188597Z
+  modified_at: 2026-12-20T18:21:58.732188597Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
 history:
