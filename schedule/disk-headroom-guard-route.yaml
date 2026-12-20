@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-20T21:08:08.603869693Z
 due_reason: on CronJobFailed:disk-headroom-guard
 due_failure:
-  trip_id: disk-headroom-guard@2026-12-20T20:54:24.192458494Z
+  trip_id: disk-headroom-guard@2026-12-20T21:37:27.103361668Z
   job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 31.9 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+  error: 'exit 1: 24h disk growth is 36.2 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
