@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T16:52:36.256437032Z
+modified_at: 2026-12-20T17:53:49.830252508Z
 req_type: Story
 tags:
 - architecture
@@ -1090,6 +1090,21 @@ comments:
   modified_at: 2026-12-20T16:42:27.573981182Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29496-a6bd-7d21-b333-09abb30bc2a0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25 plus the native seat patch with SHA-256 85d9eabd7b6c5cb97cceda88ecffdd6ec4bd2236af6f2b8978e4b92b707c5716. The merge-base diff has no committed lane changes and the worktree has no untracked additions.
+
+    - Spawn retries [evidence: behavioral-test]. The writer fixture confirmed a bare `ETXTBSY` at each of the three starts. N1 refused sandbox start and N2 failed vendor spawn with errno 26. The restored regression and the deadline tests passed in the final 33-test run.
+    - Test registration [evidence: configuration-validation]. The exclusion key matches the runtime-only test. The 11 structural checks and the 440-test ratchet inventory passed.
+    - Deep pass [evidence: manual-inspection]. The Rust test name and JSON key agree exactly. The diff adds no parsers. The retry branches handle an immediate success or non-ETXTBSY error and at most five retries on repeated ETXTBSY. A vendor retry checks the cutoff before starting again. Sandbox and vendor admission still precede spawning and a failed sandbox check still refuses. The existing unstartable-sandbox and forbidden-start-repository tests passed without edits.
+    - Residual risk. The fixture exercises a short writer. The deadline tests exercise ordinary child timing and do not hold the writer through a cutoff. The two earlier intermittent failures with unknown causes are outside the evidence for this slice.
+  created_at: 2026-12-20T17:53:49.830252508Z
+  modified_at: 2026-12-20T17:53:49.830252508Z
+  session_id: 01a2945e2ff7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
