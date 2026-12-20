@@ -42,9 +42,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T23:48:04.025783141Z
+modified_at: 2026-12-20T23:49:26.340067728Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0c45e48e
 - deferred-comment:finding-hash:0e187d41
 - deferred-comment:finding-hash:11fc8181
 - deferred-comment:finding-hash:1d8aab7b
@@ -1662,6 +1663,18 @@ comments:
   created_at: 2026-12-20T23:44:01.738632618Z
   modified_at: 2026-12-20T23:44:01.738632618Z
   session_id: 01a2958de40c
+- id: 01a295dc-34c4-7c30-8664-e75c93008d7b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c45e48e
+
+    from-review:STORY-3607
+    Reviewed sha: 1c77ce4caf010f59a27ad566d002580eb8193c96
+
+    The new train_ci descriptions in docs/configuration-guide.md:66 and aida-cli-lib/src/config_cmd.rs:926 omit the source FULL run's required successful result. For example, a FULL run can check out the identical tree and fail a shard while main is green. The wording describes that run as sufficient, but the source-proof reader refuses it. The guide also says main is 'not red' even though unknown main evidence prevents reuse. Clarify both prerequisites and regenerate the showcase copies.
+  created_at: 2026-12-20T23:49:26.340062902Z
+  modified_at: 2026-12-20T23:49:26.340062902Z
+  session_id: 01a295d850f6
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
