@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T18:40:40.376467331Z
+modified_at: 2026-12-20T18:42:10.828999454Z
 req_type: Story
 tags:
 - advisor-loop
@@ -1050,6 +1050,12 @@ comments:
   content: Implementer push 00b3c1ec3b05 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-20T18:39:45.529812499Z
   modified_at: 2026-12-20T18:39:45.529812499Z
+  session_id: 01a29473a281
+- id: 01a294c2-e70c-74a1-97f9-740e7206a327
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2859-controller-health-guard` at head `00b3c1ec3b050fcd45378fd0aaaa701b1451d7ef`.'
+  created_at: 2026-12-20T18:42:10.828993717Z
+  modified_at: 2026-12-20T18:42:10.828993717Z
   session_id: 01a29473a281
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
