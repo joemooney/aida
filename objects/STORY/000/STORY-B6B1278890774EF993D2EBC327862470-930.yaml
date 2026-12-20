@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-20T21:53:47.018665049Z
+modified_at: 2026-12-20T21:54:00.862063834Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -608,6 +608,22 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6376-r1.txt'
   created_at: 2026-12-20T21:53:46.741653509Z
   modified_at: 2026-12-20T21:53:46.741653509Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29572-86cc-7411-8021-0041b793ed0e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6376):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5969b16f458b
+    Recorded: 2026-12-20T21:48:48.117863070+00:00
+    Findings:
+    1. F1. STORY-3665 S2, aida-cli-lib/src/codex_native_sandbox.rs:404–423. Cover advisory ID exclusion across records in the replacement lease scan. Use two exact-path, exact-branch candidates and a readable MCP marker naming the newer candidate's ID. The hint must name the older eligible scope. On pinned main 1b63e4caa672d6d52d8bc3286929a322efb139d2, lane_lease_for_cwd excludes a candidate whose ID appears in the separate marker. This PR replaces that path. The existing fixture renames the sole lease to an MCP filename, which the new parser skips as a candidate regardless of whether it saves the marker ID. The new eligibility fixture has no marker. Removing only the ID insertion therefore leaves those assertions intact and would let the hint select the advisory scope. Add that case and show the test fails without the ID insertion.
+    2. F2. STORY-3665 S2, aida-cli-lib/src/lane_cmd.rs:93–94 and aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:1535–1563. Exercise an attended `aida lane job run` with exact `make check-ci-fast` and no runner. Assert the original refusal and untested=true with no normal-terminal command. The new fixture exercises Cargo and wait only. Passing every validated job's argv to seat_dirs would still satisfy the test and would add a manual command to the fast-gate refusal. Pinned main 1b63e4caa672d6d52d8bc3286929a322efb139d2 displays only the refusal for this case. Add the negative case for the new seat submission split.
+    3. F3. STORY-3665 AC3 asks for “the exact command for a person in a normal terminal”. For an attended, runnerless Cargo submission with AIDA_UPDATE_SNAPSHOTS=1 and the help snapshot test selected, lane_cmd.rs:92–94 passes only argv and lane_job.rs:2427–2430 renders only argv. In a normal terminal without that variable the suggested command checks the snapshot instead of updating it. Preserve applicable accepted Cargo/test environment overrides in the copy command with shell quoting and test that case. Pinned main 1b63e4caa672d6d52d8bc3286929a322efb139d2 offers no fallback command, so this is a miss in the new guidance.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T21:54:00.524986865Z
+  modified_at: 2026-12-20T21:54:00.524986865Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
