@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-20T21:52:27.789520770Z
+modified_at: 2026-12-20T21:53:47.018665049Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -601,6 +601,13 @@ comments:
   content: 'Deferred review finding (PR-6376 r1, F3, not blocking): for an attended, runnerless Cargo submission with accepted environment overrides (e.g. AIDA_UPDATE_SNAPSHOTS=1), the normal-terminal copy command (lane_cmd.rs:92-94, lane_job.rs:2427-2430) renders argv only; keep the accepted Cargo/test env overrides, shell-quoted, and test it.'
   created_at: 2026-12-20T21:52:27.789520770Z
   modified_at: 2026-12-20T21:52:27.789520770Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29572-50f5-7d51-b84d-7e3e0c5045dd
+  author: joe
+  content: 'Advisor ruling: .aida/tmp/ruling-6376-r1.txt'
+  created_at: 2026-12-20T21:53:46.741653509Z
+  modified_at: 2026-12-20T21:53:46.741653509Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
