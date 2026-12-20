@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-782
 agreed_id: STORY-2859
 title: 'STORY-2691 slice 1c: typed controller health outcomes and operator alerts'
 description: 'Slice 1c of STORY-2691 (design = sketch comments 32-35). Deliver: typed health outcomes/receipts; trusted threshold, stopped and reminder knobs; independent read-only stopped-controller and stopped-supervisor probes with a successful-monitor prerequisite; BUG-2621 holder/no-progress integration; operator alerts via the BUG-2631 channel (opt-in push, always-on mailbox, per-channel retry, independent recovery). Acceptance: stopped/disabled/contention/multi-channel-outage regressions. Starts after 1a, BUG-2621 and BUG-2631 land; the last slice completes STORY-2691.'
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T18:42:48.607852868Z
+modified_at: 2026-12-20T18:46:48.891042946Z
 req_type: Story
 tags:
 - advisor-loop
@@ -1350,6 +1350,15 @@ history:
   timestamp: 2026-12-20T18:40:43.695282471Z
   session_id: 01a29473a281
   changes: []
+- id: 01a294c7-253b-7c92-a5a8-de73e29e1215
+  author: joe
+  timestamp: 2026-12-20T18:46:48.891034456Z
+  session_id: 01a294af-25af-7a40-9d3e-9c568b6029b4
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 814406fcd13bddc46cc0307331f8d74f5c9174b1
@@ -1362,4 +1371,4 @@ filed_at:
   harness_version: 2.1.325 (Claude Code)
 implementation_info:
   implemented: false
-  reopened_at_sha: 4b652bd475584bfb07d8eea07970bcc5f2ebb124
+  reopened_at_sha: 7098cb7380ac70403e5c8c0a39526f33f15f3765
