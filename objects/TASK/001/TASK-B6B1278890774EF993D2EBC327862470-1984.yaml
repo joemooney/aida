@@ -13,10 +13,8 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:55:58.609393655Z
-modified_at: 2026-12-20T14:42:24.327053676Z
+modified_at: 2026-12-20T14:43:10.850444736Z
 req_type: Task
-tags:
-- operator-held
 relationships:
 - rel_type: Parent
   target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
@@ -69,10 +67,12 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-05T05:54:52.520046878Z
-deferred_until: spec:STORY-3321=completed
-deferred_reason: STORY-3321 has zero commits on main; the follow-up's target does not exist yet. Revisit when STORY-3321 completes.
+- id: 01a293e8-1a5d-7f03-8eb6-7f0a2196c35c
+  author: joe
+  timestamp: 2026-12-20T14:43:11.581144695Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
