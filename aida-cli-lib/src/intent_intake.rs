@@ -7,7 +7,7 @@ use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
@@ -497,6 +497,28 @@ fn check_message(
     Ok(())
 }
 
+// All read-aheads of one command together. trace:BUG-2877 | ai:codex
+const PREFETCH_LIMIT: Duration = Duration::from_secs(10);
+
+/// One `cat-file --batch-check` line: kind and size, or None for a missing object.
+/// Anything that Git does not write is an error. trace:BUG-2877 | ai:codex
+fn size_line<'a>(id: &str, line: &'a str) -> Result<Option<(&'a str, usize)>> {
+    let rest = line.strip_prefix(id).and_then(|r| r.strip_prefix(' '));
+    let rest = rest.context("Intake read-ahead size answer is out of order")?;
+    if rest == "missing" {
+        return Ok(None);
+    }
+    let (kind, size) = rest.split_once(' ').unwrap_or_default();
+    anyhow::ensure!(
+        matches!(kind, "blob" | "commit" | "tag" | "tree")
+            && !size.is_empty()
+            && size.bytes().all(|b| b.is_ascii_digit()),
+        "Intake read-ahead size answer is malformed"
+    );
+    // A number that does not fit is too large, like any other size over the limit.
+    Ok(Some((kind, size.parse().unwrap_or(usize::MAX))))
+}
+
 pub(super) struct Intake {
     pub private: Private,
     checkout: Private,
@@ -507,6 +529,11 @@ pub(super) struct Intake {
     _lock: fs::File,
     message_lock: Option<fs::File>,
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
+    // Raw commits, apart from files: a tree entry must never find a commit's bytes.
+    // trace:BUG-2877 | ai:claude
+    commits: RefCell<BTreeMap<String, Vec<u8>>>,
+    prefetch_failed: Cell<bool>,
+    prefetch_left: Cell<Duration>,
     checked: RefCell<CheckedMessages>,
 }
 
@@ -697,6 +724,9 @@ impl Intake {
             _lock: lock,
             message_lock,
             blobs: RefCell::new(BTreeMap::new()),
+            commits: RefCell::default(),
+            prefetch_failed: Cell::default(),
+            prefetch_left: Cell::new(PREFETCH_LIMIT),
             checked: RefCell::default(),
         })
     }
@@ -760,6 +790,99 @@ impl Intake {
         Ok(bytes)
     }
 
+    // The check keeps its full time: what a read-ahead took is added to the deadline,
+    // whether it succeeded or not. All of them share PREFETCH_LIMIT, so a command gains
+    // no more than that. The loop reads singly what is missing. trace:BUG-2877 | ai:codex
+    fn read_ahead(&self, tip: &str, needed: &[&str], deadline: &mut Instant) {
+        let left = self.prefetch_left.get();
+        if self.prefetch_failed.get() || left.is_zero() {
+            return;
+        }
+        let start = Instant::now();
+        let until = (*deadline).min(start + left);
+        let failed = self.prefetch(tip, needed, until).is_err();
+        let used = start.elapsed();
+        self.prefetch_failed.set(failed);
+        self.prefetch_left.set(left.saturating_sub(used));
+        *deadline += used;
+    }
+
+    /// Fills `commits` and `blobs` with one `ls-tree` and two `cat-file` processes. It decides
+    /// nothing: the loop reads singly and judges what is missing. All or nothing is kept.
+    // trace:BUG-2877 | ai:claude
+    fn prefetch(&self, tip: &str, commits: &[&str], deadline: Instant) -> Result<()> {
+        let run = |args: &[&str], input: &str, cap: usize| -> Result<Vec<u8>> {
+            let mut cmd = git_command(&self.worktree);
+            cmd.args(args);
+            let (status, bytes) = transport_process::bounded(cmd, input.as_bytes(), cap, deadline)?;
+            anyhow::ensure!(status.success(), "Intake read-ahead failed");
+            Ok(bytes)
+        };
+        // Histories only add files, so the newest tree names every valid one.
+        let tree = run(&["ls-tree", "-rz", "--full-tree", tip], "", CAP)?;
+        let tree = String::from_utf8(tree)?;
+        let mut seen = BTreeSet::new();
+        let mut want: Vec<(&str, &str)> = commits
+            .iter()
+            .filter(|id| !self.commits.borrow().contains_key(**id))
+            .map(|id| (*id, "commit"))
+            .collect();
+        want.extend(
+            tree.split('\0')
+                .filter_map(|e| e.strip_prefix("100644 blob ")?.split_once('\t'))
+                .filter(|(id, _)| !self.blobs.borrow().contains_key(*id) && seen.insert(*id))
+                .map(|(id, _)| (id, "blob")),
+        );
+        if want.is_empty() {
+            return Ok(());
+        }
+        let ids: String = want.iter().map(|(id, _)| format!("{id}\n")).collect();
+        let sizes = String::from_utf8(run(&["cat-file", "--batch-check"], &ids, CAP)?)?;
+        // One line per id, in order, each ended. Missing, another kind, too large: left out singly.
+        let lines: Vec<&str> = sizes.split_terminator('\n').collect();
+        anyhow::ensure!(
+            sizes.ends_with('\n') && lines.len() == want.len(),
+            "Intake read-ahead size answer is incomplete"
+        );
+        let (mut kept, mut input, mut sum) = (vec![], String::new(), 0usize);
+        for ((id, kind), line) in want.into_iter().zip(lines) {
+            let size = size_line(id, line)?
+                .filter(|(found, _)| *found == kind)
+                .map(|(_, size)| size)
+                .filter(|size| *size <= ENVELOPE_LIMIT && sum + size <= 32 * 1024 * 1024);
+            if let Some(size) = size {
+                sum += size;
+                input += &format!("{id}\n");
+                kept.push((id, kind, size));
+            }
+        }
+        if kept.is_empty() {
+            return Ok(());
+        }
+        let cap = sum + 128 * kept.len();
+        let bytes = run(&["cat-file", "--batch", "--buffer"], &input, cap)?;
+        let (mut rest, mut read) = (bytes.as_slice(), vec![]);
+        for (id, kind, size) in kept {
+            let header = format!("{id} {kind} {size}\n");
+            rest = rest
+                .strip_prefix(header.as_bytes())
+                .filter(|rest| rest.get(size) == Some(&b'\n'))
+                .context("Intake read-ahead is incomplete")?;
+            read.push((id, kind, rest[..size].to_vec()));
+            rest = &rest[size + 1..];
+        }
+        anyhow::ensure!(rest.is_empty(), "Intake read-ahead is too long");
+        for (id, kind, bytes) in read {
+            let memory = if kind == "commit" {
+                &self.commits
+            } else {
+                &self.blobs
+            };
+            memory.borrow_mut().insert(id.to_owned(), bytes);
+        }
+        Ok(())
+    }
+
     // One checkpoint per branch; legacy keeps its name. trace:BUG-2877 | ai:claude
     fn checkpoint_name(&self, branch: &str) -> String {
         if self.profile.version == 1 {
@@ -813,16 +936,24 @@ impl Intake {
             });
         // Skip only commits accepted before this pull; c.tip is a listed commit.
         if let Some(c) = &checkpoint {
-            let accepted = match self.branch_tip(branch)? {
-                Some(accepted) => self.ancestor(&c.tip, &accepted)?,
-                None => false,
-            };
-            if !accepted {
+            let accepted = self.branch_tip(branch).and_then(|accepted| match accepted {
+                Some(accepted) => self.ancestor(&c.tip, &accepted),
+                None => Ok(false),
+            });
+            // For v2 a failed probe is a cache miss too; v1 still refuses.
+            if !accepted.or_else(|e| {
+                if self.profile.version == 1 {
+                    Err(e)
+                } else {
+                    Ok(false)
+                }
+            })? {
                 checkpoint = None;
             }
         }
         self.verified_ci.borrow_mut().clear();
-        if let Some(c) = &checkpoint {
+        // V2 histories hold no CI results. trace:BUG-2877 | ai:claude
+        if let Some(c) = checkpoint.as_ref().filter(|_| self.profile.version == 1) {
             let paths = self.ci_paths(&c.tip)?;
             if paths.len() != c.verified_ci.len() {
                 bail!("Invalid CI checkpoint verification set");
@@ -843,6 +974,12 @@ impl Intake {
         if commits.lines().count() > 4096 {
             bail!("Intake history exceeds 4096 commits");
         }
+        let needed: Vec<&str> = commits
+            .lines()
+            .filter_map(|line| line.split_whitespace().next())
+            .skip_while(|id| checkpoint.as_deref().is_some_and(|tip| tip != *id))
+            .collect();
+        self.read_ahead(tip, &needed, &mut deadline);
         for line in commits.lines() {
             if Instant::now() >= deadline {
                 bail!("Intake validation deadline exceeded");
@@ -863,7 +1000,11 @@ impl Intake {
                 &["ls-tree", "-rtz", "--full-tree", fields[0]],
                 &[],
             )?;
-            let raw_commit = git(&self.worktree, &["cat-file", "commit", fields[0]], &[])?;
+            let known = self.commits.borrow().get(fields[0]).cloned();
+            let raw_commit = match known {
+                Some(bytes) => bytes,
+                None => git(&self.worktree, &["cat-file", "commit", fields[0]], &[])?,
+            };
             let raw_commit = std::str::from_utf8(&raw_commit).context("Invalid intake commit")?;
             let (headers, message) = raw_commit
                 .split_once("\n\n")
@@ -1050,8 +1191,12 @@ impl Intake {
     // Candidate/quarantine validation never replaces proof of an accepted tip.
     // trace:TASK-3096 | ai:codex
     fn checkpoint(&self, tip: &str, branch: &str) -> Result<()> {
-        let verified_ci = self
-            .ci_paths(tip)?
+        let paths = if self.profile.version == 1 {
+            self.ci_paths(tip)?
+        } else {
+            vec![]
+        };
+        let verified_ci = paths
             .iter()
             .map(|path| if self.ci_verified(path) { '1' } else { '0' })
             .collect();
@@ -2207,6 +2352,9 @@ mod bug_2881_git_lock_tests {
             },
             message_lock: None,
             blobs: RefCell::default(),
+            commits: RefCell::default(),
+            prefetch_failed: Cell::default(),
+            prefetch_left: Cell::new(PREFETCH_LIMIT),
             checked: RefCell::default(),
         })
     }
@@ -2234,6 +2382,110 @@ mod bug_2881_git_lock_tests {
         intake.history(&tip)?;
         assert_eq!(CONTENT_CHECKS.get(), 4);
         Ok(())
+    }
+
+    fn one_receipt(intake: &Intake) -> Result<String> {
+        let receipt = Receipt {
+            version: 1,
+            checksum: "1".repeat(64),
+            action: Action::Dismiss,
+            operation: uuid::Uuid::from_u128(1).to_string(),
+            destination: None,
+        };
+        let path = format!("receipts/{}.json", receipt.checksum);
+        intake.build(None, &path, &serde_json::to_vec(&receipt)?)
+    }
+
+    // trace:BUG-2877 | ai:claude
+    #[test]
+    fn bug_2877_expired_read_ahead_keeps_nothing() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let tip = one_receipt(&intake)?;
+        let sizes = || (intake.commits.borrow().len(), intake.blobs.borrow().len());
+        assert_eq!(sizes(), (1, 1));
+        intake.commits.borrow_mut().clear();
+        intake.blobs.borrow_mut().clear();
+        assert!(intake.prefetch(&tip, &[&tip], Instant::now()).is_err());
+        assert_eq!(sizes(), (0, 0));
+        Ok(())
+    }
+
+    // The deadline moves by exactly what the budget loses, however long a read-ahead takes.
+    // trace:BUG-2877 | ai:codex
+    #[test]
+    fn bug_2877_read_ahead_gives_its_time_back_from_one_budget() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let intake = receipt_intake(temp.path())?;
+        let tip = one_receipt(&intake)?;
+        let sizes = || (intake.commits.borrow().len(), intake.blobs.borrow().len());
+        let start = Instant::now() + Duration::from_secs(30);
+        let (mut deadline, mut last) = (start, start);
+        // The set-up checks a history too, and spends a little.
+        let budget = intake.prefetch_left.get();
+        assert!(budget < PREFETCH_LIMIT);
+        let none = "0".repeat(40);
+        // Reads two objects; finds nothing to read; fails.
+        for (tip, ids, failed) in [
+            (&tip, vec![tip.as_str()], false),
+            (&tip, vec![], false),
+            (&none, vec![], true),
+        ] {
+            if deadline == start {
+                (intake.commits.take(), intake.blobs.take());
+            }
+            intake.read_ahead(tip, &ids, &mut deadline);
+            assert!(deadline > last && sizes() == (1, 1));
+            assert_eq!(deadline - start, budget - intake.prefetch_left.get());
+            assert_eq!(intake.prefetch_failed.get(), failed);
+            last = deadline;
+        }
+        // None starts after a failure, and none without budget.
+        (intake.commits.take(), intake.blobs.take());
+        intake.read_ahead(&tip, &[&tip], &mut deadline);
+        assert!(deadline == last && sizes() == (0, 0));
+        // One that has only a rest of the budget ends with it.
+        intake.prefetch_failed.set(false);
+        intake.prefetch_left.set(Duration::from_nanos(1));
+        intake.read_ahead(&tip, &[&tip], &mut deadline);
+        assert!(intake.prefetch_failed.replace(false) && sizes() == (0, 0));
+        assert_eq!(intake.prefetch_left.get(), Duration::ZERO);
+        last = deadline;
+        intake.read_ahead(&tip, &[&tip], &mut deadline);
+        assert!(deadline == last && sizes() == (0, 0) && !intake.prefetch_failed.get());
+        Ok(())
+    }
+
+    // trace:BUG-2877 | ai:codex
+    #[test]
+    fn bug_2877_size_lines_have_one_form() {
+        let huge = format!("a1 blob {}", "9".repeat(40));
+        for (line, size) in [
+            ("a1 missing", None),
+            ("a1 blob 0", Some(("blob", 0))),
+            ("a1 tag 12", Some(("tag", 12))),
+            (&huge, Some(("blob", usize::MAX))),
+        ] {
+            assert_eq!(size_line("a1", line).unwrap(), size, "{line}");
+        }
+        for line in [
+            "",
+            "a1",
+            "a1 ",
+            "a1 blob",
+            "a1 blob ",
+            "a1 blob bogus",
+            "a1 blob +5",
+            "a1 blob 5 ",
+            "a1 blob 5\r",
+            "a1 blob  5",
+            "a1 blub 5",
+            "a1 missing 5",
+            "a1 ambiguous",
+            "b2 blob 5",
+        ] {
+            assert!(size_line("a1", line).is_err(), "{line:?}");
+        }
     }
 
     // trace:BUG-2877 | ai:codex

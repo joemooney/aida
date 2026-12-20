@@ -3759,9 +3759,17 @@ fn every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator() {
     }
     for (path, source) in sources() {
         let display = ALLOWED_TRAIN_CI_CALLERS.contains(&path.as_str());
-        if display || source.contains("skip_identical") {
-            let tokens = non_test_lines(&source).join("\n").parse().unwrap();
-            assert_eq!(reuse_mentions(tokens), usize::from(display), "{path}");
+        let file = path.strip_prefix("aida-cli-lib/src/").unwrap_or_default();
+        let caller = display || ["pr_train.rs", "pr_train_verified.rs"].contains(&file);
+        if caller || source.contains("skip_identical") {
+            // A caller is counted with its tests: the line filter leaves no valid Rust there.
+            let text = if caller {
+                source.clone()
+            } else {
+                non_test_lines(&source).join("\n")
+            };
+            let tokens = text.parse().unwrap();
+            assert_eq!(reuse_mentions(tokens), usize::from(caller), "{path}");
         }
         let valid = match path.as_str() {
             "aida-cli-lib/src/train_ci_display.rs" => {

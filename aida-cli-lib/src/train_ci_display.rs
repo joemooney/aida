@@ -55,7 +55,6 @@ pub(in crate::pr_train) type Reuse = Option<Result<Value, String>>;
 
 // trace:STORY-3607 | ai:codex
 #[rustfmt::skip]
-#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
 pub(in crate::pr_train) fn refresh(reuse: &mut Reuse, read: impl FnOnce() -> Reuse) -> bool {
     let Some(Ok(original)) = reuse else { return false };
     let reason = match read() {
@@ -68,7 +67,6 @@ pub(in crate::pr_train) fn refresh(reuse: &mut Reuse, read: impl FnOnce() -> Reu
 }
 
 #[rustfmt::skip]
-#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
 pub(in crate::pr_train) fn skip_identical(
     root: &Path, train: &super::Built, change: &crate::forge::ChangeRef, api: super::TrialApi,
 ) -> Reuse {
