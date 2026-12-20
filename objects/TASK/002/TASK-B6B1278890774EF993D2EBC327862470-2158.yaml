@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T21:27:24.781570186Z
+modified_at: 2026-12-20T21:35:00.291918832Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -129,6 +129,17 @@ comments:
   created_at: 2026-12-20T21:27:24.781567148Z
   modified_at: 2026-12-20T21:27:24.781567148Z
   session_id: 01a295144f0d
+- id: 01a29561-2456-7bb1-844b-c4070cac6113
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 14:3x MST) on review round 1 of PR 6374 at 29c4e6365eb (TASK-4362 B1.1, Refs, request-changes). One fix round, the last one. Codex (head author). Tests only: the round adds at most 60 lines and changes no production code unless a new test exposes a real defect (then say so in the PR body).
+    F1 VALID, in the round: this code decides starter credit for review authority, so its guards need independent negative controls. Add a different-session control that supplies the live direct parent's CORRECT PID and start identity; assert direct-parent fallback through the existing review-authority reader; show that removing only the session guard (launch_sequence.rs:198) fails it.
+    F2 VALID, in the round: add a control with the live parent's exact start ticks and a DIFFERENT supplied PID; assert direct-parent fallback through the review-authority reader; show that dropping only the PID comparison (launch_sequence.rs:197) fails it.
+    Put both mutation results in the PR body. Title stays (Refs TASK-4362). A clean independent review is required to land (authority code); no land-on-ruling.
+  created_at: 2026-12-20T21:35:00.291918832Z
+  modified_at: 2026-12-20T21:35:00.291918832Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe
