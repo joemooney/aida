@@ -5695,6 +5695,7 @@ fn run_list(
                     // construction rather than by three copies of it.
                     // trace:BUG-1520 | ai:claude
                     let selected_fields = toon_list_fields(fields.as_deref())?;
+                    let parents = crate::list_render::parents_for(backend, &selected_fields)?;
 
                     // STORY-244: internal JSON output for the TUI launcher's
                     // Backlog / History panes. Hidden from --help; schema is
@@ -5843,6 +5844,17 @@ fn run_list(
                                         .unwrap_or(serde_json::Value::Null);
                                     let mut row = serde_json::Map::new();
                                     for f in &selected_fields {
+                                        // trace:STORY-3962 | ai:codex
+                                        if f == "parent" {
+                                            let ids = parents
+                                                .get(&r.id)
+                                                .into_iter()
+                                                .flatten()
+                                                .map(|p| aida_core::id_identity::render_id(p))
+                                                .collect::<Vec<_>>();
+                                            row.insert(f.clone(), ids.into());
+                                            continue;
+                                        }
                                         // `type` is carried under both spellings so a
                                         // narrowed row's keys stay a subset of the full
                                         // row's rather than a different vocabulary.
@@ -5928,6 +5940,11 @@ fn run_list(
                                                 .get(&r.id)
                                                 .cloned()
                                                 .unwrap_or_default();
+                                        }
+                                        if f == "parent" {
+                                            return crate::list_render::parent_cell(
+                                                &parents, &r.id,
+                                            );
                                         }
                                         crate::driver_view::list_cell(&list_drivers, r, f)
                                             .unwrap_or_else(|| toon_list_cell(r, routing, f))
@@ -6257,10 +6274,20 @@ fn run_list(
                             print_empty_list_hint();
                         } else {
                             // trace:TASK-1951 trace:TASK-2003 | ai:claude
-                            render_list_fields_table(&reqs, &selected, &row_routing, |r, f| {
-                                (f == "review_lens")
-                                    .then(|| review_lens.get(&r.id).cloned().unwrap_or_default())
-                            });
+                            render_list_fields_table(
+                                &reqs,
+                                &selected,
+                                &row_routing,
+                                |r, f| match f {
+                                    "review_lens" => {
+                                        Some(review_lens.get(&r.id).cloned().unwrap_or_default())
+                                    }
+                                    "parent" => {
+                                        Some(crate::list_render::parent_cell(&parents, &r.id))
+                                    }
+                                    _ => None,
+                                },
+                            );
                             println!(
                                 "\n{}",
                                 list_human_count_footer(
@@ -10142,7 +10169,7 @@ pub(crate) struct SearchArgs {
         long,
         value_name = "FIELDS",
         help = crate::search_fields_help(),
-        conflicts_with_all = ["short", "json"]
+        conflicts_with = "short"
     )]
     pub fields: Option<String>,
 }
@@ -10248,7 +10275,14 @@ fn run_search(
                             req_type: &'a str,
                             status: &'a str,
                             tags: &'a [String],
+                            #[serde(skip_serializing_if = "Option::is_none")]
+                            parent: Option<&'a [String]>,
                         }
+                        // Search JSON keeps its existing row schema and raw ID form.
+                        // trace:STORY-3962 | ai:codex
+                        let selected = toon_list_fields(fields.as_deref())?;
+                        let include_parent = selected.iter().any(|field| field == "parent");
+                        let parents = crate::list_render::parents_for(backend, &selected)?;
                         let out: Vec<SearchJsonRow> = results
                             .iter()
                             .map(|req| SearchJsonRow {
@@ -10261,6 +10295,9 @@ fn run_search(
                                 req_type: req.req_type.as_str(),
                                 status: req.status.as_str(),
                                 tags: &req.tags,
+                                parent: include_parent.then(|| {
+                                    parents.get(&req.id).map(Vec::as_slice).unwrap_or_default()
+                                }),
                             })
                             .collect();
                         println!("{}", crate::cache_output::json_pretty(&out)?);
@@ -10292,13 +10329,21 @@ fn run_search(
                             } else {
                                 Default::default()
                             };
+                            let parents = crate::list_render::parents_for(backend, &selected)?;
                             println!(
                                 "{}",
-                                render_search_fields(
+                                crate::list_render::render_search_fields_with(
                                     &results,
                                     &selected,
                                     agent_output_mode(),
-                                    &review_lens
+                                    |r, f| match f {
+                                        "review_lens" => Some(
+                                            review_lens.get(&r.id).cloned().unwrap_or_default()
+                                        ),
+                                        "parent" =>
+                                            Some(crate::list_render::parent_cell(&parents, &r.id)),
+                                        _ => None,
+                                    }
                                 )
                             );
                         }

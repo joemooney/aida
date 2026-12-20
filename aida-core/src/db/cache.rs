@@ -3249,6 +3249,27 @@ impl Cache {
             .collect();
         Ok(ids)
     }
+
+    /// Every parent of every spec, by child UUID and in canonical parent ID order.
+    // trace:STORY-3962 | ai:codex
+    pub fn parent_ids(&self) -> Result<HashMap<Uuid, Vec<String>>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT e.child_id, COALESCE(p.agreed_id, p.spec_id, '') AS parent
+               FROM hierarchy_edges e
+               JOIN requirements_cache p ON p.id = e.parent_id
+              WHERE parent <> ''
+              ORDER BY e.child_id, parent",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut parents: HashMap<Uuid, Vec<String>> = HashMap::new();
+        while let Some(row) = rows.next()? {
+            if let Ok(child) = Uuid::parse_str(&row.get::<_, String>(0)?) {
+                parents.entry(child).or_default().push(row.get(1)?);
+            }
+        }
+        Ok(parents)
+    }
 }
 
 // --------------------------------------------------------------- schema drift

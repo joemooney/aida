@@ -254,3 +254,61 @@ fn narrowed_json_emits_opened_for_the_field_and_its_alias() {
         );
     }
 }
+
+/// Both edge directions count, including an edge stored on both endpoints.
+// trace:STORY-3962 | ai:codex
+#[test]
+fn parent_field_lists_every_parent_in_every_format() {
+    let (_tmp, repo, home) = init_repo();
+    let run = |args: &[&str]| {
+        let out = aida(&repo, &home, args);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{args:?}: {err}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let rows = |verb: &[&str]| -> Vec<serde_json::Value> {
+        let args = [verb, &["--fields", "id,title,parent", "--format", "json"]].concat();
+        serde_json::from_str(&run(&args)).expect("parseable JSON")
+    };
+    let id_of = |title: &str| {
+        let row = rows(&["list"])
+            .into_iter()
+            .find(|r| r["title"] == title)
+            .unwrap();
+        row["spec_id"].as_str().unwrap().to_string()
+    };
+    for title in ["parent one fixture", "parent two fixture"] {
+        run(&["add", "--title", title, "--type", "epic"]);
+    }
+    let (one, two, child) = (
+        id_of("parent one fixture"),
+        id_of("parent two fixture"),
+        id_of("BUG-1520 fixture"),
+    );
+    run(&["rel", "add", &child, &one, "--type", "child", "-b"]);
+    run(&["rel", "add", &two, &child, "--type", "parent"]);
+
+    let mut want = vec![one, two];
+    want.sort();
+    let cell = want.join(" ");
+    for verb in [&["list"][..], &["search", "fixture"]] {
+        let args = [verb, &["--format", "json"]].concat();
+        let default: Vec<serde_json::Value> = serde_json::from_str(&run(&args)).unwrap();
+        assert!(default.iter().all(|row| row.get("parent").is_none()));
+        let json = rows(verb);
+        assert_eq!(json.len(), 3, "{verb:?}: {json:?}");
+        for row in json {
+            let expected = if row["spec_id"] == child.as_str() {
+                serde_json::json!(want)
+            } else {
+                serde_json::json!([])
+            };
+            assert_eq!(row["parent"], expected, "{verb:?}: {row}");
+        }
+        for format in ["human", "toon"] {
+            let args = [verb, &["--fields", "id,parent", "--format", format]].concat();
+            let text = run(&args);
+            assert!(text.contains(&cell), "{args:?}: {text}");
+        }
+    }
+}
