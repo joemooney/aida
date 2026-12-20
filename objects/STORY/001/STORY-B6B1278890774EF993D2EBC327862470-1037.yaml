@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T20:07:40.522737516Z
+modified_at: 2026-12-20T20:08:24.997797154Z
 req_type: Story
 tags:
 - architecture
@@ -40,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:9e3e193d
 - deferred-comment:finding-hash:a4cd4952
 - deferred-comment:finding-hash:b3b9c4ed
+- deferred-comment:finding-hash:b8919bb7
 - deferred-comment:finding-hash:c0a348a5
 - deferred-comment:finding-hash:c376473f
 - deferred-comment:finding-hash:dd668b33
@@ -1187,6 +1188,18 @@ comments:
   created_at: 2026-12-20T20:02:12.250321484Z
   modified_at: 2026-12-20T20:02:12.250321484Z
   session_id: 01a294bf42f6
+- id: 01a29511-daa5-7121-8543-527d8bdac5d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b8919bb7
+
+    from-review:PR-6360
+    Reviewed sha: c5c79c480afabf9bffc14f4751e3f9bc0603f7fc
+
+    Deferred follow-up for STORY-3966 AC2 and fix-round item 2, ‘the sign-in check stays inside its own limit.’ The new effective deadline at aida-cli-lib/src/launch/review_runner.rs:1072–1075 governs retries and the running-child branch, but :1134–1143 accepts an exited child before checking the effective deadline and only rejects against the outer cutoff. With a longer outer cutoff, a sign-in probe that starts after one ETXTBSY retry and exits successfully just after its local limit during a 20 ms poll sleep can still yield SignedIn instead of NoAnswer. The sandbox poll at :796–808 has the same success ordering for its local limit. Check the effective deadline before accepting probe completion. The completion ordering already exists on pinned main for probes that start on the first attempt.
+  created_at: 2026-12-20T20:08:24.997793499Z
+  modified_at: 2026-12-20T20:08:24.997793499Z
+  session_id: 01a2950eced1
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
