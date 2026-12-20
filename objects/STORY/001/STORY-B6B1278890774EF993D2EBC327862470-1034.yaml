@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T14:11:56.440231453Z
+modified_at: 2026-12-20T14:51:40.042582597Z
 req_type: Story
 tags:
 - architecture
@@ -1396,6 +1396,23 @@ comments:
   modified_at: 2026-12-19T05:05:19.276674755Z
   session_id: 01a28ca9-8c25-75c0-bc48-6d90a504b646
   harness_version: 2.1.353 (Claude Code)
+- id: 01a293ef-df7b-74c1-99c6-2add4c2ea749
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5048ddcae781f9d1390e58c66818c416a75d36f8 plus pending native-seat diff 12ab84df4a87889e316d30b218008fb7a84f8340 (Git blob hash of the binary diff).
+
+    - AC1 [evidence: behavioral-test] The real CLI recognizes `parent` in `--fields` for list and search. The command registry golden snapshot lists the field for both (`aida-term/src/output_format.rs:259`).
+    - AC2 [evidence: behavioral-test] `parent_field_lists_every_parent_in_every_format` checks both parents in ID order. P1 detects duplicate rows for the edge stored at both endpoints. P2 detects losing the second parent (`aida-core/src/db/cache.rs:3255`).
+    - AC3 [evidence: behavioral-test] The same test checks arrays and roots in both JSON commands and checks the space-delimited human and TOON cells. P3, P4 and P5 verify failures for a string value and the two missing cells (`aida-cli/tests/bug_1520_list_fields_json.rs:261`).
+    - AC4 [evidence: manual-inspection] `Cache::parent_ids` makes one ordered query over the materialized hierarchy edges. The renderers gate the lookup by field selection and reuse the map for all rows (`aida-cli-lib/src/list_render.rs:281`).
+
+    The cross-reference probe checked the field parser, both help surfaces and each rendering path. The format probe found the search parser's JSON conflict during the first test run. I removed it and used search's existing raw IDs for its JSON parent array. The multiplicity probe checked roots, two parents and an edge stored in both directions. The edge-case probe checked omitted fields, case and whitespace handling, and the existing JSON and display ID paths. The diff adds no authority decisions. The focused review found no remaining actionable defect in the parent-field slice.
+  created_at: 2026-12-20T14:51:40.042582597Z
+  modified_at: 2026-12-20T14:51:40.042582597Z
+  session_id: 01a293cb413d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
