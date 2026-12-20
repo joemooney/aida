@@ -1153,7 +1153,10 @@ fn bug2863_a_busy_ownership_lock_leaves_admission_free_and_defers() {
         start.elapsed()
     });
     let token = first(&store, "PR-1").token;
+    let started = Instant::now();
     assert!(advance(&store, "PR-1", &token).unwrap().is_some());
+    let tried = started.elapsed();
+    assert!(tried < SETTLE_TRY + Duration::from_secs(5), "{tried:?}");
     let probed = probe.join().unwrap();
     assert!(probed < Duration::from_secs(2), "admission took {probed:?}");
     let settle = first(&store, "PR-1").settle.unwrap();
@@ -1163,12 +1166,41 @@ fn bug2863_a_busy_ownership_lock_leaves_admission_free_and_defers() {
     assert_eq!(first(&store, "PR-1").phase, Phase::Superseded);
 }
 
+/// The wait for the lease-write lock has its own short limit inside the try.
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_a_busy_lease_writer_defers_within_its_own_limit() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    let held = receipts::hold_writer(temp.path());
+    let started = Instant::now();
+    assert_eq!(settle_step(&store), OWED);
+    let tried = started.elapsed();
+    assert!(
+        tried >= SETTLE_LEASE_WAIT && tried < SETTLE_TRY / 2,
+        "{tried:?}"
+    );
+    let settle = first(&store, "PR-1").settle.unwrap();
+    assert!(settle.nonce.is_none() && settle.first_error_at.is_none());
+    drop(held);
+    assert_eq!(settle_step(&store), SETTLED);
+    assert_eq!(receipts::receipt_count(temp.path()), 1);
+}
+
 // trace:BUG-2863 | ai:codex
 #[test]
 fn bug2863_a_stale_result_changes_nothing() {
     let other = Group::spawn(LOOP, &[]);
     let settler = other.identity("dispatcher");
-    let rewrites: [(&str, Box<dyn Fn(&mut Attempt)>); 4] = [
+    let rewrites: [(&str, Box<dyn Fn(&mut Attempt)>); 6] = [
+        // The same try, but for another attempt or another lease snapshot.
+        (
+            "token",
+            Box::new(|a| a.token = uuid::Uuid::new_v4().to_string()),
+        ),
+        (
+            "lease",
+            Box::new(|a| a.review_lease.as_mut().unwrap().push_str("# rewritten\n")),
+        ),
         // An older binary rewrote the file without the field.
         ("dropped", Box::new(|a| a.settle = None)),
         // An older binary also promoted the attempt.
@@ -1200,7 +1232,7 @@ fn bug2863_a_stale_result_changes_nothing() {
                 seen.replace(seam.dir.read(STATE).unwrap().unwrap());
             })))
         });
-        settle_step(&store);
+        advance(&store, "PR-1", &first(&store, "PR-1").token).unwrap();
         let now = store.dir.read(STATE).unwrap().unwrap();
         assert!(
             now == *written.borrow(),

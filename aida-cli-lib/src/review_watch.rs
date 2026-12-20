@@ -2988,7 +2988,10 @@ fn settle_receipt(
             ))),
         };
         if refused.is_some() {
-            let first = *settle.first_error_at.get_or_insert_with(chrono::Utc::now);
+            // A first error dated in the future starts again after a clock rollback.
+            let now = chrono::Utc::now();
+            let first = settle.first_error_at.filter(|at| *at <= now).unwrap_or(now);
+            settle.first_error_at = Some(first);
             settle.error = refused.clone();
             if Settle::recent(first) {
                 return Ok(None);

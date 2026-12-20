@@ -1845,14 +1845,20 @@ fn bug2863_refused_until_the_limit(store: &Store, key: &str, token: &str) {
         let held = advance(store, key, token).unwrap().unwrap();
         assert!(held.contains("completion receipt refused"), "{held}");
     }
-    store
-        .transaction(key, |state| {
-            let a = attempt_mut(state, key, token).unwrap();
-            let first = &mut a.settle.as_mut().unwrap().first_error_at;
-            *first = first.map(|at| at - chrono::Duration::seconds(90));
-            Ok(())
-        })
-        .unwrap();
+    let move_first_error = |seconds| {
+        store
+            .transaction(key, |state| {
+                let a = attempt_mut(state, key, token).unwrap();
+                let first = &mut a.settle.as_mut().unwrap().first_error_at;
+                *first = first.map(|at| at + chrono::Duration::seconds(seconds));
+                Ok(())
+            })
+            .unwrap();
+    };
+    // The clock went back by an hour: the 90 s start again, they are not over.
+    move_first_error(3600);
+    assert!(advance(store, key, token).unwrap().is_some());
+    move_first_error(-90);
     assert!(advance(store, key, token).unwrap().is_none());
 }
 
