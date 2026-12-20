@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T17:03:09.688746940Z
+modified_at: 2026-12-20T17:03:24.754869406Z
 req_type: Story
 tags:
 - architecture
@@ -1496,6 +1496,13 @@ comments:
   content: 'ADVISOR (2026-12-20 10:03 MST): the only fix round of PR 6357 (STORY-3962, parent field) is signed, brief 6c76ef4eecb9 (.aida/tmp/brief-STORY-3962-parent-r1-signed.md), cap 110 changed lines: search without parent stays as on main, parents are deduplicated by UUID pair and named by the rule of the rows, and the help says so. Deferred: one cache snapshot for both reads, and the unused read in the tree view. Deduplication by UUID instead of by text has no test of its own, because no test can tell the two apart; accepted.'
   created_at: 2026-12-20T17:03:03.763849807Z
   modified_at: 2026-12-20T17:03:03.763849807Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29468-7932-7871-8ade-f4b37629d8c3
+  author: joe
+  content: 'Advisor ruling: Signed brief 6c76ef4eecb9: .aida/tmp/brief-STORY-3962-parent-r1-signed.md. Cap 110, last round.'
+  created_at: 2026-12-20T17:03:24.466427915Z
+  modified_at: 2026-12-20T17:03:24.466427915Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
