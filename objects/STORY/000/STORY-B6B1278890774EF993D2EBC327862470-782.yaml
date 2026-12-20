@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T18:00:38.391093279Z
+modified_at: 2026-12-20T18:28:05.770559152Z
 req_type: Story
 tags:
 - advisor-loop
@@ -1020,6 +1020,26 @@ comments:
     A reference merge (commit d35163534f1e, `(Refs STORY-2859)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-20T18:00:38.391076761Z
   modified_at: 2026-12-20T18:00:38.391076761Z
+- id: 01a294b6-0285-7480-b990-6b45671b7868
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d35163534f1ea0c7173df2b85e22d0ecc3ac2448 and the native seat's pending diff against it. The seat has read-only Git metadata. The merge-base diff to HEAD is empty, and the pending diff contains six tracked files with no untracked additions.
+
+    AC1: [evidence: configuration-validation] PASS. .aida/config.toml:737 and :743 declare one enabled 15-minute guard and one enabled advisor route bound to its failure. The prompt names both status commands. aida-cli-lib/src/maintenance_schedule.rs:4007 passes the exact registered argv as a non-hook command, and the existing event parser and matcher bind the event kind and job name. docs/cli/03-work-autonomy.md:570 describes the registered command and the dispatch-only exception.
+
+    AC2: [evidence: behavioral-test] PASS. aida-cli-lib/src/advisor_loop_health.rs:145 distinguishes controller dispatch failures from supervisor health, and aida-cli-lib/src/tests/story_2859_p1a_tests.rs:197 exercises all 25 pairs in both contexts, including dispatch failures with stopped, stale and unreadable supervisors.
+
+    AC3: [evidence: behavioral-test] PASS. aida-cli-lib/src/doctor_cmd.rs:605 uses the same literal marker the scheduler supplies. The fixture at aida-cli-lib/src/tests/story_2859_p1a_tests.rs:226 checks manual, dispatch-only scheduled and stopped-supervisor scheduled calls for both services. The targeted check still prints both receipts before enforcing the exit code, and the general report still collects both findings.
+
+    Probes covered exact config/registry/docs strings, TOML routing and marker parsing, one route across two service receipts, and combinations that can mask a concurrent supervisor outage. Empty or differently cased marker values retain manual behavior. The guard uses the existing read-only receipts and scheduler route. No authority, protection or publication rules change. The route inherits the advisor's 2026-12-20 07:05 MST ruling and the scheduler's ordinary repeated-failure behavior. An outage can generate a later notice through that same route.
+
+    All five isolated mutations failed in the expected tests. The final targeted run on the restored tree exited 0 with 156 passed, 0 failed. The production check, 51 fast gates, 58 CI guard tests and 81 gate-path/command-registry tests passed. Formatting, structural guards, and the ratchet manifest check passed.
+  created_at: 2026-12-20T18:28:05.770559152Z
+  modified_at: 2026-12-20T18:28:05.770559152Z
+  session_id: 01a29473a281
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
