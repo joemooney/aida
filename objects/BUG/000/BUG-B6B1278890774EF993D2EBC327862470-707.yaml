@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T20:05:34.190923171Z
+modified_at: 2026-12-20T20:10:52.298125659Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -28,6 +28,7 @@ tags:
 - deferred-comment:finding-hash:29655bcf
 - deferred-comment:finding-hash:4d1455a2
 - deferred-comment:finding-hash:89f92956
+- deferred-comment:finding-hash:97467b74
 - deferred-comment:finding-hash:b55385ff
 relationships:
 - rel_type:
@@ -315,6 +316,18 @@ comments:
   created_at: 2026-12-20T20:03:01.986345059Z
   modified_at: 2026-12-20T20:03:01.986345059Z
   session_id: 01a294cc35c1
+- id: 01a29514-1a0a-7bf0-80ce-d5bdb6833c44
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:97467b74
+
+    from-review:PR-6368
+    Reviewed sha: 83a20da0626466f16834756235d8d843914f5119
+
+    Deferred follow-up. BUG-2980 AC3 says 'no program or git command of the bug_2738 fixture leaves the machine, also when the developer's git configuration rewrites URLs.' In aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:29–56, Fixture::new clears global, system and command-scope Git configuration but inherits GIT_TEMPLATE_DIR in the existing non-isolated tests. Given a developer Git template with a config file that rewrites git@github.com: to https://github.com/, git init copies that config into the fixture repository. Git gives GIT_TEMPLATE_DIR precedence over the init.templateDir set by aida-testkit/src/test_git.rs:19–24. The later ls-remote therefore selects HTTPS and can bypass the local SSH shim at fixture lines 57–66. The positive regression drops GIT_TEMPLATE_DIR on child launch, so it cannot detect this case. Clear or pin the template before initialization and verify the effective transport with local-only evidence. Pinned main ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e already uses a direct HTTPS origin, so this is an incomplete isolation fix rather than a regression.
+  created_at: 2026-12-20T20:10:52.298120675Z
+  modified_at: 2026-12-20T20:10:52.298120675Z
+  session_id: 01a29510bc35
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
