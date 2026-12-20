@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-20T21:49:55.835924375Z
+modified_at: 2026-12-20T21:52:23.427707364Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -584,6 +584,18 @@ comments:
   created_at: 2026-12-20T21:49:00.332076119Z
   modified_at: 2026-12-20T21:49:00.332076119Z
   session_id: 01a29567fcd2
+- id: 01a29571-0d12-76f3-9e37-f8c78c43e911
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 14:5x MST) on review round 1 of PR 6376 at 5969b16f458 (STORY-3665 S2, Refs, request-changes). One fix round, the last one. Codex (head author). Tests only: at most 60 added lines; no production change unless a new test exposes a real defect (then say so in the PR body).
+    F1 VALID, in the round (strict sandbox path): in the replacement lease scan (codex_native_sandbox.rs:404-423) add the case with two exact-path, exact-branch candidates and a readable MCP marker naming the NEWER candidate's ID; assert the hint names the older eligible scope; show it fails with the ID insertion removed.
+    F2 VALID, in the round: an attended `aida lane job run` with exact `make check-ci-fast` and no runner; assert the original refusal and untested=true with NO normal-terminal command (lane_cmd.rs:93-94); show it fails if every validated job's argv is passed to seat_dirs.
+    F3 NOT blocking under the operator rules of 2026-12-06 (guidance text; main offers no fallback command at all): deferred as a comment on STORY-3665 (keep accepted Cargo/test environment overrides, shell-quoted, in the copy command). Not in this round.
+    Put both mutation results in the PR body. Title stays (Refs STORY-3665). After this round the PR lands on a clean review, or on the advisor's ruling if only minor findings remain.
+  created_at: 2026-12-20T21:52:23.427707364Z
+  modified_at: 2026-12-20T21:52:23.427707364Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
