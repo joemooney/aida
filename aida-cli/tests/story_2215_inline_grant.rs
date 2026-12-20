@@ -338,6 +338,20 @@ fn sending_eof_refuses_without_launching() {
     assert!(text.contains("SHELL_GRANT=[]"), "{text}");
 }
 
+// trace:TASK-4403 | ai:antigravity
+#[test]
+fn partial_line_then_eof_refuses_even_with_later_enter() {
+    for input in ["y\x04\r", "   \x04\r"] {
+        let fx = fixture();
+        let grants = fx.home.join(".aida/session-grants");
+        let before = std::fs::read_dir(&grants).unwrap().count();
+        let (code, text) = run_agent_new_with(&fx, "--role implementer", &[(PROMPT, input)]);
+        assert_ne!(code, 0, "{input:?}:\n{text}");
+        assert!(!fx.calls.exists() && text.contains("SHELL_GRANT=[]"));
+        assert_eq!(std::fs::read_dir(&grants).unwrap().count(), before);
+    }
+}
+
 /// Each case runs on the same PTY as the y/n cases, where the offer WOULD
 /// appear without the flag or condition under test, and must refuse with
 /// today's text without asking and without launching a child.

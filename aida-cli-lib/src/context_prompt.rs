@@ -133,6 +133,25 @@ fn confirm_with_context_io<R: BufRead, W: Write>(
     confirm_with_context_io_mode(question, default, card, input, output, ask_ai, false)
 }
 
+// trace:TASK-4403 | ai:antigravity
+fn read_strict_line<R: BufRead>(input: &mut R) -> std::io::Result<Option<String>> {
+    let buf = loop {
+        match input.fill_buf() {
+            Ok(b) => break b,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    };
+    let Some(nl) = buf.iter().position(|&b| b == b'\n') else {
+        let len = buf.len();
+        input.consume(len);
+        return Ok(None);
+    };
+    let line = String::from_utf8_lossy(&buf[..=nl]).into_owned();
+    input.consume(nl + 1);
+    Ok(Some(line))
+}
+
 fn confirm_with_context_io_mode<R: BufRead, W: Write>(
     question: &str,
     default: bool,
@@ -151,12 +170,16 @@ fn confirm_with_context_io_mode<R: BufRead, W: Write>(
         )?;
         output.flush()?;
 
-        let mut answer = String::new();
-        let bytes = input.read_line(&mut answer)?;
-        if require_newline && (bytes == 0 || !answer.ends_with('\n')) {
-            // trace:TASK-4403 | ai:antigravity
-            return Ok(false);
-        }
+        let answer = if require_newline {
+            match read_strict_line(input)? {
+                Some(line) => line,
+                None => return Ok(false),
+            }
+        } else {
+            let mut line = String::new();
+            input.read_line(&mut line)?;
+            line
+        };
         match parse_context_prompt_answer(&answer) {
             ContextPromptAnswer::Yes => return Ok(true),
             ContextPromptAnswer::No => return Ok(false),
