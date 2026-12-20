@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T15:27:19.395883333Z
+modified_at: 2026-12-20T15:27:33.691489989Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2397,6 +2397,24 @@ comments:
   content: 'Advisor ruling: Signed brief 1dbe291147ff: .aida/tmp/brief-STORY-3181-s3-2a-r1-signed.md. F1 to F4 only, cap 240, last round.'
   created_at: 2026-12-20T15:27:18.999031340Z
   modified_at: 2026-12-20T15:27:18.999031340Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29410-b7db-7041-92da-be1a47b5a14d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6353):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3731e82312cb
+    Recorded: 2026-12-19T06:28:16.964846871+00:00
+    Findings:
+    1. F1. aida-cli-lib/src/pr_train_verified.rs:236–252 adds sequential forge calls after the last train head/base-target check and the last protected-base refresh (lines 140–178). The new label query has no base field. If main advances while the final car's label read is waiting, or the train PR is retargeted while those reads run, the unchanged train head can still pass gh's --match-head-commit guard (forge.rs:929–934). Where GitHub allows a clean rebase and strict behind-base protection is off, the train can land on a base it did not prove and test. On pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 there is no post-checkpoint forge read or retry delay, so an advance during this new wait occurs after main would have issued its merge call. The signed residual begins after the final local read. This new wait occurs before it. Keep a fresh check of the destination ref and tested base SHA after the slow label reads and before the final local gate reads. Cover a base advance and a train retarget during a label read with the head unchanged.
+    2. F2. Slice claim 3 says “The accepted authority supplies the deputy marker expiry or the earliest expiry in the advisor grant chain where applicable.” Lines 202–223 and 254–265 validate the floor or advisor grant and then obtain its deadline from separate, weaker reads. If the advisor's parent is revoked between those reads, read_grant returns the newly revoked record and this code uses its unchanged future expiry, so the final clock check still permits the merge. The deputy reread likewise consumes a marker's expiry without the job identity, file type or ownership checks which authorized the floor. These changed reads happen before the explicitly deferred revocation window during final hold reads. On pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 the authoritative grant walk rejects a revoked ancestor it reads and the floor validator rejects a changed job identity. Main has no second expiry observation. Return the effective deadline from the same validated evidence that authorizes the merge, and exercise a changed-record case.
+    3. F3. The new no-cover hold test at aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:885–902 places the hold at the merge checkpoint. The covered-car and train hold tests also place their markers at that checkpoint. They would still refuse if the actual canonical-hold reads ran immediately after the checkpoint, before the added network work, with the expiry clock and test hook left in place. Pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 does not have this new ordering dependency for automatic trains. Exercise a canonical hold placed during the late label read, with forge labels still clear, and show that moving the canonical read ahead of labels makes the fixture fail.
+    4. F4. The test helper at aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:407–432 always builds a one-car train. The new transport-label tests would pass if lines 236–252 checked the train and only its first car. The existing outer-retry fixture changes the mandate, so its refusal does not establish a fresh label observation on the retry. Pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 has neither new label path. Add a production-path case where a later car is clear initially and acquires a label-only hold at the second merge-attempt checkpoint. Assert one launched merge attempt and a refusal naming that car before any second launch.
+    5. F5. aida-cli-lib/src/merge_hold.rs:912–919 puts origin discovery under the new per-try deadline. If git remote get-url origin times out on both tries, forge.rs:1949–1958 discards the error and pin_from_origin reports that the remote does not exist. Pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9 has no such deadline in this merge path. Preserve a timeout or read-error diagnostic distinct from a confirmed missing origin.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T15:27:33.339843187Z
+  modified_at: 2026-12-20T15:27:33.339843187Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
 history:
