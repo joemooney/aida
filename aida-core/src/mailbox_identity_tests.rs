@@ -82,7 +82,7 @@ fn same_session_and_role_alias() {
     );
     assert_eq!(
         inbox_identities(&facts),
-        vec!["CLAUDE-ADVISOR-01", "advisor", "claude"]
+        vec!["CLAUDE-ADVISOR-01", "advisor", "seat:advisor", "claude"]
     );
 }
 
@@ -130,7 +130,10 @@ fn audience_from_facts_classes_each_key() {
     let audience = ResolvedAudience::from_facts(&facts);
     assert_eq!(audience.private_keys(), ["seat-a"]);
     assert_eq!(audience.human_keys(), ["joe", "person:joe"]);
-    assert_eq!(audience.shared_keys(), ["advisor", "claude"]);
+    assert_eq!(
+        audience.shared_keys(),
+        ["advisor", "seat:advisor", "claude"]
+    );
     // Narrowing only ever selects a key the facts already authorized.
     assert!(audience.narrowed_to("ADVISOR").is_some());
     assert!(audience.narrowed_to("someone-else").is_none());

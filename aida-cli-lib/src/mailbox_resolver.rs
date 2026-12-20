@@ -485,19 +485,23 @@ impl RecipientDirectory {
         // seat with a handoff record. An unknown name is refused even with
         // `--queue-for-role`, so a typo never queues mail no one will read.
         // trace:STORY-2745 | ai:claude
+        // trace:BUG-2984 | ai:antigravity
+        let effective = |a: &AgentRegistryEntry| {
+            aida_core::mailbox_identity::effective_seat(a.role.as_deref(), a.seat.as_deref())
+        };
         let mut known = crate::seat_rotation::handoff_seats(&self.project);
         known.extend(
             self.agents
                 .iter()
-                .filter_map(|a| a.seat.as_deref())
-                .filter_map(|s| crate::seat_rotation::sanitize_seat(s).ok()),
+                .filter_map(effective)
+                .filter_map(|s| crate::seat_rotation::sanitize_seat(&s).ok()),
         );
         let held: BTreeSet<String> = self
             .agents
             .iter()
             .filter(|a| self.reader_may_exist(a))
-            .filter_map(|a| a.seat.as_deref())
-            .filter_map(|s| crate::seat_rotation::sanitize_seat(s).ok())
+            .filter_map(effective)
+            .filter_map(|s| crate::seat_rotation::sanitize_seat(&s).ok())
             .collect();
         let known_list = || {
             if known.is_empty() {
@@ -522,11 +526,8 @@ impl RecipientDirectory {
                 known_list()
             );
         }
-        let holds = |a: &AgentRegistryEntry| {
-            a.seat
-                .as_deref()
-                .is_some_and(|s| s.trim().eq_ignore_ascii_case(seat))
-        };
+        let holds =
+            |a: &AgentRegistryEntry| effective(a).is_some_and(|s| s.eq_ignore_ascii_case(seat));
         let holders: Vec<&AgentRegistryEntry> = self
             .agents
             .iter()

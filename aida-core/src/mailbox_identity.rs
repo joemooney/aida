@@ -1057,9 +1057,13 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
         let (role, _default) = effective_role(Some(raw));
         push(&mut ids, role, IdentityClass::Shared);
     }
-    // A named seat is a shared address like a role: `seat:<name>`.
+    // A named seat (or the default seat of a non-pool role) is a shared
+    // address like a role: `seat:<name>`.
     // trace:STORY-2745 | ai:claude
-    if let Some(seat) = facts.seat.as_deref().and_then(seat_address) {
+    // trace:BUG-2984 | ai:antigravity
+    if let Some(seat) =
+        effective_seat(facts.role.as_deref(), facts.seat.as_deref()).and_then(|s| seat_address(&s))
+    {
         push(&mut ids, seat, IdentityClass::Shared);
     }
     if let Some(raw) = facts
@@ -1074,6 +1078,23 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
         push(&mut ids, handle.to_string(), IdentityClass::Private);
     }
     ids
+}
+
+/// Effective seat for a session with `(role, seat)`: explicit non-empty
+/// `seat` wins (validated; a malformed explicit seat never falls back to a
+/// role), else a non-pool role (`implementer` and `reviewer` are excluded)
+/// holds its default seat `<role>`.
+// trace:BUG-2984 | ai:antigravity
+pub fn effective_seat(role: Option<&str>, seat: Option<&str>) -> Option<String> {
+    if let Some(raw) = seat.map(str::trim).filter(|s| !s.is_empty()) {
+        return seat_address(raw).map(|a| a["seat:".len()..].to_string());
+    }
+    let raw_role = role.map(str::trim).filter(|s| !s.is_empty())?;
+    let (canon, _) = effective_role(Some(raw_role));
+    if matches!(canon.as_str(), "implementer" | "reviewer") {
+        return None;
+    }
+    seat_address(&canon).map(|a| a["seat:".len()..].to_string())
 }
 
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);
