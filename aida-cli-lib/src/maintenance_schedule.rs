@@ -4004,6 +4004,21 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
                 hook_allowed: false,
             },
         ),
+        // trace:STORY-2859 | ai:codex
+        (
+            &["doctor check controller-health --fail-on-findings"],
+            ScheduledCommand {
+                display: "doctor check controller-health --fail-on-findings",
+                args: &[
+                    "doctor",
+                    "check",
+                    "controller-health",
+                    "--json",
+                    "--fail-on-findings",
+                ],
+                hook_allowed: false,
+            },
+        ),
         // Approved PRs that sit ready without landing. A non-zero exit routes
         // the advisor to investigate. trace:STORY-3131 | ai:claude
         (
@@ -4945,6 +4960,23 @@ fn landing_health_route_seat(advisor_live: bool) -> &'static str {
     } else {
         "product"
     }
+}
+
+// trace:STORY-2859 | ai:codex
+#[cfg(test)]
+#[test]
+fn story_2859_controller_health_guard_is_scheduled_and_routed() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let config = load_config(root).unwrap().unwrap();
+    let job = |name: &str| config.tasks.iter().find(|t| t.name == name).unwrap();
+    let guard = job("controller-health-guard");
+    assert!(guard.enabled);
+    assert_eq!(guard.interval, Some(Duration::minutes(15)));
+    let check = "doctor check controller-health --fail-on-findings";
+    assert_eq!(guard.command.as_ref().map(|c| c.display), Some(check));
+    let route = job("controller-health-guard-route");
+    assert!(route.enabled);
+    assert_eq!(route.on[0].job.as_deref(), Some("controller-health-guard"));
 }
 
 #[cfg(test)]
