@@ -1,0 +1,32 @@
+id: 01a294f9-347b-70b3-8d7f-c1a58a2e9994
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-709
+agreed_id: BUG-2985
+title: A contained launch from the home folder can write files that the host runs later
+description: |
+  A contained agent whose project folder is the home folder, lies above `~/.config`, or is `~/.config` or `~/.config/aida` itself can write `<home>/.config/aida/hooks`. The project root is mounted writable and neither the vendor masks nor the read-only overlays cover `~/.config` (launch/contained.rs). By the Step 0 report on STORY-4419 the same holds for Claude's own sandbox and for Codex `workspace-write`. Such a seat can also write `~/.bashrc` and `~/.local/bin` when the project is the home folder, so the gap exists today, without hooks. With the launch hooks of STORY-4419 it would let a contained agent plant a program that the host runs at the next launch of any project.
+
+  ## Acceptance
+  - AC1: A contained launch is refused when its writable project root and `<home>/.config/aida/hooks` overlap: one contains the other, or they are the same. Both are compared by resolved path, also when the hooks folder does not exist yet and when `~/.config` is a link into the project.
+  - AC2: The check covers the shared wrapper (Claude, Codex, Antigravity), Claude's own sandbox and Codex `workspace-write`, with one test for each form.
+  - AC3: The refusal comes before any state, seat or registry row is written. It names the folder and the reason in words a user understands, without spec IDs.
+  - AC4: A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged.
+
+  ## Not here
+  No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-20T19:41:29.595002219Z
+modified_at: 2026-12-20T19:41:29.595002219Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7098cb7380a
+  vendor: claude
+  session: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
