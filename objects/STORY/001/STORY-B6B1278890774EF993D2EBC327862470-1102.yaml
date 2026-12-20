@@ -1,5 +1,6 @@
 id: 01a29000-8945-7f83-91f5-42cf7482c8eb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1102
+agreed_id: STORY-4418
 title: Antigravity PreToolUse/PostToolUse guardrail parity and aida hooks list/doctor/test diagnostics
 description: |-
   Leverage `aida hook dispatch` (Phase 2) to close the feature gap between Claude/Codex and Antigravity (`agy`) hooks, and provide first-class inspection and verification commands for both Plane A (host) and Plane B (in-agent) hooks.
@@ -57,6 +58,12 @@ history:
 - id: 01a29002-075e-7c83-9804-47e4ceea4be2
   author: joe
   timestamp: 2026-12-19T20:33:01.790361709Z
+  changes: []
+- id: 01a293c6-e7c1-7f83-a4b3-acc41373f41f
+  author: joe
+  timestamp: 2026-12-20T14:06:55.937214353Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8

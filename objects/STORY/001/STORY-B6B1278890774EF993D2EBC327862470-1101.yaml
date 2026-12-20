@@ -1,5 +1,6 @@
 id: 01a29000-4fd7-7e02-95eb-68fa0c711aff
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1101
+agreed_id: STORY-4417
 title: Canonical vendor hook dispatcher (aida hook dispatch) and VendorHookCodec for Claude, Codex, and Antigravity
 description: |-
   Replace duplicated per-vendor hook shell logic and inline bash/JSON escaping across `.claude/settings.json`, `.codex/hooks.json`, and `.agents/hooks.json` with a single canonical CLI dispatcher: `aida hook dispatch --vendor <claude|codex|agy> --event <vendor-event>`.
@@ -48,6 +49,12 @@ history:
 - id: 01a29001-72d5-7433-908e-dce7390f0c5c
   author: joe
   timestamp: 2026-12-19T20:32:23.765483743Z
+  changes: []
+- id: 01a293c6-e697-7fb1-b686-e55951a15ea7
+  author: joe
+  timestamp: 2026-12-20T14:06:55.639891240Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8

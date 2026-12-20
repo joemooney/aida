@@ -1,5 +1,6 @@
 id: 01a28fea-e72a-7542-85cf-ae6403b0d653
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2192
+agreed_id: TASK-4403
 title: Default aida agent new --grant-inline TTY confirmation to [Y/n/?]
 description: |
   When an operator runs `aida agent new <vendor> --role <role>` at an interactive TTY with no parent grant (`--grant-inline auto`), the prompt currently asks:
@@ -31,6 +32,12 @@ history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
   timestamp: 2026-12-19T20:09:00.029522392Z
+  changes: []
+- id: 01a293c6-f04f-7a82-ad04-f5bd5075ea67
+  author: joe
+  timestamp: 2026-12-20T14:06:58.127348463Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8

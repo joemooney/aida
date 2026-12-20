@@ -1,5 +1,6 @@
 id: 01a28fd0-6eeb-7193-bb41-0ffeaba1dba4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1100
+agreed_id: STORY-4419
 title: Host-side agent-launch and agent-exit lifecycle hooks for extensions
 description: |-
   Keep terminal/multiplexer integrations (such as Herdr pane renaming, notifications, or custom status hooks) out of core `aida` by providing a minimal, generic, host-side lifecycle hook runner around foreground `aida agent new` sessions.
@@ -76,6 +77,12 @@ history:
 - id: 01a29001-4095-7313-9bd4-25aa09726e4f
   author: joe
   timestamp: 2026-12-19T20:32:10.901333450Z
+  changes: []
+- id: 01a293c6-e89f-7803-ad9e-af3bf2e97988
+  author: joe
+  timestamp: 2026-12-20T14:06:56.159826709Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8

@@ -1,5 +1,6 @@
 id: 01a29000-c5db-7ad3-a144-67ae08f37be9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1103
+agreed_id: STORY-4420
 title: Unify worktree_hooks onto HostHookRunner and add canonical in-agent extension hook fan-out
 description: |-
   Complete the two-plane hook architecture by unifying existing host worktree hooks onto `HostHookRunner` and enabling user/extension hooks to subscribe to canonical in-agent events once across all vendors.
@@ -64,6 +65,12 @@ history:
 - id: 01a29002-408c-7451-bced-8f1d33271e46
   author: joe
   timestamp: 2026-12-19T20:33:16.428375076Z
+  changes: []
+- id: 01a293c6-e98e-7270-b2ca-7f1b14046202
+  author: joe
+  timestamp: 2026-12-20T14:06:56.398470121Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
