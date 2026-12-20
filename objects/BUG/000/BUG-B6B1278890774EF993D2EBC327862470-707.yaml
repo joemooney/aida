@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T16:43:07.187000434Z
+modified_at: 2026-12-20T16:43:38.602960127Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -192,6 +192,25 @@ comments:
   content: 'Advisor ruling: Signed brief d7586ffc0f10: .aida/tmp/brief-BUG-2980-r1-signed.md. F1, F3, F4 only, cap 100, last round.'
   created_at: 2026-12-20T16:43:06.712306084Z
   modified_at: 2026-12-20T16:43:06.712306084Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29456-2107-78e1-95cc-ae8ecdb52bd4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2980):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c32959026327
+    Recorded: 2026-12-19T06:09:00.655848513+00:00
+    Findings:
+    1. Preserve terminal cancellation of hold-label writes. At pinned main 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9, run_forge_cli uses forge_calls::output and the gh/glab child stays in the foreground command's process group. At merge_hold.rs:1498, the replacement invokes the non-forwarding bounded runner. bounded_process.rs:367-378 gives the child a separate process group and installs no signal forwarding for this call. If an operator presses Ctrl-C while a slow label write is waiting to send its request, the shell delivers SIGINT to AIDA but leaves gh/glab running. It can still change labels after AIDA exits and its timeout supervisor is gone. Keep the timeout and ensure cancellation reaches the child group. Exercise a delayed fake mutation and interrupt the foreground caller.
+    2. BUG-b6b1278890774ef993d2ebc327862470-707.AC1 says the write 'uses the same resolver for the forge program as the other forge calls'. merge_hold.rs:1485-1495 duplicates just the test override and otherwise invokes a bare program. For example, with gh omitted from PATH but available in a shared resolver fallback directory, the probe/metadata read resolves it through kernel.rs:295-424 and its fallback search. The label write still fails to spawn. The fake pr edit plus PATH decoy test demonstrates the override and cannot distinguish the two resolution paths. Use shared executable selection with the write deadline and preserve the production restriction on test overrides.
+    3. BUG-b6b1278890774ef993d2ebc327862470-707.AC2 says 'the caller gets the existing warning. A test with a fake gh that never ends shows it.' The new timeout test at tests/merge_hold_tests.rs:49-75 injects a runner directly into sync_label_via and asserts its returned error. It never enters the production run_forge_cli adapter or the refusing review caller that renders the warning at review_commands.rs:3748-3752. A stalled fake needs a regression that reaches the real adapter and asserts both the caller warning and the unsynced marker. The same test also requires the grandchild's /proc entry to disappear, so it falsely reports a surviving child when killpg succeeded and the adopted child remains a zombie under an init that does not reap promptly. Check for a running child, as bounded_process.rs:880-892 does, and guard cleanup against PID reuse.
+    4. BUG-b6b1278890774ef993d2ebc327862470-707.AC3 says 'the bug_2738 fixture makes no call to github.com'. Fixture::new at tests/bug_2738_landed_refusal_tests.rs:38-69 still configures a github.com remote and relies on Git choosing SSH to execute its local shim. In the existing non-isolated bug_2738 tests, a command-scope Git configuration rewriting git@github.com: to https://github.com/ selects HTTPS and bypasses core.sshCommand. Those tests inherit Git configuration, while the new assertion at line 105 runs in an env-cleared child and cannot expose this input. Supply local origin/HEAD evidence or otherwise prevent Git from selecting external transport in every use of the fixture.
+    5. Use (Refs BUG-2980) in the PR title and resulting commit subjects if this lands as a partial slice. The current forge title and the sole reviewed commit both end with (BUG-2980), which claims completion although AC1, AC2 coverage, and AC3 remain open. Alternatively, satisfy the acceptance criteria before retaining the completing trailer.
+    6. If this lands as a Refs slice with work outstanding, have the advisor move BUG-2980 from Done to In Progress before landing. aida show BUG-2980 reports Done. The BUG-2696 reconciliation path in db_reconcile.rs:2542-2546 can complete an already-Done spec when a Refs commit lands.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T16:43:22.247798442Z
+  modified_at: 2026-12-20T16:43:22.247798442Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
