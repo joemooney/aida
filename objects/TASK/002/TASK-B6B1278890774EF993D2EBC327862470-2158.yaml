@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T21:35:37.438476970Z
+modified_at: 2026-12-20T21:35:57.337629931Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -145,6 +145,21 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6374-r1.txt'
   created_at: 2026-12-20T21:35:36.987823252Z
   modified_at: 2026-12-20T21:35:36.987823252Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29561-fd40-7b92-aded-26e9f3be83bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6374):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 29c4e6365eb9
+    Recorded: 2026-12-20T21:33:56.641456974+00:00
+    Findings:
+    1. Restore independent same-session guard coverage for TASK-4362 AC7 in aida-cli-lib/src/launch_sequence_creator_tests.rs:135 and :323. On pinned main 1b63e4caa672d6d52d8bc3286929a322efb139d2, adopt-before reaches the Unix-session rejection because starter_mark infers the current parent. Deleting only the session guard there would cause the fixture to credit the different-session adopter. In this PR, adopt-before supplies the departed starter's pair and fails the new pair comparison before the session check. All positive cases have matching sessions. The different-session case therefore passes even if the session guard at aida-cli-lib/src/launch_sequence.rs:198 is removed. Add a different-session control with the live direct parent's correct PID and start identity and assert direct-parent fallback through the existing review-authority reader.
+    2. Exercise a PID-only mismatch for TASK-4362 AC7 in aida-cli-lib/src/launch_sequence_creator_tests.rs:247–254 and :308–324. On pinned main 1b63e4caa672d6d52d8bc3286929a322efb139d2 there is no supplied-PID comparison. This PR adds one in aida-cli-lib/src/launch_sequence.rs:197. The wrong-start control mutates only ticks, and the adoption controls use two processes whose start ticks may differ, so they cannot reliably catch an implementation that compares start ticks alone. The reported PID-alone mutation verifies the start-time check. Add a deterministic negative control with the live parent's exact start ticks and a different supplied PID, assert direct-parent fallback via the review-authority reader, and show that dropping only the PID comparison fails it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T21:35:56.736136597Z
+  modified_at: 2026-12-20T21:35:56.736136597Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
