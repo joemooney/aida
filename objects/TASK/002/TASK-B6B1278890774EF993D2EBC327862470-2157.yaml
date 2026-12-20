@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-20T19:29:17.012082654Z
+modified_at: 2026-12-20T19:29:20.746617594Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -61,6 +61,13 @@ comments:
   content: Product acceptance gap at 5048ddcae781. The native TerminalRestore owner returns early for a normal exit status and also refuses when the launcher no longer owns the foreground terminal. A fake child that handles launcher TERM and exits zero can leave changed terminal modes without exercising the signal-status cleanup. Make the TERM-handled PTY control leave modes changed and assert restore only while the launcher still owns the foreground. Separately check the signal-exit escalation path and normal no-pipe behavior. This only clarifies the existing restoration acceptance. Source review only; no children were signaled.
   created_at: 2026-12-19T11:39:02.321247952Z
   modified_at: 2026-12-19T11:39:02.321247952Z
+- id: 01a294ee-1684-7151-b950-38f0b800b675
+  author: joe
+  content: 'B1.2a brief SIGNED by the advisor 2026-12-20 (signed 994f9db5df01, draft b53bb1fa7e56). Split approved: B1.2a is the shared TERM/KILL shutdown and the terminal restore; B1.2b is the Stop hook, the evidence check and the report pipe, and completes this task. The restore flag stays false in production in B1.2a; whether an ordinary rotation whose child exits zero after TERM also restores the terminal is decided with B1.2b. Starts only when B1.1 of TASK-4362 is on main; until then this spec is in the autoland skip list.'
+  created_at: 2026-12-20T19:29:20.746617594Z
+  modified_at: 2026-12-20T19:29:20.746617594Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
