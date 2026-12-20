@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:02:47.829335042Z
+modified_at: 2026-12-20T21:12:36.302182399Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1513,6 +1513,12 @@ comments:
   modified_at: 2026-12-20T21:02:47.829335042Z
   session_id: 01a294f5ed51
   harness_version: codex-cli 0.167.0
+- id: 01a2954c-9ece-7672-a6e4-d9865dda7584
+  author: aida-publication-done
+  content: Implementer push e60ba3314a6a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-20T21:12:36.302181754Z
+  modified_at: 2026-12-20T21:12:36.302181754Z
+  session_id: 01a294f5ed51
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
@@ -1997,6 +2003,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2954c-9ece-7672-a6e4-d97cf028eb1b
+  author: aida-publication-done
+  timestamp: 2026-12-20T21:12:36.302179862Z
+  session_id: 01a294f5ed51
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
