@@ -6,6 +6,7 @@
 
 use super::review_tuning::{ReviewTuning, BASE_EFFORTS};
 use crate::launch::contained::codex_auth;
+use crate::process_retry::RetryEtxtbsy;
 use crate::vendors::review_runner::{
     AuthRequired, ConfinedAuth, QuotaExceeded, ReviewVendor, AGY_DENY_ALL_SETTINGS,
     AGY_GEMINI_API_KEY_SETTINGS, CODEX_SIGN_IN_PROBE,
@@ -748,7 +749,7 @@ impl RunnerCall<'_> {
                 agent.display
             )
         };
-        let Ok(mut child) = cmd.spawn() else {
+        let Ok(mut child) = cmd.spawn_retrying_etxtbsy() else {
             return Err(refused("could not start on this system"));
         };
         let started = Instant::now();
@@ -1028,10 +1029,26 @@ impl RunnerCall<'_> {
         if expired() {
             return Err(DeadlineExceeded(self.deadline).into());
         }
+        // The shared retry has fixed sleeps; a caller cutoff bounds this wait.
+        let child = if let Some(end) = cutoff {
+            let mut child = cmd.spawn();
+            for _ in 0..5 {
+                if !matches!(&child, Err(e) if e.raw_os_error() == Some(libc::ETXTBSY)) {
+                    break;
+                }
+                let left = end.saturating_duration_since(Instant::now());
+                std::thread::sleep(Duration::from_millis(50).min(left));
+                if expired() {
+                    return Err(DeadlineExceeded(self.deadline).into());
+                }
+                child = cmd.spawn();
+            }
+            child
+        } else {
+            cmd.spawn_retrying_etxtbsy()
+        };
         let mut running = Started {
-            child: cmd
-                .spawn()
-                .with_context(|| format!("spawn {}", program.display()))?,
+            child: child.with_context(|| format!("spawn {}", program.display()))?,
             killed: false,
         };
         let child = &mut running.child;
@@ -1722,6 +1739,31 @@ mod reviewer_preflight_tests {
             runner.sign_in_check(Duration::from_secs(5)).unwrap();
             assert_eq!(runner.run("hi").unwrap(), "review\n");
             assert!(probe.exists() && started.exists());
+        });
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story3966_reviewer_starts_wait_for_a_short_writer() {
+        with_reviewer("exit 0", "", |mut runner, probe, _| {
+            let bwrap = probe.with_file_name("bwrap");
+            let while_busy = |start: &mut dyn FnMut()| {
+                let writer = std::fs::File::options().write(true).open(&bwrap).unwrap();
+                let refused = Command::new(&bwrap).spawn().unwrap_err();
+                assert_eq!(refused.raw_os_error(), Some(libc::ETXTBSY));
+                let release = std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(50));
+                    drop(writer);
+                });
+                start();
+                release.join().unwrap();
+            };
+            let limit = Duration::from_secs(20);
+            while_busy(&mut || runner.sandbox_check(limit).unwrap());
+            while_busy(&mut || runner.sign_in_check(limit).unwrap());
+            while_busy(&mut || assert_eq!(runner.run("hi").unwrap(), "review\n"));
+            assert!(probe.exists());
         });
     }
 
