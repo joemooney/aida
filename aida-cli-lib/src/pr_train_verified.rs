@@ -4,6 +4,7 @@
 use super::*;
 use crate::forge::{ChangeRef, Forge, MergeMethod, MergeOptions};
 use crate::gate::{approval, ledger, merge_hold_core as corpus, review_verdict as rv};
+use crate::gate::{kernel_deps::DeputyTtyMarker, seat_authority::SeatGrant};
 use serde_json::{json, Value};
 
 const MAX_EVIDENCE_BYTES: u64 = 16 * 1024 * 1024;
@@ -11,6 +12,8 @@ const MAX_EVIDENCE_BYTES: u64 = 16 * 1024 * 1024;
 const PATCH_VERSION: u32 = 1; // binary/full-index diff + git patch-id --verbatim
 
 type Bodies = Vec<(String, Value)>;
+
+type AuthorityRecords = (Option<DeputyTtyMarker>, Vec<SeatGrant>);
 
 /// Private fields, no Deserialize/Clone or public constructor. The borrowed
 /// refresh owns the normal live ports and lease for this one merge invocation.
@@ -197,46 +200,81 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    /// What can end this merge's authority: the deputy's marker, and the seat
+    /// grant followed by its issuers. What cannot be read is left out.
+    // trace:STORY-3181 | ai:codex
+    fn authority_records() -> AuthorityRecords {
+        use crate::gate::{kernel_deps as deputy, seat_authority};
+        let env = aida_core::exec_context::Environment::capture();
+        let var = |name| env.var(name).ok().filter(|value| !value.is_empty());
+        let marker = var(deputy::DEPUTY_JOB_ENV)
+            .zip(var(deputy::DEPUTY_SPOOL_ENV))
+            .map(|(job, spool)| deputy::deputy_tty_marker_path(Path::new(spool), job))
+            .and_then(|path| serde_json::from_slice(&std::fs::read(path).ok()?).ok());
+        let read = |id: &str| seat_authority::read_grant(id).ok();
+        let own = seat_authority::current_grant_id().and_then(|id| read(&id));
+        let parent = |grant: &SeatGrant| read(grant.parent_grant_id.as_deref()?);
+        // The seat check refuses a chain of more than 64 grants.
+        let grants = std::iter::successors(own, parent).take(64).collect();
+        (marker, grants)
+    }
+
     /// When the accepted authority ends, if it has an expiry.
     // trace:STORY-3181 | ai:codex
     fn authority_ends(
         &self,
         floor: bool,
-        grant: Option<crate::gate::seat_authority::SeatGrant>,
+        (marker, grants): AuthorityRecords,
     ) -> Result<Option<chrono::DateTime<chrono::Utc>>> {
-        use crate::gate::{kernel_deps as deputy, seat_authority::read_grant};
         let advisor_merges = self.landing.policy.advisor_merges();
         if self.landing.floor || (advisor_merges && floor) {
             let env = aida_core::exec_context::Environment::capture();
-            let var = |name| env.var(name).ok().filter(|value| !value.is_empty());
-            let Some(job) = var(deputy::DEPUTY_JOB_ENV) else {
+            let job = env.var(crate::gate::kernel_deps::DEPUTY_JOB_ENV);
+            if job.map_or(true, |job| job.is_empty()) {
                 return Ok(None);
-            };
-            let spool = var(deputy::DEPUTY_SPOOL_ENV).context("the deputy job has no spool")?;
-            let marker = deputy::deputy_tty_marker_path(Path::new(spool), job);
-            let marker: deputy::DeputyTtyMarker = serde_json::from_slice(&std::fs::read(marker)?)?;
+            }
+            let marker = marker.context("the deputy job has no readable marker")?;
             return Ok(Some(marker.expires_at));
         }
-        let Some(mut grant) = grant.filter(|_| advisor_merges) else {
+        if !advisor_merges {
             return Ok(None);
-        };
-        let mut ends = grant.expires_at;
-        // The seat check just walked the same parents, bounded and cycle-safe.
-        for _ in 0..64 {
-            let Some(parent) = &grant.parent_grant_id else {
-                return Ok(Some(ends));
-            };
-            grant = read_grant(parent)?;
-            ends = ends.min(grant.expires_at);
         }
-        anyhow::bail!("the seat grant chain exceeds its validation limit")
+        anyhow::ensure!(
+            grants.last().is_some_and(|g| g.parent_grant_id.is_none()),
+            "the seat grant chain could not be read to its end"
+        );
+        Ok(grants.iter().map(|grant| grant.expires_at).min())
     }
 
-    /// An automatic train reads its labels and its authority again, and returns
-    /// when that authority ends. The spec policy is not read again here.
+    /// The label reads can wait for long, and they show neither the train's
+    /// base nor the tip of that base: both are read after them.
+    // trace:STORY-3181 | ai:codex
+    fn target_at_transport(&self, forge: &dyn Forge) -> Result<()> {
+        let mut sink = crate::network_retry::NoopSink;
+        let meta = forge.change_metadata(self.change.id, &mut sink)?;
+        anyhow::ensure!(
+            meta.head_sha == self.tip && meta.base_ref == self.base_ref,
+            "the train's head or base changed before the merge call"
+        );
+        let protected = crate::gate::review_carryover::protected_base(&self.root)
+            .map_err(|e| anyhow::anyhow!(e.reason()))?;
+        anyhow::ensure!(
+            protected == self.base_ref,
+            "the protected base changed before the merge call"
+        );
+        self.authority(&self.root, &self.change)?;
+        // A read cut short by the limit must not count as an answer.
+        crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+            .map(drop)
+            .context("the checks before the merge call ran out of time")
+    }
+
+    /// An automatic train reads its labels, its target and its authority again,
+    /// and returns when that authority ends. The spec policy is not read again here.
     /// Covers follow and holds come last. trace:STORY-3181 | ai:codex
     fn automatic_at_transport(
         &self,
+        forge: &dyn Forge,
         cars: &[Car],
     ) -> Result<Option<chrono::DateTime<chrono::Utc>>> {
         use crate::gate::{role_authority, seat_authority, ship};
@@ -257,6 +295,12 @@ impl VerifiedTrainMerge<'_> {
                 anyhow::bail!("#{pr} is not merged: {why} (read before the merge call)");
             }
         }
+        let limit = std::time::Duration::from_secs(15);
+        crate::forge_lookup::with_forge_lookup_deadline(limit, || self.target_at_transport(forge))?;
+        // Those reads were journaled, so the last saved step must name the merge again.
+        journal::before("GitHub merge call")?;
+        // The expiry belongs to exactly the records that the checks accept.
+        let records = Self::authority_records();
         let subject = format!("PR-{}", self.change.id);
         let floor = role_authority::has_integrity_floor_authority();
         let grant = seat_authority::current_grant(&self.root);
@@ -269,17 +313,23 @@ impl VerifiedTrainMerge<'_> {
         if let Some(why) = refusal {
             anyhow::bail!(why);
         }
-        self.authority_ends(floor, grant)
+        #[cfg(test)]
+        journal::run_checkpoint_hook("authority accepted");
+        anyhow::ensure!(
+            json!(records) == json!(Self::authority_records()),
+            "the authority of this merge changed while it was read before the merge call"
+        );
+        self.authority_ends(floor, records)
             .context("the end of this merge's authority could not be read before the merge call")
     }
 
     // trace:STORY-3181 | ai:codex
-    pub(crate) fn check_at_transport(&self) -> Result<()> {
+    pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
         let authority_ends = match self.automatic_cars {
-            Some(cars) => self.automatic_at_transport(cars)?,
+            Some(cars) => self.automatic_at_transport(forge, cars)?,
             None => None,
         };
 

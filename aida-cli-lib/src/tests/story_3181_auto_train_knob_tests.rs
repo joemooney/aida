@@ -354,6 +354,8 @@ thread_local! {
     /// The expiry [`soon`] gave out, consumed by the late hold hook.
     static SOON: std::cell::Cell<Option<chrono::DateTime<chrono::Utc>>> = const { std::cell::Cell::new(None) };
     static LATE_HOLDS_DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Runs once between the authority checks and the second read of their records.
+    static AUTHORITY_ACCEPTED: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
 }
 
 fn soon() -> chrono::DateTime<chrono::Utc> {
@@ -380,6 +382,10 @@ impl MergeCheckpoint {
                     }
                     LATE_HOLDS_DONE.set(true);
                 }
+            } else if label == "authority accepted" {
+                if let Some(change) = AUTHORITY_ACCEPTED.take() {
+                    change();
+                }
             }
         })));
         Self
@@ -401,11 +407,21 @@ impl Drop for MergeCheckpoint {
     fn drop(&mut self) {
         journal::AFTER_CHECKPOINT.set(None);
         SOON.set(None);
+        AUTHORITY_ACCEPTED.set(None);
     }
 }
 
 fn late_cover_merge(
     f: &Fixture,
+    release: Option<MandateCover>,
+    before_merge: impl FnOnce(&Built),
+) -> Result<()> {
+    late_merge(f, &[11], release, before_merge)
+}
+
+fn late_merge(
+    f: &Fixture,
+    prs: &[u64],
     release: Option<MandateCover>,
     before_merge: impl FnOnce(&Built),
 ) -> Result<()> {
@@ -415,9 +431,9 @@ fn late_cover_merge(
     let root = f.root();
     let forge = GitHubForge::new(root);
     let mut live = f.live(&forge);
-    let member = live.gate(11).unwrap();
+    let members: Vec<_> = prs.iter().map(|pr| live.gate(*pr).unwrap()).collect();
     let base = live.fetch_main().unwrap();
-    let mut train = live.build(&base, &[member]).unwrap();
+    let mut train = live.build(&base, &members).unwrap();
     let change = live.open(&train, "train/story3181-late").unwrap();
     if let Some(cover) = release {
         use crate::gate::merge_hold_core as hold;
@@ -689,10 +705,10 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
         assert_eq!(calls(f.root()).len(), 1);
         assert_eq!(attempts.get(), 1, "merge checkpoint hook count");
         let entries = journal::entries(dir.path()).unwrap();
-        assert_eq!(entries[0].call, "GitHub merge attempt");
+        assert_eq!(entries[0].call, "GitHub merge call");
         let at_merge: journal::Entry =
             serde_json::from_slice(&fs::read(f.root().join("journal-at-merge")).unwrap()).unwrap();
-        assert_eq!(at_merge.call, "GitHub merge attempt");
+        assert_eq!(at_merge.call, "GitHub merge call");
     });
 }
 
@@ -774,6 +790,116 @@ fn story_3181_late_policy_refuses_a_lost_seat() {
         "merger = \"advisor\"",
         |_| fs::remove_dir_all(crate::gate::seat_authority::grant_dir().unwrap()).unwrap(),
         &["has the advisor perform"],
+    );
+}
+
+/// `change` happens while the first label read at the transport is running.
+// trace:STORY-3181 | ai:codex
+fn while_labels_are_read(change: fn(&Path)) -> impl Fn(&Path) {
+    move |root: &Path| {
+        let gh = GH.replace(
+            "def meta(n):",
+            "if 'url,state,headRefOid,labels' in a:\n    import time\n    (r/'transport-reading').touch(); end=time.time()+4\n    while not (r/'transport-go').exists() and time.time()<end: time.sleep(.02)\ndef meta(n):",
+        );
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&root.join("bin/gh"), gh);
+        let root = root.to_owned();
+        std::thread::spawn(move || {
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            while !root.join("transport-reading").exists() {
+                assert!(std::time::Instant::now() < end, "no label read");
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            change(&root);
+            fs::write(root.join("transport-go"), "").unwrap();
+        });
+    }
+}
+
+#[test]
+fn story_3181_late_target_refuses_a_base_that_moved_during_the_label_reads() {
+    let advance = |root: &Path| {
+        let tree = g(root, &["rev-parse", "origin/main^{tree}"]);
+        let next = g(root, &["commit-tree", &tree, "-porigin/main", "-mx"]);
+        let to = format!("{next}:refs/heads/main");
+        g(root, &["push", "-q", "origin", &to]);
+    };
+    let why = "main moved since its stacked proof";
+    late_refusal("", while_labels_are_read(advance), &[why]);
+}
+
+#[test]
+fn story_3181_late_target_refuses_a_train_that_got_another_base_during_the_label_reads() {
+    let retarget = |root: &Path| {
+        edit_state(root, |s| s["prs"]["77"]["baseRefName"] = json!("release"));
+    };
+    let why = "the train's head or base changed before the merge call";
+    late_refusal("", while_labels_are_read(retarget), &[why]);
+}
+
+#[test]
+fn story_3181_late_policy_reads_holds_after_the_label_reads() {
+    let hold = |root: &Path| {
+        let record = hold_on(11, &g(root, &["rev-parse", "source/BUG-2400"]));
+        crate::gate::merge_hold_core::place_hold(root, &record).unwrap();
+    };
+    let why = "refusing to merge PR-11";
+    late_refusal("", while_labels_are_read(hold), &[why]);
+}
+
+/// A car that is not the first gets a hold label between two merge attempts.
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_reads_the_labels_of_every_car_on_a_retry() {
+    drive_case(true, true, |f, _| {
+        let gh = GH.replace("s['prs']['11']['headRefOid']='f'*40", "pass");
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
+        edit_state(f.root(), |state| {
+            state["retry"] = json!(true);
+            state["prs"]["12"]["author"] = json!({"login": "fixture-implementer"});
+        });
+        let root = f.root().to_owned();
+        let head = g(&root, &["rev-parse", "source/STORY-2220"]);
+        let origin = f._origin.path();
+        g(origin, &["update-ref", "refs/pull/12/head", &head]);
+        let _hook = MergeCheckpoint::install(move |attempt| {
+            if attempt == 2 {
+                let held = json!([{"name": "aida:merge-hold"}]);
+                edit_state(&root, |s| s["prs"]["12"]["labels"] = held);
+            }
+        });
+        let result = late_merge(f, &[11, 12], None, |train| assert_eq!(train.cars.len(), 2));
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("#12 is not merged"), "{why}");
+        assert_eq!(calls(f.root()).len(), 1, "{why}");
+    });
+}
+
+/// The issuer of the advisor's grant is revoked right after the seat check.
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_policy_refuses_authority_that_changes_after_its_check() {
+    use crate::gate::seat_authority as seat;
+    let path = |id: &str| seat::grant_dir().unwrap().join(format!("{id}.json"));
+    late_refusal(
+        "merger = \"advisor\"",
+        move |_| {
+            let id = seat::current_grant_id().unwrap();
+            let mut grant: Value = serde_json::from_slice(&fs::read(path(&id)).unwrap()).unwrap();
+            let issuer = uuid::Uuid::new_v4().to_string();
+            grant["parent_grant_id"] = json!(issuer);
+            fs::write(path(&id), grant.to_string()).unwrap();
+            grant["id"] = json!(issuer);
+            grant["delegable_seats"] = json!(["advisor"]);
+            grant["parent_grant_id"] = Value::Null;
+            fs::write(path(&issuer), grant.to_string()).unwrap();
+            AUTHORITY_ACCEPTED.set(Some(Box::new(move || {
+                grant["revoked_at"] = json!(chrono::Utc::now());
+                fs::write(path(&issuer), grant.to_string()).unwrap();
+            })));
+        },
+        &["the authority of this merge changed"],
     );
 }
 

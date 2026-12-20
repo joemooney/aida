@@ -2504,7 +2504,7 @@ impl GitHubForge {
                     .map_err(std::io::Error::other)?;
                 if let Some(context) = train.as_deref() {
                     context
-                        .check_at_transport()
+                        .check_at_transport(self)
                         .map_err(std::io::Error::other)?;
                 }
                 let mut cmd = Command::new("gh");
