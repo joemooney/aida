@@ -21,13 +21,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-19T20:08:57.753013869Z
+modified_at: 2026-12-20T15:10:25.647263816Z
 req_type: Task
 relationships:
 - rel_type: References
   target_id: 01a19409-b52f-7e71-a2eb-404366bb7670
   created_at: 2026-12-19T20:08:57.752949868Z
   created_by: joe
+comments:
+- id: 01a29401-0abe-70e2-9ea0-cfb2d72c5274
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20): APPROVED, drive, strict review. I read 29480d28780 in full. The code is right: every check that blocks agents, scripts and contained seats (inline_grant_eligible) is unchanged, and end of input still mints nothing.
+    Needed before publishing, in the same PR:
+    1. Docs that would become untrue: docs/advanced/authority-and-seats.md (two places say that only a typed y issues the grant) and docs/cli/06-roles-sessions.md ([y/N/?], "Only a typed y", "Enter ... issues nothing"). The proof of a person is now Enter or y at an interactive terminal with no agent environment.
+    2. AC4 at command level: in aida-cli/tests/story_2215_inline_grant.rs a plain Enter launches under a child of a one-time grant. The n case exists; add end of input if the PTY helper can send it.
+    3. The subject and trace lines use TASK-4403, not the node-local ID. The PR body names the side effect: at "Close <epic>?" in queue advance, Ctrl-D now means no.
+    Landing needs a clean independent review: this changes how authority is given.
+  created_at: 2026-12-20T15:10:25.647263816Z
+  modified_at: 2026-12-20T15:10:25.647263816Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
