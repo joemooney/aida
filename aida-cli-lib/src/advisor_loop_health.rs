@@ -139,6 +139,16 @@ impl HealthReceipt {
         Unknown
     }
 
+    /// Whether `doctor check --fail-on-findings` fails for this service. The
+    /// service sends its own notice of consecutive dispatch failures, so a
+    /// scheduled check does not fail for those alone.
+    pub(crate) fn fails_check(&self, scheduled: bool) -> bool {
+        use HealthOutcome::*;
+        let own_notice =
+            self.controller == NoProgress && matches!(self.supervisor, Healthy | Disabled);
+        self.finding().is_some() && !(scheduled && own_notice)
+    }
+
     pub(crate) fn finding(&self) -> Option<crate::DoctorFinding> {
         use HealthOutcome::*;
         [self.controller, self.supervisor]
