@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:49:46.358853303Z
+modified_at: 2026-12-20T21:54:44.056078497Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -91,6 +91,20 @@ comments:
   created_at: 2026-12-20T21:49:46.358848870Z
   modified_at: 2026-12-20T21:49:46.358848870Z
   session_id: 01a2956685d9
+- id: 01a29573-3230-7653-a37b-7f41812b0a59
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 14:5x MST) on review round 1 of PR 6375 at 764e4585eec (BUG-2985 slice a, Refs, containment, request-changes). One fix round, the last one. Claude (claude-opus-5-5; containment work, head author). The round adds at most 150 lines with tests. A CLEAN independent review is required to land; no land-on-ruling.
+    F1 VALID, BLOCKING (AC4 regression): check the FINAL write set, after agent-new defaults are scoped to plan.launch_cwd (agent_launch.rs:3572), not the preliminary flags (codex_native_sandbox.rs:135,199; session/containment.rs:1099). Launch-level test: launcher directory and child --cwd differ; a disjoint child launches, an overlapping child refuses.
+    F2 VALID, BLOCKING (AC4 regression): for FD/private-runtime mounts (launch/contained.rs:313, :513-518, :532-541) check the writable HOST backing, not the sandbox destination. Regression test with a private-runtime remap whose destination is under the hooks path's vendor parent: launches.
+    F3 VALID, in the round (claimed AC2 coverage): pass the effective cwd into the native Claude backend check (session/interactive.rs:88-101 resume with a recorded cwd outside Git). Test with an empty explicit grant list and an overlapping cwd: refuses.
+    F4 VALID, in the round, smallest form: the os_wrap guard (containment.rs:2140, :2249) refuses a writable path that is not valid UTF-8, so the checked path and the rendered bind are always the same. One test.
+    F5 VALID, in the round: one test each for a dangling/inaccessible hook ancestor and an unresolvable proposed grant (contained_boundary.rs:693-702): both refuse before argv rendering.
+    Mutation results for F1, F2, F3 and F5 in the PR body. Title stays (Refs BUG-2985). If the round cannot fit 150 lines, stop and report which finding does not fit; do not drop F1 or F2.
+  created_at: 2026-12-20T21:54:44.056078497Z
+  modified_at: 2026-12-20T21:54:44.056078497Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
