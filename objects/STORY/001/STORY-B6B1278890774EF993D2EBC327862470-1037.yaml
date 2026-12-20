@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T22:16:21.919171389Z
+modified_at: 2026-12-20T22:23:53.958239174Z
 req_type: Story
 tags:
 - architecture
@@ -29,6 +29,7 @@ tags:
 - deferred-comment:finding-hash:0d430698
 - deferred-comment:finding-hash:128ea46d
 - deferred-comment:finding-hash:14dbfce4
+- deferred-comment:finding-hash:19d05526
 - deferred-comment:finding-hash:23df5179
 - deferred-comment:finding-hash:339e1cde
 - deferred-comment:finding-hash:34890a6c
@@ -37,6 +38,7 @@ tags:
 - deferred-comment:finding-hash:4c2d9fbf
 - deferred-comment:finding-hash:5388f220
 - deferred-comment:finding-hash:5e4f2c9e
+- deferred-comment:finding-hash:933f7118
 - deferred-comment:finding-hash:9e3e193d
 - deferred-comment:finding-hash:a4cd4952
 - deferred-comment:finding-hash:b3b9c4ed
@@ -1225,6 +1227,30 @@ comments:
   modified_at: 2026-12-20T22:16:21.919171389Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2958d-e3a6-72c0-96f3-257d3fdb4a80
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19d05526
+
+    from-review:PR-6360
+    Reviewed sha: 23f86c8bf84a5d7d411fe21912dd79bc55ec21cb
+
+    STORY-3966 AC2 and signed brief item 3, ‘A call with a cutoff stays under that cutoff.’ vendor_run.rs:222 samples the time remaining before sandbox preparation, and the changed review_runner.rs:787–789 adds that relative duration after preparation. For example, if 100 ms remain when sampled, preparation takes 110 ms, and the first bwrap start sees ETXTBSY with the writer closing 5 ms later, the new retry can start the probe after the caller cutoff. Expected behavior is no retry after that cutoff. vendor_run.rs:224–227 still reports timeout before starting any vendor. Pinned main 7ca4d238eb41a453aea9460000c63f6cab141135 has the same relative setup boundary and uses one spawn, so the busy start itself fails immediately. The previous reviewed head c5c79c480afabf9bffc14f4751e3f9bc0603f7fc has identical code for this scenario. Pass the absolute cutoff through preflight and cap the helper at that instant.
+  created_at: 2026-12-20T22:23:53.766255210Z
+  modified_at: 2026-12-20T22:23:53.766255210Z
+  session_id: 01a2958a0ede
+- id: 01a2958d-e466-7df0-b77d-465d4e869ed1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:933f7118
+
+    from-review:PR-6360
+    Reviewed sha: 23f86c8bf84a5d7d411fe21912dd79bc55ec21cb
+
+    STORY-3966 AC2 and fix-round item 2, ‘the sign-in check stays inside its own limit.’ The changed review_runner.rs:1072–1075 sets a local deadline before the initial spawn, but lines 1134–1143 accept an exited child before checking that deadline and reject completed output only against the outer cutoff. With an outer cutoff longer than the local sign-in limit, a probe recovered after ETXTBSY that exits successfully just after the local limit during a 20 ms poll can therefore report SignedIn instead of NoAnswer. The sandbox poll at lines 796–808 similarly accepts a successful exit observed just after its local limit. Pinned main 7ca4d238eb41a453aea9460000c63f6cab141135 has the same completion ordering for first-attempt starts. The previous reviewed head c5c79c480afabf9bffc14f4751e3f9bc0603f7fc has identical code for these cases. Check the effective local deadline before accepting a finished probe.
+  created_at: 2026-12-20T22:23:53.958235190Z
+  modified_at: 2026-12-20T22:23:53.958235190Z
+  session_id: 01a2958a0ede
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
