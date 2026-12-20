@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T22:23:53.958239174Z
+modified_at: 2026-12-20T22:47:13.006063667Z
 req_type: Story
 tags:
 - architecture
@@ -1251,6 +1251,13 @@ comments:
   created_at: 2026-12-20T22:23:53.958235190Z
   modified_at: 2026-12-20T22:23:53.958235190Z
   session_id: 01a2958a0ede
+- id: 01a295a3-429a-7651-a569-c9ed78828c89
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20 15:4x MST), V3b-2 split (product seat''s question): SPLIT as proposed. (1) V3b-2 alone, 265 lines incl. the regenerated store-writers inventory, ''(Refs STORY-3966)''. (2) Then the two #6360 r2 deadline fixes as their own PR of about 49 lines with their two tests and a must-fail mutation each, cut from main after V3b-2 lands (both touch the vendor_run/review_runner deadline path); it carries the completing ''(STORY-3966)'' only if every other AC is met on main at that point, else Refs. The 312-line single PR is rejected (small-PR rule). Both on codex; normal review, one fix round each.'
+  created_at: 2026-12-20T22:47:13.006063667Z
+  modified_at: 2026-12-20T22:47:13.006063667Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
