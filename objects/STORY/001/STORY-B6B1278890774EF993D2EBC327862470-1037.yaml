@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-14T16:58:23.885160962Z
+modified_at: 2026-12-20T16:42:27.573981182Z
 req_type: Story
 tags:
 - architecture
@@ -1083,6 +1083,13 @@ comments:
   modified_at: 2026-12-14T16:58:23.885158026Z
   session_id: 01a27575-f8a7-7823-9157-7dbb6b9b42b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a29455-4e84-7670-94fb-143dd96672ed
+  author: joe
+  content: 'ADVISOR (2026-12-20 09:42 MST): slice ''spawn retry'' is signed, brief bc1a982679e6 (.aida/tmp/brief-STORY-3966-spawn-retry-signed.md), cap 51 changed lines, own new PR (Refs), codex. The rest of V3b-2 stays separate.'
+  created_at: 2026-12-20T16:42:27.573981182Z
+  modified_at: 2026-12-20T16:42:27.573981182Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
