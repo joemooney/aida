@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: rendering. The route body renders any registered job's output, not only a Doctor envelope: worktree gc --fail-on-findings items and string findings render too. The 9 KiB cap applies to the whole body, including a bounded final stderr line (a single long error line can't consume the budget).
   - AC2: mailbox integration and hygiene. New route deliveries emit the same MailReceived event as a normal mailbox send (suppressed on replay), and trip_mail entries are pruned once a trip is delivered and its job is marked done, so recurring failures don't grow the route YAML indefinitely.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:55:58.609393655Z
-modified_at: 2026-12-20T14:43:10.850444736Z
+modified_at: 2026-12-20T14:43:15.566262729Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -73,6 +73,15 @@ history:
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a293e8-29ee-7681-a3e8-f79e609cd52c
+  author: joe
+  timestamp: 2026-12-20T14:43:15.566252404Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
