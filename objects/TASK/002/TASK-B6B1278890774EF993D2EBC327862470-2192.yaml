@@ -21,8 +21,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-20T15:10:30.030135074Z
+modified_at: 2026-12-20T18:26:54.100067585Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:24d7b496
+- deferred-comment:finding-hash:81b5942d
+- deferred-comment:finding-hash:93e36eac
 relationships:
 - rel_type: References
   target_id: 01a19409-b52f-7e71-a2eb-404366bb7670
@@ -42,6 +46,42 @@ comments:
   modified_at: 2026-12-20T15:10:25.647263816Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294b4-e6d4-76a0-a92c-e74776de1964
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:81b5942d
+
+    from-review:TASK-4403
+    Reviewed sha: 484f4dc6b90fe360e10de917d9c0a92189a56d46
+
+    TASK-4403 says “invalid input ... still abort without minting a grant.” Entering maybe at the changed default-yes offer should end the launch attempt without minting a grant. At agent_launch.rs:4805 the call still uses the generic retry policy (context_prompt.rs:136–150), so it prints a diagnostic and remains open for another answer. Pinned main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 also retries invalid answers, so immediate abort is unmet claimed behavior. The switch to yes by default also changes what a blank retry does. Implement and test the task-specific invalid-answer behavior or leave the task open.
+  created_at: 2026-12-20T18:26:53.268002570Z
+  modified_at: 2026-12-20T18:26:53.268002570Z
+  session_id: 01a294b12649
+- id: 01a294b4-e8df-7b50-acdf-8e744fc4ec0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:24d7b496
+
+    from-review:TASK-4403
+    Reviewed sha: 484f4dc6b90fe360e10de917d9c0a92189a56d46
+
+    Add direct coverage of acee59ce at the new default-yes inline grant prompt. The generic help test still uses a default-no unrelated prompt and the changed card test only renders the card. Assert that ? reprints the grant facts, repeats [Y/n/?], and does not issue a parent grant before the follow-up response. This is a coverage follow-up for the existing help dispatch.
+  created_at: 2026-12-20T18:26:53.791158267Z
+  modified_at: 2026-12-20T18:26:53.791158267Z
+  session_id: 01a294b12649
+- id: 01a294b4-ea14-7b52-8bda-d2f0acb35a8f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:93e36eac
+
+    from-review:TASK-4403
+    Reviewed sha: 484f4dc6b90fe360e10de917d9c0a92189a56d46
+
+    The updated showcase guide displays raw trace comments to readers at authority.html:62 and :133. build.py:69–71 escapes the inline comments that were added to authority-and-seats.md:96 and :199. Pinned main renders both passages without this text. Move the traces out of the rendered prose and regenerate the showcase. Keep the trace in 06-roles-sessions.md outside the middle of its explanatory paragraph as well.
+  created_at: 2026-12-20T18:26:54.100063320Z
+  modified_at: 2026-12-20T18:26:54.100063320Z
+  session_id: 01a294b12649
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
