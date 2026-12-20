@@ -3249,6 +3249,34 @@ impl Cache {
             .collect();
         Ok(ids)
     }
+
+    /// Every parent of every spec, by child UUID and in ID order. A parent in
+    /// `native` is named by its native ID, as a list row with that UUID is.
+    // trace:STORY-3962 | ai:codex
+    pub fn parent_ids(&self, native: &HashSet<Uuid>) -> Result<HashMap<Uuid, Vec<String>>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT e.child_id, e.parent_id, p.agreed_id, p.spec_id
+               FROM hierarchy_edges e
+               JOIN requirements_cache p ON p.id = e.parent_id",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut parents: HashMap<Uuid, Vec<String>> = HashMap::new();
+        while let Some(row) = rows.next()? {
+            let uuid =
+                |column| -> Result<_> { Ok(Uuid::parse_str(&row.get::<_, String>(column)?)) };
+            let (Ok(child), Ok(parent)) = (uuid(0)?, uuid(1)?) else {
+                continue;
+            };
+            let (agreed, spec): (Option<String>, Option<String>) = (row.get(2)?, row.get(3)?);
+            let agreed = agreed.filter(|_| !native.contains(&parent));
+            if let Some(id) = agreed.or(spec) {
+                parents.entry(child).or_default().push(id);
+            }
+        }
+        parents.values_mut().for_each(|ids| ids.sort());
+        Ok(parents)
+    }
 }
 
 // --------------------------------------------------------------- schema drift
