@@ -2134,7 +2134,8 @@ true"#;
         use aida_core::toml_quote::toml_string;
         let lease = crate::lease_path(&fx.main, "b21693665000");
         std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
-        let started_at = (chrono::Utc::now() - chrono::Duration::hours(age_hours)).to_rfc3339();
+        let base: chrono::DateTime<chrono::Utc> = "2026-12-08T16:00:00Z".parse().unwrap();
+        let started_at = (base - chrono::Duration::hours(age_hours)).to_rfc3339();
         std::fs::write(
             lease,
             format!(
@@ -2146,6 +2147,67 @@ true"#;
             ),
         )
         .unwrap();
+    }
+
+    // trace:STORY-3665 | ai:codex
+    #[test]
+    fn story_3665_publish_chooses_only_eligible_claims() {
+        use crate::codex_native_sandbox::normal_terminal_publication;
+        use std::fs;
+        let fx = fixture();
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-1", 25, "");
+        let path = crate::lease_path(&fx.main, "b21693665000");
+        fs::rename(&path, path.with_file_name("older.toml")).unwrap();
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-2", 0, "");
+        let body = fs::read_to_string(&path)
+            .unwrap()
+            .replace("b21693665000", "b21693665001");
+        let wrong = body.replace(r#"branch = "other""#, r#"branch = "wrong""#);
+        let ending = format!("{body}ending_retained_at = \"2026-12-08T17:00:00Z\"\n");
+        for (candidate, scope) in [
+            (&wrong, "STORY-1"),
+            (&ending, "STORY-1"),
+            (&body, "STORY-2"),
+        ] {
+            fs::write(&path, candidate).unwrap();
+            let command = format!("aida ship {scope} -m '<type(scope): summary>' --no-merge");
+            let hint = normal_terminal_publication(&fx.other_wt, false);
+            assert!(hint.contains(&command), "{hint}");
+        }
+    }
+
+    // trace:STORY-3665 | ai:codex
+    #[test]
+    fn story_3665_publish_uses_one_bounded_read() {
+        use crate::codex_native_sandbox::normal_terminal_publication_with;
+        use aida_core::seat_clone_detect::read_regular_file;
+        use std::fs;
+        let fx = fixture();
+        let lease = crate::lease_path(&fx.main, "b21693665000");
+        let extra = lease.with_file_name("extra.manifest.toml");
+        for (fail_read, scope) in [(false, "STORY-3665"), (true, "<SPEC>")] {
+            write_publish_lease(&fx, &fx.other_wt, "other", "STORY-3665", 0, "");
+            fs::write(&extra, "").unwrap();
+            let mut reads = Vec::new();
+            let hint = normal_terminal_publication_with(&fx.other_wt, false, |path| {
+                reads.push(path.to_owned());
+                if fail_read && path == extra {
+                    fs::remove_file(path).unwrap();
+                    fs::create_dir(path).unwrap();
+                }
+                let body = read_regular_file(path);
+                if !fail_read && path == lease {
+                    fs::write(path, "changed after reading").unwrap();
+                }
+                body
+            });
+            let command = format!("aida ship {scope} -m '<type(scope): summary>' --no-merge");
+            assert!(hint.contains(&command), "{hint}");
+            if !fail_read {
+                reads.sort();
+                assert_eq!(reads, [lease.clone(), extra.clone()]);
+            }
+        }
     }
 
     // trace:STORY-3665 | ai:codex
