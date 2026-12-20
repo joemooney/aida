@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-2859",
+  "publishes": [
+    {
+      "at": "2026-12-20T20:17:17.960626888Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-19T03:51:05.646339146Z",
+      "spec": "STORY-2859",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6349,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "36e7191ffcc8cd3688c9b05c11b6741e9fb6a350"
+      }
+    },
+    {
+      "ts": "2026-12-19T03:51:37.059737924Z",
+      "spec": "STORY-2859",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — REQUEST CHANGES. Reviewed the full landed diff (tree 54f59bc30bfc27e8ea8b3b566e589431d6c405be onto pinned main 4b652bd475584bfb07d8eea07970bcc5f2ebb124), and attributed it against merge base 072269e46b340cbb325cea2b8c9293fa203b80c8. The one intervening base commit (#6340) changes queue pickup and PR lease takeover. No finding depends on those changes. The original reviewed head is 36e7191ffcc8cd3688c9b05c11b6741e9fb6a350. The mailbox fix itself passes source review: after saving the notice with the failure count, the threshold error is retained while the existing delivery path runs. The completing trailer is the blocker. The current AIDA status is Done, so switching to Refs alone still leaves BUG-2696 completion risk.\n\nSTORY-2859 acceptance walk. The generated worksheet has no formal Acceptance section. These rows use the canonical description, linked design and the advisor exceptions quoted in the PR body. Test results are existing publication evidence or source inspection as stated.\n- Typed health outcomes and receipts — verified by HealthReceipt/HealthOutcome in advisor_loop_health.rs and the published story_2859_p1a_receipts results in PR #6303.\n- Trusted failure threshold — verified by the pinned-config read and positive threshold validation in doctor_cmd.rs:559–577 and its use in advisor_loop_health.rs:65–69.\n- Trusted stopped window — verified by doctor_cmd.rs:559–577 and the supervisor heartbeat comparison in advisor_loop_health.rs:72–75.\n- Trusted reminder knob — unverified. HealthPolicy rejects reminder_secs and the failure notice push throttle uses a fixed ten minutes.\n- Independent read-only stopped-controller probe — verified by the separate controller assessment in advisor_loop_health.rs:62–70 and both published story_2859_p1a_receipts cases.\n- Independent read-only stopped-supervisor probe — verified by the separate supervisor assessment in advisor_loop_health.rs:71–84 and both published story_2859_p1c_withdrawn_heartbeat cases.\n- Successful-monitor prerequisite — unverified. The focused doctor emits a report and the service launch path proceeds without consuming a successful monitor receipt.\n- BUG-2621 holder integration — verified by tick_with and contended in advisor_loop_service.rs, with the existing verified/unverified holder fixtures.\n- No-progress integration — verified by the controller failure count and supervisor heartbeat checks in advisor_loop_health.rs:62–75.\n- BUG-2631 operator channel and opt-in push — verified by record_outcome's send_direct_bounded call, notify.rs's configuration check and existing failed-push regression evidence reported on the PR.\n- Always-on advisor mailbox for failure episodes — verified by the shared delivery path and the reported passing story2859_broken_config_does_not_hold_back_the_notice cases for both services. The reported M1 mutation failed in both cases.\n- Per-channel retry state — not-applicable-because the named advisor exception permits mailbox delivery and configured push without per-channel retry state.\n- Independent recovery — verified by the existing stable-ID mailbox recovery fixtures and the changed control flow preserving mailbox delivery on push-policy error. The separate recovery event called for by the linked design is unverified in the following row.\n- Separate recovery event on success (linked design) — unverified. Success resets the episode and delivers carried failure notices, with no distinct recovery event.\n- Independent stopped-service alerting (linked design) — unverified. The focused doctor renders stopped outcomes with no operator transport call, including when the watched supervisor is down.\n- Stopped regression — verified by the published stopped-controller and withdrawn-supervisor cases in PR #6303.\n- Disabled regression — verified by pause and drain cases in story_2859_p1a_receipts, published with PR #6303.\n- Contention regression in doctor — not-applicable-because the advisor ruled out observing lock contention in the read-only doctor.\n- Multi-channel outage regression — verified by the existing injected failed-push regression for mailbox independence, the malformed config regression for push-policy failure, and the carried-notice outage fixtures for later mailbox recovery. This evidence uses the advisor's revised channel contract.\n- Prior PR #6040 follow-ups — not-applicable-because the named advisor exception retains them as existing comments on STORY-2859.\n- Prerequisites (STORY-2857, BUG-2621, BUG-2631) — verified by their AIDA Completed status.\n\nPublished implementation checks specific to this diff.\n- AC1 malformed config still delivers with a sent receipt and returns an error — verified by the reported two-service story2859_broken_config_does_not_hold_back_the_notice run and source path.\n- AC2 threshold count and notice are saved together before policy I/O — verified by the single initial ledger write, the captured snapshots and the reported M2 mutation failure in both services.\n- AC3 failed push persists its backoff and still delivers mail — verified by the reported two-service bug2640_failed_push_persists_backoff_and_delivers_mailbox_notice run.\n- AC4 due push precedes mailbox delivery and a mailbox error takes precedence — verified by source order and error propagation in advisor_loop_service.rs:1709–1735.\n\nThe remaining implementation gaps predate this diff and are follow-ups to the acceptance review. The completing title and commit subject are new to this head. Exact-head FAST checks were in progress at review time, with no failures reported. No local tests were run.",
+        "recovery_hint": "address the review findings, move STORY-2859 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-19T07:12:57.105878312Z",
+      "spec": "STORY-2859",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6349,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "979409eea23b701f703ebf38c9ea495f6c48ab26"
+      }
+    },
+    {
+      "ts": "2026-12-19T07:13:09.377235585Z",
+      "spec": "STORY-2859",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 — Request changes. Reviewed the complete landed diff against pinned main 5048ddcae781f9d1390e58c66818c416a75d36f8 (landed tree 8a38ffe8e28056294ce0aa2c8e19fd1d85cbcaee, merge base 6193c22c5425c17cd9b8ebc2a8bab2dc52d539f9). The PR head is one commit behind. The intervening base change (#6351) affects report lookup in mail text. No finding depends on that change. STORY-2859 acceptance: PASS for typed receipts and read-only stopped-controller and stopped-supervisor observations. PASS for the paired threshold write and mailbox delivery through a config parse error. The original parse error is returned after mailbox delivery, and the opt-in capture and reported mutations cover the early return, split write, empty capture and wrong error. PARTIAL for the scheduled guard. The fixed command and advisor route are wired, but the route deduplicates by due item rather than by continuous service-health episode. The scheduled NoProgress exemption also regresses the existing direct doctor exit status and general findings. The advisor's amended scope supersedes the earlier reminder, monitor prerequisite, recovery-event, contention and per-channel retry criteria. Keep STORY-2859 open if once-per-episode delivery remains partial. The title and both implementation commit subjects claim completion, and the spec is already Done, so a Refs revision also needs an advisor status correction before landing. Exact-head FAST gates and compile were still running at review time. Judgment is based on source and the supplied test and mutation evidence.",
+        "recovery_hint": "address the review findings, move STORY-2859 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-20T18:46:21.980831816Z",
+      "spec": "STORY-2859",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6365,
+        "verdict": "APPROVED",
+        "reviewed_sha": "00b3c1ec3b050fcd45378fd0aaaa701b1451d7ef"
+      }
+    },
+    {
+      "ts": "2026-12-20T20:15:55.688756131Z",
+      "spec": "STORY-2859",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6365
+      }
+    },
+    {
+      "ts": "2026-12-20T20:17:17.012397018Z",
+      "spec": "STORY-2859",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b3607cf001f77aeb886066407326d6ffe2581623",
+        "pr": 6365,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
