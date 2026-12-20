@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T15:47:15.811127610Z
+modified_at: 2026-12-20T15:50:29.086914870Z
 req_type: Story
 tags:
 - architecture
@@ -39,11 +39,13 @@ tags:
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:6cacfcd6
+- deferred-comment:finding-hash:745be0fd
 - deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
 - deferred-comment:finding-hash:8c2d7b32
 - deferred-comment:finding-hash:944074d9
+- deferred-comment:finding-hash:99060aa2
 - deferred-comment:finding-hash:a22a7917
 - deferred-comment:finding-hash:a379628a
 - deferred-comment:finding-hash:aac13e2d
@@ -51,7 +53,9 @@ tags:
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
+- deferred-comment:finding-hash:c81ba5ee
 - deferred-comment:finding-hash:ca856d40
+- deferred-comment:finding-hash:dc63c3bc
 - deferred-comment:finding-hash:dc9586be
 - deferred-comment:finding-hash:e0d14fb1
 - deferred-comment:finding-hash:f09d0162
@@ -1425,6 +1429,54 @@ comments:
   created_at: 2026-12-20T15:39:51.339282163Z
   modified_at: 2026-12-20T15:39:51.339282163Z
   session_id: 01a293cb413d
+- id: 01a29425-aecf-7330-abf4-d015443ab9a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc63c3bc
+
+    from-review:PR-6357
+    Reviewed sha: ad948a8c3e70a47f482178354f14dabd4bc252fc
+
+    Keep parent IDs joinable when the list relabels a colliding ID. Signed item 3 requires “the IDs in the same form as spec_id in the same answer, so that a program can join them.” If EPIC-2 is the native and agreed ID of one epic and another epic with native ID EPIC-8 also claims agreed ID EPIC-2, a child linked to EPIC-8 should join to the row whose spec_id is EPIC-8. The existing BUG-1535 relabel at requirements_cli.rs:5153 correctly emits that parent row under its native ID. Cache::parent_ids at cache.rs:3258 still returns EPIC-2, so the child joins to the other epic. When both epics parent the child, DISTINCT on the projected text also collapses the two UUIDs into one. Deduplicate on the edge UUID pair and project list parent IDs using the same collision policy as the rows. The pinned base already relabels rows and had no parent column.
+  created_at: 2026-12-20T15:50:27.279142894Z
+  modified_at: 2026-12-20T15:50:27.279142894Z
+  session_id: 01a2941eff89
+- id: 01a29425-b0c1-74b1-9432-7532f9de8c41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:745be0fd
+
+    from-review:PR-6357
+    Reviewed sha: ad948a8c3e70a47f482178354f14dabd4bc252fc
+
+    Read parent edges with the result rows from one pinned cache snapshot. The advisor ruling on STORY-3962 requires “Read from the same load as the list,” and signed item 3 requires joinable JSON. Let a list or search select both a child and its parent, then let a committed parent-ID reassignment refresh the cache after the result read and before parents_for. The result still contains the parent row under its old ID, while parent_ids can emit the new ID, which matches no row. requirements_cli.rs:5085/5698 and :10228/10285/:10332 invoke separately pinned tolerant reads. Run the batch hierarchy query inside the same snapshot as the summaries and cover an intervening refresh. Pinned main has only the result read for search and no parent column.
+  created_at: 2026-12-20T15:50:27.777417568Z
+  modified_at: 2026-12-20T15:50:27.777417568Z
+  session_id: 01a2941eff89
+- id: 01a29425-b364-7d52-b724-fbf3de0b3d45
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:99060aa2
+
+    from-review:PR-6357
+    Reviewed sha: ad948a8c3e70a47f482178354f14dabd4bc252fc
+
+    Clarify the new search JSON combination in --fields help. search --json --fields parent now succeeds, but the help at list_render.rs:235 promises exactly the selected columns in their requested order and mirrors list. The JSON branch at requirements_cli.rs:10278 keeps spec_id, title, req_type, status and tags and adds parent. Document the additive JSON rule while keeping the exact-column language for human and TOON output. The pinned base refused the explicit --json and --fields combination.
+  created_at: 2026-12-20T15:50:28.452957170Z
+  modified_at: 2026-12-20T15:50:28.452957170Z
+  session_id: 01a2941eff89
+- id: 01a29425-b5de-7922-b290-135b47f8082b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c81ba5ee
+
+    from-review:PR-6357
+    Reviewed sha: ad948a8c3e70a47f482178354f14dabd4bc252fc
+
+    Avoid the unused whole-graph query on grouped tree output. list --tree --fields parent --format human now accepts the field and performs parents_for at requirements_cli.rs:5698, but the tree renderer at :6089 never consumes it. A nonempty tree still uses the separate store load for its groups. Skip the projection for this format or explicitly refuse the unsupported combination. The base already used a separate grouped tree layout.
+  created_at: 2026-12-20T15:50:29.086910576Z
+  modified_at: 2026-12-20T15:50:29.086910576Z
+  session_id: 01a2941eff89
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
