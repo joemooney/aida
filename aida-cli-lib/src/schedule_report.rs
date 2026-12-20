@@ -36,12 +36,21 @@ pub(crate) fn note(project_root: &Path, job: &str, trip_id: &str) -> Option<Stri
     let target = project_root.join(&relative);
     target.is_file().then_some(())?;
     let file = std::fs::File::open(target).ok()?;
-    let header = format!("trip: {trip_id}\n");
     let mut line = Vec::new();
-    BufReader::new(file.take(header.len().min(4096) as u64))
+    BufReader::new(file.take(4096))
         .read_until(b'\n', &mut line)
         .ok()?;
-    (line == header.as_bytes()).then(|| {
+    let stored = std::str::from_utf8(line.strip_prefix(b"trip: ")?.strip_suffix(b"\n")?).ok()?;
+    let matches = if stored == trip_id {
+        true
+    } else {
+        let (stored_job, stored_time) = stored.rsplit_once('@')?;
+        let (routed_job, routed_time) = trip_id.rsplit_once('@')?;
+        stored_job == routed_job
+            && chrono::DateTime::parse_from_rfc3339(stored_time).ok()?
+                >= chrono::DateTime::parse_from_rfc3339(routed_time).ok()?
+    };
+    matches.then(|| {
         format!(
             "Latest report of {job} on {}: {}",
             crate::coordination::hostname(),
@@ -54,6 +63,20 @@ pub(crate) fn note(project_root: &Path, job: &str, trip_id: &str) -> Option<Stri
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn story_3321_note_matches_a_later_trip_of_the_same_job() {
+        let tmp = tempfile::tempdir().unwrap();
+        let job = "team@check";
+        write(tmp.path(), job, "team@check@2026-09-11T10:00:00Z", "").unwrap();
+        let note_for = |trip| note(tmp.path(), job, trip);
+        let latest = note_for("team@check@2026-09-11T10:30:00+01:00").unwrap();
+        assert!(latest.starts_with("Latest report of team@check on "));
+        assert!(note_for("team@check@2026-09-11T11:00:00Z").is_none());
+        assert!(note_for("other@2026-09-11T09:00:00Z").is_none());
+        assert!(note_for("team@check").is_none());
+    }
+
     #[test]
     fn story_3321_report_refuses_symlinked_folder() {
         let tmp = tempfile::tempdir().unwrap();
