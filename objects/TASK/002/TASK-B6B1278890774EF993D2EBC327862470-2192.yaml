@@ -21,10 +21,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-20T18:29:05.937285077Z
+modified_at: 2026-12-20T19:47:03.708551621Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
+- deferred-comment:finding-hash:3fad790a
 - deferred-comment:finding-hash:81b5942d
 - deferred-comment:finding-hash:93e36eac
 relationships:
@@ -96,6 +97,18 @@ comments:
   modified_at: 2026-12-20T18:29:02.415561310Z
   session_id: 01a294ad-47b5-7d32-84df-30635ba29549
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294fe-4d9c-70b1-bdff-5f794f7daad6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fad790a
+
+    from-review:TASK-4403
+    Reviewed sha: ba15b93bebdd97c50d646edf6a5291a48287d197
+
+    Update the PR description to remove the outdated statement that Ctrl-D now means no at queue advance's Close <epic>? prompt. The second commit restores the shared prompt behavior and the advisor explicitly withdrew the side effect.
+  created_at: 2026-12-20T19:47:03.708547819Z
+  modified_at: 2026-12-20T19:47:03.708547819Z
+  session_id: 01a294fb1d7e
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
