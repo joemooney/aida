@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:55:02.531298104Z
+modified_at: 2026-12-20T21:55:14.922542331Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -110,6 +110,24 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6375-r1.txt'
   created_at: 2026-12-20T21:55:02.347378299Z
   modified_at: 2026-12-20T21:55:02.347378299Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29573-a7b5-7d32-ac99-99fcaf948629
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6375):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 764e4585eecc
+    Recorded: 2026-12-20T21:49:13.252857348+00:00
+    Findings:
+    1. Check the effective launch directory after scoping agent-new defaults. The new check in aida-cli-lib/src/codex_native_sandbox.rs:135,199 runs during initial default composition (launch_defaults.rs:185, agent_launch.rs:3386), before agent_launch.rs:3572 replaces those flags using plan.launch_cwd. A native Codex launch requested from $HOME with --cwd pointing at a disjoint ordinary AIDA checkout now refuses on the launcher directory, even when all final grants are disjoint. The pinned base 1b63e4caa672d6d52d8bc3286929a322efb139d2 builds the preliminary flags and then scopes them to the requested checkout. The Claude defaults can hit the same early check at session/containment.rs:1099 when the launcher's Git root overlaps but the final tree does not. “A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged” (AC4). Validate the final write set and add a launch-level test with different launcher and child directories.
+    2. Preserve shared-wrapper launches over private runtime mounts. WriteProfile::args at aida-cli-lib/src/launch/contained.rs:313 tests Mount.path as a host writable source, but install_private_runtime at lines 513–518 and 532–541 rewrites it to the sandbox destination of a bind backed by private state. For an otherwise valid Antigravity diagnostic launch in a disjoint ordinary checkout, when the resolved hook path is in .gemini/config, the landed code refuses on the mount destination. On 1b63e4caa672d6d52d8bc3286929a322efb139d2, the wrapper renders the private scratch FD over the masked vendor parent and never grants writes to the host .gemini/config. “A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged” (AC4). Check the actual writable host backing of FD mounts and cover a private-runtime remap with a regression test.
+    3. Include Claude's implicit writable launch directory. “The check covers ... Claude's own sandbox” (AC2), and AC1 requires refusal for an overlapping writable project root. The new check at aida-cli-lib/src/session/containment.rs:1098–1099 receives only Git-derived roots and explicit grants. The native interactive resume builder at session/interactive.rs:88–101 accepts an existing recorded cwd outside Git. When that working directory overlaps the protected folder, Git returns no roots and the check succeeds with an empty list, although Claude's Bash sandbox includes its startup working directory. Expected: refuse this launch with the overlap diagnostic. Observed by source: constructs a contained Claude command in that cwd. Pinned 1b63e4caa672d6d52d8bc3286929a322efb139d2 also builds the command, so this is a missed claim of the patch rather than a baseline regression. Pass the effective cwd into the native backend check and test an empty explicit grant list. Claude documentation: https://code.claude.com/docs/en/sandboxing
+    4. Validate the paths the legacy bwrap renderer will actually bind. The signed os_wrap slice claims checks over every writable bind. At aida-cli-lib/src/session/containment.rs:2140 and 2249 the guard checks PathBuf values, while the renderer at lines 1826 and 1867 emits lossy UTF-8 strings. For a non-UTF-8 writable path with a different rendered filesystem path, the checked source can be disjoint while the source actually requested from bwrap overlaps the protected folder. Expected: refuse or preserve the original path bytes. Observed by source: the check can succeed and render a different bind. 1b63e4caa672d6d52d8bc3286929a322efb139d2 already used the lossy renderer, so the new guard misses its claimed coverage without worsening the old transport. Ensure both os_wrap callers validate the same path representation they bind.
+    5. Add an assertion for the new fail-closed path resolution in aida-cli-lib/src/contained_boundary.rs:693–702. A dangling or inaccessible hook ancestor and an unresolvable proposed grant exercise distinct refusal branches. The new backend tests cover ordinary grants, missing hook directories with resolvable ancestors, and successfully resolved links. The reported six mutations do not test either error branch. The build-slot tests exercise the reused resolver through a different caller and cannot detect either new refusal being swallowed. This is a new containment test gap relative to 1b63e4caa672d6d52d8bc3286929a322efb139d2, which did not have these branches. Test rejection of each ambiguous path before the wrapper reaches argv rendering or its preflight.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T21:55:14.485691506Z
+  modified_at: 2026-12-20T21:55:14.485691506Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
