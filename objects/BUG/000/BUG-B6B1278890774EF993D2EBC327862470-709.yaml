@@ -18,8 +18,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:48:48.405141137Z
+modified_at: 2026-12-20T21:49:46.358853303Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:12e0488f
+- deferred-comment:finding-hash:6b5b0ff9
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
   author: joe
@@ -64,6 +67,30 @@ comments:
   created_at: 2026-12-20T21:44:11.223957430Z
   modified_at: 2026-12-20T21:44:11.223957430Z
   session_id: 01a295119c4d
+- id: 01a2956e-a3ff-7722-9259-28f7be1def78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b5b0ff9
+
+    from-review:PR-6375
+    Reviewed sha: 764e4585eeccd12e8f48ecad12b433f5b9eb2044
+
+    Include Claude's implicit writable launch directory. “The check covers ... Claude's own sandbox” (AC2), and AC1 requires refusal for an overlapping writable project root. The new check at aida-cli-lib/src/session/containment.rs:1098–1099 receives only Git-derived roots and explicit grants. The native interactive resume builder at session/interactive.rs:88–101 accepts an existing recorded cwd outside Git. When that working directory overlaps the protected folder, Git returns no roots and the check succeeds with an empty list, although Claude's Bash sandbox includes its startup working directory. Expected: refuse this launch with the overlap diagnostic. Observed by source: constructs a contained Claude command in that cwd. Pinned 1b63e4caa672d6d52d8bc3286929a322efb139d2 also builds the command, so this is a missed claim of the patch rather than a baseline regression. Pass the effective cwd into the native backend check and test an empty explicit grant list. Claude documentation: https://code.claude.com/docs/en/sandboxing
+  created_at: 2026-12-20T21:49:45.855847210Z
+  modified_at: 2026-12-20T21:49:45.855847210Z
+  session_id: 01a2956685d9
+- id: 01a2956e-a5f6-7d12-bdc1-7882667d9fd0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12e0488f
+
+    from-review:PR-6375
+    Reviewed sha: 764e4585eeccd12e8f48ecad12b433f5b9eb2044
+
+    Validate the paths the legacy bwrap renderer will actually bind. The signed os_wrap slice claims checks over every writable bind. At aida-cli-lib/src/session/containment.rs:2140 and 2249 the guard checks PathBuf values, while the renderer at lines 1826 and 1867 emits lossy UTF-8 strings. For a non-UTF-8 writable path with a different rendered filesystem path, the checked source can be disjoint while the source actually requested from bwrap overlaps the protected folder. Expected: refuse or preserve the original path bytes. Observed by source: the check can succeed and render a different bind. 1b63e4caa672d6d52d8bc3286929a322efb139d2 already used the lossy renderer, so the new guard misses its claimed coverage without worsening the old transport. Ensure both os_wrap callers validate the same path representation they bind.
+  created_at: 2026-12-20T21:49:46.358848870Z
+  modified_at: 2026-12-20T21:49:46.358848870Z
+  session_id: 01a2956685d9
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
