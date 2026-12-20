@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T14:36:34.997363087Z
-modified_at: 2026-12-20T14:42:34.633178452Z
+modified_at: 2026-12-20T14:45:41.523506077Z
 req_type: Bug
 comments:
 - id: 01a28d09-d0fe-7821-856a-e269e73904df
@@ -84,6 +84,13 @@ comments:
   content: 'ADVISOR RULING (2026-12-20): APPROVED, drain, codex, cap 300 changed lines, completes. Reserve the built-in type words only in top-level external discovery and dispatch, with one predicate; leave the name set shared with user aliases unchanged. The verified controls in the comments are fixtures, not extra criteria. Runs after the open fix rounds.'
   created_at: 2026-12-20T14:42:30.084492764Z
   modified_at: 2026-12-20T14:42:30.084492764Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a293ea-664d-7963-9419-706cbb5e5e13
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20), replaces my approval of today and my triage of 2026-12-18: REJECTED. Reserving every built-in type word would break working commands. ''user'' is a type word too, and the installed aida-user extension is documented as ''aida user checkup'', ''aida user status'' and ''aida user onboard'' (AGENTS.md, bootstrap-user.sh and README of aida-extensions). The same holds for ''aida term <args>'', the published name of the herdr companion. Neither I nor the earlier checks looked at the installed extensions. What stays is small: the bare word and its list/add forms belong to the type shorthand, every other form goes to the extension. That is the present behavior on b2135c4ff4b and is accepted. An extension that wants its bare name to work picks a name that is no type word.'
+  created_at: 2026-12-20T14:45:41.523506077Z
+  modified_at: 2026-12-20T14:45:41.523506077Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
 history:
