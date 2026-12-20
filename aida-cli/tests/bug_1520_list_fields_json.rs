@@ -288,7 +288,12 @@ fn parent_field_lists_every_parent_in_every_format() {
     run(&["rel", "add", &child, &one, "--type", "child", "-b"]);
     run(&["rel", "add", &two, &child, "--type", "parent"]);
 
-    let mut want = vec![one, two];
+    // Search JSON ignores a list without `parent`, also one it does not know.
+    let plain = ["search", "fixture", "--format", "json"];
+    let other = [&plain[..], &["--fields", "id,unknown_column"]].concat();
+    assert_eq!(run(&other), run(&plain));
+
+    let mut want = vec![one.clone(), two.clone()];
     want.sort();
     let cell = want.join(" ");
     for verb in [&["list"][..], &["search", "fixture"]] {
@@ -310,5 +315,26 @@ fn parent_field_lists_every_parent_in_every_format() {
             let text = run(&args);
             assert!(text.contains(&cell), "{args:?}: {text}");
         }
+    }
+
+    // Both epics claim one agreed ID: two parents still, named as their rows are.
+    let store = repo.join(".aida-store");
+    let path = store.join(format!("objects/EPIC/000/{two}.yaml"));
+    let body = std::fs::read_to_string(&path).unwrap();
+    let (old, new) = (format!("agreed_id: {two}"), format!("agreed_id: {one}"));
+    assert!(body.contains(&old), "{body}");
+    std::fs::write(&path, body.replace(&old, &new)).unwrap();
+    git(&store, &["commit", "-qam", "collide"]);
+    run(&["cache", "rebuild"]);
+    let same = format!("\"spec_id\": \"{one}\"");
+    assert_eq!(run(&plain).matches(&same).count(), 2, "search as before");
+    for verb in [&["list"][..], &["search", "fixture"]] {
+        let json = rows(verb);
+        let named = |id: &str| json.iter().find(|row| row["spec_id"] == id);
+        assert_eq!(named(&child).unwrap()["parent"], serde_json::json!(want));
+        assert!(
+            want.iter().all(|id| named(id).is_some()),
+            "{verb:?}: {json:?}"
+        );
     }
 }

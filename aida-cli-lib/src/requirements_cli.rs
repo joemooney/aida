@@ -10264,6 +10264,20 @@ fn run_search(
                         return crate::cmdkit::returned(Ok(()));
                     }
 
+                    // Only a list that names `parent` changes anything here: JSON ignores
+                    // every other list, and the rows take the IDs that `parent` uses.
+                    // trace:STORY-3962 | ai:codex
+                    let include_parent = fields.as_deref().is_some_and(|csv| {
+                        csv.split(|c: char| c == ',' || c.is_whitespace())
+                            .any(|field| field.eq_ignore_ascii_case("parent"))
+                    });
+                    let mut parents = Default::default();
+                    if include_parent {
+                        let selected = toon_list_fields(fields.as_deref())?;
+                        parents = crate::list_render::parents_for(backend, &selected)?;
+                        relabel_ambiguous_list_rows(backend, &mut results);
+                    }
+
                     // BUG-531: `--json` emits the row set as a JSON array without the
                     // human chrome (header / count footer / colour), mirroring
                     // `aida list --json`. trace:BUG-531 | ai:claude
@@ -10278,11 +10292,6 @@ fn run_search(
                             #[serde(skip_serializing_if = "Option::is_none")]
                             parent: Option<&'a [String]>,
                         }
-                        // Search JSON keeps its existing row schema and raw ID form.
-                        // trace:STORY-3962 | ai:codex
-                        let selected = toon_list_fields(fields.as_deref())?;
-                        let include_parent = selected.iter().any(|field| field == "parent");
-                        let parents = crate::list_render::parents_for(backend, &selected)?;
                         let out: Vec<SearchJsonRow> = results
                             .iter()
                             .map(|req| SearchJsonRow {
@@ -10329,7 +10338,6 @@ fn run_search(
                             } else {
                                 Default::default()
                             };
-                            let parents = crate::list_render::parents_for(backend, &selected)?;
                             println!(
                                 "{}",
                                 crate::list_render::render_search_fields_with(

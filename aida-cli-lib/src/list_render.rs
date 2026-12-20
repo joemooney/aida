@@ -233,8 +233,8 @@ pub(crate) fn search_fields_help() -> String {
          or `--fields 'id title opened'`; entries are separated by commas and/or whitespace. \
          Renders exactly those columns in that order. Valid fields: {}. `opened` is the \
          creation time. Aliases: {}. Search rows carry no work-routing state, so queued, \
-         in_flight and blocked render false. Default keeps the standard layout. Mirrors \
-         `aida list --fields`",
+         in_flight and blocked render false. JSON output keeps its usual fields; naming parent \
+         adds it, and an ID that two specs claim is then shown as the native ID. Default keeps the standard layout. Mirrors `aida list --fields`",
         TOON_LIST_KNOWN_FIELDS.join(", "),
         aliases.join(", ")
     )
@@ -283,7 +283,9 @@ pub(crate) fn parents_for(
     fields: &[String],
 ) -> anyhow::Result<std::collections::HashMap<uuid::Uuid, Vec<String>>> {
     if fields.iter().any(|field| field == "parent") {
-        backend.parent_ids()
+        // The rule of `relabel_ambiguous_list_rows`, so that the IDs join.
+        let collisions = backend.id_collisions().unwrap_or_default();
+        backend.parent_ids(&aida_core::id_collisions::relabel_to_native(&collisions))
     } else {
         Ok(Default::default())
     }

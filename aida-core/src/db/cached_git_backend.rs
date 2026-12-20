@@ -1552,9 +1552,12 @@ impl CachedGitBackend {
 
     /// Every parent of every spec; see [`super::cache::Cache::parent_ids`].
     // trace:STORY-3962 | ai:codex
-    pub fn parent_ids(&self) -> Result<std::collections::HashMap<Uuid, Vec<String>>> {
+    pub fn parent_ids(
+        &self,
+        native: &std::collections::HashSet<Uuid>,
+    ) -> Result<std::collections::HashMap<Uuid, Vec<String>>> {
         self.with_cache_schema_retry("read cached parents", || {
-            self.tolerant_read(|cache| cache.parent_ids())
+            self.tolerant_read(|cache| cache.parent_ids(native))
         })
     }
 
