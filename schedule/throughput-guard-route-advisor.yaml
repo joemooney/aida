@@ -1,26 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-19T04:34:24.664943754Z
+last_run: 2026-12-20T14:13:19.510419227Z
 last_by:
   seat: advisor
-  session: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  session: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6349, 6348.
-
-  land #6351 (the reconciler shows READY: add to next train) (#6351 is approved at caa7e234 and has not landed for 59 min (approved at caa7e2340ded))
-  route rework of #6352 to a lane (#6352 has changes requested at c3295902 (round 1) and no lane or session on it for 43 min)
-due_since: 2026-12-19T06:52:48.994422913Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-19T06:52:48Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6349, 6348.
-
-    land #6351 (the reconciler shows READY: add to next train) (#6351 is approved at caa7e234 and has not landed for 59 min (approved at caa7e2340ded))
-    route rework of #6352 to a lane (#6352 has changes requested at c3295902 (round 1) and no lane or session on it for 43 min)
