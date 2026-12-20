@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T20:18:53.573294123Z
+modified_at: 2026-12-20T20:19:11.856771886Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2507,6 +2507,18 @@ comments:
     The round adds at most 150 changed lines. The setting stays off. No gate/ files.
   created_at: 2026-12-20T20:18:48.812495983Z
   modified_at: 2026-12-20T20:18:48.812495983Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2951b-b7a4-77c0-a979-8d6057f493fc
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 13:2x MST) on review round 1 of PR 6369 at 878ce48cb19 (STORY-3181 S3-2a1, request-changes). Landing code: one fix round, the last; it lands only on a clean independent review, never on a ruling. Codex, the head's vendor. Same branch story-3181-s3-2a1-target, (Refs STORY-3181).
+    F1 VALID, blocking: the new late check reads the destination and the protected default, then waits on the authority reads, so a retarget or a base move during those reads reaches the merge. Smallest fix: ORDER. The slow reads (authority, per-car authorship) come first; the destination, the protected default and the tested base tip are read LAST, immediately before the merge call, and compared with the train. Nothing slow sits between that last read and the merge call. Test through the production path: the destination changes while the authority read is in flight -> refusal, zero merge calls.
+    F2 VALID, blocking: the origin probe in the new call path (has_origin, landing_merge.rs, raw Command::output) has no bound. Use the existing bounded process path with the remaining transport budget. A timeout or a read failure is a refusal; only a confirmed missing remote keeps today's answer. No new runner.
+    F3 VALID: a test with a short injected deadline across the real automatic attempt: early evidence passes, a later read stalls (or the budget is spent at the final check) -> refusal within the budget, zero merge calls. Its mutation removes the final budget check.
+    F4 VALID: two no-cover
+  created_at: 2026-12-20T20:19:11.396405754Z
+  modified_at: 2026-12-20T20:19:11.396405754Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 history:
