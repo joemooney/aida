@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T18:12:46.075112686Z
+modified_at: 2026-12-20T18:20:30.598458483Z
 req_type: Story
 tags:
 - architecture
@@ -1117,6 +1117,23 @@ comments:
   created_at: 2026-12-20T18:10:10.560509336Z
   modified_at: 2026-12-20T18:10:10.560509336Z
   session_id: 01a2945e2ff7
+- id: 01a294af-144a-7f81-a7e7-91b2770f799a
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 11:3x MST) on PR 6360 at 4b6ee6ccc42 (STORY-3966 spawn retry, request-changes). One fix round, the last one. Codex.
+    F2 and F3 are VALID: the signed brief says that a call with a cutoff stays under that cutoff. F1 is VALID for the retry in run_guarded. F4 is VALID as far as it covers these three.
+    DESIGN, one rule at both starts: the time limit is fixed BEFORE the first start, and the wait for a busy program counts against it.
+    1. One private helper in review_runner.rs replaces the loop and both uses of the shared retry there: it starts the command; only for ETXTBSY it waits at most 50 ms, at most 5 times; before EVERY repeated start it checks cancellation first and then the limit, and never starts again after either.
+    2. run_guarded: the limit is the earlier of `cutoff` and now + self.deadline, taken before the first start. The wait loop for the child uses this same limit, so the sign-in check stays inside its own limit. Running out while waiting returns the same DeadlineExceeded as today, so the sign-in answer stays "no answer" and is classified as today. This also counts the short start itself for a call without a cutoff; that is accepted.
+    3. sandbox_check_outside: `started` is taken before the first start, the limit is the one passed in, and running out while waiting gives the existing "did not start in time" refusal.
+    4. Cancellation in the sandbox check: only /usr/bin/true is started there, the wait is at most 250 ms, and the caller checks cancellation right after it, before any vendor. So this one point of F1 is NOT required and the signature of sandbox_check_outside does not change.
+    TESTS, without a fixed timer deciding the result: (a) the existing test releases the writer only after a first refused start was seen (a small cfg(test) hook in the helper is fine); (b) cancelled during the wait: no child starts; (c) the writer is held past the limit: no child starts and the error is the deadline one, for the sandbox check and for run_guarded; (d) the writer is held through all five repeats with a long limit: the ETXTBSY error comes back.
+    MUST FAIL, each alone: no cancellation check before a repeat -> b; no limit check before a repeat -> c; the child's limit taken after the start -> a test of the helper or of run_guarded that shows the wait is counted.
+    CAP: the round adds at most 120 lines. Files as in the signed brief.
+  created_at: 2026-12-20T18:20:30.598458483Z
+  modified_at: 2026-12-20T18:20:30.598458483Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
