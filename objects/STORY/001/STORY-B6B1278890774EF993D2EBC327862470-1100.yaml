@@ -47,6 +47,12 @@ modified_at: 2026-12-20T18:30:09.101546640Z
 req_type: Story
 tags:
 - agent
+- deferred-comment:finding-hash:0470a988
+- deferred-comment:finding-hash:10554b87
+- deferred-comment:finding-hash:12069d1f
+- deferred-comment:finding-hash:b4a15f8d
+- deferred-comment:finding-hash:b5c810c2
+- deferred-comment:finding-hash:fc17477a
 - extensions
 - hooks
 relationships:
@@ -82,6 +88,78 @@ comments:
   modified_at: 2026-12-20T15:10:46.991937342Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
+- id: 01a294b5-9b21-72a0-aa0d-c7c5d7719bd3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5c810c2
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    The criterion requires stdio suppression with Stdio::null() (ac6b4351). host_hooks.rs:285–301 passes only stdin as null. bounded_process.rs:383–396 pipes stdout and stderr and kills on output overflow. A valid extension emitting over 4096 bytes before completing its side effect can be killed before the time limit. Use null stdio with bounded waits and process-group cleanup.
+  created_at: 2026-12-20T18:27:39.425831636Z
+  modified_at: 2026-12-20T18:27:39.425831636Z
+  session_id: 01a294b0ef18
+- id: 01a294b5-9bcc-7bc2-a390-3f6f2b3c5d28
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:10554b87
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    Honor the advisor's four-second total event limit and the short bound in ac6b4351 across discovery and execution. host_hooks.rs:278–289 fully reads, stats and sorts the directory before its first deadline check. The shared runner starts its clock after spawn/retry (bounded_process.rs:383–389) and can wait an extra 500 ms for pipe cleanup (599–624). Slow discovery or a last hook hitting its timeout can run past the promised event ceiling. Bound discovery and use the same elapsed-time budget through cleanup.
+  created_at: 2026-12-20T18:27:39.596545795Z
+  modified_at: 2026-12-20T18:27:39.596545795Z
+  session_id: 01a294b0ef18
+- id: 01a294b5-9c85-7eb3-80dc-e5ddad69df08
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc17477a
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    Preserve non-authority inherited host environment (ac60a121). host_hooks.rs:224–244 and 300–305 remove every non-UTF-8 key and every key with a generic suffix such as _KEY, including ordinary values such as UI_THEME_KEY. A configured extension that uses such a host setting receives it unset. Reuse an explicit authority/credential policy and keep non-authority host values.
+  created_at: 2026-12-20T18:27:39.781866292Z
+  modified_at: 2026-12-20T18:27:39.781866292Z
+  session_id: 01a294b0ef18
+- id: 01a294b5-9d2a-7242-a11e-e93aafd960e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0470a988
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    Enforce the advisor condition that a successful registry write precedes any hook. The native register error is turned into a deferred warning at agent_launch.rs:8643–8647, then the same wait callback invokes the hooks at 8512–8524. A registry write failure should preserve the existing child supervision and omit hooks that require the registry row. Add a failed-registration assertion beside the successful registration check.
+  created_at: 2026-12-20T18:27:39.946826627Z
+  modified_at: 2026-12-20T18:27:39.946826627Z
+  session_id: 01a294b0ef18
+- id: 01a294b5-9dce-7d60-9934-060b0c802f7e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12069d1f
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    Complete criterion-level coverage against the supplied untraced list. Add assertions through the foreground path that AIDA_NO_HOOKS=1 suppresses both events and that repo-local hook sources are excluded. Current tests at host_hooks.rs:416–425 and 662–670 only check the value parser and an unrelated empty XDG root. Keep the existing ordering, metadata, non-zero exit and isolation assertions and link the evidence to all six acceptance IDs.
+  created_at: 2026-12-20T18:27:40.110408067Z
+  modified_at: 2026-12-20T18:27:40.110408067Z
+  session_id: 01a294b0ef18
+- id: 01a294b5-9ed2-7f50-9ce0-9dec6f8548cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4a15f8d
+
+    from-review:STORY-4419
+    Reviewed sha: 51a82332f141ffb2ce7b3d2f1e17f35cf37c3557
+
+    Make timeout isolation evidence independent of the host orphan reaper. host_hooks.rs:594–608 treats kill(pid, 0) success as a surviving runnable grandchild. A terminated zombie still returns success until reaped, which can falsely fail the test on slow or non-reaping PID 1. Distinguish terminated/zombie state from a running descendant.
+  created_at: 2026-12-20T18:27:40.370602664Z
+  modified_at: 2026-12-20T18:27:40.370602664Z
+  session_id: 01a294b0ef18
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
