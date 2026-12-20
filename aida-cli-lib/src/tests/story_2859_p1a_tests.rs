@@ -191,3 +191,64 @@ fn story_2859_p1c_finding_names_its_command() {
     };
     assert_eq!(receipt.finding().unwrap().action, expected);
 }
+
+// trace:STORY-2859 | ai:codex
+#[test]
+fn story_2859_only_a_scheduled_check_leaves_dispatch_failures_to_the_service() {
+    use HealthOutcome::*;
+    let all = [Healthy, Stopped, Disabled, NoProgress, Unknown];
+    for (controller, supervisor) in all.into_iter().flat_map(|c| all.map(|s| (c, s))) {
+        let receipt = HealthReceipt {
+            service: NAME,
+            at: Utc::now(),
+            controller,
+            supervisor,
+            diagnostics: Vec::new(),
+        };
+        let fails = [controller, supervisor]
+            .iter()
+            .any(|outcome| !matches!(outcome, Healthy | Disabled));
+        let own_notice = matches!(
+            (controller, supervisor),
+            (NoProgress, Healthy) | (NoProgress, Disabled)
+        );
+        let case = format!("{controller:?} {supervisor:?}");
+        assert_eq!(receipt.finding().is_some(), fails, "{case}");
+        assert_eq!(receipt.fails_check(false), fails, "{case}");
+        assert_eq!(receipt.fails_check(true), fails && !own_notice, "{case}");
+    }
+}
+
+/// The check as a person runs it, and as the scheduler runs it.
+// trace:STORY-2859 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn story_2859_doctor_check_reads_who_runs_it() {
+    let check = |scheduled: Option<&str>, stopped: bool| {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        // The check reads its policy from a commit.
+        crate::test_git::commit_fixture(root);
+        let env = [("AIDA_SCHEDULE_CHILD", scheduled)];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &env);
+        let (now, live) = (Utc::now(), Identity::current().unwrap());
+        let dir = directory(root, true).unwrap().unwrap();
+        write_health_fixture(&dir, now, &live, &live, Some(now), !stopped, false);
+        let failures = Failures {
+            count: 3,
+            ..Default::default()
+        };
+        dir.write("failures.json", &serde_json::to_vec(&failures).unwrap())
+            .unwrap();
+        crate::doctor_cmd::doctor_multi_agent(crate::doctor_cmd::DoctorRunOptions {
+            category: Some("controller-health".into()),
+            fail_on_findings: true,
+            ..Default::default()
+        })
+        .map_err(|error| error.to_string())
+    };
+    let failed = Err("advisor loop health finding".to_string());
+    assert_eq!(check(None, false), failed);
+    assert_eq!(check(Some("1"), false), Ok(()));
+    assert_eq!(check(Some("1"), true), failed);
+}
