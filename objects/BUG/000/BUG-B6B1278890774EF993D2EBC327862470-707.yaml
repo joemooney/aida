@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T16:48:51.045655177Z
+modified_at: 2026-12-20T17:32:40.655964015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -213,6 +213,23 @@ comments:
   modified_at: 2026-12-20T16:43:22.247798442Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29483-45ce-77c0-814c-c69f7ff3a50c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `8aa51dad8fc7759c7fa70e3948f258cce07e80a0` and the pending 92-line native-seat diff against merge base `b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25`. The host assigns the published head after the seat exits.
+
+    - AC1: [evidence: behavioral-test] `bug_2980_fixture_reaches_neither_the_real_gh_nor_the_network` uses a fake forge and PATH decoys in `aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:110`. The fixture received `pr edit` and the decoys were untouched. `merge_hold.rs:1489` restricts the test override to test builds and compares the literal program names.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/tests/merge_hold_tests.rs:33` drives the bounded launch through the marker update, checks the two identical attempts and the timeout error, and verifies both descendants ended. Module code keeps the 20-second write limit at `merge_hold.rs:1471`.
+    - AC3: [evidence: behavioral-test] The fixture isolates Git config at `aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:73`. With the hostile HOME rewrite installed, the positive test traced `ls-remote` through the local SSH shim and detected no HTTP helper (`:138`–`:143`). N3 failed before those assertions because author identity was missing. A separate `git ls-remote --get-url origin` probe reproduced HTTPS URL selection without the override and SSH URL selection with it, entirely locally.
+    - AC4: [evidence: behavioral-test] `aida-cli-lib/src/tests/merge_hold_tests.rs:92` sends SIGINT, SIGTERM and SIGHUP while the fake waits. It checks that the fake trapped each signal, that a successful exit still returns the interruption error, and that the outer receiver saw the signal. `merge_hold.rs:1502` re-raises in production. N1 and N2 each failed alone for the expected reason.
+
+    I checked executable, signal and error matching, the Git config and `/proc` formats, the retry and signal loop counts, and the inherited-ignore, outside rewrite and zombie cases. The existing forge-budget entry still precedes one shared bounded launch per attempt. A timeout records the existing unsynced state while retaining the local hold. The isolated three-test BUG-2980 run passed. No tracked files outside the three specified Rust files changed.
+  created_at: 2026-12-20T17:32:40.655964015Z
+  modified_at: 2026-12-20T17:32:40.655964015Z
+  session_id: 01a2945ae39f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
