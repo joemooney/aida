@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T18:11:49.982725092Z
+modified_at: 2026-12-20T18:13:29.747026157Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -235,6 +235,12 @@ comments:
   content: Implementer push 4ae47d431eb9 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-20T18:11:49.982724521Z
   modified_at: 2026-12-20T18:11:49.982724521Z
+  session_id: 01a2945ae39f
+- id: 01a294a8-a413-75b1-81e9-d83beafa3f34
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2980-label-write-local-origin` at head `4ae47d431eb9d8ea9e8e07ee9b5d6fdf070b97e0`.'
+  created_at: 2026-12-20T18:13:29.747021415Z
+  modified_at: 2026-12-20T18:13:29.747021415Z
   session_id: 01a2945ae39f
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
