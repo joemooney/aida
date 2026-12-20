@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-12-20T15:29:37.257331386Z
+modified_at: 2026-12-20T17:42:51.097553947Z
 req_type: Story
 tags:
 - advisor
@@ -85,6 +85,29 @@ comments:
   created_at: 2026-12-20T15:29:37.257331386Z
   modified_at: 2026-12-20T15:29:37.257331386Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2948c-979b-70b0-a56e-bd1021316c0d
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 10:42 MST) on STORY-3099 "Slice 1 in detail" (docs/plans/2026-12-20-seat-stand-in.md): APPROVED with the points below. One new rejection, SeatLent, in grant_check_at, with the shared chain check unchanged, is the right place.
+
+    Answers
+    Q1 YES. While its seat is lent, the waiting session's plain `queue work` is refused too, with the same sentence. The test is the SeatLent rejection of the presented grant, not an environment variable.
+    Q2 ACCEPTED with a limit. Older children with a child grant for the SAME seat go on only if they are the loop controllers. `lend` looks for other live grants of the seat whose parent chain leads to the normal holder, names them, and refuses until they are ended. Otherwise a forgotten child would be a second driver.
+    Q3 YES to three PRs of at most 300 lines, but in another order: 1a reader, rejection and companion rule; then the deputy's check at job start; the commands LAST. Until the commands land no record can exist, so no half-finished state needs a switch.
+
+    Conditions for the briefs
+    1. One function decides "is this seat lent now, and to whom", with one clock value for each decision. Rejection, companion rule, deputy check and status all use it, so the two sessions can never both hold the seat or both be told so.
+    2. Unknown is not "gone". If the liveness of the acting handle cannot be read (another PID namespace, unreadable registry), the record still counts until its end time. The brief names the registry record that shows an open rotation and the limit after which an open rotation no longer counts.
+    3. An unreadable record: `return` at a person's terminal must work without any valid grant for the seat, and it says what it removed. This is the repair command that the sentence names.
+    4. `lend` refuses when the normal holder or the acting session is not a managed session with a registry handle, when both are the same, when the seat is already lent, and when the acting session has no valid grant of its own for the seat. `--until` is optional; without it the end time is the end of the acting grant. It never reaches beyond that.
+    5. Both commands need require_direct_human or the equivalent direct terminal check, and are refused in a deputy job.
+    6. The table of callers goes into the 1a brief, with one test for each group of rows, for the waiting and for the acting session; also: a lane, a reviewer, the auto-train and the review-watch go on while the seat is lent.
+    7. gate/ code: strict tier, clean independent review, no landing on a ruling. Claude where codex's filter refuses.
+    Order as before: the lab trial of a Codex advisor first; after the STORY-3181, STORY-3966 and STORY-3607 briefs.
+  created_at: 2026-12-20T17:42:51.097553947Z
+  modified_at: 2026-12-20T17:42:51.097553947Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
