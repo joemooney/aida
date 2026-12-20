@@ -192,6 +192,13 @@ comments:
   created_at: 2026-12-20T22:47:49.439243441Z
   modified_at: 2026-12-20T22:47:49.439243441Z
   session_id: 01a29567b3ae
+- id: 01a295a5-0d55-7870-a8c6-0b3d1ecec656
+  author: joe
+  content: 'Advisor 15:4x: #6374 head fe36e839f4e is a main merge from a leftover B1.1 lane, not the r1 round; any verdict there does not clear the hold. r1 brief 1438b8c24eae (product) runs next.'
+  created_at: 2026-12-20T22:49:11.205974434Z
+  modified_at: 2026-12-20T22:49:11.205974434Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe
