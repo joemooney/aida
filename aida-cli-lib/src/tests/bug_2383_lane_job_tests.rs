@@ -1564,6 +1564,38 @@ fn story_3665_no_runner_gives_terminal_command() {
     }
 }
 
+// trace:STORY-3665 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_3665_no_runner_fast_gate_keeps_original_refusal() {
+    use aida_testkit::test_env::{run_path_isolated_test, EnvVarsGuard};
+    if run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    let main = tmp.path().join("main");
+    write_fixture_lease(&main, &lane.lease_id, &lane.seat);
+    std::env::set_current_dir(&lane.seat).unwrap();
+    let _env = EnvVarsGuard::set(&[
+        ("AIDA_PROJECT_ROOT", main.to_str().unwrap()),
+        ("AIDA_SESSION_ID", &lane.lease_id),
+        ("AIDA_HEADLESS", "0"),
+    ]);
+    let err = crate::lane_cmd::run_job(job(&["make", "check-ci-fast"]).argv, 0, 0)
+        .unwrap_err()
+        .to_string();
+    assert_eq!(
+        err,
+        format!(
+            "this session has no lane job runner (lease {} names no lane job runner). \
+             Only a headless implementer launched by `aida queue work <SPEC> --no-human` has one. \
+             Report the work as untested (untested=true).",
+            lane.lease_id
+        )
+    );
+}
+
 // The host publishes a typed record and clears it; other lease fields are kept.
 // trace:BUG-2383 | ai:claude
 #[cfg(unix)]

@@ -2178,6 +2178,29 @@ true"#;
 
     // trace:STORY-3665 | ai:codex
     #[test]
+    fn story_3665_publish_excludes_lease_named_by_mcp_marker() {
+        use crate::codex_native_sandbox::normal_terminal_publication;
+        use std::fs;
+
+        let fx = fixture();
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-2", 0, "");
+        let path = crate::lease_path(&fx.main, "b21693665000");
+        let newer = fs::read_to_string(&path)
+            .unwrap()
+            .replace("b21693665000", "b21693665001");
+        fs::write(crate::lease_path(&fx.main, "b21693665001"), newer).unwrap();
+        write_publish_lease(&fx, &fx.other_wt, "other", "STORY-1", 25, "");
+        fs::write(
+            path.with_file_name("mcp-claim.story-2.toml"),
+            "id = \"b21693665001\"\n",
+        )
+        .unwrap();
+        let hint = normal_terminal_publication(&fx.other_wt, false);
+        assert!(hint.contains("aida ship STORY-1 -m"), "{hint}");
+    }
+
+    // trace:STORY-3665 | ai:codex
+    #[test]
     fn story_3665_publish_uses_one_bounded_read() {
         use crate::codex_native_sandbox::normal_terminal_publication_with;
         use aida_core::seat_clone_detect::read_regular_file;
