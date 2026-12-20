@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:55:14.922542331Z
+modified_at: 2026-12-20T22:00:08.490512499Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -128,6 +128,19 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-20T21:55:14.485691506Z
   modified_at: 2026-12-20T21:55:14.485691506Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29578-2629-7013-b58e-f6243eed4393
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 15:0x MST) on the BUG-2985 slice (b) brief draft e730d081f997 (product seat).
+    SCOPE: option (2). Slice (b) covers ONLY the five tested seams: agent new in the foreground; a fresh queue-work pickup; session new / start --launch; the compete roster; the fresh/fork headless builder (advisor watch cold boot / fork). Each new call has its own must-fail mutation in the PR body. Cap 200 changed lines with tests. Codex, Claude fallback on a cyber-filter refusal.
+    (b) is now "(Refs BUG-2985)", not completing: the resume, rotation (both), Codex background, ended resume, session resume (Claude and Codex), drain phase announcement, drain advisor and implementer-resume seams move to slice (c), which completes BUG-2985 and closes AC3. Slice (a)'s backend check keeps refusing on all of them meanwhile. Slice (c) is recorded on BUG-2985 as this comment; no new spec.
+    DECISION 1 (line 47) APPROVED: the provisional lane-result receipt, cache/store preparation, rotation binding and fork-transcript copy count as launch state; early checks cover the paths knowable at each boundary; no policy checkout or worktree container stands in for an unknown writable tree; late-only overlaps are left to slice (a) and reported separately.
+    DECISION 2 (line 49) APPROVED: the fifth family is advisor watch plus the drain's headless launch paths; for (b) only the fresh/fork headless builder, the drain paths go to (c). Standalone review-watch scheduling is out.
+    SIGNING: revise the draft to this scope (AC3 wording: (b) closes AC3 for the five seams; (c) for the rest), recheck line refs against #6375's r1 head, then send me the new sha; I sign that file. Queue only after #6375 is on main.
+  created_at: 2026-12-20T22:00:08.490512499Z
+  modified_at: 2026-12-20T22:00:08.490512499Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
