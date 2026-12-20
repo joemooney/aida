@@ -732,6 +732,20 @@ on = ["CronJobFailed:landing-health-guard"]
 prompt = "Landing guard unhealthy. Read the routed timeout evidence and .aida/schedule.log, then restore landing-health coverage."
 enabled = true
 
+# trace:STORY-2859 | ai:codex
+[[schedule.jobs]]
+name = "controller-health-guard"
+command = "doctor check controller-health --fail-on-findings"
+every = "15m"
+enabled = true
+
+[[schedule.jobs]]
+name = "controller-health-guard-route"
+seats = ["advisor"]
+on = ["CronJobFailed:controller-health-guard"]
+prompt = "A review-watch or auto-train service is stopped, stale or unreadable. Run `aida doctor check controller-health`, `aida advisor loops status` (review-watch) and `aida advisor loops train-status` (auto-train). Start or rebind the service as they say and finish with `aida schedule done controller-health-guard-route`."
+enabled = true
+
 # The throughput guard: every 20 minutes, no model. It classifies every open,
 # non-draft change as STUCK-MERGE, STUCK-MERGE-RED, STUCK-REVIEW, STUCK-REWORK,
 # STUCK-CONFLICT or moving, from the approval, the review history, the hold, CI

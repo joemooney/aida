@@ -1059,6 +1059,11 @@ fn bug2863_settlement_record_is_checked_but_not_tied_to_a_phase() {
         body["entries"]["PR-1"]["attempts"][0]["settle"][field] = value;
         assert!(serde_json::from_value::<State>(body).is_err());
     }
+    for field in ["start", "boot"] {
+        let mut body = saved.clone();
+        body["entries"]["PR-1"]["attempts"][0]["settle"]["settler"][field] = "".into();
+        assert!(serde_json::from_value::<State>(body).is_err(), "{field}");
+    }
 }
 
 // trace:BUG-2863 | ai:codex
@@ -1075,4 +1080,174 @@ fn bug2863_least_recently_tried_receipt_is_first() {
     }
     let (keys, _): (Vec<_>, Vec<_>) = state.superseding().into_iter().unzip();
     assert_eq!(keys, ["PR-3", "PR-2", "PR-1"]);
+}
+
+use crate::ownership::reader::receipt_tests as receipts;
+
+/// [`owe_receipt`] for a real review lease with its ownership record.
+// trace:BUG-2863 | ai:codex
+fn owed_lease() -> (
+    tempfile::TempDir,
+    crate::test_env::AmbientGuard,
+    crate::SessionLease,
+    Store,
+) {
+    let (temp, ambient, lease) = receipts::fixture();
+    let store = Store::open(temp.path(), REPO).unwrap();
+    owe_receipt(&store, dead_process());
+    let snapshot = toml::to_string(&lease).unwrap();
+    edit(&store, "PR-1", |a| a.review_lease = Some(snapshot));
+    (temp, ambient, lease, store)
+}
+/// One step of PR-1: its phase, and whether a receipt is owed.
+fn settle_step(store: &Store) -> (Phase, bool) {
+    let held = advance(store, "PR-1", &first(store, "PR-1").token).unwrap();
+    let a = first(store, "PR-1");
+    assert_eq!(held.is_some(), a.phase == Phase::Superseding);
+    (a.phase, a.settle.is_some())
+}
+const SETTLED: (Phase, bool) = (Phase::Superseded, false);
+const OWED: (Phase, bool) = (Phase::Superseding, true);
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_a_crash_on_either_side_of_the_receipt_settles_once() {
+    for published in [false, true] {
+        let (temp, _ambient, lease, store) = owed_lease();
+        if published {
+            crate::ownership::reader::review_finished(temp.path(), &lease).unwrap();
+        }
+        assert_eq!(settle_step(&store), SETTLED);
+        assert_eq!(receipts::receipt_count(temp.path()), 1);
+        assert!(first(&store, "PR-1").diagnostic.is_none());
+    }
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_lease_ended_by_teardown_settles_without_a_receipt() {
+    let (temp, _ambient, lease, store) = owed_lease();
+    std::fs::remove_file(crate::lease_path(temp.path(), &lease.id)).unwrap();
+    let held = receipts::hold_ownership(temp.path());
+    assert_eq!(settle_step(&store), SETTLED);
+    drop(held);
+    assert_eq!(receipts::receipt_count(temp.path()), 0);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_a_busy_ownership_lock_leaves_admission_free_and_defers() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    let root = temp.path().to_path_buf();
+    let held = receipts::hold_ownership(&root);
+    let nonce = first(&store, "PR-1").settle.unwrap().nonce;
+    let probe = std::thread::spawn(move || {
+        let store = Store::open(&root, REPO).unwrap();
+        until("the claim is recorded", || {
+            first(&store, "PR-1").settle.unwrap().nonce != nonce
+        });
+        let start = Instant::now();
+        let busy = admission_quiescent(&root).unwrap_err();
+        assert!(busy.to_string().contains("being superseded"), "{busy:#}");
+        assert!(first(&store, "PR-1").settle.unwrap().nonce.is_some());
+        start.elapsed()
+    });
+    let token = first(&store, "PR-1").token;
+    let started = Instant::now();
+    assert!(advance(&store, "PR-1", &token).unwrap().is_some());
+    let tried = started.elapsed();
+    assert!(tried < SETTLE_TRY + Duration::from_secs(5), "{tried:?}");
+    let probed = probe.join().unwrap();
+    assert!(probed < Duration::from_secs(2), "admission took {probed:?}");
+    let settle = first(&store, "PR-1").settle.unwrap();
+    assert!(settle.nonce.is_none() && settle.first_error_at.is_none());
+    drop(held);
+    settle_while_yielded(&store).unwrap();
+    assert_eq!(first(&store, "PR-1").phase, Phase::Superseded);
+}
+
+/// The wait for the lease-write lock has its own short limit inside the try.
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_a_busy_lease_writer_defers_within_its_own_limit() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    let held = receipts::hold_writer(temp.path());
+    let started = Instant::now();
+    assert_eq!(settle_step(&store), OWED);
+    let tried = started.elapsed();
+    assert!(
+        tried >= SETTLE_LEASE_WAIT && tried < SETTLE_TRY / 2,
+        "{tried:?}"
+    );
+    let settle = first(&store, "PR-1").settle.unwrap();
+    assert!(settle.nonce.is_none() && settle.first_error_at.is_none());
+    drop(held);
+    assert_eq!(settle_step(&store), SETTLED);
+    assert_eq!(receipts::receipt_count(temp.path()), 1);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_a_stale_result_changes_nothing() {
+    let other = Group::spawn(LOOP, &[]);
+    let settler = other.identity("dispatcher");
+    let rewrites: [(&str, Box<dyn Fn(&mut Attempt)>); 6] = [
+        // The same try, but for another attempt or another lease snapshot.
+        (
+            "token",
+            Box::new(|a| a.token = uuid::Uuid::new_v4().to_string()),
+        ),
+        (
+            "lease",
+            Box::new(|a| a.review_lease.as_mut().unwrap().push_str("# rewritten\n")),
+        ),
+        // An older binary rewrote the file without the field.
+        ("dropped", Box::new(|a| a.settle = None)),
+        // An older binary also promoted the attempt.
+        (
+            "promoted",
+            Box::new(|a| {
+                a.settle = None;
+                a.phase = Phase::Superseded;
+            }),
+        ),
+        ("phase", Box::new(|a| a.phase = Phase::Superseded)),
+        (
+            "reclaimed",
+            Box::new(move |a| {
+                let settle = a.settle.as_mut().unwrap();
+                settle.nonce = Some(uuid::Uuid::new_v4().to_string());
+                settle.settler = settler.clone();
+            }),
+        ),
+    ];
+    for (name, rewrite) in rewrites {
+        let (temp, _ambient, _lease, store) = owed_lease();
+        let seam = Store::open(temp.path(), REPO).unwrap();
+        let written = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = written.clone();
+        BEFORE_SETTLE_RESULT.with(|slot| {
+            slot.replace(Some(Box::new(move || {
+                edit(&seam, "PR-1", rewrite);
+                seen.replace(seam.dir.read(STATE).unwrap().unwrap());
+            })))
+        });
+        advance(&store, "PR-1", &first(&store, "PR-1").token).unwrap();
+        let now = store.dir.read(STATE).unwrap().unwrap();
+        assert!(
+            now == *written.borrow(),
+            "{name}: a stale result was written"
+        );
+        if name == "reclaimed" {
+            assert_eq!(settle_step(&store), OWED);
+            assert!(store.dir.read(STATE).unwrap().unwrap() == now);
+            edit(&store, "PR-1", |a| {
+                a.settle.as_mut().unwrap().tried_at -= chrono::Duration::seconds(90)
+            });
+        }
+        if name != "phase" {
+            assert_eq!(settle_step(&store), SETTLED, "{name}");
+        }
+        assert_eq!(receipts::receipt_count(temp.path()), 1, "{name}");
+    }
 }

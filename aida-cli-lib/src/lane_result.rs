@@ -816,6 +816,50 @@ mod tests {
         )
         .unwrap();
         assert_eq!(sidecar.queued_ids().count(), 1);
+        // F2 (BUG-2984): local seatless `product` (default seat only) keeps
+        // bare-role fallback so the second clone still sees the alert.
+        // trace:BUG-2984 | ai:antigravity
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("AIDA_TEST_HOME", tmp.path().to_str().unwrap()),
+            ("AIDA_MAILBOX_AUTOSYNC", "1"),
+        ]);
+        let agents = crate::agent_registry::agents_dir(root);
+        std::fs::create_dir_all(&agents).unwrap();
+        let pid = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+        std::fs::write(
+            agents.join("holder.toml"),
+            format!(
+                "id='holder'\nagent_type='codex'\npid={}\npid_start='{}'\npid_namespace={}\n\
+                 role='product'\nstarted_at='2026-10-20T00:00:00Z'\n\
+                 last_active_at='2026-10-20T00:00:00Z'\nworktree_path='{}'\nsource='agent-launcher'\n",
+                pid.pid, pid.legacy().start, pid.pidns_inode, root.display(),
+            ),
+        )
+        .unwrap();
+        let a2 = Attempt::begin_with_report_to(root, "BUG-2984", None, Some(address)).unwrap();
+        assert_eq!(a2.report_destination.as_deref(), Some("role \"product\""));
+        a2.started(124);
+        finish_attempt(
+            &a2,
+            root,
+            &Outcome::NoChange,
+            true,
+            false,
+            false,
+            &RefCell::new(None),
+        )
+        .unwrap();
+        crate::store_push_pull::handle_push_command(&sender_store, false, true, None, false, true)
+            .unwrap();
+        crate::store_push_pull::handle_pull_command(&reader_store, false, true, true, false, false)
+            .unwrap();
+        drop(_env);
+        let p2 = view("product");
+        assert_eq!(p2.unread().len(), 1);
+        assert_eq!(
+            p2.unread()[0].to,
+            aida_core::mailbox::Recipient::Agent("product".into())
+        );
     }
 
     #[test]

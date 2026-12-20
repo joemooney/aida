@@ -399,6 +399,9 @@ pub struct SessionBindingFacts {
     /// `--bg` spare may not carry `AIDA_ROTATION_SEAT`; the row does.
     // trace:STORY-2745 | ai:claude
     seat: Option<String>,
+    /// The role the bound row records (used for default-seat resolution).
+    // trace:BUG-2984 | ai:antigravity
+    role: Option<String>,
 }
 
 impl SessionBindingFacts {
@@ -481,6 +484,7 @@ impl SessionBindingFacts {
             vendor,
             recipient,
             seat: parsed.seat.filter(|s| !s.trim().is_empty()),
+            role: parsed.role.filter(|r| !r.trim().is_empty()),
         })
     }
 
@@ -500,6 +504,7 @@ impl SessionBindingFacts {
             vendor: vendor.to_string(),
             recipient: None,
             seat: None,
+            role: None,
         }
     }
 }
@@ -809,6 +814,10 @@ pub struct MailIdentityFacts {
     /// role).
     // trace:STORY-2745 | ai:claude
     seat: Option<String>,
+    /// Role used to derive a default seat: from the bound registry row when
+    /// bound, never from the environment; `None` for unverified rows.
+    // trace:BUG-2984 | ai:antigravity
+    seat_role: Option<String>,
     env_vendor: Option<String>,
     /// A selected session row failed verification: no private inbox.
     unverified: bool,
@@ -841,6 +850,12 @@ impl MailIdentityFacts {
         // that failed verification gives no seat either. Only a session
         // with no row at all reads the seat from its environment.
         // trace:STORY-2745 | ai:claude
+        // trace:BUG-2984 | ai:antigravity
+        let seat_role = match &binding {
+            SessionBinding::Bound(b) => b.role.clone(),
+            SessionBinding::Unbound => env.role.clone(),
+            SessionBinding::Unverified(_) => None,
+        };
         let (own_handle, own_vendor, own_recipient, unverified, seat) = match binding {
             SessionBinding::Bound(b) => {
                 (Some(b.handle), Some(b.vendor), b.recipient, false, b.seat)
@@ -864,6 +879,7 @@ impl MailIdentityFacts {
             aliases: if unverified { Vec::new() } else { env.aliases },
             role: env.role,
             seat,
+            seat_role,
             env_vendor: env.vendor,
             unverified,
         }
@@ -917,6 +933,7 @@ impl MailIdentityFacts {
         let own_recipient = row
             .parent()
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
+        let role = parsed.role.filter(|r| !r.trim().is_empty());
         Ok(Self {
             own_session: None,
             own_handle: Some(handle.clone()),
@@ -926,8 +943,9 @@ impl MailIdentityFacts {
             user: handle,
             user_is_known_person: false,
             aliases: Vec::new(),
-            role: parsed.role.filter(|r| !r.trim().is_empty()),
+            role: role.clone(),
             seat: parsed.seat.filter(|s| !s.trim().is_empty()),
+            seat_role: role,
             env_vendor: None,
             unverified: false,
         })
@@ -1001,6 +1019,7 @@ impl MailIdentityFacts {
             aliases: aliases.iter().map(|s| s.to_string()).collect(),
             role: role.map(str::to_string),
             seat: None,
+            seat_role: role.map(str::to_string),
             env_vendor: env_vendor.map(str::to_string),
             unverified: false,
         }
@@ -1057,9 +1076,13 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
         let (role, _default) = effective_role(Some(raw));
         push(&mut ids, role, IdentityClass::Shared);
     }
-    // A named seat is a shared address like a role: `seat:<name>`.
+    // A named seat (or the default seat of a non-pool role) is a shared
+    // address like a role: `seat:<name>`.
     // trace:STORY-2745 | ai:claude
-    if let Some(seat) = facts.seat.as_deref().and_then(seat_address) {
+    // trace:BUG-2984 | ai:antigravity
+    if let Some(seat) = effective_seat(facts.seat_role.as_deref(), facts.seat.as_deref())
+        .and_then(|s| seat_address(&s))
+    {
         push(&mut ids, seat, IdentityClass::Shared);
     }
     if let Some(raw) = facts
@@ -1074,6 +1097,23 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
         push(&mut ids, handle.to_string(), IdentityClass::Private);
     }
     ids
+}
+
+/// Effective seat for a session with `(role, seat)`: explicit non-empty
+/// `seat` wins (validated; a malformed explicit seat never falls back to a
+/// role), else a non-pool role (`implementer` and `reviewer` are excluded)
+/// holds its default seat `<role>`.
+// trace:BUG-2984 | ai:antigravity
+pub fn effective_seat(role: Option<&str>, seat: Option<&str>) -> Option<String> {
+    if let Some(raw) = seat.map(str::trim).filter(|s| !s.is_empty()) {
+        return seat_address(raw).map(|a| a["seat:".len()..].to_string());
+    }
+    let raw_role = role.map(str::trim).filter(|s| !s.is_empty())?;
+    let (canon, _) = effective_role(Some(raw_role));
+    if canon.eq_ignore_ascii_case("implementer") || canon.eq_ignore_ascii_case("reviewer") {
+        return None;
+    }
+    seat_address(&canon).map(|a| a["seat:".len()..].to_string())
 }
 
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);

@@ -255,6 +255,8 @@ pub const TOON_LIST_KNOWN_FIELDS: &[&str] = &[
     "opened",
     // trace:FR-283 | ai:claude — the optional numeric weight/score.
     "weight",
+    // trace:STORY-3962 | ai:codex — every parent; filled by the caller.
+    "parent",
     "queued",
     "in_flight",
     "blocked",
