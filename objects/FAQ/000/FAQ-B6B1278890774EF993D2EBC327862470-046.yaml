@@ -10,12 +10,12 @@ description: |
   For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
 
   See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-09T03:00:37.307089457Z
-modified_at: 2026-12-19T11:35:19.000105914Z
+modified_at: 2026-12-20T14:42:52.097286479Z
 req_type: Faq
 tags:
 - audience:dev
@@ -142,6 +142,15 @@ history:
       For operator recovery, check the logs and confirm no reviewer for the change is still running before using `aida review watch --release PR-N` on GitHub or `--release MR-N` on GitLab. Release forgets the recorded attempts for that change so the current head can be reviewed again. The command refuses when recorded process evidence leaves the reviewer's exit unconfirmed. Check the active supervisor's grant when dispatch reports an authority error.
 
       See STORY-2691, STORY-2571, and the review-watch section of docs/cli/06-roles-sessions.md.
+- id: 01a293e7-ce41-7581-a3ac-00893cfc2d94
+  author: joe
+  timestamp: 2026-12-20T14:42:52.097277949Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: d73f4e6b86c9f6a85cc01a4aa9893b869252b3a9
   branch: main
