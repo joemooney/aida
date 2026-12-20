@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T20:19:30.642129380Z
+modified_at: 2026-12-20T20:21:59.059578268Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2536,6 +2536,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-20T20:19:30.271107975Z
   modified_at: 2026-12-20T20:19:30.271107975Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2951e-47eb-7c62-b6a0-d5d41826ac0e
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20 13:2x MST), amends the 13:2x ruling on PR 6369 r1: F2 is NOT in this round (product''s option c). has_origin runs ''git remote get-url origin'', a read of the local git config with no network access, so it cannot stall the way a forge read can; the fix lives in a gate/ file, and gate/ stays out of this landing PR. F2 becomes a follow-up for a small gate/ PR or S3-2b: has_origin uses forge_lookup::deadline_output and a read failure is an error, not ''no origin''. The PR body of r1 names F2 as ruled out of the round, with this reason, so the reviewer sees it. r1 = F1 (order), F3, F4 with their mutations, cap 150, same branch, codex. Clean review only.'
+  created_at: 2026-12-20T20:21:59.059578268Z
+  modified_at: 2026-12-20T20:21:59.059578268Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 history:
