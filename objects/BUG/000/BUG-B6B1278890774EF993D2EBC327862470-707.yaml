@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T20:02:27.849630329Z
+modified_at: 2026-12-20T20:03:01.986348802Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -308,6 +308,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2980-fixture-stays-local` at head `83a20da0626466f16834756235d8d843914f5119`.'
   created_at: 2026-12-20T20:02:27.849626722Z
   modified_at: 2026-12-20T20:02:27.849626722Z
+  session_id: 01a294cc35c1
+- id: 01a2950c-ece2-7613-83e1-5bcf7c66c84e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2980-fixture-stays-local` at head `unavailable`.'
+  created_at: 2026-12-20T20:03:01.986345059Z
+  modified_at: 2026-12-20T20:03:01.986345059Z
   session_id: 01a294cc35c1
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
