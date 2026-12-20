@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:27:54.270265462Z
-modified_at: 2026-12-20T18:28:45.264720034Z
+modified_at: 2026-12-20T18:29:14.283284302Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d071f71
@@ -65,6 +65,20 @@ comments:
   created_at: 2026-12-20T18:28:18.111218521Z
   modified_at: 2026-12-20T18:28:18.111218521Z
   session_id: 01a294b0f14e
+- id: 01a294b7-0ef2-7632-aecb-3f8fda454244
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 11:4x MST) on review round 1 of PR 6363 at ebd51672822 (BUG-2984, request-changes). One fix round. F1, F2, F3 and F5 are VALID.
+    F1: for a session bound to a registry row, the default seat comes from the ROLE OF THAT ROW, never from the environment. The rules for an explicit seat and for unverified rows do not change. Tests: the environment has no role; the environment has another role.
+    F2: a lane with --report-to seat:product keeps main's fallback to the bare role when the only local holder holds the seat by default, not by an explicit seat. Then a second clone still sees the alert. Test with two clones.
+    F3: Implementer and Reviewer are excluded without regard to case. Test both, also beside an explicit seat.
+    F5: test also that mail to the bare role product is seen and marked read by the same session.
+    PR body: waiting mail becomes visible only where its delivery record is still there; say it that way.
+    With this the bug is complete, so "(BUG-2984)" stays. The round adds at most 140 lines.
+  created_at: 2026-12-20T18:29:14.283284302Z
+  modified_at: 2026-12-20T18:29:14.283284302Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29401-4ebe-7c83-bfb9-936ec9f6b539
   author: joe
