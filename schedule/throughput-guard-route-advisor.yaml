@@ -5,3 +5,22 @@ last_by:
   session: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6352.
+
+  land #6348 (the reconciler shows READY: add to next train) (#6348 is approved at 0ef4afa6 and has not landed for 1850 min (approved at 0ef4afa6e0d4))
+  route rework of #6355 to a lane (#6355 has changes requested at 9ad90db5 (round 1) and no lane or session on it for 1839 min)
+due_since: 2026-12-20T14:28:40.395931574Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-20T14:28:40Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6352.
+
+    land #6348 (the reconciler shows READY: add to next train) (#6348 is approved at 0ef4afa6 and has not landed for 1850 min (approved at 0ef4afa6e0d4))
+    route rework of #6355 to a lane (#6355 has changes requested at 9ad90db5 (round 1) and no lane or session on it for 1839 min)
