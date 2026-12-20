@@ -24,12 +24,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-20T23:48:38.085799099Z
+modified_at: 2026-12-20T23:50:54.025040676Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
 - deferred-comment:finding-hash:67134b5d
 - deferred-comment:finding-hash:89e81f0e
+- deferred-comment:finding-hash:b085efd2
 - deferred-comment:finding-hash:c2baaf65
 - deferred-comment:finding-hash:cba60994
 - deferred-comment:finding-hash:e0dd7eee
@@ -649,6 +650,18 @@ comments:
   created_at: 2026-12-20T23:46:02.684697702Z
   modified_at: 2026-12-20T23:46:02.684697702Z
   session_id: 01a295996a8d
+- id: 01a295dd-8b49-7da0-87e5-eac8e917218a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b085efd2
+
+    from-review:PR-6376
+    Reviewed sha: 15bbc38fe72bff0ffaeb65987c94668f754bbddc
+
+    F3 (round-one carryover). STORY-3665 AC3 asks for “the exact command for a person in a normal terminal”. For an attended, runnerless Cargo submission with AIDA_UPDATE_SNAPSHOTS=1 and help_surface_matches_golden_snapshot selected, the host command should update the snapshot. aida-cli-lib/src/lane_cmd.rs:92–94 passes only argv, and aida-cli-lib/src/lane_job.rs:2426–2430 renders only argv, so pasting the command in a terminal without the override checks the snapshot instead. Carry applicable accepted Cargo/test environment overrides into the rendered command and cover that case.
+  created_at: 2026-12-20T23:50:54.025036320Z
+  modified_at: 2026-12-20T23:50:54.025036320Z
+  session_id: 01a295da3e22
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
