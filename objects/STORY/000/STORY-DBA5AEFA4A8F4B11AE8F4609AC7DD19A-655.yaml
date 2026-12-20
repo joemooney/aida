@@ -18,12 +18,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 6353` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-20T15:34:30.900507162Z
-modified_at: 2026-12-20T15:34:46.668764835Z
+modified_at: 2026-12-20T15:35:43.300604209Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,13 @@ history:
   author: dirtlab
   timestamp: 2026-12-20T15:35:04.129568319Z
   changes: []
+- id: 01a29418-31c4-73c3-b588-9ca9e3bf0108
+  author: dirtlab
+  timestamp: 2026-12-20T15:35:43.300599980Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25
   branch: main
