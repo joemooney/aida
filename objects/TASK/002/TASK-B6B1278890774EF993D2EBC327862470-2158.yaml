@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T21:42:27.958761257Z
+modified_at: 2026-12-20T22:37:16.887117117Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -162,6 +162,30 @@ comments:
   modified_at: 2026-12-20T21:35:56.736136597Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2959a-253b-7fb3-ba79-77b31478f430
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fe36e839f4e44b2317ca7370022790c2bf9212d4
+
+    B1.1 covers the launch-starter evidence and successor-input checks in the signed Refs brief.
+
+    - AC4: [evidence: behavioral-test] `aida-cli-lib/src/next_spec_request.rs:214` exercises an Approved successor with a Completed predecessor, then a Completed successor with unchanged request bytes. The same-spec error keeps priority in `resolve_request` at line 51.
+    - AC7: [evidence: behavioral-test] `aida-cli-lib/src/launch_sequence_creator_tests.rs:124` checks live matching, absent and wrong-start evidence, and pre-entry same-session adoption via the review-authority reader. The adopted launch reports only the direct-parent shell token, including its start time. The different-session and after-entry cases and ordinary-program pipe control remain in the fixture. The descriptor-limit, signal and exit-status cases run in `aida-cli-lib/src/launch_sequence.rs:368`.
+    - Successor argv: [evidence: behavioral-test] `aida-cli-lib/src/next_spec_request.rs:366` checks each of the five value flags, including a lone dash. The controls at lines 297 and 346 check effort carryover, argument ordering, CLI parsing and predecessor override exclusion.
+
+    I walked the merge-base diff, checked the clean working tree and searched for production call sites. Pair matching uses the live direct parent's PID and process start time, with the session and parent rechecks in place. Missing, unreadable or mismatched evidence uses the existing direct-parent fallback. The loop's executable, pipe, mark and live-identity checks remain in place. The request check reads one snapshot and retains exact resolution and lease checks. The argv check treats only a literal leading dash as a refusal and emits a fixed flag name without echoing the value.
+
+    B1.4 still owns the first parent sample and production wiring. Adoption before that sample can misattribute the creator within the same session. B1.1 grants no launch or review authority. TASK-4362 stays open.
+
+    The lane's five isolated mutations each exited 101 at their required assertions. Formatting, the ratchet manifest and the 11 structural tests passed. Fast CI passed 51 gates, the CI guard suite passed 58 tests, and the CLI guard suite passed 81 tests. The non-test build check exited 0 before the final Cargo test.
+
+    Final targeted job `j20261220T223416678-3-0-9bd58c1c51a8` exited 0 on frozen tree `fafea82d5c757e7c295fd67654216faad95a6f95`. It ran 13 tests with zero failures. The worktree was clean after restoring the mutations and remained clean through the final run.
+  created_at: 2026-12-20T22:37:16.887117117Z
+  modified_at: 2026-12-20T22:37:16.887117117Z
+  session_id: 01a29567b3ae
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe
