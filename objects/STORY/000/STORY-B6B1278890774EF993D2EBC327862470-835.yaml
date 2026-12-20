@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-19T07:41:09.521359878Z
+modified_at: 2026-12-20T14:14:09.048942083Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2378,6 +2378,13 @@ comments:
     For focused validation, use the existing offline train fixture to cover ordered observations, evidence changing during network reads, hold visibility, and bounded retry behavior for later cars. Assert that a refusal makes no forge merge call and retains the journal for recovery. Keep the ordinary valid control. Retain F5 as the already-filed diagnostic follow-up unless the advisor changes its disposition. Require independent review and exact-head FULL CI before landing this slice.
   created_at: 2026-12-19T07:41:09.521359878Z
   modified_at: 2026-12-19T07:41:09.521359878Z
+- id: 01a293cd-848f-7703-ba68-ae4f57d128ee
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20 07:13 MST) on review round 1 of PR 6353 at 3731e82312c: F1 to F4 are valid and are corrected together in one round, the last; F5 stays deferred. Cap 240 changed lines instead of 220: a split would leave the blocking F2 on this PR, because this PR adds the second read of the expiry. F2 without a change in gate/: read marker and whole grant chain, validate, read again, refuse on any difference, take the expiry from those records. Clean independent review, no landing on a ruling.'
+  created_at: 2026-12-20T14:14:09.048942083Z
+  modified_at: 2026-12-20T14:14:09.048942083Z
+  session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
