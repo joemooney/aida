@@ -37,12 +37,12 @@ description: |
   - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
   - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
   - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T21:22:37.101443081Z
+modified_at: 2026-12-20T21:22:57.075964890Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1575,6 +1575,12 @@ comments:
   created_at: 2026-12-20T21:22:37.101438143Z
   modified_at: 2026-12-20T21:22:37.101438143Z
   session_id: 01a295505b35
+- id: 01a29556-19be-7561-93ff-0c4d8fcca359
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-20T21:22:57.598070340Z
+  modified_at: 2026-12-20T21:22:57.598070340Z
+  session_id: 01a295505b35
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
@@ -2072,6 +2078,14 @@ history:
   timestamp: 2026-12-20T21:13:21.611224496Z
   session_id: 01a294f5ed51
   changes: []
+- id: 01a29556-19be-7561-93ff-0c3b96f4e863
+  author: aida-orchestrator
+  timestamp: 2026-12-20T21:22:57.598058477Z
+  session_id: 01a295505b35
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
@@ -2082,3 +2096,23 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 request changes for PR-6372 at e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba. Reviewed all six files in the landed diff from protected main 1b63e4caa672d6d52d8bc3286929a322efb139d2 to tree 1cd444081925d3a6d65bc5fd2c36f3b75e66101d. The head is three commits behind the pinned base. None of the findings depends on those intervening changes. CI was pending with both FAST jobs running and no failed checks observed. Source review and existing evidence only.
+
+    STORY-b6b1278890774ef993d2ebc327862470-919 (STORY-3607), completing scope — FAIL on AC6. The PR title and sole commit both claim completion. The approved audit timing is the first final-gate collection. The saved source proof may remain when the later recheck sees green train CI.
+    AC1 verified by the existing story_3607_always_makes_no_proof_reads and story_3607_skip_identical_gives_the_recorded_proof fixtures, the new missing-field assertions, and the unchanged default policy dispatch.
+    AC2 verified by ci_tested_recorded_responses, the protected FULL workflow aggregate requiring every lane, and story_3607_proof_gone_before_the_merge_call_keeps_the_train. The new exact-tip assertions exercise proof use and withdrawal. The acceptance test trace remains missing.
+    AC3 verified by the existing train_ci_decisions protected-path cases for workflows, gate scripts and .aida/config.toml. This diff adds no direct test or criterion trace for that refusal.
+    AC4 verified by a_base_move_since_the_proof_refuses_the_train, drive_retests_a_green_sibling_after_the_other_half_lands, the production lease/head-pin assertions, and the finish_landed first-parent warning. This diff adds no direct base-movement or post-merge assertion or criterion trace.
+    AC5 verified by the existing task_home_2147_recorded_runs red-finished-run cases and train_ci_decisions. The red case in the changed integration test is red train CI, so it adds no evidence for red main or criterion trace.
+    AC6 unverified
+    AC7 verified by the existing two-car refusal case in story_3607_skip_identical_gives_the_recorded_proof and the two-car production fixture exercised by the diff. The production fixture uses the default policy. There is no direct persisted-record assertion for a multi-car train with skip-identical enabled or criterion trace.
+
+    The AC6 source-proof coordinates and advisory check output are exercised by story_3607_recorded_proof_at_both_waits and task_4347_recorded_check_output_task_4367_shared_deadline. The record still claims passed train CI from a green hold-only snapshot. The underlying ability of a green hold-only snapshot to satisfy exact-tip checks predates this PR. The advisor can track stronger CI registration evidence separately from the new reporting defect. AIDA still shows this spec as done, so a Refs-only publication would need the advisor status follow-up.
+  recovery_hint: address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-20T21:22:57.075964890Z
