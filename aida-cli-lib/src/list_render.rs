@@ -233,8 +233,8 @@ pub(crate) fn search_fields_help() -> String {
          or `--fields 'id title opened'`; entries are separated by commas and/or whitespace. \
          Renders exactly those columns in that order. Valid fields: {}. `opened` is the \
          creation time. Aliases: {}. Search rows carry no work-routing state, so queued, \
-         in_flight and blocked render false. Default keeps the standard layout. Mirrors \
-         `aida list --fields`",
+         in_flight and blocked render false. JSON output keeps its usual fields; naming parent \
+         adds it, and an ID that two specs claim is then shown as the native ID. Default keeps the standard layout. Mirrors `aida list --fields`",
         TOON_LIST_KNOWN_FIELDS.join(", "),
         aliases.join(", ")
     )
@@ -262,6 +262,8 @@ pub(crate) fn list_field_header(field: &str) -> String {
         "opened" => "Opened",
         // trace:FR-283 | ai:claude
         "weight" => "Weight",
+        // trace:STORY-3962 | ai:codex
+        "parent" => "Parent",
         "queued" => "Queued",
         "in_flight" => "In-Flight",
         "blocked" => "Blocked",
@@ -272,6 +274,36 @@ pub(crate) fn list_field_header(field: &str) -> String {
         other => return other.to_string(),
     }
     .to_string()
+}
+
+/// Batch read for the opt-in parent column.
+// trace:STORY-3962 | ai:codex
+pub(crate) fn parents_for(
+    backend: &aida_core::CachedGitBackend,
+    fields: &[String],
+) -> anyhow::Result<std::collections::HashMap<uuid::Uuid, Vec<String>>> {
+    if fields.iter().any(|field| field == "parent") {
+        // The rule of `relabel_ambiguous_list_rows`, so that the IDs join.
+        let collisions = backend.id_collisions().unwrap_or_default();
+        backend.parent_ids(&aida_core::id_collisions::relabel_to_native(&collisions))
+    } else {
+        Ok(Default::default())
+    }
+}
+
+/// Render every parent, separated by spaces as in the tags column.
+// trace:STORY-3962 | ai:codex
+pub(crate) fn parent_cell(
+    parents: &std::collections::HashMap<uuid::Uuid, Vec<String>>,
+    id: &uuid::Uuid,
+) -> String {
+    parents
+        .get(id)
+        .into_iter()
+        .flatten()
+        .map(|parent| aida_core::node_alias::display_spec_id(parent))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Build the lines of the human `aida list --fields <csv>` table: exactly the
@@ -407,9 +439,18 @@ pub(crate) fn render_search_fields(
     agent: bool,
     review_lens: &std::collections::HashMap<uuid::Uuid, String>,
 ) -> String {
-    let cell = |r: &aida_core::RequirementSummary, f: &str| {
+    render_search_fields_with(results, selected, agent, |r, f| {
         (f == "review_lens").then(|| review_lens.get(&r.id).cloned().unwrap_or_default())
-    };
+    })
+}
+
+// trace:STORY-3962 | ai:codex
+pub(crate) fn render_search_fields_with(
+    results: &[aida_core::RequirementSummary],
+    selected: &[String],
+    agent: bool,
+    cell: impl Fn(&aida_core::RequirementSummary, &str) -> Option<String>,
+) -> String {
     if agent {
         let field_refs: Vec<&str> = selected.iter().map(String::as_str).collect();
         let rows: Vec<Vec<String>> = results
