@@ -82,7 +82,7 @@ fn same_session_and_role_alias() {
     );
     assert_eq!(
         inbox_identities(&facts),
-        vec!["CLAUDE-ADVISOR-01", "advisor", "claude"]
+        vec!["CLAUDE-ADVISOR-01", "advisor", "seat:advisor", "claude"]
     );
 }
 
@@ -130,7 +130,10 @@ fn audience_from_facts_classes_each_key() {
     let audience = ResolvedAudience::from_facts(&facts);
     assert_eq!(audience.private_keys(), ["seat-a"]);
     assert_eq!(audience.human_keys(), ["joe", "person:joe"]);
-    assert_eq!(audience.shared_keys(), ["advisor", "claude"]);
+    assert_eq!(
+        audience.shared_keys(),
+        ["advisor", "seat:advisor", "claude"]
+    );
     // Narrowing only ever selects a key the facts already authorized.
     assert!(audience.narrowed_to("ADVISOR").is_some());
     assert!(audience.narrowed_to("someone-else").is_none());
@@ -837,6 +840,39 @@ fn story2745_a_seatless_row_overrides_a_stale_env_seat() {
     assert_eq!(facts.seat(), None);
     let ids = inbox_identities(&facts);
     assert!(!ids.iter().any(|id| id.starts_with("seat:")), "{ids:?}");
+}
+
+// trace:BUG-2984 | ai:antigravity
+#[test]
+fn bug2984_bound_row_role_and_case_insensitive_pool_exclusion() {
+    let dir = tempfile::tempdir().unwrap();
+    let cat = PeopleCatalogView::fixture(&[]);
+    let no_env = IdentityEnv::fixture("prod-1", &[], None);
+    let r = row(
+        dir.path(),
+        "r1",
+        &row_body("r1", std::process::id(), "role = 'product'\n"),
+    );
+    let prod = SessionBindingFacts::verify(&r, &no_env).unwrap();
+    let ids_for = |b, e| inbox_identities(&MailIdentityFacts::observed(b, &cat, e));
+    // F1: env has no role, then another role -> bound row's role decides default seat.
+    assert!(ids_for(SessionBinding::Bound(prod.clone()), no_env).contains(&"seat:product".into()));
+    let adv_env = IdentityEnv::fixture("prod-1", &[], Some("advisor"));
+    let ids = ids_for(SessionBinding::Bound(prod), adv_env.clone());
+    assert!(ids.contains(&"seat:product".into()) && !ids.contains(&"seat:advisor".into()));
+    for b in [
+        SessionBinding::Bound(SessionBindingFacts::fixture("nr", "codex")),
+        SessionBinding::Unverified(BindingRefusal::NotLive),
+    ] {
+        assert!(!ids_for(b, adv_env.clone())
+            .iter()
+            .any(|s| s.starts_with("seat:")));
+    }
+    // F3: Implementer/Reviewer excluded regardless of case; explicit seat wins.
+    for role in ["implementer", "Implementer", "reviewer", "Reviewer"] {
+        assert_eq!(effective_seat(Some(role), None), None);
+        assert_eq!(effective_seat(Some(role), Some("ops")), Some("ops".into()));
+    }
 }
 
 // trace:BUG-2615 | ai:codex
