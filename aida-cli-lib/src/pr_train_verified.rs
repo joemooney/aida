@@ -12,6 +12,12 @@ const PATCH_VERSION: u32 = 1; // binary/full-index diff + git patch-id --verbati
 
 type Bodies = Vec<(String, Value)>;
 
+#[cfg(test)]
+thread_local! {
+    pub(super) static TRANSPORT_BUDGET: std::cell::Cell<Option<std::time::Duration>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Private fields, no Deserialize/Clone or public constructor. The borrowed
 /// refresh owns the normal live ports and lease for this one merge invocation.
 pub(crate) struct VerifiedTrainMerge<'a> {
@@ -197,24 +203,35 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
-    /// The train's head and base, the protected base, and last the merge
-    /// authority, which fetches the base and compares its tip with the proof
-    /// and ends with the seat and floor that the policy needs.
+    /// Recheck authority before observing the protected base and train destination.
     // trace:STORY-3181 | ai:codex
     fn target_at_transport(&self, forge: &dyn Forge) -> Result<()> {
+        self.authority(&self.root, &self.change)?;
+        // Read the remote base identity and tip together, after the per-car
+        // authority reads. The earlier fetch cannot attest to the current tip.
+        let remote = origin_git(&self.root, &["ls-remote", "--symref", "origin", "HEAD"])?;
+        let (targets, tips): (Vec<_>, Vec<_>) = remote
+            .lines()
+            .filter_map(|line| line.strip_suffix("\tHEAD"))
+            .partition(|value| value.starts_with("ref: "));
+        let expected = format!("ref: refs/heads/{}", self.base_ref);
+        anyhow::ensure!(
+            targets == [expected.as_str()],
+            "the protected base changed or could not be read before the merge call"
+        );
+        anyhow::ensure!(
+            tips == [self.base_tip.as_str()],
+            "{} moved since its stacked proof",
+            self.base_ref
+        );
         let mut sink = crate::network_retry::NoopSink;
         let meta = forge.change_metadata(self.change.id, &mut sink)?;
         anyhow::ensure!(
             meta.head_sha == self.tip && meta.base_ref == self.base_ref,
             "the train's head or base changed before the merge call"
         );
-        let protected = crate::gate::review_carryover::protected_base(&self.root)
-            .map_err(|e| anyhow::anyhow!(e.reason()))?;
-        anyhow::ensure!(
-            protected == self.base_ref,
-            "the protected base changed before the merge call"
-        );
-        self.authority(&self.root, &self.change)?;
+        #[cfg(test)]
+        journal::run_checkpoint_hook("late target reads done");
         // A read cut short by the limit must not count as an answer.
         crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
             .map(drop)
@@ -230,6 +247,8 @@ impl VerifiedTrainMerge<'_> {
         let automatic = self.automatic_cars.is_some();
         if automatic {
             let limit = std::time::Duration::from_secs(15);
+            #[cfg(test)]
+            let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
             crate::forge_lookup::with_forge_lookup_deadline(limit, || {
                 self.target_at_transport(forge)
             })?;
@@ -295,6 +314,8 @@ impl VerifiedTrainMerge<'_> {
     // trace:STORY-2905 | ai:claude
     fn authority(&self, root: &Path, change: &ChangeRef) -> Result<()> {
         let _phase = FinalGatePhase::start("recheck: train merge authority");
+        #[cfg(test)]
+        journal::run_checkpoint_hook("recheck: train merge authority");
         crate::gate::landing_merge::train_recheck(
             root,
             change,

@@ -241,9 +241,14 @@ fn t7_live_mandate_covers_drive_in_both_paths() {
 fn prepare_scan(f: &Fixture) {
     let root = f.root();
     let mut state = transport_state(f);
-    let head = state["prs"]["11"]["headRefOid"].as_str().unwrap();
-    g(f._origin.path(), &["update-ref", "refs/pull/11/head", head]);
-    state["prs"]["11"]["author"] = json!({"login": "fixture-implementer"});
+    for pr in ["11", "12"] {
+        let head = state["prs"][pr]["headRefOid"].as_str().unwrap();
+        g(
+            f._origin.path(),
+            &["update-ref", &format!("refs/pull/{pr}/head"), head],
+        );
+        state["prs"][pr]["author"] = json!({"login": "fixture-implementer"});
+    }
     save(root, &state);
 }
 
@@ -374,6 +379,16 @@ impl MergeCheckpoint {
             }
         })
     }
+
+    fn during_attempt(step: &'static str, on_step: impl FnOnce() + 'static) -> Self {
+        let mut on_step = Some(on_step);
+        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| {
+            if label == step && crate::forge_lookup::forge_lookup_deadline().is_some() {
+                on_step.take().expect("one transport check")();
+            }
+        })));
+        Self
+    }
 }
 
 impl Drop for MergeCheckpoint {
@@ -387,15 +402,24 @@ fn late_cover_merge(
     release: Option<MandateCover>,
     before_merge: impl FnOnce(&Built),
 ) -> Result<()> {
+    late_merge(f, &[11], release, before_merge)
+}
+
+fn late_merge(
+    f: &Fixture,
+    prs: &[u64],
+    release: Option<MandateCover>,
+    before_merge: impl FnOnce(&Built),
+) -> Result<()> {
     if ADVISOR_LOOP.get() {
         prepare_scan(f);
     }
     let root = f.root();
     let forge = GitHubForge::new(root);
     let mut live = f.live(&forge);
-    let member = live.gate(11).unwrap();
+    let members: Vec<_> = prs.iter().map(|pr| live.gate(*pr).unwrap()).collect();
     let base = live.fetch_main().unwrap();
-    let mut train = live.build(&base, &[member]).unwrap();
+    let mut train = live.build(&base, &members).unwrap();
     let change = live.open(&train, "train/story3181-late").unwrap();
     if let Some(cover) = release {
         use crate::gate::merge_hold_core as hold;
@@ -740,15 +764,55 @@ fn story_3181_late_target_refuses_a_moved_base() {
     late_refusal("", advance, "main moved since its stacked proof");
 }
 
+// trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_late_target_refuses_a_retargeted_train() {
-    let retarget = |root: &Path, _: &Path| {
+    let retarget = |root: &Path| {
         let body = fs::read(root.join("transport.json")).unwrap();
         let mut state: Value = serde_json::from_slice(&body).unwrap();
         state["prs"]["77"]["baseRefName"] = json!("release");
         save(root, &state);
     };
-    late_refusal("", retarget, "the train's head or base changed");
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        let _hook = MergeCheckpoint::during_attempt("recheck: train merge authority", move || {
+            retarget(&root);
+        });
+        let result = late_cover_merge(f, None, |_| {});
+        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        assert!(why.contains("the train's head or base changed"), "{why}");
+        assert!(calls(f.root()).is_empty());
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_late_target_refuses_an_exhausted_budget() {
+    use std::time::{Duration, Instant};
+
+    drive_case(true, true, |f, _| {
+        let budget = Duration::from_secs(3);
+        let reached = std::rc::Rc::new(std::cell::Cell::new(None));
+        let observed = reached.clone();
+        let _hook = MergeCheckpoint::during_attempt("late target reads done", move || {
+            let deadline = crate::forge_lookup::forge_lookup_deadline().unwrap();
+            observed.set(Some(deadline));
+            std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+        });
+        verified::TRANSPORT_BUDGET.set(Some(budget));
+        let result = late_cover_merge(f, None, |_| {});
+        verified::TRANSPORT_BUDGET.set(None);
+        let why = format!("{:#}", result.expect_err("expected a late budget refusal"));
+        assert!(
+            why.contains("the checks before the merge call ran out of time"),
+            "{why}"
+        );
+        assert!(
+            reached.get().unwrap().elapsed() < Duration::from_secs(1),
+            "{why}"
+        );
+        assert!(calls(f.root()).is_empty());
+    });
 }
 
 /// The train's own base and its tip stay as they were proved.
@@ -874,21 +938,39 @@ fn story_3181_late_holds_are_read_after_the_target() {
 // trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_late_holds_are_read_without_a_cover() {
+    late_uncovered_hold(11);
+}
+
+#[test]
+fn story_3181_late_holds_refuse_the_train_without_a_cover() {
+    late_uncovered_hold(77);
+}
+
+#[test]
+fn story_3181_late_holds_refuse_a_later_car_without_a_cover() {
+    late_uncovered_hold(12);
+}
+
+fn late_uncovered_hold(pr: u64) {
     use crate::gate::merge_hold_core as hold;
     drive_case(true, false, |f, _| {
         let root = f.root().to_owned();
         set_mode(&root, ExecutionMode::Drain);
         let mut hook = None;
-        let result = late_cover_merge(f, None, |train| {
-            let member = &train.cars[0].member;
-            assert!(member.live_cover().is_none());
-            let record = hold_on(11, &member.head);
+        let result = late_merge(f, &[11, 12], None, |train| {
+            assert_eq!(train.cars.len(), 2);
+            for car in &train.cars {
+                assert!(car.member.cover.is_none() && car.member.release.is_none());
+            }
+            let state = transport_state(f);
+            let head = state["prs"][pr.to_string()]["headRefOid"].as_str().unwrap();
+            let record = hold_on(pr, head);
             hook = Some(MergeCheckpoint::install(move |_| {
                 hold::place_hold(&root, &record).unwrap();
             }));
         });
         let why = format!("{:#}", result.expect_err("expected a late hold refusal"));
-        assert!(why.contains("refusing to merge PR-11"), "{why}");
+        assert!(why.contains(&format!("refusing to merge PR-{pr}")), "{why}");
         assert!(calls(f.root()).is_empty());
     });
 }
