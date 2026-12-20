@@ -1397,7 +1397,6 @@ fn omittable_train_runs(rows: &[CheckRow], selection: &TierSelection, required: 
 }
 
 #[rustfmt::skip]
-#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
 fn leave_train_ci_running(rows: &mut Vec<CheckRow>, selection: &TierSelection, required: &[String]) -> Result<bool> {
     let ids = omittable_train_runs(rows, selection, required)?;
     rows.retain(|row| !row.run_id.as_ref().is_some_and(|id| ids.contains(id)));
@@ -1405,7 +1404,6 @@ fn leave_train_ci_running(rows: &mut Vec<CheckRow>, selection: &TierSelection, r
 }
 
 #[rustfmt::skip]
-#[cfg_attr(not(test), expect(dead_code, reason = "called by the next slice of STORY-3607"))]
 fn leave_exact_tip_ci_running(checks: &CommitChecks, selection: &mut TierSelection, required: &[&str]) -> Result<bool> {
     use crate::forge::{latest_per_name, CheckOutcome};
     let mut raw = checks.checks.clone();
@@ -4457,7 +4455,7 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
     ) -> Result<TrainCiReadiness> {
-        self.train_ci_snapshot_at(change, tip, cars, None)
+        self.train_ci_snapshot_at(change, tip, cars, None, None)
     }
 
     /// The base's fresh required-check policy (protection + effective rules).
@@ -4481,6 +4479,12 @@ impl LiveTrainForge<'_> {
     ) -> Result<CiVerdict> {
         let settle_limit = crate::ci_idle_timeout::ci_absolute_ceiling_secs(&self.project_root);
         let mut policy: Option<Vec<String>> = None;
+        // trace:STORY-3607 | ai:codex
+        let root = self.main_worktree.clone();
+        use check::train_ci_display as display;
+        let read = || display::skip_identical(&root, train, change, Box::new(train_policy_read));
+        let mut reuse = read();
+        let mut omitted = false;
         let snapshot = || {
             if policy.is_none() {
                 // A revoked authority ends the wait during a policy outage too.
@@ -4493,9 +4497,33 @@ impl LiveTrainForge<'_> {
                     }
                 })?);
             }
-            self.train_ci_snapshot_at(change, &train.tip, &train.cars, policy.as_deref())
+            let (tip, cars, policy) = (&*train.tip, &train.cars[..], policy.as_deref());
+            let mut snapshot = |omitted: Option<&mut bool>| {
+                self.train_ci_snapshot_at(change, tip, cars, policy, omitted)
+            };
+            omitted = false;
+            let state = snapshot(matches!(reuse, Some(Ok(_))).then_some(&mut omitted))?;
+            if omitted {
+                // The rows are read again after the proof, so a job that failed
+                // meanwhile still counts.
+                omitted = false;
+                let fresh = display::refresh(&mut reuse, read);
+                return snapshot(fresh.then_some(&mut omitted));
+            }
+            Ok(state)
         };
-        wait_train_ci(change.id, settle_limit, snapshot, elapsed, sleep)
+        let verdict = wait_train_ci(change.id, settle_limit, snapshot, elapsed, sleep)?;
+        if let (true, CiVerdict::Green, Some(Ok(proof))) = (omitted, &verdict, reuse) {
+            println!(
+                "train PR #{} does not wait for CI: run {} attempt {} tested {}",
+                change.id,
+                proof["run_id"],
+                proof["attempt"],
+                proof["tested_merge"].as_str().unwrap_or_default()
+            );
+            return Ok(CiVerdict::Skipped);
+        }
+        Ok(verdict)
     }
 
     /// A snapshot judged against `policy` when given (the CI wait reads the
@@ -4507,10 +4535,11 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
         policy: Option<&[String]>,
+        omitted: Option<&mut bool>,
     ) -> Result<TrainCiReadiness> {
         let root = self.project_root.clone();
         let kind = self.forge.kind();
-        self.train_ci_snapshot_with(change, tip, cars, policy, |pr| {
+        self.train_ci_snapshot_with(change, tip, cars, policy, omitted, |pr| {
             journal::before("read member labels").map_err(|e| e.to_string())?;
             crate::merge_hold::fetch_pinned_change(&root, kind, pr).map_err(|e| e.to_string())
         })
@@ -4525,6 +4554,7 @@ impl LiveTrainForge<'_> {
         tip: &str,
         cars: &[Car],
         policy: Option<&[String]>,
+        omitted: Option<&mut bool>,
         labels: impl FnMut(u64) -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String>,
     ) -> Result<TrainCiReadiness> {
         self.dispatch_check()?;
@@ -4583,6 +4613,9 @@ impl LiveTrainForge<'_> {
         // Green (BUG-2214's tolerance, decided once the others settle).
         // trace:BUG-2401 | ai:claude
         let admitted = hold_release_admitted(&rows, cars, labels);
+        if let Some(omitted) = omitted {
+            *omitted = leave_train_ci_running(&mut rows, &selection, required)?;
+        }
         let mut state = train_ci_readiness(&rows, required, &cfg, admitted, |row| {
             read_train_infrastructure_failure(&self.project_root, tip, row)
         })?;
