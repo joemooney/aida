@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T17:29:46.400294853Z
-modified_at: 2026-12-19T06:52:48.559069107Z
+modified_at: 2026-12-20T15:29:03.764184651Z
 req_type: Story
 tags:
 - advisor
@@ -52,6 +52,13 @@ comments:
   content: Codex advisor triage, 2026-12-18. Candidate small UX follow-up discovered in the live seat. `aida whoami` should surface companion mode and the Draft-to-Approved refusal should point to the driver when the existing companion gate denies. Keep authorization unchanged, with companion and driver display tests plus unchanged denials. Tried filing a standalone draft, but native sandbox refused ID allocation in the host metadata before any requirement object was created. The evidence and proposal are preserved here.
   created_at: 2026-12-19T06:52:48.559069107Z
   modified_at: 2026-12-19T06:52:48.559069107Z
+- id: 01a29412-1ab7-76b0-8a2b-639f59a53cb4
+  author: joe
+  content: 'Joe, 2026-12-20: at a Claude token limit the advisor/product session must be able to stay open and wait while another session (for example Codex) holds the seat and gives it back later; ending the conversation is not acceptable. Product sketch for advisor signoff: docs/plans/2026-12-20-seat-stand-in.md (one host record of the acting holder, lend/return only by a person at a terminal, one gate function, never two drivers). No code before signoff.'
+  created_at: 2026-12-20T15:29:03.764184651Z
+  modified_at: 2026-12-20T15:29:03.764184651Z
+  session_id: 01a29403-af28-7231-a4db-ed86416315df
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a20e9e-5646-7470-a22e-6824f0dee6e0
   author: joe
