@@ -1480,7 +1480,7 @@ pub(crate) fn run_forge_cli_within(
     // mutation attempt, including retries after a successful label probe.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("write hold labels").map_err(|e| format!("{e:#}"))?;
-    use crate::bounded_process::{command_output_with_timeout_io, BoundedCommandOutput::*};
+    use crate::bounded_process::{command_output_with_timeout_forwarding, BoundedCommandOutput::*};
     use std::process::{Command, Stdio};
     let program = std::ffi::OsStr::new(cli);
     #[cfg(test)]
@@ -1495,9 +1495,18 @@ pub(crate) fn run_forge_cli_within(
     let mut cmd = Command::new(program);
     cmd.stdin(Stdio::null());
     cmd.current_dir(project_root).args(args);
-    let out = match command_output_with_timeout_io(cmd, timeout)
-        .map_err(|e| format!("could not run {cli}: {e}"))?
-    {
+    // In its own process group the program no longer gets the terminal's
+    // signals, so the runner hands them on and this process then takes its own.
+    let (out, signal) = command_output_with_timeout_forwarding(cmd, timeout, u64::MAX)
+        .map_err(|e| format!("could not run {cli}: {e}"))?;
+    if let Some(sig) = signal {
+        #[cfg(unix)]
+        crate::forwarded_signals::reraise(sig);
+        return Err(format!(
+            "{cli} was interrupted by signal {sig}; the change may still have arrived"
+        ));
+    }
+    let out = match out {
         Completed(out) => out,
         TimedOut => {
             let seconds = timeout.as_secs();

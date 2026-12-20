@@ -28,6 +28,7 @@ impl Drop for ChildPidGuard {
 }
 
 // trace:BUG-2980 | ai:codex
+#[cfg(target_os = "linux")]
 #[test]
 fn bug_2980_label_write_ends_at_its_limit() {
     use std::time::{Duration, Instant};
@@ -68,11 +69,65 @@ fn bug_2980_label_write_ends_at_its_limit() {
     assert_eq!(calls[0], calls[1]);
     assert_eq!(pids.len(), 2);
     let deadline = Instant::now() + Duration::from_secs(3);
-    for ChildPidGuard(pid) in &pids {
-        while Path::new("/proc").join(pid.to_string()).exists() {
-            assert!(Instant::now() < deadline, "child {pid} survived");
+    for child in pids {
+        while !ended(child.0) {
+            assert!(Instant::now() < deadline, "child {} survived", child.0);
             std::thread::sleep(Duration::from_millis(25));
         }
+        // Its PID may be reused now: no cleanup kill.
+        std::mem::forget(child);
+    }
+}
+
+/// True once `pid` is gone or a zombie that its adopter has not reaped yet.
+#[cfg(target_os = "linux")]
+fn ended(pid: libc::pid_t) -> bool {
+    std::fs::read_to_string(format!("/proc/{pid}/stat")).map_or(true, |stat| {
+        stat.rsplit_once(") ").unwrap().1.starts_with('Z')
+    })
+}
+
+// trace:BUG-2980.AC4 | ai:codex
+#[test]
+fn bug_2980_terminal_signals_reach_a_running_label_write() {
+    use crate::forwarded_signals::{Forwarding, SIGNALS};
+    // The signals go to this whole process, so it runs no other test.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    // Under nohup SIGHUP is ignored, and a shell cannot trap an inherited ignore.
+    for sig in SIGNALS {
+        // SAFETY: this process runs only this test.
+        unsafe { libc::signal(sig, libc::SIG_DFL) };
+    }
+    // A caller that already forwards signals (emergency-land) must see them too.
+    let mut outer = Forwarding::install().unwrap();
+    for sig in SIGNALS {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let gh = root.join("gh");
+        let script = "#!/bin/sh\ntrap 'echo got >> signal; exit 0' INT TERM HUP\necho up > up\nwhile :; do sleep 0.05; done\n";
+        crate::test_exec::write_executable(&gh, script);
+        let up = root.join("up");
+        let sender = std::thread::spawn(move || {
+            while !up.exists() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            // SAFETY: signals this process, whose handlers are installed.
+            assert_eq!(unsafe { libc::kill(libc::getpid(), sig) }, 0);
+        });
+        let gh = gh.to_str().unwrap();
+        let limit = std::time::Duration::from_secs(10);
+        let error = run_forge_cli_within(root, gh, &[], limit).unwrap_err();
+        sender.join().unwrap();
+        let want =
+            format!("{gh} was interrupted by signal {sig}; the change may still have arrived");
+        assert_eq!(error, want);
+        assert_eq!(
+            std::fs::read_to_string(root.join("signal")).unwrap(),
+            "got\n"
+        );
+        assert_eq!(outer.take(), Some(sig));
     }
 }
 

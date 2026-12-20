@@ -60,6 +60,8 @@ impl Fixture {
             ),
         );
         let root_str = root.path().to_str().unwrap().to_string();
+        let identity = root.path().join("fixture-gitconfig");
+        std::fs::write(&identity, "[user]\n\tname = T\n\temail = t@example.com\n").unwrap();
         let _env = crate::test_env::EnvVarsGuard::apply(&[
             ("AIDA_PROJECT_ROOT", Some(&root_str)),
             ("AIDA_DRIVE_ROOT", Some(&root_str)),
@@ -67,6 +69,11 @@ impl Fixture {
             ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
             ("GIT_SSH_COMMAND", None),
             ("GIT_SSH_VARIANT", None),
+            // No configuration from outside the repository may rewrite its URL.
+            ("GIT_CONFIG_GLOBAL", Some(identity.to_str().unwrap())),
+            ("GIT_CONFIG_NOSYSTEM", Some("1")),
+            ("GIT_CONFIG_COUNT", None),
+            ("GIT_CONFIG_PARAMETERS", None),
         ]);
         Fixture { root, head, _env }
     }
@@ -105,6 +112,13 @@ fn bug_2980_fixture_reaches_neither_the_real_gh_nor_the_network() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // The developer's own configuration sends this origin to the network.
+    let home = aida_core::exec_context::Environment::capture()
+        .get("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap();
+    let rewrite = "[url \"https://github.com/\"]\n\tinsteadOf = git@github.com:\n";
+    std::fs::write(home.join(".gitconfig"), rewrite).unwrap();
     let mut f = Fixture::new(RequirementStatus::InProgress, "OPEN");
     let root = f.root.path().to_path_buf();
     let decoys = tempfile::tempdir().unwrap();
