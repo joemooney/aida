@@ -1,5 +1,6 @@
 id: 01a2950e-354c-7ca2-8b0e-259ff55b6cf5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-662
+agreed_id: STORY-4430
 title: 'Review PR-6369: [AI:codex] feat(train): an automatic train reads its target and merge authority again at the merge call (Refs STORY-3181)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a294b3`) for branch `story-3181-s3-2a1-target`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-20T20:04:26.060923293Z
 modified_at: 2026-12-20T20:04:26.060923293Z
 req_type: Story
+history:
+- id: 01a2950e-a3e0-7e20-98a0-a86e3b3105f3
+  author: joe
+  timestamp: 2026-12-20T20:04:54.368419315Z
+  session_id: 01a294c9-48eb-75f1-9b3b-393443becccb
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7098cb7380ac70403e5c8c0a39526f33f15f3765
   branch: main
