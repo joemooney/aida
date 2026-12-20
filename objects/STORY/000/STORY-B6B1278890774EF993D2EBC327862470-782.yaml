@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T16:06:53.426135950Z
+modified_at: 2026-12-20T16:54:22.573540530Z
 req_type: Story
 tags:
 - advisor-loop
@@ -999,6 +999,13 @@ comments:
   created_at: 2026-12-20T16:06:53.426131333Z
   modified_at: 2026-12-20T16:06:53.426131333Z
   session_id: 01a2942b1ae1
+- id: 01a29460-35d8-7cc0-aaff-a98db5135215
+  author: joe
+  content: 'ADVISOR (2026-12-20 09:54 MST): slice B, the last one, is signed: brief 7339a9fec4ae (.aida/tmp/brief-STORY-2859-slice-b-signed.md), cap 148 changed lines, codex, new branch story-2859-controller-health-guard, COMPLETES the spec. It starts only when PR 6358 (slice A) is on main. Acceptance is as amended on 2026-12-20 07:05: the route mails by the same rules as the other scheduled guards; one mail per outage episode is dropped, not deferred. The test gap found in the review of PR 6358 (the unsent state before delivery) stays a deferred note.'
+  created_at: 2026-12-20T16:54:22.573540530Z
+  modified_at: 2026-12-20T16:54:22.573540530Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
