@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T21:54:44.056078497Z
+modified_at: 2026-12-20T21:55:02.531298104Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -103,6 +103,13 @@ comments:
     Mutation results for F1, F2, F3 and F5 in the PR body. Title stays (Refs BUG-2985). If the round cannot fit 150 lines, stop and report which finding does not fit; do not drop F1 or F2.
   created_at: 2026-12-20T21:54:44.056078497Z
   modified_at: 2026-12-20T21:54:44.056078497Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29573-784b-74e3-ab07-e8284c6ebc39
+  author: joe
+  content: 'Advisor ruling: .aida/tmp/ruling-6375-r1.txt'
+  created_at: 2026-12-20T21:55:02.347378299Z
+  modified_at: 2026-12-20T21:55:02.347378299Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
