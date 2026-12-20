@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T18:21:15.753330432Z
+modified_at: 2026-12-20T18:24:16.831528243Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -268,6 +268,18 @@ comments:
   created_at: 2026-12-20T18:20:08.235668955Z
   modified_at: 2026-12-20T18:20:08.235668955Z
   session_id: 01a294aa1a7b
+- id: 01a294b2-8565-7083-bc6d-88b8ec6d2236
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 11:3x MST) on review round 2 of PR 6352 at 4ae47d431eb (BUG-2980, request-changes). This was the last round and a clean review was required, so the PR is closed without landing; the branch is kept.
+    F1 is VALID but narrow: a signal that arrives after the forge program has ended, while the bounded runner still reads a pipe that a helper holds open, is neither passed on nor returned. The cause is in the shared runner (bounded_process.rs), not in the label write. F2 follows from F1. F3 and F4 are valid notes on the signal and timeout tests.
+    TWO SLICES, each a new PR from main, codex, one fix round at most:
+    A, NOW (this is what made main and trains red): AC1 and AC3 only. Test builds start the fixture's forge program for the label write; nothing of the bug_2738 fixture leaves the machine, also with a rewriting git configuration. The label write keeps forge_calls::output, so production behaviour does not change at all: no time limit, no signal code, no new process group. Take these parts from the closed branch as they are, with mutations M1 and M4 and the URL rewrite test. "(Refs BUG-2980)" in the title and every subject. At most 150 changed lines.
+    B, LATER, after A: AC2 and AC4. First the shared runner keeps taking signals while it reads the pipes and returns one that came in that time, with its own test (a program that ended, a helper that holds the pipe, SIGINT). Then the label write uses the runner. The tests get a bounded wait for readiness (F3) and end only processes whose identity they know (F4). It completes the bug.
+  created_at: 2026-12-20T18:24:16.831528243Z
+  modified_at: 2026-12-20T18:24:16.831528243Z
+  session_id: 01a294ad-47b5-7d32-84df-30635ba29549
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
