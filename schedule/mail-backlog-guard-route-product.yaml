@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-product
-last_run: 2026-12-20T14:05:15.813674704Z
+last_run: 2026-12-20T20:19:16.204176573Z
 last_by:
   seat: product
-  session: 01a28cf6-fc76-7be3-b0ac-a36d0fb8183f
+  session: 01a294c9-48eb-75f1-9b3b-393443becccb
   vendor: claude
 result: done
-note: 'product: unread [request] from peer:herdr:product, 116m old: [comms-check] herdr:product <-> aida:product (ping-428f58); product: unread [handoff] from peer:herdr:product, 115m old: [handoff from herdr:product] Request from herdr (product): let the lane job runn…'
-due_since: 2026-12-20T19:37:22.228609075Z
-due_reason: on CronJobFired:mail-backlog-guard-route-product
-due_failure:
-  trip_id: mail-backlog-guard-route-product@2026-12-20T19:37:22Z
-  job: mail-backlog
-  error: 'product: unread [request] from peer:herdr:product, 116m old: [comms-check] herdr:product <-> aida:product (ping-428f58); product: unread [handoff] from peer:herdr:product, 115m old: [handoff from herdr:product] Request from herdr (product): let the lane job runn…'
