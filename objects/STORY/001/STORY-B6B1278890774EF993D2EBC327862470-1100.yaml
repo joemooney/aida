@@ -38,12 +38,12 @@ description: |-
   - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-20T18:31:37.968417662Z
+modified_at: 2026-12-20T18:33:23.106513498Z
 req_type: Story
 tags:
 - agent
@@ -299,6 +299,15 @@ history:
       - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
       - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
       - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
+- id: 01a294ba-d9a2-70f3-aa06-20ae16fd1c8d
+  author: joe
+  timestamp: 2026-12-20T18:33:23.106504903Z
+  session_id: 01a294af-25af-7a40-9d3e-9c568b6029b4
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
