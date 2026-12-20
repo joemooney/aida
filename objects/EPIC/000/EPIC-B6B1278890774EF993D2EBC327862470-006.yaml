@@ -39,7 +39,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:30:33.110562680Z
-modified_at: 2026-12-20T01:52:31.551646963Z
+modified_at: 2026-12-20T15:10:56.161751358Z
 req_type: Epic
 tags:
 - agent
@@ -69,6 +69,13 @@ comments:
   content: 'Implemented on branch feat/epic-614-hooks-architecture in worktree /home/joe/ai/aida-STORY-HOME-1100 (commits fd45278d647 + bf32b4d408f). Verified: 28/28 aida-core hook/scaffolding tests, 42/42 aida-cli-lib hook/command_registry/golden-snapshot/format-collision tests, and 36/36 advisor_code_gate/grant_expiry_notice/hook_activity tests. Ready for AIDA review.'
   created_at: 2026-12-20T01:52:31.551646963Z
   modified_at: 2026-12-20T01:52:31.551646963Z
+- id: 01a29401-8233-7ac3-af23-27ea091dc4e5
+  author: joe
+  content: 'ADVISOR RULING (2026-12-20): stays Draft, with STORY-4417, STORY-4418 and STORY-4420. Only Phase 1 (STORY-4419) is approved. bf32b4d408f (2,712 lines added) changes the guardrails of three vendors and lets extensions answer inside the agent loop; it is not reviewed as it stands. Next step: a one-page sketch with a slice list, each slice at most 300 lines, that says per part whether it must be in core at all, what happens when the dispatcher fails (a guardrail must refuse, not allow), and how the present hook scripts stay in force until the new path is proven. The existing code may be reused.'
+  created_at: 2026-12-20T15:10:56.161751358Z
+  modified_at: 2026-12-20T15:10:56.161751358Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29001-54a1-7902-9dd5-eb14c3933622
   author: joe
