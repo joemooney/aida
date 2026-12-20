@@ -14,10 +14,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:37:35.857109266Z
-modified_at: 2026-12-20T14:42:39.930737089Z
+modified_at: 2026-12-20T14:43:18.926205352Z
 req_type: Task
 tags:
 - decomposed
+- operator-held
 relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
@@ -232,6 +233,16 @@ history:
       2. Dry-run leaves mailbox files and the queue byte-identical, leaves store HEAD and the pack listing unchanged, and never spawns git gc or repack. Exercise this through aida gc with fixture state. Apply behavior belongs to TASK-4322.
       3. The queue section covers the invoking user's local rows with authoritatively archived, Completed or Rejected backing specs. It makes no forge calls. A Done row, an orphan, and a stale terminal summary whose object was reopened are excluded. A stale active summary whose authoritative object is now terminal still counts. When summaries are stale, resolve the full selected set from authoritative objects or mark the section incomplete in both formats. An unreadable object also makes the count incomplete. Read queue storage directly so the preview cannot trigger the opportunistic pruning performed by queue list.
       4. Preserve dry_run, sessions and worktrees_and_build_folders and add the new sections in both JSON spellings. After repository setup succeeds, unavailable evidence in one new collector leaves the independent sections available. Preserve the existing startup refusal when no default-branch commit can be resolved.
+- id: 01a293e8-38e3-7f73-ac4c-86159eaf5c6d
+  author: joe
+  timestamp: 2026-12-20T14:43:19.395338731Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-20T14:43:18.926205352Z
+deferred_until: spec:STORY-3181=completed
+deferred_reason: Burn-down and landing work first; returns cut to mail and dead-queue counts
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
