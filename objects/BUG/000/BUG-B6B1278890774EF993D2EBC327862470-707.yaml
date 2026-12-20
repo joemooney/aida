@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-20T16:42:41.576729602Z
+modified_at: 2026-12-20T16:43:07.187000434Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -185,6 +185,13 @@ comments:
   content: 'ADVISOR (2026-12-20 09:42 MST): the last fix round of PR 6352 is signed, brief d7586ffc0f10 (.aida/tmp/brief-BUG-2980-r1-signed.md), cap 100 changed lines: F1 signal forwarding, F3 zombie handling, F4 outside git configuration. F2 stays rejected. Only a clean independent review lands it.'
   created_at: 2026-12-20T16:42:23.841442604Z
   modified_at: 2026-12-20T16:42:23.841442604Z
+  session_id: 01a29435-f090-7302-bcf7-1645080afefa
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29455-e458-7ea3-a1e3-5b74cb31ccd6
+  author: joe
+  content: 'Advisor ruling: Signed brief d7586ffc0f10: .aida/tmp/brief-BUG-2980-r1-signed.md. F1, F3, F4 only, cap 100, last round.'
+  created_at: 2026-12-20T16:43:06.712306084Z
+  modified_at: 2026-12-20T16:43:06.712306084Z
   session_id: 01a29435-f090-7302-bcf7-1645080afefa
   harness_version: 2.1.353 (Claude Code)
 history:
