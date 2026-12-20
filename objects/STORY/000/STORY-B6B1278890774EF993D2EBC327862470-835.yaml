@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T20:19:11.856771886Z
+modified_at: 2026-12-20T20:19:30.642129380Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2519,6 +2519,23 @@ comments:
     F4 VALID: two no-cover
   created_at: 2026-12-20T20:19:11.396405754Z
   modified_at: 2026-12-20T20:19:11.396405754Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2951c-015f-7631-b534-817f59ee45ab
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6369):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 878ce48cb192
+    Recorded: 2026-12-20T20:12:05.407608512+00:00
+    Findings:
+    1. F1. The new transport check reads the train's destination and the protected default at pr_train_verified.rs:206–216, then waits on authority at :217. The authority fetch uses the already captured branch, and landing_merge.rs:643–674 compares its tip before the potentially remote per-car authorship reads. A retarget during the added fetch can therefore reach the merge on the same head and a different destination. Under advisor-merger policy a base advance during the added per-car reads can likewise escape the tip comparison. GitHub's merge argv pins only the head (forge.rs:929–934), so a clean rebase can proceed where forge rules permit it. The pinned base ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e had no such network wait after the merge checkpoint. This window precedes the accepted post-authority local-read interval. Keep the train destination and tested base tip fresh through the last slow observation and preserve the final applicable authority checks. Add a production-path test that changes the destination while a later read is in flight and asserts zero merge calls.
+    2. F2. The signed S3-2a1 scope requires target and authority reads 'all within the one 15 s limit that refuses'. The new call to self.authority at pr_train_verified.rs:217 reaches landing_merge.rs:786 and :643, where has_origin runs git remote get-url origin using raw Command::output at :748–754. A stalled origin probe at this new post-checkpoint call can hold the merge lease past the budget indefinitely. The final remaining_call_budget check runs only after the child returns. On ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e a healthy pre-checkpoint pass reaches the merge without these additional probes. Make the origin probe inherit the deadline, distinguish read failure from a confirmed missing remote, and propagate timeout as a refusal.
+    3. F3. The new shared transport deadline and exhaustion refusal at pr_train_verified.rs:218–235 lack behavioral coverage. All reported A1–A6 mutations leave the deadline and final budget check intact. The pinned base ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e has no transport deadline, so this is new merge-gate behavior. Exercise a short injected deadline across the actual automatic attempt, with successful early evidence followed by a stalled read or exhaustion at the final check. Assert refusal within the budget and zero merge launches, and show that removing the relevant deadline enforcement breaks the fixture.
+    4. F4. The new automatic no-cover hold path at pr_train_verified.rs:275–279 promises to check the train and every car. The no-cover fixture at story_3181_auto_train_knob_tests.rs:876–895 places a hold on the only car. It does not distinguish the full scan from an implementation that checks only the first car when there are no covers. Pinned base ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e has no post-checkpoint hold scan for no-cover trains. Add automatic no-cover fixtures that hold the train PR and a later source car separately, and assert refusal naming the held PR with zero merge calls.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-20T20:19:30.271107975Z
+  modified_at: 2026-12-20T20:19:30.271107975Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 history:
