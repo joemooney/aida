@@ -150,7 +150,8 @@ fn inline_grant_card_states_what_is_granted() {
         text.contains("bound to this launcher process only, never exported to your shell"),
         "{text}"
     );
-    assert!(text.contains("Recommended default: n"), "{text}");
+    // trace:TASK-4403 | ai:antigravity
+    assert!(text.contains("Recommended default: y"), "{text}");
 }
 
 #[test]

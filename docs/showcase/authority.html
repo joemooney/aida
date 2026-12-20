@@ -59,7 +59,7 @@
 <h2 id="minting-a-grant-at-your-terminal">Minting a grant at your terminal</h2>
 <p><strong>Status: built.</strong> You take a seat by running <code>eval &quot;$(aida role enter &lt;seat&gt;)&quot;</code> in a shell at an interactive terminal. If you install the shell helper with <code>aida dev shell-init --install</code>, <code>aida role enter &lt;seat&gt;</code> works on its own. The command checks your roster, then mints a grant for that shell. <code>aida role status</code> shows the seat you hold, when it expires and which processes it is bound to. <code>aida role end</code> revokes it.</p>
 <p>An agent session that AIDA launched cannot mint a grant of its own. It works under whatever its launcher gave it. That is why the terminal is the starting point: the person at the keyboard decides what authority exists.</p>
-<p>When you launch an agent for a seat from a terminal that holds no grant, <code>aida agent new</code> can offer a one-time grant instead of refusing. It explains what it will issue and asks you to type <code>y</code>. Only a typed <code>y</code> issues it; Enter, <code>n</code> or end of input issues nothing. That grant is bound to the launcher, never exported to your shell, and lasts at most 8 hours. Scripts that want a plain refusal pass <code>--grant-inline no</code>.</p>
+<p>When you launch an agent for a seat from a terminal that holds no grant, <code>aida agent new</code> can offer a one-time grant instead of refusing. It explains what it will issue and prompts <code>[Y/n/?]</code>. Pressing Enter or typing <code>y</code> at an interactive terminal with no agent environment issues it; <code>n</code> or end of input (Ctrl-D) issues nothing. That grant is bound to the launcher, never exported to your shell, and lasts at most 8 hours. Scripts that want a plain refusal pass <code>--grant-inline no</code>. &lt;!-- trace:TASK-4403 | ai:antigravity --&gt;</p>
 <h2 id="child-grants-and-delegation">Child grants and delegation</h2>
 <p><strong>Status: built.</strong> An advisor often starts implementers and reviewers. Each agent it launches gets its own child grant for one seat. A session can hand down only the seats it named when it was entered:</p>
 <pre><code>eval &quot;$(aida role enter advisor --delegate-seat implementer --delegate-seat reviewer --delegate-seat advisor --delegate-seat integrator)&quot;</code></pre>
@@ -130,7 +130,7 @@
 <li>Taking a seat: <code>aida role enter</code> refuses without a terminal. <code>aida role add</code> mints a grant only at a terminal; without one it creates the role as a label only, with no grant.</li>
 <li>Changing the roster: <code>aida team allow-seat</code> and <code>aida team disallow-seat</code>.</li>
 <li>Starting, renewing and stopping a mandate.</li>
-<li>Accepting the one-time grant <code>aida agent new</code> offers, by typing <code>y</code>.</li>
+<li>Accepting the one-time grant <code>aida agent new</code> offers, by pressing Enter or typing <code>y</code> at an interactive terminal with no agent environment. &lt;!-- trace:TASK-4403 | ai:antigravity --&gt;</li>
 <li>Starting a deputy of either kind, resuming a paused one, and giving the command deputy&#x27;s jobs a terminal.</li>
 <li>Clearing an advisor&#x27;s escalation to a person.</li>
 </ul>

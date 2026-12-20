@@ -93,7 +93,7 @@ The grant says which seat this session holds right now. One shell holds one seat
 
 An agent session that AIDA launched cannot mint a grant of its own. It works under whatever its launcher gave it. That is why the terminal is the starting point: the person at the keyboard decides what authority exists.
 
-When you launch an agent for a seat from a terminal that holds no grant, `aida agent new` can offer a one-time grant instead of refusing. It explains what it will issue and asks you to type `y`. Only a typed `y` issues it; Enter, `n` or end of input issues nothing. That grant is bound to the launcher, never exported to your shell, and lasts at most 8 hours. Scripts that want a plain refusal pass `--grant-inline no`.
+When you launch an agent for a seat from a terminal that holds no grant, `aida agent new` can offer a one-time grant instead of refusing. It explains what it will issue and prompts `[Y/n/?]`. Pressing Enter or typing `y` at an interactive terminal with no agent environment issues it; `n` or end of input (Ctrl-D) issues nothing. That grant is bound to the launcher, never exported to your shell, and lasts at most 8 hours. Scripts that want a plain refusal pass `--grant-inline no`. <!-- trace:TASK-4403 | ai:antigravity -->
 
 ## Child grants and delegation
 
@@ -196,7 +196,7 @@ In `review-gated` mode, the session merging must also have authored none of the 
 - Taking a seat: `aida role enter` refuses without a terminal. `aida role add` mints a grant only at a terminal; without one it creates the role as a label only, with no grant.
 - Changing the roster: `aida team allow-seat` and `aida team disallow-seat`.
 - Starting, renewing and stopping a mandate.
-- Accepting the one-time grant `aida agent new` offers, by typing `y`.
+- Accepting the one-time grant `aida agent new` offers, by pressing Enter or typing `y` at an interactive terminal with no agent environment. <!-- trace:TASK-4403 | ai:antigravity -->
 - Starting a deputy of either kind, resuming a paused one, and giving the command deputy's jobs a terminal.
 - Clearing an advisor's escalation to a person.
 

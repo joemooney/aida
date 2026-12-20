@@ -297,6 +297,47 @@ fn answering_no_refuses_with_todays_text() {
     assert!(text.contains("SHELL_GRANT=[]"), "{text}");
 }
 
+// trace:TASK-4403 | ai:antigravity
+#[test]
+fn pressing_enter_launches_under_a_child_of_a_one_time_grant() {
+    let fx = fixture();
+    let (code, text) = run_agent_new(&fx, "");
+    assert_eq!(code, 0, "agent new failed on Enter:\n{text}");
+    assert!(text.contains("[Y/n/?]"), "expected [Y/n/?] prompt:\n{text}");
+    let calls = std::fs::read_to_string(&fx.calls)
+        .unwrap_or_else(|e| panic!("the child never launched on Enter ({e}):\n{text}"));
+    let child_id = calls
+        .lines()
+        .find_map(|l| l.strip_prefix("GRANT="))
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| panic!("the child had no grant: {calls}"))
+        .to_string();
+    let child = grant_record(&fx.home, &child_id);
+    assert_eq!(child["seat"], "implementer");
+    assert_eq!(child["principal"], TEST_USER);
+    let parent_id = child["parent_grant_id"]
+        .as_str()
+        .expect("child has a parent");
+    let parent = grant_record(&fx.home, parent_id);
+    assert_eq!(parent["origin"], "agent-new-inline", "{parent}");
+    assert_eq!(parent["seat"], "advisor");
+    assert!(text.contains("SHELL_GRANT=[]"), "{text}");
+}
+
+// trace:TASK-4403 | ai:antigravity
+#[test]
+fn sending_eof_refuses_without_launching() {
+    let fx = fixture();
+    let (code, text) = run_agent_new_with(&fx, "--role implementer", &[(PROMPT, "\x04")]);
+    assert_ne!(code, 0, "EOF must not launch:\n{text}");
+    assert!(
+        text.contains("no valid parent seat grant is active"),
+        "{text}"
+    );
+    assert!(!fx.calls.exists(), "no child may launch on EOF");
+    assert!(text.contains("SHELL_GRANT=[]"), "{text}");
+}
+
 /// Each case runs on the same PTY as the y/n cases, where the offer WOULD
 /// appear without the flag or condition under test, and must refuse with
 /// today's text without asking and without launching a child.

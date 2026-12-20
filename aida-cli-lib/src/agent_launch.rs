@@ -4795,12 +4795,14 @@ fn offer_inline_parent_grant(project_root: &std::path::Path, seat: &str) -> Resu
         "No parent grant in this shell. Launch the {seat} under a one-time grant from you (operator)?"
     );
     // The grant facts print before the question, not only on `?`: the answer
-    // mints authority, so the operator sees what it mints. Default no: an
-    // empty line or end of input (Ctrl-D) mints nothing; a read error
-    // (no usable terminal) is a no too.
+    // mints authority, so the operator sees what it mints. Default yes at an
+    // interactive TTY (the operator explicitly invoked `aida agent new --role`):
+    // Enter or `y` mints and launches, while `n`, end of input (Ctrl-D), or a
+    // read error mints nothing.
     // trace:STORY-2215 | ai:claude
+    // trace:TASK-4403 | ai:antigravity
     println!("{}", card.render());
-    let yes = crate::context_prompt::confirm_with_context(&question, false, &card).unwrap_or(false);
+    let yes = crate::context_prompt::confirm_with_context(&question, true, &card).unwrap_or(false);
     if !yes {
         return Ok(());
     }
@@ -4853,11 +4855,11 @@ fn inline_grant_card(
             "One-time: bound to this launcher process only, never exported to your shell; the next launch asks again".to_string(),
         ],
         answers: vec![
-            format!("y: issue the grant and launch the {seat}"),
-            "n (or Enter): issue nothing and refuse with the recovery command".to_string(),
+            format!("y (or Enter): issue the grant and launch the {seat}"),
+            "n: issue nothing and refuse with the recovery command".to_string(),
             "?: show this context again".to_string(),
         ],
-        recommended_default: "n: nothing is issued unless you type y".to_string(),
+        recommended_default: format!("y: press Enter or y to issue the one-time grant and launch the {seat}"),
     }
 }
 

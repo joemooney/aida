@@ -120,7 +120,12 @@ fn confirm_with_context_io<R: BufRead, W: Write>(
         output.flush()?;
 
         let mut answer = String::new();
-        input.read_line(&mut answer)?;
+        let bytes = input.read_line(&mut answer)?;
+        if bytes == 0 {
+            // trace:TASK-4403 | ai:antigravity
+            // EOF (Ctrl-D / closed stdin) must always fail closed, even when default is true.
+            return Ok(false);
+        }
         match parse_context_prompt_answer(&answer) {
             ContextPromptAnswer::Yes => return Ok(true),
             ContextPromptAnswer::No => return Ok(false),
@@ -206,6 +211,26 @@ mod tests {
         .unwrap();
 
         assert!(accepted);
+        assert!(String::from_utf8(output).unwrap().contains("[Y/n/?]"));
+    }
+
+    // trace:TASK-4403 | ai:antigravity
+    #[test]
+    fn eof_fails_closed_even_when_default_is_true() {
+        let mut input = Cursor::new(Vec::<u8>::new());
+        let mut output = Vec::new();
+
+        let accepted = confirm_with_context_io(
+            "Launch the product under a one-time grant from you (operator)?",
+            true,
+            &card(),
+            &mut input,
+            &mut output,
+            None,
+        )
+        .unwrap();
+
+        assert!(!accepted);
         assert!(String::from_utf8(output).unwrap().contains("[Y/n/?]"));
     }
 
