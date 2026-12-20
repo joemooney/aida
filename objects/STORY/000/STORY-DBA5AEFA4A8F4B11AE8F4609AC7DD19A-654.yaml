@@ -44,6 +44,11 @@ comments:
   content: 'Product exact-head fixture trace for #6355 at 9ad90db52c48. The stale-result test changes phase, removes settlement state, or changes nonce and settler together. It does not independently replace only the persisted review_lease snapshot while retaining the same phase, token and nonce. Add that fixture and a nonce-only control. Compare complete attempt state before and after the stale result. An immutable receipt may already have been published from the captured lease before compare; assert idempotent receipt evidence and separately assert that the current attempt is untouched. This clarifies the existing B2 freshness acceptance and leaves B3 timing and the separate clock follow-up in their signed scope. Source review only.'
   created_at: 2026-12-19T12:11:43.747449693Z
   modified_at: 2026-12-19T12:11:43.747449693Z
+- id: 01a294c1-19e0-74b2-8f4b-e6e833f8a0dc
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6355 merged without a reviewer session (the review story was never queued past Draft).'
+  created_at: 2026-12-20T18:40:12.768453624Z
+  modified_at: 2026-12-20T18:40:12.768453624Z
 - id: 01a294c1-4778-7cb1-a0ef-1a1cfa5249a0
   author: aida-auto-bump
   content: 'Auto-completed: PR #6355 is merged on the forge (its merge commit was outside the local scan window).'
@@ -61,6 +66,13 @@ history:
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a294c1-19e0-74b2-8f4b-e6d575e293ef
+  author: aida-auto-bump
+  timestamp: 2026-12-20T18:40:12.768442534Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a294c1-4778-7cb1-a0ef-1a22fd482232
   author: aida-auto-bump
   timestamp: 2026-12-20T18:40:24.440726978Z
@@ -68,6 +80,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a294c1-8bf4-7300-ba90-b40938ef2555
+  author: aida-pull-merge
+  timestamp: 2026-12-20T18:40:41.972259710Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"completed_at":"2026-12-20T18:40:12.768433965Z","completion_sha":"46959c20ba924b5ecc648775b16ebd7dfbb6b427"}'
+    new_value: '{"implemented":false,"completed_at":"2026-12-20T18:40:24.440721742Z"}'
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
