@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T18:27:54.226471626Z
-modified_at: 2026-12-20T15:56:05.944789372Z
+modified_at: 2026-12-20T16:06:53.426135950Z
 req_type: Story
 tags:
 - advisor-loop
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:6d0234c8
 - deferred-comment:finding-hash:6fce9c3e
 - deferred-comment:finding-hash:78f6e1b2
+- deferred-comment:finding-hash:8242e5b2
 - deferred-comment:finding-hash:8475ccfa
 - deferred-comment:finding-hash:8852d1cf
 - deferred-comment:finding-hash:8d413e27
@@ -986,6 +987,18 @@ comments:
   created_at: 2026-12-20T15:51:56.184835070Z
   modified_at: 2026-12-20T15:51:56.184835070Z
   session_id: 01a293d0e789
+- id: 01a29434-baf2-7421-9a27-f558ba371a40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8242e5b2
+
+    from-review:PR-6358
+    Reviewed sha: 474dfc3502c3400c42fe1ba293fd029d6dca4cd2
+
+    aida-cli-lib/src/advisor_loop_service.rs:3732 — The new malformed-config regression accepts any captured state with count >= 3 and an alert, even when the only such write is the post-delivery sent=true write. A refactor that skips the pre-delivery threshold write on the config-error path would still create one mailbox entry, persist sent=true, and satisfy all current assertions. Strengthen the regression to require the first captured threshold state to contain the unsent alert and the later sent state, or pair malformed config with an unavailable mailbox and assert that the third failure leaves a durable unsent obligation.
+  created_at: 2026-12-20T16:06:53.426131333Z
+  modified_at: 2026-12-20T16:06:53.426131333Z
+  session_id: 01a2942b1ae1
 history:
 - id: 01a1e59d-cd9e-7e30-a40b-f5ace8bced1f
   author: joe
