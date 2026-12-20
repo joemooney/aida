@@ -42,7 +42,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-20T22:24:09.999360121Z
+modified_at: 2026-12-20T22:31:02.791645594Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0e187d41
@@ -1635,6 +1635,21 @@ comments:
   modified_at: 2026-12-20T21:25:18.010057161Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29594-72ef-75b0-8343-bcf2e9425d04
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: cb75b29afc4, including the pending round-one diff against the launcher merge.
+
+    AC1 and AC7 retain the existing no-proof paths for always and multi-car trains. AC2, AC3 and AC5 retain the exact-head run selection, protected-input and red-main policy fixtures. AC4 retains the last main read, merge lease, exact head pin and post-merge reporting. AC6 has final-gate coverage for source-proof reuse, the skip-to-own-CI transition and a persisted hold-only Green record. The independent audit case changes only persisted train_ci and requires refusal before the fixture's merge transport.
+
+    Probes: the same ci.yml path identifies train runs for omission and reporting. The reporting branch reads the final exact-tip selection after the judge returns Green. Zero selected successful train runs produce the required-check explanation. A selected successful train run retains the existing text. Pending, red and unreadable observations keep their existing control flow. The persisted comparison still includes train_ci exactly while the live evidence refresh allows it to change. The coverage JSON remains auditable evidence and confers no merge authority.
+
+    Residual risk accepted in the ruling: the existing hold-only Green decision can precede registration of train CI. The audit now reports the observation.
+  created_at: 2026-12-20T22:31:02.791645594Z
+  modified_at: 2026-12-20T22:31:02.791645594Z
+  session_id: 01a2958de40c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24e56-2925-7bd0-bf37-e04b4af13443
   author: joe
