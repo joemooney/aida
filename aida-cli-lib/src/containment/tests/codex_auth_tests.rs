@@ -346,7 +346,7 @@ raise SystemExit(1)
     cfg["allowed"] = serde_json::json!(allowed);
     cfg["chatgpt_deadline"] = deadline.into();
     cfg["oauth_hosts"] = serde_json::json!(codex_auth::OAUTH_HOSTS);
-    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()));
+    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()).unwrap());
     let env = plan
         .command
         .get_envs()
@@ -527,7 +527,7 @@ fn story_2593_bind_keeps_secrets_off_disk_and_out_of_command() {
     assert_eq!(std::fs::read(&leaf.path).unwrap(), b"");
     let config = std::fs::read_to_string(private.path().join("config.toml")).unwrap();
     assert!(config.contains("cli_auth_credentials_store = \"file\""));
-    let diagnostic = format!("{:?}{}", profile.args(private.path()), config);
+    let diagnostic = format!("{:?}{}", profile.args(private.path()).unwrap(), config);
     for secret in [
         original["tokens"]["access_token"].as_str().unwrap(),
         "host-refresh-sentinel",

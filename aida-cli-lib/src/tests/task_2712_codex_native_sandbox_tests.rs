@@ -15,7 +15,9 @@ fn s(v: &[&str]) -> Vec<String> {
 /// no `--add-dir` at all: the write set fails closed.
 #[test]
 fn no_write_roots_means_the_bare_posture() {
-    let flags = codex_native_sandbox_flags_for_roots(None, &[], Some("reviewer")).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let flags =
+        codex_native_sandbox_flags_for_roots(None, tmp.path(), &[], Some("reviewer")).unwrap();
     assert_eq!(flags, s(&CODEX_NATIVE_POSTURE));
     assert!(carries_native_posture(&flags));
 }
@@ -449,4 +451,29 @@ fn rescope_by_seat_touches_only_native_codex() {
     )
     .unwrap();
     assert_eq!(claude, before);
+}
+/// BUG-2985: the workspace and each extra grant clear the host hooks. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_codex_checks_workspace_and_extra_grants() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let hooks = home.join(".config/aida/hooks");
+    crate::test_git::commit_fixture(&home);
+    let err = codex_native_sandbox_flags_in(None, &home, None).unwrap_err();
+    assert_eq!(err.to_string(), refusal(&home, &hooks));
+    let main = home.join("main");
+    let mailbox = main.join(".aida/mailbox");
+    std::fs::create_dir_all(&mailbox).unwrap();
+    crate::test_git::commit_fixture(&main);
+    crate::test_git::submodule::git(&main, &["worktree", "add", "-q", "../wt"]);
+    let flags = codex_native_sandbox_flags_in(None, &home.join("wt"), None).unwrap();
+    let grant = ["--add-dir", mailbox.to_str().unwrap()];
+    assert!(flags.windows(2).any(|w| w == grant), "{flags:?}");
+    std::fs::create_dir_all(hooks.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(&mailbox, &hooks).unwrap();
+    let err = codex_native_sandbox_flags_in(None, &home.join("wt"), None).unwrap_err();
+    assert_eq!(err.to_string(), refusal(&mailbox, &mailbox));
 }

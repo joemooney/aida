@@ -101,7 +101,7 @@ fn fixture(script: &str, preflight: &str) -> PreparedLaunch {
         ("HTTP_PROXY".into(), format!("http://127.0.0.1:{port}")),
     ]);
     let cfg = serde_json::json!({"grant":"","ttl":0,"mode":"normal","port":port,"allowed":[],
-        "state":state.path(),"policy_sha":"synthetic-sha","bwrap":profile.args(state.path()),
+        "state":state.path(),"policy_sha":"synthetic-sha","bwrap":profile.args(state.path()).unwrap(),
         "preflight":["/usr/bin/python3","-I","-S","-c",preflight],
         "argv":["/usr/bin/python3","-I","-S","-c",script]});
     let root = state.path().to_path_buf();
@@ -203,7 +203,7 @@ print('host services denied')
     // from_config has already encoded mounts; rebuild just this fixture cfg.
     let args: Vec<_> = plan.command.get_args().map(|a| a.to_os_string()).collect();
     let mut cfg: serde_json::Value = serde_json::from_str(args[5].to_str().unwrap()).unwrap();
-    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()));
+    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()).unwrap());
     let env = plan
         .command
         .get_envs()
@@ -536,7 +536,7 @@ print('seat_grant_valid=true expected_seat=true')
         check.into(),
     ];
     let cfg = serde_json::json!({"grant":"","ttl":0,"mode":"normal","port":env["HTTP_PROXY"].rsplit(':').next().unwrap().parse::<u16>().unwrap(),
-        "allowed":[],"state":plan._state.path(),"policy_sha":"synthetic-sha","bwrap":plan.profile.args(plan._state.path()),
+        "allowed":[],"state":plan._state.path(),"policy_sha":"synthetic-sha","bwrap":plan.profile.args(plan._state.path()).unwrap(),
         "preflight":preflight,"argv":["/usr/bin/python3","-I","-S","-c","print('native preflight accepted')"]});
     let root = plan._state.path().to_path_buf();
     let rebuilt = PreparedLaunch::from_config(
@@ -839,7 +839,7 @@ Path('.aida/grant-notices/11111111-1111-4111-8111-111111111111/notice.json').wri
     plan.profile.add(&notice, true).unwrap();
     let args: Vec<_> = plan.command.get_args().map(|a| a.to_os_string()).collect();
     let mut cfg: serde_json::Value = serde_json::from_str(args[5].to_str().unwrap()).unwrap();
-    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()));
+    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()).unwrap());
     let env = plan
         .command
         .get_envs()
@@ -2618,7 +2618,7 @@ for name in ('file-helper','url-helper','stdio-server'):
     .unwrap();
     let args: Vec<_> = plan.command.get_args().map(|a| a.to_os_string()).collect();
     let mut cfg: serde_json::Value = serde_json::from_str(args[5].to_str().unwrap()).unwrap();
-    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()));
+    cfg["bwrap"] = serde_json::json!(plan.profile.args(plan._state.path()).unwrap());
     let env = plan
         .command
         .get_envs()
@@ -4811,4 +4811,21 @@ fn task_3736_contained_codex_refuses_profile_flags() {
             "{error}"
         );
     }
+}
+/// BUG-2985: the bind renderer refuses a host-hook overlap. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_wrapper_refuses_home_bind() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let hooks = home.join(".config/aida/hooks");
+    std::fs::create_dir_all(&hooks).unwrap();
+    let ordinary = tempfile::tempdir().unwrap();
+    let mut profile = WriteProfile::new();
+    profile.add(ordinary.path(), true).unwrap();
+    profile.args(ordinary.path()).unwrap();
+    profile.add(&home, true).unwrap();
+    let want = crate::contained_boundary::hook_overlap_refusal(&home, &hooks);
+    assert_eq!(profile.args(ordinary.path()).unwrap_err().to_string(), want);
 }

@@ -620,7 +620,6 @@ pub(crate) fn lane_build_write_grants_from(env: &LaneBuildEnv) -> (Vec<PathBuf>,
                 continue;
             }
         };
-        let overlaps = |a: &Path, b: &Path| a.starts_with(b) || b.starts_with(a);
         if overlaps(&path, lexical_home) || overlaps(&resolved, resolved_home) {
             continue;
         }
@@ -666,6 +665,46 @@ pub(crate) fn resolve_through_existing(path: &Path) -> Option<PathBuf> {
             Err(_) => return None,
         }
     }
+}
+
+fn overlaps(a: &Path, b: &Path) -> bool {
+    a.starts_with(b) || b.starts_with(a)
+}
+
+const REFUSE: &str = "Cannot start a contained launch because";
+/// BUG-2985: the refusal for a writable folder over the host hook folder.
+pub(crate) fn hook_overlap_refusal(writable: &Path, hooks: &Path) -> String {
+    let (w, h) = (writable.display(), hooks.display());
+    format!("{REFUSE} writable folder '{w}' overlaps the host hook folder '{h}'.")
+}
+
+/// BUG-2985: refuse when a writable path and the resolved host hook folder
+/// overlap. Read-only; an empty list succeeds, an unresolvable one refuses.
+// trace:BUG-2985 | ai:claude
+pub(crate) fn refuse_hook_overlap<'a>(
+    writable: impl IntoIterator<Item = &'a Path>,
+) -> anyhow::Result<()> {
+    let mut writable = writable.into_iter().peekable();
+    if writable.peek().is_none() {
+        return Ok(());
+    }
+    let home = crate::home_dir()
+        .ok_or_else(|| anyhow::anyhow!("{REFUSE} the host home folder could not be found."))?;
+    let input = home.join(".config/aida/hooks");
+    let hooks = resolve_through_existing(&input).ok_or_else(|| {
+        let input = input.display();
+        anyhow::anyhow!("{REFUSE} the host hook folder '{input}' could not be resolved.")
+    })?;
+    for path in writable {
+        let resolved = resolve_through_existing(path).ok_or_else(|| {
+            let path = path.display();
+            anyhow::anyhow!("{REFUSE} writable folder '{path}' could not be resolved.")
+        })?;
+        if overlaps(&resolved, &hooks) {
+            anyhow::bail!(hook_overlap_refusal(&resolved, &hooks));
+        }
+    }
+    Ok(())
 }
 
 /// The shared runtime mailbox alone; never grant the enclosing `.aida`

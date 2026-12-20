@@ -308,7 +308,9 @@ impl WriteProfile {
         });
         Ok(())
     }
-    fn args(&self, cwd: &Path) -> Vec<String> {
+    fn args(&self, cwd: &Path) -> anyhow::Result<Vec<String>> {
+        let writable = self.mounts.iter().filter(|m| m.writable);
+        crate::contained_boundary::refuse_hook_overlap(writable.map(|m| m.path.as_path()))?; // trace:BUG-2985 | ai:claude
         let mut args: Vec<String> = [
             "--unshare-all",
             "--die-with-parent",
@@ -345,7 +347,7 @@ impl WriteProfile {
                 m.path.to_string_lossy().into_owned(),
             ]);
         }
-        args
+        Ok(args)
     }
     fn native(&self) -> String {
         let mut fs = toml::map::Map::new();
@@ -1472,6 +1474,7 @@ impl PreparedLaunch {
             }
             other => Some(other),
         };
+        let bwrap = profile.args(&root)?; // trace:BUG-2985 | ai:claude
         let mut env = selected_environment(child);
         if runtime_policy.is_some() {
             // The opaque runtime leaf is this row's only credential. Do not
@@ -1616,7 +1619,7 @@ impl PreparedLaunch {
         let mut argv = vec![program.to_string_lossy().into_owned()];
         argv.extend(args);
         let cfg = serde_json::json!({"grant":grant,"ttl":ttl,"mode":"normal","port":port,"allowed":allowed,
-            "state":state.path(),"policy_sha":sha,"bwrap":profile.args(&root),"preflight":preflight,"nested_userns":vendor.nested_userns,"argv":argv});
+            "state":state.path(),"policy_sha":sha,"bwrap":bwrap,"preflight":preflight,"nested_userns":vendor.nested_userns,"argv":argv});
         let mut cfg = cfg;
         if let Some(deadline) = codex_deadline {
             cfg["chatgpt_deadline"] = deadline.into();

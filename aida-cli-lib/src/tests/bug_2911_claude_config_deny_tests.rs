@@ -877,3 +877,28 @@ fn bug_2976_empty_first_file_does_not_hide_the_local_one() {
     let shown = format!("refused: {}: EOF", local(&main).display());
     assert!(error.contains(&shown), "{error}");
 }
+/// BUG-2985: missing or linked host hooks refuse; others unchanged. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_claude_checks_host_hooks() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    crate::test_git::commit_fixture(&home);
+    let err = launch(&home).0.unwrap_err().to_string();
+    assert_eq!(err, refusal(&home, &home.join(".config/aida/hooks")));
+    let (_tmp, main) = fixture(|main| std::fs::create_dir(main.join("cfg")).unwrap());
+    let settings = launch(&main).0.unwrap();
+    assert!(writable(&settings, &main, &main.join("src/a.rs")));
+    std::os::unix::fs::symlink(main.join("cfg"), home.join(".config")).unwrap();
+    let err = launch(&main).0.unwrap_err().to_string();
+    assert_eq!(err, refusal(&main, &main.join("cfg/aida/hooks")));
+    let _cwd = crate::session::contained_cwd_seam::pin(&home);
+    let claude = crate::session::HeadlessVendor::Claude;
+    let resume = crate::session::compose_headless_command_for;
+    let (_, args) = resume(None, claude, "p", "sid", false, None, None, true).unwrap();
+    let has = |flag: &str| args.join(" ").contains(flag);
+    assert!(has("--resume sid") && has("--permission-mode bypassPermissions"));
+    assert!(!has("sandbox"), "{args:?}");
+}
