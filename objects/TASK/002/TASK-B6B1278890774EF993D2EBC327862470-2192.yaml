@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-20T19:47:20.079652336Z
+modified_at: 2026-12-20T19:48:46.780431706Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -109,6 +109,20 @@ comments:
   created_at: 2026-12-20T19:47:03.708547819Z
   modified_at: 2026-12-20T19:47:03.708547819Z
   session_id: 01a294fb1d7e
+- id: 01a294ff-e146-7b60-96f3-2679b04bf89f
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 12:5x MST) on review round 2 of PR 6362 at ba15b93bebd (TASK-4403, request-changes). The finding is VALID: on a terminal in canonical mode, Ctrl-D after part of a line does not end the input. The read gives back the part without a newline, read_line keeps reading, and a later Enter can then issue the grant. A person must still press Enter at an interactive terminal, so no agent or script gets a grant; it remains a defect in grant code, which lands only on a clean independent review.
+    The one fix round is used, so by Joe's rule of 2026-12-06 PR 6362 is CLOSED with its branch kept. The work goes on as ONE NEW PR from that branch (its commits stay), title and subject with "(TASK-4403)".
+    1. In the strict form of the inline grant only, read the answer by single reads of the terminal, not by read_line. A read that ends without a newline (Ctrl-D after part of a line, or end of input) is a NO at once: no grant, no second question. A read that ends with a newline is a submitted answer, as today.
+    2. Tests: through the real PTY helper of story_2215_inline_grant.rs, type "y" and then Ctrl-D: nothing is launched and no grant exists, also after a later Enter. The same with spaces before Ctrl-D. The existing cases stay green.
+    3. The PR body says nothing about a side effect in queue advance: that sentence is withdrawn (finding 3fad790a).
+    4. Every other caller of the shared prompt keeps main's behaviour.
+    At most 60 changed lines added to the branch. A clean independent review is required; there is no further round: if the review asks for changes again, the task goes back to the product seat for a fresh brief.
+  created_at: 2026-12-20T19:48:46.780431706Z
+  modified_at: 2026-12-20T19:48:46.780431706Z
+  session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
