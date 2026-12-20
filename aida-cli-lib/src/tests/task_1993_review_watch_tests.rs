@@ -1838,6 +1838,30 @@ pub(crate) fn bug2498_review_worktree_release_allows_one_watch_setup_retry(
     ));
 }
 
+// A refused receipt is tried again for 90 s before the slot is freed.
+// trace:BUG-2863 | ai:codex
+fn bug2863_refused_until_the_limit(store: &Store, key: &str, token: &str) {
+    for _ in 0..2 {
+        let held = advance(store, key, token).unwrap().unwrap();
+        assert!(held.contains("completion receipt refused"), "{held}");
+    }
+    let move_first_error = |seconds| {
+        store
+            .transaction(key, |state| {
+                let a = attempt_mut(state, key, token).unwrap();
+                let first = &mut a.settle.as_mut().unwrap().first_error_at;
+                *first = first.map(|at| at + chrono::Duration::seconds(seconds));
+                Ok(())
+            })
+            .unwrap();
+    };
+    // The clock went back by an hour: the 90 s start again, they are not over.
+    move_first_error(3600);
+    assert!(advance(store, key, token).unwrap().is_some());
+    move_first_error(-90);
+    assert!(advance(store, key, token).unwrap().is_none());
+}
+
 // Exercise the production supersede transition, with a bound pre-spawn lease.
 // trace:BUG-2498 | ai:codex
 pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLease) {
@@ -1905,7 +1929,7 @@ pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLeas
     replacement.active_pid = Some(std::process::id());
     std::fs::write(&lease_path, toml::to_string(&replacement).unwrap()).unwrap();
     let stopped = store.load().unwrap().entries[&c.key()].attempts[0].clone();
-    assert!(advance(&store, &c.key(), &attempt.token).unwrap().is_none());
+    bug2863_refused_until_the_limit(&store, &c.key(), &attempt.token);
     let terminal = store.load().unwrap().entries[&c.key()].attempts[0].clone();
     assert_eq!(terminal.phase, Phase::Superseded);
     assert!(!active(&terminal));
@@ -1931,7 +1955,7 @@ pub(crate) fn bug2498_confirm_superseded(root: &Path, lease: &crate::SessionLeas
             Ok(())
         })
         .unwrap();
-    assert!(advance(&store, &c.key(), &attempt.token).unwrap().is_none());
+    bug2863_refused_until_the_limit(&store, &c.key(), &attempt.token);
     let terminal = store.load().unwrap().entries[&c.key()].attempts[0].clone();
     assert_eq!(terminal.phase, Phase::Superseded);
     assert!(!active(&terminal));
