@@ -197,11 +197,45 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    /// The train's head and base, the protected base, and last the merge
+    /// authority, which fetches the base and compares its tip with the proof
+    /// and ends with the seat and floor that the policy needs.
     // trace:STORY-3181 | ai:codex
-    pub(crate) fn check_at_transport(&self) -> Result<()> {
+    fn target_at_transport(&self, forge: &dyn Forge) -> Result<()> {
+        let mut sink = crate::network_retry::NoopSink;
+        let meta = forge.change_metadata(self.change.id, &mut sink)?;
+        anyhow::ensure!(
+            meta.head_sha == self.tip && meta.base_ref == self.base_ref,
+            "the train's head or base changed before the merge call"
+        );
+        let protected = crate::gate::review_carryover::protected_base(&self.root)
+            .map_err(|e| anyhow::anyhow!(e.reason()))?;
+        anyhow::ensure!(
+            protected == self.base_ref,
+            "the protected base changed before the merge call"
+        );
+        self.authority(&self.root, &self.change)?;
+        // A read cut short by the limit must not count as an answer.
+        crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+            .map(drop)
+            .context("the checks before the merge call ran out of time")
+    }
+
+    /// An automatic train reads its target again, then only local records: the
+    /// live covers, and the canonical holds last. trace:STORY-3181 | ai:codex
+    pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
+        let automatic = self.automatic_cars.is_some();
+        if automatic {
+            let limit = std::time::Duration::from_secs(15);
+            crate::forge_lookup::with_forge_lookup_deadline(limit, || {
+                self.target_at_transport(forge)
+            })?;
+            // Those reads were journaled, so the last saved step must name the merge again.
+            journal::before("GitHub merge call")?;
+        }
         let ended = |pr| {
             anyhow::anyhow!(
                 "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
@@ -238,7 +272,7 @@ impl VerifiedTrainMerge<'_> {
                 }
             }
         }
-        if !accepted.is_empty() {
+        if automatic || !accepted.is_empty() {
             for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
                 if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
                     return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
