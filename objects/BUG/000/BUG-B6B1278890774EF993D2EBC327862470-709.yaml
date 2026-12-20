@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-20T23:36:41.116494852Z
+modified_at: 2026-12-20T23:55:31.491462342Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -181,6 +181,12 @@ comments:
   modified_at: 2026-12-20T23:36:41.116494852Z
   session_id: 01a29590c947
   harness_version: 2.1.337 (Claude Code)
+- id: 01a295e1-c723-7600-b191-2cb26b58ad49
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2985-a-backend-refusal` at head `bf207d9a1e2cd6f6f7d8916ec31ba142e460408c`.'
+  created_at: 2026-12-20T23:55:31.491458150Z
+  modified_at: 2026-12-20T23:55:31.491458150Z
+  session_id: 01a29590c947
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
