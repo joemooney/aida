@@ -3383,12 +3383,15 @@ pub(crate) fn agent_new_with_config_wake(
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
     let explicit_args = config.default_args.len();
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    drop(deferred);
     anyhow::ensure!(
         operator.is_none() || config.default_args.len() == explicit_args,
         "--uncontained requires a fresh launch without vendor passthrough flags; drop --extra-flag or use --no-default-flags"

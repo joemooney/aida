@@ -4829,3 +4829,21 @@ fn bug_2985_wrapper_refuses_home_bind() {
     let want = crate::contained_boundary::hook_overlap_refusal(&home, &hooks);
     assert_eq!(profile.args(ordinary.path()).unwrap_err().to_string(), want);
 }
+/// BUG-2985: a private remap over the hooks' parent launches. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_private_runtime_remap_launches() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let policy = crate::containment::runtime_policy("agy").unwrap();
+    let vendor = home.join(".gemini/config");
+    std::fs::create_dir_all(home.join(&policy.relative)).unwrap();
+    std::fs::create_dir_all(&vendor).unwrap();
+    std::os::unix::fs::symlink(&vendor, home.join(".config")).unwrap();
+    let (state, mut profile) = (tempfile::tempdir().unwrap(), WriteProfile::new());
+    install_private_runtime(&mut profile, state.path(), &home, &policy).unwrap();
+    let mounts = &profile.mounts;
+    assert!(mounts.iter().any(|m| m.writable && m.path == vendor));
+    profile.args(state.path()).unwrap();
+}

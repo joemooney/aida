@@ -902,3 +902,23 @@ fn bug_2985_claude_checks_host_hooks() {
     assert!(has("--resume sid") && has("--permission-mode bypassPermissions"));
     assert!(!has("sandbox"), "{args:?}");
 }
+/// BUG-2985: a resume checks its cwd outside Git. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_claude_resume_checks_its_cwd() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    assert!(crate::session::contained_session_write_roots_from(&home).is_empty());
+    let (agent, id) = ("claude".to_string(), "sid".to_string());
+    let target = crate::session::ResumeTarget {
+        agent,
+        id,
+        worktree: Some(home.clone()),
+    };
+    let launcher = tempfile::tempdir().unwrap();
+    let err = crate::session::build_contained_resume_command(&target, launcher.path());
+    let want = refusal(&home, &home.join(".config/aida/hooks"));
+    assert_eq!(err.unwrap_err().to_string(), want);
+}

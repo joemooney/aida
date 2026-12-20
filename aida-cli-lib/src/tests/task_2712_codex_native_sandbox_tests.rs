@@ -477,3 +477,49 @@ fn bug_2985_codex_checks_workspace_and_extra_grants() {
     let err = codex_native_sandbox_flags_in(None, &home.join("wt"), None).unwrap_err();
     assert_eq!(err.to_string(), refusal(&mailbox, &mailbox));
 }
+/// BUG-2985: agent new checks the set rescoped to the child. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_agent_new_checks_the_rescoped_child() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    crate::test_git::commit_fixture(&home);
+    let _launcher = crate::session::contained_cwd_seam::pin(&home);
+    assert!(crate::tool_contained_flags(None, "codex").is_err());
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
+    let mut flags = crate::tool_contained_flags(None, "codex").unwrap();
+    drop(deferred);
+    let (child, mut disjoint) = (tempfile::tempdir().unwrap(), flags.clone());
+    crate::test_git::commit_fixture(child.path());
+    rescope_codex_native_flags(None, &mut disjoint, child.path(), None).unwrap();
+    let err = rescope_codex_native_flags(None, &mut flags, &home, None).unwrap_err();
+    let hooks = home.join(".config/aida/hooks");
+    assert_eq!(err.to_string(), refusal(&home, &hooks));
+}
+/// BUG-2985: an unresolvable grant refuses before any flag renders.
+#[test]
+fn bug_2985_unresolvable_grant_refuses() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let gone = tmp.path().join("gone");
+    std::os::unix::fs::symlink(tmp.path().join("nowhere"), &gone).unwrap();
+    let err = codex_native_sandbox_flags_for_roots(None, &gone, &[], None).unwrap_err();
+    let want = format!("'{}' could not be resolved.", gone.display());
+    assert!(err.to_string().ends_with(&want), "{err}");
+}
+/// BUG-2985: a dangling hook-folder ancestor refuses before any flag renders.
+#[test]
+fn bug_2985_dangling_hook_ancestor_refuses() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    std::os::unix::fs::symlink(home.join("nowhere"), home.join(".config")).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let err = codex_native_sandbox_flags_for_roots(None, tmp.path(), &[], None).unwrap_err();
+    assert!(err.to_string().contains("host hook folder"), "{err}");
+}

@@ -192,3 +192,14 @@ fn bug_2985_os_wrap_refuses_home_worktree() {
     let err = wrap(seat.path(), true, &[link], "cargo", vec![]).unwrap_err();
     assert_eq!(err.to_string(), refusal(&hooks, &hooks));
 }
+/// BUG-2985: a non-UTF-8 writable path refuses. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_os_wrap_refuses_non_utf8_writable() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let seat = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(seat.path());
+    let odd = seat.path().join(OsStr::from_bytes(b"t\xff"));
+    let wrap = crate::session::lane_job_wrapped_program_and_args;
+    let err = wrap(seat.path(), true, &[odd.clone()], "cargo", vec![]).unwrap_err();
+    assert!(err.to_string().ends_with("is not valid UTF-8."), "{err}");
+}

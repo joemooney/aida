@@ -678,6 +678,22 @@ pub(crate) fn hook_overlap_refusal(writable: &Path, hooks: &Path) -> String {
     format!("{REFUSE} writable folder '{w}' overlaps the host hook folder '{h}'.")
 }
 
+thread_local!(static DEFERRED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// BUG-2985: held while composing flags rescoped (and checked) before spawn.
+// trace:BUG-2985 | ai:claude
+pub(crate) struct DeferHookCheck(bool);
+impl DeferHookCheck {
+    pub(crate) fn enter() -> Self {
+        Self(DEFERRED.with(|d| d.replace(true)))
+    }
+}
+impl Drop for DeferHookCheck {
+    fn drop(&mut self) {
+        DEFERRED.with(|d| d.set(self.0));
+    }
+}
+
 /// BUG-2985: refuse when a writable path and the resolved host hook folder
 /// overlap. Read-only; an empty list succeeds, an unresolvable one refuses.
 // trace:BUG-2985 | ai:claude
@@ -685,7 +701,7 @@ pub(crate) fn refuse_hook_overlap<'a>(
     writable: impl IntoIterator<Item = &'a Path>,
 ) -> anyhow::Result<()> {
     let mut writable = writable.into_iter().peekable();
-    if writable.peek().is_none() {
+    if writable.peek().is_none() || DEFERRED.with(std::cell::Cell::get) {
         return Ok(());
     }
     let home = crate::home_dir()

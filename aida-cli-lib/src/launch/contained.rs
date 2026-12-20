@@ -211,12 +211,15 @@ struct Mount {
     path: PathBuf,
     writable: bool,
 }
+#[derive(Default)]
 struct WriteProfile {
     mounts: Vec<Mount>,
+    /// BUG-2985: writable host backings (a `path` may be remapped). trace:BUG-2985 | ai:claude
+    writable_sources: Vec<PathBuf>,
 }
 impl WriteProfile {
     fn new() -> Self {
-        Self { mounts: Vec::new() }
+        Self::default()
     }
     /// Seal after every ordinary grant, including seat-clone and cache grants.
     /// Pin resolved targets as well as protecting their writable ancestors:
@@ -299,6 +302,7 @@ impl WriteProfile {
                         || p.as_os_str() == "session-grant-locks"),
                 "canonical grants are host-only; directory-leaf refusal"
             );
+            self.writable_sources.push(path.into());
         }
         self.mounts.push(Mount {
             data: false,
@@ -309,8 +313,8 @@ impl WriteProfile {
         Ok(())
     }
     fn args(&self, cwd: &Path) -> anyhow::Result<Vec<String>> {
-        let writable = self.mounts.iter().filter(|m| m.writable);
-        crate::contained_boundary::refuse_hook_overlap(writable.map(|m| m.path.as_path()))?; // trace:BUG-2985 | ai:claude
+        let writable = self.writable_sources.iter().map(PathBuf::as_path);
+        crate::contained_boundary::refuse_hook_overlap(writable)?; // trace:BUG-2985 | ai:claude
         let mut args: Vec<String> = [
             "--unshare-all",
             "--die-with-parent",

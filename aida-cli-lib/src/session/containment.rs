@@ -2138,7 +2138,7 @@ pub(crate) fn os_wrapped_program_and_args(
     let claude_args = program_args;
     let rw_paths = os_wrap_rw_paths(host_main, worktree_root)?;
     let writable = std::iter::once(worktree_root).chain(rw_paths.iter().map(PathBuf::as_path));
-    crate::contained_boundary::refuse_hook_overlap(writable)?; // trace:BUG-2985 | ai:claude
+    refuse_os_wrap_hook_overlap(writable)?; // trace:BUG-2985 | ai:claude
     if which_on_path("bwrap").is_none() {
         anyhow::bail!(
             "[contained] os_wrap is enabled but `bwrap` (bubblewrap) was not found on PATH — \
@@ -2213,6 +2213,15 @@ pub(crate) fn os_wrapped_program_and_args(
     Ok(("bwrap".to_string(), full))
 }
 
+/// BUG-2985: binds render lossy UTF-8, so a non-UTF-8 path refuses. trace:BUG-2985 | ai:claude
+fn refuse_os_wrap_hook_overlap<'a>(paths: impl Iterator<Item = &'a Path> + Clone) -> Result<()> {
+    if let Some(path) = paths.clone().find(|p| p.to_str().is_none()) {
+        let path = path.display();
+        anyhow::bail!("Cannot start a contained launch because '{path}' is not valid UTF-8.");
+    }
+    crate::contained_boundary::refuse_hook_overlap(paths)
+}
+
 /// BUG-2383: wrap one lane job (a seat's `cargo test|check|build`) in its own
 /// minimal bubblewrap profile. A job runs code the seat wrote (build scripts,
 /// tests, a seat-written `.cargo/config.toml` runner), so it never runs
@@ -2247,7 +2256,7 @@ pub(crate) fn lane_job_wrapped_program_and_args(
         )
     })?;
     let writable = std::iter::once(root.as_path()).chain(rw.iter().map(PathBuf::as_path));
-    crate::contained_boundary::refuse_hook_overlap(writable)?; // trace:BUG-2985 | ai:claude
+    refuse_os_wrap_hook_overlap(writable)?; // trace:BUG-2985 | ai:claude
     if which_on_path("bwrap").is_none() {
         anyhow::bail!(
             "a lane job runs only inside bubblewrap, and `bwrap` is not on PATH \
