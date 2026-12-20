@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-20T15:12:55.843894773Z
+modified_at: 2026-12-20T16:10:43.462816525Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2422,6 +2422,24 @@ comments:
   modified_at: 2026-12-20T15:07:34.475602249Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29438-3dee-7452-9303-886283b29e96
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD ad381cbd761efb500e674d86e53235dc3012e441 and the pending Round 1 working-tree diff for PR 6355.
+
+    - F1 [evidence: behavioral-test] The token and lease snapshot are rewritten independently after the receipt is published. The saved JSON bytes are checked before any retry. The lease rewrite appends a TOML comment and leaves the lease identity intact.
+    - F2 [evidence: behavioral-test] Both lock limits are measured at the watcher's advance boundary. A busy writer preserves the receipt debt with no error age, and the next try settles once the lock is released. The existing ownership test still exercises concurrent admission.
+    - F3 [evidence: behavioral-test] The receipt error window retains past timestamps, initializes absent ones, and resets future timestamps to the current time. The dead-review reclaim fixture checks the one-hour rollback and expiry of the restarted window.
+
+    The receipt result still writes through the same key, token, phase, snapshot and nonce checks. Missing attempts and mismatched claims leave the state unchanged. The additional text-only rewrite leaves the receipt meaningful after TOML parsing, and joining the ownership probe exercises the lock ordering independently of the result write. The change grants no checkout cleanup authority, alters no existing receipt identity checks, and relaxes no test or guard.
+
+    All five isolated mutations failed at their expected assertions. The fast gate passed all 51 checks, CI guards passed 58 tests, gate-path and command-registry guards passed 81 tests, and the non-test build passed. The final targeted run passed 442 tests on frozen tree 559b352b5191723c91a3e76df9ee9e232d291717. Landing requires the advisor-dispatched independent review and Joe’s yes.
+  created_at: 2026-12-20T16:10:43.462816525Z
+  modified_at: 2026-12-20T16:10:43.462816525Z
+  session_id: 01a29402e4b1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
