@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T15:50:29.086914870Z
+modified_at: 2026-12-20T15:51:52.034651889Z
 req_type: Story
 tags:
 - architecture
@@ -1477,6 +1477,20 @@ comments:
   created_at: 2026-12-20T15:50:29.086910576Z
   modified_at: 2026-12-20T15:50:29.086910576Z
   session_id: 01a2941eff89
+- id: 01a29426-fc57-7280-88f5-bcf9f1c94a54
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20) on the review of PR 6357 at ad948a8c3e7 (STORY-3962, parent field). One fix round, cap 90 changed lines.
+    1. FIX. Search with JSON output and a field list without "parent" behaves exactly as on main: the list is neither checked nor used. Only a list that contains "parent" uses the new path. Test: `aida search X --format json --fields id,unknown_column` succeeds with the same rows as without the fields.
+    2. FIX. Parent IDs are there so that a program can join them. Deduplicate on the edge's UUID pair, not on the printed text, and print each parent ID by the rule the rows use when two specs claim the same agreed ID (BUG-1535). Test with two epics that claim the same ID and one child of both. If this alone needs more than 50 lines, stop and say so in the PR body; then it becomes the next slice.
+    3. DEFERRED. Reading rows and parents from one cache snapshot. A refresh between the two reads can give one answer with an old ID; the next call is right. It is taken up when a consumer needs it.
+    4. FIX. The help of --fields says that JSON output of search keeps its usual fields and adds "parent".
+    5. DEFERRED. The unused read for `list --tree --fields parent`: costs time, gives no wrong answer.
+    The rest of the PR is accepted as it is.
+  created_at: 2026-12-20T15:51:52.034651889Z
+  modified_at: 2026-12-20T15:51:52.034651889Z
+  session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
