@@ -21,8 +21,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T19:24:40.248596658Z
+modified_at: 2026-12-21T19:24:47.125878555Z
 req_type: Bug
+comments:
+- id: 01a29a10-457b-7350-b835-1531dd611ced
+  author: joe
+  content: |
+    ADVISOR DISPOSITION (2026-12-21 12:3x MST), BUG-2989: APPROVED, drive, codex. Place: directly after the four herdr specs.
+    CONDITION: the single read is a snapshot for listing and reporting. Any path that ENDS, prunes or takes over a claim, or lands work on the strength of one, checks that one claim against freshly read session files right before it acts, as it does today. The brief names every caller of partition_claims and says for each: only reports, or acts.
+    An unreadable or malformed session file keeps today's effect on each claim. A1 is tested by counting reads, not by time; A3 is measured by hand and quoted.
+  created_at: 2026-12-21T19:24:47.125878555Z
+  modified_at: 2026-12-21T19:24:47.125878555Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
