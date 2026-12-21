@@ -1,13 +1,10 @@
 job: session-hygiene
-last_run: 2026-12-21T18:34:16.880479096Z
+last_run: 2026-12-21T19:36:28.638707313Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: session-hygiene@2026-12-19T22:34:47.876231543Z
-  at: 2026-12-19T22:34:47.876231543Z
-  status: 1
 - trip_id: session-hygiene@2026-12-19T23:38:17.873037438Z
   at: 2026-12-19T23:38:17.873037438Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: session-hygiene@2026-12-21T18:34:16.880479096Z
   at: 2026-12-21T18:34:16.880479096Z
+  status: 1
+- trip_id: session-hygiene@2026-12-21T19:36:28.638707313Z
+  at: 2026-12-21T19:36:28.638707313Z
   status: 1
