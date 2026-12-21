@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T20:06:23.094120691Z
+modified_at: 2026-12-21T20:25:26.799382122Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -164,6 +164,24 @@ comments:
   modified_at: 2026-12-21T19:12:55.714564656Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a47-cf17-7310-abf8-833f74252b3c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 2adba6a2606 against origin/main, plus the pending patch on top. The native seat has read-only Git metadata. The pending tree is cd33d11e623d2f5e2f2e3951d5e560ba29178e4a and the round patch ID is 65103c9fd916b1ce.
+
+    - TASK-4404 AC1 [evidence: behavioral-test]. The refusal order is asserted in aida-cli-lib/src/tests/bug_2914_typed_completion_tests.rs:80, and the grant, agent, headless, deputy, and non-TTY cases are exercised in the same test module.
+    - TASK-4404 AC2 [evidence: behavioral-test]. The same assertions pin the criteria command and evidence requirement before the terminal reason.
+    - TASK-4404 AC3 [evidence: behavioral-test]. The stderr assertion at aida-cli-lib/src/tests/bug_2914_typed_completion_tests.rs:95 checks that the old separate notice is absent. The automatic completion seam count is checked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6816.
+    - TASK-4404 AC4 [evidence: behavioral-test]. The test at aida-cli-lib/src/tests/bug_2914_typed_completion_tests.rs:88 checks the typed-ID transition and refusal record. The refusal fixture verifies the on-disk spec matches before and after refusal. In aida-cli-lib/src/completion.rs:63 the same authority check and error return guard the transition, and the hash check is outside the round diff.
+    - BUG-2917 [evidence: behavioral-test]. The test at aida-cli-lib/src/tests/bug_2914_typed_completion_tests.rs:117 asserts the complete ordered list and absence of the raw escape byte for Git edit, done, and legacy edit. It covers an unterminated escape after text, an escape-only entry, embedded quotes, and backquotes around a command.
+
+    The reviewer probes found no actionable changes. The rendered text is display-only and does not feed back into criterion parsing, hashing or the event payload. The error renderer extracts a help command from backquotes, and the formatter removes those delimiters before quoting. Zero unchecked items produce no veto, one still gets the singular count, and multiple items are formatted independently in input order. The tests exercise refusal and the audit record. The round changes only formatting after refusal. The combined edit hint and the previously documented reread and ambiguous-ID cases remain deferred per the brief.
+  created_at: 2026-12-21T20:25:26.799382122Z
+  modified_at: 2026-12-21T20:25:26.799382122Z
+  session_id: 01a29a35f265
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
