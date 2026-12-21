@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'By hand: lanes for 6412 r1 and 6413 r1 running; 6410 and 6399 rounds prepared, waiting for Joe; 6380 behind 6399; services alive.'
+due_since: 2026-12-21T15:28:19.748146258Z
+due_reason: every 1h
