@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T21:48:24.922270382Z
+modified_at: 2026-12-21T23:02:43.957357222Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -150,6 +150,19 @@ comments:
     CAP 80 changed lines, the files of this PR only. LANDING: clean independent review at the new head, full CI to the end.
   created_at: 2026-12-21T21:48:19.580592144Z
   modified_at: 2026-12-21T21:48:19.580592144Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29ad7-cf4c-7200-bec5-66a8466eae9a
+  author: joe
+  content: |
+    ADVISOR AMENDMENT (2026-12-21 16:1x MST) to ruling-6427-r1 (PR 6427, STORY-HOME-1104 slice 1). Replaces its cap. CAP 95 changed lines.
+    IN THE ROUND, from the second reader:
+    (2) A managed child whose binding is refused is not told to `aida role enter <role>` (a direct grant does not repair a delegation). Its line names the parent seat's re-entry and the relaunch through `aida agent new`. Test with a managed reviewer's refusal.
+    (3) If the record disappears between the two reads, no "<role>" placeholder is printed: the line falls back to "run `aida role status` and re-enter your seat". Test.
+    (4) JSON keeps the unavailable flag, so a timeout is not shown as "no grant" (text/JSON parity). Test.
+    NOTE ONLY (same on main): (1) a stalled alias file blocks the view before the grant worker starts; goes into the PR body as a known limit.
+  created_at: 2026-12-21T23:02:43.957357222Z
+  modified_at: 2026-12-21T23:02:43.957357222Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
