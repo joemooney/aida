@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Product seat: 5 auto-compactions in 24h (threshold 4), no loop; advised to rotate at the next quiet moment.'
+due_since: 2026-12-21T16:01:27.622938089Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-21T15:57:10.877374765Z
+  job: watchdog
+  error: 'exit 1: '

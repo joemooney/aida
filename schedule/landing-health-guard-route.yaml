@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Trip of 08:28, same evidence as before: 6412 rework lane running; 6413 test round running; 6410 and 6399 wait for Joe; 6380 behind 6399. No shared cause.'
+due_since: 2026-12-21T16:01:27.622938089Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-21T15:57:10.877374765Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 158 minutes; 5 open PRs; #6413: merge hold; #6412: awaiting review; #6410: merge hold; #6399: merge hold; #6380: merge hold'
