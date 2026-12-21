@@ -1402,31 +1402,41 @@ fn resolved_member_spec_ids(
     subject: &str,
     body: &str,
 ) -> Result<Vec<String>> {
+    resolved_member_spec_ids_in(&spec_store(root)?, head_ref, title, subject, body)
+}
+
+// trace:STORY-3181 | ai:codex
+fn resolved_member_spec_ids_in(
+    store: &aida_core::RequirementsStore,
+    head_ref: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+) -> Result<Vec<String>> {
     let ids = member_spec_ids(head_ref, title, subject, body);
     let explicit = member_spec_ids("", title, subject, body);
     let mut strict = member_spec_ids("", "", subject, body);
     strict.extend(member_line_spec_ids(title));
-    let store = spec_store(root)?;
     let mut explicit_resolves = false;
     for id in &explicit {
-        explicit_resolves |= source_spec(&store, id)?.is_some();
+        explicit_resolves |= source_spec(store, id)?.is_some();
     }
     let mut out = Vec::new();
     for id in ids {
         // An unknown ID only in the title's prose (no trailing or Refs group)
         // is a word such as `non-UTF-8`, not a claim. trace:BUG-2798 | ai:claude
         let named = |list: &[String]| list.iter().any(|s| aida_core::id_identity::same_id(s, &id));
-        if named(&explicit) && !named(&strict) && source_spec(&store, &id)?.is_none() {
+        if named(&explicit) && !named(&strict) && source_spec(store, &id)?.is_none() {
             continue;
         }
-        if !explicit.contains(&id) && source_spec(&store, &id)?.is_none() {
+        if !explicit.contains(&id) && source_spec(store, &id)?.is_none() {
             // Queue-work appends a numeric rework suffix. Preserve the owning
             // spec's policy gates when that exact stripped hint resolves.
             // trace:TASK-3112 | ai:codex
             if let Some((base, suffix)) = id.rsplit_once('-') {
                 if !suffix.is_empty()
                     && suffix.bytes().all(|b| b.is_ascii_digit())
-                    && source_spec(&store, base)?.is_some()
+                    && source_spec(store, base)?.is_some()
                 {
                     if !out.iter().any(|s: &String| s.eq_ignore_ascii_case(base)) {
                         out.push(base.to_string());
