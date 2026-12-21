@@ -635,15 +635,16 @@ fn bug_2985_codex_bg_refuses_a_planned_lane_over_the_hooks() {
     assert!(err.contains(&lane) && err.ends_with(&tail), "{err}");
     assert!(!home.join("codex.ran").exists(), "no worker starts");
 }
-/// BUG-2985: a disjoint planned lane gets past the check (in the lane sandbox
-/// it then fails later, at the session keyring).
+/// BUG-2985: a disjoint planned lane gets past the last folder check: the
+/// launch succeeds, or stops at the grant's session keyring (after the check).
 #[test]
 fn bug_2985_codex_bg_passes_a_disjoint_planned_lane() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let err = bug_2985_codex_bg("lanes").map_or_else(|e| format!("{e:#}"), |()| String::new());
-    assert!(!err.contains("host hook folder"), "{err}");
+    let keyring = "its grant key could not be put in a session keyring"; // trace:BUG-2985 | ai:claude
+    assert!(err.is_empty() || err.contains(keyring), "{err}");
 }
 /// BUG-2985: an unresolvable grant refuses before any flag renders.
 #[test]
