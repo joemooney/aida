@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T12:46:48.333017898Z
+modified_at: 2026-12-21T12:48:15.410899588Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -505,6 +505,20 @@ comments:
   created_at: 2026-12-21T12:46:48.333013614Z
   modified_at: 2026-12-21T12:46:48.333013614Z
   session_id: 01a2989f4ad4
+- id: 01a298a5-3d8b-70c2-bf30-8e367a1a565f
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 05:5x MST), PR 6410 (BUG-2986 c1b) at 8b8bb18c15f: request-changes stands. One fix round, the last, same branch.
+    1. MCP (finding 1, right). read_inbox in aida-mcp/src/mcp.rs is not a command a person runs. Add one fallible loader with the old profile (ReadLimits::explicit_read, watermark error still returned), e.g. ReadEvidence::load_short. MCP read_inbox and oldest_unread_by_recipient (shift tick) both use it. The PR body's caller list names MCP.
+    2. OPEN FILES (finding 2, right in principle). Do NOT change the cache in aida-core. The higher folder limit stays, because this machine has 628 worktrees and the old limit is 512. ReadEvidence::load takes explicit_limits(), but keeps max_roots at the old 512 when the soft open-file limit is below 8,192 or cannot be read. Put this into one small pure function that takes the soft limit, so a test needs no real limit. On such a host the folder count then equals main's.
+    3. TESTS: extend bug_2986_receipt_load_limits: load, load_short and load_fail_closed each with their profile, and the pure function at 1,024 (512 roots), 8,192 (2,048 roots) and unreadable (512 roots). Must fail when load_short takes the wide profile and when the open-file rule is removed.
+    4. The two test gaps in the review stay deferred. The cap note is answered: the cap was raised to 50 by ruling aff37910aa1b, and the PR has 50.
+    CAP for this round: 35 further changed lines, whole PR at most 85. No other file than mailbox_store.rs and mcp.rs, plus a guard entry if a gate asks for one.
+    LANDING: clean independent review, full CI at the new head, and product's measurement on this machine: two runs in a row with identical rows. If the next review blocks again, no further round: it is closed and cut again, or goes to Joe.
+  created_at: 2026-12-21T12:48:15.410899588Z
+  modified_at: 2026-12-21T12:48:15.410899588Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
