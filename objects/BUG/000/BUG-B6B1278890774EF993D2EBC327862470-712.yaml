@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T19:03:07.445324359Z
+modified_at: 2026-12-21T20:10:00.163410872Z
 req_type: Bug
 comments:
 - id: 01a299ee-0007-73d0-9bf1-03e4c24a8e2e
@@ -33,6 +33,20 @@ comments:
   modified_at: 2026-12-21T18:47:21.034970075Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a39-aa63-7d53-80d8-c0226f5e21ae
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17c3047548b; diff = signed reference patch (patch-id f5c3da51f89cbf59), 70 lines in exactly the two signed gate/ files.
+    Acceptance: a_spec_with_a_node_id_starts_its_lane_from_the_default_branch passes (request, execute-time re-check, lane starts from origin/trunk; listed spec refused through its agreed ID; six malformed IDs refused).
+    Must-fails, run in lane: 4-digit limit -> red at the request (test line 391); any node character -> red on BUG-A/B-050 (line 421, store lookup instead of syntax refusal); agreed_id dropped from the alias loop -> red, the listed spec is accepted (line 405).
+    Probes: case - input uppercased, store lookup and ledger keys case-insensitive/uppercased on both sides; format - node limited to ASCII alphanumerics (no '/', ';', '-', Unicode), 1..32; multiplicity - alias loop covers spec_id and agreed_id; authority - only the syntax is widened, prefix/sequence/ledger/store-existence/operator-only/decide/supervised checks unchanged, no fail-open path.
+    Residual risk: validate_spec_in_store returns the uppercased ID, so a lowercase-hex node ID reaches downstream as uppercase; the new test shows the lane still starts. Not changed here (outside the signed exception).
+    Final run: 345 passed, 2 failed (reviewer cleanup tests, which also fail alone: the lane sandbox cannot read a host process's executable during the mail-writer scan; unrelated to this diff).
+  created_at: 2026-12-21T20:10:00.163410872Z
+  modified_at: 2026-12-21T20:10:00.163410872Z
+  session_id: 01a299fa599a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
