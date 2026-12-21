@@ -8343,13 +8343,26 @@ pub(crate) fn run_agent_generation_with_io(
     } else {
         None
     };
+    // trace:TASK-4359 | ai:codex
+    #[cfg(target_os = "linux")]
+    let mut report = (!wrapper
+        && !background
+        && !config.contained
+        && vendor.launch_name == crate::vendors::codex_profile().launch_name)
+        .then(|| crate::launch_sequence::report_stop(&plan.launch_cwd))
+        .flatten();
     let mut native = if wrapper {
         None
     } else {
         Some(
-            command
-                .spawn_retrying_etxtbsy()
-                .with_context(|| format!("failed to spawn {}", binary.display()))?,
+            crate::process_retry::retrying_etxtbsy(|| {
+                #[cfg(target_os = "linux")]
+                if let Some(report) = report.as_mut() {
+                    report.project(&mut command);
+                }
+                command.spawn()
+            })
+            .with_context(|| format!("failed to spawn {}", binary.display()))?,
         )
     };
     let mut on_spawn = Some(on_spawn);
@@ -8493,7 +8506,7 @@ pub(crate) fn run_agent_generation_with_io(
     let mut turn_monitor = rotation.map(|rotation| {
         crate::agent_rotation::TurnMonitor::start(
             plan.project_root.clone(),
-            rotation.seat.to_string(),
+            rotation.seat.to_owned(),
             plan.name.clone(),
             rotation.generation,
             generation_started_at,
@@ -8536,18 +8549,18 @@ pub(crate) fn run_agent_generation_with_io(
                     #[cfg(unix)]
                     Some(_) => {
                         let limit = std::time::Duration::from_secs(10);
-                        crate::hangup::wait(child, crate::hangup::seen, limit)?
+                        crate::hangup::wait(child, crate::hangup::seen, limit)
                     }
-                    _ => child.wait()?,
+                    _ => child.wait(),
                 };
                 // trace:TASK-4359 | ai:codex
-                let term_sent = turn_monitor
+                let shutdown = turn_monitor
                     .take()
-                    .is_some_and(crate::agent_rotation::TurnMonitor::finish);
-                if let Some(terminal) = terminal_restore {
-                    terminal.after_exit(status, term_sent);
+                    .and_then(crate::agent_rotation::TurnMonitor::finish);
+                if let (Some(terminal), Ok(status)) = (terminal_restore, &status) {
+                    terminal.after_exit(*status, shutdown.is_some());
                 }
-                Ok(status)
+                status
             }
         },
         verbose,
@@ -8557,6 +8570,8 @@ pub(crate) fn run_agent_generation_with_io(
     if let Some(forwarder) = signal_forwarder {
         forwarder.stop();
     }
+    #[cfg(target_os = "linux")]
+    drop(report);
     let status = status?;
     // TASK-1498: `--verbose` child exit/result diagnostics — reported clearly
     // without changing launch semantics (the exit-code propagation below is
