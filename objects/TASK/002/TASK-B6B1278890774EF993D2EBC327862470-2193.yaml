@@ -1,0 +1,36 @@
+id: 01a29989-39ef-7fe0-8775-06de1d5c256d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2193
+title: Refusing to complete a spec names the unchecked acceptance boxes first, then the next step
+description: |
+  Requested by the operator on 2026-12-21, after an agent in another project read the refusal as a permission problem and handed the operator a command to type for each bug.
+
+  TODAY
+  Closing a spec with unchecked acceptance boxes from an agent session ends with "<ID> was not completed: an AIDA grant is set in this shell (...); open a new terminal without one". The real cause, the unchecked boxes, is only in a separate line before it. Agents then ask for a new grant or a new terminal, although they could settle the boxes with evidence and close the spec themselves.
+
+  WANTED
+  One refusal that starts with the cause: how many boxes are unchecked, and which. Then the next step for the reader: look for evidence with `aida criteria <ID>`, mark a box [x] only with evidence, then complete the spec. Then the exception: a box that was not done or no longer applies is the operator's decision, from a plain terminal, and why this shell is not one.
+
+  ACCEPTANCE
+  1. From a shell with a grant, an agent session, a headless session, a deputy job or without a terminal, the final error names the unchecked boxes before it names the terminal reason.
+  2. It names `aida criteria <ID>` and says that a box is checked only with evidence.
+  3. The cause is not printed twice.
+  4. Who may complete a spec, the typed ID, the withheld event and the exit code stay exactly as they are.
+
+  LIMITS
+  Text only. No change to the rule, to grants or to the terminal check.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T16:57:17.039189072Z
+modified_at: 2026-12-21T16:57:17.039189072Z
+req_type: Task
+filed_at:
+  code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 562f1c0bc49
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
