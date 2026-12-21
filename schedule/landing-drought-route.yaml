@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only finding: 6412 red in lib-0 (source-text test); rework routed 08:06, lane running on dell1. Not a flake.'
+due_since: 2026-12-21T15:35:10.793198607Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-21T15:28:19.748146258Z
+  job: landing-drought
+  error: 'exit 1: '

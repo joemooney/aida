@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Same evidence as the alert closed at 08:04 (07:59 run). 6412 r1 has its go; 6413 in its round; 6410, 6399 wait for Joe.
+due_since: 2026-12-21T15:35:10.793198607Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-21T15:28:19.748146258Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 130 minutes; 5 open PRs; #6413: merge hold; #6412: CI red: Build (ubuntu-latest); #6410: merge hold; #6399: merge hold; #6380: merge hold'
