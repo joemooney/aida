@@ -113,6 +113,14 @@ comments:
   modified_at: 2026-12-21T20:16:55.392937887Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a40-1045-76e1-96fa-8670e31b8cfc
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21), BUG-2988: dispatch still refuses a sequence wider than 6 digits ([ids] node_seq_width = 7 prints BUG-1-0000050). The same on main; not in the round of PR 6424, no new spec now.
+  created_at: 2026-12-21T20:16:59.193510803Z
+  modified_at: 2026-12-21T20:16:59.193510803Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29a43-3b39-7fe3-9c9f-1cb47b07796f
   author: aida-publication-done
   content: Implementer push 17c3047548bd declared this spec complete for its scope; Done until it lands.
