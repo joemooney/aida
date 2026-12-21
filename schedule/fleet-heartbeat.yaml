@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T10:41:10.328321133Z
+last_run: 2026-12-21T11:56:05.836595499Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'By hand: train 6405 (6402+6404) has one CI part left; 6403 approved, full CI running, next train; 6399 waits for Joe, 6380 for 6399; services alive.'
-due_since: 2026-12-21T11:45:31.187477964Z
-due_reason: every 1h
+note: 'By hand: 6407 train submitted 04:55; 6399 r3 in CI and review; lanes for 2986 and 4359 running; services alive.'
