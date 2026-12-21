@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-20T19:43:09.008968446Z
+modified_at: 2026-12-21T01:00:06.710138381Z
 req_type: Story
 tags:
 - agent
@@ -196,6 +196,19 @@ comments:
   created_at: 2026-12-20T19:43:01.371404450Z
   modified_at: 2026-12-20T19:43:01.371404450Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2961c-ea9e-7be0-9a5a-873b975afe2a
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 18:0x MST) on the red fast compile of PR 6380 at f10319a6f01 (STORY-4419). This is a ruling for the coming fix round, not a review verdict and not a start order.
+    1. The failure is the change's own: story_2539_vendor_literal_ratchet counts the LaunchVendor names in host_hooks.rs. The fix waits for the verdict of the review now running and goes into the ONE fix round with its valid findings, so there is one new head. Nothing is pushed while the review runs.
+    2. Fix: a helper beside own_keys in aida-cli-lib/src/vendors/profile.rs says whether a name is any vendor's own key; host_hooks.rs calls it and drops its LaunchVendor import. The guard's inventory() skips every path with a "vendors" folder, so this location is allowed. Prefer going over the existing vendor PROFILES table, so that a new vendor is covered without an edit. The set of scrubbed names must not shrink. The ledger file is not touched.
+    3. The ratchet fix adds at most 25 lines. If the review finds nothing blocking, the round is this fix alone. If it asks for changes, the advisor rules on them and sets the cap for the whole round before a lane starts.
+    4. A codex lane does it (Joe, 2026-12-20 12:22: Codex does the Antigravity corrections for the new STORY-4419 PR). The Antigravity session makes no further commits on this branch.
+    5. The lane runs the ratchet test itself and gives its result in the PR body. The new head needs a clean independent review; landing still waits for BUG-2985 on main.
+  created_at: 2026-12-21T01:00:06.710138381Z
+  modified_at: 2026-12-21T01:00:06.710138381Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
