@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T23:03:29.207890663Z
+modified_at: 2026-12-21T23:28:31.996611049Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -158,6 +158,14 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-2989 (origin BUG-b6b1278890774ef993d2ebc327862470-713) — PARTIAL. Reviewed the entire landed diff from protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 to tree 2e73b2784cd0a27442b86836a36cb9e580a59655 and attributed changes against merge base 49dcc33f2f21cc1bc5872045368045711fc360a8. This verdict covers original head a7b9580db634ede0e623ef967a8ec8f0340c8982. The head is two commits behind main. Those commits changed completion and criteria code and none of these findings depends on code changed by that base advance.. No triage reason was given.'
   created_at: 2026-12-21T23:03:29.207883720Z
   modified_at: 2026-12-21T23:03:29.207883720Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29aef-6f45-7f63-870e-598c7d0e2f23
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 16:3x MST: brief-BUG-2989-r1.md 9100196b4906 (PR 6430 r1, codex, cap 30, coordination.rs only, lane runs the must-fail). A3 evidence: product measures it on the operator workstation at the new head and adds it to the PR body; the PR goes into the landing queue only after that. Known items in the PR body: a sessions path of 4,096+ bytes that fails to read shares its empty result with a short alias; a symlink retargeted between canonicalize and the read.
+  created_at: 2026-12-21T23:28:31.996611049Z
+  modified_at: 2026-12-21T23:28:31.996611049Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
