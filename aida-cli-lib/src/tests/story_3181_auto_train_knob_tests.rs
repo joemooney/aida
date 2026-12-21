@@ -735,11 +735,17 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
             }
         }
         let dir = tempfile::tempdir().unwrap();
-        let gh = GH.replace(
+        install_train_read_hook(
+            f.root(),
+            PINNED_TRAIN_LABEL_QUERY,
+            "    if 'journal' in s: (r/'journal-at-label').write_bytes(pathlib.Path(s['journal']).read_bytes())",
+        );
+        let original = fs::read_to_string(f.root().join("bin/gh")).unwrap();
+        let gh = original.replace(
             "if a[:2]==['pr','merge']:",
             "if a[:2]==['pr','merge']:\n    (r/'journal-at-merge').write_bytes(pathlib.Path(s['journal']).read_bytes())",
         );
-        assert_ne!(gh, GH);
+        assert_ne!(gh, original);
         crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
         let _clear = ClearJournal;
         let attempts = std::rc::Rc::new(std::cell::Cell::new(0));
@@ -757,6 +763,9 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
         assert_eq!(attempts.get(), 1, "merge checkpoint hook count");
         let entries = journal::entries(dir.path()).unwrap();
         assert_eq!(entries[0].call, "GitHub merge call");
+        let at_label: journal::Entry =
+            serde_json::from_slice(&fs::read(f.root().join("journal-at-label")).unwrap()).unwrap();
+        assert_eq!(at_label.call, "GitHub merge attempt");
         let at_merge: journal::Entry =
             serde_json::from_slice(&fs::read(f.root().join("journal-at-merge")).unwrap()).unwrap();
         assert_eq!(at_merge.call, "GitHub merge call");
@@ -1106,6 +1115,58 @@ fn hang_train_labels(failures: usize) -> impl Fn(&Path, &Path) {
                 "    t=r/'label-reads'; k=len(t.read_text()) if t.exists() else 0\n    t.write_text('x'*(k+1))\n    if k<{failures}:\n        import time; time.sleep(12)"
             ),
         );
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+fn stall_first_train_origin(root: &Path) {
+    let git = root.join("bin/git");
+    let original = fs::read_to_string(&git).unwrap();
+    let hook = r#"#!/bin/sh
+reads="$2/transport-origin"
+if [ "$1:$3:$4:$5" = "-C:remote:get-url:origin" ] && [ -f "$reads" ]; then
+    if [ ! -s "$reads" ]; then printf x >> "$reads"; sleep 8
+    else printf x >> "$reads"; fi
+fi"#;
+    crate::test_exec::write_executable(&git, original.replacen("#!/bin/sh", hook, 1));
+    fs::write(root.join("transport-origin"), "").unwrap();
+    install_train_read_hook(
+        root,
+        PINNED_TRAIN_LABEL_QUERY,
+        "    (r/'transport-origin').rename(r/'transport-77')",
+    );
+}
+
+#[test]
+fn story_3181_late_label_origin_retries_within_the_outer_deadline() {
+    use crate::forge_lookup::{set_forge_lookup_deadline_for_test, with_forge_lookup_deadline_at};
+    use std::time::{Duration, Instant};
+    use std::{cell::Cell, rc::Rc};
+
+    for outer_deadline in [true, false] {
+        drive_case(true, true, |f, _| {
+            let root = f.root().to_owned();
+            let start = Rc::new(Cell::new(None));
+            let checkpoint = start.clone();
+            let _hook = MergeCheckpoint::install(move |_| {
+                stall_first_train_origin(&root);
+                if outer_deadline {
+                    let now = Instant::now();
+                    checkpoint.set(Some(now));
+                    set_forge_lookup_deadline_for_test(now + Duration::from_secs(1));
+                }
+            });
+            let result = with_forge_lookup_deadline_at(None, || late_cover_merge(f, None, |_| {}));
+            if outer_deadline {
+                assert!(start.get().unwrap().elapsed() < Duration::from_secs(4));
+                let why = format!("{:#}", result.unwrap_err());
+                assert!(why.contains("the labels of #77 could not be read"), "{why}");
+                assert!(calls(f.root()).is_empty(), "{why}");
+            } else {
+                late_landing(f, result);
+                assert_eq!(fs::read(f.root().join("transport-77")).unwrap(), b"xx");
+            }
+        });
     }
 }
 
