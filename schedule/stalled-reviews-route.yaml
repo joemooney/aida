@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Unchanged: every request-changes PR has a ruled round; 6422 r1 lane is pushing.'
+due_since: 2026-12-21T23:17:02.807608663Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-21T23:08:48.941363882Z
+  job: stalled-reviews
+  error: 'exit 1: '
