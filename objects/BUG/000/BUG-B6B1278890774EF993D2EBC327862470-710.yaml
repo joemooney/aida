@@ -10,7 +10,7 @@ description: |-
   3. Nothing clears old mail that was never read. `aida mailbox gc` takes only read mail older than 30 days, so mail to handles that were rotated away stays for good.
 
   ## Acceptance
-  1. `aida mailbox list` and the unread notice count a message to a seat as read once a session holding that seat has read it, also after a rotation. This is decided when counting, from receipts that already exist, so the old mail is right at once. A message no holder has read stays unread.
+  1. `aida mailbox list` counts a message to a seat as read once a session holding that seat has read it, also after a rotation. This is decided when counting, from receipts that already exist, so the old mail is right at once. A message no holder has read stays unread.
   2. A routine notice from an AIDA job that repeats an unread one with the same sender, recipient and topic replaces it. This includes messages these jobs send as `request`, because most of them are. A message written by a person or an agent, and an urgent one, is never replaced.
   3. `aida mailbox gc` can also archive unread mail: `fyi` mail and any mail from an AIDA job past an age, and mail to a handle that no live or resumable session holds. It is off by default, has a dry run with counts per recipient, archives and never deletes, and skips urgent mail and requests from a person or an agent unless asked. A scheduled job can run it.
 
@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T06:17:51.025572945Z
+modified_at: 2026-12-21T06:18:17.554696343Z
 req_type: Bug
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -94,6 +94,47 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a29740-3652-7d83-9374-36338acf2b20
+  author: joe
+  timestamp: 2026-12-21T06:18:17.554695559Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ## Problem
+      Reported by the operator on 2026-12-20 and checked against this project's live mailbox. It holds about 15,500 files, 83 percent of them older than 7 days. The unread counts and badges are so high that nobody looks at them.
+      1. Mail that was read counts as unread. Of 910 messages to `seat:advisor`, 839 have a read receipt; of 357 to `seat:product`, 320. `aida mailbox list` still shows all of them as unread. The receipt is filed under the ID of the session that read the mail, and the list looks only under the name the mail was sent to.
+      2. Most of the mail is routine notices from the project's own jobs (auto-train, review-watch, throughput guard, scheduled checks). Each run adds another message instead of replacing the last one on the same subject. review-watch (3,947) and auto-train (2,170) alone are half of all messages, and both send with the intent `request`, not `fyi`.
+      3. Nothing clears old mail that was never read. `aida mailbox gc` takes only read mail older than 30 days, so mail to handles that were rotated away stays for good.
+
+      ## Acceptance
+      1. `aida mailbox list` and the unread notice count a message to a seat as read once a session holding that seat has read it, also after a rotation. This is decided when counting, from receipts that already exist, so the old mail is right at once. A message no holder has read stays unread.
+      2. A routine notice from an AIDA job that repeats an unread one with the same sender, recipient and topic replaces it. This includes messages these jobs send as `request`, because most of them are. A message written by a person or an agent, and an urgent one, is never replaced.
+      3. `aida mailbox gc` can also archive unread mail: `fyi` mail and any mail from an AIDA job past an age, and mail to a handle that no live or resumable session holds. It is off by default, has a dry run with counts per recipient, archives and never deletes, and skips urgent mail and requests from a person or an agent unless asked. A scheduled job can run it.
+
+      ## Not here
+      A mailbox index in the cache database. Measure again after 1 to 3; with a few hundred files it may not be needed.
+
+      ## Order
+      Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
+    new_value: |-
+      ## Problem
+      Reported by the operator on 2026-12-20 and checked against this project's live mailbox. It holds about 15,500 files, 83 percent of them older than 7 days. The unread counts and badges are so high that nobody looks at them.
+      1. Mail that was read counts as unread. Of 910 messages to `seat:advisor`, 839 have a read receipt; of 357 to `seat:product`, 320. `aida mailbox list` still shows all of them as unread. The receipt is filed under the ID of the session that read the mail, and the list looks only under the name the mail was sent to.
+      2. Most of the mail is routine notices from the project's own jobs (auto-train, review-watch, throughput guard, scheduled checks). Each run adds another message instead of replacing the last one on the same subject. review-watch (3,947) and auto-train (2,170) alone are half of all messages, and both send with the intent `request`, not `fyi`.
+      3. Nothing clears old mail that was never read. `aida mailbox gc` takes only read mail older than 30 days, so mail to handles that were rotated away stays for good.
+
+      ## Acceptance
+      1. `aida mailbox list` counts a message to a seat as read once a session holding that seat has read it, also after a rotation. This is decided when counting, from receipts that already exist, so the old mail is right at once. A message no holder has read stays unread.
+      2. A routine notice from an AIDA job that repeats an unread one with the same sender, recipient and topic replaces it. This includes messages these jobs send as `request`, because most of them are. A message written by a person or an agent, and an urgent one, is never replaced.
+      3. `aida mailbox gc` can also archive unread mail: `fyi` mail and any mail from an AIDA job past an age, and mail to a handle that no live or resumable session holds. It is off by default, has a dry run with counts per recipient, archives and never deletes, and skips urgent mail and requests from a person or an agent unless asked. A scheduled job can run it.
+
+      ## Not here
+      A mailbox index in the cache database. Measure again after 1 to 3; with a few hundred files it may not be needed.
+
+      ## Order
+      Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
 filed_at:
   code_sha: 82dad2fb7e542f81695fce74943bdff3a24c97e4
   branch: main
