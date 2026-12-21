@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T07:53:32.660189138Z
+modified_at: 2026-12-21T08:51:49.401838883Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2874,6 +2874,21 @@ comments:
   modified_at: 2026-12-21T07:53:01.057817651Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a297cc-c67d-78f2-ae06-2b7c55d91e70
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 268772ec6ec0789f90c81107b878749ca5e5adef, including the native worktree patch for PR 6402 against the merge base with origin/main. The last-round scope is the two advisor findings.
+
+    - Finding 1 [evidence: behavioral-test] `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:1141` covers a stalled origin lookup, the second lookup and single merge launch, and an earlier outer deadline that refuses the PR 77 label read without a merge. The once-resolved pin and unbounded origin mutations failed independently.
+    - Finding 2 [evidence: behavioral-test] `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:768` checks the saved merge-attempt intent inside the exact pinned label child, and line 771 checks the merge-call intent inside the merge child. Routing the label read through the nested checkpoint failed the label-child assertion.
+    - Probe findings and fixes. Reviewed the pinned query selector and journal strings, the fixture's empty counter and two-lookup path, and the deadline refusal. The short deadline is installed at the saved merge-attempt checkpoint. The 5-line deadline seam is test-only. All three mutations were restored. The round changes 70 lines, including the extended positive control and one additional test.
+    - Residual validation. The sandbox writer-admission diagnostic prevented the reviewer cleanup test in the unskipped run. Full CI must show that test green, and the new head requires an independent review.
+  created_at: 2026-12-21T08:51:49.401838883Z
+  modified_at: 2026-12-21T08:51:49.401838883Z
+  session_id: 01a2979725ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
