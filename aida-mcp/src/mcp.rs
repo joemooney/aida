@@ -3300,7 +3300,7 @@ impl<'a> McpServer<'a> {
         let all = aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root())
             .owned_merge(&local, &canonical);
         // trace:STORY-1843 | ai:claude — a receipt in any worktree is a read.
-        let evidence = aida_cli_lib::mailbox_store::ReadEvidence::load(&self.mailbox_root())
+        let evidence = aida_cli_lib::mailbox_store::ReadEvidence::load_short(&self.mailbox_root())
             .map_err(|e| e.to_string())?;
         let messages: Vec<Value> = inbox_for(agent, &all)
             .into_iter()
