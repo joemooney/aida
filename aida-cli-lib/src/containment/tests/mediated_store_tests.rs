@@ -195,7 +195,7 @@ fn run_in_profile_with_service(
     service: Option<(&Path, &str)>,
 ) -> std::process::Output {
     let mut command = Command::new("/usr/bin/bwrap");
-    command.args(profile.args(cwd));
+    command.args(profile.args(cwd).unwrap());
     if let Some((source, destination)) = service {
         command.arg("--ro-bind").arg(source).arg(destination);
         command

@@ -1697,7 +1697,10 @@ mod tests {
     // trace:BUG-b6b1278890774ef993d2ebc327862470-050.ac265abc | ai:claude
     #[test]
     fn headless_argv_disables_monitor_and_background_tasks() {
-        let dir = std::env::temp_dir();
+        // Not the temp root: it holds the test home, and with it the host hook
+        // folder. trace:BUG-2985 | ai:claude
+        let tree = tempfile::tempdir().unwrap();
+        let dir = tree.path().to_path_buf();
         for (label, contained, args) in [
             ("fresh", false, claude_headless_args("p", "sid")),
             (

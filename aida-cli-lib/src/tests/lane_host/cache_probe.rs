@@ -50,6 +50,9 @@ fn doctor_cache_probe_live_transport_controls() {
 fn probe_transport_controls(live: bool) {
     let fixture = tempfile::tempdir().unwrap();
     let home = fixture.path();
+    // The launch home stays outside the seat: a writable folder over the host
+    // hook folder is refused. trace:BUG-2985 | ai:claude
+    let host = tempfile::tempdir().unwrap();
     let bin = home.join("bin");
     // Keep every fixture input under the bound seat: real bwrap hides host /tmp.
     let seat = home.to_path_buf();
@@ -58,6 +61,7 @@ fn probe_transport_controls(live: bool) {
     std::fs::create_dir_all(home.join(".cargo")).unwrap();
     let write_executable = |name: &str, body: &str| {
         let path = bin.join(name);
+        let body = &body.replace("@SEAT@", home.to_str().unwrap());
         crate::test_exec::write_executable(&path, body);
     };
     if !live {
@@ -66,11 +70,11 @@ fn probe_transport_controls(live: bool) {
             r#"#!/bin/sh
 # Preflight uses true; the real probe uses /bin/sh.
 case "$*" in *'/bin/sh'*) ;; *) exit 0 ;; esac
-printf '%s\n' "$@" >"$HOME/argv"
-/usr/bin/env >"$HOME/projected-env"
-[ ! -e "$HOME/deny" ] || exit 42
+printf '%s\n' "$@" >"@SEAT@/argv"
+/usr/bin/env >"@SEAT@/projected-env"
+[ ! -e "@SEAT@/deny" ] || exit 42
 # Model bwrap's private /tmp without touching the host's fixed socket.
-export SCCACHE_SERVER_UDS="$HOME/probe.sock"
+export SCCACHE_SERVER_UDS="@SEAT@/probe.sock"
 while [ "$1" != /bin/sh ]; do shift; done
 exec "$@"
 "#,
@@ -82,7 +86,7 @@ exec "$@"
 import os, socket, sys
 path = os.environ['SCCACHE_SERVER_UDS']
 if len(sys.argv) == 1:
-    if os.path.exists(os.environ['HOME'] + '/startup-denied'):
+    if os.path.exists('@SEAT@/startup-denied'):
         sys.exit(45)
     server = socket.socket(socket.AF_UNIX)
     server.bind(path)
@@ -97,7 +101,7 @@ if len(sys.argv) == 1:
         server.close()
         os.unlink(path)
 elif sys.argv[1] in ('--show-stats', '--stop-server'):
-    if sys.argv[1] == '--show-stats' and os.path.exists(os.environ['HOME'] + '/transport-denied'):
+    if sys.argv[1] == '--show-stats' and os.path.exists('@SEAT@/transport-denied'):
         sys.exit(43)
     with socket.socket(socket.AF_UNIX) as client:
         client.connect(path)
@@ -116,14 +120,14 @@ else:
     .unwrap();
     let path = format!("{}:/usr/bin:/bin", bin.display());
     let _env = crate::test_env::EnvVarsGuard::set(&[
-        ("HOME", home.to_str().unwrap()),
+        ("HOME", host.path().to_str().unwrap()),
         ("CARGO_HOME", home.join(".cargo").to_str().unwrap()),
         ("PATH", &path),
         ("AIDA_OS_WRAP", "1"),
         ("AIDA_HANDLE", "must-not-reach-probe"),
     ]);
     probe_cache(&seat).unwrap();
-    let cache = home.join(".cache/aida/lane-sccache");
+    let cache = host.path().join(".cache/aida/lane-sccache");
     if !live {
         let argv = std::fs::read_to_string(home.join("argv")).unwrap();
         assert!(
