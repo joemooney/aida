@@ -104,6 +104,9 @@ const SETTLE_LIMIT: std::time::Duration = std::time::Duration::from_secs(90);
 /// One try's time for the ownership locks, and its wait for the lease-write lock.
 const SETTLE_TRY: std::time::Duration = std::time::Duration::from_secs(10);
 const SETTLE_LEASE_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
+// An admission.lock waiter waits 1 s (50 tries of 20 ms). Leave time for it
+// while sharing 600 ms across lookups. The lease-write wait stays at 200 ms.
+const LOST_RECEIPT_WAIT: std::time::Duration = std::time::Duration::from_millis(600);
 // How often one head's readiness is re-evaluated: each evaluation costs
 // several forge reads. Tests evaluate every pass. trace:TASK-1945 | ai:claude
 const READY_INTERVAL: chrono::Duration = if cfg!(test) {
@@ -1094,7 +1097,7 @@ impl Store {
                             return Ok(true);
                         };
                         let until = *receipt_deadline.get_or_insert_with(|| {
-                            std::time::Instant::now() + SETTLE_LEASE_WAIT
+                            std::time::Instant::now() + LOST_RECEIPT_WAIT
                         });
                         if std::time::Instant::now() >= until {
                             return Ok(false);
@@ -3047,6 +3050,7 @@ fn settle_receipt(
 thread_local! {
     static BEFORE_SETTLE_RESULT: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
     static BEFORE_LOST_RECEIPT: std::cell::RefCell<Option<Box<dyn FnMut()>>> = const { std::cell::RefCell::new(None) };
+    static FAIL_ENDED_PROBE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Whether the captured review lease has ended, publishing its receipt if it is
@@ -3056,9 +3060,15 @@ thread_local! {
 // trace:BUG-2863 | ai:codex
 fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Result<bool> {
     let lease: crate::SessionLease = toml::from_str(snapshot)?;
-    if !crate::lease_path(root, &lease.id).try_exists()?
-        || crate::ownership::reader::review_lease_ended_until(root, &lease, Some(until))?
-    {
+    let ended = || crate::ownership::reader::review_lease_ended_until(root, &lease, Some(until));
+    #[cfg(test)]
+    let ended = || {
+        if FAIL_ENDED_PROBE.with(|fail| fail.replace(false)) {
+            anyhow::bail!("transient ended lookup failure");
+        }
+        ended()
+    };
+    if !crate::lease_path(root, &lease.id).try_exists()? || ended().unwrap_or(false) {
         return Ok(true);
     }
     let outcome = crate::ownership::reader::review_finished_until(

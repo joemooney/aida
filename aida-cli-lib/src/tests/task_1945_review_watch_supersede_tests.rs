@@ -1172,7 +1172,9 @@ fn bug2863_lost_receipts_share_one_deadline() {
         slot.replace(Some(Box::new(move || count.send(()).unwrap())));
     });
     let held = receipts::hold_ownership(temp.path());
+    let start = Instant::now();
     store.reconcile_lost_dispatchers(&mut state);
+    assert!(start.elapsed() >= LOST_RECEIPT_WAIT);
     BEFORE_LOST_RECEIPT.with(|slot| slot.replace(None));
     drop(held);
     assert_eq!(tries.try_iter().count(), 1, "receipt tries in one pass");
@@ -1180,6 +1182,20 @@ fn bug2863_lost_receipts_share_one_deadline() {
     assert_eq!(state.entries["PR-2"].attempts[0].phase, Phase::Running);
     assert_eq!(state.entries["PR-3"].attempts[0].phase, Phase::Failed);
     assert_eq!(receipts::receipt_count(temp.path()), 0);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_lost_receipt_survives_failed_ended_probe() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    lost_running(&store);
+    FAIL_ENDED_PROBE.with(|fail| fail.set(true));
+    store.settle(None).unwrap();
+    let attempt = first(&store, "PR-1");
+    assert_eq!(attempt.phase, Phase::Exited);
+    let diagnostic = attempt.diagnostic.as_deref().unwrap();
+    assert!(!diagnostic.contains("requires recovery"), "{diagnostic}");
+    assert_eq!(receipts::receipt_count(temp.path()), 1);
 }
 
 /// One step of PR-1: its phase, and whether a receipt is owed.
