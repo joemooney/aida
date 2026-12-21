@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '6399 + 6410 in train 6417 since 11:15; 6415 takes the next train. Branches not updated on purpose: it would void the approvals, and the train tests on current main.'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6421, 6419, 6418, 6380.
+
+  route rework of #6422 to a lane (#6422 has changes requested at 323ed83c (round 1) and no lane or session on it for 34 min)
+due_since: 2026-12-21T20:29:05.221969786Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T20:29:05Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6421, 6419, 6418, 6380.
+
+    route rework of #6422 to a lane (#6422 has changes requested at 323ed83c (round 1) and no lane or session on it for 34 min)
