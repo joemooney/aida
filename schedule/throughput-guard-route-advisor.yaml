@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Cut short a third time on the same three PRs (6424, 6423, 6422); each has a ruled round, 6422 r1 is in a lane. Nothing stalled.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6428, 6427, 6424, 6423.
+
+  route rework of #6429 to a lane (#6429 has changes requested at 3611dcab (round 1) and no lane or session on it for 54 min)
+due_since: 2026-12-21T23:14:03.063922220Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T23:14:03Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6428, 6427, 6424, 6423.
+
+    route rework of #6429 to a lane (#6429 has changes requested at 3611dcab (round 1) and no lane or session on it for 54 min)
