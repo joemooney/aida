@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T06:05:08.037278204Z
+modified_at: 2026-12-21T06:05:23.531457467Z
 req_type: Story
 tags:
 - agent
@@ -529,6 +529,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T06:02:11.768468096Z
   changes: []
+- id: 01a29734-9d7e-7b93-828e-424b2643ec82
+  author: joe
+  timestamp: 2026-12-21T06:05:37.534585132Z
+  session_id: 01a2973105d5
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -546,18 +551,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR 6380 at f10319a6f01b284f6ad479df8378bc3337871158. The generated worksheet lists STORY-4419 as a completing spec. Reviewed all six files in the supplied landed diff, byte-for-byte confirmed against protected main 3a7138f25f78128bd0f3897d18ab9ee5422179ce and landed tree e47e1cc9a316b57edcfd0ba34a6f663587f2a8c1, and checked attribution against the PR merge base. The original head is three commits behind the pinned base. None of those three commits changes the reviewed hook paths or fixes BUG-2985. The containment-prerequisite finding depends on BUG-2985 being absent from that base and must be rechecked on a new protected base. The generated worksheet's live staleness count was four, so the comparison here uses the three-commit pinned evidence. Both FAST jobs and the required aggregate failed at this head. The two FAST job logs identify the same vendor-literal ratchet failure. The focused runtime tests were reviewed as source. No local tests or builds were run.
-
-    Acceptance worksheet
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.acf48350 — unverified. Foreground wiring and the native fixture cover registration, launch event, several metadata fields and inherited host values. Account-home selection is environment-dependent, the scrub drops noncredential configuration, and successful multi-hook ordering and all documented metadata lack assertions.
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.aca1a653 — unverified. The foreground fixture asserts a non-zero exit code of 42, and source inspection confirms the ordinary exit-0 path. Contained exit diagnostics can lose a known child status, and a failed wait can emit an exit event before termination is confirmed.
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.ac6b4351 — unverified. Source confirms host-side launch, null stdio and group signaling on timeout. The event deadline excludes part of discovery, spawn and cleanup in practice, and the test does not verify foreground failure isolation.
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.acdf2615 — unverified. The disable check precedes discovery and the fixture exercises its parser. The executable path is reopened after validation, home selection is redirectable, and there is no foreground assertion for both disabled events or repo-local exclusion.
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.acbe24b4 — verified by source inspection of the complete landed diff. Production hook dispatch is generic with no Herdr or multiplexer branches. Herdr references are fixture environment values. The vendor-literal ratchet failure is a separate production architecture regression.
-    - STORY-b6b1278890774ef993d2ebc327862470-1100.aca573e3 — unverified. The diff includes non-zero exit, partial environment and process-group timeout assertions. It lacks effective multi-hook ordering, foreground failure isolation and an end-to-end opt-out assertion. The budget fixture also has a shell redirection bug.
-
-    Request changes. The landing needs the containment prerequisite, trusted hook path handling and credential isolation, green vendor ratchets, and correction of the claimed lifecycle behavior and evidence. All actionable findings follow.
+  detail: Round 2 for STORY-4419. Reviewed PR head 32f79c9fbf55fbc6b8964d6e7be1145e35959e56 as landed in tree 86dd649e6a10d0139428710a9be5e8795c0a683a on pinned main 82dad2fb7e542f81695fce74943bdff3a24c97e4. The supplied diff matches Git. Request changes because the protected base omits the required BUG-2985 b1 coverage and the runner trusts mutable home aliases. AC1 PASS for ordinary foreground discovery, sorted dispatch after registration, and environment projection. AC2 PASS by source for exit codes, including the vendor diagnostic branch, with a deferred production-path test gap. AC3 PARTIAL because null stdio, exit isolation, and process-group timeout have evidence but host execution is unsafe on the pinned base. AC4 PARTIAL because the ordinary repo-local exclusion and opt-out have fixture coverage but writable home aliases can change the selected root. AC5 PASS for generic production code. AC6 PASS for the listed behaviors under the supplied fixture evidence. The intervening agent_launch.rs base change at 7788ebe18e3 only changes terminal restoration and neither blocking issue depends on it. Exact-head fast CI was pending. This is a source review with implementer-reported focused tests. The existing pickup claim could not be refreshed because the shared claim path is read-only in this reviewer seat.
   recovery_hint: address the review findings, move STORY-4419 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-21T01:04:25.605615833Z
+  shelved_at: 2026-12-21T06:05:23.531457467Z
