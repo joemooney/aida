@@ -129,6 +129,21 @@ See `.aida/discipline/session-discipline.md` →
 "Verify acceptance criteria against the primary caller" for the full rule and
 the four worked examples that surfaced it.
 
+### Step 7: Contract & Hostile-Implementation Check (for non-trivial specs)
+
+<!-- trace:STORY-4465 | ai:antigravity -->
+For security boundaries, parsers, state transitions, or cross-component APIs,
+add an opt-in `## Contract` section alongside `## Acceptance` stating:
+- **`requires`**: caller/environment preconditions (what must hold on entry).
+- **`ensures`**: guarantees covering both happy (`Ok`/`Some`) and error/empty (`Err`/`None`) branches, plus `old → new` state transitions.
+- **`allows` / `invariant`**: permitted side effects (e.g. `read_only`, `no_store_mutation`, `never_panics`) and persistent invariants.
+- **`assumes`**: explicit external CLI/OS/FFI assumptions.
+
+Before finalizing, run a quick **Hostile-Implementation Check**: *what is the
+laziest stub (always returning `Err`, empty list, or ignoring IO errors) that
+would still pass the acceptance criteria?* Tighten `ensures` until it fails.
+See `.aida/discipline/contracts-discipline.md`.
+
 ## CLI Reference
 
 ```bash

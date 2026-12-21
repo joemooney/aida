@@ -212,6 +212,25 @@ Where:
 - `<date>`: Implementation date (YYYY-MM-DD)
 - `<user>`: Who implemented it
 
+#### Optional Inline Contracts on Boundary Code (`// contract:`)
+
+<!-- trace:STORY-4465 | ai:antigravity -->
+On security boundaries, untrusted-input parsers, state-machine transitions, and
+shared library helpers, add a `// contract:` block directly below `// trace:`
+(or `// contract-invariant:` on structs/types) naming `requires`, `ensures`,
+`allows`, `invariant`, and `assumes` clauses. Skip trivial getters, glue, and
+heuristic/LLM prompt builders (put the contract on the narrow deterministic
+validator instead).
+
+**Anti-weakening rule:** Never get a green build or review by removing an
+`ensures`/`invariant`/`total`/`never_panics`, adding a permitted effect to
+`allows`, or adding a `requires`/`assumes` — unless the owning spec explicitly
+changed the contract. See `.aida/discipline/contracts-discipline.md`.
+
+**The spec's `## Contract` section is the current contract.** Implement against
+it as it reads now. A ruling that exists only in a comment does not change it;
+ask the ruling's author to rewrite the section, as every binding ruling must. <!-- trace:STORY-4465 | ai:claude -->
+
 ### Step 4: Update Requirement During Implementation
 
 As you implement, update the requirement to reflect reality:
