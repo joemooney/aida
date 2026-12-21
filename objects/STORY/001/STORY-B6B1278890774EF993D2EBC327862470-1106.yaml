@@ -1,5 +1,6 @@
 id: 01a29a86-fcce-7350-9669-44db2393f2eb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1106
+agreed_id: STORY-4465
 title: Contract sections and inline contracts in AIDA core, after the Review Workbench pilot
 description: |
   Requested by the operator on 2026-12-21. Follows the Review Workbench pilot STORY-71 (aida-review-workbench), which brings the contract discipline of Anthropic's Rattle language (github.com/anthropics/rattle: requires / ensures / allows / invariant / assumes, and "never weaken a contract to get a pass") into the workbench's reviews. That pilot ruled: this repo only for now; if it proves useful, propose the spec format and the lifting to AIDA core, and do not grow a second standard.
@@ -29,6 +30,12 @@ history:
   author: joe
   timestamp: 2026-12-21T21:36:37.869210502Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a29a98-2aef-7b23-92c3-ce5588d2880f
+  author: joe
+  timestamp: 2026-12-21T21:53:13.455599503Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:

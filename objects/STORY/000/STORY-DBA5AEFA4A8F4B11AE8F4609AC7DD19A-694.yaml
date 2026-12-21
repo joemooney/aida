@@ -1,5 +1,6 @@
 id: 01a29a8a-c7ff-7403-9e3e-9fd0437c612b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-694
+agreed_id: STORY-4466
 title: 'Review PR-6427: [AI:codex] feat(whoami): the session''s own grant and mandate have their own lines (Refs STORY-4456)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29a58`) for branch `story-1104-whoami-grant`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T21:38:49.408106137Z
   session_id: 01a29a58d1da
+  changes: []
+- id: 01a29a98-2e20-7c83-88ca-fbe80e7d6c84
+  author: joe
+  timestamp: 2026-12-21T21:53:14.272266439Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
