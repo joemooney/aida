@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T19:01:13.105865431Z
+modified_at: 2026-12-21T19:12:46.887431633Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -145,6 +145,15 @@ comments:
     LANDING: clean independent review at the new head, full CI to the end.
   created_at: 2026-12-21T19:01:10.600103848Z
   modified_at: 2026-12-21T19:01:10.600103848Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a05-481f-77f0-afa5-7e92ac933e4d
+  author: joe
+  content: |
+    ADVISOR ADDITION (2026-12-21 12:2x MST) to the round 1 ruling on PR 6421 (TASK-4404): reference-TASK-4404-r1.patch is read and accepted (31 changed lines, cap 40). It may also show an item that is nothing but an escape in escaped form, escape quotes inside an item, and turn backquotes into plain quotes.
+    BUG-2917 is approved and completed by this round: the commit subject and the PR title end in "(TASK-4404 BUG-2917)", one group.
+  created_at: 2026-12-21T19:12:46.887431633Z
+  modified_at: 2026-12-21T19:12:46.887431633Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
