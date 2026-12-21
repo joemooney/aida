@@ -2,22 +2,18 @@ id: 01a2555a-64d2-76e2-9e0e-36159279d4be
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2157
 agreed_id: TASK-4359
 title: 'TASK-HOME-2142 slice 2b: the end of the turn ends a session that has a report pipe'
-description: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+description: |
+  Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
   1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Include a valid managed payload without hook_event_name. Verify that Stop reaches the launcher once without relying on a goal reminder or refreshing human presence, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
-
   2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. With a foreground PTY, cover a child that handles TERM, exits normally and leaves modified terminal modes, and a child requiring escalation. Assert restoration when the launcher still owns the foreground. Keep an ordinary no-pipe launch as a compatibility control. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-  3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-  '
+  3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-08 11:11:57.138304+00:00
-modified_at: 2026-12-21 20:00:31.938050+00:00
+created_at: 2026-12-08T11:11:57.138304Z
+modified_at: 2026-12-21T20:37:43.872252125Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -38,995 +34,822 @@ tags:
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
-  created_at: 2026-12-08 11:13:09.380590+00:00
+  created_at: 2026-12-08T11:13:09.380590Z
 - rel_type: Blocks
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
-  created_at: 2026-12-20 20:06:07.637367+00:00
+  created_at: 2026-12-20T20:06:07.637367Z
   created_by: joe
 comments:
 - id: 01a26210-16de-71c3-abda-f210c4bb6932
   author: joe
-  content: 'TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, next slice of TASK-HOME-2142 (2a and 2a2 are on main), at most 280 lines. Not visible to a user until TASK-4362.
-
-    '
-  created_at: 2026-12-10 22:25:51.195109+00:00
-  modified_at: 2026-12-10 22:25:51.195109+00:00
+  content: |
+    TRIAGE 2026-12-10 (product; not a lane instruction), checked on main cac1b2778fa by a read-only agent: REAL, next slice of TASK-HOME-2142 (2a and 2a2 are on main), at most 280 lines. Not visible to a user until TASK-4362.
+  created_at: 2026-12-10T22:25:51.195109Z
+  modified_at: 2026-12-10T22:25:51.195109Z
   session_id: 01a26205-1849-7b20-a474-eda3252808e2
   harness_version: 2.1.345 (Claude Code)
 - id: 01a28d0f-b4b0-74f2-a9df-4fa872f639d2
   author: joe
   content: 'Codex advisor draft review, 2026-12-18. Recommend approve existing signed bounded slice after making Stop tests explicit. #5579/#5552 delivered predecessors. Use fresh launch/session-bound evidence only for the authenticated report-pipe path, retain pinned-child TERM then KILL sequence and terminal restoration, and leave producer and activation dormant. Cover no-pipe, stale/wrong Stop and ordinary launch controls.'
-  created_at: 2026-12-19 06:49:05.823903+00:00
-  modified_at: 2026-12-19 06:49:05.823903+00:00
+  created_at: 2026-12-19T06:49:05.823903Z
+  modified_at: 2026-12-19T06:49:05.823903Z
 - id: 01a28dae-a7ba-7163-8d3e-a9f2ba34c75d
   author: joe
-  content: 'Test evidence for the signed Stop slice at current main. Ordinary rotation''s fake-child fixture verifies notice, fresh matching handoff and Stop, then asserts a non-success exit. It does not distinguish TERM from grace-period escalation or exercise terminal restoration at the launcher. The launch-sequence creator fixtures already cover creator evidence and missing report-pipe cases. Use their positive control to test an authenticated launch at the actual Stop consumer boundary, without changing the producer or activation.
+  content: |
+    Test evidence for the signed Stop slice at current main. Ordinary rotation's fake-child fixture verifies notice, fresh matching handoff and Stop, then asserts a non-success exit. It does not distinguish TERM from grace-period escalation or exercise terminal restoration at the launcher. The launch-sequence creator fixtures already cover creator evidence and missing report-pipe cases. Use their positive control to test an authenticated launch at the actual Stop consumer boundary, without changing the producer or activation.
 
-
-    Have the fake child signal that it installed its TERM behavior before sending Stop. Check the TERM-responsive child by its recorded receipt and reaped status, and check the escalation case by its TERM receipt and exact termination signal. A bounded watchdog is fixture cleanup only. During overlap or a Stop arriving after ordinary exit, assert the signal request count and terminal restore outcome rather than inferring them from any non-success status. Keep ordinary rotation''s existing controls.
-
-    '
-  created_at: 2026-12-19 09:42:43.236103+00:00
-  modified_at: 2026-12-19 09:42:43.236103+00:00
+    Have the fake child signal that it installed its TERM behavior before sending Stop. Check the TERM-responsive child by its recorded receipt and reaped status, and check the escalation case by its TERM receipt and exact termination signal. A bounded watchdog is fixture cleanup only. During overlap or a Stop arriving after ordinary exit, assert the signal request count and terminal restore outcome rather than inferring them from any non-success status. Keep ordinary rotation's existing controls.
+  created_at: 2026-12-19T09:42:43.236103Z
+  modified_at: 2026-12-19T09:42:43.236103Z
 - id: 01a28dce-7bca-74b3-8abe-00907c9adb56
   author: joe
-  content: 'Product source check at 5048ddcae781. The Codex template installs the activity heartbeat and aida-capture-prompt.sh on Stop. The latter is the path that calls aida awaiting --notice with the named Stop event. Its shell gate currently requires AIDA_ROTATION_GENERATION before invoking the handler. A fixture starting inside the Rust monitor would miss that no-rotate drop. Added coverage at the generated shell hook entry, through the existing bounded hook call to the authenticated report-pipe consumer. Use the ordinary heartbeat and no-pipe controls, and exercise a goal reminder as independent output so it cannot stand in for or consume Stop evidence. The child signal still belongs to the launcher. No hook or child was run for this source check.
-
-    '
-  created_at: 2026-12-19 10:17:29.139243+00:00
-  modified_at: 2026-12-19 10:17:29.139243+00:00
+  content: |
+    Product source check at 5048ddcae781. The Codex template installs the activity heartbeat and aida-capture-prompt.sh on Stop. The latter is the path that calls aida awaiting --notice with the named Stop event. Its shell gate currently requires AIDA_ROTATION_GENERATION before invoking the handler. A fixture starting inside the Rust monitor would miss that no-rotate drop. Added coverage at the generated shell hook entry, through the existing bounded hook call to the authenticated report-pipe consumer. Use the ordinary heartbeat and no-pipe controls, and exercise a goal reminder as independent output so it cannot stand in for or consume Stop evidence. The child signal still belongs to the launcher. No hook or child was run for this source check.
+  created_at: 2026-12-19T10:17:29.139243Z
+  modified_at: 2026-12-19T10:17:29.139243Z
 - id: 01a28dff-10fb-7613-a6b6-88bbe81548ae
   author: joe
   content: Product fixture refinement at 5048ddcae781. The installed Stop relay supplies the event name for harness payloads that omit hook_event_name. The awaiting Stop branch returns before human-input presence, turn-clock and notice processing. For the generated-hook fixture, include a valid authenticated payload that omits the optional event key and a malformed payload. Verify valid Stop is recorded once without a presence refresh, and malformed evidence does not signal. Existing TurnMonitor fails closed if the child cannot be pinned. Preserve that behavior in the report-pipe path with an injected pin-refusal control. No hook or child ran. Producer and activation remain in TASK-4362.
-  created_at: 2026-12-19 11:10:33.058680+00:00
-  modified_at: 2026-12-19 11:10:33.058680+00:00
+  created_at: 2026-12-19T11:10:33.058680Z
+  modified_at: 2026-12-19T11:10:33.058680Z
 - id: 01a28e19-25c5-7de2-832c-eb6e637a5dd2
   author: joe
   content: Product acceptance gap at 5048ddcae781. The native TerminalRestore owner returns early for a normal exit status and also refuses when the launcher no longer owns the foreground terminal. A fake child that handles launcher TERM and exits zero can leave changed terminal modes without exercising the signal-status cleanup. Make the TERM-handled PTY control leave modes changed and assert restore only while the launcher still owns the foreground. Separately check the signal-exit escalation path and normal no-pipe behavior. This only clarifies the existing restoration acceptance. Source review only; no children were signaled.
-  created_at: 2026-12-19 11:39:02.321247+00:00
-  modified_at: 2026-12-19 11:39:02.321247+00:00
+  created_at: 2026-12-19T11:39:02.321247Z
+  modified_at: 2026-12-19T11:39:02.321247Z
 - id: 01a294ee-1684-7151-b950-38f0b800b675
   author: joe
   content: 'B1.2a brief SIGNED by the advisor 2026-12-20 (signed 994f9db5df01, draft b53bb1fa7e56). Split approved: B1.2a is the shared TERM/KILL shutdown and the terminal restore; B1.2b is the Stop hook, the evidence check and the report pipe, and completes this task. The restore flag stays false in production in B1.2a; whether an ordinary rotation whose child exits zero after TERM also restores the terminal is decided with B1.2b. Starts only when B1.1 of TASK-4362 is on main; until then this spec is in the autoland skip list.'
-  created_at: 2026-12-20 19:29:20.746617+00:00
-  modified_at: 2026-12-20 19:29:20.746617+00:00
+  created_at: 2026-12-20T19:29:20.746617Z
+  modified_at: 2026-12-20T19:29:20.746617Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29685-62a9-70d0-8190-04ed209fe0e8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: ee9c81c3ea6316dca075d1e828550609f7ecc1b3 plus the 225-line pending native-seat diff on task-4359-b1-2a-pinned-stop. The native launcher will commit the tested tree.
 
-
     - AC1: [evidence: manual-inspection] Before editing, both fake vendors acknowledged TERM on a controlling PTY. Raw wait statuses were 0 and 9. SIGKILL followed TERM by 2.000129 s. The harness stayed in the foreground and restored the exact saved termios in both cases.
-
     - AC2: [evidence: behavioral-test] The PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:176 checks actual wait statuses, signal requests, elapsed grace, ownership, restored modes and one reset. The fixture retains normal exit and foreground loss controls. The late Stop test at aida-cli-lib/src/tests/agent_rotation_tests.rs:568 observes pidfd readiness before reaping and checks the original exit code and zero sends.
-
     - AC3: [evidence: behavioral-test] The rotation control at aida-cli-lib/src/tests/agent_rotation_tests.rs:611 checks notice, session, handoff freshness and the Stop boundary. The grant check still precedes shutdown at aida-cli-lib/src/agent_rotation.rs:842.
-
 
     Adversarial sweep: The production call and fixtures agree on the bool and preserve the kernel wait status. No new serialized input or config format. A single caller invocation makes at most one TERM and one KILL attempt on the same owned pidfd. The pidfd reports unreaped exits, and a reused numeric PID cannot retarget the syscall. An unreadable poll or observed cancellation suppresses the send. Terminal restore keeps its foreground and changed-mode checks. No grant, gate or sandbox authority changed. The production bool remains false at aida-cli-lib/src/agent_launch.rs:8536, so a TERM handler exiting zero during ordinary rotation still skips restore. The hook, report pipe and evidence matching belong to B1.2b.
 
-
     All three isolated mutations failed at their intended assertions. Final lane job j20261221T025058536-2-0-1ba0f94e7fa0 ran four targeted tests with exit 0 after restoring the original diff. The production compile check, fast source gate, both Rust guard suites, formatting, structural tests and ratchet inventory passed.
-
-    '
-  created_at: 2026-12-21 02:54:13.493534+00:00
-  modified_at: 2026-12-21 02:54:13.493534+00:00
+  created_at: 2026-12-21T02:54:13.493534Z
+  modified_at: 2026-12-21T02:54:13.493534Z
   session_id: 01a296610ad7
   harness_version: codex-cli 0.167.0
 - id: 01a2968e-d1ab-7330-bb12-2d53f9cfbf0e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2a-pinned-stop` at head `427f0cabdbfba0de5b499dc31685a6946767fda9`.'
-  created_at: 2026-12-21 03:04:31.915303+00:00
-  modified_at: 2026-12-21 03:04:31.915303+00:00
+  created_at: 2026-12-21T03:04:31.915303Z
+  modified_at: 2026-12-21T03:04:31.915303Z
   session_id: 01a296610ad7
 - id: 01a2968f-2fb4-71e3-930a-a0081525d89f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2a-pinned-stop` at head `unavailable`.'
-  created_at: 2026-12-21 03:04:55.988072+00:00
-  modified_at: 2026-12-21 03:04:55.988072+00:00
+  created_at: 2026-12-21T03:04:55.988072Z
+  modified_at: 2026-12-21T03:04:55.988072Z
   session_id: 01a296610ad7
 - id: 01a2970a-a5d9-70a2-b547-c57b35731a73
   author: aida-auto-bump
-  content: '[aida:refs-landing] 25e53ba472ee
-
-    A reference merge (commit 25e53ba472ee, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 05:19:47.161470+00:00
-  modified_at: 2026-12-21 05:19:47.161470+00:00
+  content: |-
+    [aida:refs-landing] 25e53ba472ee
+    A reference merge (commit 25e53ba472ee, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T05:19:47.161470Z
+  modified_at: 2026-12-21T05:19:47.161470Z
 - id: 01a2970b-8427-73a2-b505-88b4de5975ab
   author: aida-auto-bump
-  content: '[aida:refs-landing] 7788ebe18e3a
-
-    A reference merge (commit 7788ebe18e3a, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 05:20:44.071448+00:00
-  modified_at: 2026-12-21 05:20:44.071448+00:00
+  content: |-
+    [aida:refs-landing] 7788ebe18e3a
+    A reference merge (commit 7788ebe18e3a, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T05:20:44.071448Z
+  modified_at: 2026-12-21T05:20:44.071448Z
 - id: 01a29713-d4a8-7700-90e6-6c9d8dcc4ed7
   author: joe
-  content: 'ADVISOR SIGN-OFF (2026-12-20 22:3x MST): TASK-4359 B1.2b part 1, brief-TASK-4359-b12b1.md, sha 9b5b8b0538c8 (codex, cap 250, Refs, branch task-4359-b1-2b-stop-relay).
-
+  content: |+
+    ADVISOR SIGN-OFF (2026-12-20 22:3x MST): TASK-4359 B1.2b part 1, brief-TASK-4359-b12b1.md, sha 9b5b8b0538c8 (codex, cap 250, Refs, branch task-4359-b1-2b-stop-relay).
 
 
     1. **Ordinary rotation restores the terminal too. PART 2, not here.** When AIDA itself sent TERM for a rotation and the child exits zero, restore changed terminal modes before the next generation or the shell prompt, only while AIDA owns the foreground. The real exit status stays. It gets its own production-path PTY assertion. This is a deliberate exception to "without a pipe nothing changes". In this part, change nothing about it.
-
     2. **B1.2b is cut in two.** This part is the relay, the record and its reader. TASK-4359 stays open; part 2 completes it. No new spec, no third part.
-
     3. **A pending request is a presence check. PART 2.** Without a request the session keeps running after Stop. The content is read once, after the child is gone. A request file that was there before this child was spawned must never end it: part 2 removes it before the spawn or ignores it, with a test row.
-
 
     If the work does not fit in 250 changed lines, stop and report; do not drop a test row.
 
-
-    '
-  created_at: 2026-12-21 05:29:48.681345+00:00
-  modified_at: 2026-12-21 05:29:48.681345+00:00
+  created_at: 2026-12-21T05:29:48.681345Z
+  modified_at: 2026-12-21T05:29:48.681345Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a2971a-9a3c-7611-82c9-fbb8ac4829c1
   author: joe
-  content: 'ADVISOR SIGN-OFF (2026-12-20 22:4x MST), two TASK-4359 briefs:
-
+  content: |
+    ADVISOR SIGN-OFF (2026-12-20 22:4x MST), two TASK-4359 briefs:
     1. B1.2r, brief-TASK-4359-b12r.md, sha aa452d41cd2e (codex, cap 100, Refs, branch task-4359-b1-2r-rotation-restore). May start now, before part 1.
-
     2. B1.2b part 2, brief-TASK-4359-b12b2.md, sha 47cee2809e64 (codex, cap 300, completes TASK-4359). Starts when B1.2r and part 1 are both on main. If names or line numbers differ then, product may update only those and sends me the diff; any other change needs a new signature.
-
     This replaces "no third part" in my decision of tonight: three small PRs, none after them.
-
     A request file from before the spawn is ignored and kept.
-
     Part 1 brief (sha 9b5b8b0538c8): the advisor line at the top counts. If it does not fit in 250 changed lines, stop and report. The general line "never punt for size" does not apply there.
-
-    '
-  created_at: 2026-12-21 05:37:12.409574+00:00
-  modified_at: 2026-12-21 05:37:12.409574+00:00
+  created_at: 2026-12-21T05:37:12.409574Z
+  modified_at: 2026-12-21T05:37:12.409574Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a2974f-91cd-72c1-9748-48e26541b19c
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 82dad2fb7e542f81695fce74943bdff3a24c97e4 and the pending native-seat diff (SHA-256 ccfd1c00a1994bd60195f13780113890c5ed4b116a66771859a264bc4fbbb1f4). The merge-base commit range and untracked-file list are empty before host publication.
 
-
     B1.2r acceptance [evidence: behavioral-test]. The PTY test in story_150_codex_rotation_tests.rs:471 exercises production notice, handoff and Stop publication. It verifies the TERM receipt, generation-one exit zero, saved terminal modes at the countdown and a single reset before the countdown. Forcing false failed the saved-modes assertion. Forcing true failed the reset-prefix assertion in the raw zero-exit variant. Both mutations were reverted and the final exact-tree run passed 15 tests.
-
 
     Deep pass. The monitor joins once through its taken handle. An absent monitor or a panicked join yields false. Wait failure and the vendor-run branch still use Drop. The child wait status and foreground gate remain the sources of truth. The patch introduces no format parsing, external input or authority change. The original cooked-exit control could not distinguish the always-true mutation, so the PTY test also exercises a raw zero-exit variant.
 
-
     Formatting, the ratchet inventory, Python structural guards, fast CI gates, Rust CI guards, gate-path and command-registry tests, and the non-test build check passed. Full hosted CI and independent review remain pending host publication. This is a Refs slice.
-
-    '
-  created_at: 2026-12-21 06:35:03.429960+00:00
-  modified_at: 2026-12-21 06:35:03.429960+00:00
+  created_at: 2026-12-21T06:35:03.429960Z
+  modified_at: 2026-12-21T06:35:03.429960Z
   session_id: 01a2972a5afa
   harness_version: codex-cli 0.167.0
 - id: 01a2975a-1614-71b0-9bf9-d46ca2991386
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2r-rotation-restore` at head `f9ccc0916c589388dd28a5df91e448a0c206fbaf`.'
-  created_at: 2026-12-21 06:46:33.236145+00:00
-  modified_at: 2026-12-21 06:46:33.236145+00:00
+  created_at: 2026-12-21T06:46:33.236145Z
+  modified_at: 2026-12-21T06:46:33.236145Z
   session_id: 01a2972a5afa
 - id: 01a2975a-bc27-7070-a26d-898b519009f6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2r-rotation-restore` at head `unavailable`.'
-  created_at: 2026-12-21 06:47:15.751459+00:00
-  modified_at: 2026-12-21 06:47:15.751459+00:00
+  created_at: 2026-12-21T06:47:15.751459Z
+  modified_at: 2026-12-21T06:47:15.751459Z
   session_id: 01a2972a5afa
 - id: 01a2975c-a5bd-7662-81df-436d069863a1
   author: joe
-  content: '## Deferred review finding — finding-hash:904888b5
-
+  content: |-
+    ## Deferred review finding — finding-hash:904888b5
 
     from-review:PR-6400
-
     Reviewed sha: f9ccc0916c589388dd28a5df91e448a0c206fbaf
 
-
-    TASK-4359 B1.2r, aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:536. The new exit-raw compatibility row skips the sampled termios assertion and checks only reset bytes. It would pass if launch cleanup restored the modes but failed to emit a terminal reset, since the two operations are separate in TerminalRestore::after_exit. Assert that the captured modes at countdown still equal the child''s raw modes, along with the existing absent-reset assertion.'
-  created_at: 2026-12-21 06:49:21.085181+00:00
-  modified_at: 2026-12-21 06:49:21.085181+00:00
+    TASK-4359 B1.2r, aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:536. The new exit-raw compatibility row skips the sampled termios assertion and checks only reset bytes. It would pass if launch cleanup restored the modes but failed to emit a terminal reset, since the two operations are separate in TerminalRestore::after_exit. Assert that the captured modes at countdown still equal the child's raw modes, along with the existing absent-reset assertion.
+  created_at: 2026-12-21T06:49:21.085181Z
+  modified_at: 2026-12-21T06:49:21.085181Z
   session_id: 01a29759a7a2
 - id: 01a29793-aae3-7d51-98d9-0b2d1f00b883
   author: aida-auto-bump
-  content: '[aida:refs-landing] d2ff273fbfb3
-
-    A reference merge (commit d2ff273fbfb3, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 07:49:26.883547+00:00
-  modified_at: 2026-12-21 07:49:26.883547+00:00
+  content: |-
+    [aida:refs-landing] d2ff273fbfb3
+    A reference merge (commit d2ff273fbfb3, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T07:49:26.883547Z
+  modified_at: 2026-12-21T07:49:26.883547Z
 - id: 01a29795-506e-7663-9c16-afdd1b05b843
   author: aida-auto-bump
-  content: '[aida:refs-landing] 24ae4ad599e0
-
-    A reference merge (commit 24ae4ad599e0, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 07:51:14.798453+00:00
-  modified_at: 2026-12-21 07:51:14.798453+00:00
+  content: |-
+    [aida:refs-landing] 24ae4ad599e0
+    A reference merge (commit 24ae4ad599e0, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T07:51:14.798453Z
+  modified_at: 2026-12-21T07:51:14.798453Z
 - id: 01a297c9-e6fc-71d0-a4c8-4ffe9223bdea
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
 
     Reviewed HEAD: 24ae4ad599e0d6b4255b8ab994a6513126d9df49 plus the native worktree diff. The merge-base diff has no prior topic commits. The candidate diff contains 245 additions and 5 deletions in the seven scoped source and inventory files. No untracked additions.
 
-
     AC1: [evidence: behavioral-test] The generated Stop entry invokes the real named handler through the fake vendor in launch_sequence_creator_tests.rs:372. It covers a quiet transcript and a reminder without a payload event name, exercises the independent heartbeat, and compares the original human clock. Requiring rotation again emptied both the call log and record list.
-
     AC2: [evidence: behavioral-test] The same fixture checks the inherited writer, the raw wait status and file identity after exec. It refuses the ordinary parent with a writable FIFO and the no-pipe route. Replacing loop proof with descriptor presence incorrectly admitted the ordinary parent.
-
     AC3: [evidence: behavioral-test] The table at launch_sequence_creator_tests.rs:473 covers a fresh match, wrong UUID behind the expected leaf, different and unknown session, pre-spawn, stale, future, unsupported version, malformed JSON and unsafe leaf. Dropping the lower bound accepted an otherwise fresh record predating the spawn by one second.
+    AC4: [evidence: manual-inspection] The named handler calls the bounded, checkout-local writer before the existing rotation work. The path pins an existing .aida directory. The selector correlates launch UUIDs, and the reader's expected session comes from the caller. Production supervision, pending requests, signaling and terminal cleanup are part 2.
 
-    AC4: [evidence: manual-inspection] The named handler calls the bounded, checkout-local writer before the existing rotation work. The path pins an existing .aida directory. The selector correlates launch UUIDs, and the reader''s expected session comes from the caller. Production supervision, pending requests, signaling and terminal cleanup are part 2.
+    Deep-pass findings: typed UUID comparisons and canonical leaf formatting agree across writer and reader. The record decoder rejects unknown fields and unsafe leaves. Repeated valid notices atomically replace the one spawn leaf. Missing selector, invalid payload, mismatched identities and invalid receipt times produce no eligible Stop. The descriptor and observation carry no lease or publication authority. The ordinary-parent, malformed, symlink and before-spawn probes exercise refusals. The test fixture's shell and vendor PATH are isolated, and the generated hook JSON has no changes.
 
-
-    Deep-pass findings: typed UUID comparisons and canonical leaf formatting agree across writer and reader. The record decoder rejects unknown fields and unsafe leaves. Repeated valid notices atomically replace the one spawn leaf. Missing selector, invalid payload, mismatched identities and invalid receipt times produce no eligible Stop. The descriptor and observation carry no lease or publication authority. The ordinary-parent, malformed, symlink and before-spawn probes exercise refusals. The test fixture''s shell and vendor PATH are isolated, and the generated hook JSON has no changes.
-
-
-    Final lane job j20261221T084253248-2-0-7813676ab5bf exited 0 with seven passing tests. The three mutations each exited 101 at the intended assertion and were restored. The target overlay was reported stale, and the final suite executed successfully.'
-  created_at: 2026-12-21 08:48:41.101010+00:00
-  modified_at: 2026-12-21 08:48:41.101010+00:00
+    Final lane job j20261221T084253248-2-0-7813676ab5bf exited 0 with seven passing tests. The three mutations each exited 101 at the intended assertion and were restored. The target overlay was reported stale, and the final suite executed successfully.
+  created_at: 2026-12-21T08:48:41.101010Z
+  modified_at: 2026-12-21T08:48:41.101010Z
   session_id: 01a2979a23a7
   harness_version: codex-cli 0.167.0
 - id: 01a297d3-5601-7331-8e90-8ddb63018a88
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b-stop-relay` at head `8c4c833863ec97f6823b595fe8792a9d5d91b5c2`.'
-  created_at: 2026-12-21 08:58:59.457014+00:00
-  modified_at: 2026-12-21 08:58:59.457014+00:00
+  created_at: 2026-12-21T08:58:59.457014Z
+  modified_at: 2026-12-21T08:58:59.457014Z
   session_id: 01a2979a23a7
 - id: 01a297d3-bf1a-7aa0-8eb1-1949394d647d
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b-stop-relay` at head `unavailable`.'
-  created_at: 2026-12-21 08:59:26.362746+00:00
-  modified_at: 2026-12-21 08:59:26.362746+00:00
+  created_at: 2026-12-21T08:59:26.362746Z
+  modified_at: 2026-12-21T08:59:26.362746Z
   session_id: 01a2979a23a7
 - id: 01a297d4-1313-7593-ba02-d80947049ee7
   author: joe
-  content: 'ADVISOR NOTE (2026-12-21) for TASK-4359 part 2 (brief 47cee2809e64): aida-capture-prompt.sh expands an empty array under set -u, which stops bash older than 4.4 (macOS 3.2). Part 2 changes it to ${relay[@]+"${relay[@]}"} and says so in the PR body. This one line needs no new signature. If the review of PR 6404 asks for it, it goes into that PR''s fix round instead.
-
-    '
-  created_at: 2026-12-21 08:59:47.588606+00:00
-  modified_at: 2026-12-21 08:59:47.588606+00:00
+  content: |
+    ADVISOR NOTE (2026-12-21) for TASK-4359 part 2 (brief 47cee2809e64): aida-capture-prompt.sh expands an empty array under set -u, which stops bash older than 4.4 (macOS 3.2). Part 2 changes it to ${relay[@]+"${relay[@]}"} and says so in the PR body. This one line needs no new signature. If the review of PR 6404 asks for it, it goes into that PR's fix round instead.
+  created_at: 2026-12-21T08:59:47.588606Z
+  modified_at: 2026-12-21T08:59:47.588606Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a297d7-615b-7963-b93c-f7a2f62e58df
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 02:1x MST) on review round 1 of PR 6404 at 8c4c833863e (TASK-4359 part 1, request-changes). ONE fix round, the last one. Codex lane, branch task-4359-b1-2b-stop-relay (the PR''s own branch), one commit, (Refs TASK-4359).
-
+  content: |
+    ADVISOR RULING (2026-12-21 02:1x MST) on review round 1 of PR 6404 at 8c4c833863e (TASK-4359 part 1, request-changes). ONE fix round, the last one. Codex lane, branch task-4359-b1-2b-stop-relay (the PR's own branch), one commit, (Refs TASK-4359).
     FINDING, VALID: aida-core/templates/hooks/aida-capture-prompt.sh expands an empty array under `set -u`. Bash before 4.4 exits there, so an ordinary rotation loses its Stop relay and the reminder after it.
-
     1. Make the expansion safe on every bash: no array is needed. Either ${relay[@]+"${relay[@]}"} or a plain ${AIDA_REPORT_STOP:+--client codex}, whichever the shell checks accept. Behaviour stays the same: with AIDA_REPORT_STOP set the relay passes `--client codex`; without it the call is the one main has.
-
     2. TEST: extend the existing managed fixture with the rotation-only case (AIDA_ROTATION_GENERATION set, AIDA_REPORT_STOP unset): the relay is called once, without --client, and the script goes on to the reminder. New bash accepts the old form, so also assert that the script contains no bare "${relay[@]}" expansion, unless a bash older than 4.4 is at hand.
-
     MUST FAIL: the bare expansion put back turns the text assertion red; the rotation condition removed turns the rotation-only case red.
-
     CAP: this round adds at most 25 changed lines. Edit the template master only; run make sync-templates and make check-templates. Nothing else changes.
-
     GATES and final run: those of brief-TASK-4359-b12b1.md; make check-ci-fast green before the push; push once, after the final run.
-
     LANDING: a clean independent review at the new head and full CI.
-
     This replaces my note of today that put the line into part 2.
-
-    '
-  created_at: 2026-12-21 09:03:24.205990+00:00
-  modified_at: 2026-12-21 09:03:24.205990+00:00
+  created_at: 2026-12-21T09:03:24.205990Z
+  modified_at: 2026-12-21T09:03:24.205990Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a297eb-4b32-70a3-a29d-156ba3ce0d3e
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 8c4c833863ec97f6823b595fe8792a9d5d91b5c2, its merge-base diff, and the two pending Round 1 file changes.
 
-
     - AC1: [evidence: behavioral-test] PASS. The guarded expansion in `aida-core/templates/hooks/aida-capture-prompt.sh:31` keeps both existing argument lists. Checked unset and empty selectors, both selectors individually and together, and a nonempty selector containing whitespace, a newline, and a glob. Each invocation retained the event and JSON payload.
-
     - AC2: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence_creator_tests.rs:415` detects the bare expansion. Lines 449–457 assert exactly one no-client call and a parsed reminder in rotation-only mode. The report and no-pipe assertions remain active. Both mutations failed at their intended assertions and were restored.
-
     - The selected changes introduce no authority paths, configuration parsers, or shared writes. The local Bash is 5.2.21, so the source assertion covers the pre-4.4 regression in this lane. The scope is the Refs-only Round 1 correction.
-
-    '
-  created_at: 2026-12-21 09:25:09.459326+00:00
-  modified_at: 2026-12-21 09:25:09.459326+00:00
+  created_at: 2026-12-21T09:25:09.459326Z
+  modified_at: 2026-12-21T09:25:09.459326Z
   session_id: 01a297dc1315
   harness_version: codex-cli 0.167.0
 - id: 01a297fc-69a7-73e0-a177-054cc1562ffb
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b-stop-relay` at head `534bb12ead723b4933e9f2d179c5dd139d3a2d6b`.'
-  created_at: 2026-12-21 09:43:51.463131+00:00
-  modified_at: 2026-12-21 09:43:51.463131+00:00
+  created_at: 2026-12-21T09:43:51.463131Z
+  modified_at: 2026-12-21T09:43:51.463131Z
   session_id: 01a297dc1315
 - id: 01a29801-076b-7be2-a53f-087bbde6ee74
   author: joe
-  content: '## Deferred review finding — finding-hash:fd1c1c5b
-
+  content: |-
+    ## Deferred review finding — finding-hash:fd1c1c5b
 
     from-review:PR-6404
-
     Reviewed sha: 534bb12ead723b4933e9f2d179c5dd139d3a2d6b
 
-
-    Deferred follow-up for TASK-4359 AC1, “the Codex Stop hook records end-of-turn evidence even without --rotate.” On the authenticated report-pipe fixture with no rotation generation, pass valid Codex Stop JSON with its matching session_id and a 9,000-byte ASCII last_assistant_message. Codex includes the message in Stop input, and the generated shell relay forwards the full payload. The expected result is one fresh Stop record. By source inspection, aida-cli-lib/src/agent_rotation.rs:52 returns None before reading the session ID because the entire payload exceeds 8,192 bytes, so the launcher has no observation. Pinned main 24ae4ad599e0d6b4255b8ab994a6513126d9df49 has no managed Stop record path, so this is a gap in the newly claimed acceptance. Keep the correlation input bounded independently of response text and cover a large valid payload in the generated-hook fixture before activation. Codex Stop serialization evidence: https://github.com/openai/codex/blob/main/codex-rs/hooks/src/events/stop.rs'
-  created_at: 2026-12-21 09:48:53.995854+00:00
-  modified_at: 2026-12-21 09:48:53.995854+00:00
+    Deferred follow-up for TASK-4359 AC1, “the Codex Stop hook records end-of-turn evidence even without --rotate.” On the authenticated report-pipe fixture with no rotation generation, pass valid Codex Stop JSON with its matching session_id and a 9,000-byte ASCII last_assistant_message. Codex includes the message in Stop input, and the generated shell relay forwards the full payload. The expected result is one fresh Stop record. By source inspection, aida-cli-lib/src/agent_rotation.rs:52 returns None before reading the session ID because the entire payload exceeds 8,192 bytes, so the launcher has no observation. Pinned main 24ae4ad599e0d6b4255b8ab994a6513126d9df49 has no managed Stop record path, so this is a gap in the newly claimed acceptance. Keep the correlation input bounded independently of response text and cover a large valid payload in the generated-hook fixture before activation. Codex Stop serialization evidence: https://github.com/openai/codex/blob/main/codex-rs/hooks/src/events/stop.rs
+  created_at: 2026-12-21T09:48:53.995854Z
+  modified_at: 2026-12-21T09:48:53.995854Z
   session_id: 01a297fdbefd
 - id: 01a29801-c868-72a1-adc8-e5381491a881
   author: joe
-  content: 'ADVISOR ADDITION (2026-12-21 02:5x MST) to TASK-4359 part 2 (brief 47cee2809e64), from the approved review of PR 6404. Binding for part 2, because part 2 switches the Stop record on.
-
+  content: |
+    ADVISOR ADDITION (2026-12-21 02:5x MST) to TASK-4359 part 2 (brief 47cee2809e64), from the approved review of PR 6404. Binding for part 2, because part 2 switches the Stop record on.
     receive_report_stop drops every payload over 8,192 bytes before it reads the session ID. Codex puts its last answer into the Stop payload, so an ordinary long answer leaves no record.
-
     1. The size of the answer must not decide whether the record is written. The input stays bounded: raise the limit to what the relay can carry, or read only the session ID. The brief names the chosen limit. The payload travels in ONE environment variable (AIDA_HOOK_PAYLOAD), and Linux refuses to start a program with a single variable over 128 KiB; the brief says what happens above that. A missing record must never end a session or leave one hanging: it means "not observed", as in part 1.
-
     2. TEST: the generated-hook fixture with a valid payload of at least 9,000 bytes gives exactly one fresh record. MUST FAIL with the 8,192 limit put back.
-
     Product changes the brief, sends me the diff and the new sha; the cap of 300 stays. If it does not fit, this correction becomes its own small PR BEFORE part 2.
-
-    '
-  created_at: 2026-12-21 09:49:42.930700+00:00
-  modified_at: 2026-12-21 09:49:42.930700+00:00
+  created_at: 2026-12-21T09:49:42.930700Z
+  modified_at: 2026-12-21T09:49:42.930700Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29839-24b5-71c2-96c3-9cf375a72d5b
   author: aida-auto-bump
-  content: '[aida:refs-landing] 57b078356d85
-
-    A reference merge (commit 57b078356d85, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 10:50:11.509756+00:00
-  modified_at: 2026-12-21 10:50:11.509756+00:00
+  content: |-
+    [aida:refs-landing] 57b078356d85
+    A reference merge (commit 57b078356d85, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T10:50:11.509756Z
+  modified_at: 2026-12-21T10:50:11.509756Z
 - id: 01a2983a-090c-78a1-9696-2f0286ff9aaa
   author: aida-auto-bump
-  content: '[aida:refs-landing] 7e78dbefc641
-
-    A reference merge (commit 7e78dbefc641, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 10:51:09.964193+00:00
-  modified_at: 2026-12-21 10:51:09.964193+00:00
+  content: |-
+    [aida:refs-landing] 7e78dbefc641
+    A reference merge (commit 7e78dbefc641, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T10:51:09.964193Z
+  modified_at: 2026-12-21T10:51:09.964193Z
 - id: 01a2983f-5572-7ac0-b127-611b47098f5f
   author: joe
-  content: 'ADVISOR SIGN-OFF (2026-12-21 03:5x MST), TASK-4359 part 2: brief-TASK-4359-b12b2.md, sha e646f75b3c39 (codex, cap 300, completes TASK-4359). It replaces 47cee2809e64. Step 6, its test and must-fail 5 meet ruling 1e806599784c.
-
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 03:5x MST), TASK-4359 part 2: brief-TASK-4359-b12b2.md, sha e646f75b3c39 (codex, cap 300, completes TASK-4359). It replaces 47cee2809e64. Step 6, its test and must-fail 5 meet ruling 1e806599784c.
     ACCEPTED: after an answer too large for the relay the launcher does not end the session; it stays open until its next Stop. That is the safe side.
-
     If the slice exceeds 300 lines the lane stops and reports; no test row is dropped. The first thing to move out is then step 6 with its test, as its own small PR BEFORE part 2.
-
     FOR TASK-4362 (the loop): it must not wait forever for a session whose Stop was not observed. Its brief names what a person sees then, and after how long.
-
-    '
-  created_at: 2026-12-21 10:56:56.795120+00:00
-  modified_at: 2026-12-21 10:56:56.795120+00:00
+  created_at: 2026-12-21T10:56:56.795120Z
+  modified_at: 2026-12-21T10:56:56.795120Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29850-722c-7212-bc57-5a54adede856
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b2-stop-shutdown` at head `7e78dbefc6418425652eae03e90c020abe7467bd`.'
-  created_at: 2026-12-21 11:15:38.668761+00:00
-  modified_at: 2026-12-21 11:15:38.668761+00:00
+  created_at: 2026-12-21T11:15:38.668761Z
+  modified_at: 2026-12-21T11:15:38.668761Z
   session_id: 01a29842ac1d
 - id: 01a29850-a443-7911-b733-7a7b3361fd73
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-4359-b1-2b2-stop-shutdown` at head `7e78dbefc6418425652eae03e90c020abe7467bd`.'
-  created_at: 2026-12-21 11:15:51.491634+00:00
-  modified_at: 2026-12-21 11:15:51.491634+00:00
+  created_at: 2026-12-21T11:15:51.491634Z
+  modified_at: 2026-12-21T11:15:51.491634Z
   session_id: 01a29842ac1d
 - id: 01a29850-e262-74e3-8e5b-77551e94dafd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b2-stop-shutdown` at head `unavailable`.'
-  created_at: 2026-12-21 11:16:07.394270+00:00
-  modified_at: 2026-12-21 11:16:07.394270+00:00
+  created_at: 2026-12-21T11:16:07.394270Z
+  modified_at: 2026-12-21T11:16:07.394270Z
   session_id: 01a29842ac1d
 - id: 01a29851-1918-7432-bff5-5ed0c3a9a098
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `task-4359-b1-2b2-stop-shutdown` at head `unavailable`.'
-  created_at: 2026-12-21 11:16:21.400437+00:00
-  modified_at: 2026-12-21 11:16:21.400437+00:00
+  created_at: 2026-12-21T11:16:21.400437Z
+  modified_at: 2026-12-21T11:16:21.400437Z
   session_id: 01a29842ac1d
 - id: 01a2985d-a9b2-7af1-a4d1-3aea63875353
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 04:40 MST), TASK-4359 part 2 is split. The lane on brief e646f75b3c39 stopped at the cap, as told: formatted draft 570 changed lines before guard entries, PTY fixtures 285 against an estimate of 63. No commit, no PR. Nothing of the draft was tested beyond one cargo check. Brief e646f75b3c39 must not start again as it is.
-
+  content: |
+    ADVISOR RULING (2026-12-21 04:40 MST), TASK-4359 part 2 is split. The lane on brief e646f75b3c39 stopped at the cap, as told: formatted draft 570 changed lines before guard entries, PTY fixtures 285 against an estimate of 63. No commit, no PR. Nothing of the draft was tested beyond one cargo check. Brief e646f75b3c39 must not start again as it is.
     PART 2a, SIGNED IN ADVANCE: exactly step 6 of e646f75b3c39 (the limit in receive_report_stop), its lines in task_4359_generated_stop_relay, and must-fail 5. Cap 25. Codex. Commit and title say (Refs TASK-4359). No other change. Product cuts this brief from the signed text and launches without a new signature.
-
-    THE REST: new briefs, each sized from the recovered draft and not from an estimate. The draft is in the lane''s headless log on dell1 (task-4359-b1-2b2-stop-shutdown-01a29841-e274-79a3-96d2-26d557627014.jsonl; the first diff and the scripts that followed). Each slice stays at or under 300 with its own tests, compiles without allow(dead_code), and no test row of e646f75b3c39 is dropped: the briefs carry a table that says which slice holds which row. Production behaviour that ends a child never lands before the tests that prove it ends only the right child. The last slice completes TASK-4359. Each needs my signature.
-
-    '
-  created_at: 2026-12-21 11:30:04.363594+00:00
-  modified_at: 2026-12-21 11:30:04.363594+00:00
+    THE REST: new briefs, each sized from the recovered draft and not from an estimate. The draft is in the lane's headless log on dell1 (task-4359-b1-2b2-stop-shutdown-01a29841-e274-79a3-96d2-26d557627014.jsonl; the first diff and the scripts that followed). Each slice stays at or under 300 with its own tests, compiles without allow(dead_code), and no test row of e646f75b3c39 is dropped: the briefs carry a table that says which slice holds which row. Production behaviour that ends a child never lands before the tests that prove it ends only the right child. The last slice completes TASK-4359. Each needs my signature.
+  created_at: 2026-12-21T11:30:04.363594Z
+  modified_at: 2026-12-21T11:30:04.363594Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29882-4315-7763-a769-fcb8e9732f4f
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 516b18102a1c8363024618fcd690e865c7ebea6b, plus the native working diff and untracked inventory. The merge-base diff is empty before host commit. The intended patch is six changed lines across two files, and the final tested diff matches the reviewed diff.
 
+    AC1: [evidence: behavioral-test] PASS for part 2a. aida-cli-lib/src/agent_rotation.rs:52 bounds parsing by payload byte length. aida-cli-lib/src/launch_sequence_creator_tests.rs:449–453 verifies a fresh record for the long answer the relay carries, zero for the oversized payload, and a successful hook reminder in both cases. The mutation failed at line 453 with AssertionError: ('long answer', 9000). The final run executed the regression and passed all 88 selected tests. Cargo check, formatting, ratchet selection, structural guards, and all 51 fast CI gates passed.
 
-    AC1: [evidence: behavioral-test] PASS for part 2a. aida-cli-lib/src/agent_rotation.rs:52 bounds parsing by payload byte length. aida-cli-lib/src/launch_sequence_creator_tests.rs:449–453 verifies a fresh record for the long answer the relay carries, zero for the oversized payload, and a successful hook reminder in both cases. The mutation failed at line 453 with AssertionError: (''long answer'', 9000). The final run executed the regression and passed all 88 selected tests. Cargo check, formatting, ratchet selection, structural guards, and all 51 fast CI gates passed.
-
-
-    Probe findings: The hook and receiver use the same JSON payload, and byte counting includes multibyte text and JSON escapes as delivered. Malformed JSON and empty or whitespace-only session IDs still refuse through the existing checks. The fixture clears earlier observations and checks zero and one fresh record on consecutive calls. An oversized payload leaves no record, and the next Stop can still record. No actionable defects or review-driven fixes. Payloads that exceed the relay environment limit remain unobservable. The rest of TASK-4359 remains open.'
-  created_at: 2026-12-21 12:10:03.314127+00:00
-  modified_at: 2026-12-21 12:10:03.314127+00:00
+    Probe findings: The hook and receiver use the same JSON payload, and byte counting includes multibyte text and JSON escapes as delivered. Malformed JSON and empty or whitespace-only session IDs still refuse through the existing checks. The fixture clears earlier observations and checks zero and one fresh record on consecutive calls. An oversized payload leaves no record, and the next Stop can still record. No actionable defects or review-driven fixes. Payloads that exceed the relay environment limit remain unobservable. The rest of TASK-4359 remains open.
+  created_at: 2026-12-21T12:10:03.314127Z
+  modified_at: 2026-12-21T12:10:03.314127Z
   session_id: 01a2986df24c
   harness_version: codex-cli 0.167.0
 - id: 01a2988a-bbbd-7a72-b7f9-818f3e20764b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b2a-long-answer` at head `d13ca93d66f122b09c86511d7a387aff4dc25b0e`.'
-  created_at: 2026-12-21 12:19:18.589867+00:00
-  modified_at: 2026-12-21 12:19:18.589867+00:00
+  created_at: 2026-12-21T12:19:18.589867Z
+  modified_at: 2026-12-21T12:19:18.589867Z
   session_id: 01a2986df24c
 - id: 01a2988b-1812-7a80-84a9-936b628f5495
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-b1-2b2a-long-answer` at head `unavailable`.'
-  created_at: 2026-12-21 12:19:42.226519+00:00
-  modified_at: 2026-12-21 12:19:42.226519+00:00
+  created_at: 2026-12-21T12:19:42.226519Z
+  modified_at: 2026-12-21T12:19:42.226519Z
   session_id: 01a2986df24c
 - id: 01a29890-8fe3-7020-bf6f-f7fbab4d0781
   author: joe
-  content: '## Deferred review finding — finding-hash:d4cf7d4f
-
+  content: |-
+    ## Deferred review finding — finding-hash:d4cf7d4f
 
     from-review:PR-6409
-
     Reviewed sha: d13ca93d66f122b09c86511d7a387aff4dc25b0e
 
-
-    Deferred follow-up for TASK-4359 AC1 and the PR claim “leaves a Stop record after a long answer when the hook can relay the payload.” On a documented Linux arm64 build using 16 KiB or 64 KiB pages and with sufficient aggregate exec space, the kernel permits the relay to carry the fixture’s 140,000-byte answer in AIDA_HOOK_PAYLOAD. Expected one fresh Stop record for valid JSON with the matching session. Source inspection shows aida-cli-lib/src/agent_rotation.rs:52 returns before reading the session because the fixed 128 KiB cap is below that host’s per-string limit. The 140,000-byte fixture in aida-cli-lib/src/launch_sequence_creator_tests.rs:450–453 expects zero records and checks no relay call count for that row, so it also passes if the relay ran and the receiver discarded valid input. Pinned main 516b18102a1c8363024618fcd690e865c7ebea6b drops the same case at 8,192 bytes. Bound the managed correlation data independently of the answer or account for the actual relay capacity. Exercise
-    a carried payload over 128 KiB and distinguish transport refusal from receiver rejection. [Linux per-string exec limit](https://github.com/torvalds/linux/blob/master/include/uapi/linux/binfmts.h), [arm64 page-size configuration](https://github.com/torvalds/linux/blob/master/arch/arm64/Kconfig).'
-  created_at: 2026-12-21 12:25:40.579530+00:00
-  modified_at: 2026-12-21 12:25:40.579530+00:00
+    Deferred follow-up for TASK-4359 AC1 and the PR claim “leaves a Stop record after a long answer when the hook can relay the payload.” On a documented Linux arm64 build using 16 KiB or 64 KiB pages and with sufficient aggregate exec space, the kernel permits the relay to carry the fixture’s 140,000-byte answer in AIDA_HOOK_PAYLOAD. Expected one fresh Stop record for valid JSON with the matching session. Source inspection shows aida-cli-lib/src/agent_rotation.rs:52 returns before reading the session because the fixed 128 KiB cap is below that host’s per-string limit. The 140,000-byte fixture in aida-cli-lib/src/launch_sequence_creator_tests.rs:450–453 expects zero records and checks no relay call count for that row, so it also passes if the relay ran and the receiver discarded valid input. Pinned main 516b18102a1c8363024618fcd690e865c7ebea6b drops the same case at 8,192 bytes. Bound the managed correlation data independently of the answer or account for the actual relay capacity. Exercise a carried payload over 128 KiB and distinguish transport refusal from receiver rejection. [Linux per-string exec limit](https://github.com/torvalds/linux/blob/master/include/uapi/linux/binfmts.h), [arm64 page-size configuration](https://github.com/torvalds/linux/blob/master/arch/arm64/Kconfig).
+  created_at: 2026-12-21T12:25:40.579530Z
+  modified_at: 2026-12-21T12:25:40.579530Z
   session_id: 01a2988cb2da
 - id: 01a298c3-2bd2-7c01-b918-9e87a0d63cd6
   author: aida-auto-bump
-  content: '[aida:refs-landing] c7d4db894789
-
-    A reference merge (commit c7d4db894789, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 13:20:57.298072+00:00
-  modified_at: 2026-12-21 13:20:57.298072+00:00
+  content: |-
+    [aida:refs-landing] c7d4db894789
+    A reference merge (commit c7d4db894789, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T13:20:57.298072Z
+  modified_at: 2026-12-21T13:20:57.298072Z
 - id: 01a298c3-cb1b-7f52-9317-5e382545c501
   author: aida-auto-bump
-  content: '[aida:refs-landing] 562f1c0bc496
-
-    A reference merge (commit 562f1c0bc496, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 13:21:38.075919+00:00
-  modified_at: 2026-12-21 13:21:38.075919+00:00
+  content: |-
+    [aida:refs-landing] 562f1c0bc496
+    A reference merge (commit 562f1c0bc496, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T13:21:38.075919Z
+  modified_at: 2026-12-21T13:21:38.075919Z
 - id: 01a298da-8a8f-7131-a1ae-65ae018f6c43
   author: joe
-  content: 'ADVISOR SIGN-OFF (2026-12-21 06:5x MST), TASK-4359 rest of part 2, slice 1: brief-TASK-4359-p2-s1.md 5a5a55b21d4c, cap 300 (reference 271). Codex. Launch now. If must-fail 4 stays green in product''s run or in the lane, the lane stops and the brief comes back.
-
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 06:5x MST), TASK-4359 rest of part 2, slice 1: brief-TASK-4359-p2-s1.md 5a5a55b21d4c, cap 300 (reference 271). Codex. Launch now. If must-fail 4 stays green in product's run or in the lane, the lane stops and the brief comes back.
     The split into three slices replaces e646f75b3c39. The table of extra lines (report-TASK-4359-p2.md) is accepted: what was kept has a reason, what had none is gone.
-
     ANSWERS FOR SLICE 2 (its signature follows separately after reading):
-
     1. Cap 325 is allowed; the first push stays at or under 300, the 25 lines are only for a guard entry or a review finding.
-
     2. The late-Stop and SIGKILL rows may stay in slice 3. Reasons: the path is dormant until the loop hands over a report pipe, the shared shutdown with its grace and late-exit check is on main and tested, and slice 2 carries every wrong-case row of its own (no request, old request, refused pin). TASK-4362 must not start before slice 3 is on main.
-
     3. A descendant that writes the evidence file again after cleanup: note for TASK-4362, no work here.
-
-    '
-  created_at: 2026-12-21 13:46:28.610911+00:00
-  modified_at: 2026-12-21 13:46:28.610911+00:00
+  created_at: 2026-12-21T13:46:28.610911Z
+  modified_at: 2026-12-21T13:46:28.610911Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a298da-da4e-7cc0-887e-a6e7d7c6319b
   author: joe
-  content: 'ADVISOR SIGN-OFF, CONDITIONAL (2026-12-21 06:5x MST), TASK-4359 slices 2 and 3.
-
-    Slice 2: brief-TASK-4359-p2-s2.md bcb27cafc7ff, cap 325 (first push at or under 300). Takes effect when must-fails 1 and 2 were red in product''s run and slice 1 is on main.
-
-    Slice 3: brief-TASK-4359-p2-s3.md 858a1976495e, cap 175, completes TASK-4359. Takes effect when must-fail 3 was red in product''s run and slice 2 is on main.
-
+  content: |
+    ADVISOR SIGN-OFF, CONDITIONAL (2026-12-21 06:5x MST), TASK-4359 slices 2 and 3.
+    Slice 2: brief-TASK-4359-p2-s2.md bcb27cafc7ff, cap 325 (first push at or under 300). Takes effect when must-fails 1 and 2 were red in product's run and slice 1 is on main.
+    Slice 3: brief-TASK-4359-p2-s3.md 858a1976495e, cap 175, completes TASK-4359. Takes effect when must-fail 3 was red in product's run and slice 2 is on main.
     No new signature is needed if the reference still applies to main, or only needs moved line numbers. If a review changed an interface, a check or a test row of an earlier slice, or a must-fail stays green, the next brief comes back to me.
-
     READ BY ME: the reference code of all three slices outside the tests. The child is ended only when the pinned process, its own active registry row (id, handle, checkout, process identity), a Stop for this launch and session, and a request newer than the spawn all match; every unreadable or uncertain input sends no signal.
-
     Each slice: clean independent review and full CI run to the end.
-
-    '
-  created_at: 2026-12-21 13:46:48.927257+00:00
-  modified_at: 2026-12-21 13:46:48.927257+00:00
+  created_at: 2026-12-21T13:46:48.927257Z
+  modified_at: 2026-12-21T13:46:48.927257Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a298fe-fcbf-7b93-b56d-edce42038450
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 562f1c0bc4961a142c727c75d93add9837e722c3 with the pending native-seat diff for TASK-4359 part 2, slice 1. The merge-base commit diff is empty before host publication. The pending diff has the signed hunks in all eight files and 271 changed lines. There are no untracked deliverables.
 
-
     AC1: [evidence: behavioral-test] The generated relay and reader cover the existing checked Stop record and no-context controls. Startup once-retention and per-attempt projection are at cli_entry.rs:142, launch_sequence.rs:257 and agent_launch.rs:8348. Request qualification is assigned to later slices.
-
 
     AC2: [evidence: behavioral-test] The new ordinary foreground PTY row at tests/story_150_codex_rotation_tests.rs:478 checks the empty selector, voluntary raw wait status 0, zero pidfd sends and zero forced resets. The inherited terminal-helper and late-pidfd controls exercise escalation and an already-exited child. Report-triggered shutdown is assigned to later slices.
 
-
     AC3: [evidence: behavioral-test] The existing rotation notice/handoff test and rotation PTY row at tests/story_150_codex_rotation_tests.rs:471 exercise the retained checks and terminal restore. Mutation 4 returned 101 at the saved-modes assertion after a real TERM and exit zero. The signed behavior was restored before the green run. The overlapping report and rotation row is assigned to slice 3.
-
 
     Reviewed descriptor and UUID projection, matching evidence boundaries, repeated generations and ETXTBSY retries, canceled or reaped children, and parent directory replacement. An unavailable or linked evidence parent prevents a new selector, and unlink uses the pinned parent and generation UUID. An ordinary wait error still joins the rotation monitor. The teardown path is inspected here. The signed foreground row exercises the no-pipe launch, and the existing checked fixture exercises the relay and reader. No actionable issues found within this slice.
 
-
     Final frozen tree f55a7ba23fc797802644bddf081c4bc9c7e63905 passed all 10 requested targeted tests, including both source scans. The production check and CLI build passed, along with formatting, the ratchet set, 11 structural tests, 51 fast gates, 58 CI guard tests and 81 gate-path/registry tests. Full CI and independent review are pending.
-
-    '
-  created_at: 2026-12-21 14:26:16.974577+00:00
-  modified_at: 2026-12-21 14:26:16.974577+00:00
+  created_at: 2026-12-21T14:26:16.974577Z
+  modified_at: 2026-12-21T14:26:16.974577Z
   session_id: 01a298de7679
   harness_version: codex-cli 0.167.0
 - id: 01a29907-7a12-7491-9cc6-e045513bf733
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-stop-evidence` at head `04937f5073bda894854089108509ec169a151468`.'
-  created_at: 2026-12-21 14:35:33.778207+00:00
-  modified_at: 2026-12-21 14:35:33.778207+00:00
+  created_at: 2026-12-21T14:35:33.778207Z
+  modified_at: 2026-12-21T14:35:33.778207Z
   session_id: 01a298de7679
 - id: 01a29907-d5b5-73e2-8335-32bdcfc991d6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-stop-evidence` at head `unavailable`.'
-  created_at: 2026-12-21 14:35:57.237390+00:00
-  modified_at: 2026-12-21 14:35:57.237390+00:00
+  created_at: 2026-12-21T14:35:57.237390Z
+  modified_at: 2026-12-21T14:35:57.237390Z
   session_id: 01a298de7679
 - id: 01a2990d-5429-79d0-9970-ac4c68b67ee9
   author: joe
-  content: '## Deferred review finding — finding-hash:a9a94424
-
+  content: |-
+    ## Deferred review finding — finding-hash:a9a94424
 
     from-review:PR-6412
-
     Reviewed sha: 04937f5073bda894854089108509ec169a151468
 
-
-    TASK-4359 AC1 requires that an authenticated launch record end-of-turn evidence without --rotate. The PR claims a per-generation selector for eligible foreground Codex launches. In a verified managed launch using the supported --cwd <checkout>/src with .aida only at the checkout root, aida-cli-lib/src/agent_launch.rs:8348–8353 passes the working directory to report_stop, so launch_sequence.rs:247 looks for src/.aida and projects no selector. Even if src/.aida exists, agent_rotation.rs:55 resolves the hook record under the Git checkout root while the launcher pins src/.aida. Expect the same evidence directory for projection, relay, and teardown. Resolve the checkout root as the receiver does and add a managed launch case starting from a checkout subdirectory. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no production selector projection, so this is a gap in the new claimed path.'
-  created_at: 2026-12-21 14:41:57.289621+00:00
-  modified_at: 2026-12-21 14:41:57.289621+00:00
+    TASK-4359 AC1 requires that an authenticated launch record end-of-turn evidence without --rotate. The PR claims a per-generation selector for eligible foreground Codex launches. In a verified managed launch using the supported --cwd <checkout>/src with .aida only at the checkout root, aida-cli-lib/src/agent_launch.rs:8348–8353 passes the working directory to report_stop, so launch_sequence.rs:247 looks for src/.aida and projects no selector. Even if src/.aida exists, agent_rotation.rs:55 resolves the hook record under the Git checkout root while the launcher pins src/.aida. Expect the same evidence directory for projection, relay, and teardown. Resolve the checkout root as the receiver does and add a managed launch case starting from a checkout subdirectory. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no production selector projection, so this is a gap in the new claimed path.
+  created_at: 2026-12-21T14:41:57.289621Z
+  modified_at: 2026-12-21T14:41:57.289621Z
   session_id: 01a29908ff8c
 - id: 01a2990d-54cd-7181-b6a2-c6fa727e2a0c
   author: joe
-  content: '## Deferred review finding — finding-hash:dd72e870
-
+  content: |-
+    ## Deferred review finding — finding-hash:dd72e870
 
     from-review:PR-6412
-
     Reviewed sha: 04937f5073bda894854089108509ec169a151468
 
-
-    TASK-4359 AC2 requires an ordinary no-pipe compatibility control, and the slice claims that a selector belongs to its foreground generation. In a normal foreground Codex launch started from the environment of a managed generation, the new launcher has no report writer but the environment already contains the outer generation''s AIDA_REPORT_STOP. Codex inherits its environment (vendors/profile.rs:175), and agent_launch.rs:8186–8192 and :8348–8363 clear rotation selectors but leave AIDA_REPORT_STOP set when report creation returns None. The ordinary child then inherits the outer UUID and its Stop relay can replace the outer evidence with a different session record in the same checkout. Clear the selector at the child boundary before assigning a verified per-generation value, and run the ordinary PTY case with an incoming selector. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 never seeds the selector in a managed foreground child, so the natural nested inheritance route is introduced
-    by this slice.'
-  created_at: 2026-12-21 14:41:57.453300+00:00
-  modified_at: 2026-12-21 14:41:57.453300+00:00
+    TASK-4359 AC2 requires an ordinary no-pipe compatibility control, and the slice claims that a selector belongs to its foreground generation. In a normal foreground Codex launch started from the environment of a managed generation, the new launcher has no report writer but the environment already contains the outer generation's AIDA_REPORT_STOP. Codex inherits its environment (vendors/profile.rs:175), and agent_launch.rs:8186–8192 and :8348–8363 clear rotation selectors but leave AIDA_REPORT_STOP set when report creation returns None. The ordinary child then inherits the outer UUID and its Stop relay can replace the outer evidence with a different session record in the same checkout. Clear the selector at the child boundary before assigning a verified per-generation value, and run the ordinary PTY case with an incoming selector. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 never seeds the selector in a managed foreground child, so the natural nested inheritance route is introduced by this slice.
+  created_at: 2026-12-21T14:41:57.453300Z
+  modified_at: 2026-12-21T14:41:57.453300Z
   session_id: 01a29908ff8c
 - id: 01a2990d-5590-77d2-9636-5a36e4c4f159
   author: joe
-  content: '## Deferred review finding — finding-hash:d9f8e4a7
-
+  content: |-
+    ## Deferred review finding — finding-hash:d9f8e4a7
 
     from-review:PR-6412
-
     Reviewed sha: 04937f5073bda894854089108509ec169a151468
 
-
-    The new ReportStop destructor at aida-cli-lib/src/launch_sequence.rs:279–285 has no assertion for its filesystem effect. scripts/store-writers.toml:1325 cites the matching-evidence fixture, but launch_sequence_creator_tests.rs:530 removes every record explicitly before Drop. The managed generated-hook fixture can leave a record for Drop but asserts nothing after it. Removing the new unlink would therefore pass both cited paths. Add an assertion that dropping a managed context removes its existing evidence from the pinned directory and preserves an unrelated leaf. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no destructor unlink. This is a new test gap in advisory launch evidence cleanup.'
-  created_at: 2026-12-21 14:41:57.648570+00:00
-  modified_at: 2026-12-21 14:41:57.648570+00:00
+    The new ReportStop destructor at aida-cli-lib/src/launch_sequence.rs:279–285 has no assertion for its filesystem effect. scripts/store-writers.toml:1325 cites the matching-evidence fixture, but launch_sequence_creator_tests.rs:530 removes every record explicitly before Drop. The managed generated-hook fixture can leave a record for Drop but asserts nothing after it. Removing the new unlink would therefore pass both cited paths. Add an assertion that dropping a managed context removes its existing evidence from the pinned directory and preserves an unrelated leaf. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no destructor unlink. This is a new test gap in advisory launch evidence cleanup.
+  created_at: 2026-12-21T14:41:57.648570Z
+  modified_at: 2026-12-21T14:41:57.648570Z
   session_id: 01a29908ff8c
 - id: 01a29912-95af-7ed3-b213-2b4109541e03
   author: joe
-  content: 'ADVISOR NOTE (2026-12-21 07:5x MST), TASK-4359: PR 6412 is approved at 04937f5073b. Its three deferred findings are carried into SLICE 3 and must be closed there, because slice 3 completes the task:
-
+  content: |
+    ADVISOR NOTE (2026-12-21 07:5x MST), TASK-4359: PR 6412 is approved at 04937f5073b. Its three deferred findings are carried into SLICE 3 and must be closed there, because slice 3 completes the task:
     (a) a launch from a subdirectory of the checkout uses the checkout root for the evidence folder, as the hook does; (b) an inherited AIDA_REPORT_STOP is removed at the child boundary before a checked value is set, and an ordinary launch with such an incoming value carries none; (c) dropping the context removes its own evidence file and leaves an unrelated file.
-
     Each with one test row and a must-fail. Until then all three are on the safe side: a Stop is missed and the session stays open; the path is dormant.
-
-    Slice 3''s brief 858a1976495e changes by this only; cap 175 becomes 240. Product sends the changed brief for signature; slice 2 is not affected.
-
-    '
-  created_at: 2026-12-21 14:47:41.348279+00:00
-  modified_at: 2026-12-21 14:47:41.348279+00:00
+    Slice 3's brief 858a1976495e changes by this only; cap 175 becomes 240. Product sends the changed brief for signature; slice 2 is not affected.
+  created_at: 2026-12-21T14:47:41.348279Z
+  modified_at: 2026-12-21T14:47:41.348279Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29921-9ae7-7fb1-9a87-5c4cf0ab11d5
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 08:0x MST), PR 6412 (TASK-4359 slice 1) at 04937f5073b: approved, but full CI is red in one test, gate/tests/bug_1918_review_authority_tests.rs:1263, launched_worker_is_bound_by_the_real_launch_binding. It looks for the source text ".spawn_retrying_etxtbsy()", which slice 1 replaced by the shared retry helper. The order the test protects (bind, spawn, record) holds; checked by the advisor in this head''s file.
-
+  content: |
+    ADVISOR RULING (2026-12-21 08:0x MST), PR 6412 (TASK-4359 slice 1) at 04937f5073b: approved, but full CI is red in one test, gate/tests/bug_1918_review_authority_tests.rs:1263, launched_worker_is_bound_by_the_real_launch_binding. It looks for the source text ".spawn_retrying_etxtbsy()", which slice 1 replaced by the shared retry helper. The order the test protects (bind, spawn, record) holds; checked by the advisor in this head's file.
     ONE FIX ROUND. SIGNED EXCEPTION under gate/: only that line, tracked.find("retrying_etxtbsy("), which matches the old and the new form. Nothing else changes. The PR body names the line and why.
-
     MUST FAIL: with bind_worker_env moved after the spawn the test is red.
-
-    CAP 4 changed lines. Codex, same branch, one push. Last gate adds bug_1918_review_authority_tests to the brief''s filter.
-
+    CAP 4 changed lines. Codex, same branch, one push. Last gate adds bug_1918_review_authority_tests to the brief's filter.
     LANDING: clean independent review at the new head, full CI to the end.
-
-    '
-  created_at: 2026-12-21 15:04:05.869901+00:00
-  modified_at: 2026-12-21 15:04:05.869901+00:00
+  created_at: 2026-12-21T15:04:05.869901Z
+  modified_at: 2026-12-21T15:04:05.869901Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29948-c198-7b80-9eda-0d5d529b6adc
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: `04937f5073bda894854089108509ec169a151468`, its merge-base diff against `origin/main`, and the pending tree `bb194acc3ccda194e096e8d96ff917e3060cd19f`. The pending diff adds one line and removes one line. The untracked-file check was empty.
 
-
     - AC1 [evidence: behavioral-test] `aida-cli-lib/src/gate/tests/bug_1918_review_authority_tests.rs:1263` now locates the shared retry helper in `agent_launch.rs:8358`. The literal also matches the previously used method form.
-
     - AC2 [evidence: behavioral-test] Moving `bind_worker_env` after the spawn produced one executed failure at line 1267, `assertion failed: bind < spawn && spawn < record`, with exit 101. Lane job `j20261221T150900488-2-0-f22a79257095`. The production file was restored byte-for-byte while the runner used the frozen mutation.
-
     - Probe findings: Both helper spellings contain the case-sensitive literal. The test compares Rust source, so there are no serialized inputs. There is one match before worker recording in this head. A missing match panics, and an earlier matching token in a future edit could shift what the source guard checks. The test also spawns a worker and checks refusal by both its lease ID and process identity after lease release. The round diff contains only the source locator in that test.
-
     - `cargo check --profile agent -p aida-cli-lib`, `cargo fmt --all -- --check`, `python3 scripts/check-ratchets.py --only-set`, `make check-ci-fast` (51 gates), and `cargo build --profile agent -p aida-cli` each exited 0.
-
     - The final targeted job `j20261221T154033914-2-0-15fd6a34728e` exited 0 on frozen tree `bb194acc3ccda194e096e8d96ff917e3060cd19f`. It passed 121 tests, including `launched_worker_is_bound_by_the_real_launch_binding`. Full CI and independent review are landing gates at the published head.
-
-    '
-  created_at: 2026-12-21 15:46:51.277918+00:00
-  modified_at: 2026-12-21 15:46:51.277918+00:00
+  created_at: 2026-12-21T15:46:51.277918Z
+  modified_at: 2026-12-21T15:46:51.277918Z
   session_id: 01a299251327
   harness_version: codex-cli 0.167.0
 - id: 01a2994d-cd6b-7de3-bc74-82b6d5747531
   author: joe
   content: 'Open observation from product''s wide test run (2026-12-21, slices 1+2+3 on one tree, one cargo test process with 2,333 tests run): gate::mandate::story_b6b_166_mandate_renew_tests::expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry failed once at story_b6b_166_mandate_renew_tests.rs:445: ''assertion `left == right` failed: []'', left: 0, right: 2 (assert_eq!(messages.len(), 2)). No mail was found after the retry. The same selection on slices 1+2 was green for this test. Repeats: 5 of 5 alone and 6 of 6 with gate::mandate, both with and without slice 3. Cause not found. Advisor''s rule: if it turns red in full CI on a PR of this task, look for the cause; do not simply rerun.'
-  created_at: 2026-12-21 15:52:22.398718+00:00
-  modified_at: 2026-12-21 15:52:22.398718+00:00
+  created_at: 2026-12-21T15:52:22.398718Z
+  modified_at: 2026-12-21T15:52:22.398718Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29954-3de0-7662-9cd6-ee24525a80fd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-stop-evidence` at head `71e0bf8d73f968d36bb318d50a769ac8437ab0fb`.'
-  created_at: 2026-12-21 15:59:24.640553+00:00
-  modified_at: 2026-12-21 15:59:24.640553+00:00
+  created_at: 2026-12-21T15:59:24.640553Z
+  modified_at: 2026-12-21T15:59:24.640553Z
   session_id: 01a299251327
 - id: 01a2995a-0a3e-7be2-9406-1ac547ccc042
   author: joe
-  content: '## Deferred review finding — finding-hash:79229c0a
-
+  content: |-
+    ## Deferred review finding — finding-hash:79229c0a
 
     from-review:PR-6412
-
     Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
 
-
-    Deferred follow-up 1. TASK-4359 AC1 says an authenticated launch records end-of-turn evidence even without --rotate. In a checked foreground Codex launch using --cwd checkout/src with .aida only at the checkout root, agent_launch.rs:8348–8353 passes the subdirectory to report_stop and launch_sequence.rs:247 finds no evidence parent, so no selector is projected. With src/.aida present, the relay still resolves the checkout root in agent_rotation.rs:55 and the two sides pin different directories. Resolve the checkout root consistently and cover this managed subdirectory launch. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no managed foreground selector projection, so the failure is an incomplete case in the new dormant path. The advisor already assigned this to slice 3.'
-  created_at: 2026-12-21 16:05:44.638463+00:00
-  modified_at: 2026-12-21 16:05:44.638463+00:00
+    Deferred follow-up 1. TASK-4359 AC1 says an authenticated launch records end-of-turn evidence even without --rotate. In a checked foreground Codex launch using --cwd checkout/src with .aida only at the checkout root, agent_launch.rs:8348–8353 passes the subdirectory to report_stop and launch_sequence.rs:247 finds no evidence parent, so no selector is projected. With src/.aida present, the relay still resolves the checkout root in agent_rotation.rs:55 and the two sides pin different directories. Resolve the checkout root consistently and cover this managed subdirectory launch. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no managed foreground selector projection, so the failure is an incomplete case in the new dormant path. The advisor already assigned this to slice 3.
+  created_at: 2026-12-21T16:05:44.638463Z
+  modified_at: 2026-12-21T16:05:44.638463Z
   session_id: 01a29954f4fb
 - id: 01a2995a-0ad6-7182-9137-fc9fe49b8074
   author: joe
-  content: '## Deferred review finding — finding-hash:3785d18f
-
+  content: |-
+    ## Deferred review finding — finding-hash:3785d18f
 
     from-review:PR-6412
-
     Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
 
-
-    Deferred follow-up 2. TASK-4359 AC2 says to keep an ordinary no-pipe launch as a compatibility control, and the PR claims per-generation selection. A foreground Codex launch nested inside a managed child can receive the outer AIDA_REPORT_STOP while its own report pipe is absent. agent_launch.rs:8186–8192 clears rotation selectors and :8348–8363 leaves the inherited Stop selector when report creation returns None. The nested hook can then replace the outer launch''s advisory record with one carrying the nested session ID in the same checkout. Clear the inherited selector at the child boundary and add it to the ordinary no-pipe fixture. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 does not project the outer selector in the foreground path, so the nesting scenario belongs to the new dormant behavior. The advisor already assigned this to slice 3.'
-  created_at: 2026-12-21 16:05:44.790512+00:00
-  modified_at: 2026-12-21 16:05:44.790512+00:00
+    Deferred follow-up 2. TASK-4359 AC2 says to keep an ordinary no-pipe launch as a compatibility control, and the PR claims per-generation selection. A foreground Codex launch nested inside a managed child can receive the outer AIDA_REPORT_STOP while its own report pipe is absent. agent_launch.rs:8186–8192 clears rotation selectors and :8348–8363 leaves the inherited Stop selector when report creation returns None. The nested hook can then replace the outer launch's advisory record with one carrying the nested session ID in the same checkout. Clear the inherited selector at the child boundary and add it to the ordinary no-pipe fixture. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 does not project the outer selector in the foreground path, so the nesting scenario belongs to the new dormant behavior. The advisor already assigned this to slice 3.
+  created_at: 2026-12-21T16:05:44.790512Z
+  modified_at: 2026-12-21T16:05:44.790512Z
   session_id: 01a29954f4fb
 - id: 01a2995a-0b6f-74e3-a339-d0883aeff77e
   author: joe
-  content: '## Deferred review finding — finding-hash:975bdde4
-
+  content: |-
+    ## Deferred review finding — finding-hash:975bdde4
 
     from-review:PR-6412
-
     Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
 
-
-    Deferred follow-up 3. The new cleanup in launch_sequence.rs:279–285 has no filesystem-effect assertion. The matching-evidence test cited by scripts/store-writers.toml:1325 removes every leaf before Drop at launch_sequence_creator_tests.rs:530. The relay test leaves a record but checks nothing after the context drops. Removing the unlink would leave both tests green. Add a case that drops a context and asserts its record is removed from the pinned directory and an unrelated leaf survives, including after a parent rename. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no destructor unlink. The advisor already assigned the cleanup assertion to slice 3.'
-  created_at: 2026-12-21 16:05:44.943106+00:00
-  modified_at: 2026-12-21 16:05:44.943106+00:00
+    Deferred follow-up 3. The new cleanup in launch_sequence.rs:279–285 has no filesystem-effect assertion. The matching-evidence test cited by scripts/store-writers.toml:1325 removes every leaf before Drop at launch_sequence_creator_tests.rs:530. The relay test leaves a record but checks nothing after the context drops. Removing the unlink would leave both tests green. Add a case that drops a context and asserts its record is removed from the pinned directory and an unrelated leaf survives, including after a parent rename. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no destructor unlink. The advisor already assigned the cleanup assertion to slice 3.
+  created_at: 2026-12-21T16:05:44.943106Z
+  modified_at: 2026-12-21T16:05:44.943106Z
   session_id: 01a29954f4fb
 - id: 01a2995a-0c07-7f60-91a1-555ce1263d14
   author: joe
-  content: '## Deferred review finding — finding-hash:94048d50
-
+  content: |-
+    ## Deferred review finding — finding-hash:94048d50
 
     from-review:PR-6412
-
     Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
 
-
-    Deferred follow-up 4. The new positive pipe-retention and spawn-projection wiring has no positive test through the production boundary. The generated relay test calls take_report_pipe, ReportStop::new and project itself at launch_sequence_creator_tests.rs:400–403 and :472–474. The foreground PTY test runs only report-unmanaged at story_150_codex_rotation_tests.rs:478–479. Removing retention at cli_entry.rs:140–143 or projection at agent_launch.rs:8358–8363 leaves both tests able to pass. The timestamp table also constructs its own floor, so it cannot detect a floor taken before an ETXTBSY retry. In the planned positive managed-launch fixture, assert that startup retention leads to a selector on the real spawned child and that a retry advances the floor. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no such production wiring, and these assertions cover the new advisory path before activation.'
-  created_at: 2026-12-21 16:05:45.095680+00:00
-  modified_at: 2026-12-21 16:05:45.095680+00:00
+    Deferred follow-up 4. The new positive pipe-retention and spawn-projection wiring has no positive test through the production boundary. The generated relay test calls take_report_pipe, ReportStop::new and project itself at launch_sequence_creator_tests.rs:400–403 and :472–474. The foreground PTY test runs only report-unmanaged at story_150_codex_rotation_tests.rs:478–479. Removing retention at cli_entry.rs:140–143 or projection at agent_launch.rs:8358–8363 leaves both tests able to pass. The timestamp table also constructs its own floor, so it cannot detect a floor taken before an ETXTBSY retry. In the planned positive managed-launch fixture, assert that startup retention leads to a selector on the real spawned child and that a retry advances the floor. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no such production wiring, and these assertions cover the new advisory path before activation.
+  created_at: 2026-12-21T16:05:45.095680Z
+  modified_at: 2026-12-21T16:05:45.095680Z
   session_id: 01a29954f4fb
 - id: 01a29988-c6be-7162-b841-7c29ddf29af4
   author: aida-auto-bump
-  content: '[aida:refs-landing] d75e7bbc0540
-
-    A reference merge (commit d75e7bbc0540, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 16:56:47.550051+00:00
-  modified_at: 2026-12-21 16:56:47.550051+00:00
+  content: |-
+    [aida:refs-landing] d75e7bbc0540
+    A reference merge (commit d75e7bbc0540, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T16:56:47.550051Z
+  modified_at: 2026-12-21T16:56:47.550051Z
 - id: 01a2998a-8802-7f52-9c8c-deb0ad415034
   author: aida-auto-bump
-  content: '[aida:refs-landing] cefb88d812b8
-
-    A reference merge (commit cefb88d812b8, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-21 16:58:42.562628+00:00
-  modified_at: 2026-12-21 16:58:42.562628+00:00
+  content: |-
+    [aida:refs-landing] cefb88d812b8
+    A reference merge (commit cefb88d812b8, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T16:58:42.562628Z
+  modified_at: 2026-12-21T16:58:42.562628Z
 - id: 01a299ce-120b-76c2-a27e-2b9c1c3beeb8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: cefb88d812b8ce662c45a528cebcfd1c2d7efe77 plus its pending native-seat diff. The branch had no commits ahead of origin/main. The diff matched the signed patch, with 265 additions and 34 deletions and no untracked files.
 
-
     - AC1 [evidence: behavioral-test] Checked Stop with a fresh malformed regular request attempted TERM once, preserved raw status 0, and restored the saved modes with one reset. The PTY test required the report cause and TERM receipt and checked UUID evidence cleanup. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:750 and the signal and reset assertions at line 591.
-
     - AC2 [evidence: behavioral-test] The missing and pre-spawn request rows reject on a completed poll. The old leaf survives until atomic replacement and the test requires a replacement acknowledgement and exactly one TERM. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:699.
-
     - AC3 [evidence: behavioral-test] Forced pin refusal at pidfd open receives matching evidence and a fresh request before release, and the child returns raw 0 with no signal. The landed unmanaged row and late-pidfd test cover absent report capability and original status 23 after readiness. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:710 and aida-cli-lib/src/tests/agent_rotation_tests.rs:569.
-
     - AC4 [evidence: manual-inspection] The monitor joins before terminal restoration and its final report reference is dropped before the wait error propagates. See aida-cli-lib/src/agent_launch.rs:8579 and line 8596.
-
 
     The review traced spawn retries and pinned-parent lifetime in agent_launch.rs and next_spec_request.rs, the exact launch UUID and thread matching in launch_sequence.rs, and bounded registry-file handling and pidfd-only delivery in agent_rotation.rs. The report path refuses an uncertain baseline, a symlink request leaf, and missing, malformed, oversized or mismatched registry and report records. The fixture uses the checked creator and real report writer. The existing rotation caller and its notice, handoff and boundary assertions are retained. The integrated late and escalation rows and rotation precedence are slice 3 work.
 
-
     Cross-reference and format probes covered exact row IDs, exact thread IDs, typed TOML and JSON decoding, and the candidate regular-file metadata check. Multiplicity probes covered absent and preexisting requests, an atomic replacement, a single exact UUID report, and multiple monitor polls with one shutdown call. The pidfd-open refusal, late primitive, and both mutation failures exercise fail-closed paths. The diff retains the signed fixture rows and the existing rotation controls.
 
-
     Both signed mutations returned 101 at the expected acknowledgement and were restored separately. Final exact-tree validation returned 0 with 10 passed, including both test_env_base::tests source scans. Cargo check, CLI build, formatting, ratchet selection, 11 structural tests, 51 fast gates, 58 CI guard tests, and 81 gate-path and command-registry tests also passed.
-
-    '
-  created_at: 2026-12-21 18:12:28.540953+00:00
-  modified_at: 2026-12-21 18:12:28.540953+00:00
+  created_at: 2026-12-21T18:12:28.540953Z
+  modified_at: 2026-12-21T18:12:28.540953Z
   session_id: 01a299985102
   harness_version: codex-cli 0.167.0
 - id: 01a299d9-7fc6-7713-847c-93166425e072
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-report-stop-native` at head `4a9d8107c4fc272710f729a852bfada4c6715b6a`.'
-  created_at: 2026-12-21 18:24:57.798033+00:00
-  modified_at: 2026-12-21 18:24:57.798033+00:00
+  created_at: 2026-12-21T18:24:57.798033Z
+  modified_at: 2026-12-21T18:24:57.798033Z
   session_id: 01a299985102
 - id: 01a299da-29f9-7243-a35c-9f623f290440
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-report-stop-native` at head `unavailable`.'
-  created_at: 2026-12-21 18:25:41.369835+00:00
-  modified_at: 2026-12-21 18:25:41.369835+00:00
+  created_at: 2026-12-21T18:25:41.369835Z
+  modified_at: 2026-12-21T18:25:41.369835Z
   session_id: 01a299985102
 - id: 01a299de-8dee-7042-9c25-1978eb1673bf
   author: joe
-  content: '## Deferred review finding — finding-hash:ef88028a
-
+  content: |-
+    ## Deferred review finding — finding-hash:ef88028a
 
     from-review:PR-6418
-
     Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
 
-
-    TASK-4359 slice 2 claims a ''request newer than the spawn,'' and the advisor requires that a request already present before spawn be ignored and kept. At agent_launch.rs:8367–8372, an atomic request publication can land after before_spawn has sampled the old or absent leaf and before the successful spawn. next_spec_request.rs:55–62 accepts that different inode as fresh. With a later matching Stop, the launcher signals the child even though the request was already present when the child started. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no report-driven signal path. Establish freshness against the successful child start and cover publication in the snapshot-to-spawn gap.'
-  created_at: 2026-12-21 18:30:29.102253+00:00
-  modified_at: 2026-12-21 18:30:29.102253+00:00
+    TASK-4359 slice 2 claims a 'request newer than the spawn,' and the advisor requires that a request already present before spawn be ignored and kept. At agent_launch.rs:8367–8372, an atomic request publication can land after before_spawn has sampled the old or absent leaf and before the successful spawn. next_spec_request.rs:55–62 accepts that different inode as fresh. With a later matching Stop, the launcher signals the child even though the request was already present when the child started. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no report-driven signal path. Establish freshness against the successful child start and cover publication in the snapshot-to-spawn gap.
+  created_at: 2026-12-21T18:30:29.102253Z
+  modified_at: 2026-12-21T18:30:29.102253Z
   session_id: 01a299da62b0
 - id: 01a299de-8e85-7930-9043-86e1fa2dbbdb
   author: joe
-  content: '## Deferred review finding — finding-hash:4704c242
-
+  content: |-
+    ## Deferred review finding — finding-hash:4704c242
 
     from-review:PR-6418
-
     Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
 
-
-    TASK-4359''s signed request behavior says ''Without a request the session keeps running after Stop.'' At agent_rotation.rs:879–892, a Stop that was observed with no qualifying request remains eligible for ten seconds. If a new request arrives during the next turn within that window, the loop accepts the preceding Stop and may terminate the new turn before its own Stop. The old-request PTY case at story_150_codex_rotation_tests.rs:704–711 republishes the report when it replaces the request, so it cannot distinguish the two Stops. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 never signals in this sequence. Require a Stop for the turn with the qualifying request and cover request publication after an earlier Stop.'
-  created_at: 2026-12-21 18:30:29.253179+00:00
-  modified_at: 2026-12-21 18:30:29.253179+00:00
+    TASK-4359's signed request behavior says 'Without a request the session keeps running after Stop.' At agent_rotation.rs:879–892, a Stop that was observed with no qualifying request remains eligible for ten seconds. If a new request arrives during the next turn within that window, the loop accepts the preceding Stop and may terminate the new turn before its own Stop. The old-request PTY case at story_150_codex_rotation_tests.rs:704–711 republishes the report when it replaces the request, so it cannot distinguish the two Stops. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 never signals in this sequence. Require a Stop for the turn with the qualifying request and cover request publication after an earlier Stop.
+  created_at: 2026-12-21T18:30:29.253179Z
+  modified_at: 2026-12-21T18:30:29.253179Z
   session_id: 01a299da62b0
 - id: 01a299de-8f1c-7523-be7c-054db4b00ca9
   author: joe
-  content: '## Deferred review finding — finding-hash:39b7887a
-
+  content: |-
+    ## Deferred review finding — finding-hash:39b7887a
 
     from-review:PR-6418
-
     Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
 
-
-    TASK-4359 AC1 requires ''a fresh Stop with the matching launch and native session'' for the non-rotating path. The monitor picks row.native_session_id before row.claude_session_id at agent_rotation.rs:890. A tracked Codex resume seeds the former from the resume argument at agent_launch.rs:1597 and :8477. The real SessionStart hook updates the latter at agent_registry.rs:1086–1088 when that same process starts a new conversation, leaving the old seed in place. A matching Stop for the hook-confirmed new conversation is rejected while a report carrying the old seed can still match. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Use the current hook-confirmed Codex thread for this decision and cover the conflicting seed and observed-session case.'
-  created_at: 2026-12-21 18:30:29.404490+00:00
-  modified_at: 2026-12-21 18:30:29.404490+00:00
+    TASK-4359 AC1 requires 'a fresh Stop with the matching launch and native session' for the non-rotating path. The monitor picks row.native_session_id before row.claude_session_id at agent_rotation.rs:890. A tracked Codex resume seeds the former from the resume argument at agent_launch.rs:1597 and :8477. The real SessionStart hook updates the latter at agent_registry.rs:1086–1088 when that same process starts a new conversation, leaving the old seed in place. A matching Stop for the hook-confirmed new conversation is rejected while a report carrying the old seed can still match. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Use the current hook-confirmed Codex thread for this decision and cover the conflicting seed and observed-session case.
+  created_at: 2026-12-21T18:30:29.404490Z
+  modified_at: 2026-12-21T18:30:29.404490Z
   session_id: 01a299da62b0
 - id: 01a299de-8fb4-7da3-a7e5-c55ec76f2caf
   author: joe
-  content: '## Deferred review finding — finding-hash:9332b85a
-
+  content: |-
+    ## Deferred review finding — finding-hash:9332b85a
 
     from-review:PR-6418
-
     Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
 
-
-    TASK-4359 AC1 covers a checked foreground Codex launch with a matching session. On a Linux npm installation using the supported shim fallback that spawns the native executable when process.execve is unavailable (installed codex.js:236–253), agent_launch.rs:3341 starts the PATH shim. The SessionStart hook binds to the nearest Codex executable at agent_registry.rs:3713–3726, which is the shim''s child. The launcher row is keyed by the shim PID, and the new monitor only reads that row at agent_rotation.rs:880–891. The thread is recorded on the native process''s row, so a valid Stop cannot end the ordinary fresh launch. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 does not supervise checked Stop. Resolve or explicitly refuse this executable topology at checked launch admission, with coverage of a non-execing shim.'
-  created_at: 2026-12-21 18:30:29.556006+00:00
-  modified_at: 2026-12-21 18:30:29.556006+00:00
+    TASK-4359 AC1 covers a checked foreground Codex launch with a matching session. On a Linux npm installation using the supported shim fallback that spawns the native executable when process.execve is unavailable (installed codex.js:236–253), agent_launch.rs:3341 starts the PATH shim. The SessionStart hook binds to the nearest Codex executable at agent_registry.rs:3713–3726, which is the shim's child. The launcher row is keyed by the shim PID, and the new monitor only reads that row at agent_rotation.rs:880–891. The thread is recorded on the native process's row, so a valid Stop cannot end the ordinary fresh launch. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 does not supervise checked Stop. Resolve or explicitly refuse this executable topology at checked launch admission, with coverage of a non-execing shim.
+  created_at: 2026-12-21T18:30:29.556006Z
+  modified_at: 2026-12-21T18:30:29.556006Z
   session_id: 01a299da62b0
 - id: 01a299de-904b-7f82-937e-cb6c9f6b0b8b
   author: joe
-  content: '## Deferred review finding — finding-hash:4d3c39b4
-
+  content: |-
+    ## Deferred review finding — finding-hash:4d3c39b4
 
     from-review:PR-6418
-
     Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
 
-
-    TASK-4359 AC1 claims that a matching checked Stop can end the foreground child. The new monitor rejects all registry rows over 64 KiB at agent_rotation.rs:882. A normal launch can exceed that ceiling with a long agent description: agent_registry.rs:3038 trims descriptions without a size cap and :1567 writes the full field. Such a valid active row with a matching thread and request will never authorize a Stop. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Align the bounded read with the supported writer contract or consume a bounded identity projection independent of display description.'
-  created_at: 2026-12-21 18:30:29.707280+00:00
-  modified_at: 2026-12-21 18:30:29.707280+00:00
+    TASK-4359 AC1 claims that a matching checked Stop can end the foreground child. The new monitor rejects all registry rows over 64 KiB at agent_rotation.rs:882. A normal launch can exceed that ceiling with a long agent description: agent_registry.rs:3038 trims descriptions without a size cap and :1567 writes the full field. Such a valid active row with a matching thread and request will never authorize a Stop. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Align the bounded read with the supported writer contract or consume a bounded identity projection independent of display description.
+  created_at: 2026-12-21T18:30:29.707280Z
+  modified_at: 2026-12-21T18:30:29.707280Z
   session_id: 01a299da62b0
 - id: 01a299df-a4a5-7d20-bc95-749c8dd5c89d
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 11:3x MST), PR 6418 (TASK-4359 slice 2) at 4a9d8107c4f: request-changes stands. ONE FIX ROUND, TESTS ONLY, same branch, codex, one commit, one push.
-
+  content: |
+    ADVISOR RULING (2026-12-21 11:3x MST), PR 6418 (TASK-4359 slice 2) at 4a9d8107c4f: request-changes stands. ONE FIX ROUND, TESTS ONLY, same branch, codex, one commit, one push.
     WHAT: the monitor decides to stop a process, and no test holds the identity check. Add to the PTY rows in story_150_codex_rotation_tests.rs, each with an otherwise valid Stop and a fresh request through the real monitor:
-
     1. "identity": the registry row carries another process identity (same PID, other start) -> no pidfd send, the child ends by itself, report_stop is false.
-
     2. "thread": the registry row carries another native thread than the Stop -> the same.
-
     The positive row stays the control; both new rows prove that the monitor polled after the valid Stop was published.
-
-    MUST FAIL, run by the lane (code that stops a process): (a) drop the process_identity comparison -> only row 1 is red; (b) pass the Stop''s own session instead of the row''s -> only row 2 is red.
-
+    MUST FAIL, run by the lane (code that stops a process): (a) drop the process_identity comparison -> only row 1 is red; (b) pass the Stop's own session instead of the row's -> only row 2 is red.
     CAP 60 changed lines, that test file only. If a row shows a fault in the code, stop and report.
-
     THE FIVE DEFERRED FINDINGS are real and are not in this round: the path is dormant. It needs the pipe behind AIDA_LAUNCH_SEQUENCE_FD and a next-spec request, and nothing on main creates either (checked by the advisor at this head).
-
     LANDING: clean independent review at the new head, full CI to the end.
-
-    '
-  created_at: 2026-12-21 18:31:40.206833+00:00
-  modified_at: 2026-12-21 18:31:40.206833+00:00
+  created_at: 2026-12-21T18:31:40.206833Z
+  modified_at: 2026-12-21T18:31:40.206833Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29a15-6e34-7ec3-ae09-4b0a3e4970c8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 81be22d47b01c6fb6fb459bd5d3c4f8aec55edfc and the pending native-seat test diff for PR 6418 round 1.
-
 
     AC1 (process start identity) and AC2 (native thread) use behavioral evidence in story_150_codex_rotation_tests.rs:478 and :721. The monitor checkpoint after publication controls fixture release (:737), and the outer and inner assertions cover no pidfd send, spontaneous status 0, false report cause and no TERM receipt (:594, :766). The seven-row PTY baseline passed. Removing either comparison alone failed its corresponding row at the report-cause assertion and attempted TERM; the other new row and the zero control passed. Both mutations and temporary output changes were restored.
 
-
-    The source review checked the registry serializer and session field precedence, fresh-request and Stop parsing, one-row fixture scoping and retry timing, and pidfd and report-authority refusal behavior. Round 1 adds 23 lines and removes 6 in the test fixture. The five pre-existing findings remain assigned to slice 4. Landing still requires independent review of the published head and full CI.'
-  created_at: 2026-12-21 19:30:24.870068+00:00
-  modified_at: 2026-12-21 19:30:24.870068+00:00
+    The source review checked the registry serializer and session field precedence, fresh-request and Stop parsing, one-row fixture scoping and retry timing, and pidfd and report-authority refusal behavior. Round 1 adds 23 lines and removes 6 in the test fixture. The five pre-existing findings remain assigned to slice 4. Landing still requires independent review of the published head and full CI.
+  created_at: 2026-12-21T19:30:24.870068Z
+  modified_at: 2026-12-21T19:30:24.870068Z
   session_id: 01a299eae15d
   harness_version: codex-cli 0.167.0
 - id: 01a29a30-8837-7602-b798-6ab352bbbeec
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4359-report-stop-native` at head `c1cc4ae6e61782b635a80ee484b51c054304d599`.'
-  created_at: 2026-12-21 20:00:01.591895+00:00
-  modified_at: 2026-12-21 20:00:01.591895+00:00
+  created_at: 2026-12-21T20:00:01.591895Z
+  modified_at: 2026-12-21T20:00:01.591895Z
   session_id: 01a299eae15d
+- id: 01a29a53-0d40-7a62-831a-11a16466e3b2
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 41278e0e2065
+    A reference merge (commit 41278e0e2065, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T20:37:43.872245744Z
+  modified_at: 2026-12-21T20:37:43.872245744Z
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
-  timestamp: 2026-12-08 11:13:12.147611+00:00
+  timestamp: 2026-12-08T11:13:12.147611Z
   session_id: 01a25552-a9aa-7122-84a1-716473fdb176
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a2557b-46a8-7561-99c6-37d6d1b4d618
   author: joe
-  timestamp: 2026-12-08 11:47:52.104698+00:00
+  timestamp: 2026-12-08T11:47:52.104698Z
   session_id: 01a2556f-b657-79b0-8cf0-eddf2636fe56
   harness_version: 2.1.339 (Claude Code)
   changes: []
 - id: 01a28d3d-0bb3-78e3-aefe-c7092a089d34
   author: joe
-  timestamp: 2026-12-19 07:38:37.875043+00:00
+  timestamp: 2026-12-19T07:38:37.875043Z
   changes: []
 - id: 01a28d41-4ac4-7601-869e-107e68d550c5
   author: joe
-  timestamp: 2026-12-19 07:43:16.164251+00:00
+  timestamp: 2026-12-19T07:43:16.164251Z
   changes:
   - field_name: description
-    old_value: 'Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
-
+    old_value: |
+      Part of TASK-HOME-2142 slice 2 (plan of 2026-12-08 04:05, slice 2b; signoff of 04:10). At most 280 changed lines.
 
       ## Acceptance
-
       - AC1: if the launch has a report pipe, the Stop hook marks the end of the turn also without --rotate.
-
       - AC2: the launcher then ends its own pinned child as a rotation does: TERM, then KILL after 2 seconds.
-
       - AC3: without a report pipe nothing changes. Nobody supplies one yet.
-
-      '
-    new_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
-
-      '
 - id: 01a28d5a-9eaf-7b12-af47-797188553811
   author: joe
-  timestamp: 2026-12-19 08:10:56.047527+00:00
+  timestamp: 2026-12-19T08:10:56.047527Z
   changes:
   - field_name: description
-    old_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. The launcher accepts only fresh evidence bound to its own launch and session. Exercise valid, stale, malformed and wrong-session Stop evidence in fixtures.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior.
-
-      '
-    new_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Verify that the descriptor environment setting by itself cannot enable the behavior.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-      3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-      '
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 - id: 01a28dce-7689-7432-bd0a-bfaee258b7e3
   author: joe
-  timestamp: 2026-12-19 10:17:27.945665+00:00
+  timestamp: 2026-12-19T10:17:27.945665Z
   changes:
   - field_name: description
-    old_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Verify that the descriptor environment setting by itself cannot enable the behavior.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-      3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-      '
-    new_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Verify that the Stop reaches the launcher once without relying on a goal reminder, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-      3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-      '
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 - id: 01a28e33-a41a-7f92-a0f9-fb1c228ff5d9
   author: joe
-  timestamp: 2026-12-19 12:07:58.746473+00:00
+  timestamp: 2026-12-19T12:07:58.746473Z
   changes:
   - field_name: description
-    old_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+    old_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Verify that the Stop reaches the launcher once without relying on a goal reminder, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. Cover a child that exits on TERM, one requiring escalation, and an ordinary no-pipe launch with current Stop and exit behavior. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-      3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-      '
-    new_value: 'Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
-
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
+    new_value: |
+      Codex launch sequence slice 2b, under TASK-4345 and the signed 2026-12-08 04:10 MST plan. Target at most 280 changed lines. Keep the report-pipe producer and production activation in TASK-4362.
 
       1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Include a valid managed payload without hook_event_name. Verify that Stop reaches the launcher once without relying on a goal reminder or refreshing human presence, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
-
       2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. With a foreground PTY, cover a child that handles TERM, exits normally and leaves modified terminal modes, and a child requiring escalation. Assert restoration when the launcher still owns the foreground. Keep an ordinary no-pipe launch as a compatibility control. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
-
-      3. Keep ordinary rotation''s notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-
-      '
+      3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
 - id: 01a294ee-06d4-7090-9202-f3b1574d367e
   author: joe
-  timestamp: 2026-12-20 19:29:17.012075+00:00
+  timestamp: 2026-12-20T19:29:17.012075Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1035,32 +858,32 @@ history:
     new_value: Approved
 - id: 01a2950f-979e-7b70-a14e-ddb9b2213506
   author: joe
-  timestamp: 2026-12-20 20:05:56.766416+00:00
+  timestamp: 2026-12-20T20:05:56.766416Z
   session_id: 01a294c9-48eb-75f1-9b3b-393443becccb
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a2950f-d0cc-7d61-a046-ce30056a3a2c
   author: joe
-  timestamp: 2026-12-20 20:06:11.404759+00:00
+  timestamp: 2026-12-20T20:06:11.404759Z
   session_id: 01a294c9-48eb-75f1-9b3b-393443becccb
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29661-794f-77a0-bc16-29c7c12d0f04
   author: aida-session-start
-  timestamp: 2026-12-21 02:15:00.175323+00:00
+  timestamp: 2026-12-21T02:15:00.175323Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29662-1760-7d83-8db9-43e7bb41f983
   author: dirtlab
-  timestamp: 2026-12-21 02:15:40.640028+00:00
+  timestamp: 2026-12-21T02:15:40.640028Z
   session_id: 01a296610ad7
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a2969c-167c-7152-a2b6-d7e2a1e2d25b
   author: joe
-  timestamp: 2026-12-21 03:19:01.500794+00:00
+  timestamp: 2026-12-21T03:19:01.500794Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1069,14 +892,14 @@ history:
     new_value: Approved
 - id: 01a2972a-bc39-71f0-99a9-c875449d2a6a
   author: aida-session-start
-  timestamp: 2026-12-21 05:54:50.041276+00:00
+  timestamp: 2026-12-21T05:54:50.041276Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2975c-9fad-77d1-858f-83c993c081af
   author: joe
-  timestamp: 2026-12-21 06:49:19.533507+00:00
+  timestamp: 2026-12-21T06:49:19.533507Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1085,14 +908,14 @@ history:
     new_value: Approved
 - id: 01a2979a-7c41-7a42-bafe-890b25110233
   author: aida-session-start
-  timestamp: 2026-12-21 07:56:53.697295+00:00
+  timestamp: 2026-12-21T07:56:53.697295Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a297d4-aad5-7320-bec6-d08075288d4f
   author: joe
-  timestamp: 2026-12-21 09:00:26.709884+00:00
+  timestamp: 2026-12-21T09:00:26.709884Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1101,20 +924,20 @@ history:
     new_value: Approved
 - id: 01a297d7-7c21-7652-83ba-ee72f21bfc88
   author: joe
-  timestamp: 2026-12-21 09:03:31.361634+00:00
+  timestamp: 2026-12-21T09:03:31.361634Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a297dc-7581-74f2-8b84-125efacc8571
   author: aida-session-start
-  timestamp: 2026-12-21 09:08:57.345937+00:00
+  timestamp: 2026-12-21T09:08:57.345937Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a297ff-f63e-74e2-ba00-cf7a150e5dea
   author: joe
-  timestamp: 2026-12-21 09:47:44.062758+00:00
+  timestamp: 2026-12-21T09:47:44.062758Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1123,14 +946,14 @@ history:
     new_value: Approved
 - id: 01a29843-0064-7842-be91-1136e1018181
   author: aida-session-start
-  timestamp: 2026-12-21 11:00:57.572946+00:00
+  timestamp: 2026-12-21T11:00:57.572946Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29850-a443-7911-b733-7a8a819401d3
   author: lane-recovery
-  timestamp: 2026-12-21 11:15:51.491642+00:00
+  timestamp: 2026-12-21T11:15:51.491642Z
   session_id: 01a29842ac1d
   changes:
   - field_name: status
@@ -1138,14 +961,14 @@ history:
     new_value: Approved
 - id: 01a2986e-491f-73a2-94eb-1e6d89d82ab8
   author: aida-session-start
-  timestamp: 2026-12-21 11:48:14.239956+00:00
+  timestamp: 2026-12-21T11:48:14.239956Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a298a3-676c-75f3-8fec-5e7f76b3f293
   author: joe
-  timestamp: 2026-12-21 12:46:15.404491+00:00
+  timestamp: 2026-12-21T12:46:15.404491Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1154,14 +977,14 @@ history:
     new_value: Approved
 - id: 01a298df-02f5-7003-ba9d-976011fdaaef
   author: aida-session-start
-  timestamp: 2026-12-21 13:51:21.845781+00:00
+  timestamp: 2026-12-21T13:51:21.845781Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2990a-302d-7921-a1fd-4003181c78d8
   author: joe
-  timestamp: 2026-12-21 14:38:31.469482+00:00
+  timestamp: 2026-12-21T14:38:31.469482Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1170,20 +993,20 @@ history:
     new_value: Approved
 - id: 01a29921-a69e-76d2-855d-db37594981bc
   author: joe
-  timestamp: 2026-12-21 15:04:09.118952+00:00
+  timestamp: 2026-12-21T15:04:09.118952Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29925-8ac9-77b3-b995-f748d169a7cb
   author: aida-session-start
-  timestamp: 2026-12-21 15:08:24.137577+00:00
+  timestamp: 2026-12-21T15:08:24.137577Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29956-f9cd-7a63-8085-dc05669de40d
   author: joe
-  timestamp: 2026-12-21 16:02:23.821471+00:00
+  timestamp: 2026-12-21T16:02:23.821471Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1192,14 +1015,14 @@ history:
     new_value: Approved
 - id: 01a29998-a8fd-7d13-88bc-14b7387bb80a
   author: aida-session-start
-  timestamp: 2026-12-21 17:14:08.509223+00:00
+  timestamp: 2026-12-21T17:14:08.509223Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a299db-8d5c-7550-affc-e3951ba79e24
   author: joe
-  timestamp: 2026-12-21 18:27:12.348783+00:00
+  timestamp: 2026-12-21T18:27:12.348783Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -1208,20 +1031,20 @@ history:
     new_value: Approved
 - id: 01a299df-ba5f-7a90-8c25-65f96a7f8c31
   author: joe
-  timestamp: 2026-12-21 18:31:46.015493+00:00
+  timestamp: 2026-12-21T18:31:46.015493Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a299eb-61e3-7d50-8310-85feb163c4b5
   author: aida-session-start
-  timestamp: 2026-12-21 18:44:29.795459+00:00
+  timestamp: 2026-12-21T18:44:29.795459Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29a30-fec2-78e3-9a7c-845c5af15d4c
   author: joe
-  timestamp: 2026-12-21 20:00:31.938043+00:00
+  timestamp: 2026-12-21T20:00:31.938043Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
