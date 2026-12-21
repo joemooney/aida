@@ -5,20 +5,10 @@ last_by:
   session: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6360.
-
-  land #6368 (the reconciler shows STALE-CI-BASE: update branch from base) (#6368 is approved at 83a20da0 and has not landed for 45 min (approved at 83a20da06264))
+note: '[STUCK-MERGE] #6372 is approved at 1c77ce4c and has not landed for 59 min (approved at 1c77ce4caf01) -> land #6372 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6376 is approved at 15bbc38f and has not landed for 59 min (approved at 15bbc38fe72b) -> land #6376 (the reconciler shows READY: add to next train)'
 due_since: 2026-12-20T20:56:48.126910054Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-20T20:56:48Z
+  trip_id: throughput-guard-route-advisor@2026-12-21T00:51:07Z
   job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6360.
-
-    land #6368 (the reconciler shows STALE-CI-BASE: update branch from base) (#6368 is approved at 83a20da0 and has not landed for 45 min (approved at 83a20da06264))
+  error: '[STUCK-MERGE] #6372 is approved at 1c77ce4c and has not landed for 59 min (approved at 1c77ce4caf01) -> land #6372 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6376 is approved at 15bbc38f and has not landed for 59 min (approved at 15bbc38fe72b) -> land #6376 (the reconciler shows READY: add to next train)'
