@@ -2426,16 +2426,22 @@ pub(crate) fn seat_dirs(cargo_job: Option<&JobRequest>) -> Result<(PathBuf, Path
         let guidance = match (cargo_job, cwd.to_str()) {
             (Some(job), Some(path)) if !crate::autopilot::current_headless() => {
                 let path = crate::session_end::shell_single_quote(path);
+                let mut manual = String::new();
                 let env = job
                     .env
                     .iter()
                     .filter(|(name, _)| name.as_str() != "AIDA_CARGO_TIMEOUT")
-                    .map(|(name, value)| {
-                        format!("{name}={} ", crate::session_end::shell_single_quote(value))
+                    .filter_map(|(name, value)| {
+                        if value.chars().any(char::is_control) {
+                            manual.push_str(&format!("\nSet {name} by hand."));
+                            return None;
+                        }
+                        let quoted = crate::session_end::shell_single_quote(value);
+                        Some(format!("{name}={quoted} "))
                     })
                     .collect::<String>();
                 let argv = crate::session_end::shell_join_display(&job.argv);
-                format!(" Ask the operator to run `cd {path} && {env}{argv}` in a normal terminal, one build at a time, and share the result.")
+                format!(" Ask the operator to run `cd {path} && {env}{argv}` in a normal terminal, one build at a time, and share the result.{manual}")
             }
             _ => String::new(),
         };

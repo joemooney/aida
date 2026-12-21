@@ -1576,6 +1576,19 @@ fn story_3665_no_runner_gives_terminal_command() {
             assert_eq!(err.contains("Ask the operator"), show, "{err}");
             assert!(!err.contains("AIDA_CARGO_TIMEOUT"), "{err}");
         }
+        env.set_key("AIDA_UPDATE_SNAPSHOTS", "snapshot\r");
+        env.set_key("RUST_BACKTRACE", "1");
+        let err = run_job(argv, 0, 0).unwrap_err().to_string();
+        assert!(
+            !err.chars().any(|ch| ch.is_control() && ch != '\n'),
+            "operator guidance contains a control character"
+        );
+        assert!(!err.contains("snapshot"));
+        assert_eq!(err.contains("\nSet AIDA_UPDATE_SNAPSHOTS by hand."), show);
+        assert_eq!(
+            err.contains(&command.replace("&& cargo", "&& RUST_BACKTRACE='1' cargo")),
+            show
+        );
     }
 }
 
