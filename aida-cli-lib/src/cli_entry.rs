@@ -135,6 +135,12 @@ pub fn main_entry() {
     // setup or any ordinary dispatcher can write. Inputs confer no authority.
     // trace:TASK-3223 | ai:codex
     let environment = aida_core::exec_context::Environment::capture();
+    // SAFETY: startup still owns the environment and the inherited descriptor.
+    // trace:TASK-4359 | ai:codex
+    #[cfg(target_os = "linux")]
+    unsafe {
+        crate::launch_sequence::retain_report_pipe(&environment)
+    };
     let argv: Vec<std::ffi::OsString> = std::env::args_os().collect();
     // Resolve the retired UI before project or process setup. Its trailing
     // arguments are opaque, including non-UTF-8 paths. trace:TASK-4385 | ai:codex
