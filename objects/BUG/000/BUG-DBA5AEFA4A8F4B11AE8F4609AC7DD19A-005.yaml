@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-21T04:40:38.441433663Z
+modified_at: 2026-12-21T04:41:38.597432068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2536,6 +2536,21 @@ comments:
   created_at: 2026-12-21T04:30:44.082739842Z
   modified_at: 2026-12-21T04:30:44.082739842Z
   session_id: 01a296a37a91
+- id: 01a296e7-bb43-7d32-89c2-3dd941bcd9c6
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 21:5x MST) on review round 1 of PR 6394 at 2baa74668a3 (BUG-2863, last slice, request-changes). One small fix round, codex, the last one; afterwards Joe decides on this operator-mode PR himself, with whatever is still open listed for him.
+    1. Lookups on a slow host (VALID): three lookups share 200 ms, so a loaded host can defer every tick and the review slot stays taken. FIX: the shared deadline of the lost-receipt pass becomes its own constant, 600 ms. A waiter for admission.lock waits 1 s (50 tries of 20 ms), so it still gets the lock. The wait for the lease-write lock stays at 200 ms. The constant's comment names both numbers.
+    2. A failed first probe (VALID, a regression against main): in review_ended a failed ended-probe counts as "not ended", as main's review_lease_ended does, and the publisher then decides with its own lookup. A failure there is reported as today.
+       TEST: the first lookup fails once, the next succeeds: exactly one receipt, the attempt is settled, no recovery diagnostic. Must fail: the old error return.
+    3. A git lookup that hangs for longer than the deadline: ACCEPTED LIMIT, not fixed here. It is remote, and main has it too. Name it in the PR body with the other limits.
+    4. A test that the settle guard itself serializes writes: NOT NEEDED. This PR does not change that guard.
+    5. The title stays (BUG-2863): with the limit in 3 decided, criterion 1 is met.
+    Cap 45 changed lines. Same branch, no merge of main. The gates and the last run of the signed brief.
+  created_at: 2026-12-21T04:41:38.597432068Z
+  modified_at: 2026-12-21T04:41:38.597432068Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
