@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T08:47:00.912012425Z
+modified_at: 2026-12-21T09:17:30.308722464Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:619185bd
@@ -249,6 +249,24 @@ comments:
   modified_at: 2026-12-21T08:46:14.327059370Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a297e4-49a9-7c61-bf64-27507c6717a2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f3c4f773ae26a10b49bec1d12d7e1dcd2799649b and the 48-line native-seat worktree patch (SHA-256 d3575339ac81b63e4502bae7156289d11a058ca110d88e6bddfbf86b602ee629).
+
+    AC1: [evidence: behavioral-test] The extended story2745 notice test exercises the mailbox-list adapter with 514 product checkout entries and verifies that a capped inventory and a folder with corrupt delivery data each keep the good checkout's read evidence and report partial. The story2767 control exercises a retained sidecar, a positive receipt from the original cohort and an unrelated receipt where no matching sidecar exists.
+
+    Checked role and message-ID matching against the delivery and receipt readers. Corrupt sidecars and unresolved roots report partial, and any observed conflicting replicas deny read credit. Zero candidates skip the seat scan, while a multi-root scan retains evidence from successful folders. Deadline and size limits bound collection. The file readers reject unsafe entries, and a source changed while reading can leave the list partial. The changed paths project read state from existing deliveries and receipts.
+
+    Residual verification is full CI, independent review and product's repeated live measurement at the published head.
+
+    The three isolated mutations each exited 101 at the expected assertion. The clean patch was restored byte for byte. FAST passed all 51 gates. The CI guard and CLI guard runs passed 58 and 81 tests.
+  created_at: 2026-12-21T09:17:30.308722464Z
+  modified_at: 2026-12-21T09:17:30.308722464Z
+  session_id: 01a297c81956
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
