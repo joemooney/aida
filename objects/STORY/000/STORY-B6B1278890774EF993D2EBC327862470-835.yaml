@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T02:45:48.879934156Z
+modified_at: 2026-12-21T03:14:22.329429816Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2764,6 +2764,25 @@ comments:
   modified_at: 2026-12-21T02:31:59.015346395Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29697-d45b-73e2-93fe-34a9ee1e5418
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 43ceec82f26ad020576b432aa773ef6f52e81107 (launcher merge), with pending publication tree d327bb7dfcdce65309be3e692cf50188c0f21c19. Reviewed the origin/main merge-base diff, the pending edits, and the untracked-file inventory.
+
+    - AC1: [evidence: behavioral-test] The Round 2 scope is the automatic train's final mandate gate. The pre-hold check remains at aida-cli-lib/src/pr_train_verified.rs:322 and the fresh clock follows the seat, floor and canonical hold checks at :333. The hold-read and journal-write expiry cases both passed.
+    - AC2: Mandate audit recording is outside this Refs slice.
+    - AC3: [evidence: behavioral-test] The restored hold-read case required an expiry refusal and zero merge launches. With the final judgment omitted, the assertion at aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:553 failed with “gh merge started after expiry” (rc 101, job j20261221T024633155-2-0-b90fcd4e1096).
+    - AC4: [evidence: configuration-validation] Activation is a follow-up. The trusted project config does not enable the setting, and the default at aida-cli-lib/src/landing_policy.rs:192 is false.
+
+    Checked checkpoint and diagnostic agreement, the existing record format, zero and multiple covers, and expiry during the final local reads. The last loop checks every accepted cover from the validated snapshot. The verified train still requires the live merge lease. Target, authority, hold and mandate errors return before the forge launch is recorded. The journal-write case is preserved and the hold-read case matches main.
+
+    Formatting, the 440-test manifest check, the CLI library check, 58 CI guard tests, and all 51 fast gates exited 0. The final filtered run on the pending tree (job j20261221T030609884-2-0-72d8fab842a8) exited 101 with 235 passed and one sandbox-only failure. The reviewer worktree cleanup fixture could not read a host AIDA writer executable in the mail-retention admission scan. The launcher also reported an overlay-stale warning. Full CI remains the gate.
+  created_at: 2026-12-21T03:14:22.329429816Z
+  modified_at: 2026-12-21T03:14:22.329429816Z
+  session_id: 01a2967d6617
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
