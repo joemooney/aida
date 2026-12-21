@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-21T22:21:53.323245259Z
+modified_at: 2026-12-21T23:32:16.835145143Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -793,6 +793,26 @@ comments:
   modified_at: 2026-12-21T20:42:56.943940796Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29af2-dbba-7543-8700-44d477bd7fb6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `2e1aad532c47d1026f52f59170dcff94479cfec5`. In this native lane, `git diff origin/main...HEAD` is empty before the host commit. I reviewed `git diff HEAD` against that merge base and verified that the four-file, 206-line diff is byte-for-byte identical to the signed reference (`e5b7b26ce0349015`). There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The prior relay and evidence-reader rows cover managed evidence and request gating. The subdirectory PTY case uses the same checkout for the context, registry and monitor (`agent_launch.rs:8354`). The unmanaged fixture exercises selector stripping (`agent_launch.rs:8192`). The reader verifies dropping only the owned file (`launch_sequence_creator_tests.rs:542`).
+    - AC2: [evidence: behavioral-test] `task_4359_report_stop_launch_pty` verifies raw wait statuses, TERM receipt, signal attempt counts, the monotonic escalation floor, pidfd-ready late acknowledgement, terminal restoration and cleanup (`story_150_codex_rotation_tests.rs:478`).
+    - AC3: [evidence: behavioral-test] `task_4359_report_stop_wins_rotation` publishes both inputs between the initial report check and the rotation decision, then verifies shutdown in one generation (`story_150_codex_rotation_tests.rs:495`, `agent_rotation.rs:986`). The ordinary rotation restore and notice/handoff controls retain their assertions.
+
+    The checkout lookup agrees with the hook's nearest-checkout walk. The selector is stripped before projection. Evidence parsing and exact identity/session matching reuse the existing reader, with one launch UUID and atomic publication for each leaf. I checked absent, old, malformed and foreign report inputs and the exit race against the existing checked pipe, registry binding, freshness and pidfd seams. The new arbitration checks exit and cancellation before choosing a cause, checks again during a grant hold, and returns a report exit before relaunch. The pidfd-refusal, missing-request and native-session mismatch cases exercise refusal. No grant decisions or admission rules changed, and the existing fixture rows were retained.
+
+    The signed deferred earlier-turn Stop and fresh later-turn request case remains with slice 4. TASK-4362 owns production activation. Slice 3 carries Refs credit.
+
+    All seven isolated mutation runs failed on their intended assertions. The final exact-tree job `j20261221T232538177-103-0-d705278fbee7` passed 42 tests, including both source scans and the launch binding control. The signed diff required no implementation fixes.
+  created_at: 2026-12-21T23:32:16.835145143Z
+  modified_at: 2026-12-21T23:32:16.835145143Z
+  session_id: 01a29ab229eb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
