@@ -15,12 +15,12 @@ description: |
   1. A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.
   2. A project on `main`, or one with a valid entry, prints nothing new.
   3. Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T22:13:24.903663486Z
+modified_at: 2026-12-21T22:13:54.452548826Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -102,6 +102,12 @@ comments:
   created_at: 2026-12-21T22:13:24.903659132Z
   modified_at: 2026-12-21T22:13:24.903659132Z
   session_id: 01a29aa6b626
+- id: 01a29aab-2109-7fc3-9da0-d1827a98b5ba
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-21T22:13:56.105621818Z
+  modified_at: 2026-12-21T22:13:56.105621818Z
+  session_id: 01a29aa6b626
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
@@ -138,6 +144,14 @@ history:
   timestamp: 2026-12-21T22:06:35.344288Z
   session_id: 01a29a7effb9
   changes: []
+- id: 01a29aab-2109-7fc3-9da0-d1702a359a60
+  author: aida-orchestrator
+  timestamp: 2026-12-21T22:13:56.105620068Z
+  session_id: 01a29aa6b626
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -148,3 +162,18 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on TASK-4405. The paste instructions fail for a valid inline gate_branches map, and the PR title and commit still claim completion. The spec is Done, so if the implementer publishes a Refs slice the advisor should return it to In Progress before landing.
+
+    AC1 — A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable. — unverified. The reported focused test covers an absent operator file, and its companion fixture loads the printed lines successfully in a fresh file. A valid existing inline gate_branches map fails the paste workflow (finding 1).
+    AC2 — A project on main, or one with a valid entry, prints nothing new. — verified by the reported passing init_and_doctor_keep_quiet_with_origin_main and init_and_doctor_keep_quiet_with_operator_entry cases from publication job j20261221T214314417-2-0-1eee1984bd65, and source inspection of committed_tip and missing_gate_branch_note.
+    AC3 — Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change. — verified by the read-only call paths on the landing tree, unchanged committed_tip and gate selection against the pinned base, fixture assertions that the operator file remains absent or byte-identical, and the reported passing bug_2841_only_the_operators_entry_selects_the_gate_branch test on the reference patch.
+
+    Reviewed the full four-file landing diff from protected main 49dcc33f2f21cc1bc5872045368045711fc360a8 to tree f46db25018768e2e136b3456778479bc923dd0fd and attested original head d6060f8834b7819562d1b3314b29ca95aff9761a. Checked the forge title, head and sole commit subject. CI was pending at review time. The implementer reported all three new tests passing on the publication tree and three existing fixture failures under the read-only lane (two no-Git-metadata diagnostics and one fixture directory creation failure). No local Cargo or other test commands were run.
+  recovery_hint: address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T22:13:54.452548826Z
