@@ -1,13 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-21T00:54:12.342649719Z
+last_run: 2026-12-21T09:35:29.578021667Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-due_since: 2026-12-21T09:34:58.014248404Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-21T09:27:08.187837407Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 100 minutes; 5 open PRs; #6404: merge hold; #6403: merge hold; #6402: merge hold; #6399: merge hold; #6380: merge hold'
+note: 'No shared CI cause: 6399 failed on its own new test, 6402 only on a missing time budget entry for its new test; main''s own CI is green. The holds are deliberate or lifted by the landing job.'
