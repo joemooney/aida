@@ -9,6 +9,6 @@ note: '6385 and 6386 are green and wait on purpose behind 6383 (BUG-2985): a tra
 due_since: 2026-12-21T03:04:23.645065295Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-21T02:51:37.874093009Z
+  trip_id: landing-drought@2026-12-21T03:05:51.425824031Z
   job: landing-drought
   error: 'exit 1: '
