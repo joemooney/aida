@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T02:25:23.983177419Z
+modified_at: 2026-12-21T02:31:20.309892408Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2731,6 +2731,18 @@ comments:
   created_at: 2026-12-21T02:25:23.983173751Z
   modified_at: 2026-12-21T02:25:23.983173751Z
   session_id: 01a2964b99e3
+- id: 01a29670-702c-7760-8d96-cee7363a31e0
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 19:3x MST) on review round 2 of PR 6377 at ff01af4dd5e (STORY-3181 S3-2a1b, Refs, request-changes). Every finding of round 1 is resolved; ONE finding is left. The stop rule of ruling-6377-r1 is LIFTED for it by the advisor: it was meant for a design that keeps failing, and this is one clock reading in the wrong place, so a re-scope would cost far more than the fix.
+    THE FINDING IS VALID: main judges the mandate's end after the last hold reads (pr_train_verified.rs:251-264 on main); this head judges it only before the seat, floor and hold reads.
+    FIX: after the last local read (holds) and directly before the merge starts, judge the mandate's end once more with a fresh clock, as main does. The earlier judgment stays, so an ended mandate still refuses early. Nothing else in the order changes.
+    TEST: bring back main's case story_3181_late_cover_expires_during_the_hold_reads beside the new journal case: the mandate ends during the hold reads -> refusal, zero merge launches. Must fail: the new last judgment removed.
+    Cap 15 changed lines of production code and 60 in all. Same branch, (Refs STORY-3181), the setting stays off. The next review is a clean independent one; if it finds something new, that is judged by Joe's rule of 2026-12-06, not by another round on this order.
+  created_at: 2026-12-21T02:31:20.309892408Z
+  modified_at: 2026-12-21T02:31:20.309892408Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
