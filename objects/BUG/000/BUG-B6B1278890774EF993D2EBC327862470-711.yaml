@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815810Z
-modified_at: 2026-12-21T17:53:30.326802620Z
+modified_at: 2026-12-21T18:25:53.547787880Z
 req_type: Bug
 comments:
 - id: 01a299af-92a8-7780-ab23-60ea14afc6f1
@@ -36,6 +36,24 @@ comments:
   modified_at: 2026-12-21T17:39:09.752336216Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299da-5a09-7352-9f9c-61bf84329736
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `9b27c8a90ce852d293fee5dc2c0a780815327596` and its sole pending native-seat change, `aida-cli-lib/src/criteria.rs` at blob `4e796980f3f03c5c88fc6e4d79e5252ac54faa83`. HEAD equals the lane's origin/main, and the worktree has no untracked additions.
+
+    - AC1 [evidence: behavioral-test] PASS. The invalid-only file yields no result and the valid file is found at line 2 in `aida-cli-lib/src/criteria.rs:1768`.
+    - AC2 [evidence: behavioral-test] PASS. The mixed file preserves the readable marker and line 3 is found by the same regression.
+    - AC3 [evidence: behavioral-test] PASS. The Unix dangling link is collected by extension and skipped when the read fails at `aida-cli-lib/src/criteria.rs:515`. The regression asserts the exact two resulting paths and lines.
+
+    Both criteria reports share the scanner and existing marker parser. Replacement decoding preserves ASCII delimiters and line breaks, and replacement characters do not form ASCII marker text. Zero files returns an empty list, and a failed read between valid files only skips that path. The regression includes malformed bytes, a dangling link, and multiple positive matches. Review found no changes needed beyond the reference and required vendor tags. The scanner retains its existing line-based marker interpretation and directory traversal.
+
+    All seven preliminary gates passed. The final lane job `j20261221T175624519-3-0-995da9ef6594` passed 182 tests, including `criteria::tests::bug_2987_undecodable_files_do_not_end_the_scan`. The reviewed file's blob was verified after the run. Product's two must-fail runs apply to the reference with the same executable code and regression.
+  created_at: 2026-12-21T18:25:53.547787880Z
+  modified_at: 2026-12-21T18:25:53.547787880Z
+  session_id: 01a299bc57fa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
