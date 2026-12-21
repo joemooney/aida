@@ -571,12 +571,9 @@ fn bug_2985_fresh_claude_outside_git_checks_its_cwd() {
     let err = bug_2985_agent_new("claude", false, launcher.path(), &cwd).unwrap_err();
     assert_eq!(format!("{err:#}"), refusal(&cwd, &cwd.join("aida/hooks")));
 }
-/// BUG-2985: `codex --bg` checks the child's tree, not its launcher's. trace:BUG-2985 | ai:claude
-#[test]
-fn bug_2985_codex_bg_checks_the_child_not_the_launcher() {
-    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
-        return;
-    }
+/// BUG-2985: a full `codex --bg` launch from `child` with its lanes under
+/// `lanes`; a started worker leaves `~/codex.ran`. trace:BUG-2985 | ai:claude
+fn bug_2985_codex_bg(lanes: &str) -> anyhow::Result<()> {
     use crate::agent_launch::*;
     let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
     let (child, over) = (home.join("child"), home.join(".config"));
@@ -585,10 +582,17 @@ fn bug_2985_codex_bg_checks_the_child_not_the_launcher() {
         crate::test_git::commit_fixture(dir);
     }
     let bin = tempfile::tempdir().unwrap();
-    crate::test_exec::write_executable(&bin.path().join("codex"), "#!/bin/sh\n");
+    let ran = home.join("codex.ran").display().to_string(); // native: no script shim
+    let c = format!("int creat(const char*,int);int main(){{creat(\"{ran}\",384);}}");
+    std::fs::write(bin.path().join("codex.c"), c).unwrap();
+    let mut cc = std::process::Command::new("cc");
+    let cc = cc.current_dir(bin.path()).args(["-o", "codex", "codex.c"]);
+    assert!(cc.status().unwrap().success());
     std::fs::create_dir_all(child.join(".aida")).unwrap();
     let policy = "[contained]\nenable = true\n[contained.vendors]\ncodex = \"native\"\n";
-    std::fs::write(child.join(".aida/config.toml"), policy).unwrap();
+    let lanes = aida_core::toml_quote::toml_string(&home.join(lanes).display().to_string());
+    let pool = format!("{policy}[worktree_pool]\nworktree_parent = {lanes}\n");
+    std::fs::write(child.join(".aida/config.toml"), pool).unwrap();
     crate::test_git::submodule::git(&child, &["add", ".aida/config.toml"]);
     crate::test_git::commit_fixture(&child);
     let path = format!("{}:/usr/bin:/bin", bin.path().display());
@@ -596,14 +600,15 @@ fn bug_2985_codex_bg_checks_the_child_not_the_launcher() {
     let guard = crate::test_env::AmbientGuard::hermetic_with_seat_and;
     let _ambient = guard(&child, "advisor", &["implementer"], &env);
     let _launcher = crate::session::contained_cwd_seam::pin(&home);
+    std::env::set_current_dir(&child).unwrap(); // the launcher's folder
     agent_codex_background::agent_new_codex_bg(agent_codex_background::CodexBgRequest {
         role: Some("implementer".into()),
         spec: Some("BUG-1".into()),
         force: false,
-        cwd: Some(child.clone()),
+        cwd: None,
         bypass_sandbox: false,
         context: AgentContextOptions::new(false, false),
-        noexec: true,
+        noexec: false,
         show_prompt: false,
         verbose: false,
         prompt: AgentPromptOptions::new(Some("work".into()), false),
@@ -615,10 +620,30 @@ fn bug_2985_codex_bg_checks_the_child_not_the_launcher() {
         branch: None,
         base: None,
     })
-    .unwrap();
-    let err = rescope_codex_native_flags(None, &mut s(&CODEX_NATIVE_POSTURE), &over, None);
-    let want = crate::contained_boundary::hook_overlap_refusal(&over, &over.join("aida/hooks"));
-    assert_eq!(err.unwrap_err().to_string(), want);
+}
+/// BUG-2985: a planned lane over the hook folder is refused; no worker starts.
+#[test]
+fn bug_2985_codex_bg_refuses_a_planned_lane_over_the_hooks() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let err = format!("{:#}", bug_2985_codex_bg(".config/aida/hooks").unwrap_err());
+    let hooks = home.join(".config/aida/hooks").display().to_string();
+    let lane = format!("writable folder '{hooks}/");
+    let tail = format!("overlaps the host hook folder '{hooks}'.");
+    assert!(err.contains(&lane) && err.ends_with(&tail), "{err}");
+    assert!(!home.join("codex.ran").exists(), "no worker starts");
+}
+/// BUG-2985: a disjoint planned lane gets past the check (in the lane sandbox
+/// it then fails later, at the session keyring).
+#[test]
+fn bug_2985_codex_bg_passes_a_disjoint_planned_lane() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let err = bug_2985_codex_bg("lanes").map_or_else(|e| format!("{e:#}"), |()| String::new());
+    assert!(!err.contains("host hook folder"), "{err}");
 }
 /// BUG-2985: an unresolvable grant refuses before any flag renders.
 #[test]

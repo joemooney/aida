@@ -950,3 +950,37 @@ fn bug_2985_headless_resume_checks_its_worktree() {
     let want = crate::contained_boundary::hook_overlap_refusal(&cwd, &cwd.join("aida/hooks"));
     assert_eq!(err.to_string(), want);
 }
+/// BUG-2985: both builders check the folder a relative or `..` spelling names. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_builders_resolve_relative_folders() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    assert_eq!(
+        std::fs::canonicalize(".").unwrap(),
+        home,
+        "relative to home"
+    );
+    let (child, over) = (home.join("child"), home.join(".config"));
+    for dir in [&child, &over] {
+        std::fs::create_dir_all(dir).unwrap();
+        crate::test_git::commit_fixture(dir);
+    }
+    let resume = crate::session::claude_headless_resume_args_with_posture;
+    let want = crate::contained_boundary::hook_overlap_refusal(&over, &over.join("aida/hooks"));
+    for (dir, name) in [(&child, "child"), (&over, ".config")] {
+        for given in [PathBuf::from(name), dir.join("..").join(name)] {
+            let fresh = crate::session::claude_contained_flags_for(None, &given);
+            for got in [fresh, resume(None, "p", "sid", Some(&given))] {
+                if dir == &over {
+                    assert_eq!(got.unwrap_err().to_string(), want, "{}", given.display());
+                } else if let Err(e) = got {
+                    // The fresh write roots keep the `..` spelling: refused later.
+                    let later = format!("{}/.git cannot be denied exactly", given.display());
+                    assert!(given.is_absolute() && e.to_string().contains(&later), "{e}");
+                }
+            }
+        }
+    }
+}

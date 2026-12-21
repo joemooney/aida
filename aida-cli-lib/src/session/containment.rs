@@ -760,11 +760,18 @@ pub fn claude_contained_flags_for(
     host_main: Option<&Path>,
     worktree: &Path,
 ) -> Result<Vec<String>> {
-    crate::contained_boundary::refuse_hook_overlap([worktree])?; // trace:BUG-2985 | ai:claude
+    refuse_hook_overlap_at(worktree)?;
     claude_contained_flags_for_roots(
         host_main,
         &crate::contained_boundary::contained_write_roots(worktree),
     )
+}
+
+/// BUG-2985: check the folder the child starts in (relative to this process's
+/// folder); an unresolvable one is checked as given, so it still refuses.
+fn refuse_hook_overlap_at(worktree: &Path) -> Result<()> {
+    let start = std::fs::canonicalize(worktree).unwrap_or_else(|_| worktree.to_path_buf());
+    crate::contained_boundary::refuse_hook_overlap([start.as_path()]) // trace:BUG-2985 | ai:claude
 }
 
 /// The contained launch flags for an explicit list of write roots. Errors when
