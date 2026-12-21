@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T14:18:09.193407821Z
+modified_at: 2026-12-21T16:51:25.132154449Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -573,6 +573,22 @@ comments:
   created_at: 2026-12-21T14:18:09.193407821Z
   modified_at: 2026-12-21T14:18:09.193407821Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29983-dc74-7093-9d22-218f359d4ba7
+  author: joe
+  content: |
+    SIGNED on Joe's yes of 2026-12-21 09:51 MST. Round 2 of PR 6410 (BUG-2986 c1b) at 0b5f2fdb261.
+    THE FINDING IS RIGHT and the number came from my ruling 69897843c482: the reader keeps one directory open per folder AND recipient, so 8,192 open files do not carry 2,048 folders once there are four recipients.
+    CHANGE, nothing else: in receipt_root_limit the limit for 2,048 folders goes from 8,192 to 1,048,576 (2,048 folders x 512 recipients); below it, or unreadable, the old 512 folders stay, as on main. One comment line gives that product. The test uses 1,048,575 (512) and 1,048,576 (2,048) and keeps the unreadable case.
+    Must fail: with 8,192 put back, the 1,048,575 row is red.
+    CAP 8 changed lines, codex, same branch, one push. No cache change in aida-core. The two test gaps stay deferred.
+    LANDING: clean independent review at the new head, full CI to the end, measurement passed.
+    EFFECT, measured by product at 0b5f2fdb261: four runs in a row with 266 identical rows and no partial note; started with soft limits of 1,024, 8,192, 65,536 and 1,048,576 always the same sum, no partial note. aida raises its own soft limit to the hard limit before it reads (a side effect of the sysinfo library, on main as well), and the hard limit here and on dell1 is 1,048,576. Peak of files held open: 74. So the rule at 1,048,576 gives the full reading in Joe's terminals too. The measurement condition for landing is met; the changed number does not touch it on these machines.
+    KNOWN, not in this PR: the raise is a side effect of a library, not our own code. If it goes away, a terminal with a soft limit of 1,024 gets main's 512 folders and the partial note, never a silent wrong count. No test holds that load() uses the rule (noted gap).
+    RESERVE: 6410-cap.diff (64 lines, at most 256 folders held open) only if this round fails.
+  created_at: 2026-12-21T16:51:25.132154449Z
+  modified_at: 2026-12-21T16:51:25.132154449Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
