@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T21:55:18.092259903Z
+modified_at: 2026-12-21T22:32:26.045505936Z
 req_type: Bug
 comments:
 - id: 01a29a10-457b-7350-b835-1531dd611ced
@@ -53,6 +53,24 @@ comments:
   modified_at: 2026-12-21T21:30:57.680795649Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29abc-1122-7601-b127-4bd7846fd172
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 49dcc33f2f21cc1bc5872045368045711fc360a8 (origin/main base). Reviewed the pending native-seat diff and checked for untracked additions. Reference patch ID: 3d11224c12f52cbf129a2caf34a4a62eac17916f. The final 129-line diff keeps the legacy lease-state observation in its existing function to satisfy the ownership ratchet.
+
+    - A1 [evidence: behavioral-test] — `coordination.rs:537` scans processes before populating the call-local lease map. The regression at `coordination.rs:6056` counts three lookups across seven eligible claims. Mutation A failed with seven lookups.
+    - A2 [evidence: behavioral-test] — The same regression compares ordered verdicts and reason strings across fresh and batched probes, including the dangling lease symlink and malformed TOML. Mutation B failed at snapshot parity. Both paths use the common scope and liveness matcher at `coordination.rs:489`.
+    - A3 [evidence: manual-inspection] — Product measured `aida team --json` at 17.5 s before and 0.4 s after with 2,686 claims, with byte-identical output.
+
+    Deep pass: scope comparison stays ASCII case-insensitive and picks the freshest matching lease. The existing TOML reader skips unreadable or malformed records. Empty, missing, repeated, remote, and distinct clone inputs follow the original gates and TTL fallback. The clone key is the recorded path. A session write after capture can affect a later call. Pruning retains its confirmation, exact shared claim comparison, and holder-death checks. Landing retains its lane and merge checks. Existing tests were kept. The reference failed the exact-site ownership ratchet. The adjustment keeps the existing observation site and passes the snapshot into that reader. The focused ratchet passes on the adjusted tree.
+
+    The restored regression passed in isolation on the adjusted tree. The mutation tests ran on the original reference.
+  created_at: 2026-12-21T22:32:26.045505936Z
+  modified_at: 2026-12-21T22:32:26.045505936Z
+  session_id: 01a29a99ca4b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
