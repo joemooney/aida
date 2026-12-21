@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-20T22:52:04.150668897Z
+modified_at: 2026-12-21T00:08:14.730069219Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2589,6 +2589,25 @@ comments:
   modified_at: 2026-12-20T22:44:47.093550974Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a295ed-6cef-7de3-ae76-1e53350a8031
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b92eb1e86bda28b00641d58c7a40ceb781e19f04 plus the native seat's pending 95-line diff. Reviewed the full branch merge-base diff and pending files for this Refs slice.
+
+    - F1: [evidence: behavioral-test] The automatic path reuses the gate's local validated seat and floor checks after reading the destination and checking the covers and canonical holds. The protected origin HEAD checkpoint expires the advisor grant and the fixture requires the seat refusal and zero merge calls. See aida-cli-lib/src/pr_train_verified.rs:310 and aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:878.
+    - F2: [evidence: behavioral-test] At the protected origin HEAD lookup, after the authority fetch, the fixture advances main's tip while preserving its name and train metadata. It requires the transport-specific base-tip refusal and zero merge calls. See aida-cli-lib/src/pr_train_verified.rs:223 and aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:762.
+
+    Cross-reference and format probes found that the inherited origin lookup uses the tab-delimited HEAD records and compares the exact protected ref and tip. The same head and base are required in the train metadata. Missing or multiple matching origin rows refuse. The pending change adds no parsers and reuses the existing policy and validated local records.
+
+    Authority probe covered the per-attempt GitHub path, automatic local check, and the manual path. A policy requiring an advisor seat refuses missing or expired grant evidence when the floor is absent. An observed floor lapse refuses through the shared gate even if the seat is valid. The deadline and canonical hold/cover checks still apply, and the inherited control covers the saved journal step. The moved-base test now requires the later transport diagnostic. The automatic setting remains off. `has_origin` stays deferred, and the whole PR awaits independent review.
+
+    The first F1 mutation exposed an early authorship lookup using the same metadata checkpoint. The fixture now uses the protected origin lookup after merge authority has passed. Both regressions passed the control and failed with only their own check removed (rc 101 each). Both mutations were restored. Formatting, the ratchet set, structural checks, 51 fast gates, both CI guard jobs, and the production cargo check passed. The final targeted run passed 414 tests with the brief's one sandbox process-scan exception skipped after reproducing its stated diagnostic. The frozen test tree matched the pending changes.
+  created_at: 2026-12-21T00:08:14.730069219Z
+  modified_at: 2026-12-21T00:08:14.730069219Z
+  session_id: 01a295a74155
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
