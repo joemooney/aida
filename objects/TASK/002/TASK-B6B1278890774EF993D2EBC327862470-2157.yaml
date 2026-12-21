@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T17:14:08.509224156Z
+modified_at: 2026-12-21T18:12:28.540953870Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -623,6 +623,27 @@ comments:
     A reference merge (commit cefb88d812b8, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T16:58:42.562628670Z
   modified_at: 2026-12-21T16:58:42.562628670Z
+- id: 01a299ce-120b-76c2-a27e-2b9c1c3beeb8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cefb88d812b8ce662c45a528cebcfd1c2d7efe77 plus its pending native-seat diff. The branch had no commits ahead of origin/main. The diff matched the signed patch, with 265 additions and 34 deletions and no untracked files.
+
+    - AC1 [evidence: behavioral-test] Checked Stop with a fresh malformed regular request attempted TERM once, preserved raw status 0, and restored the saved modes with one reset. The PTY test required the report cause and TERM receipt and checked UUID evidence cleanup. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:750 and the signal and reset assertions at line 591.
+    - AC2 [evidence: behavioral-test] The missing and pre-spawn request rows reject on a completed poll. The old leaf survives until atomic replacement and the test requires a replacement acknowledgement and exactly one TERM. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:699.
+    - AC3 [evidence: behavioral-test] Forced pin refusal at pidfd open receives matching evidence and a fresh request before release, and the child returns raw 0 with no signal. The landed unmanaged row and late-pidfd test cover absent report capability and original status 23 after readiness. See aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:710 and aida-cli-lib/src/tests/agent_rotation_tests.rs:569.
+    - AC4 [evidence: manual-inspection] The monitor joins before terminal restoration and its final report reference is dropped before the wait error propagates. See aida-cli-lib/src/agent_launch.rs:8579 and line 8596.
+
+    The review traced spawn retries and pinned-parent lifetime in agent_launch.rs and next_spec_request.rs, the exact launch UUID and thread matching in launch_sequence.rs, and bounded registry-file handling and pidfd-only delivery in agent_rotation.rs. The report path refuses an uncertain baseline, a symlink request leaf, and missing, malformed, oversized or mismatched registry and report records. The fixture uses the checked creator and real report writer. The existing rotation caller and its notice, handoff and boundary assertions are retained. The integrated late and escalation rows and rotation precedence are slice 3 work.
+
+    Cross-reference and format probes covered exact row IDs, exact thread IDs, typed TOML and JSON decoding, and the candidate regular-file metadata check. Multiplicity probes covered absent and preexisting requests, an atomic replacement, a single exact UUID report, and multiple monitor polls with one shutdown call. The pidfd-open refusal, late primitive, and both mutation failures exercise fail-closed paths. The diff retains the signed fixture rows and the existing rotation controls.
+
+    Both signed mutations returned 101 at the expected acknowledgement and were restored separately. Final exact-tree validation returned 0 with 10 passed, including both test_env_base::tests source scans. Cargo check, CLI build, formatting, ratchet selection, 11 structural tests, 51 fast gates, 58 CI guard tests, and 81 gate-path and command-registry tests also passed.
+  created_at: 2026-12-21T18:12:28.540953870Z
+  modified_at: 2026-12-21T18:12:28.540953870Z
+  session_id: 01a299985102
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
