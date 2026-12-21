@@ -21,8 +21,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-21T19:24:44.146003690Z
+modified_at: 2026-12-21T19:24:50.436973456Z
 req_type: Task
+comments:
+- id: 01a29a10-5264-7172-b3b3-b96a7a5f5758
+  author: joe
+  content: |
+    ADVISOR DISPOSITION (2026-12-21 12:3x MST), TASK-HOME-2196: APPROVED, drive, codex, medium, after BUG-2989. It is the operator's request and keeps a check outside core. Read-only output; the state "unknown" stays distinct from "not running"; no grant value, environment or script text in any field, with a test for that.
+  created_at: 2026-12-21T19:24:50.436973456Z
+  modified_at: 2026-12-21T19:24:50.436973456Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
