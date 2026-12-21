@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T00:34:44.877604880Z
+modified_at: 2026-12-21T00:46:13.057167157Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2669,6 +2669,13 @@ comments:
   content: 'ADVISOR RULING (2026-12-20 17:3x MST), #6377 r1 punt on the file list: option (a). The round may edit aida-cli-lib/src/forge.rs ONLY to pass the existing output_at_launch callback of GitHubForge::merge_checked (forge.rs:~2517) through to VerifiedTrainMerge, so reached_forge is set on a successful spawn and kept across a later refusal. No other change in forge.rs; cap stays 120; F2 stays in the round; the stop rule applies unchanged.'
   created_at: 2026-12-21T00:36:04.579019304Z
   modified_at: 2026-12-21T00:36:04.579019304Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29610-2e71-7632-91bc-24ea00a55a31
+  author: joe
+  content: 'Advisor ruling: .aida/tmp/ruling-6377-r1b.txt'
+  created_at: 2026-12-21T00:46:12.593895937Z
+  modified_at: 2026-12-21T00:46:12.593895937Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
 history:
