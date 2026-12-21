@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T09:08:57.345939296Z
+modified_at: 2026-12-21T09:25:09.459326270Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -252,6 +252,20 @@ comments:
   modified_at: 2026-12-21T09:03:24.205990280Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a297eb-4b32-70a3-a29d-156ba3ce0d3e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8c4c833863ec97f6823b595fe8792a9d5d91b5c2, its merge-base diff, and the two pending Round 1 file changes.
+
+    - AC1: [evidence: behavioral-test] PASS. The guarded expansion in `aida-core/templates/hooks/aida-capture-prompt.sh:31` keeps both existing argument lists. Checked unset and empty selectors, both selectors individually and together, and a nonempty selector containing whitespace, a newline, and a glob. Each invocation retained the event and JSON payload.
+    - AC2: [evidence: behavioral-test] PASS. `aida-cli-lib/src/launch_sequence_creator_tests.rs:415` detects the bare expansion. Lines 449–457 assert exactly one no-client call and a parsed reminder in rotation-only mode. The report and no-pipe assertions remain active. Both mutations failed at their intended assertions and were restored.
+    - The selected changes introduce no authority paths, configuration parsers, or shared writes. The local Bash is 5.2.21, so the source assertion covers the pre-4.4 regression in this lane. The scope is the Refs-only Round 1 correction.
+  created_at: 2026-12-21T09:25:09.459326270Z
+  modified_at: 2026-12-21T09:25:09.459326270Z
+  session_id: 01a297dc1315
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
