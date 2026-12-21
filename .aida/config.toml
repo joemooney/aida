@@ -689,6 +689,9 @@ protect = true
 # ~2.5h of landing time on 2026-11-25. trace:TASK-3912 | ai:claude
 [landing]
 max_prs_per_train = 3
+# A train with one PR may use that PR's own full CI when it tested exactly the
+# files that land. trace:STORY-3607 | ai:claude
+train_ci = "skip-identical"
 
 # Landing-drought watchdog (the defaults, spelled out). action = "report"
 # lists findings without failing the job, so nothing is routed.
