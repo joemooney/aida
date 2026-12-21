@@ -1,0 +1,34 @@
+id: 01a29a0d-3441-7be0-bf69-fb2759820aa9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-713
+agreed_id: BUG-2989
+title: Listing claims reads every session file again for each claim, so aida team takes 16 seconds
+description: |
+  Reported by the operator on 2026-12-21, from work on a setup check outside core: `aida team --json` takes 16 seconds in a large project, every time, for an answer of 4 KB.
+
+  CAUSE (measured on 2026-12-21, 2,686 claim files): `coordination::partition_claims` scans the process table once, but the check it runs per claim reads the whole `.aida/sessions` directory again. A traced run opened session files more than 110,000 times in its first 25 seconds, about 650 times each. The same function serves `aida status`, `aida session leases`, `aida ps` and landing.
+
+  WANTED
+  The session files are read at most once per command, as the process table already is, and the verdict for each claim stays the same.
+
+  ## Acceptance
+  - [ ] A1. One `partition_claims` call reads the sessions directory at most once, whatever the number of claims.
+  - [ ] A2. For the same claims the live and stale lists, and the stated reasons, are the same as before, also for an unreadable or malformed session file.
+  - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
+
+  OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T19:21:26.337447375Z
+modified_at: 2026-12-21T19:21:26.337447375Z
+req_type: Bug
+filed_at:
+  code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9b27c8a90ce
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
