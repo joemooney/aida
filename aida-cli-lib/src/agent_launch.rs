@@ -2239,6 +2239,8 @@ pub(crate) fn rescope_contained_settings(
     if at.is_empty() {
         return Ok(());
     }
+    // BUG-2985: Claude writes its cwd, even outside Git (no write roots).
+    crate::contained_boundary::refuse_hook_overlap([tree])?; // trace:BUG-2985 | ai:claude
     let roots = session::contained_session_write_roots_from(tree);
     let flags = session::claude_contained_flags_for_roots(host_main.as_deref(), &roots)?;
     let settings = flags
@@ -3383,12 +3385,15 @@ pub(crate) fn agent_new_with_config_wake(
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
     let explicit_args = config.default_args.len();
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    drop(deferred);
     anyhow::ensure!(
         operator.is_none() || config.default_args.len() == explicit_args,
         "--uncontained requires a fresh launch without vendor passthrough flags; drop --extra-flag or use --no-default-flags"
@@ -3821,12 +3826,15 @@ pub(crate) fn agent_new_bg_dispatch(
         .as_deref()
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    drop(deferred);
     // BUG-2151: a contained parent contains every child, whatever the flags.
     // Checked before any preview or side effect. trace:BUG-2151 | ai:claude
     refuse_uncontained_child_of_contained_parent(&config)?;

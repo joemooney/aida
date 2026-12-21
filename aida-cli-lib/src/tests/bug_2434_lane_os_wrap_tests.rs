@@ -170,3 +170,36 @@ fn a_lane_without_os_wrap_is_marked_where_the_advisor_reads_it() {
     );
     assert_eq!(with_os_wrap_off("x".into(), false), "x");
 }
+/// BUG-2985: both os_wrap builders refuse a host-hook overlap. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_os_wrap_refuses_home_worktree() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let hooks = home.join(".config/aida/hooks");
+    crate::test_git::commit_fixture(&home);
+    let _env = EnvVarGuard::set("AIDA_OS_WRAP", "1");
+    let err = crate::session::os_wrapped_program_and_args(None, &home, "true", vec![]);
+    assert_eq!(err.unwrap_err().to_string(), refusal(&home, &hooks));
+    let seat = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(seat.path());
+    std::fs::create_dir_all(&hooks).unwrap();
+    let link = seat.path().join("hooks-link");
+    std::os::unix::fs::symlink(&hooks, &link).unwrap();
+    let wrap = crate::session::lane_job_wrapped_program_and_args;
+    let err = wrap(seat.path(), true, &[link], "cargo", vec![]).unwrap_err();
+    assert_eq!(err.to_string(), refusal(&hooks, &hooks));
+}
+/// BUG-2985: a non-UTF-8 writable path refuses. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_os_wrap_refuses_non_utf8_writable() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let seat = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(seat.path());
+    let odd = seat.path().join(OsStr::from_bytes(b"t\xff"));
+    let wrap = crate::session::lane_job_wrapped_program_and_args;
+    let err = wrap(seat.path(), true, &[odd.clone()], "cargo", vec![]).unwrap_err();
+    assert!(err.to_string().ends_with("is not valid UTF-8."), "{err}");
+}
