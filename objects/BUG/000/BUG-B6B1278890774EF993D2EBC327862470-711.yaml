@@ -105,6 +105,20 @@ comments:
   created_at: 2026-12-21T18:42:50.773154371Z
   modified_at: 2026-12-21T18:42:50.773154371Z
   session_id: 01a299e7319a
+- id: 01a299eb-0ed2-7281-bb6f-89b7ac96520d
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 11:5x MST), PR 6419 (BUG-2987) at 3dd9f718672: request-changes stands. The finding is right and breaks a sentence of my own sign-off: a damaged file must never make a criterion look tested.
+    ONE FIX ROUND, codex, same branch, one commit, one push, criteria.rs only.
+    CHANGE: when a file is not valid UTF-8, a line that holds undecodable bytes is not evidence. Such a line is read as empty, so line numbers stay; every readable line still counts. A valid UTF-8 file is read exactly as before, also when it contains a real U+FFFD.
+    TEST: one more file in bug_2987_undecodable_files_do_not_end_the_scan whose only marker is "# trace:STORY-1.A1" directly followed by an undecodable byte and a digit, above a test: it is not reported. The existing rows stay.
+    MUST FAIL: without the new rule that file is reported.
+    CAP 25 changed lines. The title keeps (BUG-2987): with this fix the bug is complete.
+    LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T18:44:08.275970117Z
+  modified_at: 2026-12-21T18:44:08.275970117Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
