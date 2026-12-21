@@ -2863,6 +2863,17 @@ comments:
   modified_at: 2026-12-21T07:49:09.249341752Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29796-f060-71e0-9d7c-7f5cf83cbb11
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 MST), STORY-3181 S3-2b1: brief-STORY-3181-s3-2b1-v2.md, sha 849d95c10558 (codex, branch story-3181-s3-2b1-resolved-specs, cap 96, Refs). It replaces the version signed on 12-18 (4611e823902f). It starts only when PR 6402 is on main.
+    ACCEPTED DIFFERENCE, wider than the brief's text: in drive_lane_refusal the lookup of all IDs now comes before the mode judgment. If an earlier spec has the wrong mode and a later ID is MISSING OR AMBIGUOUS, the refusal names the later ID. Both cases refuse before and after; only the reason changes. The PR body names both cases. This is not a stop for the lane. Every other changed behavior, message or read count is still a stop.
+    If PR 6402's fix round changes production code, product rechecks the line references and tells the advisor; line numbers alone need no new signature.
+    S3-2b2 (late coverage, build baseline) and PR 6369 F2 stay out of this slice.
+  created_at: 2026-12-21T07:53:01.057817651Z
+  modified_at: 2026-12-21T07:53:01.057817651Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
