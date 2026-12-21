@@ -1,0 +1,37 @@
+id: 01a299bd-ea7f-77e0-828c-ac41a02bd70e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1105
+title: Old grant records leave the live store, so mandate renew and status no longer read every grant ever issued
+description: |
+  Reported by the operator on 2026-12-21: `aida mandate renew` can take minutes, and `aida mandate status --json` prints 6.7 MB.
+
+  MEASURED on the operator's machine
+  - The grant store holds 16,481 records and nothing ever removes one. 303 are valid. About 1,200 are added a week.
+  - `renew` and `status` read every record. In memory that takes about 1.3 s. From a spinning disk it takes 15 ms a file, about 256 s in all. The logged renewals took either 1 to 4 s or 170 to 250 s; the one of 2026-12-21 took 960 s. In that time the command prints nothing, and seven of 27 renewals have no audit event, which fits a command that was interrupted.
+  - The mandate is renewed first and the grants last, so an interrupted renewal leaves seats with grants that expire earlier than the operator thinks.
+
+  WANTED
+  1. Records that can no longer matter leave the live store: expired or revoked for more than 30 days, with no valid descendant. They move, unchanged, to an archive that the ordinary commands do not read. Nothing is deleted.
+  2. `mandate status --json` lists valid and recently expired grants, gives the number of the others, and has a flag for all of them.
+  3. `renew` says at once that the mandate is renewed and that it now extends the grants, with progress. An interrupted renewal says what was not extended, and running it again finishes the rest.
+
+  ACCEPTANCE
+  1. A store with 20,000 old records and 300 valid ones: after retirement, renew and status read only the live store. The test counts reads, not seconds.
+  2. A retired grant is refused exactly like an expired one, never as valid, and a record with a valid descendant is not retired. A move that races a renewal or a revocation loses nothing.
+  3. Which grants are valid, and how far a renewal extends them, does not change.
+  Changes under gate/: needs a sketch and the advisor's signed exception.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T17:54:50.111586557Z
+modified_at: 2026-12-21T17:54:50.111586557Z
+req_type: Story
+filed_at:
+  code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cefb88d812b
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
