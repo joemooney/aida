@@ -8,8 +8,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T18:09:25.588307598Z
-modified_at: 2026-12-21T19:12:44.511135975Z
+modified_at: 2026-12-21T19:12:50.188211423Z
 req_type: Bug
+comments:
+- id: 01a29a05-54f1-7653-bb63-b57f1afee16a
+  author: joe
+  content: |
+    ADVISOR ADDITION (2026-12-21 12:2x MST) to the round 1 ruling on PR 6421 (TASK-4404): reference-TASK-4404-r1.patch is read and accepted (31 changed lines, cap 40). It may also show an item that is nothing but an escape in escaped form, escape quotes inside an item, and turn backquotes into plain quotes.
+    BUG-2917 is approved and completed by this round: the commit subject and the PR title end in "(TASK-4404 BUG-2917)", one group.
+  created_at: 2026-12-21T19:12:50.188211423Z
+  modified_at: 2026-12-21T19:12:50.188211423Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299db-7002-7dc0-8a2c-5c075609ac2e
   author: joe
