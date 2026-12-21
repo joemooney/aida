@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-21T03:46:30.426377231Z
+modified_at: 2026-12-21T03:48:13.212337727Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -704,6 +704,17 @@ comments:
   created_at: 2026-12-21T03:44:08.619519497Z
   modified_at: 2026-12-21T03:44:08.619519497Z
   session_id: 01a29682fd1c
+- id: 01a296b6-d1fe-7b83-a58e-9a8e120fe403
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 20:5x MST) on review round 1 of PR 6390 at 7d612a4c6bf (STORY-3665, Refs, request-changes). One finding, one small fix round, codex.
+    F1 (a carriage return or other control character in an accepted variable is printed raw, so the command a person sees is not the command they get): right, but remote. FIX in the smallest way: a variable whose value holds a control character is left out of the printed command, and one short line names the variable and says to set it by hand. No escaping scheme, no change to shell_single_quote, nothing else.
+    TEST: extend the existing test of this command with one value that ends in a carriage return: the output holds no control character except line ends, names the variable, and an ordinary variable is still printed. Must fail: the new check removed.
+    Cap 25 changed lines. Any later finding of this kind is a note on STORY-3665, not another round.
+  created_at: 2026-12-21T03:48:13.212337727Z
+  modified_at: 2026-12-21T03:48:13.212337727Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
