@@ -367,6 +367,11 @@ fn task_2156_sequence_is_not_a_subreaper() {
 }
 
 // trace:TASK-4359 | ai:codex
+pub(crate) fn run_checked_fixture(command: impl FnMut(Option<&str>) -> Command) -> ! {
+    let (pid, start) = loop_creator_identity(Some(ppid())).unwrap();
+    exit(run(Some((pid, &start)), command).unwrap());
+}
+
 #[test]
 #[rustfmt::skip]
 fn task_4359_generated_stop_relay() {

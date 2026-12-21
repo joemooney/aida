@@ -259,7 +259,11 @@ impl<'a> ReportStop<'a> {
         self.before_spawn = chrono::Utc::now();
     }
 
-    fn observe(
+    pub(crate) fn parent(&self) -> &File {
+        &self._parent
+    }
+
+    pub(crate) fn observe(
         &self,
         expected: Option<&str>,
         now: chrono::DateTime<chrono::Utc>,
@@ -360,7 +364,7 @@ pub(crate) fn loop_creator() -> Option<(u32, String)> {
 
 #[cfg(test)]
 #[path = "launch_sequence_creator_tests.rs"]
-mod creator_tests;
+pub(crate) mod creator_tests;
 pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
     if id.len() >= LIMIT || !valid(id.as_bytes()) {
         return Err(io::ErrorKind::InvalidInput.into());

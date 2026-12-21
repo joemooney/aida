@@ -619,12 +619,13 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
     let started = Utc::now();
     let monitor = TurnMonitor::start(
         dir.path().into(),
-        "advisor".into(),
+        Some(("advisor".into(), 1)),
         "codex-advisor-1".into(),
-        1,
         started,
         child.id(),
         Some("own".into()),
+        None,
+        #[cfg(target_os = "linux")]
         None,
     );
     let writer = HandoffWriter {

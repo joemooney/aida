@@ -802,7 +802,24 @@ thread_local! {
 // trace:TASK-4359 | ai:codex
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Shutdown {
+    ReportStop,
     Rotation,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct ReportTurn {
+    pub(crate) stop: Arc<crate::launch_sequence::ReportStop<'static>>,
+    pub(crate) checkout: PathBuf,
+    pub(crate) request: crate::next_spec_request::RequestPresence,
+}
+
+#[cfg(test)]
+type PollCheckpoint = Box<dyn FnMut(Option<&OwnedFd>) + Send>;
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static REPORT_POLL: std::cell::RefCell<Option<PollCheckpoint>> = const { std::cell::RefCell::new(None) };
+    pub(crate) static REFUSE_REPORT_PIN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// A bounded poller independent of vendor Stop decisions. It never signals a
@@ -816,9 +833,8 @@ pub(crate) struct TurnMonitor {
 impl TurnMonitor {
     pub(crate) fn start(
         root: PathBuf,
-        seat: String,
+        rotation: Option<(String, u64)>,
         handle: String,
-        generation: u64,
         spawned_at: DateTime<Utc>,
         child_pid: u32,
         expected_session: Option<String>,
@@ -826,28 +842,74 @@ impl TurnMonitor {
         // its grant's life is watched while the generation runs.
         // trace:BUG-2585 | ai:claude
         granted_seat: Option<String>,
+        #[cfg(target_os = "linux")] report: Option<ReportTurn>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = Arc::clone(&stop);
         // A pidfd pins the child identity even if wait() reaps it before the
         // monitor joins. Never fall back to signalling a recyclable numeric PID.
         use std::os::fd::FromRawFd;
-        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, child_pid, 0) };
+        let open = || unsafe { libc::syscall(libc::SYS_pidfd_open, child_pid, 0) };
+        #[cfg(not(test))]
+        let fd = open();
+        #[cfg(test)]
+        let fd = if REFUSE_REPORT_PIN.get() { -1 } else { open() };
+        #[cfg(test)]
+        let mut checkpoint = REPORT_POLL.take();
         let pidfd = (fd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(fd as i32) });
+        #[cfg(target_os = "linux")]
+        let identity = pidfd
+            .as_ref()
+            .and(report.as_ref())
+            .and_then(|_| aida_core::proc_identity::ProcIdentity::capture(child_pid).ok());
         let thread = std::thread::spawn(move || {
             let Some(pidfd) = pidfd else {
                 eprintln!("warning: rotation cannot pin child identity; automatic exit disabled");
+                #[cfg(test)]
+                if let Some(checkpoint) = &mut checkpoint {
+                    checkpoint(None);
+                }
                 return None;
             };
-            let Some(path) = turn_path(&root, &seat, &handle, generation) else {
-                return None;
+            #[cfg(target_os = "linux")]
+            let check_report = || -> Option<Shutdown> {
+                use crate::agent_registry::{agent_id, registry_path, AgentRegistryEntry};
+                let report = report.as_ref()?;
+                let identity = identity.as_ref()?;
+                report.request.fresh(report.stop.parent()).then_some(())?;
+                let vendor = crate::vendors::codex_profile().launch_name;
+                let id = agent_id(vendor, child_pid);
+                let text = bounded_rotation_file(&registry_path(&root, &id), 64 * 1024).ok()?;
+                let row: AgentRegistryEntry = toml::from_str(&text).ok()?;
+                (row.id == id
+                    && row.name.as_deref() == Some(&handle)
+                    && row.worktree_path == report.checkout
+                    && row.ended_at.is_none()
+                    && row.process_identity().as_ref() == Some(identity))
+                .then_some(())?;
+                let session = row.native_session_id.or(row.claude_session_id);
+                report.stop.observe(session.as_deref(), Utc::now())?;
+                Some(Shutdown::ReportStop)
             };
+            #[cfg(not(target_os = "linux"))]
+            let check_report = || None;
+            let rotation = rotation.and_then(|(seat, generation)| {
+                turn_path(&root, &seat, &handle, generation).map(|path| (seat, generation, path))
+            });
+            let granted_seat = granted_seat.filter(|_| rotation.is_some());
             // trace:BUG-2585 | ai:claude
             let mut hold_announced = false;
             let mut last_grant_check: Option<std::time::Instant> = None;
-            loop {
+            let cause = loop {
                 if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
                     return None;
+                }
+                if let Some(report) = check_report() {
+                    break report;
+                }
+                #[cfg(test)]
+                if let Some(checkpoint) = &mut checkpoint {
+                    checkpoint(Some(&pidfd));
                 }
                 // Mail ahead of the relay grant's expiry, once a minute at most.
                 if let Some(granted) = granted_seat
@@ -857,9 +919,14 @@ impl TurnMonitor {
                     last_grant_check = Some(std::time::Instant::now());
                     crate::relay_grant::warn_ahead(&root, &handle, granted, Utc::now());
                 }
-                if let Some(state) = read_turn(&path).filter(|state| {
-                    state.notice >= spawned_at && state.boundary.is_some_and(|b| b > state.notice)
-                }) {
+                if let Some((seat, _, state)) =
+                    rotation.as_ref().and_then(|(seat, generation, path)| {
+                        let state = read_turn(path)?;
+                        (state.notice >= spawned_at
+                            && state.boundary.is_some_and(|b| b > state.notice))
+                        .then_some((seat, generation, state))
+                    })
+                {
                     let session = expected_session.clone().or_else(|| {
                         crate::agent_registry::load_entries(&root)
                             .into_iter()
@@ -869,9 +936,9 @@ impl TurnMonitor {
                             .and_then(|(_, row)| row.native_session_id.or(row.claude_session_id))
                     });
                     if session.as_deref() == Some(state.session.as_str()) {
-                        let records = read_handoff_log(&root, &seat);
+                        let records = read_handoff_log(&root, seat);
                         let run = GenerationRun {
-                            seat: &seat,
+                            seat,
                             handle: &handle,
                             native_session_id: Some(&state.session),
                             spawned_at,
@@ -906,20 +973,22 @@ impl TurnMonitor {
                                     }
                                     continue;
                                 }
-                                break;
+                                break Shutdown::Rotation;
                             }
                         }
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
-            }
+            };
             let term_sent = end_pinned_child(&pidfd, &stopped);
-            if term_sent {
+            if let (true, Shutdown::Rotation, Some((_, generation, _))) =
+                (term_sent, cause, rotation)
+            {
                 eprintln!(
                     "rotation: fresh handoff at turn boundary; ending {handle} #{generation}"
                 );
             }
-            term_sent.then_some(Shutdown::Rotation)
+            term_sent.then_some(cause)
         });
         Self {
             stop,
