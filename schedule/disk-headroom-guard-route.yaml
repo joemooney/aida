@@ -1,14 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-12-21T23:40:42.740724035Z
+last_run: 2026-12-21T23:52:05.911496375Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Growth 84 GiB/day (falling from 110); free / 298 GB, /home/joe/ai 569 GB, floor 60 GB. Build/CI caches; no action.
-due_since: 2026-12-21T23:47:02.902008044Z
-due_reason: on CronJobFailed:disk-headroom-guard
-due_failure:
-  trip_id: disk-headroom-guard@2026-12-21T23:39:04.377664069Z
-  job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 82.9 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+note: 83 GiB/day, falling; plenty free (288 GB /, 569 GB /home/joe/ai). No action.
