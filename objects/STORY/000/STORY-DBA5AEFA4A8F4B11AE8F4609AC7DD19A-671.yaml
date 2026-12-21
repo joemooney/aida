@@ -1,5 +1,6 @@
 id: 01a2968d-6dca-74b1-8ca1-ecb4870a73aa
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-671
+agreed_id: STORY-4440
 title: 'Review PR-6387: [AI:codex] fix(launch): restore the terminal after a pinned Stop (Refs TASK-4359)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29661`) for branch `task-4359-b1-2a-pinned-stop`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T03:03:14.799826454Z
   session_id: 01a296610ad7
+  changes: []
+- id: 01a2969b-f24d-7e42-91b2-ea0ad815ec2b
+  author: joe
+  timestamp: 2026-12-21T03:18:52.237932713Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: ee9c81c3ea6316dca075d1e828550609f7ecc1b3
