@@ -1,5 +1,6 @@
 id: 01a29990-3710-76e1-8dc3-052870f844bc
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2194
+agreed_id: TASK-4406
 title: A lane launch refused by the sandbox names aida dispatch request impl as the next step
 description: |
   Reported by the operator on 2026-12-21, from an advisor seat in another project that uses AIDA.
@@ -37,6 +38,12 @@ history:
   author: joe
   timestamp: 2026-12-21T17:11:21.353168654Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a299b4-01ab-7d61-a2ac-c9c5905743d9
+  author: joe
+  timestamp: 2026-12-21T17:44:00.683514305Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 execution_mode: drive

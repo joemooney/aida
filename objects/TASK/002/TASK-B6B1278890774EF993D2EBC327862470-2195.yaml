@@ -1,5 +1,6 @@
 id: 01a2999a-6ad1-7af0-b27b-ed6ccb076ccc
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2195
+agreed_id: TASK-4405
 title: init and doctor name the missing gate branch entry when the default branch is not main
 description: |
   Reported by the operator on 2026-12-21, from another project that uses AIDA and whose default branch is not `main`.
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a299b4-00ae-7d20-b5e6-0635622a4f46
+  author: joe
+  timestamp: 2026-12-21T17:44:00.430813668Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
