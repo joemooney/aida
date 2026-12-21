@@ -20,8 +20,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T17:49:39.536485281Z
+modified_at: 2026-12-21T18:47:21.034970075Z
 req_type: Bug
+comments:
+- id: 01a299ee-0007-73d0-9bf1-03e4c24a8e2e
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 11:5x MST), BUG-2988: brief-BUG-2988.md, sha f9c7bb7b51ca (Claude, cap 80; reference patch-id f5c3da51f89cbf59, read by the advisor). First in line for the next free slot: another project is blocked.
+    SIGNED EXCEPTION under gate/, exactly: dispatch_authority.rs, the node part of the ID in validate_spec_in_store (1 to 32 ASCII letters or digits) and its doc comment; tests/story_1917_dispatch_exec_tests.rs, the one new test. Everything else in the function stays: prefix, number, exclusion list under both IDs, existence in the store, operator-only, decide and supervised checks.
+    The lane runs all must-fails itself. LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T18:47:21.034970075Z
+  modified_at: 2026-12-21T18:47:21.034970075Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
