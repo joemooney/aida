@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-21T03:47:31.676123877Z
+last_run: 2026-12-21T04:25:39.626267291Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6382 and 6387 (and 6389 when green) wait on purpose behind 6383, whose full CI runs on the current main since 20:40; land-queue.sh trains them right after it.
-due_since: 2026-12-21T04:13:43.173287565Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-21T04:06:38.873753360Z
-  job: landing-drought
-  error: 'exit 1: '
+note: Read 21:10. 6387 and 6382 are green and wait for train 6393 and then 6383; they train right after (land-queue.sh). 6377 had a time-budget red, fixed at a18171cc8ce, approved, full CI running.
