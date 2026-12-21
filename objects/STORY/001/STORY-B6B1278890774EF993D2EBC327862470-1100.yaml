@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T06:02:03.958762763Z
+modified_at: 2026-12-21T06:05:08.037278204Z
 req_type: Story
 tags:
 - agent
@@ -55,6 +55,7 @@ tags:
 - deferred-comment:finding-hash:6523cbba
 - deferred-comment:finding-hash:7fa77a10
 - deferred-comment:finding-hash:9e95793a
+- deferred-comment:finding-hash:a0325044
 - deferred-comment:finding-hash:b4a15f8d
 - deferred-comment:finding-hash:b5c810c2
 - deferred-comment:finding-hash:fc17477a
@@ -337,6 +338,18 @@ comments:
   created_at: 2026-12-21T05:51:53.206834067Z
   modified_at: 2026-12-21T05:51:53.206834067Z
   session_id: 01a296fd4633
+- id: 01a29734-2a45-7492-8628-7b3e714579b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0325044
+
+    from-review:STORY-4419
+    Reviewed sha: 32f79c9fbf55fbc6b8964d6e7be1145e35959e56
+
+    Deferred follow-up. Exercise the production exit-code handoff across vendor_exit failure. host_hooks_tests.rs:147–168 sets the guard's exit code directly. The CLI integration fixture exercises the native child branch. By inspection, either test would still pass if the contained launcher stopped calling record_exit_code at agent_launch.rs:8550–8553. Add a test that observes an exit hook's numeric status after the actual supervisor receives a vendor diagnostic for that child exit.
+  created_at: 2026-12-21T06:05:08.037274100Z
+  modified_at: 2026-12-21T06:05:08.037274100Z
+  session_id: 01a2973105d5
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
