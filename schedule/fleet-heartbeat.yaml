@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T15:32:10.984501810Z
+last_run: 2026-12-21T16:40:50.883352048Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Only finding: 6412 red in lib-0 (source-text test); rework routed 08:06, lane running on dell1. Not a flake.'
+note: 6412 in train 6414; 6413 r1 pushed 8dbdab9f41d, full CI started; 3962 lane running; 6410, 6399 wait for Joe; 6380 behind 6399.
