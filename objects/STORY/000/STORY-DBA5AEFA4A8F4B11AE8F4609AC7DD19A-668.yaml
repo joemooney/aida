@@ -1,5 +1,6 @@
 id: 01a29623-9c9a-7ba2-9ebb-9a23932faa7e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-668
+agreed_id: STORY-4436
 title: 'Review PR-6382: [AI:codex] fix(review): the checks before a review follow the rules of the run (Refs STORY-3966)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a295de`) for branch `story-3966-v3b2-preflight-rules`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T01:07:39.199817352Z
   session_id: 01a295deb363
+  changes: []
+- id: 01a29627-316a-7732-932a-b04210c6103a
+  author: joe
+  timestamp: 2026-12-21T01:11:20.682415621Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3a7138f25f78128bd0f3897d18ab9ee5422179ce
