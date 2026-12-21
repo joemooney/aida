@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T07:13:39.116813800Z
+modified_at: 2026-12-21T07:14:36.487017404Z
 req_type: Bug
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -128,6 +128,14 @@ comments:
     Over 180 the lane stops and reports; no test and no check is dropped. One PR after the other: criterion 1, criterion 2, core part. The real run comes last, with a fresh preview, from the product session; product reads requests that are not automatic and have newly passed 14 days.
   created_at: 2026-12-21T07:13:39.116813800Z
   modified_at: 2026-12-21T07:13:39.116813800Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29773-c61c-7440-bca7-b3d87a7b8d95
+  author: joe
+  content: |
+    OPERATOR DECISION (Joe, 2026-12-21 00:14 MST, directly to the advisor) on BUG-2986 criterion 2: review-watch also archives its notices about closed PRs that are addressed to Joe, and the tidying stays off the shared review lock (admission.lock). The signed brief fca95cfb0703 already says both; nothing changes in it.
+  created_at: 2026-12-21T07:14:36.487017404Z
+  modified_at: 2026-12-21T07:14:36.487017404Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
