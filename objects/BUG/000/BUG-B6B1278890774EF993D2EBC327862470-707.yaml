@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:57:05.614301218Z
+modified_at: 2026-12-21T03:57:23.352740285Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -601,6 +601,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a296bf-38a7-7343-a043-936cc52fb01a
+  author: joe
+  timestamp: 2026-12-21T03:57:24.007787085Z
+  session_id: 01a296bc0fd9
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
@@ -619,14 +624,17 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Request changes on PR 6352 at 4ae47d431eb9d8ea9e8e07ee9b5d6fdf070b97e0. Reviewed the landed tree 8f167ecffbc2c5f1e1bef89ce20064f135d5e451 against protected main d35163534f1ea0c7173df2b85e22d0ecc3ac2448. The head is one commit behind. The intervening base commit changes advisor-loop reporting and review-watch code. None of the findings depends on those changes.
+    Round 1 — changes requested for a blocking ADR-76 test gap in the newly added merge-hold cancellation path. Reviewed and attest PR head b59492769cb50fc565fa105e01fb819ad3838f94. Inspected the entire landed-tree diff da3578cbc739478f62179a33bd0cb3dc2ec75703 against pinned main 04ae278e6b82b570bc2b0246466c741be1f69d1e and attributed changes against merge base ee9c81c3ea6316dca075d1e828550609f7ecc1b3. The PR is two commits behind main. Neither finding depends on intervening base changes.
 
-    PASS — BUG-2980 AC1. The adapter uses the two fixture overrides only in test builds and retains literal PATH program selection in production. The isolated fake observes the actual pr edit and checks the PATH decoy.
-    PASS — AC2. The 20-second per-attempt limit reaches process-group cleanup and the existing two-attempt Unsynced/error path. The short-limit regression checks both attempts, the marker, and descendant exit.
-    PASS — AC3. The refusal fixture uses a local SSH transport, isolates Git URL configuration for the refusal, and checks that the Git remote read reaches the local upload-pack despite the HOME rewrite.
-    FAIL — AC4. Signals delivered while the runner waits on inherited output pipes after forge leader exit can be swallowed. AIDA can retry the write after Ctrl-C. Pinned main instead terminates the caller through the terminal signal. The current regression covers only a running leader.
+    BUG-2980 acceptance worksheet
+    - AC1 — verified by cargo test -p aida-cli-lib --lib bug_2980_fixture_reaches_neither_the_real_gh_nor_the_network and the production/test dispatch inspection at merge_hold.rs:1494–1504. The existing regression checks the exact pr edit and unused PATH decoys. The test-only gh and glab overrides are read directly and the production binary uses the literal program on PATH.
+    - AC2 — verified by cargo test -p aida-cli-lib --lib bug_2980_label_write_ends_at_its_limit, the 20-second production constant, the runner's group kill, and the existing warning path at review_commands.rs:3748. The fixture exercises both attempts, child termination, the Unsynced marker and the returned timeout error.
+    - AC3 — unverified. Slice A's existing regression demonstrates local SSH under a developer HOME rewrite and no HTTP helper for that case. The inherited GIT_TEMPLATE_DIR rewrite scenario is already recorded as deferred finding 97467b74 from PR #6368. The same fixture and Git setup are present on pinned main and the landed tree. This PR does not worsen that path. Retain the existing follow-up.
+    - AC4 — unverified. cargo test -p aida-cli-lib --lib bug_2980_terminal_signals_reach_a_running_label_write checks delivery to a running forge for INT, TERM and HUP. Source inspection shows a production re-raise, but the test cannot detect its removal or observe AIDA's signal exit. The advisor's accepted pipe-drain case after forge exit is outside the criterion for this slice.
 
-    The title and implementation subjects claim completion. AIDA reported BUG-2980 as Approved, so no Done-status correction is needed. Two test cleanup findings are deferred. CI pending at review time at the exact head. Review used source, existing CI and implementer evidence. No local tests or builds were run.
+    BUG-2980 (bug protocol): the PR touches at least one test file — met (aida-cli-lib/src/tests/merge_hold_tests.rs). The PR title and sole commit subject both use the completing (BUG-2980) trailer. The status is Done. The blocker concerns evidence for the new cancellation path, with no confirmed functional failure of the claimed change. The known Slice A template limitation is already deferred.
+
+    CI pending at review time at the exact head. FAST compile and FAST gates were running and merge-hold-gate was green. The implementer reported that the BUG-2980 tests passed in both targeted runs, with two other tests failing in the lane. The reported signal mutation removed returned-signal handling as a whole. No local tests or builds were run for this review.
   recovery_hint: address the review findings, move BUG-2980 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-20T18:21:15.753330432Z
+  shelved_at: 2026-12-21T03:57:23.352740285Z
