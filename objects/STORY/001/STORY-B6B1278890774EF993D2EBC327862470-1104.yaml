@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T17:36:16.304464192Z
+modified_at: 2026-12-21T18:47:32.123655076Z
 req_type: Story
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
@@ -80,6 +80,15 @@ comments:
   created_at: 2026-12-21T17:36:16.304460792Z
   modified_at: 2026-12-21T17:36:16.304460792Z
   session_id: 01a299933506
+- id: 01a299ee-2b39-7be3-a175-260e3a9882bb
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 11:5x MST), STORY-HOME-1104 slice 1, version 2: brief-STORY-HOME-1104-s1-v2.md, sha d1954049a3d7 (codex, cap 150) replaces 6e9400807c51 and 4101b2d511b7. It starts from the first lane's saved work and may add one line "grant: None" in each of the two fixtures of story_2243_advisor_goal_tests.rs. The addition for scripts/store-writers.toml in the first sign-off stays valid.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T18:47:32.123655076Z
+  modified_at: 2026-12-21T18:47:32.123655076Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
