@@ -36,6 +36,8 @@ const REQUEST_MAX: u64 = 16 << 20;
 const DEADLINE_MAX: Duration = Duration::from_secs(15 * 60);
 const SANDBOX_CHECK_MAX: Duration = Duration::from_secs(20);
 const SIGN_IN_CHECK_MAX: Duration = Duration::from_secs(20);
+/// Far above the one path that a `.git` or `commondir` file holds.
+const GIT_POINTER_MAX: u64 = 64 << 10;
 /// The reader of stdout is gone. Clear of every [`Outcome::exit_code`].
 const READER_GONE: i32 = 15;
 
@@ -360,7 +362,11 @@ fn places(
     let empty = tempfile::tempdir()?;
     let checkout = match checkout {
         Some(dir) => {
-            ensure!(dir.is_absolute(), "checkout must be an absolute path");
+            ensure!(
+                dir.is_absolute(),
+                "checkout must be an absolute path, not `{}`",
+                dir.display()
+            );
             let dir = dir.canonicalize().context("checkout cannot be read")?;
             ensure!(dir.is_dir(), "checkout must be a folder");
             dir
@@ -381,7 +387,7 @@ fn within(field: &str, asked: Option<u64>, max: u64) -> Result<u64> {
 /// The work tree and the git folders of the repository around `start`, found on
 /// disk only: the caller controls GIT_DIR, GIT_WORK_TREE and PWD. Empty outside
 /// of a repository. A broken `.git` is forbidden too and the walk goes on.
-fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
+pub(super) fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
     let start = start.canonicalize();
     let start = start.context("the current folder cannot be read")?;
     let is_git_folder = |dir: &Path| {
@@ -397,12 +403,12 @@ fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
         }
         found.push(tree.to_owned());
         let mut git = if linked { entry } else { tree.to_owned() };
-        if let Some(dir) = (std::fs::read_to_string(&git).ok())
-            .and_then(|raw| Some(tree.join(raw.strip_prefix("gitdir:")?.trim())))
+        if let Some(dir) =
+            git_pointer(&git)?.and_then(|raw| Some(tree.join(raw.strip_prefix("gitdir:")?.trim())))
         {
             git = dir;
         }
-        if let Ok(common) = std::fs::read_to_string(git.join("commondir")) {
+        if let Some(common) = git_pointer(&git.join("commondir"))? {
             found.extend(git.join(common.trim()).canonicalize());
         }
         found.extend(git.canonicalize());
@@ -411,6 +417,39 @@ fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
         }
     }
     Ok(found)
+}
+
+/// The text of a `.git` or `commondir` file; `None` for a folder, or where
+/// nothing can be read. A pipe, socket, device or oversized file is refused:
+/// reading it could wait for ever, before any deadline counts.
+// trace:STORY-3966 | ai:codex
+fn git_pointer(path: &Path) -> Result<Option<String>> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut options = std::fs::OpenOptions::new();
+    let opened = options
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY)
+        .open(path);
+    let file = match opened {
+        Ok(file) => file,
+        // A socket cannot be opened at all.
+        Err(e) if e.raw_os_error() == Some(libc::ENXIO) => {
+            bail!("{} is not a regular file", path.display())
+        }
+        Err(_) => return Ok(None),
+    };
+    let kind = file.metadata()?;
+    if kind.is_dir() {
+        return Ok(None);
+    }
+    ensure!(
+        kind.is_file() && kind.len() <= GIT_POINTER_MAX,
+        "{} is not a regular file of at most {GIT_POINTER_MAX} bytes",
+        path.display()
+    );
+    let mut raw = String::new();
+    let read = file.take(GIT_POINTER_MAX).read_to_string(&mut raw);
+    Ok(read.is_ok().then_some(raw))
 }
 
 /// One JSON object of at most `REQUEST_MAX` bytes.
@@ -683,6 +722,15 @@ mod tests {
         assert!(answer.program.is_some() && answer.elapsed_ms < 15_000);
         let detail = answer.detail.unwrap();
         assert!(detail.ends_with("did not answer its sign-in check within 2s"));
+        // `vendor check` says the same in its own shape.
+        let name = crate::vendors::review_runner::REVIEW_VENDORS[codex].program;
+        let checked = vendor_check::check_within(name, None, &environment, None, limit).unwrap();
+        assert_eq!(checked.outcome, Outcome::VendorError, "{checked:?}");
+        let checked = serde_json::to_value(checked).unwrap();
+        assert_eq!(
+            (&checked["ready"], &checked["sign_in"]["state"]),
+            (&false.into(), &"no_answer".into())
+        );
     }
 
     // trace:STORY-3966 | ai:claude
