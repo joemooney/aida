@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-20T18:41:28.191995766Z
+modified_at: 2026-12-21T03:22:15.410478295Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2480,6 +2480,19 @@ comments:
     A reference merge (commit 7098cb7380ac, `(Refs BUG-2863)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-20T18:41:28.191987207Z
   modified_at: 2026-12-20T18:41:28.191987207Z
+- id: 01a2969f-0cde-7352-ae4f-cf71c7ba8ce8
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 20:3x MST) on BUG-2863: not complete yet, ONE small last slice; it replaces the planned slices B3, C and D.
+    WHY NOT COMPLETE: on main, settle() takes admission.lock and calls reconcile_lost_dispatchers, which calls finish_confirmed_review for a Running attempt whose dispatcher is gone (review_watch.rs, about line 1091). That publishes a receipt through review_finished with no deadline while admission.lock is held. Criterion 1 is not met on this path.
+    LAST SLICE: this path publishes with the existing try that has a deadline (slice A1, used by slice B1/B2), with ONE deadline of 200 ms shared by all lost attempts of the pass. When a try is deferred, or the deadline has passed, the attempt stays as it is (still Running, still counted) and the next tick tries again. A refusal keeps today's diagnostic. No new state field, no new intent, no change to the supersession path.
+    TESTS: (1) a lost dispatcher while another process holds the lease-write lock: the pass ends within its bound, a waiter gets admission.lock, the attempt is kept; after the lock is free the next tick publishes the receipt and settles it. (2) two lost attempts share the one deadline. Must fail: the deadline removed; the deferred attempt settled instead of kept.
+    DROPPED as accepted limits: the 10 s limit for each tick (B3), ended evidence and typed retry (C), intent-only recovery and the supervisor settler (D), and a clock set back between two readings.
+    Codex, at most 150 changed lines, completes BUG-2863. The bug is operator mode: clean independent review and Joe's own yes before it lands.
+  created_at: 2026-12-21T03:22:15.410478295Z
+  modified_at: 2026-12-21T03:22:15.410478295Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
