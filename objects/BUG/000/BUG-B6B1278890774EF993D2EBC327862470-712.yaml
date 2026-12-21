@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T20:23:03.831246154Z
+modified_at: 2026-12-21T21:31:06.719448966Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -146,6 +146,17 @@ comments:
   created_at: 2026-12-21T20:23:03.831241392Z
   modified_at: 2026-12-21T20:23:03.831241392Z
   session_id: 01a299fa599a
+- id: 01a29a83-f02c-75e2-b17d-cf4ec1f3e506
+  author: joe
+  content: |
+    ADVISOR ADDITION (2026-12-21 14:3x MST) to the round 1 ruling on PR 6424 (BUG-2988), after the second reader:
+    IN THIS ROUND, cap 70: (a) the node part is checked with the object-ID parser (object_store.rs), not validate_node_id, so that BUG-CLONE--050 is refused; (b) an ID that matches more than one record (by spec ID or agreed ID) is refused before the exclusion and operator-only checks, so that these checks never run on the wrong record. Test and must-fail for each.
+    NOT IN THIS ROUND, note on the spec: the node alias is resolved from AIDA_STORE's project and not against dispatch's own store (another node's spec can be named); a seven-digit or zero-padded sequence is shortened before the width check; with node_seq_width 4 the printed ID is not found. All three come from resolving the alias in the command-line parser, which is a bigger change. herdr's own case (its HOME alias, its store, three digits) works with this round.
+    Everything else as in ruling-6424-r1.txt.
+  created_at: 2026-12-21T21:31:06.719448966Z
+  modified_at: 2026-12-21T21:31:06.719448966Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
