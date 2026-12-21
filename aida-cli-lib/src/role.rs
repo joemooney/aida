@@ -1156,9 +1156,11 @@ pub(crate) fn role_guidance_for(root: &std::path::Path, role: &str, native_only:
     let mut guidance = base_role_guidance(root, role, native_only);
     if canonical_role_name(role).eq_ignore_ascii_case("advisor") {
         // Keep this wording identical to the advisor addendum in aida-role-context.sh.
+        // trace:TASK-HOME-2194 | ai:codex
         guidance.push_str(
             "\n\nQueue the spec for the implementer seat with `aida queue add <SPEC> --for implementer`.
 Launch it with `aida queue work <SPEC> --vendor <vendor>` to give the implementer its own worktree.
+From a sandboxed session, use `aida dispatch request impl` instead.
 The advisor never implements work or merges its own code.",
         );
     }

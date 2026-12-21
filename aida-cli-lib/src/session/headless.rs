@@ -2016,7 +2016,7 @@ pub(crate) fn run_vendor_headless_to_exit(
     // trace:BUG-2697 | ai:claude
     let (startup, mut _fast_gate) = (|| -> anyhow::Result<_> {
         // trace:TASK-2902 | ai:codex
-        let startup = if let Some((_, (tree, _))) = implementer_job_lane(seat, lease_id, lane_tree)
+        let startup = if let Some((_, (tree, branch))) = implementer_job_lane(seat, lease_id, lane_tree)
         {
             let main = crate::main_worktree_root_from(&headless_worktree_root());
             crate::machine_readiness::lane_disk_preflight(&main)?;
@@ -2032,7 +2032,12 @@ pub(crate) fn run_vendor_headless_to_exit(
                 &record_root,
                 spec.as_deref(),
                 crate::lane_admission::HostOverride::from_env()?.as_ref(),
-            )?;
+            )
+            // trace:TASK-HOME-2194 | ai:codex
+            .map_err(|error| crate::lane_admission::with_dispatch_hint(
+                error, seat, spec.as_deref(), Some(branch), vendor.as_str(), None,
+                crate::dispatch::dispatch_record_active,
+            ))?;
             if vendor == HeadlessVendor::Codex {
                 crate::native_publication::prepare(&main, tree)?;
             }

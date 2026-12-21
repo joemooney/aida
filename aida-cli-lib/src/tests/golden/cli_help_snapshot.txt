@@ -33680,8 +33680,8 @@ Commands:
   review  Run a standalone headless reviewer on `PR-<N>`
   take    Create/reuse a takeover worktree on a PR's branch and launch a background implementer with
           a frozen brief
-  impl    Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane
-          with a frozen brief
+  impl    Create/reuse a fresh worktree off the project's default branch and launch a background
+          implementer lane with a frozen brief
   train   Ship a serialized queue of PRs (`aida pr ship` -> `update-branch` -> `train`)
   help    Print this message or the help of the given subcommand(s)
 
@@ -33821,8 +33821,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida dispatch request impl
-Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane with a
-frozen brief
+Create/reuse a fresh worktree off the project's default branch and launch a background implementer
+lane with a frozen brief
 
 Usage: aida dispatch request impl [OPTIONS] --name <NAME> --branch <BRANCH> --spec <SPEC> --brief <BRIEF>
 
@@ -68225,7 +68225,7 @@ Working on aida itself
       "request",
       "impl"
     ],
-    "about": "Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane with a frozen brief",
+    "about": "Create/reuse a fresh worktree off the project's default branch and launch a background implementer lane with a frozen brief",
     "flags": [
       {
         "name": "branch",
