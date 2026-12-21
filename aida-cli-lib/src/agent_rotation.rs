@@ -15,9 +15,11 @@
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use std::io::Write;
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// The generation (1-based) a supervised child runs as.
@@ -706,6 +708,55 @@ pub(crate) fn queued_deputy_jobs_section(base: Option<&Path>, grant: Option<&str
     out
 }
 
+// trace:TASK-4359 | ai:codex
+/// End the pinned child, leaving its actual wait status to the launcher.
+pub(crate) fn end_pinned_child(pidfd: &OwnedFd, stop: &AtomicBool) -> bool {
+    let stopped = || stop.load(Ordering::SeqCst);
+    let exited_or_unreadable = || {
+        let mut poll_fd = libc::pollfd {
+            fd: pidfd.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // Readable before reap, and hangup after reap. Poll errors also
+        // suppress signals because liveness could not be confirmed.
+        (unsafe { libc::poll(&mut poll_fd, 1, 0) }) != 0
+    };
+    if stopped() || exited_or_unreadable() || !send_pinned_signal(pidfd, libc::SIGTERM) {
+        return false;
+    }
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !stopped() && !exited_or_unreadable() {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            send_pinned_signal(pidfd, libc::SIGKILL);
+            break;
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(50)));
+    }
+    true
+}
+
+fn send_pinned_signal(pidfd: &OwnedFd, signal: libc::c_int) -> bool {
+    #[cfg(test)]
+    PINNED_SENDS.with_borrow_mut(|sends| sends.push((signal, Instant::now())));
+    (unsafe {
+        libc::syscall(
+            libc::SYS_pidfd_send_signal,
+            pidfd.as_raw_fd(),
+            signal,
+            std::ptr::null::<libc::siginfo_t>(),
+            0,
+        )
+    }) == 0
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PINNED_SENDS: std::cell::RefCell<Vec<(libc::c_int, Instant)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// A bounded poller independent of vendor Stop decisions. It never signals a
 /// PID discovered from disk: only the pidfd-pinned child this launcher spawned.
 // trace:STORY-2653 | ai:codex
@@ -732,9 +783,9 @@ impl TurnMonitor {
         let stopped = Arc::clone(&stop);
         // A pidfd pins the child identity even if wait() reaps it before the
         // monitor joins. Never fall back to signalling a recyclable numeric PID.
-        use std::os::fd::{AsRawFd, FromRawFd};
+        use std::os::fd::FromRawFd;
         let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, child_pid, 0) };
-        let pidfd = (fd >= 0).then(|| unsafe { std::os::fd::OwnedFd::from_raw_fd(fd as i32) });
+        let pidfd = (fd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(fd as i32) });
         let thread = std::thread::spawn(move || {
             let Some(pidfd) = pidfd else {
                 eprintln!("warning: rotation cannot pin child identity; automatic exit disabled");
@@ -804,32 +855,8 @@ impl TurnMonitor {
                                     }
                                     continue;
                                 }
-                                eprintln!("rotation: fresh handoff at turn boundary; ending {handle} #{generation}");
-                                unsafe {
-                                    libc::syscall(
-                                        libc::SYS_pidfd_send_signal,
-                                        pidfd.as_raw_fd(),
-                                        libc::SIGTERM,
-                                        std::ptr::null::<libc::siginfo_t>(),
-                                        0,
-                                    );
-                                }
-                                // A vendor/goal handler may ignore TERM. Only the
-                                // pinned child receives escalation, never its process group.
-                                for _ in 0..40 {
-                                    if stopped.load(Ordering::SeqCst) {
-                                        return;
-                                    }
-                                    std::thread::sleep(std::time::Duration::from_millis(50));
-                                }
-                                unsafe {
-                                    libc::syscall(
-                                        libc::SYS_pidfd_send_signal,
-                                        pidfd.as_raw_fd(),
-                                        libc::SIGKILL,
-                                        std::ptr::null::<libc::siginfo_t>(),
-                                        0,
-                                    );
+                                if end_pinned_child(&pidfd, &stopped) {
+                                    eprintln!("rotation: fresh handoff at turn boundary; ending {handle} #{generation}");
                                 }
                                 return;
                             }
