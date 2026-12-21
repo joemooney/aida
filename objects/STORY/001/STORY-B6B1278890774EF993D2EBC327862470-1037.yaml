@@ -14,12 +14,12 @@ description: |
   AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
 
   Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T07:32:00.860331605Z
+modified_at: 2026-12-21T07:49:42.429883006Z
 req_type: Story
 tags:
 - architecture
@@ -1954,6 +1954,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a29793-e76c-72f0-898a-47a27ae09270
+  author: aida-auto-bump
+  timestamp: 2026-12-21T07:49:42.380933782Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a29793-e79d-7ac2-af16-38ed4bd82556
+  timestamp: 2026-12-21T07:49:42.429878895Z
+  agent: aida
+  commit_sha: 3bd024bf5e7953e67f8eed72491dea9e63b84887
+  summary: Round 2 approved for PR 6397 and STORY-3966 at 87736ac6fa47eb5f9e073ca8bfbacb9d9dfe7d57. Reviewed the landed tree 3cf29ed8271471580e2248ccee2136dbaeb4905a on pinned main ff36f3fee0d3e1bd1e44302873f3bc7632e2e04e. The head is one commit behind. That base commit touches no file in the landing diff and no conclusion depends on it. AC2 PASS. The sign-in exit observation must precede its local deadline. The vendor-run sandbox carries the caller's absolute cutoff through setup and ETXTBSY backoff, refuses a first start at an expired cutoff, and refuses a probe result observed at the deadline. At pinned main, the first spawn and finished-probe arms lack those checks. Fixtures cover the sign-in cap, an expired cutoff with ready and busy bwrap, retry after releasing the writer at cutoff, sandbox exits observed at and before the cutoff, and the actual caller with setup delayed to its cutoff. The completed deadline scope supports the completing STORY-3966 trailer in the title and both non-merge commit subjects. AC1 and AC5 PASS based on the versioned real-binary contract fixtures and the unchanged shared reviewer call path. AC3 remains partial on literal no-tools evidence for read-only Codex, already deferred on STORY-3966. AC4 PASS for the affected paths with existing signal and reader-loss fixtures. Preflight cancellation and hard-kill descendant evidence remain previously deferred. AC6 PASS for the affected paths based on the whole-answer fixtures. Elapsed_ms semantic coverage and criterion trace coverage remain previously deferred. No new unresolved finding. Exact-head FAST gates, FAST compile and aggregate build passed. FULL runtime tests and round 2 mutation runs were not observed. The PR body's earlier sandbox coverage note is superseded by the added boundary fixture at the reviewed head. No local tests or builds were run.
+  punted:
+  - 'punted: Round 1 full sweep. Reviewed exact head 1d49c296254736d881c53009711a4e0136162450 as landed tree b80096dd4b75f858d95fb1b09108077b80b47bb6 on protected main 82dad2fb7e542f81695fce74943bdff3a24c97e4. The PR is three commits behind. The base updates touch none of the files in the PR, so no finding depends on code changed by those updates. CI pending at review time. Source, existing fixtures and the implementer''s reported results were reviewed without running local tests. STORY-b6b1278890774ef993d2ebc327862470-1037.AC1 verified by the existing real-binary contract fixture (cargo test -p aida-cli --test story_3966_vendor_run story3966_every_outcome_has_its_whole_answer_and_exit_code) and the unchanged request parser and answer serializer. The changed sandbox timeout wiring lacks end-to-end evidence (finding 3). STORY-b6b1278890774ef993d2ebc327862470-1037.AC2 unverified. The new sign-in test covers a late observed exit. The new sandbox test covers a busy executable''s retry cutoff. The initial sandbox spawn can still start after the caller deadline, and the sandbox late-exit check and production cutoff propagation lack regression coverage (findings 1–3). The existing real-binary bad-request and redaction fixtures cover unknown fields, cap ceilings and known secrets. STORY-b6b1278890774ef993d2ebc327862470-1037.AC3 unverified. The command returns its answer on stdout and has no seat or posting dispatch. Full tool and write isolation across supported vendors lacks evidence (finding 6). STORY-b6b1278890774ef993d2ebc327862470-1037.AC4 unverified. Existing real-binary signal and stdout reader-loss tests check that the vendor family ends, and the sign-in cancellation test covers that phase. The sandbox preflight and hard-kill descendant limitations remain documented on main (finding 7). STORY-b6b1278890774ef993d2ebc327862470-1037.AC5 verified by RunnerCall::run_until routing to vendor_run::run_review and both run paths sharing start/run_guarded, the unchanged reviewer preflight fixtures (cargo test -p aida-cli-lib --lib story3966_reviewer), and the four-file diff with no moves. The intended probe timeout changes apply to the shared implementation. STORY-b6b1278890774ef993d2ebc327862470-1037.AC6 unverified. The whole-answer and all-request-fields fixture exercises field presence and most behavior. It normalizes elapsed_ms, and the existing loose bounds leave a constant-value mutation undetected (finding 8). Request changes for the remaining initial-start hole, both sandbox regression-test gaps, and the completion trailer while AC2 remains unmet. Findings 5–8 preserve existing evidence and contract follow-ups.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
@@ -1964,3 +1980,7 @@ filed_at:
   vendor: claude
   session: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-21T07:49:42.380926272Z
+  completion_sha: 3bd024bf5e7953e67f8eed72491dea9e63b84887
