@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T01:36:06.808373989Z
+modified_at: 2026-12-21T01:44:28.090695498Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -216,6 +216,12 @@ comments:
   modified_at: 2026-12-21T01:36:06.808373989Z
   session_id: 01a295eeb8ef
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29645-84ba-7c23-be17-ddbd88d1cda0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2985-a2` at head `113823a222b45e33ee4fd6cc1a74dd23c4248289`.'
+  created_at: 2026-12-21T01:44:28.090691914Z
+  modified_at: 2026-12-21T01:44:28.090691914Z
+  session_id: 01a295eeb8ef
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
