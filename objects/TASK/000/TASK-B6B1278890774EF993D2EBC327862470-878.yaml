@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T22:20:23.616303289Z
+modified_at: 2026-12-21T22:21:18.862741149Z
 req_type: Task
 tags:
 - architecture
@@ -703,6 +703,18 @@ comments:
   created_at: 2026-12-21T22:20:02.522953415Z
   modified_at: 2026-12-21T22:20:02.522953415Z
   session_id: 01a29aad42ca
+- id: 01a29ab1-e441-7d02-a6bb-8ded9365f278
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 15:2x MST), PR 6429 (TASK-3219) at 3611dcab: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (TASK-3219) because this round finishes AC1 and AC3.
+    1. The two earlier refusals use the permanent text from session/containment.rs:308 (one shared function or constant, not a copy): agent_launch.rs:3808 (direct resume target) and launch/contained.rs:2029-2036 (wrapper argv --resume / --fork-session). Each still refuses at the same point and for the same arguments; nothing new is allowed through. Drop "still-unwired" at agent_launch.rs:3800.
+    2. Tests: the existing assertions at launch_tests.rs:4741, :1214 and :3494 check the new text, and each of them still expects a refusal.
+    3. No other change. rg for "waits for private-state" and "unwired" in aida-cli-lib/src returns nothing for resume.
+    CAP 40 changed lines. LANDING: clean independent review at the new head (containment), full CI.
+  created_at: 2026-12-21T22:21:18.862741149Z
+  modified_at: 2026-12-21T22:21:18.862741149Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
   author: joe
