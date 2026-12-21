@@ -1191,6 +1191,19 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     } else {
         None
     };
+    // trace:TASK-HOME-2195 | ai:codex
+    if opts.category.is_none() && !opts.heal && !opts.quiet_output {
+        if let Some(note) = crate::gate::mandate_gates::missing_gate_branch_note(&project_root) {
+            findings.push(DoctorFinding {
+                category: "gate-branches".into(),
+                id: "missing-gate-branch".into(),
+                summary: "Mandates require an operator gate branch entry for this repository"
+                    .into(),
+                action: note,
+                safe_heal: false,
+            });
+        }
+    }
     let mut report = DoctorReport::from_findings(findings);
     report.github_core_budget = budget_info;
     if doctor_category_selected(opts.category.as_deref(), crate::loose_objects::CATEGORY)? {

@@ -293,7 +293,16 @@ fn branch_proposal(project_root: &Path) -> Option<String> {
     }
     tracking_commit(project_root, &format!("origin/{branch}"), false).ok()?;
     let entry = branch_entry(git_dir.to_str()?, branch).ok()?;
-    Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{entry}"))
+    Some(format!(". The operator can name the branch: add these lines to ~/.aida/config.toml, only the second if [gate_branches] is there already:\n[gate_branches]\n{entry}"))
+}
+
+/// The refusal every mandate gets in this repository when only the operator's
+/// missing `[gate_branches]` line causes it. Setup shows it before the first one.
+// trace:TASK-HOME-2195 | ai:codex
+pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
+    let refusal = committed_tip(project_root).err()?.to_string();
+    let proposal = branch_proposal(project_root)?;
+    refusal.ends_with(&proposal).then_some(refusal)
 }
 
 /// One `[gate_branches]` line. The path is written as a TOML key, which can't
