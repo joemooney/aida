@@ -14,12 +14,12 @@ description: |
   AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
 
   Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T07:15:04.263209536Z
+modified_at: 2026-12-21T07:30:53.970283105Z
 req_type: Story
 tags:
 - architecture
@@ -1560,6 +1560,12 @@ comments:
   modified_at: 2026-12-21T07:15:04.263209536Z
   session_id: 01a2973d3787
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29782-af92-7b32-a7ed-73a10d99f555
+  author: aida-publication-done
+  content: Implementer push 87736ac6fa47 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T07:30:53.970282372Z
+  modified_at: 2026-12-21T07:30:53.970282372Z
+  session_id: 01a2973d3787
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
@@ -1934,6 +1940,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29782-af92-7b32-a7ed-739ef724b35c
+  author: aida-publication-done
+  timestamp: 2026-12-21T07:30:53.970280165Z
+  session_id: 01a2973d3787
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
