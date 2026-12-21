@@ -1,5 +1,6 @@
 id: 01a29984-6d3d-7283-bb41-266014f3509d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1104
+agreed_id: STORY-4456
 title: whoami shows the session's own grant and mandate; mandate status groups the grant list
 description: |
   Requested by the operator on 2026-12-21: an agent asked "what are you allowed to do?" should be able to answer from one command.
@@ -36,6 +37,13 @@ feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
 modified_at: 2026-12-21T16:52:02.493998911Z
 req_type: Story
+history:
+- id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
+  author: joe
+  timestamp: 2026-12-21T16:53:31.615802145Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
   branch: main
