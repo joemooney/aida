@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T17:08:35.502675291Z
+modified_at: 2026-12-21T17:27:13.783220044Z
 req_type: Story
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
@@ -50,6 +50,24 @@ comments:
   modified_at: 2026-12-21T16:55:28.719835547Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299a4-a5cc-75a1-9fcd-2cbe9c4fa30b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cefb88d812b8ce662c45a528cebcfd1c2d7efe77 and the uncommitted native worktree diff for slice 1.
+
+    - AC1: [evidence: behavioral-test] Grant text and absence assertions are in story_b6b_098_whoami_tests.rs:427, :546 and :574. The source uses one shared grant-status call with the role-status root resolver and projects only the requested data.
+    - AC2: [evidence: behavioral-test] The same file at :546 and :648 checks line order and separate mandate and goal ownership. The JSON assertion at :698 preserves goal.mandate.
+    - AC3: [evidence: documentation-inspection] The CLI work-autonomy chapter and showcase now describe the grant and mandate lines in display order.
+
+    Probe findings: Text and JSON share a projection that removes the grant prefix and summarizes process-binding refusals. The view uses the gate's validity result and adds no authority-changing path. Self-review aligned roster-root resolution with role status. The source and documentation guards passed. The CLI library check was warning-free, and 58 CI guard library tests passed.
+
+    Remaining publication gate: the targeted lib test builds two direct whoami struct fixtures at story_2243_advisor_goal_tests.rs:271 and :415. Both need an explicit grant: None, outside the brief's file scope. The targeted tests and independent mutation failures have not been demonstrated. The 145-line worktree diff has no publication declaration.
+  created_at: 2026-12-21T17:27:13.783220044Z
+  modified_at: 2026-12-21T17:27:13.783220044Z
+  session_id: 01a299933506
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
