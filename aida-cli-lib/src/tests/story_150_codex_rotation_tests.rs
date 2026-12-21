@@ -469,6 +469,18 @@ exit 0
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
+    launch_pty_cases(&["signal", "exit", "exit-raw", "no-terminal", "rotation"]);
+}
+
+// trace:TASK-4359 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4359_report_stop_launch_pty() {
+    launch_pty_cases(&["report-unmanaged"]);
+}
+
+#[cfg(target_os = "linux")]
+fn launch_pty_cases(cases: &[&str]) {
     use std::process::Command;
     const RESET: &str = "\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
     let env = aida_core::exec_context::Environment::capture();
@@ -504,6 +516,10 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
             assert!(out.status.success());
             out.stdout
         };
+        if let Some(report) = case.strip_prefix("report-") {
+            report_pty_case(report, &env, &exe, &name, state);
+            return;
+        }
         let ending = match case {
             "exit" => "stty \"$cooked\" < /dev/tty; exit 0",
             "exit-raw" => "exit 0",
@@ -542,7 +558,7 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         }
         return;
     }
-    for case in ["signal", "exit", "exit-raw", "no-terminal", "rotation"] {
+    for &case in cases {
         let home = tempfile::tempdir().unwrap();
         let log = home.path().join("log");
         std::fs::write(&log, "").unwrap();
@@ -566,9 +582,20 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
             .unwrap();
         let output = [out.stdout, std::fs::read(&log).unwrap()].concat();
         let output = String::from_utf8_lossy(&output);
+        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
+        if case.starts_with("report-") {
+            let term = 0;
+            assert_eq!(
+                output.matches("pidfd attempt 15").count(),
+                term,
+                "{case}: {output}"
+            );
+            assert!(!output.contains("pidfd attempt 9"), "{case}: {output}");
+            assert_eq!(output.matches(RESET).count(), term, "{case}: {output}");
+            continue;
+        }
         let countdown = output.find("\rrelaunching ");
         assert!(countdown.is_some(), "{case}: {output:?}");
-        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
         if matches!(case, "signal" | "rotation") {
             let before = &output[..countdown.unwrap()];
             assert!(case != "rotation" || before.contains("exited: success=true code=0"));
@@ -578,6 +605,69 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
             assert!(!output.contains("\x1b[?2026l"), "{case}: {output:?}");
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn report_pty_case(
+    case: &str,
+    env: &aida_core::exec_context::Environment,
+    exe: &std::path::Path,
+    name: &str,
+    state: impl Fn() -> Vec<u8>,
+) {
+    use std::io::{BufRead, Write};
+    use std::os::{fd::AsRawFd, unix::process::ExitStatusExt};
+
+    if case == "bind" {
+        let root = std::env::current_dir().unwrap();
+        let binary = agent_registry::AgentBinaryIdentity::new("test".into(), "test".into());
+        agent_registry::touch_session_start_agent(&root, &root, Some("native"), &binary).unwrap();
+        return;
+    }
+    // This subprocess stands in for single-threaded CLI startup.
+    unsafe { crate::launch_sequence::retain_report_pipe(env) };
+    let (ready, ready_writer) = std::io::pipe().unwrap();
+    let (release_reader, mut release) = std::io::pipe().unwrap();
+    let proc_fd = |fd| format!("/proc/{}/fd/{fd}", std::process::id());
+    let ready_fd = proc_fd(ready_writer.as_raw_fd());
+    let release_fd = proc_fd(release_reader.as_raw_fd());
+    let mut fx = fixture("");
+    fx.binary.set_file_name("codex");
+    let on_term = "exit 0";
+    crate::test_exec::write_executable(
+        &fx.binary,
+        &format!(
+            r#"#!/bin/sh
+[ "$1" != --version ] || {{ echo 'codex-cli 0.50.0'; exit 0; }}
+trap 'touch term-receipt; {on_term}' TERM
+stty raw -echo < /dev/tty || exit 9
+BUG_2896_LAUNCH=report-bind '{}' --exact '{name}' > bind.log 2>&1 || exit 9
+echo spawn >> generations.log
+# Redirect the compound command so an interrupted read cannot exit the worker.
+{{
+    printf '%s\n' "$AIDA_REPORT_STOP" > '{ready_fd}'
+    while :; do read -r go && exit 0; done
+}} < '{release_fd}'
+"#,
+            exe.display()
+        ),
+    );
+    let mut ready = std::io::BufReader::new(ready);
+    let mut selector = String::new();
+    let before = state();
+    let on_spawn = || {
+        assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
+        assert!(selector.trim().is_empty(), "unexpected report selector");
+        release.write_all(b"go\n").unwrap();
+    };
+    #[rustfmt::skip]
+    let exit = run_agent_generation(
+        &fx.binary, &codex_config(), &plan(&fx.project, None), None, &[], None,
+        false, false, None, None, on_spawn,
+    ).unwrap();
+    assert_eq!(exit.status.into_raw(), 0);
+    assert_ne!(state(), before);
+    assert!(!fx.project.join("term-receipt").exists());
 }
 
 // STORY-HOME-1054 S1a-2 r1: run_rotating_agent's Antigravity branch, with a
