@@ -69,7 +69,7 @@ fn prompt_suffix(default: bool, ask_ai: bool) -> String {
 
 pub(crate) fn confirm_with_context(
     question: &str,
-    default: bool,
+    default: impl Into<Option<bool>>,
     card: &ContextCard,
 ) -> Result<bool> {
     let stdin = std::io::stdin();
@@ -77,6 +77,11 @@ pub(crate) fn confirm_with_context(
     let stdout = std::io::stdout();
     let mut output = stdout.lock();
     confirm_with_context_io(question, default, card, &mut input, &mut output, None)
+}
+
+// trace:TASK-4403 | ai:codex
+pub(crate) fn confirm_inline_grant(question: &str, card: &ContextCard) -> Result<bool> {
+    confirm_with_context(question, None, card)
 }
 
 pub(crate) fn confirm_with_context_and_ai<F>(
@@ -104,27 +109,33 @@ where
 
 fn confirm_with_context_io<R: BufRead, W: Write>(
     question: &str,
-    default: bool,
+    default: impl Into<Option<bool>>,
     card: &ContextCard,
     input: &mut R,
     output: &mut W,
     mut ask_ai: Option<&mut dyn FnMut(&mut dyn Write) -> Result<()>>,
 ) -> Result<bool> {
+    let default = default.into();
     loop {
         write!(
             output,
             "{} {} ",
             question,
-            prompt_suffix(default, ask_ai.is_some())
+            prompt_suffix(default.unwrap_or(true), ask_ai.is_some())
         )?;
         output.flush()?;
 
         let mut answer = String::new();
         input.read_line(&mut answer)?;
+        match (default, answer.as_str()) {
+            (None, "\n" | "\r\n") => return Ok(true),
+            (None, line) if !line.ends_with('\n') => return Ok(false),
+            _ => {}
+        }
         match parse_context_prompt_answer(&answer) {
             ContextPromptAnswer::Yes => return Ok(true),
             ContextPromptAnswer::No => return Ok(false),
-            ContextPromptAnswer::Empty => return Ok(default),
+            ContextPromptAnswer::Empty => return Ok(default.unwrap_or(false)),
             ContextPromptAnswer::Help => {
                 writeln!(output, "{}", card.render())?;
             }
@@ -207,6 +218,44 @@ mod tests {
 
         assert!(accepted);
         assert!(String::from_utf8(output).unwrap().contains("[Y/n/?]"));
+    }
+
+    #[test]
+    fn inline_grant_requires_a_complete_affirmative_line() {
+        let cases: &[(&[u8], Option<bool>, usize)] = &[
+            (b"\n", Some(true), 1),
+            (b"\r\n", Some(true), 1),
+            (b"y\n", Some(true), 1),
+            (b"yes\n", Some(true), 1),
+            (b"n\n", Some(false), 1),
+            (b"no\n", Some(false), 1),
+            (b" \t\n", Some(false), 1),
+            (b"", Some(false), 1),
+            (b"y", Some(false), 1),
+            (b"\xff\ny\n", None, 1),
+            (b"?\n\n", Some(true), 2),
+            (b"maybe\nn\n", Some(false), 2),
+            (b"maybe\ny\n", Some(true), 2),
+        ];
+        let card = card();
+        let run = |answer: &[u8], default| {
+            let mut input = Cursor::new(answer);
+            let mut output = Vec::new();
+            let result =
+                confirm_with_context_io("Launch?", default, &card, &mut input, &mut output, None);
+            (result, String::from_utf8(output).unwrap())
+        };
+        for &(answer, expected, prompts) in cases {
+            let (accepted, text) = run(answer, None);
+            assert_eq!(accepted.ok(), expected, "answer {answer:?}");
+            assert_eq!(text.matches("Launch? [Y/n/?]").count(), prompts, "{text}");
+            assert_eq!(text.contains("Deciding: "), answer.starts_with(b"?"));
+        }
+        for default in [false, true] {
+            for (answer, expected) in [("\n", default), ("", default), ("y", true)] {
+                assert_eq!(run(answer.as_bytes(), Some(default)).0.unwrap(), expected);
+            }
+        }
     }
 
     #[test]

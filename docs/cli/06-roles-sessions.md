@@ -453,8 +453,10 @@ first prints what a yes would issue (the launched seat; the parent `advisor`
 seat, delegating only that seat; when it expires; that it is one-time, bound to
 this launcher and never exported to your shell), then asks: *No parent grant in
 this shell. Launch the `<seat>` under a one-time grant from you (operator)?
-[y/N/?]*. Only a typed `y` issues the grant: that is the proof a person is
-present. Enter, `n` or end of input issues nothing; `?` shows the details again. On yes, AIDA issues an `advisor` grant
+[Y/n/?]*. Pressing Enter or typing `y` at an interactive terminal with no agent
+environment issues the grant and is the proof a person is present. Answering `n`
+or ending input (Ctrl-D) issues nothing. Use `?` to see the details again. On yes,
+AIDA issues an `advisor` grant
 the same way `aida role enter advisor --delegate-seat <seat>` does (your
 roster must allow both seats), marked `origin: agent-new-inline` in its grant
 record. That grant lasts at most 8 hours (less if `[seat] max_grant_hours` is
