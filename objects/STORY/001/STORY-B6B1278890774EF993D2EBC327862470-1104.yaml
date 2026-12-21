@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T20:44:29.605166786Z
+modified_at: 2026-12-21T21:28:47.826941767Z
 req_type: Story
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
@@ -96,6 +96,24 @@ comments:
   modified_at: 2026-12-21T18:48:11.129566864Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a81-ce3c-7143-9e5d-3d5346294ff9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49dcc33f2f21cc1bc5872045368045711fc360a8 plus the uncommitted native-lane diff against origin/main. The worktree patch contains exactly the five brief-authorized files and 149 changed lines.
+
+    - [evidence: behavioral-test] `valid_grant_and_mandate_render_on_separate_lines_in_order` covers both renderers and the time format. The mandate-in-goal mutation failed the goal assertion.
+    - [evidence: behavioral-test] `expired_revoked_and_unreadable_grants_render_refusals` covers refusal reasons, the recovery command and an unknown seat. The all-valid mutation failed the expired row.
+    - [evidence: behavioral-test] `idle_next_item_skips_finished_work_and_reaches_the_role_pool`, `mandate_and_goal_are_independently_optional`, and `json_projection_is_structured` cover an absent grant, independent optional lines, and the retained JSON mandate field.
+    - [evidence: documentation-inspection] The two CLI references describe the current order. The advisor fixtures only add absent grants.
+    - [evidence: manual-inspection] The view reads one shared grant status snapshot and adds no authority or mutation path. Optional values preserve the zero-record case, UTC expiry uses the existing formatter and JSON keeps its existing field names. Refusals lose the grant prefix, and binding refusals substitute a message without binding details or PIDs. Both mutation changes were removed and the patch matches the saved publication copy.
+
+    The final targeted run passed 107 tests. The library check, formatting, ratchet inventory, structural guards, 51 fast gates, 58 CI-guard tests, and CLI build all passed. Independent review and full CI are pending host publication. Slice 2 remains open.
+  created_at: 2026-12-21T21:28:47.826941767Z
+  modified_at: 2026-12-21T21:28:47.826941767Z
+  session_id: 01a29a58d1da
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
