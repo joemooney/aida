@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Landed 11:46: 6399, 6410. Next train 6415. 6418 r1 in a lane, 6419 r1 brief coming, 6380 r2 may start. Nothing waits for Joe except BUG-2447.'
+due_since: 2026-12-21T19:49:38.829766597Z
+due_reason: every 1h
