@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-21T03:27:31.879276034Z
+modified_at: 2026-12-21T04:20:14.094314342Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2493,6 +2493,25 @@ comments:
   modified_at: 2026-12-21T03:22:15.410478295Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a296d4-2109-73f1-b41f-a40cce4e666c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ee9c81c3ea6316dca075d1e828550609f7ecc1b3 plus native worktree diff 0a0e6f5368f7721f23a7cff6484c85db793b1bf3 (149 changed lines). The branch is based on the pinned origin/main and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/task_1945_review_watch_supersede_tests.rs:1113 proves settle returns under lease-write contention, a concurrent waiter acquires admission, and the deferred attempt retains its slot, saved state and log. After release the next pass publishes one receipt. The test at :1161 counts one receipt try across two lost attempts under ownership contention and observes a later Reserved attempt reconcile. Dispatch and drain both call the same implementation at aida-cli-lib/src/review_watch.rs:1058.
+
+    AC2: [evidence: behavioral-test] The waiter test exercises the existing admission guard across load, reconciliation and pruning at aida-cli-lib/src/review_watch.rs:963. Existing exact-lease and ownership-generation validation protect publication at aida-cli-lib/src/ownership/reader.rs:597. The filtered receipt tests cover changed-lease refusals and adoption of an already published receipt.
+
+    Probe results: The shared receipt path centralizes snapshot parsing and rechecks the captured lease under the writer lock. Zero-receipt passes never start a deadline, one busy attempt can consume it, and later lost receipts defer while reservations continue. A contended lock preserves state and capacity. Attempt confirmation and the receipt reader's contained-seat refusal still apply. The source scanner required an explicit test-only hook block, and the writer inventory required deleting the old helper's row. Both guards passed after those changes.
+
+    M1 timed out in settle, M2 pruned a deferred attempt, and M3 counted two tries. Each mutation failed alone and was restored. All specified gates returned 0, including 58 CI-guard tests, 51 fast gates and the final exact-tree run with 447 passed. The prescribed filters exclude the caller of the older task_1993 lost-receipt helper. The new waiter test covers receipt publication with the lock free.
+
+    Residual limits: Publication that has begun can finish past the deadline. The advisor accepted dropping the 10-second per-tick limit, typed retry and ended evidence, intent-only recovery, the supervisor settler, and handling a clock set back between two readings.
+  created_at: 2026-12-21T04:20:14.094314342Z
+  modified_at: 2026-12-21T04:20:14.094314342Z
+  session_id: 01a296a37a91
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
