@@ -150,6 +150,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a299ea-26c9-7fa2-9cbc-6ee48f6b0004
+  author: joe
+  timestamp: 2026-12-21T18:43:09.129573353Z
+  session_id: 01a299e7319a
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -163,3 +168,24 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep — BUG-2987 PARTIAL. Reviewed the entire supplied diff against protected main 9b27c8a90ce852d293fee5dc2c0a780815327596. The merge base is that same commit. The original PR head 3dd9f718672ac6a8d22ed588d87f749ec5749786 has the pinned landed tree ea6b42ec7916269fa9d3b2b05a756341788f22e4. The reviewer-pickup claim already covers this head.
+
+    The generated worksheet did not extract the canonical spec's plain-text ACCEPTANCE block. The three rows below come from the full canonical BUG-2987 description. The last row is the advisor's recorded sign-off condition.
+
+    - AC1. With one invalid Python file and one valid test that carries a criterion marker, aida criteria reports that test — verified by source inspection of the shared scanner and the regression's test_c_valid.py:2 assertion, with the implementer's reported passing publication run on the reviewed criteria.rs blob.
+    - AC2. A marker in a readable line of a file with invalid bytes elsewhere is found — verified by the same evidence and the test_b_mixed.py:3 assertion. The reported skip-whole-file mutation lost this assertion.
+    - AC3. A dangling link named like a source file does not end the scan — verified by the same regression's Unix dangling symlink fixture, successful scan and exact result set. Source inspection confirms collection by extension and continuation after the read error.
+    - Advisor sign-off. A skipped or partly readable file can only make a criterion look untested, never tested — unverified. Source inspection confirms a damaged marker can be credited as a complete one because the replacement character is treated as a token boundary.
+    - BUG-2987 (bug protocol), the PR touches at least one test file — met. The protocol classifier in protocol_gate.rs counts inline Rust test hunks and criteria.rs adds a #[test] regression.
+
+    The existing publication evidence names cargo test --profile agent -p aida-cli-lib --lib -- criteria story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests (reported job j20261221T175624519-3-0-995da9ef6594, 182 passing tests, criteria.rs blob 4e796980f3f03c5c88fc6e4d79e5252ac54faa83). No local tests or builds were run. CI pending at review time: exact-head FAST gates and FAST compile were running, with no failures and merge-hold-gate successful. The advisor's separate FULL CI landing requirement remains pending.
+
+    The PR title and the only head commit both declare completion. BUG-2987 is Done. If the defect is deferred and the trailer becomes Refs, BUG-2696 still permits landing to complete the Done spec. The advisor should return it to In Progress before a partial landing.
+  recovery_hint: address the review findings, move BUG-2987 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T18:43:08.673619660Z
