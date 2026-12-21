@@ -5,3 +5,10 @@ last_by:
   session: 01a294c9-48eb-75f1-9b3b-393443becccb
   vendor: claude
 result: done
+note: 'product: unread [handoff] from peer:herdr:product, 82m old: [handoff from herdr:product] "aida criteria <ID>" fails for every spec in herdr …; product: unread [handoff] from peer:herdr:product, 78m old: [handoff from herdr:product] Please disregard ho-db383477 (aida criteria fails o…'
+due_since: 2026-12-21T18:22:21.273554434Z
+due_reason: on CronJobFired:mail-backlog-guard-route-product
+due_failure:
+  trip_id: mail-backlog-guard-route-product@2026-12-21T18:22:21Z
+  job: mail-backlog
+  error: 'product: unread [handoff] from peer:herdr:product, 82m old: [handoff from herdr:product] "aida criteria <ID>" fails for every spec in herdr …; product: unread [handoff] from peer:herdr:product, 78m old: [handoff from herdr:product] Please disregard ho-db383477 (aida criteria fails o…'
