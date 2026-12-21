@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-21T15:32:04.756571124Z
+last_run: 2026-12-21T15:35:25.969302076Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Only finding: 6412 red in lib-0 (source-text test); rework routed 08:06, lane running on dell1. Not a flake.'
-due_since: 2026-12-21T15:35:10.793198607Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-21T15:28:19.748146258Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'Trip of 08:28, same evidence as before: 6412 rework lane running; 6413 test round running; 6410 and 6399 wait for Joe; 6380 behind 6399. No shared cause.'
