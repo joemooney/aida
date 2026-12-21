@@ -24,10 +24,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-21T21:56:40.798591501Z
+modified_at: 2026-12-21T22:29:48.535101089Z
 req_type: Story
 tags:
 - placement:guidance-only
+comments:
+- id: 01a29ab9-a977-7a70-b5d0-dbbc068c2e43
+  author: joe
+  content: 'Draft guidance-only branch prepared in isolated worktree /home/joe/ai/aida-contracts-guidance (branch feat/contracts-guidance-draft, local/unpushed, waiting for STORY-71 pilot evidence and advisor approval): adds contracts-discipline.md to aida-core/templates/.aida/discipline/, updates aida-req/evaluate/implement/review skill masters, synced mirrors cleanly (make check-templates OK; cargo test --profile agent -p aida-core -- discipline budget: 29 unit + 1 context_budget passed, 0 failed).'
+  created_at: 2026-12-21T22:29:48.535101089Z
+  modified_at: 2026-12-21T22:29:48.535101089Z
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
