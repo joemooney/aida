@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T16:57:19.538303496Z
+modified_at: 2026-12-21T17:25:00.008234842Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -598,6 +598,15 @@ comments:
   modified_at: 2026-12-21T16:53:22.701790909Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299a2-9c19-73e0-b889-f46c8a0f6385
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4556eaa32b80100f4573bc8ec7a7fdc8dfa1439b and pending frozen tree 1ff7775897a68653a2e0953e63406227b4118a5c. The Round 2 diff changes eight lines in mailbox_store.rs. The receipt cache is keyed by worktree and recipient. The inclusive threshold gives 2,048 folders at 1,048,576 and 512 below that threshold or when the limit is unreadable. The old threshold failed the 1,048,575 assertion with 2,048 returned instead of 512. The final run passed 186 tests, including bug_2986_receipt_load_limits. Compile, formatting, ratchet inventory, and all 51 fast gates passed. The two coverage gaps identified in the brief remain deferred.
+  created_at: 2026-12-21T17:25:00.008234842Z
+  modified_at: 2026-12-21T17:25:00.008234842Z
+  session_id: 01a29988ec1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
