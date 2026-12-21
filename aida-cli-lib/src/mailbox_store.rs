@@ -17,6 +17,7 @@ use aida_core::mailbox::{
 };
 use aida_core::mailbox_lifecycle::CanonicalPermit;
 use anyhow::{Context, Result};
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// The local mailbox directory: `<project_root>/.aida/mailbox/` (fast layer).
@@ -544,6 +545,26 @@ impl ReadEvidence {
             .cloned()
             .collect()
     }
+}
+
+// trace:BUG-2986 | ai:codex
+pub(crate) fn seat_reads(root: &Path, store: &Path, mail: &[Message]) -> (HashSet<String>, bool) {
+    use aida_core::mailbox::Recipient;
+    use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
+    let visible = mail.iter().filter(|m| !m.deleted && !m.archived);
+    let candidates = visible.filter_map(|m| match &m.to {
+        Recipient::Agent(to) if to.starts_with("seat:") => Some((m.id.as_str(), to.as_str())),
+        _ => None,
+    });
+    let seats: BTreeMap<_, _> = candidates.collect();
+    if seats.is_empty() {
+        return Default::default();
+    }
+    let home = mailbox_home(root);
+    let limits = crate::mailbox_view::explicit_limits();
+    MailboxContext::resolve_or_local(home.root(), Some(store))
+        .map(|ctx| seat_list_reads(&ctx, seats, &limits))
+        .unwrap_or((Default::default(), true))
 }
 
 /// PURE: per agent recipient, the unread messages in an already-merged
