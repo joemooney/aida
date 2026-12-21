@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T01:02:05.065538010Z
+modified_at: 2026-12-21T01:02:22.728092712Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -140,6 +140,19 @@ comments:
     Codex lane; Claude if Codex refuses the work. Normal priority: it does not go ahead of open fix rounds, BUG-2985 or STORY-3181.
   created_at: 2026-12-21T01:02:05.065538010Z
   modified_at: 2026-12-21T01:02:05.065538010Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2961e-fe55-7893-88b6-d1387222f2cf
+  author: joe
+  content: |
+    ADVISOR AMENDMENT (2026-12-20 18:0x MST) to the ruling on PR 6379 (TASK-4403), after the product seat's proposal. Both ask for the same design; this settles the differences.
+    a. Added: at this prompt an answer that ends without a newline (end of input after some text) is a no, also "y". It is one check after main's read_line, as in the second commit of the old branch. Main accepts "y" there; the acceptance says end of input mints nothing.
+    b. Unchanged: a line of only spaces or tabs is a no, as on main. It is not asked again.
+    c. Confirmed: "y", Ctrl-D, Enter counts as "y" plus Enter, as on main. This reverses point 1 of ruling-6362-r2.
+    d. A test with line mode switched off is not required, because main's reader stays. It may be added if it fits the cap.
+    e. New branch from main, 25 changed production lines and 120 in all, documentation included.
+  created_at: 2026-12-21T01:02:22.728092712Z
+  modified_at: 2026-12-21T01:02:22.728092712Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
