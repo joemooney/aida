@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2987",
+  "publishes": [
+    {
+      "at": "2026-12-21T22:13:54.525343046Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T18:42:54.523002191Z",
+      "spec": "BUG-2987",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6419,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3dd9f718672ac6a8d22ed588d87f749ec5749786"
+      }
+    },
+    {
+      "ts": "2026-12-21T18:43:10.190788172Z",
+      "spec": "BUG-2987",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep — BUG-2987 PARTIAL. Reviewed the entire supplied diff against protected main 9b27c8a90ce852d293fee5dc2c0a780815327596. The merge base is that same commit. The original PR head 3dd9f718672ac6a8d22ed588d87f749ec5749786 has the pinned landed tree ea6b42ec7916269fa9d3b2b05a756341788f22e4. The reviewer-pickup claim already covers this head.\n\nThe generated worksheet did not extract the canonical spec's plain-text ACCEPTANCE block. The three rows below come from the full canonical BUG-2987 description. The last row is the advisor's recorded sign-off condition.\n\n- AC1. With one invalid Python file and one valid test that carries a criterion marker, aida criteria reports that test — verified by source inspection of the shared scanner and the regression's test_c_valid.py:2 assertion, with the implementer's reported passing publication run on the reviewed criteria.rs blob.\n- AC2. A marker in a readable line of a file with invalid bytes elsewhere is found — verified by the same evidence and the test_b_mixed.py:3 assertion. The reported skip-whole-file mutation lost this assertion.\n- AC3. A dangling link named like a source file does not end the scan — verified by the same regression's Unix dangling symlink fixture, successful scan and exact result set. Source inspection confirms collection by extension and continuation after the read error.\n- Advisor sign-off. A skipped or partly readable file can only make a criterion look untested, never tested — unverified. Source inspection confirms a damaged marker can be credited as a complete one because the replacement character is treated as a token boundary.\n- BUG-2987 (bug protocol), the PR touches at least one test file — met. The protocol classifier in protocol_gate.rs counts inline Rust test hunks and criteria.rs adds a #[test] regression.\n\nThe existing publication evidence names cargo test --profile agent -p aida-cli-lib --lib -- criteria story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests (reported job j20261221T175624519-3-0-995da9ef6594, 182 passing tests, criteria.rs blob 4e796980f3f03c5c88fc6e4d79e5252ac54faa83). No local tests or builds were run. CI pending at review time: exact-head FAST gates and FAST compile were running, with no failures and merge-hold-gate successful. The advisor's separate FULL CI landing requirement remains pending.\n\nThe PR title and the only head commit both declare completion. BUG-2987 is Done. If the defect is deferred and the trailer becomes Refs, BUG-2696 still permits landing to complete the Done spec. The advisor should return it to In Progress before a partial landing.",
+        "recovery_hint": "address the review findings, move BUG-2987 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T21:01:35.925377029Z",
+      "spec": "BUG-2987",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6419,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a0bc9f43de2a5dcc9b1c9b9e0b504f7846d50132"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:10:54.465514111Z",
+      "spec": "BUG-2987",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6419
+      }
+    },
+    {
+      "ts": "2026-12-21T22:13:51.862388890Z",
+      "spec": "BUG-2987",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "359209a30c2752fcd900fb4f087d44ef6a802a35",
+        "pr": 6419,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
