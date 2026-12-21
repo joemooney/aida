@@ -5,4 +5,22 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6400 and 6397 are both in train 6401 since 00:15.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6399, 6380.
+
+  rule on the hold on #6403, then land it (#6403 is approved at ea78f31a but held, and has not landed for 29 min: supervision hold: Approved in review, but not yet shown to work on the real mailbox: with more than 512 worktrees the new reading may return nothing (BUG-2986). (hold has no arming verdict reference))
+  route rework of #6402 to a lane (#6402 has changes requested at f4d1a0d6 (round 1) and no lane or session on it for 51 min)
+due_since: 2026-12-21T08:40:19.158124144Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T08:40:19Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6399, 6380.
+
+    rule on the hold on #6403, then land it (#6403 is approved at ea78f31a but held, and has not landed for 29 min: supervision hold: Approved in review, but not yet shown to work on the real mailbox: with more than 512 worktrees the new reading may return nothing (BUG-2986). (hold has no arming verdict reference))
+    route rework of #6402 to a lane (#6402 has changes requested at f4d1a0d6 (round 1) and no lane or session on it for 51 min)
