@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T09:30:31.316063458Z
+last_run: 2026-12-21T09:35:33.959262839Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'By hand: 6402 approved, two-line time budget entry on its way; 6403 r1 pushed, review and full CI; 6404 r1 lane running; 6399 waits for Joe; 6380 waits for 6399. Main tip 100 min old because nothing was ready, not because something is stuck.'
-due_since: 2026-12-21T09:27:08.187837407Z
-due_reason: every 1h
+note: Same state as 02:31; nothing new stuck.
