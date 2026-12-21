@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T16:51:35.426269980Z
+modified_at: 2026-12-21T16:53:42.672691605Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -626,6 +626,14 @@ comments:
     LANDING: clean independent review at the new head (the review watch is at its cap, the advisor starts it by hand) and full CI run to the end in every part.
   created_at: 2026-12-21T16:51:28.333036027Z
   modified_at: 2026-12-21T16:51:28.333036027Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29985-f58c-7b33-b2a2-82c334f8f7f2
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21): Joe's yes of 09:51 named in the signed ruling was typed in the advisor seat's window, in answer to the advisor's list of three items (PR 6410 round 2, PR 6399 round 4, deleting /tmp/.git on both machines).
+  created_at: 2026-12-21T16:53:42.672691605Z
+  modified_at: 2026-12-21T16:53:42.672691605Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
