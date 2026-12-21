@@ -1,26 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T11:19:55.144167057Z
+last_run: 2026-12-21T12:12:02.786959183Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  land #6407 (the reconciler shows STALE-CI-BASE: update branch from base) (#6407 is approved at 6ea10660 and has not landed for 39 min (approved at 6ea10660199f))
-  launch a reviewer for #6399 at 3c8b6a4c (#6399 at 3c8b6a4c has had no verdict and no reviewer for 40 min)
-due_since: 2026-12-21T12:10:04.463932833Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T12:10:04Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    land #6407 (the reconciler shows STALE-CI-BASE: update branch from base) (#6407 is approved at 6ea10660 and has not landed for 39 min (approved at 6ea10660199f))
-    launch a reviewer for #6399 at 3c8b6a4c (#6399 at 3c8b6a4c has had no verdict and no reviewer for 40 min)
+note: '6407 is in train 6408. 6399: review watch stopped at its 4-round cap; advisor started the one codex review of round 3 by hand.'
