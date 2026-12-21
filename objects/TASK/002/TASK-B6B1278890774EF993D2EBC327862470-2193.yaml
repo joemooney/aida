@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T19:00:11.426608777Z
+modified_at: 2026-12-21T19:00:17.353800289Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -188,6 +188,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a299f9-d944-7b21-95f4-29ae264298c6
+  author: joe
+  timestamp: 2026-12-21T19:00:17.860284602Z
+  session_id: 01a299f6899e
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -201,3 +206,22 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on TASK-4404 at 39d62c4699ac20f44df8e486769231f78a4061ff. I reviewed the complete landed-tree diff (75e3744f21156929abc33ca791c81ae5ad28caee) against protected main da6d1ed13c8a379b363be28b03793987a232fd5c and matched its patch ID to the PR merge-base diff. The head is three commits behind. Those commits do not change the affected code, tests, or evidence for these findings.
+
+    TASK-4404 acceptance worksheet
+    The generated worksheet fell back to the title and description because the spec uses a plain ACCEPTANCE heading. The full canonical description gives these four criteria.
+
+    AC1 — In a shell with a grant, an agent session, a headless session, a deputy job, or without a terminal, the final error names the unchecked boxes before the terminal reason — unverified. The reported passing single-item fixture covers the order across the listed shells and edit, done, and legacy edit. Source inspection and the implementer's reproducer show that an unterminated escape in one item suppresses later item names. See finding 1.
+    AC2 — The error names aida criteria <ID> and says to check a box only with evidence — verified by inspecting Veto::explain and the refused helper's command and instruction assertions across all three routes. The PR reports those tests passed on the published tree. Finding 4 covers the separate case of advice about criteria submitted in the same edit.
+    AC3 — The cause is not printed twice — verified by the single returned error in authority_or_withhold, the zero old-notice assertion in a_person_types_the_spec_id_to_complete, and the two retained automatic notices in completion_seam_withholds_and_audits_override. The PR reports both tests passed.
+    AC4 — Completion authority, typed ID, withheld event, and exit code stay as before — verified by the unchanged ask_operator, typed-ID and criteria-hash checks, unchanged caller error propagation, and the same Veto::record invocation with the same inputs. The reported passing typed-completion fixture checks refusal state, the audit write, successful typed override, and the changed-criteria race. The PR quotes product's audit-removal mutation result. Separate evidence of that mutation being run by the implementation lane, as requested in the advisor sign-off, was unavailable.
+
+    Both the PR title and sole commit subject at the reviewed head use the completing (TASK-4404) trailer. If this is published as a partial slice, use (Refs TASK-4404) in both and have the advisor return the spec from Done to In Progress before landing. See findings 2 and 3. CI was pending at review time on the exact head. The tier and merge-hold checks had reported success. I used source and reported existing test evidence and did not run local tests or builds.
+  recovery_hint: address the review findings, move TASK-4404 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T19:00:17.353800289Z
