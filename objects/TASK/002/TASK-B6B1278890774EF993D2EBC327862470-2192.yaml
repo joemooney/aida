@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T01:00:49.829779134Z
+modified_at: 2026-12-21T01:02:05.065538010Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -122,6 +122,25 @@ comments:
   created_at: 2026-12-20T19:48:46.780431706Z
   modified_at: 2026-12-20T19:48:46.780431706Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2961e-b9fc-7833-b8cd-0d297b003218
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 18:0x MST) on the review of PR 6379 at d2b759a976c (TASK-4403, request-changes). As ruled at 12:48 there is no further round: PR 6379 is CLOSED, its branch is kept, and the task goes back to the product seat for a fresh brief on a NEW branch from main.
+    FINDINGS. 1 (spaces plus Enter confirms), 3 (a malformed byte becomes a retry instead of a refusal) and 4 (no test of the invalid-answer retry at the new default) are VALID. 2 (a terminal without line mode refuses at the first byte) is valid but fails closed; it comes from the advisor's own order to use single reads. 5 (title) falls away with the PR.
+    The strict reader is WITHDRAWN, and with it point 1 of ruling-6362-r2. Every finding of both rounds comes from replacing or tightening main's reader.
+    DESIGN FOR THE FRESH BRIEF:
+    1. The inline grant prompt keeps main's read_line and main's parser unchanged. No new reader, no single reads, no terminal-mode code.
+    2. Only one thing is new: at this prompt, a submitted line that is exactly empty ("\n" or "\r\n", nothing else) means yes, and the prompt shows [Y/n/?].
+    3. Everything else gives what main gives today: end of input with no text = no; a line of only spaces or tabs = no; a read or decoding error = no; n/no = no; y/yes = yes; ? = help and ask again; an invalid answer = ask again and no grant from that answer.
+    4. ACCEPTED, unchanged from main: "y", Ctrl-D, then Enter counts as "y" plus Enter. The person typed y and pressed Enter at their own terminal. Spaces, Ctrl-D, then Enter is a line of spaces, so no.
+    5. Other callers of the shared prompt keep main's behaviour exactly.
+    6. Tests: strict-mode unit tests for each line of point 3, including an invalid answer followed by n and by y, and a malformed byte followed by y (no grant). Real PTY: Enter launches; Ctrl-D, n, and spaces plus Enter do not launch and leave no grant. One mutation: treat a line of spaces as empty; a test must go red.
+    7. At most 25 changed lines of production code and 120 in all, documentation included (take the wording from the old branch). Title "(TASK-4403)". A clean independent review is required (grant code).
+    Codex lane; Claude if Codex refuses the work. Normal priority: it does not go ahead of open fix rounds, BUG-2985 or STORY-3181.
+  created_at: 2026-12-21T01:02:05.065538010Z
+  modified_at: 2026-12-21T01:02:05.065538010Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
