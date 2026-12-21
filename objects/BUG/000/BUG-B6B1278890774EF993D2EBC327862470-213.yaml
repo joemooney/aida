@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T01:34:10.411285281Z
-modified_at: 2026-12-19T04:55:30.108239916Z
+modified_at: 2026-12-21T11:46:03.186169851Z
 req_type: Bug
 tags:
 - area:containment
@@ -135,6 +135,17 @@ comments:
   created_at: 2026-12-19T04:55:15.504807169Z
   modified_at: 2026-12-19T04:55:15.504807169Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2986c-4b27-7090-aace-2692917b8c48
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 04:5x MST), BUG-2447 evidence run: option (a). It runs with the pinned codex-cli 0.167.0, the only version AIDA admits for a contained ChatGPT login; the pin in launch/codex_auth.rs stays as it is and nothing in the product changes.
+    PREPARE NOW: fetch the published 0.167.0 Linux package without running install scripts into a private folder of its own; check the native executable against PROGRAM_SHA256 before anything executes it; if it differs, stop and report. The machine's own codex 0.177.4 stays untouched and first on PATH for everything else. Write the exact command for the run, with the folder on PATH for that command only.
+    NOT APPROVED: submitting the run through a script deputy. The script calls 'aida team allow-seat' and 'aida role enter', which ask for a human at a terminal, and it uses Joe's ChatGPT login. The project is a throwaway one, but standing in for the human there is Joe's decision, not the advisor's. Joe either runs the command or says yes to the deputy job himself.
+    The result counts for version 0.167.0 only, and the record says so. The three open points of the 2026-12-18 ruling stay the measure.
+  created_at: 2026-12-21T11:46:03.186169851Z
+  modified_at: 2026-12-21T11:46:03.186169851Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1a957-aeb7-7150-887a-dd6b7a33021d
