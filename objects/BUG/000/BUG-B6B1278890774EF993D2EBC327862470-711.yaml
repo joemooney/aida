@@ -18,12 +18,12 @@ description: |
 
   NOT HERE
   Whether files that git ignores should be scanned at all.
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T20:59:15.523057964Z
+modified_at: 2026-12-21T21:04:14.773570951Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -246,6 +246,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a29a6b-53b5-7c80-a9d2-67d356513e6a
+  author: joe
+  timestamp: 2026-12-21T21:04:14.773562913Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -258,7 +267,7 @@ filed_at:
   harness_version: 2.1.353 (Claude Code)
 implementation_info:
   implemented: false
-  reopened_at_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
+  reopened_at_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
 failure_reason:
   phase: reviewer
   phase_index: 3
