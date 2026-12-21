@@ -2620,6 +2620,20 @@ comments:
   created_at: 2026-12-21T00:19:13.998988690Z
   modified_at: 2026-12-21T00:19:13.998988690Z
   session_id: 01a295a74155
+- id: 01a29600-d2be-71f2-832d-f86a76f5f9b3
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-20 17:3x MST) on review round 1 of PR 6377 at 384ad02c155 (STORY-3181 S3-2a1b, landing machinery, request-changes). One fix round, the last one. Codex (head author). The round adds at most 120 changed lines. Clean independent review only; the setting stays off; no gate/ files; (Refs STORY-3181).
+    F1 VALID, blocking (authority): ORDER again. Save the merge intent (journal::before("GitHub merge call"), with its fsync) BEFORE the final local judgments; then mandate expiry, seat/floor validation and holds; then spawn gh with nothing slow in between. Test with an ACTIVE journal: the mandate expires during the journal write -> refusal, zero merge launches.
+    F2 VALID, blocking (correctness): set reached_forge at a successful spawn of the merge subprocess, not before the target read (pr_train_verified.rs:202); keep it across retries once a launch happened. Tests: a transport refusal on the first attempt returns the refusal directly (no ambiguous-merge recovery, no suspension); a refusal after a real prior launch still goes to recovery.
+    F3 VALID: a fixture with a valid advisor seat whose floor lapses during the target read -> floor refusal, zero launches; removing only the late floor guard (pr_train_verified.rs:325-333) fails it.
+    F4 VALID: a head-only change after the existing final gate -> transport refusal, zero launches; removing only the new head_sha comparison (pr_train_verified.rs:229-232) fails it.
+    Each mutation, alone, with its red line in the PR body.
+    STOP RULE: this is the third review round on this code (6369 r1, r2, 6377 r1). If this round also gets request-changes, the S3-2a line is re-scoped (advisor with product) before any further lane; no fourth round on the same design.
+  created_at: 2026-12-21T00:29:25.499754869Z
+  modified_at: 2026-12-21T00:29:25.499754869Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29605-b00d-7972-b2a5-f4d7594c3224
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3181-s3-2a1b` at head `a08fb81cc2193bd2a584508fe56643329f6da233`.'
