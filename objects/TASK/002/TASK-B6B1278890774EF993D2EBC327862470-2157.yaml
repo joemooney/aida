@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T05:20:44.071455599Z
+modified_at: 2026-12-21T05:29:48.681345696Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -112,6 +112,22 @@ comments:
     A reference merge (commit 7788ebe18e3a, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T05:20:44.071448103Z
   modified_at: 2026-12-21T05:20:44.071448103Z
+- id: 01a29713-d4a8-7700-90e6-6c9d8dcc4ed7
+  author: joe
+  content: |+
+    ADVISOR SIGN-OFF (2026-12-20 22:3x MST): TASK-4359 B1.2b part 1, brief-TASK-4359-b12b1.md, sha 9b5b8b0538c8 (codex, cap 250, Refs, branch task-4359-b1-2b-stop-relay).
+
+
+    1. **Ordinary rotation restores the terminal too. PART 2, not here.** When AIDA itself sent TERM for a rotation and the child exits zero, restore changed terminal modes before the next generation or the shell prompt, only while AIDA owns the foreground. The real exit status stays. It gets its own production-path PTY assertion. This is a deliberate exception to "without a pipe nothing changes". In this part, change nothing about it.
+    2. **B1.2b is cut in two.** This part is the relay, the record and its reader. TASK-4359 stays open; part 2 completes it. No new spec, no third part.
+    3. **A pending request is a presence check. PART 2.** Without a request the session keeps running after Stop. The content is read once, after the child is gone. A request file that was there before this child was spawned must never end it: part 2 removes it before the spawn or ignores it, with a test row.
+
+    If the work does not fit in 250 changed lines, stop and report; do not drop a test row.
+
+  created_at: 2026-12-21T05:29:48.681345696Z
+  modified_at: 2026-12-21T05:29:48.681345696Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
