@@ -12,6 +12,12 @@ const PATCH_VERSION: u32 = 1; // binary/full-index diff + git patch-id --verbati
 
 type Bodies = Vec<(String, Value)>;
 
+#[cfg(test)]
+thread_local! {
+    pub(super) static TRANSPORT_BUDGET: std::cell::Cell<Option<std::time::Duration>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Private fields, no Deserialize/Clone or public constructor. The borrowed
 /// refresh owns the normal live ports and lease for this one merge invocation.
 pub(crate) struct VerifiedTrainMerge<'a> {
@@ -21,7 +27,7 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     evidence: Value,
     mapped: Bodies,
     refresh: Box<dyn FnMut() -> Result<(Value, Bodies)> + 'a>,
-    /// BUG-2433: a final gate passed, so a forge merge call was issued.
+    /// BUG-2433: a forge merge subprocess was about to start; nothing refuses after this.
     reached_forge: bool,
     /// The final gate left CI undecided before any merge call was issued. The
     /// forge passes errors on as I/O errors, so the type is kept here.
@@ -202,16 +208,70 @@ impl VerifiedTrainMerge<'_> {
                 );
             }
         }
-        // trace:BUG-2433 | ai:claude
-        self.reached_forge = true;
         Ok(())
     }
 
     // trace:STORY-3181 | ai:codex
-    pub(crate) fn check_at_transport(&self) -> Result<()> {
+    pub(crate) fn record_merge_launch(&mut self) {
+        self.reached_forge = true;
+    }
+
+    /// Recheck authority before observing the protected base and train destination.
+    // trace:STORY-3181 | ai:codex
+    fn target_at_transport(&self, forge: &dyn Forge) -> Result<bool> {
+        self.authority(&self.root, &self.change)?;
+        let floor = crate::gate::role_authority::has_integrity_floor_authority();
+        // Read the remote base identity and tip together, after the per-car
+        // authority reads. The earlier fetch cannot attest to the current tip.
+        let remote = origin_git(&self.root, &["ls-remote", "--symref", "origin", "HEAD"])?;
+        let (targets, tips): (Vec<_>, Vec<_>) = remote
+            .lines()
+            .filter_map(|line| line.strip_suffix("\tHEAD"))
+            .partition(|value| value.starts_with("ref: "));
+        let expected = format!("ref: refs/heads/{}", self.base_ref);
+        anyhow::ensure!(
+            targets == [expected.as_str()],
+            "the protected base changed or could not be read before the merge call"
+        );
+        anyhow::ensure!(
+            tips == [self.base_tip.as_str()],
+            "{} moved since its stacked proof",
+            self.base_ref
+        );
+        let mut sink = crate::network_retry::NoopSink;
+        let meta = forge.change_metadata(self.change.id, &mut sink)?;
+        anyhow::ensure!(
+            meta.head_sha == self.tip && meta.base_ref == self.base_ref,
+            "the train's head or base changed before the merge call"
+        );
+        #[cfg(test)]
+        journal::run_checkpoint_hook("late target reads done");
+        // A read cut short by the limit must not count as an answer.
+        crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+            .map(|_| floor)
+            .context("the checks before the merge call ran out of time")
+    }
+
+    /// An automatic train reads its target again, then only local records: the
+    /// live covers, canonical holds, and seat and floor. trace:STORY-3181 | ai:codex
+    pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
+        let automatic = self.automatic_cars.is_some();
+        let floor_before_target = if automatic {
+            let limit = std::time::Duration::from_secs(15);
+            #[cfg(test)]
+            let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
+            let floor = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
+                self.target_at_transport(forge)
+            })?;
+            // Save merge intent before the final local judgments.
+            journal::before("GitHub merge call")?;
+            floor
+        } else {
+            false
+        };
         let ended = |pr| {
             anyhow::anyhow!(
                 "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
@@ -248,12 +308,26 @@ impl VerifiedTrainMerge<'_> {
                 }
             }
         }
-        if !accepted.is_empty() {
+        let check_holds = || -> Result<()> {
             for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
                 if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
                     return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
                 }
             }
+            Ok(())
+        };
+        if !automatic && !accepted.is_empty() {
+            check_holds()?;
+        }
+        let now = Utc::now();
+        for (pr, cover, records) in &accepted {
+            if judge_transport_cover(cover, records, now) != TransportCover::Active {
+                return Err(ended(*pr));
+            }
+        }
+        if automatic {
+            self.recheck_local_seat_and_floor(floor_before_target)?;
+            check_holds()?;
             #[cfg(test)]
             journal::run_checkpoint_hook("late hold reads done");
             let now = Utc::now();
@@ -266,11 +340,35 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    // Reuse the policy validated by train_recheck against the fetched base.
+    // trace:STORY-3181 | ai:codex
+    fn recheck_local_seat_and_floor(&self, floor_before_target: bool) -> Result<()> {
+        use crate::gate::{role_authority, seat_authority, ship};
+
+        let subject = format!("PR-{}", self.change.id);
+        let advisor_only = self.landing.policy.advisor_merges();
+        let seat = advisor_only
+            .then(|| seat_authority::current_seat(&self.root))
+            .flatten();
+        let floor = role_authority::has_integrity_floor_authority();
+        if let Some(why) =
+            ship::floor_lapse_refusal(self.landing.floor || floor_before_target, floor, &subject)
+                .or_else(|| {
+                    ship::advisor_merge_refusal(advisor_only, seat.as_deref(), floor, &subject)
+                })
+        {
+            anyhow::bail!("{why}");
+        }
+        Ok(())
+    }
+
     /// [`crate::gate::landing_merge::train_recheck`] over this merge's cars,
     /// landing snapshot and proof base.
     // trace:STORY-2905 | ai:claude
     fn authority(&self, root: &Path, change: &ChangeRef) -> Result<()> {
         let _phase = FinalGatePhase::start("recheck: train merge authority");
+        #[cfg(test)]
+        journal::run_checkpoint_hook("recheck: train merge authority");
         crate::gate::landing_merge::train_recheck(
             root,
             change,
