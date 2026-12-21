@@ -46,7 +46,7 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         let mut guard = TerminalRestore::capture(codex, 0, 1).unwrap();
         guard.saved.c_lflag ^= libc::ECHO;
         TAKEOVER.set(Some((false, -1, 0)));
-        guard.after_exit(ExitStatus::from_raw(libc::SIGTERM));
+        guard.after_exit(ExitStatus::from_raw(libc::SIGTERM), false);
         return Ok(());
     }
     if let Some(case) = env.get("BUG_2896_RACE") {
@@ -128,7 +128,7 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         if name == "stopped" {
             assert_eq!(unsafe { libc::tcflow(fd, libc::TCOOFF) }, 0);
         }
-        restore.after_exit(status);
+        restore.after_exit(status, false);
         assert_eq!(state(), cooked, "{name}");
         assert!(drain(&mut master).is_empty(), "{name}");
         assert!(drain(&mut peer).is_empty(), "{name}");
@@ -153,7 +153,7 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         assert_eq!(unsafe { libc::tcsetattr(fd, libc::TCSANOW, &raw) }, 0);
         SHORT_WRITE.set(Some((0, stalled)));
         let start = Instant::now();
-        guard.after_exit(status);
+        guard.after_exit(status, false);
         SHORT_WRITE.set(None);
         let len = if stalled { 2 } else { RESET.len() };
         assert!(!stalled || start.elapsed() >= Duration::from_millis(240));
@@ -173,6 +173,85 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
     }
     let enabled = "\x1b[?1049h\x1b[?2026h\x1b[?1000h\x1b[?2004h";
     let expected = b"\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
+    // trace:TASK-4359 | ai:codex
+    for (handler, expected_status) in [(":", libc::SIGKILL), ("exit 0", 0)] {
+        use crate::agent_rotation::{end_pinned_child, PINNED_SENDS};
+        use std::os::fd::OwnedFd;
+        use std::process::Stdio;
+        use std::sync::atomic::AtomicBool;
+
+        let guard = TerminalRestore::capture(codex, fd, fd).unwrap();
+        let script = format!(
+            "trap 'printf T; {handler}' TERM; stty raw -echo || exit 99; \
+             printf R; while :; do read -r line; done"
+        );
+        let mut command = Command::new("sh");
+        command
+            .args(["-c", &script])
+            .stdin(tty())
+            .stdout(Stdio::piped());
+        let parent = unsafe { libc::getpid() };
+        // The outer watchdog may kill the harness even if the fake is stuck.
+        unsafe {
+            command.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) == -1 {
+                    return Err(io::Error::last_os_error());
+                }
+                if libc::getppid() != parent {
+                    return Err(io::Error::from_raw_os_error(libc::ESRCH));
+                }
+                Ok(())
+            });
+        }
+        let mut child = command.spawn()?;
+        let mut receipts = child.stdout.take().unwrap();
+        let pinned = unsafe { libc::syscall(libc::SYS_pidfd_open, child.id(), 0) };
+        assert!(
+            pinned >= 0,
+            "pin fake child: {}",
+            io::Error::last_os_error()
+        );
+        let pinned = unsafe { OwnedFd::from_raw_fd(pinned as RawFd) };
+        let mut byte = [0];
+        receipts.read_exact(&mut byte)?;
+        assert_eq!(&byte, b"R");
+        let stop_shutdown = end_pinned_child(&pinned, &AtomicBool::new(false));
+        assert!(stop_shutdown);
+        let status = child.wait()?;
+        let sends = PINNED_SENDS.with_borrow_mut(std::mem::take);
+        assert_eq!(
+            sends.iter().map(|(signal, _)| *signal).collect::<Vec<_>>(),
+            if expected_status == 0 {
+                vec![libc::SIGTERM]
+            } else {
+                vec![libc::SIGTERM, libc::SIGKILL]
+            }
+        );
+        if let [(_, term), (_, kill)] = sends.as_slice() {
+            let grace = kill.duration_since(*term);
+            assert!(
+                grace >= Duration::from_secs(2),
+                "TERM-to-KILL grace: {grace:?}"
+            );
+            eprintln!("TERM-to-KILL grace: {grace:?}");
+        }
+        receipts.read_exact(&mut byte)?;
+        assert_eq!(&byte, b"T");
+        assert_eq!(status.into_raw(), expected_status);
+        assert_eq!(unsafe { libc::tcgetpgrp(fd) }, unsafe { libc::getpgrp() });
+        assert_ne!(state(), cooked);
+        guard.after_exit(status, stop_shutdown);
+        assert_eq!(
+            state(),
+            cooked,
+            "restore terminal settings after Stop with {status}"
+        );
+        assert_eq!(drain(&mut master), expected);
+        eprintln!(
+            "Stop with {status} (raw {expected_status}): TERM receipt, {} signal requests, foreground modes restored and one reset",
+            sends.len()
+        );
+    }
     let other = profile(LaunchVendor::Claude).restore_terminal_on_signal;
     for (ending, wait_status, vendor_flag, restores) in [
         ("kill -TERM $$", libc::SIGTERM, codex, true),
@@ -191,7 +270,7 @@ fn bug_2896_terminal_restore() -> io::Result<()> {
         let raw = state();
         assert_ne!(raw, cooked);
         if let Some(guard) = guard {
-            guard.after_exit(status);
+            guard.after_exit(status, false);
         }
         let bytes = if restores { expected.as_slice() } else { &[] };
         assert_eq!(drain(&mut master), bytes);
@@ -240,7 +319,7 @@ fn takeover(case: &str, master: RawFd) -> io::Result<()> {
     unsafe { libc::cfmakeraw(&mut raw) };
     assert_eq!(unsafe { libc::tcsetattr(0, libc::TCSANOW, &raw) }, 0);
     TAKEOVER.set(Some((case == "write", 0, owner)));
-    guard.after_exit(ExitStatus::from_raw(libc::SIGTERM));
+    guard.after_exit(ExitStatus::from_raw(libc::SIGTERM), false);
     assert!(TAKEOVER.get().is_none());
     unsafe {
         let (mut observed, mut current) = (std::mem::zeroed(), std::mem::zeroed());

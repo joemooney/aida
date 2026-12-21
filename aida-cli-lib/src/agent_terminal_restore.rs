@@ -33,9 +33,12 @@ impl TerminalRestore {
         })
     }
 
-    pub(crate) fn after_exit(self, status: ExitStatus) {
+    // trace:TASK-4359 | ai:codex
+    pub(crate) fn after_exit(self, status: ExitStatus, stop_shutdown: bool) {
         let group = unsafe { libc::getpgrp() };
-        if status.signal().is_none() || unsafe { libc::tcgetpgrp(self.input) } != group {
+        if (!stop_shutdown && status.signal().is_none())
+            || unsafe { libc::tcgetpgrp(self.input) } != group
+        {
             return;
         }
         let Some(current) = settings(self.input) else {

@@ -8533,7 +8533,7 @@ pub(crate) fn run_agent_generation_with_io(
                     _ => child.wait()?,
                 };
                 if let Some(terminal) = terminal_restore {
-                    terminal.after_exit(status);
+                    terminal.after_exit(status, false);
                 }
                 Ok(status)
             }
