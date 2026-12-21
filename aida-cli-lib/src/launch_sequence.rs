@@ -10,6 +10,19 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
 use std::sync::OnceLock;
+// trace:TASK-4359 | ai:codex
+static REPORT_WRITER: OnceLock<File> = OnceLock::new();
+
+pub(crate) unsafe fn retain_report_pipe(env: &Environment) {
+    if let Some(writer) = unsafe { take_report_pipe(env) } {
+        let _ = REPORT_WRITER.set(writer);
+    }
+}
+
+pub(crate) fn report_stop(root: &std::path::Path) -> Option<ReportStop<'static>> {
+    ReportStop::new(REPORT_WRITER.get()?, root)
+}
+
 const KEY: &std::ffi::CStr = c"AIDA_LAUNCH_SEQUENCE_FD";
 const LIMIT: usize = 200;
 pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -218,36 +231,41 @@ fn file_id(metadata: std::fs::Metadata) -> (u64, u64) {
 }
 
 // trace:TASK-4359 | ai:codex
-struct ReportStop<'a> {
+pub(crate) struct ReportStop<'a> {
     _writer: &'a File,
     launch: uuid::Uuid,
     before_spawn: chrono::DateTime<chrono::Utc>,
+    _parent: File,
+    path: std::path::PathBuf,
 }
 
 impl<'a> ReportStop<'a> {
-    fn new(writer: &'a File) -> Option<Self> {
+    fn new(writer: &'a File, root: &std::path::Path) -> Option<Self> {
         (REPORT_PIPE.get() == Some(&file_id(writer.metadata().ok()?))).then_some(())?;
         loop_creator()?;
+        let launch = uuid::Uuid::new_v4();
+        let (_parent, path) = report_stop_path(root, launch)?;
         Some(Self {
             _writer: writer,
-            launch: uuid::Uuid::new_v4(),
+            _parent,
+            path,
+            launch,
             before_spawn: chrono::Utc::now(),
         })
     }
 
-    fn project(&self, vendor: &mut Command) {
+    pub(crate) fn project(&mut self, vendor: &mut Command) {
         vendor.env(REPORT_STOP_ENV, self.launch.to_string());
+        self.before_spawn = chrono::Utc::now();
     }
 
     fn observe(
         &self,
-        root: &std::path::Path,
         expected: Option<&str>,
         now: chrono::DateTime<chrono::Utc>,
     ) -> Option<ReportStopEvidence> {
         let expected = expected.filter(|id| !id.trim().is_empty())?;
-        let (_parent, path) = report_stop_path(root, self.launch)?;
-        let evidence: ReportStopEvidence = crate::native_publication::read_json(&path).ok()?;
+        let evidence: ReportStopEvidence = crate::native_publication::read_json(&self.path).ok()?;
         (evidence.version == 1
             && evidence.launch == self.launch
             && evidence.session == expected
@@ -255,6 +273,16 @@ impl<'a> ReportStop<'a> {
             && evidence.received <= now
             && now - evidence.received <= chrono::TimeDelta::seconds(10))
         .then_some(evidence)
+    }
+}
+
+impl Drop for ReportStop<'_> {
+    fn drop(&mut self) {
+        if let Err(err) = std::fs::remove_file(&self.path) {
+            if err.kind() != ErrorKind::NotFound {
+                eprintln!("warning: failed to remove report Stop evidence: {err}");
+            }
+        }
     }
 }
 
