@@ -1,0 +1,34 @@
+id: 01a29623-9c9a-7ba2-9ebb-9a23932faa7e
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-668
+title: 'Review PR-6382: [AI:codex] fix(review): the checks before a review follow the rules of the run (Refs STORY-3966)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a295de`) for branch `story-3966-v3b2-preflight-rules`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6382>
+  - Branch: `story-3966-v3b2-preflight-rules` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3966
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6382` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T01:07:25.978717682Z
+modified_at: 2026-12-21T01:07:25.978717682Z
+req_type: Story
+filed_at:
+  code_sha: 3a7138f25f78128bd0f3897d18ab9ee5422179ce
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3a7138f25f7
+  session: 01a295deb363
