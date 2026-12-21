@@ -5,4 +5,22 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Cut short again (skipped 6424 6423 6422). All three have a ruled rework round: 6424 r1 and 6423 r1 wait for references being checked, 6422 r1 signed and asked into an idle slot now. Nothing stalled.'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6424, 6423, 6422.
+
+  land #6419 (the reconciler shows READY: add to next train) (#6419 is approved at a0bc9f43 and has not landed for 46 min (approved at a0bc9f43de2a))
+  land #6421 (the reconciler shows READY: add to next train) (#6421 is approved at 5c9a0976 and has not landed for 42 min (approved at 5c9a09769c4b))
+due_since: 2026-12-21T21:49:26.845414147Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T21:49:26Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6424, 6423, 6422.
+
+    land #6419 (the reconciler shows READY: add to next train) (#6419 is approved at a0bc9f43 and has not landed for 46 min (approved at a0bc9f43de2a))
+    land #6421 (the reconciler shows READY: add to next train) (#6421 is approved at 5c9a0976 and has not landed for 42 min (approved at 5c9a09769c4b))
