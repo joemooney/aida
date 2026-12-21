@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T02:15:38.913012835Z
+modified_at: 2026-12-21T02:54:13.493534115Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -68,6 +68,24 @@ comments:
   modified_at: 2026-12-20T19:29:20.746617594Z
   session_id: 01a294ec-60a4-7b83-b9bc-850ae6ff3de2
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29685-62a9-70d0-8190-04ed209fe0e8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee9c81c3ea6316dca075d1e828550609f7ecc1b3 plus the 225-line pending native-seat diff on task-4359-b1-2a-pinned-stop. The native launcher will commit the tested tree.
+
+    - AC1: [evidence: manual-inspection] Before editing, both fake vendors acknowledged TERM on a controlling PTY. Raw wait statuses were 0 and 9. SIGKILL followed TERM by 2.000129 s. The harness stayed in the foreground and restored the exact saved termios in both cases.
+    - AC2: [evidence: behavioral-test] The PTY fixture at aida-cli-lib/src/tests/bug_2896_terminal_restore_tests.rs:176 checks actual wait statuses, signal requests, elapsed grace, ownership, restored modes and one reset. The fixture retains normal exit and foreground loss controls. The late Stop test at aida-cli-lib/src/tests/agent_rotation_tests.rs:568 observes pidfd readiness before reaping and checks the original exit code and zero sends.
+    - AC3: [evidence: behavioral-test] The rotation control at aida-cli-lib/src/tests/agent_rotation_tests.rs:611 checks notice, session, handoff freshness and the Stop boundary. The grant check still precedes shutdown at aida-cli-lib/src/agent_rotation.rs:842.
+
+    Adversarial sweep: The production call and fixtures agree on the bool and preserve the kernel wait status. No new serialized input or config format. A single caller invocation makes at most one TERM and one KILL attempt on the same owned pidfd. The pidfd reports unreaped exits, and a reused numeric PID cannot retarget the syscall. An unreadable poll or observed cancellation suppresses the send. Terminal restore keeps its foreground and changed-mode checks. No grant, gate or sandbox authority changed. The production bool remains false at aida-cli-lib/src/agent_launch.rs:8536, so a TERM handler exiting zero during ordinary rotation still skips restore. The hook, report pipe and evidence matching belong to B1.2b.
+
+    All three isolated mutations failed at their intended assertions. Final lane job j20261221T025058536-2-0-1ba0f94e7fa0 ran four targeted tests with exit 0 after restoring the original diff. The production compile check, fast source gate, both Rust guard suites, formatting, structural tests and ratchet inventory passed.
+  created_at: 2026-12-21T02:54:13.493534115Z
+  modified_at: 2026-12-21T02:54:13.493534115Z
+  session_id: 01a296610ad7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
