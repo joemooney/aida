@@ -447,6 +447,10 @@ for index, transcript in enumerate(('quiet', 'worth noting')):
     records = list(Path('.aida').glob('report-stop-*.json'))
     assert (calls, len(records)) == (['relay'] * ((index + 2) if managed else 0), int(managed)), ('single relay and one Stop observation', calls, records)
 if managed:
+    for size, count in ((140000, 0), (9000, 1)):
+        for record in Path('.aida').glob('report-stop-*.json'): record.unlink()
+        assert invoke(stop[1], json.dumps(dict(payload, last_assistant_message='x' * size))), 'reminder after a long answer'
+        assert len(list(Path('.aida').glob('report-stop-*.json'))) == count, ('long answer', size)
     Path('calls').unlink()
     report_stop = os.environ.pop('AIDA_REPORT_STOP')
     os.environ['AIDA_ROTATION_GENERATION'] = '1'
