@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T18:10:18.672879339Z
+modified_at: 2026-12-21T18:10:49.881184446Z
 req_type: Task
 comments:
 - id: 01a299af-c94f-7582-a184-d5b95f70652f
@@ -40,18 +40,21 @@ comments:
   harness_version: 2.1.353 (Claude Code)
 - id: 01a299cc-17d4-7071-832f-49704d61054a
   author: dirtlab
-  content: |-
+  content: |
     ## Implementer self-review
-    Reviewed HEAD: 9b27c8a90ce852d293fee5dc2c0a780815327596 and the native seat diff against HEAD (stable patch ID 915a6fedc451; no untracked additions).
+    Reviewed HEAD: 9b27c8a90ce852d293fee5dc2c0a780815327596 and the native seat diff against HEAD (stable patch ID 915a6fedc451, no untracked additions).
 
-    AC1: [evidence: behavioral-test]  checks order on edit, done and legacy edit for each terminal refusal fixture, including grant, agent, headless, deputy and non-TTY shells. A partial display edge remains when a criterion contains an unterminated terminal escape. The sanitizer probe showed that it can consume later criteria. Filed BUG-DELL1-029 for follow-up.
-    AC2: [evidence: behavioral-test]  requires the criteria command and evidence instruction before the refusal reason. Inspected the operator exception in .
-    AC3: [evidence: behavioral-test] The typed-completion test checks that refused edits emit zero old notices.  still expects two automatic notices.
-    AC4: [evidence: behavioral-test] The fixtures compare stored state across refusals, assert the withheld audit event and exercise a successful typed override and a changed-criteria race. The same  call determines authority and the same  method receives the same root and requirement. No changes to gate files, typed-ID handling, criteria hashing or error propagation to the CLI.
+    AC1: [evidence: behavioral-test] `refused` checks order on edit, done and legacy edit for each terminal refusal fixture, including grant, agent, headless, deputy and non-TTY shells. A partial display edge remains when a criterion contains an unterminated terminal escape. The sanitizer probe showed that it can consume later criteria. Filed BUG-DELL1-029 for follow-up.
+
+    AC2: [evidence: behavioral-test] `refused` requires the criteria command and evidence instruction before the refusal reason. Inspected the operator exception in `Veto::explain`.
+
+    AC3: [evidence: behavioral-test] The typed-completion test checks that refused edits emit zero old notices. `completion_seam_withholds_and_audits_override` still expects two automatic notices.
+
+    AC4: [evidence: behavioral-test] The fixtures compare stored state across refusals, assert the withheld audit event and exercise a successful typed override and a changed-criteria race. The same `ask_operator` call determines authority and the same `record` method receives the same root and requirement. The gate files, typed-ID handling, criteria hashing and CLI error propagation match the base.
 
     Probed cross-references, terminal formatting, zero/singular/plural rendering and adversarial inputs. The existing fixture strips ANSI and carriage returns. Product’s three mutation results apply to the behavioral diff after normalizing the four required trace vendor tags. The native launcher owns the commit and publication.
   created_at: 2026-12-21T18:10:18.672879339Z
-  modified_at: 2026-12-21T18:10:18.672879339Z
+  modified_at: 2026-12-21T18:10:49.881184193Z
   session_id: 01a299c8ff23
   harness_version: codex-cli 0.167.0
 history:
@@ -83,6 +86,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a299cc-9c97-7291-917b-54073e63cbed
+  author: dirtlab
+  timestamp: 2026-12-21T18:10:53.207726641Z
+  session_id: 01a299c8ff23
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
