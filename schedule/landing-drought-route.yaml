@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-21T04:46:35.356737881Z
+last_run: 2026-12-21T15:32:04.756571124Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6382 and 6387 are in train 6395 since 21:39; 6377 rides the next one.
-due_since: 2026-12-21T15:28:19.748146258Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-21T15:12:23.922849385Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'Only finding: 6412 red in lib-0 (source-text test); rework routed 08:06, lane running on dell1. Not a flake.'
