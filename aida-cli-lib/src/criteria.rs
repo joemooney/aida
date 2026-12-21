@@ -510,7 +510,12 @@ pub(crate) fn scan_tests_for_criteria(root: &Path, spec: &str) -> Result<Vec<Tra
     collect_test_files(root, &mut files);
     let mut tests = Vec::new();
     for path in files {
-        let content = std::fs::read_to_string(&path)?;
+        // One unreadable or non-UTF-8 file must not hide every other test.
+        // trace:BUG-2987 | ai:codex
+        let Ok(bytes) = std::fs::read(&path) else {
+            continue;
+        };
+        let content = String::from_utf8_lossy(&bytes);
         let extension = path
             .extension()
             .and_then(|value| value.to_str())
@@ -1756,6 +1761,31 @@ run_it
             .find(|test| test.name == "test_python_after_direct_marker")
             .expect("directly-above marker belongs to the following test");
         assert_eq!(following.traces, vec!["STORY-1.A3"]);
+    }
+
+    // trace:BUG-2987 | ai:codex
+    #[test]
+    fn bug_2987_undecodable_files_do_not_end_the_scan() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, bytes: &[u8]| std::fs::write(dir.path().join(name), bytes);
+        let marked = b"# trace:STORY-1.A1\ndef test_ok():\n    pass\n";
+        write("test_a_invalid.py", b"x = '\xff\xfe'\n").unwrap();
+        write(
+            "test_b_mixed.py",
+            &[b"# \xff\n".as_slice(), marked].concat(),
+        )
+        .unwrap();
+        write("test_c_valid.py", marked).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("missing", dir.path().join("test_d_dangling.py")).unwrap();
+        let mut found: Vec<_> = scan_tests_for_criteria(dir.path(), "STORY-1")
+            .unwrap()
+            .into_iter()
+            .map(|test| (test.path, test.line))
+            .collect();
+        found.sort();
+        let expected = [("test_b_mixed.py", 3), ("test_c_valid.py", 2)];
+        assert_eq!(found, expected.map(|(path, line)| (path.to_string(), line)));
     }
 
     #[test]
