@@ -1025,10 +1025,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 &merged,
                 &evidence.watermarks,
                 known_agents.iter().map(String::as_str),
-                |agent, m| match &m.to {
-                    Recipient::Agent(to) if to.starts_with("seat:") => reads.contains(&m.id),
-                    _ => evidence.read_by(agent, m),
-                },
+                |agent, m| evidence.list_read_by(agent, m, &reads),
             );
             if partial {
                 eprintln!("{}", mailbox_store::PARTIAL_EVIDENCE_NOTE);
