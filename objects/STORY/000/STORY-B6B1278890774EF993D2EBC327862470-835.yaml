@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T17:50:34.973226255Z
+modified_at: 2026-12-21T19:36:22.196317918Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3081,6 +3081,33 @@ comments:
     A reference merge (commit 9b27c8a90ce8, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T17:45:44.373265079Z
   modified_at: 2026-12-21T17:45:44.373265079Z
+- id: 01a29a1a-e0a6-7f63-abb0-4fb92eaba202
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9b27c8a90ce (signed capture on main). I reviewed the native seat's working diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] S3-2b2b checks automatic cars after the durable GitHub merge-call journal write. It uses the current coverage and policy in each attempt. The manual and setting-off paths retain their existing handling. STORY-3181 stays open.
+
+    AC2–AC4 are outside S3-2b2b. The trusted project config continues to use the false default.
+
+    The capture and late check share the same coverage resolver. Membership uses record UUIDs, while the stored build name identifies any dropped record in the refusal. The collision fixtures cover ambiguous aliases and exact resolution with either native or agreed IDs.
+
+    The default comes from the proved base commit and the existing operator layer. A path read uses the proved base and car head when a record takes that default. An unreadable diff refuses. The protected-path fixture moves the tracking ref before the read.
+
+    Every car shares the strict inventory for that attempt. Each car must have a baseline, and every UUID in it must still appear in the late set. All late records enter the projector. An inventory error includes the reader's available object or directory diagnostic.
+
+    The automatic hook follows pinned labels, bounded authority and target checks, and the durable journal write. Existing covers go through the final cover, seat, floor and hold checks before the post-hold expiry comparison. The existing merge launch and recovery paths retain control. Slow local storage remains outside the bounded forge-read phase.
+
+    I checked the ordering in `aida-cli-lib/src/pr_train_verified.rs:257`, the shared read at line 363, and the UUID subset and policy at line 1437. The fixtures beginning at `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:1503` exercised the production builder and merge-attempt closure. The clean focused run passed 14 cases and the 18 isolated mutation cases failed at their expected assertions.
+
+    The original exact sweep passed 327 tests, including all 61 STORY-3181 module tests. The real-CLI dispatch fixture needed the matching `agent/aida` binary. The reviewer-worktree cleanup fixture refused because the local mail-writer scan could not read the executable of PID 1335826. Unchanged main at `9b27c8a90ce` reproduced both errors.
+
+    The matching CLI build and the restored-patch rerun completed successfully. The rerun passed 556 tests with all named fixture groups, using the registered `pr_train::tests` alias for the train fixture file. It excluded only the reviewer-worktree cleanup fixture with the reproduced sandbox failure. Full CI still covers that fixture and the live bwrap OS-wrap confinement step.
+  created_at: 2026-12-21T19:36:22.196317918Z
+  modified_at: 2026-12-21T19:36:22.196317918Z
+  session_id: 01a299b9a9e5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
