@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T05:27:41.254384470Z
+modified_at: 2026-12-21T05:53:03.257051724Z
 req_type: Story
 tags:
 - architecture
@@ -1391,6 +1391,18 @@ comments:
     A reference merge (commit 74866fbd9cd0, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T05:20:42.738038897Z
   modified_at: 2026-12-21T05:20:42.738038897Z
+- id: 01a29729-1b19-7ae3-a0b2-f2baaa0a1939
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1d49c296254 (PR 6397). Product's patch applied cleanly on main and was not changed (49 lines), plus 2 structural-exclusion entries the structural-guard test requires for the two new reviewer_preflight_tests (51 lines in total, cap 60).
+    Acceptance evidence: [behavioral-test] story3966_sign_in_rejects_exit_after_local_deadline (point 1), story3966_sandbox_retry_keeps_absolute_cutoff (point 2). The filtered run on the pushed tree gave 43 passed. All gates in the brief gave rc=0.
+    Probe findings: run_guarded still treats a waitid error (rc!=0) like a finished child; with the change, a probe only counts as signed in if it finished before its deadline and the exit status is successful, so it does not fail open. Without a cutoff, sandbox_check and vendor_check behave as before.
+    Residual risk: the after-end guard in the sandbox_check poll loop (accept Some(status) only before end) has no test of its own. It would need an exit inside the last 20 ms poll; this is stated in the PR body.
+  created_at: 2026-12-21T05:53:03.257051724Z
+  modified_at: 2026-12-21T05:53:03.257051724Z
+  session_id: 01a297119dfe
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
