@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T22:13:54.452548826Z
+modified_at: 2026-12-21T22:14:59.404545915Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -108,6 +108,19 @@ comments:
   created_at: 2026-12-21T22:13:56.105621818Z
   modified_at: 2026-12-21T22:13:56.105621818Z
   session_id: 01a29aa6b626
+- id: 01a29aac-1a0d-7243-ace4-45c344844c45
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 15:2x MST), PR 6428 (TASK-4405) at d6060f88: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (TASK-4405) because this round finishes AC1.
+    1. BLOCKING (AC1): the printed lines must work as pasted for every shape the operator config can have. No gate_branches yet: print the [gate_branches] header and the entry. gate_branches present in any form (inline table such as `gate_branches = {}`, or a table): do not tell the operator to append; print one line that replaces it, naming the existing entries and the new one, e.g. `gate_branches = { main = "...", trunk = "..." }`, and say "replace your gate_branches line with".
+    2. Test: for the inline `gate_branches = {}` case and the table case, apply the printed lines to the config, then parse it: the gate reads origin/trunk.
+    MUST FAIL, run by the lane: the old append text makes the inline-table test red.
+    CAP 60 changed lines, the files of this PR only. LANDING: clean independent review at the new head, full CI.
+    The p3 note falls away with point 1 (completing PR).
+  created_at: 2026-12-21T22:14:59.404545915Z
+  modified_at: 2026-12-21T22:14:59.404545915Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
