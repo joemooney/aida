@@ -22,6 +22,10 @@ feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
 modified_at: 2026-12-21T20:23:03.831246154Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:4b40cb6b
+- deferred-comment:finding-hash:4d63ff9a
+- deferred-comment:finding-hash:69903129
 relationships:
 - rel_type:
     custom: implemented-by
@@ -53,6 +57,42 @@ comments:
   modified_at: 2026-12-21T20:10:00.163410872Z
   session_id: 01a299fa599a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29a3e-e456-7403-b150-bf26c42e07c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b40cb6b
+
+    from-review:BUG-2988
+    Reviewed sha: 17c3047548bda4c47c925c33913cd9002c101080
+
+    AC1 says “dispatch request impl and take accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.” For stored BUG-CLONE-2-050 or BUG-ALICE_DEV-050, expect submission to reach store lookup and the saved request to revalidate. aida-cli-lib/src/gate/dispatch_authority.rs:851 splits the middle segment at the first dash and restricts it to ASCII alphanumerics, so both inputs still produce the syntax refusal. aida-core/src/node.rs:32 and its test_validate_node_id accept clone-2 and alice_dev, aida-core/src/dispenser.rs:126 mints their distributed IDs, and aida-core/src/object_store.rs:124 can store them. Pinned main 3ca17a63b08a1 already refused both, so this is incomplete acceptance. Expand coverage to AIDA-minted node forms while retaining the existence and exclusion checks. In the new test at story_1917_dispatch_exec_tests.rs:413, BUG-A-B-050 is also structurally valid for node A-B. Use a genuinely malformed node in its place.
+  created_at: 2026-12-21T20:15:42.678285785Z
+  modified_at: 2026-12-21T20:15:42.678285785Z
+  session_id: 01a29a3bdb21
+- id: 01a29a3e-e550-7242-96d3-87d4d2f089b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:69903129
+
+    from-review:BUG-2988
+    Reviewed sha: 17c3047548bda4c47c925c33913cd9002c101080
+
+    AC3 says “A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not main.” For a CLI request such as dispatch request impl --spec BUG-HOME-050 with origin/HEAD at origin/trunk, expect one test to exercise argv parsing, alias expansion, request validation and lane start. The new test builds DispatchRequestVerb::Impl directly and supplies a full uppercase ID at aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs:381–392. The existing parser test stops before validation. Have the trunk fixture obtain its request from the CLI entry point or real command-line parser with the node alias installed, and assert the started lane. Pinned main 3ca17a63b08a1 had no CLI-to-lane test for this behavior.
+  created_at: 2026-12-21T20:15:42.928358533Z
+  modified_at: 2026-12-21T20:15:42.928358533Z
+  session_id: 01a29a3bdb21
+- id: 01a29a3e-e61f-7f91-912a-b719b66c4dfa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d63ff9a
+
+    from-review:BUG-2988
+    Reviewed sha: 17c3047548bda4c47c925c33913cd9002c101080
+
+    Deferred follow-up for the unchanged sequence check. With [ids] node_seq_width = 7, AIDA can mint and print BUG-1-0000050, but dispatch rejects its seven-digit suffix before lookup at aida-cli-lib/src/gate/dispatch_authority.rs:854–861. The same configured ID fails on 3ca17a63b08a1 and on the reviewed tree. Align dispatch with AIDA's supported sequence widths and verify numeric-equivalent display IDs in a separately scoped change.
+  created_at: 2026-12-21T20:15:43.135401491Z
+  modified_at: 2026-12-21T20:15:43.135401491Z
+  session_id: 01a29a3bdb21
 - id: 01a29a43-3b39-7fe3-9c9f-1cb47b07796f
   author: aida-publication-done
   content: Implementer push 17c3047548bd declared this spec complete for its scope; Done until it lands.
