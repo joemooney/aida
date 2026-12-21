@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T04:25:35.718818853Z
+last_run: 2026-12-21T15:51:24.076053030Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Read 21:10. 6387 and 6382 are green and wait for train 6393 and then 6383; they train right after (land-queue.sh). 6377 had a time-budget red, fixed at a18171cc8ce, approved, full CI running.
-due_since: 2026-12-21T15:50:44.036977646Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-21T15:41:57.452538339Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '08:41 trip: only finding is 6412, red in lib-0 on a source-text test; its one-line rework lane runs on dell1. Not a flake.'
