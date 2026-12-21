@@ -1,24 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T08:44:03.198357223Z
+last_run: 2026-12-21T09:59:44.240046124Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  route rework of #6399 to a lane (#6399 has changes requested at fb04e018 (round 4, CI red) and no lane or session on it for 58 min)
-due_since: 2026-12-21T09:58:01.773479424Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T09:58:01Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    route rework of #6399 to a lane (#6399 has changes requested at fb04e018 (round 4, CI red) and no lane or session on it for 58 min)
+note: 6399 waits on purpose for Joe's yes or stop; the round is prepared and tried locally. 6402 and 6404 are approved, 4 of 7 CI parts green each.
