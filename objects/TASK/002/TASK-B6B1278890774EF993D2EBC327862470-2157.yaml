@@ -13,8 +13,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T06:47:15.751473153Z
+modified_at: 2026-12-21T06:49:21.085185111Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:904888b5
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -169,6 +171,18 @@ comments:
   created_at: 2026-12-21T06:47:15.751459741Z
   modified_at: 2026-12-21T06:47:15.751459741Z
   session_id: 01a2972a5afa
+- id: 01a2975c-a5bd-7662-81df-436d069863a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:904888b5
+
+    from-review:PR-6400
+    Reviewed sha: f9ccc0916c589388dd28a5df91e448a0c206fbaf
+
+    TASK-4359 B1.2r, aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:536. The new exit-raw compatibility row skips the sampled termios assertion and checks only reset bytes. It would pass if launch cleanup restored the modes but failed to emit a terminal reset, since the two operations are separate in TerminalRestore::after_exit. Assert that the captured modes at countdown still equal the child's raw modes, along with the existing absent-reset assertion.
+  created_at: 2026-12-21T06:49:21.085181087Z
+  modified_at: 2026-12-21T06:49:21.085181087Z
+  session_id: 01a29759a7a2
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
