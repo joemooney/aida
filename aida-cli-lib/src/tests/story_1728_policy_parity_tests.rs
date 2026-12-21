@@ -20,7 +20,7 @@
 //!
 //! Rows removed by hand after capture:
 //! - Twenty retired STORY-1028 mode-flag variants (TASK-1214).
-//! - The five `dev serve` rows: the command was deleted (STORY-3962).
+//! - The five `dev serve` rows and the `regen report` row (STORY-3962).
 // trace:STORY-3962 | ai:codex
 // trace:TASK-1214 | ai:codex
 // trace:STORY-1728 | ai:claude

@@ -304,11 +304,6 @@ fn snapshot(record: &TrialRecord) -> Option<Snapshot> {
     Some(snapshot)
 }
 
-pub(super) fn eligible(record: &TrialRecord) -> bool {
-    record.completeness.is_none()
-        || snapshot(record).is_some_and(|s| s.components.iter().all(|c| c.complete))
-}
-
 pub(super) fn finish(record: &mut TrialRecord) {
     if let Some(data) = snapshot(record) {
         if data.components.iter().any(|c| !c.complete) && record.status == "scored" {
@@ -321,70 +316,6 @@ pub(super) fn finish(record: &mut TrialRecord) {
     if let Some(adapter) = &mut record.adapter {
         finish(&mut adapter.r2);
         record.clean = record.clean && adapter.r2.clean;
-    }
-}
-
-pub(super) fn render(out: &mut String, record: &TrialRecord) {
-    use std::fmt::Write;
-    let Some(data) = snapshot(record) else {
-        if record.completeness.is_some() {
-            out.push_str("\nCompleteness: invalid metadata; restricted score unavailable");
-        }
-        return;
-    };
-    let incomplete: Vec<_> = data.components.iter().filter(|c| !c.complete).collect();
-    let _ = write!(
-        out,
-        "\nCompleteness: {} ({}/{} components complete)",
-        if incomplete.is_empty() {
-            "complete"
-        } else {
-            "incomplete"
-        },
-        data.components.len() - incomplete.len(),
-        data.components.len()
-    );
-    for component in incomplete {
-        let _ = write!(
-            out,
-            "\n  {}: {}",
-            component.name.escape_debug(),
-            component
-                .reasons
-                .iter()
-                .map(|r| r.escape_debug().to_string())
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-    }
-    if matches!(record.status.as_str(), "scored" | "incomplete") {
-        if let Some(a) = record.aggregate.as_ref().filter(|a| {
-            a.total > 0 && a.passed <= a.total && a.pass_rate == a.passed as f64 / a.total as f64
-        }) {
-            let _ = write!(
-                out,
-                "\nOverall oracle pass rate (diagnostic): {:.1}% ({}/{})",
-                a.pass_rate * 100.0,
-                a.passed,
-                a.total
-            );
-        }
-        match data.restricted_score {
-            Some(a) => { let _ = write!(out, "\nComplete-component oracle pass rate: {:.1}% ({}/{})", a.pass_rate*100.0, a.passed, a.total); }
-            None if data.check_components.is_empty() => out.push_str("\nComplete-component oracle pass rate: unavailable (no check mapping)"),
-            None => out.push_str("\nComplete-component oracle pass rate: unavailable (no observed checks mapped to complete components)"),
-        }
-    }
-    if !data.unmapped_checks.is_empty() {
-        let _ = write!(
-            out,
-            "\nUnmapped checks: {}",
-            data.unmapped_checks
-                .iter()
-                .map(|c| c.escape_debug().to_string())
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
     }
 }
 
@@ -448,7 +379,6 @@ mod tests {
         }
         let record = fixture(true, "#!/bin/sh\n# TODO: implement a substantive tool here instead of returning canned usage\necho Usage: bad\n");
         assert_eq!(record.status, "incomplete");
-        assert!(!eligible(&record));
         let data = snapshot(&record).unwrap();
         assert!(data.components[0].complete);
         assert!(!data.components[1].complete);
@@ -462,15 +392,11 @@ mod tests {
             (1, 1, 1.0)
         );
         let overall = record.aggregate.as_ref().unwrap();
-        assert_eq!((overall.passed, overall.total), (2, 3));
-        assert_eq!(data.unmapped_checks, ["unmapped"]);
-        let mut out = String::new();
-        render(&mut out, &record);
-        assert!(out.contains("Overall oracle pass rate (diagnostic): 66.7% (2/3)"));
-        assert!(out.contains("Complete-component oracle pass rate: 100.0% (1/1)"));
-        assert!(
-            out.contains("bad: placeholder marker") && out.contains("Unmapped checks: unmapped")
+        assert_eq!(
+            (overall.passed, overall.total, overall.pass_rate),
+            (2, 3, 2.0 / 3.0)
         );
+        assert_eq!(data.unmapped_checks, ["unmapped"]);
     }
 
     #[test]
@@ -482,16 +408,15 @@ mod tests {
         }
         let complete = fixture(true, COMPLETE);
         assert_eq!(complete.status, "scored");
-        assert!(eligible(&complete));
         let data = snapshot(&complete).unwrap();
+        assert!(data.components.iter().all(|component| component.complete));
         let a = data.restricted_score.unwrap();
         assert_eq!((a.passed, a.total), (1, 2));
         let unmapped = fixture(false, COMPLETE);
         assert_eq!(unmapped.status, "scored");
-        assert!(snapshot(&unmapped).unwrap().restricted_score.is_none());
-        let mut out = String::new();
-        render(&mut out, &unmapped);
-        assert!(out.contains("unavailable (no check mapping)"));
+        let data = snapshot(&unmapped).unwrap();
+        assert!(data.check_components.is_empty());
+        assert!(data.restricted_score.is_none());
         for invalid in [
             "[regen.components.unknown]\nchecks=['x']\n",
             "min_bytes=0\n",
@@ -605,7 +530,7 @@ echo Usage
     }
 
     #[test]
-    fn help_must_succeed_with_output_and_metadata_cannot_promote_incomplete_trials() {
+    fn help_must_succeed_with_output_and_invalid_metadata_is_rejected() {
         // Survivor fd scans must not observe unrelated libtest forks.
         // trace:STORY-1677 | ai:codex
         if crate::test_env::run_path_isolated_test() {
@@ -621,7 +546,7 @@ echo Usage
         }
         let mut corrupt = fixture(true, COMPLETE);
         corrupt.completeness = Some(serde_json::json!({"format_version":999}));
-        assert!(!eligible(&corrupt));
+        assert!(snapshot(&corrupt).is_none());
     }
 
     // A --help that hangs, alone or through a forked descendant, is killed at

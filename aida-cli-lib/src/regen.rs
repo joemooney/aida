@@ -315,8 +315,6 @@ pub(crate) fn export_corpus(store: &Path, dir: &Path, allow_dirty: bool) -> Resu
 
 pub(crate) fn handle_command(store: &Path, cmd: &RegenCommand) -> Result<()> {
     match cmd {
-        // trace:TASK-1733 | ai:codex
-        RegenCommand::Report => println!("{}", score::report::read_report(store)?),
         // trace:TASK-1730 | ai:codex
         RegenCommand::Score {
             dir,
@@ -327,7 +325,6 @@ pub(crate) fn handle_command(store: &Path, cmd: &RegenCommand) -> Result<()> {
             vendor,
             harness,
             consensus,
-            file,
             unconfined,
         } => {
             if !consensus.is_empty() {
@@ -342,9 +339,8 @@ pub(crate) fn handle_command(store: &Path, cmd: &RegenCommand) -> Result<()> {
                         && !unconfined,
                     "consensus is exclusive of trial/control execution"
                 );
-                return self::consensus::handle(store, consensus, *file);
+                return self::consensus::handle(store, consensus);
             }
-            anyhow::ensure!(!file, "--file requires --consensus");
             score::handle_score(
                 store,
                 dir.as_deref(),
