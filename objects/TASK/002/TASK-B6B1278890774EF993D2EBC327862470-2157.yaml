@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T05:54:50.041277398Z
+modified_at: 2026-12-21T06:35:03.429960420Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -141,6 +141,22 @@ comments:
   modified_at: 2026-12-21T05:37:12.409574044Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2974f-91cd-72c1-9748-48e26541b19c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 82dad2fb7e542f81695fce74943bdff3a24c97e4 and the pending native-seat diff (SHA-256 ccfd1c00a1994bd60195f13780113890c5ed4b116a66771859a264bc4fbbb1f4). The merge-base commit range and untracked-file list are empty before host publication.
+
+    B1.2r acceptance [evidence: behavioral-test]. The PTY test in story_150_codex_rotation_tests.rs:471 exercises production notice, handoff and Stop publication. It verifies the TERM receipt, generation-one exit zero, saved terminal modes at the countdown and a single reset before the countdown. Forcing false failed the saved-modes assertion. Forcing true failed the reset-prefix assertion in the raw zero-exit variant. Both mutations were reverted and the final exact-tree run passed 15 tests.
+
+    Deep pass. The monitor joins once through its taken handle. An absent monitor or a panicked join yields false. Wait failure and the vendor-run branch still use Drop. The child wait status and foreground gate remain the sources of truth. The patch introduces no format parsing, external input or authority change. The original cooked-exit control could not distinguish the always-true mutation, so the PTY test also exercises a raw zero-exit variant.
+
+    Formatting, the ratchet inventory, Python structural guards, fast CI gates, Rust CI guards, gate-path and command-registry tests, and the non-test build check passed. Full hosted CI and independent review remain pending host publication. This is a Refs slice.
+  created_at: 2026-12-21T06:35:03.429960420Z
+  modified_at: 2026-12-21T06:35:03.429960420Z
+  session_id: 01a2972a5afa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
