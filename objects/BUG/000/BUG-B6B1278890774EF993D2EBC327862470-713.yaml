@@ -16,12 +16,12 @@ description: |
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
   OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T22:32:26.045505936Z
+modified_at: 2026-12-21T22:54:43.097132261Z
 req_type: Bug
 comments:
 - id: 01a29a10-457b-7350-b835-1531dd611ced
@@ -71,6 +71,12 @@ comments:
   modified_at: 2026-12-21T22:32:26.045505936Z
   session_id: 01a29a99ca4b
   harness_version: codex-cli 0.167.0
+- id: 01a29ad0-7799-77f2-ad01-9263f0442d3b
+  author: aida-publication-done
+  content: Implementer push a7b9580db634 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T22:54:43.097128910Z
+  modified_at: 2026-12-21T22:54:43.097128910Z
+  session_id: 01a29a99ca4b
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
@@ -88,6 +94,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29ad0-7799-77f2-ad01-9252d9179454
+  author: aida-publication-done
+  timestamp: 2026-12-21T22:54:43.097126995Z
+  session_id: 01a29a99ca4b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
