@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:58:12.958543277Z
+modified_at: 2026-12-21T03:58:43.507474468Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -429,6 +429,13 @@ comments:
   created_at: 2026-12-21T03:58:12.958543277Z
   modified_at: 2026-12-21T03:58:12.958543277Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a296c0-6e98-7953-a3ab-a7ceb714cef8
+  author: joe
+  content: 'Advisor ruling: .aida/tmp/ruling-6391-r1.txt'
+  created_at: 2026-12-21T03:58:43.352391698Z
+  modified_at: 2026-12-21T03:58:43.352391698Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
