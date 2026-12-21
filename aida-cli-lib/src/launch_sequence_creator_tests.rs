@@ -156,8 +156,8 @@ fn task_2156_creator_processes() {
                 };
                 exit(run(starter, |_| fixture(mode)).unwrap());
             }
-            "loop" | "missing-starter" | "wrong-start" | "wrong-reader" | "no-pipe-loop"
-            | "dying-loop" | "changing-loop" => {
+            "loop" | "missing-starter" | "wrong-start" | "wrong-session" | "wrong-pid"
+            | "wrong-reader" | "no-pipe-loop" | "dying-loop" | "changing-loop" => {
                 let (wrong_reader, wrong_writer) = io::pipe().unwrap();
                 drop(wrong_reader);
                 exit(
@@ -201,6 +201,21 @@ fn task_2156_creator_processes() {
         }
         return;
     }
+    check_creator_processes("");
+}
+
+// trace:TASK-4362 | ai:codex
+#[test]
+fn task_4362_starter_refuses_different_session() {
+    check_creator_processes("wrong-session");
+}
+
+#[test]
+fn task_4362_starter_refuses_mismatched_pid() {
+    check_creator_processes("wrong-pid");
+}
+
+fn check_creator_processes(control: &str) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -210,7 +225,7 @@ fn task_2156_creator_processes() {
             r#"
 import ctypes, os, signal, subprocess as sp, sys
 
-exe, test, mark, mode_key = sys.argv[1:]
+exe, test, mark, mode_key, control = sys.argv[1:]
 cmd = [exe, '--exact', test, '--nocapture']
 def start(pid):
     try:
@@ -248,11 +263,11 @@ def check(mode, expected, count=1, *, pipe=False, flags=None, shells=0, code=0):
         if adoption:
             env['LOOP_ADOPTER'] = str(os.getpid())
         elif mode != 'missing-starter':
-            env['LOOP_STARTER'] = str(os.getpid())
+            env['LOOP_STARTER'] = str(os.getpid() + (1 if mode == 'wrong-pid' else 0))
             env['LOOP_STARTER_START'] = start(os.getpid()) + ('0' if mode == 'wrong-start' else '')
         else:
             env.pop('LOOP_STARTER_START', None)
-        separate_session = adoption and mode != 'adopt-before-same-session'
+        separate_session = mode == 'wrong-session' or (adoption and mode != 'adopt-before-same-session')
         argv = [sys.executable, '-c', starter, mode, *cmd] if adoption else cmd
         p = sp.Popen(argv, env=env, pass_fds=inherited,
                      start_new_session=separate_session, process_group=-1 if separate_session else 0,
@@ -305,6 +320,10 @@ def launch(mode, *args, **kwargs):
     except (AssertionError, sp.TimeoutExpired) as error:
         failures.append((mode, error.args))
 
+if control:
+    check(control, 'fixture', 2, shells=1)
+    sys.exit(0)
+
 launch('loop', 'shell', 2, shells=1)
 launch('missing-starter', 'fixture', 2, shells=1)
 launch('wrong-start', 'fixture', 2, shells=1)
@@ -329,6 +348,7 @@ assert not failures, failures
         .arg("launch_sequence::creator_tests::task_2156_creator_processes")
         .arg(MARK)
         .arg(FIXTURE)
+        .arg(control)
         .status()
         .unwrap()
         .success());
