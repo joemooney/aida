@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Main age only: 6412 in train 6414, 4 of 7 CI parts green, 3 running; 6413 r1 in review and full CI.'
+due_since: 2026-12-21T23:57:17.442127382Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-21T23:52:49.272125722Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 103 minutes; 8 open PRs; #6431: merge hold; #6430: merge hold; #6429: merge hold; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold'
