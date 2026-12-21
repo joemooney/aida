@@ -19,9 +19,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:27:54.866346829Z
-modified_at: 2026-11-30T05:22:15.806801692Z
+modified_at: 2026-12-21T03:21:53.639235663Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:1784c6d9
 - review-debt
 relationships:
 - rel_type: Supersedes
@@ -112,6 +113,18 @@ comments:
   created_at: 2026-11-30T00:45:58.886907310Z
   modified_at: 2026-11-30T00:45:58.886907310Z
   session_id: 01a229d121d8
+- id: 01a2969e-b6e7-7461-887a-d26631ee27af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1784c6d9
+
+    from-review:PR-6389
+    Reviewed sha: 411430f42932893e47e49ef93bbc3832da652095
+
+    .github/workflows/ci.yml:648 adds a retry for a successful --deepen=1 fetch that leaves HEAD^1 unresolved. tests/test_self_hosted_runner.py:305 covers a local parent and a root commit without origin, so it would still pass if the new --depth=2 retry were removed. Extend that workflow-step fixture to cover a first fetch that exits zero without resolving HEAD^1 and a second fetch that makes it resolvable. Assert that the timing command receives the first-parent changed-file list.
+  created_at: 2026-12-21T03:21:53.639231783Z
+  modified_at: 2026-12-21T03:21:53.639231783Z
+  session_id: 01a2969c90f5
 history:
 - id: 01a2119b-9408-73d1-b51b-3222a314d746
   author: joe
