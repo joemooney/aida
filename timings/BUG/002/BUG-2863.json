@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2863",
+  "publishes": [
+    {
+      "at": "2026-12-21T06:32:11.623548604Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T04:40:30.715787396Z",
+      "spec": "BUG-2863",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6394,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2baa74668a3c420d1234dab8a0abd0307d6d48b5"
+      }
+    },
+    {
+      "ts": "2026-12-21T04:40:40.166960450Z",
+      "spec": "BUG-2863",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of PR #6394 at 2baa74668a3c420d1234dab8a0abd0307d6d48b5. Reviewed all four files in the landed diff against protected main 04ae278e6b82b570bc2b0246466c741be1f69d1e and attributed changes against merge base ee9c81c3ea6316dca075d1e828550609f7ecc1b3. The head is two commits behind main. Neither intervening commit changes code these findings depend on. The launch already has a pickup claim at this exact head.\n\nBUG-2863 acceptance (completing PR)\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-005.ac99221f — unverified. The two new tests exercise lease-writer contention, preservation and retry, and a shared receipt deadline. During a drain, blocking repository discovery and receipt reads still run inside admission.lock, including a newly added ownership preflight read. A stalled read can exhaust the admission waiter's bound. No changed test stalls that read at the drain boundary.\n- BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-005.acebaab5 — verified by source inspection. Store::settle and Store::transaction still hold admission.lock across state load, reconciliation and write. The advisor supervisor also calls reconciliation under admission.lock. The lease-write flock and ownership generation check still protect receipt publication. The diff lacks a test that fails if admission no longer serializes a settlement write.\n\nType protocol — BUG-2863 (bug protocol): the PR touches at least one test file — met. The changed file is aida-cli-lib/src/tests/task_1945_review_watch_supersede_tests.rs. The existing test evidence is the implementer's report of 447 targeted passes and three killed mutations, including cargo test -p aida-cli-lib --lib bug2863_lost_receipt. FULL CI run 50729182018 was in progress at review time with no failed jobs observed. No local tests were run. The signed final-slice exclusions were respected. Both the title and sole PR commit use the completing (BUG-2863) trailer. The current canonical spec status is Approved.",
+        "recovery_hint": "address the review findings, move BUG-2863 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T05:27:57.699651586Z",
+      "spec": "BUG-2863",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6394,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4cc058e28d797b3ca42137f99d7932a52118dce3"
+      }
+    },
+    {
+      "ts": "2026-12-21T06:31:28.588103195Z",
+      "spec": "BUG-2863",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6394
+      }
+    },
+    {
+      "ts": "2026-12-21T06:32:11.247544801Z",
+      "spec": "BUG-2863",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "6ab96384d8f5cf338688c2a331696ef179e2e997",
+        "pr": 6394,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
