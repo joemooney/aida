@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'By hand: train 6405 (6402+6404) has one CI part left; 6403 approved, full CI running, next train; 6399 waits for Joe, 6380 for 6399; services alive.'
+due_since: 2026-12-21T11:45:31.187477964Z
+due_reason: every 1h
