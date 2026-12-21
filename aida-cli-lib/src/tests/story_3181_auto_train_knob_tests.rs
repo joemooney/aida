@@ -254,7 +254,11 @@ fn prepare_scan(f: &Fixture) {
 
 // trace:STORY-3181 | ai:codex
 fn transport_state(f: &Fixture) -> Value {
-    serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap()
+    read_transport_state(f.root())
+}
+
+fn read_transport_state(root: &Path) -> Value {
+    serde_json::from_slice(&fs::read(root.join("transport.json")).unwrap()).unwrap()
 }
 
 #[test]
@@ -731,11 +735,17 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
             }
         }
         let dir = tempfile::tempdir().unwrap();
-        let gh = GH.replace(
+        install_train_read_hook(
+            f.root(),
+            PINNED_TRAIN_LABEL_QUERY,
+            "    if 'journal' in s: (r/'journal-at-label').write_bytes(pathlib.Path(s['journal']).read_bytes())",
+        );
+        let original = fs::read_to_string(f.root().join("bin/gh")).unwrap();
+        let gh = original.replace(
             "if a[:2]==['pr','merge']:",
             "if a[:2]==['pr','merge']:\n    (r/'journal-at-merge').write_bytes(pathlib.Path(s['journal']).read_bytes())",
         );
-        assert_ne!(gh, GH);
+        assert_ne!(gh, original);
         crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
         let _clear = ClearJournal;
         let attempts = std::rc::Rc::new(std::cell::Cell::new(0));
@@ -753,6 +763,9 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
         assert_eq!(attempts.get(), 1, "merge checkpoint hook count");
         let entries = journal::entries(dir.path()).unwrap();
         assert_eq!(entries[0].call, "GitHub merge call");
+        let at_label: journal::Entry =
+            serde_json::from_slice(&fs::read(f.root().join("journal-at-label")).unwrap()).unwrap();
+        assert_eq!(at_label.call, "GitHub merge attempt");
         let at_merge: journal::Entry =
             serde_json::from_slice(&fs::read(f.root().join("journal-at-merge")).unwrap()).unwrap();
         assert_eq!(at_merge.call, "GitHub merge call");
@@ -801,19 +814,27 @@ fn late_landing(f: &Fixture, result: Result<()>) {
 }
 
 // trace:STORY-3181 | ai:codex
+fn advance_main(root: &Path) {
+    let tree = g(root, &["rev-parse", "origin/main^{tree}"]);
+    let next = g(root, &["commit-tree", &tree, "-porigin/main", "-mx"]);
+    let to = format!("{next}:refs/heads/main");
+    g(root, &["push", "-q", "origin", &to]);
+}
+
+fn edit_train_metadata(root: &Path, field: &str, value: impl Into<Value>) {
+    let mut state = read_transport_state(root);
+    state["prs"]["77"][field] = value.into();
+    save(root, &state);
+}
+
+// trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_transport_refuses_main_advanced_after_authority_fetch() {
-    let advance = |root: &Path, _: &Path| {
-        let tree = g(root, &["rev-parse", "origin/main^{tree}"]);
-        let next = g(root, &["commit-tree", &tree, "-porigin/main", "-mx"]);
-        let to = format!("{next}:refs/heads/main");
-        g(root, &["push", "-q", "origin", &to]);
-    };
     late_change(
         "",
         &[],
         Some("git ls-remote --symref origin HEAD"),
-        advance,
+        |root, _| advance_main(root),
         |f, result| {
             let why = format!(
                 "{:#}",
@@ -828,16 +849,10 @@ fn story_3181_transport_refuses_main_advanced_after_authority_fetch() {
 // trace:STORY-3181 | ai:codex
 #[test]
 fn story_3181_late_target_refuses_a_changed_head_or_destination_directly() {
-    let retarget = |root: &Path, field, value| {
-        let body = fs::read(root.join("transport.json")).unwrap();
-        let mut state: Value = serde_json::from_slice(&body).unwrap();
-        state["prs"]["77"][field] = json!(value);
-        save(root, &state);
-    };
     let check = |f: &Fixture, field: &'static str, value: String| {
         let root = f.root().to_owned();
         let _hook = MergeCheckpoint::during_attempt("recheck: train merge authority", move || {
-            retarget(&root, field, value);
+            edit_train_metadata(&root, field, value);
         });
         let result = late_cover_merge(f, None, |_| {});
         let error = result.expect_err("expected transport refusal");
@@ -999,30 +1014,209 @@ fn story_3181_late_authority_refuses_a_lost_floor() {
     });
 }
 
-/// The hold appears while the first read of the target is running.
 // trace:STORY-3181 | ai:codex
-#[test]
-fn story_3181_late_holds_are_read_after_the_target() {
-    let hold = |root: &Path, _: &Path| {
-        let gh = GH.replace(
-            "def meta(n):",
-            "import time\n(r/'reading').touch(); end=time.time()+4\nwhile not (r/'go').exists() and time.time()<end: time.sleep(.02)\ndef meta(n):",
+const PINNED_TRAIN_LABEL_QUERY: &str =
+    "'-R' in a and '--json' in a and a[a.index('--json')+1]=='url,state,headRefOid,labels'";
+
+fn install_train_read_hook(root: &Path, selector: &str, hook: &str) {
+    let gh = GH.replace(
+        "def meta(n):",
+        &format!("if a[:3]==['pr','view','77'] and ({selector}):\n{hook}\ndef meta(n):"),
+    );
+    assert_ne!(gh, GH);
+    crate::test_exec::write_executable(&root.join("bin/gh"), gh);
+}
+
+fn during_train_read(selector: &'static str, edit: fn(&Path)) -> impl Fn(&Path, &Path) {
+    move |root, _| {
+        install_train_read_hook(
+            root,
+            selector,
+            "    import time\n    (r/'reading').touch(); end=time.monotonic()+4\n    while not (r/'go').exists():\n        assert time.monotonic()<end, 'fixture edit did not finish'\n        time.sleep(.02)",
         );
-        assert_ne!(gh, GH);
-        crate::test_exec::write_executable(&root.join("bin/gh"), gh);
         let root = root.to_owned();
         std::thread::spawn(move || {
             let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
             while !root.join("reading").exists() {
-                assert!(std::time::Instant::now() < end, "no target read");
+                assert!(std::time::Instant::now() < end, "no matching train read");
                 std::thread::sleep(std::time::Duration::from_millis(20));
             }
-            let record = hold_on(11, &g(&root, &["rev-parse", "source/BUG-2400"]));
-            crate::gate::merge_hold_core::place_hold(&root, &record).unwrap();
+            edit(&root);
             fs::write(root.join("go"), "").unwrap();
         });
-    };
-    late_refusal("", hold, "refusing to merge PR-11");
+    }
+}
+
+#[test]
+fn story_3181_late_target_refuses_a_base_that_moved_during_the_label_reads() {
+    late_refusal(
+        "",
+        during_train_read(PINNED_TRAIN_LABEL_QUERY, advance_main),
+        "main moved since its stacked proof",
+    );
+}
+
+#[test]
+fn story_3181_late_target_refuses_a_train_that_got_another_base_during_the_label_reads() {
+    late_refusal(
+        "",
+        during_train_read(PINNED_TRAIN_LABEL_QUERY, |root| {
+            edit_train_metadata(root, "baseRefName", "release");
+        }),
+        "the train's head or base changed before the merge call",
+    );
+}
+
+#[test]
+fn story_3181_late_holds_are_read_after_the_target() {
+    late_refusal(
+        "",
+        during_train_read(
+            "any('baseRefName,headRefName,headRefOid' in arg for arg in a)",
+            |root| {
+                let record = hold_on(11, &g(root, &["rev-parse", "source/BUG-2400"]));
+                crate::gate::merge_hold_core::place_hold(root, &record).unwrap();
+            },
+        ),
+        "refusing to merge PR-11",
+    );
+}
+
+fn set_label_hold(root: &Path, pr: &str) {
+    let mut state = read_transport_state(root);
+    state["prs"][pr]["labels"] = json!([{"name": "aida:merge-hold"}]);
+    save(root, &state);
+}
+
+fn late_label_hold(pr: &'static str) {
+    late_refusal(
+        "",
+        move |root, _| set_label_hold(root, pr),
+        &format!("#{pr} is not merged: it carries an active aida:merge-hold label"),
+    );
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_a_car() {
+    late_label_hold("11");
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_hold_on_the_train() {
+    late_label_hold("77");
+}
+
+fn hang_train_labels(failures: usize) -> impl Fn(&Path, &Path) {
+    move |root, _| {
+        install_train_read_hook(
+            root,
+            PINNED_TRAIN_LABEL_QUERY,
+            &format!(
+                "    t=r/'label-reads'; k=len(t.read_text()) if t.exists() else 0\n    t.write_text('x'*(k+1))\n    if k<{failures}:\n        import time; time.sleep(12)"
+            ),
+        );
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+fn stall_first_train_origin(root: &Path) {
+    let git = root.join("bin/git");
+    let original = fs::read_to_string(&git).unwrap();
+    let hook = r#"#!/bin/sh
+reads="$2/transport-origin"
+if [ "$1:$3:$4:$5" = "-C:remote:get-url:origin" ] && [ -f "$reads" ]; then
+    if [ ! -s "$reads" ]; then printf x >> "$reads"; sleep 8
+    else printf x >> "$reads"; fi
+fi"#;
+    crate::test_exec::write_executable(&git, original.replacen("#!/bin/sh", hook, 1));
+    fs::write(root.join("transport-origin"), "").unwrap();
+    install_train_read_hook(
+        root,
+        PINNED_TRAIN_LABEL_QUERY,
+        "    (r/'transport-origin').rename(r/'transport-77')",
+    );
+}
+
+#[test]
+fn story_3181_late_label_origin_retries_within_the_outer_deadline() {
+    use crate::forge_lookup::{set_forge_lookup_deadline_for_test, with_forge_lookup_deadline_at};
+    use std::time::{Duration, Instant};
+    use std::{cell::Cell, rc::Rc};
+
+    for outer_deadline in [true, false] {
+        drive_case(true, true, |f, _| {
+            let root = f.root().to_owned();
+            let start = Rc::new(Cell::new(None));
+            let checkpoint = start.clone();
+            let _hook = MergeCheckpoint::install(move |_| {
+                stall_first_train_origin(&root);
+                if outer_deadline {
+                    let now = Instant::now();
+                    checkpoint.set(Some(now));
+                    set_forge_lookup_deadline_for_test(now + Duration::from_secs(1));
+                }
+            });
+            let result = with_forge_lookup_deadline_at(None, || late_cover_merge(f, None, |_| {}));
+            if outer_deadline {
+                assert!(start.get().unwrap().elapsed() < Duration::from_secs(4));
+                let why = format!("{:#}", result.unwrap_err());
+                assert!(why.contains("the labels of #77 could not be read"), "{why}");
+                assert!(calls(f.root()).is_empty(), "{why}");
+            } else {
+                late_landing(f, result);
+                assert_eq!(fs::read(f.root().join("transport-77")).unwrap(), b"xx");
+            }
+        });
+    }
+}
+
+#[test]
+fn story_3181_late_policy_label_read_retries_once() {
+    late_change("", &[], None, hang_train_labels(1), |f, result| {
+        late_landing(f, result);
+        assert_eq!(fs::read(f.root().join("label-reads")).unwrap(), b"xx");
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_label_read_that_hangs_twice() {
+    late_change("", &[], None, hang_train_labels(2), |f, result| {
+        let why = format!(
+            "{:#}",
+            result.expect_err("expected a late label-read refusal")
+        );
+        assert!(why.contains("the labels of #77 could not be read"), "{why}");
+        assert!(why.contains("read deadline expired"), "{why}");
+        assert!(calls(f.root()).is_empty(), "{why}");
+        assert_eq!(fs::read(f.root().join("label-reads")).unwrap(), b"xx");
+    });
+}
+
+#[test]
+fn story_3181_late_policy_reads_the_labels_of_every_car_on_a_retry() {
+    drive_case(true, true, |f, _| {
+        let gh = GH.replace("s['prs']['11']['headRefOid']='f'*40", "pass");
+        assert_ne!(gh, GH);
+        crate::test_exec::write_executable(&f.root().join("bin/gh"), gh);
+        let mut state = transport_state(f);
+        state["retry"] = json!(true);
+        save(f.root(), &state);
+        let root = f.root().to_owned();
+        let _hook = MergeCheckpoint::install(move |attempt| {
+            if attempt == 2 {
+                set_label_hold(&root, "12");
+            }
+        });
+        let result = late_merge(f, &[11, 12], None, |train| assert_eq!(train.cars.len(), 2));
+        let error = result.expect_err("expected a late refusal");
+        let why = format!("{error:#}");
+        assert!(
+            why.contains("#12 is not merged: it carries an active aida:merge-hold label"),
+            "{why}"
+        );
+        assert!(is_forge_merge_call_error(&error), "{why}");
+        assert_eq!(calls(f.root()).len(), 1, "{why}");
+    });
 }
 
 // trace:STORY-3181 | ai:codex

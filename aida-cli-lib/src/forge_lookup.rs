@@ -26,6 +26,11 @@ pub(crate) fn forge_lookup_deadline() -> Option<Instant> {
     FORGE_LOOKUP_DEADLINE.with(|deadline| deadline.get())
 }
 
+#[cfg(test)]
+pub(crate) fn set_forge_lookup_deadline_for_test(end: Instant) {
+    FORGE_LOOKUP_DEADLINE.set(Some(end));
+}
+
 // Keep one budget across aliases, pagination, and executable probes in a
 // rework lookup. Existing per-command ceilings can further tighten it.
 // trace:STORY-2690 | ai:codex
