@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-21T20:38:28.451165859Z
+modified_at: 2026-12-21T20:42:21.654569226Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -770,6 +770,21 @@ comments:
     A reference merge (commit 49dcc33f2f21, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T20:38:28.451159422Z
   modified_at: 2026-12-21T20:38:28.451159422Z
+- id: 01a29a57-4b70-79b2-9c51-18f2f01b5e4e
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 11:3x MST), TASK-4359 / TASK-4362: ACTIVATION GATE.
+    TASK-4362 may not create the report pipe or write a next-spec request on any real launch before these findings from the review of PR 6418 are closed, each with a test and a must-fail, in a new SLICE 4 of TASK-4359:
+    (1) a request published between the snapshot and the start of the child must not count as fresh;
+    (2) a Stop seen before the qualifying request must never end the following turn: only a Stop of the turn that has the request counts. This one could end running work and comes first;
+    (3) after a resumed session starts a new conversation, the thread confirmed by the hook counts, not the seed from the resume argument;
+    (4) a launcher shim that starts the real program as its child is resolved or refused at launch, not silently unsupervised;
+    (5) the 64 KiB limit for the registry row fits what the writer may write.
+    SLICE 3 therefore no longer completes TASK-4359: its title and commit end in "(Refs TASK-4359)" and the sentence "This slice completes TASK-4359" goes. Nothing else in it changes; it is rebased on the final slice 2 and gets a new sha. Slice 4 completes the task.
+  created_at: 2026-12-21T20:42:21.654569226Z
+  modified_at: 2026-12-21T20:42:21.654569226Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
