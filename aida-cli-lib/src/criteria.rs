@@ -515,7 +515,17 @@ pub(crate) fn scan_tests_for_criteria(root: &Path, spec: &str) -> Result<Vec<Tra
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
-        let content = String::from_utf8_lossy(&bytes);
+        // A damaged line keeps its shape, so tests keep their bounds, but it
+        // can't be evidence: the bytes after a marker may be part of its ID.
+        let content = String::from_utf8(bytes).unwrap_or_else(|e| {
+            let lines = e.as_bytes().split_inclusive(|b| *b == b'\n');
+            lines
+                .map(|line| match std::str::from_utf8(line) {
+                    Ok(line) => line.to_string(),
+                    Err(_) => String::from_utf8_lossy(line).replace("trace:", "TRACE:"),
+                })
+                .collect()
+        });
         let extension = path
             .extension()
             .and_then(|value| value.to_str())
@@ -1776,6 +1786,18 @@ run_it
         )
         .unwrap();
         write("test_c_valid.py", marked).unwrap();
+        // A damaged marker is no evidence, and a damaged test line still ends
+        // the test above it.
+        write(
+            "test_e_marker.py",
+            b"# trace:STORY-1.A1\xff2\ndef test_no():\n    pass\n",
+        )
+        .unwrap();
+        write(
+            "test_f_shape.py",
+            b"def test_no():\n    pass\ndef test_ok(): # \xff\n    # trace:STORY-1.A1\n",
+        )
+        .unwrap();
         #[cfg(unix)]
         std::os::unix::fs::symlink("missing", dir.path().join("test_d_dangling.py")).unwrap();
         let mut found: Vec<_> = scan_tests_for_criteria(dir.path(), "STORY-1")
@@ -1784,7 +1806,11 @@ run_it
             .map(|test| (test.path, test.line))
             .collect();
         found.sort();
-        let expected = [("test_b_mixed.py", 3), ("test_c_valid.py", 2)];
+        let expected = [
+            ("test_b_mixed.py", 3),
+            ("test_c_valid.py", 2),
+            ("test_f_shape.py", 3),
+        ];
         assert_eq!(found, expected.map(|(path, line)| (path.to_string(), line)));
     }
 
