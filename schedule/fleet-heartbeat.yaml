@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T17:45:05.168397303Z
+last_run: 2026-12-21T18:48:47.760547601Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6413 landed 10:43; 6399 approved, 6410 + 6415 in CI and review; lanes 2 running; nothing waits for Joe except BUG-2447.
-due_since: 2026-12-21T18:45:26.079426048Z
-due_reason: every 1h
+note: 'Landed 11:46: 6399, 6410. Next train 6415. 6418 r1 in a lane, 6419 r1 brief coming, 6380 r2 may start. Nothing waits for Joe except BUG-2447.'
