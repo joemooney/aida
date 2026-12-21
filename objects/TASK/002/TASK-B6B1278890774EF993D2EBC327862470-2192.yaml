@@ -16,12 +16,12 @@ description: |
   - [ ] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
   - [ ] `?` help option continues to explain the one-time grant and re-prompt.
   - [ ] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T01:55:07.989762280Z
+modified_at: 2026-12-21T02:03:06.974690322Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -171,6 +171,12 @@ comments:
   modified_at: 2026-12-21T01:55:07.989762280Z
   session_id: 01a2962342b2
   harness_version: codex-cli 0.167.0
+- id: 01a29656-975e-7752-b19f-b1af41dcaa5d
+  author: aida-publication-done
+  content: Implementer push c1abaf091d58 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T02:03:06.974689526Z
+  modified_at: 2026-12-21T02:03:06.974689526Z
+  session_id: 01a2962342b2
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
@@ -219,6 +225,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29656-975e-7752-b19f-b19c1660ab58
+  author: aida-publication-done
+  timestamp: 2026-12-21T02:03:06.974685514Z
+  session_id: 01a2962342b2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
