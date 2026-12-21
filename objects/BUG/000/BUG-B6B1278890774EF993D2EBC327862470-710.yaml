@@ -24,12 +24,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T09:30:09.597252164Z
+modified_at: 2026-12-21T09:38:07.706681444Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:177f4b16
+- deferred-comment:finding-hash:4257d63f
+- deferred-comment:finding-hash:5d67d48e
 - deferred-comment:finding-hash:619185bd
 - deferred-comment:finding-hash:65e91c07
 - deferred-comment:finding-hash:887d8877
+- deferred-comment:finding-hash:ceb24eb8
+- deferred-comment:finding-hash:fdce6106
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
   author: joe
@@ -273,6 +278,66 @@ comments:
   created_at: 2026-12-21T09:30:09.597248806Z
   modified_at: 2026-12-21T09:30:09.597248806Z
   session_id: 01a297c81956
+- id: 01a297f7-286b-70e1-bef6-33029633eef5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ceb24eb8
+
+    from-review:PR-6403
+    Reviewed sha: 05290b6f5780ce8f8df39b9c22ac4caa10689ed0
+
+    AC1 says the list counts seat mail as read once a holder has read it. The signed rework also requires returning evidence already found when the scan times out. Give the first checkout a valid seat delivery and an ACK and make a later checkout consume the deadline. mailbox_logical.rs:2235–2256 first scans all sidecars, then starts all receipt lookups. If the scan reaches the deadline, the second loop breaks before its first lookup and returns an empty set even though the first delivery was available within the budget. The base already misses UUID-only ACKs. Keep time for receipt resolution or collect it alongside delivery evidence, while preserving conflict detection. Add a controlled deadline case covering the first checkout's read.
+  created_at: 2026-12-21T09:38:07.083007063Z
+  modified_at: 2026-12-21T09:38:07.083007063Z
+  session_id: 01a297f3a1c2
+- id: 01a297f7-2906-7002-a2a1-b6036141ef9f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4257d63f
+
+    from-review:PR-6403
+    Reviewed sha: 05290b6f5780ce8f8df39b9c22ac4caa10689ed0
+
+    AC1 says the list counts seat mail as read once a holder has read it and leaves mail no holder read unread. The signed rework also requires conflicting delivery records to remain unread and partial. At mailbox_logical.rs:2239–2246 and :2930–2952 one malformed unrelated JSON file discards every sidecar from that source. With the only valid sidecar and holder ACK in the same source as bad.json, a displayed read message stays unread. With a second source carrying a valid conflicting replica plus bad.json, discarding the second source can instead make the first replica appear uncontested and credit its ACK. The current corrupt-folder test puts the bad file in a different checkout from the sole valid sidecar. Validate by candidate ID or preserve per-file results and track failures by ID so unrelated corruption neither erases a valid delivery nor conceals a conflict. The pinned base misses the UUID-only read as well and has no delivery join.
+  created_at: 2026-12-21T09:38:07.238803012Z
+  modified_at: 2026-12-21T09:38:07.238803012Z
+  session_id: 01a297f3a1c2
+- id: 01a297f7-29a1-7911-94f0-f36ac62b3cfc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fdce6106
+
+    from-review:PR-6403
+    Reviewed sha: 05290b6f5780ce8f8df39b9c22ac4caa10689ed0
+
+    Report partial evidence for mismatched seat ownership. Give seat:advisor a displayed envelope and a parseable same-ID original sidecar addressed to seat:product. At mailbox_logical.rs:2262–2278 the replicas agree, then the mismatched role is skipped without setting partial. The CLI reports a definitive unread count although ownership cannot be established. Mark mismatched original records partial and distinguish them from a valid unbound queued delivery.
+  created_at: 2026-12-21T09:38:07.393878962Z
+  modified_at: 2026-12-21T09:38:07.393878962Z
+  session_id: 01a297f3a1c2
+- id: 01a297f7-2a3c-7a81-a0e4-98a845b376e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:177f4b16
+
+    from-review:PR-6403
+    Reviewed sha: 05290b6f5780ce8f8df39b9c22ac4caa10689ed0
+
+    AC1 says the list counts a message to a seat as read once a holder has read it. A direct seat cohort can be the recipient of a relay end notice. relay_mail_outbox.rs:613–631 resolves the sender address and marks the new message's own cohort sidecar with notice_of when it routes back to a seat. The seat inbox can ACK that new message under its recipient UUID. mailbox_logical.rs:2267–2269 skips the valid cohort solely because notice_of is set, so the list still shows unread. The pinned base also misses the UUID-only ACK. Use the exact delivery and ACK of the notice's own message ID while leaving the original relay message independent.
+  created_at: 2026-12-21T09:38:07.548787747Z
+  modified_at: 2026-12-21T09:38:07.548787747Z
+  session_id: 01a297f3a1c2
+- id: 01a297f7-2ada-7d01-b153-175209505c01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5d67d48e
+
+    from-review:PR-6403
+    Reviewed sha: 05290b6f5780ce8f8df39b9c22ac4caa10689ed0
+
+    The tests leave the changed mailbox-list reporting callback unprotected. Reverting only mailbox_cmd.rs:1025–1029 to evidence.read_by(agent, m) makes the public list miss every UUID-only seat ACK, but the two focused fixtures call seat_reads directly at story_1843_mailbox_view_tests.rs:1550 and :1704. Neither checks the CLI's read classification. The >512 fixture also asserts only the helper's partial flag. Exercise the normal list entry point or assert against the production summary predicate so the callback mutation fails and the ordinary-row deadline regression is covered.
+  created_at: 2026-12-21T09:38:07.706676983Z
+  modified_at: 2026-12-21T09:38:07.706676983Z
+  session_id: 01a297f3a1c2
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
