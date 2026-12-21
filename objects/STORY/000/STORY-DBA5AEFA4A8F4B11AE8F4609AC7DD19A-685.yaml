@@ -2,57 +2,79 @@ id: 01a29906-5304-76e2-8dc0-180084d81d57
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-685
 agreed_id: STORY-4454
 title: 'Review PR-6412: [AI:codex] refactor(launch): retain checked Stop evidence (Refs TASK-4359)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a298de`) for branch `task-4359-stop-evidence`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a298de`) for branch `task-4359-stop-evidence`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/6412>
+
   - Branch: `task-4359-stop-evidence` → `main`
+
 
   ## Slice of (Refs only — not completed by this PR)
 
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
+
 
   - TASK-4359
 
+
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 6412` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 6412` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-21T14:34:18.244668231Z
-modified_at: 2026-12-21T16:56:51.014921748Z
+created_at: 2026-12-21 14:34:18.244668+00:00
+modified_at: 2026-12-21 16:56:51.014921+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a2555a-64d2-76e2-9e0e-36159279d4be
-  created_at: 2026-12-21T14:34:27.324644638Z
+  created_at: 2026-12-21 14:34:27.324644+00:00
   created_by: dirtlab
 comments:
 - id: 01a29988-d446-7372-b93f-c8d2f6faa597
   author: aida-auto-bump
   content: 'Auto-completed: PR #6412 merged without a reviewer session (the review story was never queued past Draft).'
-  created_at: 2026-12-21T16:56:51.014920677Z
-  modified_at: 2026-12-21T16:56:51.014920677Z
+  created_at: 2026-12-21 16:56:51.014920+00:00
+  modified_at: 2026-12-21 16:56:51.014920+00:00
+- id: 01a2998b-015a-7bb3-b27b-249c46ce32f3
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6412 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-21 16:59:13.626907+00:00
+  modified_at: 2026-12-21 16:59:13.626907+00:00
 history:
 - id: 01a29906-8225-7d03-a9dc-9797c239c2e2
   author: dirtlab
-  timestamp: 2026-12-21T14:34:30.309656217Z
+  timestamp: 2026-12-21 14:34:30.309656+00:00
   session_id: 01a298de7679
   changes: []
 - id: 01a29909-f637-7ce3-82c1-7559d2074249
   author: joe
-  timestamp: 2026-12-21T14:38:16.631781607Z
+  timestamp: 2026-12-21 14:38:16.631781+00:00
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29988-d446-7372-b93f-c8ced0236454
   author: aida-auto-bump
-  timestamp: 2026-12-21T16:56:51.014910242Z
+  timestamp: 2026-12-21 16:56:51.014910+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a2998b-015a-7bb3-b27b-24a417417c66
+  author: aida-auto-bump
+  timestamp: 2026-12-21 16:59:13.626911+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -66,5 +88,5 @@ filed_at:
   session: 01a298de7679
 implementation_info:
   implemented: false
-  completed_at: 2026-12-21T16:56:51.014902606Z
+  completed_at: 2026-12-21 16:56:51.014902+00:00
   completion_sha: d75e7bbc05400be4eb3bbe199fd933fd48ea3e2f
