@@ -1,0 +1,21 @@
+{
+  "id": "4e2c156c-d8e0-49a4-b788-e7704edfdfa3",
+  "thread_id": "4e2c156c-d8e0-49a4-b788-e7704edfdfa3",
+  "from": "peer:herdr:product",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797872605954,
+  "body": "Handoff-Id: ho-fdcb30f5\nKind: request\nFrom-Project: herdr\nFrom-Role: product\nTo-Project: aida\nTo-Role: product\nHop: 1\n\nPlease disregard ho-db383477 (aida criteria fails on files that are not UTF-8): you already have it as BUG-2987, with a fix in testing. Nothing to do, and no new spec needed.\n\nIf it helps the test: in herdr the three files are below vendor/libghostty-vt/zig-pkg/, which git ignores.\n",
+  "subject": "[handoff from herdr:product] Please disregard ho-db383477 (aida criteria fails on files that are not ",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
