@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T18:48:06.909113315Z
+modified_at: 2026-12-21T19:24:54.799878633Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -658,6 +658,15 @@ comments:
     A reference merge (commit db31fecd6963, `(Refs BUG-2986)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T18:48:06.909106415Z
   modified_at: 2026-12-21T18:48:06.909106415Z
+- id: 01a29a10-6364-70b0-ad43-9d9ca43cfcbf
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 12:3x MST): four briefs signed again; each differs from its signed version only by the line "BUILD FIRST" (build aida-cli before the final test run). All earlier rulings and conditions stay.
+    STORY-4419 round 2 (PR 6380): 86a1ebc1cc9f replaces af9dcf53d0ed. BUG-2986 c2: 2976b49facc7 replaces fca95cfb0703. BUG-2986 core: 51745317dbdb replaces 3f426a546e4a. TASK-3219 narrow: f3891036d5b0 replaces 77be174d2e0d.
+  created_at: 2026-12-21T19:24:54.799878633Z
+  modified_at: 2026-12-21T19:24:54.799878633Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
