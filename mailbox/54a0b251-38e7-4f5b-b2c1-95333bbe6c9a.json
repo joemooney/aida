@@ -1,0 +1,18 @@
+{
+  "id": "54a0b251-38e7-4f5b-b2c1-95333bbe6c9a",
+  "thread_id": "54a0b251-38e7-4f5b-b2c1-95333bbe6c9a",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797888132761,
+  "body": "This run did not read every open change.\n\nCut short: skipped PRs 6424, 6423, 6422.\n\n- [STUCK-CONFLICT] #6380 at 32f79c9f conflicts with its base and nobody owns it, for 44 min\n  -> route a lane to resolve the conflict on #6380\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
