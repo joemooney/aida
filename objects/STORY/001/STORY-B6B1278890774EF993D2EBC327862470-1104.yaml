@@ -1,0 +1,47 @@
+id: 01a29984-6d3d-7283-bb41-266014f3509d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1104
+title: whoami shows the session's own grant and mandate; mandate status groups the grant list
+description: |
+  Requested by the operator on 2026-12-21: an agent asked "what are you allowed to do?" should be able to answer from one command.
+
+  TODAY
+  - `aida whoami` shows the mandate under the label `goal:` and says nothing about the seat grant.
+  - `aida role status` shows the session's own seat grant.
+  - `aida mandate status` ends with every session grant of the operator, one long line each. On the main development machine that text is about 88 KB; 116 valid grants belong to one seat's handle. The JSON form lists 16,437 records, 304 of them valid.
+
+  SLICE 1: `aida whoami` (first)
+  - A `grant:` line with the seat, valid or refused, and the time left. Same source as `aida role status` (`grant_status`), no second rule.
+  - A `mandate:` line with what it covers, the time left and who gave it. `goal:` then shows only a goal.
+  - No valid grant: the line says so with the reason, and names the command that puts it right. A session that never had a grant (a person's plain terminal) sees a neutral "none", not an error.
+  - JSON gets the same facts as separate fields; existing fields keep their names and meaning.
+
+  SLICE 2: the list in `aida mandate status`
+  - Text output groups grants by role and holder name: count of valid grants, earliest expiry, and the refused ones as a count. A refused grant's reason stays reachable.
+  - `--json` keeps the full list unchanged.
+
+  ACCEPTANCE
+  1. With a valid grant and an active mandate, `aida whoami` shows both on their own lines, and the grant line agrees with `aida role status`.
+  2. With an expired, revoked or missing grant, `aida whoami` shows the state and the next command, and still exits 0.
+  3. With no mandate there is no `mandate:` line, and a goal is never shown as a mandate or the reverse.
+  4. `aida mandate status` prints one line per role and holder name; `--json` is unchanged.
+
+  LIMITS
+  Display only: no grant is created, extended, read by another rule or removed, and no permission changes. Grant ids stay shortened or absent in `whoami`. Slice 2 touches the text form in `gate/seat_authority.rs`, so its brief needs the advisor's signed exception for that path.
+
+  NOT HERE: the number of old grant records kept on disk.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T16:52:02.493998911Z
+modified_at: 2026-12-21T16:52:02.493998911Z
+req_type: Story
+filed_at:
+  code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 562f1c0bc49
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
