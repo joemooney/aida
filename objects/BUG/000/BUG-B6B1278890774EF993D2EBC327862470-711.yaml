@@ -2,74 +2,101 @@ id: 01a2998c-4367-75b1-880f-34ab02e048d7
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-711
 agreed_id: BUG-2987
 title: aida criteria stops for every spec when one source file is not valid UTF-8
-description: |
-  Found on 2026-12-21 by an agent in another project and reported by the operator.
+description: 'Found on 2026-12-21 by an agent in another project and reported by the operator.
+
 
   PROBLEM
+
   `aida criteria <ID>` fails for every spec of a project when a single source file below the project folder is not valid UTF-8: "scanning tests under <root>: stream did not contain valid UTF-8". The scan walks the whole folder, also downloaded packages that git ignores, and one such file ends the command. `aida criteria coverage` leaves the spec out of its figures without a word on the same error.
 
+
   WANTED
+
   A file with invalid bytes is still scanned for its readable lines; a file that cannot be read is skipped. The other scan in criteria_coverage.rs already skips.
 
+
   ACCEPTANCE
+
   1. With one invalid Python file and one valid test that carries a criterion marker, `aida criteria` reports that test.
+
   2. A marker in a readable line of a file with invalid bytes elsewhere is found.
+
   3. A dangling link named like a source file does not end the scan.
 
+
   NOT HERE
+
   Whether files that git ignores should be scanned at all.
+
+  '
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-21T17:00:36.071815810Z
-modified_at: 2026-12-21T18:42:02.254365880Z
+created_at: 2026-12-21 17:00:36.071815+00:00
+modified_at: 2026-12-21 18:42:02.254365+00:00
 req_type: Bug
 relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a299e5-5c29-7ca1-bb23-79a32e8e6d0e
-  created_at: 2026-12-21T18:38:21.888995608Z
+  created_at: 2026-12-21 18:38:21.888995+00:00
   created_by: dirtlab
 comments:
 - id: 01a299af-92a8-7780-ab23-60ea14afc6f1
   author: joe
-  content: |
-    ADVISOR SIGN-OFF (2026-12-21 10:4x MST), BUG-2987: brief-BUG-2987.md, sha c72eed64b8df (codex, cap 50; reference patch-id cee1be87f27d7750, 32 lines, read by the advisor). Launch now.
+  content: 'ADVISOR SIGN-OFF (2026-12-21 10:4x MST), BUG-2987: brief-BUG-2987.md, sha c72eed64b8df (codex, cap 50; reference patch-id cee1be87f27d7750, 32 lines, read by the advisor). Launch now.
+
     A skipped or partly readable file can only make a criterion look untested, never tested. Must-fail reuse applies; two mutations of different specs in one build are fine, because they are in different source files and each has its own test.
+
     LANDING: clean independent review and full CI to the end.
-  created_at: 2026-12-21T17:39:09.752336216Z
-  modified_at: 2026-12-21T17:39:09.752336216Z
+
+    '
+  created_at: 2026-12-21 17:39:09.752336+00:00
+  modified_at: 2026-12-21 17:39:09.752336+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a299da-5a09-7352-9f9c-61bf84329736
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
 
-    Reviewed HEAD: `9b27c8a90ce852d293fee5dc2c0a780815327596` and its sole pending native-seat change, `aida-cli-lib/src/criteria.rs` at blob `4e796980f3f03c5c88fc6e4d79e5252ac54faa83`. HEAD equals the lane's origin/main, and the worktree has no untracked additions.
+
+    Reviewed HEAD: `9b27c8a90ce852d293fee5dc2c0a780815327596` and its sole pending native-seat change, `aida-cli-lib/src/criteria.rs` at blob `4e796980f3f03c5c88fc6e4d79e5252ac54faa83`. HEAD equals the lane''s origin/main, and the worktree has no untracked additions.
+
 
     - AC1 [evidence: behavioral-test] PASS. The invalid-only file yields no result and the valid file is found at line 2 in `aida-cli-lib/src/criteria.rs:1768`.
+
     - AC2 [evidence: behavioral-test] PASS. The mixed file preserves the readable marker and line 3 is found by the same regression.
+
     - AC3 [evidence: behavioral-test] PASS. The Unix dangling link is collected by extension and skipped when the read fails at `aida-cli-lib/src/criteria.rs:515`. The regression asserts the exact two resulting paths and lines.
+
 
     Both criteria reports share the scanner and existing marker parser. Replacement decoding preserves ASCII delimiters and line breaks, and replacement characters do not form ASCII marker text. Zero files returns an empty list, and a failed read between valid files only skips that path. The regression includes malformed bytes, a dangling link, and multiple positive matches. Review found no changes needed beyond the reference and required vendor tags. The scanner retains its existing line-based marker interpretation and directory traversal.
 
-    All seven preliminary gates passed. The final lane job `j20261221T175624519-3-0-995da9ef6594` passed 182 tests, including `criteria::tests::bug_2987_undecodable_files_do_not_end_the_scan`. The reviewed file's blob was verified after the run. Product's two must-fail runs apply to the reference with the same executable code and regression.
-  created_at: 2026-12-21T18:25:53.547787880Z
-  modified_at: 2026-12-21T18:25:53.547787880Z
+
+    All seven preliminary gates passed. The final lane job `j20261221T175624519-3-0-995da9ef6594` passed 182 tests, including `criteria::tests::bug_2987_undecodable_files_do_not_end_the_scan`. The reviewed file''s blob was verified after the run. Product''s two must-fail runs apply to the reference with the same executable code and regression.
+
+    '
+  created_at: 2026-12-21 18:25:53.547787+00:00
+  modified_at: 2026-12-21 18:25:53.547787+00:00
   session_id: 01a299bc57fa
   harness_version: codex-cli 0.167.0
 - id: 01a299e4-ba07-75f0-b3a2-99924cf97030
   author: aida-publication-done
   content: Implementer push 3dd9f718672a declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-21T18:37:13.607988265Z
-  modified_at: 2026-12-21T18:37:13.607988265Z
+  created_at: 2026-12-21 18:37:13.607988+00:00
+  modified_at: 2026-12-21 18:37:13.607988+00:00
+  session_id: 01a299bc57fa
+- id: 01a299e7-ac54-7671-8f1b-22768e83c8c6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2987-criteria-undecodable` at head `3dd9f718672ac6a8d22ed588d87f749ec5749786`.'
+  created_at: 2026-12-21 18:40:26.708480+00:00
+  modified_at: 2026-12-21 18:40:26.708480+00:00
   session_id: 01a299bc57fa
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
-  timestamp: 2026-12-21T17:11:02.764961788Z
+  timestamp: 2026-12-21 17:11:02.764961+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -78,20 +105,20 @@ history:
     new_value: Approved
 - id: 01a29995-ffc4-7863-8155-26f5f9c85b05
   author: joe
-  timestamp: 2026-12-21T17:11:14.116651543Z
+  timestamp: 2026-12-21 17:11:14.116651+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a299bc-b2d6-70a1-a836-050e2cd7b0ce
   author: aida-session-start
-  timestamp: 2026-12-21T17:53:30.326801031Z
+  timestamp: 2026-12-21 17:53:30.326801+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a299e4-ba07-75f0-b3a2-998adb8c20a0
   author: aida-publication-done
-  timestamp: 2026-12-21T18:37:13.607985121Z
+  timestamp: 2026-12-21 18:37:13.607985+00:00
   session_id: 01a299bc57fa
   changes:
   - field_name: status
@@ -99,12 +126,12 @@ history:
     new_value: Done
 - id: 01a299e5-d21d-7842-8341-6f07742da3bc
   author: dirtlab
-  timestamp: 2026-12-21T18:38:25.309174442Z
+  timestamp: 2026-12-21 18:38:25.309174+00:00
   session_id: 01a299bc57fa
   changes: []
 - id: 01a299e9-218e-7f31-9344-f9b9e23dc873
   author: joe
-  timestamp: 2026-12-21T18:42:02.254360067Z
+  timestamp: 2026-12-21 18:42:02.254360+00:00
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
