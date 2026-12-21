@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-21T17:45:35.027078251Z
+modified_at: 2026-12-21T17:51:53.990623705Z
 req_type: Story
 tags:
 - architecture
@@ -38,9 +38,11 @@ tags:
 - deferred-comment:finding-hash:1e0beda0
 - deferred-comment:finding-hash:1e5209cc
 - deferred-comment:finding-hash:3d6f1be6
+- deferred-comment:finding-hash:3ee59199
 - deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
+- deferred-comment:finding-hash:52fb3367
 - deferred-comment:finding-hash:6cacfcd6
 - deferred-comment:finding-hash:745be0fd
 - deferred-comment:finding-hash:747c62c7
@@ -1708,6 +1710,30 @@ comments:
   created_at: 2026-12-21T17:45:35.027075379Z
   modified_at: 2026-12-21T17:45:35.027075379Z
   session_id: 01a2999e7862
+- id: 01a299bb-39d6-7de3-831a-7fb7f84cba3f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52fb3367
+
+    from-review:PR-6415
+    Reviewed sha: d5b37fecc448f65d5f98f899b2698072284dcca6
+
+    Remove the stale statusline/digest completeness-selection sentence in OVERVIEW.md:1142–1144. PR #6245 (e7bf33801f232617230153fe343764a9690f2f3d) removed the regeneration summary from both outputs, so neither output selects a latest eligible trial. The sentence is already stale on pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 and remains in the paragraph this PR updates.
+  created_at: 2026-12-21T17:51:53.814864553Z
+  modified_at: 2026-12-21T17:51:53.814864553Z
+  session_id: 01a299b7cb51
+- id: 01a299bb-3a86-7a70-a113-a50a62d680b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ee59199
+
+    from-review:PR-6415
+    Reviewed sha: d5b37fecc448f65d5f98f899b2698072284dcca6
+
+    Update the store-writer inventory linked from AGENTS.md at docs/plans/2026-10-19-store-writer-inventory.md:68. The table still lists consensus::file_gaps and draft writes in objects/ even though this PR removes that writer. Keep the score::persist entry for committed trial records.
+  created_at: 2026-12-21T17:51:53.990619833Z
+  modified_at: 2026-12-21T17:51:53.990619833Z
+  session_id: 01a299b7cb51
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
