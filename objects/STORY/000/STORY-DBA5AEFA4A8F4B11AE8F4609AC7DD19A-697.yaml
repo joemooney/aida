@@ -1,5 +1,6 @@
 id: 01a29ad0-f0a8-77a2-a8ae-1b8b526f9174
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-697
+agreed_id: STORY-4469
 title: 'Review PR-6430: [AI:codex] perf(coordination): one read of the session files serves all claims (BUG-2989)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29a99`) for branch `bug-2989-claims-snapshot`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T22:55:26.966225477Z
   session_id: 01a29a99ca4b
+  changes: []
+- id: 01a29ad6-7f30-7982-9fb5-16d6c707613e
+  author: joe
+  timestamp: 2026-12-21T23:01:18.256799695Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
