@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T02:11:50.382413411Z
+modified_at: 2026-12-21T02:37:01.448434255Z
 req_type: Story
 tags:
 - architecture
@@ -1344,6 +1344,20 @@ comments:
   created_at: 2026-12-21T01:57:24.660927403Z
   modified_at: 2026-12-21T01:57:24.660927403Z
   session_id: 01a2962fe497
+- id: 01a29675-a288-7aa1-8160-052a3f83d0c0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b1015b5ffa0 (PR 6382, round 1, Claude lane). This applies the brief's patch as written, plus a one-line doc and trace above read_git_pointer.
+    Checked against the brief's rules: ENOENT, ENOTDIR and EACCES/EPERM (both map to PermissionDenied) mean no pointer. ELOOP, ENAMETOOLONG and other open errors are refused with the path. ENXIO (a socket) is refused at open. A FIFO opened with O_NONBLOCK, or a device, fails is_file and is refused before any read. A directory means no pointer. The read is bounded at MAX+1, so anything over the maximum is refused and a cut text is never used. A failed read is refused. Non-UTF-8 means no pointer.
+    Size: 21 production lines and 88 in all. The patch was 19; the doc line the brief asked for adds 2. The advisor's cap is 20.
+    Evidence: final lib run 42 passed (6 new git_pointer tests included) on tree d58ff0ea9edf; story_3966_vendor_run 27 passed; ci-guards 58; check-ci-fast 51 gates passed.
+    Mutations come from the codex lane and were not run again here.
+    Residual risk: EPERM is grouped with EACCES through ErrorKind::PermissionDenied, which is a side effect of the brief's design.
+  created_at: 2026-12-21T02:37:01.448434255Z
+  modified_at: 2026-12-21T02:37:01.448434255Z
+  session_id: 01a2965e53b3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
