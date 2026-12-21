@@ -1018,13 +1018,21 @@ pub(crate) fn handle_mailbox_command<'a>(
                 .into_iter()
                 .map(|role| role.name)
                 .collect();
+            let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, &merged);
             let summaries = aida_core::mailbox::agent_summaries_read_by(
                 &merged,
                 &evidence.watermarks,
                 known_agents.iter().map(String::as_str),
-                |agent, m| evidence.read_by(agent, m),
+                |agent, m| match &m.to {
+                    Recipient::Agent(to) if to.starts_with("seat:") => reads.contains(&m.id),
+                    _ => evidence.read_by(agent, m),
+                },
             );
-            warn_partial_evidence(&evidence);
+            if partial {
+                eprintln!("{}", mailbox_store::PARTIAL_EVIDENCE_NOTE);
+            } else {
+                warn_partial_evidence(&evidence);
+            }
             if summaries.is_empty() {
                 println!(
                     "{} no agents have mail",

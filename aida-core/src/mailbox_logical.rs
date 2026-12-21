@@ -2219,6 +2219,72 @@ fn fingerprint(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
+/// Project mailbox-list reads from original seat deliveries and their ACKs.
+// trace:BUG-2986 | ai:codex
+pub fn seat_list_reads(
+    ctx: &MailboxContext,
+    seats: BTreeMap<&str, &str>,
+    limits: &ReadLimits,
+) -> (HashSet<String>, bool) {
+    use ReceiptLookup::{Read, ReadUntimed};
+    let receipts = ReceiptInspector::new(ctx, limits);
+    let mut budget = Budget::new(limits);
+    let mut read = HashSet::new();
+    if receipts.partial() || receipts.roots.iter().any(Option::is_none) {
+        return (read, true);
+    }
+    let mut live: HashMap<String, Vec<DeliverySidecar>> = HashMap::new();
+    for path in receipts.roots.iter().flatten() {
+        let Ok(sidecars) = read_source_deliveries(path, &[".aida", "mailbox"], &mut budget) else {
+            return (read, true);
+        };
+        for s in sidecars {
+            if seats.contains_key(s.message_id.as_str()) {
+                live.entry(s.message_id.clone()).or_default().push(s);
+            }
+        }
+    }
+    let retained = ctx
+        .repository
+        .as_ref()
+        .filter(|_| seats.keys().any(|id| !live.contains_key(*id)))
+        .and_then(|r| RetainedDeliveries::open(r.path(), &mut budget).ok());
+    let mut partial = false;
+    for (id, seat) in seats.into_iter().filter(|(id, _)| safe_id(id)) {
+        if budget.expired() {
+            break;
+        }
+        let replicas = live
+            .remove(id)
+            .or_else(|| retained.as_ref()?.lookup(id, &mut budget).ok())
+            .unwrap_or_default();
+        if replicas.is_empty() || replicas.iter().any(|s| s != &replicas[0]) {
+            partial = true;
+            continue;
+        }
+        for d in &replicas[0].deliveries {
+            let Some(c) = &d.cohort else { continue };
+            if c.role != seat || d.notice_of.is_some() || d.run_uuid.is_some() {
+                continue;
+            }
+            let owner = match (&d.recipient_uuid, d.queued_for_role) {
+                (Some(uuid), false) if c.reader_uuids.contains(uuid) => Some(uuid.clone()),
+                (None, true) => read_binding(ctx, &d.delivery_id, &mut budget)
+                    .inspect_err(|_| partial = true)
+                    .ok()
+                    .flatten(),
+                _ => None,
+            };
+            let ack = owner.map(|uuid| receipts.lookup(&uuid.receipt_key(), id));
+            if matches!(ack, Some(Read { .. } | ReadUntimed)) {
+                read.insert(id.to_owned());
+                break;
+            }
+        }
+    }
+    (read, partial || receipts.partial() || budget.expired())
+}
+
 /// The sidecars of a source whose full read failed: its `.deliveries/`
 /// read on its own, no-follow and budgeted. An absent mailbox or
 /// `.deliveries/` holds none. `Err`: they could not be read (ruling F2).
