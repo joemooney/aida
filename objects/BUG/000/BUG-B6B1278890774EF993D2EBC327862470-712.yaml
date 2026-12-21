@@ -99,6 +99,20 @@ comments:
   created_at: 2026-12-21T20:16:09.043256849Z
   modified_at: 2026-12-21T20:16:09.043256849Z
   session_id: 01a29a3bdb21
+- id: 01a29a40-0162-77a0-b48c-7f7a483007e2
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 13:3x MST), PR 6424 (BUG-2988) at 17c3047548b: request-changes stands. The PR equals the signed reference; both unmet criteria are real. ONE FIX ROUND, CLAUDE, same branch, one commit, one push. herdr is blocked, so it goes first in line.
+    1. NODE PART: split the ID at its LAST dash: the part after it is the number (1 to 6 digits, as today); the part between the prefix and that dash is the node, checked with aida_core::node::validate_node_id (letters, digits, '-', '_', 1 to 32, first character a letter or digit). No own copy of that rule. Tests: BUG-CLONE-2-050 and BUG-ALICE_DEV-050, stored, are accepted and found again when the request runs; a node with a character outside the rule (for example BUG-A.B-050 or BUG--050) is refused as invalid; BUG-A-B-050 is replaced as a "malformed" example.
+    2. CLI TO LANE: the trunk test takes its request from the real command-line parser of `aida dispatch request impl --spec BUG-HOME-050 ...` with the node alias installed, through validation, to the started lane on origin/trunk. No hand-built DispatchRequestVerb in that test.
+    EXCEPTION under gate/, as signed: dispatch_authority.rs, the node part of validate_spec_in_store and its doc comment; tests/story_1917_dispatch_exec_tests.rs. Prefix, number width, exclusion list under both IDs, existence in the store, operator-only, decide and supervised checks stay exactly as they are.
+    MUST FAIL, run by the lane: (a) the old first-dash split -> the clone-2 row is red; (b) a hand-built request in the trunk test is refused by a guard assertion, or the parser path is dropped -> red.
+    CAP 70 changed lines. NOT IN THIS ROUND: sequence widths above 6 (node_seq_width = 7); a note on the spec.
+    The title keeps (BUG-2988). LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T20:16:55.392937887Z
+  modified_at: 2026-12-21T20:16:55.392937887Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29a43-3b39-7fe3-9c9f-1cb47b07796f
   author: aida-publication-done
   content: Implementer push 17c3047548bd declared this spec complete for its scope; Done until it lands.
