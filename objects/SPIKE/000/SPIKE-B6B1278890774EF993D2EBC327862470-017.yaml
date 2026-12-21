@@ -2,7 +2,7 @@ id: 01a29a88-4f11-7fa0-adfc-05e0e1e59f4a
 spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-017
 agreed_id: SPIKE-721
 title: 'Spike: executable or machine-checked contracts on two pure aida-core functions'
-description: |
+description: |-
   Requested by the operator on 2026-12-21, as Phase 2 of the Rattle contract roadmap (research: /home/joe/.gemini/antigravity-cli/brain/57648450-e51a-4d50-943f-89e1467f053a/rattle-aida-research.md).
   QUESTION: is it worth turning stated contracts on a few pure aida-core kernels into executable checks (debug_assert!, property tests), or into machine-checked proofs (Verus or Kani)?
   Draft; it waits for the operator's answer on this spec and for the contract pilot (STORY-71 in aida-review-workbench) to land.
@@ -10,19 +10,26 @@ description: |
   ## Acceptance
   - [ ] A1. A time-boxed spike on at most two pure functions, chosen from the research note's candidate list, reports for each tool: setup cost, CI time, what it found, and what it could not express.
   - [ ] A2. The report recommends adopt, defer or drop, and changes nothing outside a throwaway branch.
+  - Resolved (2026-12-21, operator decision via `aida questions answer`): After the pilot — Spike only once the workbench contract pilot has landed and been used
 status: Draft
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:35:54.129109966Z
-modified_at: 2026-12-21T21:36:48.721452844Z
+modified_at: 2026-12-21T21:56:50.214385002Z
 req_type: Spike
+tags:
+- deferred:after-contract-pilot
 history:
 - id: 01a29a89-2baa-72d2-8ac1-af84feff5dc8
   author: joe
   timestamp: 2026-12-21T21:36:50.602953184Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a29a9b-7a86-76d3-be1d-b63031e67bb9
+  author: joe
+  timestamp: 2026-12-21T21:56:50.438793157Z
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
@@ -49,4 +56,6 @@ decision_request:
     resolution: status:rejected
   recommended: 0
   rationale: The comment convention must prove itself first; formal tools only pay off on contracts we already trust.
+  answered: 0
   asked_at: 2026-12-21T21:36:48.721452844Z
+  answered_at: 2026-12-21T21:56:50.214273699Z
