@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T06:15:21.715617221Z
+modified_at: 2026-12-21T07:15:04.263209536Z
 req_type: Story
 tags:
 - architecture
@@ -1543,6 +1543,23 @@ comments:
   modified_at: 2026-12-21T06:10:53.808097476Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29774-31c7-74b1-bbad-570577e6aa1f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 87736ac6fa4 (PR 6397, round 1, claude lane).
+    Acceptance evidence (ruling points 1-3):
+    1. spawn_with_deadline checks the cancel flag and then end before the first cmd.spawn() (review_runner.rs:136-138), with the same errors as before a retry. Test story3966_sandbox_passed_cutoff_starts_nothing. retry_keeps_absolute_cutoff now has a cutoff 2 s ahead and asserts that its hook ran.
+    2. The finished arm of sandbox_check_outside uses exit_now() (PROBE_EXIT_NOW in tests). Test story3966_sandbox_rejects_exit_seen_at_the_end: seen at end is refused, seen before end is accepted.
+    3. The BEFORE_SANDBOX_START hook sits before started. Test story3966_a_sandbox_check_after_the_deadline_starts_no_bwrap goes through vendor_run::execute: TimedOut, no program, no bwrap.argv.
+    Mutations a/b/c each fail exactly the matching test (lane jobs, 27 passed, 1 failed each).
+    Probes: both callers of spawn_with_deadline were checked. run_guarded already refuses when expired() and passes DeadlineExceeded/Cancelled through unchanged, so there is no change in what it reports. The new check only refuses (no fail-open), and the hook and clock are cfg(test). No test was weakened. The retry test still reaches the retry, and its hook-ran assertion proves it.
+    Design note: a ready bwrap alone cannot reliably catch mutation (a), because the killed bwrap seldom gets to write its argv. A second row holds a writer on bwrap and has a retry hook that panics, which catches it every time.
+    Residual: 87 changed lines (cap 90). 8 are production code compiled into the binary, plus 6 cfg(test) hook/clock lines in review_runner.rs. If those 6 count as production, the 10-line cap is exceeded by 4; this is stated in the PR body.
+  created_at: 2026-12-21T07:15:04.263209536Z
+  modified_at: 2026-12-21T07:15:04.263209536Z
+  session_id: 01a2973d3787
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
