@@ -225,6 +225,22 @@ comments:
   modified_at: 2026-12-21T08:38:28.061700162Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a297c6-6922-70d0-a886-599131c3e39a
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 01:5x MST), BUG-2986, small follow-up to criterion 1 ("c1b"): steady counts for the other rows.
+    PROVEN BY PRODUCT: ReadEvidence::load (mailbox_store.rs) stops after 2 s in every run on this machine, but the full reading needs about 2.4 s. What is left counts as unread, so rows change with the load (`joe` showed 25 or 1). With explicit_limits() (2,048 folders, 15 s) all rows were the same in three of three runs, with no partial note.
+    1. ReadEvidence::load takes mailbox_view::explicit_limits(). load_fail_closed (unattended counters, status) keeps ReadLimits::explicit_read() exactly as it is.
+    2. Before writing it, the lane lists every caller of ReadEvidence::load in the PR body. Each must be a command a person runs. If one runs per turn, in a hook, in a scheduled job or in a status view, that caller moves to a loader with the old limits, and the PR body says so.
+    3. The partial note, the watermark rule and receipts stay as they are.
+    TEST: one small test that load passes the larger limits and load_fail_closed the old ones; must fail when the two are swapped or load goes back to explicit_read().
+    CAP 30 changed lines. Codex, new branch bug-2986-list-limits from main, Refs BUG-2986, one fix round. Gates as in the criterion 1 brief.
+    ORDER: after PR 6403 is on main and before criterion 2 (one PR per spec at a time). Product may write the brief from this ruling and launch it without a new signature if it changes nothing here.
+    LANDING: clean independent review, full CI, and product's measurement: two runs in a row with identical rows.
+  created_at: 2026-12-21T08:44:52.154893587Z
+  modified_at: 2026-12-21T08:44:52.154893587Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
