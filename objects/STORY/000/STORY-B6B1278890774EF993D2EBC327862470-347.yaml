@@ -11,7 +11,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-03T14:28:02.283438627Z
-modified_at: 2026-11-04T01:54:03.919930942Z
+modified_at: 2026-12-21T21:10:05.982686643Z
 req_type: Story
 relationships:
 - rel_type:
@@ -99,6 +99,13 @@ comments:
   modified_at: 2026-11-04T00:05:15.627036303Z
   session_id: 01a1a3b1499a
   harness_version: 2.1.317 (Claude Code)
+- id: 01a29a70-b0ce-7ee1-8547-409fc26e7198
+  author: joe
+  content: 'False salvage report (product, 2026-12-21). The hourly hygiene pass reports ''uncommitted work'' in an old seat clone (session 01a1abbf6456, TASK-2708, branch task-2708-ac1) every hour. On the host, ''git status --porcelain --untracked-files=all'' is empty and the head commit is on origin/task-2708-ac1; only ignored files exist. The row comes from probe_worktree_from''s seat-clone path (seat_clone::dispatch_snapshot, the read-only sandbox run). aida ps --format json shows branch '''' and worktree_dirty true for it, while the host reads the branch and a clean tree. So inside the probe sandbox symbolic-ref fails (its ''|| true'' hides that) and git status lists records the host does not see. Suspect: the sandbox''s view of the clone (for example the .aida symlinks into main, or files it mounts or hides) differs from the host''s. Next step for whoever takes it: print the raw snapshot records for this clone, then filter what the sandbox itself adds. Not a one-line fix. Never delete that folder.'
+  created_at: 2026-12-21T21:10:05.982686643Z
+  modified_at: 2026-12-21T21:10:05.982686643Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1a316-cb8a-7301-85a2-3b4f27c65f7a
   author: aida-session-start
