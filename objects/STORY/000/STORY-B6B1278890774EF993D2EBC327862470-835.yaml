@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T06:23:52.659871025Z
+modified_at: 2026-12-21T07:27:17.509952369Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2811,6 +2811,28 @@ comments:
   modified_at: 2026-12-21T06:10:58.773072311Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2977f-6269-7a43-88e0-266d4ae679bc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 82dad2fb7e542f81695fce74943bdff3a24c97e4 and the pending native-seat diff. The merge-base history contains no round commit yet.
+
+    AC1: [evidence: behavioral-test] S3-2a2 transport slice. The automatic-only loop in pr_train_verified.rs:257 reads train and built-car labels before the authority and target reads. The STORY-3181 tests cover late holds on train and car, both destination changes during the label read, one and two read timeouts, and the second car during merge retry. The canonical-hold test now triggers on target metadata. Broader admission policy remains outside this slice.
+
+    AC2 and AC3: N/A for this transport slice. AC4: N/A for this slice. The setting still defaults to false at landing_policy.rs:192.
+
+    Cross-reference and format probes: the two readers share the pinned argv, URL and labels parser. The ordinary reader still journals its read and the transport reader uses the saved attempt. Write output and signal handling are outside the diff. The parser continues to refuse a missing labels array or a mismatched change URL.
+
+    Multiplicity and adverse-input probes: the train is always first and built cars follow in order, including cars without covers. Empty pinned evidence and a second failed read refuse. The existing active, recorded and cleared label rules apply with no marker deferral.
+
+    Authority probe: the only new gate can refuse an automatic merge. Seat, floor, canonical holds and final cover judges remain in the verified merge path. The existing checked grant reader rejects expiry and revocation when the policy needs a seat. A refusal after an earlier merge launch still enters recovery. The final observations can change after their respective reads. F5 and the separate has_origin follow-up remain deferred.
+
+    Focused evidence on the pending diff was 50 passed. The five isolated mutations produced the expected assertion failures in six regressions, and the production files were restored byte for byte. The full gate-path and command-registry check passed 81 tests. No actionable defects were found in the three-file diff.
+  created_at: 2026-12-21T07:27:17.509952369Z
+  modified_at: 2026-12-21T07:27:17.509952369Z
+  session_id: 01a297450119
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
