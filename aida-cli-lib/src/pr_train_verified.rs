@@ -253,7 +253,7 @@ impl VerifiedTrainMerge<'_> {
     }
 
     /// An automatic train rereads labels, authority and target, then checks
-    /// local covers, seat, floor and canonical holds. trace:STORY-3181 | ai:codex
+    /// local spec policy, covers, seat, floor and canonical holds. trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
@@ -284,6 +284,9 @@ impl VerifiedTrainMerge<'_> {
             })?;
             // Save merge intent before the final local judgments.
             journal::before("GitHub merge call")?;
+            if self.landing.policy.auto_train_supervised_under_mandate {
+                self.check_spec_policy(cars)?;
+            }
             floor
         } else {
             false
@@ -352,6 +355,35 @@ impl VerifiedTrainMerge<'_> {
                     return Err(ended(pr));
                 }
             }
+        }
+        Ok(())
+    }
+
+    // trace:STORY-3181 | ai:codex
+    fn check_spec_policy(&self, cars: &[Car]) -> Result<()> {
+        let prs = cars.iter().map(|car| car.member.pr).collect::<Vec<_>>();
+        let store = crate::pr_lookup::load_review_story_inventory(&self.root).map_err(|why| {
+            anyhow::anyhow!(
+                "coverage for cars {prs:?} could not be read before the merge call: {why:#}"
+            )
+        })?;
+        let body = crate::trusted_config::read_local_config_at_sha(&self.root, &self.base_tip)
+            .map_err(anyhow::Error::msg)
+            .with_context(|| format!("spec policy config for cars {prs:?} could not be read"))?;
+        let mut unset = crate::gate::unset_mode::UnsetModePolicy::from_body(body.as_deref());
+        if unset.drains_any() {
+            unset = unset.with_operator_layer(crate::gate::mandate_gates::operator_layer());
+        }
+        for car in cars {
+            let member = &car.member;
+            check_car_policy(&self.root, &self.base_tip, &store, &unset, member).map_err(
+                |why| {
+                    anyhow::anyhow!(
+                        "car #{} spec policy before the merge call: {why:#}",
+                        member.pr
+                    )
+                },
+            )?;
         }
         Ok(())
     }
@@ -1400,6 +1432,57 @@ pub(super) fn covered_specs_in<'s>(
         }
     }
     Ok(specs)
+}
+
+fn check_car_policy(
+    root: &Path,
+    base: &str,
+    store: &aida_core::RequirementsStore,
+    unset: &crate::gate::unset_mode::UnsetModePolicy,
+    member: &Member,
+) -> Result<()> {
+    let baseline = member
+        .coverage_baseline
+        .as_ref()
+        .context("no reliable build coverage baseline")?;
+    let specs = covered_specs_in(
+        root,
+        store,
+        member.pr,
+        &baseline.branch,
+        &baseline.title,
+        &member.subject,
+        &member.body,
+    )?;
+    for (uuid, name) in &baseline.specs {
+        anyhow::ensure!(
+            specs.iter().any(|(_, req)| req.id == *uuid),
+            "{name} was covered at build and is no longer covered"
+        );
+    }
+    let requirements = specs.iter().map(|(_, req)| *req).collect::<Vec<_>>();
+    let mut records = crate::pr_cmd::ship_gate_spec_records_with_policy(store, unset, specs);
+    let draft = crate::pr_cmd::draft_only_specs_in(&records);
+    anyhow::ensure!(draft.is_empty(), "review:draft-only: {draft:?}");
+    if records.iter().any(|(_, _, mode)| mode.is_project_default()) {
+        let paths = crate::gate::unset_mode::changed_paths(root, base, &member.head)
+            .context("the car's changed paths could not be read")?;
+        crate::pr_cmd::withdraw_unset_defaults(&mut records, || Some(paths));
+    }
+    let needs_cover = crate::gate::ship::effective_supervised_merge_holds(&records, false);
+    if !needs_cover.is_empty() {
+        for req in &requirements {
+            if let Some(class) = crate::gate::mandate::always_human_class(req) {
+                anyhow::bail!("{} requires a human ({class})", req.friendly_id());
+            }
+        }
+        let cover = member.live_cover().context(format!(
+            "supervision requires mandate coverage: {needs_cover:?}"
+        ))?;
+        drive_specs_refusal(store, &requirements, cover.gate_match.as_ref())
+            .map_err(|why| anyhow::Error::msg(why.reason()))?;
+    }
+    Ok(())
 }
 
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {

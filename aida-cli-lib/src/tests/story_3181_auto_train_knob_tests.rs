@@ -404,7 +404,7 @@ impl Drop for MergeCheckpoint {
 fn late_cover_merge(
     f: &Fixture,
     release: Option<MandateCover>,
-    before_merge: impl FnOnce(&Built),
+    before_merge: impl FnOnce(&mut Built),
 ) -> Result<()> {
     late_merge(f, &[11], release, before_merge)
 }
@@ -413,7 +413,7 @@ fn late_merge(
     f: &Fixture,
     prs: &[u64],
     release: Option<MandateCover>,
-    before_merge: impl FnOnce(&Built),
+    before_merge: impl FnOnce(&mut Built),
 ) -> Result<()> {
     if ADVISOR_LOOP.get() {
         prepare_scan(f);
@@ -435,7 +435,7 @@ fn late_merge(
         member.release = Some(cover);
     }
     let lease = live.lease(change.id).unwrap();
-    before_merge(&train);
+    before_merge(&mut train);
     live.merge_verified(&change, &train, lease.as_ref())
 }
 
@@ -1497,5 +1497,204 @@ fn story_3181_live_gate_judges_captured_records() {
             .is_err_and(|why| why.contains("is marked unset (supervised)"));
         assert_eq!((draft, supervised), (true, true));
         assert!(calls(root).is_empty());
+    });
+}
+
+fn late_policy_outcome(f: &Fixture, result: Result<()>, reason: Option<&str>) {
+    if let Some(reason) = reason {
+        let why = format!(
+            "{:#}",
+            result.expect_err("expected late spec-policy refusal")
+        );
+        assert!(
+            why.contains("before the merge call") && why.contains(reason),
+            "{why}"
+        );
+        assert!(calls(f.root()).is_empty(), "{why}");
+    } else {
+        late_landing(f, result);
+    }
+}
+
+// trace:STORY-3181 | ai:codex
+macro_rules! policy_cases {
+    ($($name:ident: $run:ident($input:expr)),+ $(,)?) => {$(
+        #[test]
+        fn $name() {
+            $run($input);
+        }
+    )+};
+}
+
+policy_cases! {
+    story_3181_collision_agreed_drive: collision((false, false, false)),
+    story_3181_collision_agreed_guided: collision((false, true, false)),
+    story_3181_collision_native_drive: collision((true, false, false)),
+    story_3181_collision_native_guided: collision((true, true, false)),
+    story_3181_collision_ambiguous_claim: collision((true, false, true)),
+    story_3181_late_policy_refuses_missing_baseline_or_unreadable_coverage: missing_coverage(false),
+    story_3181_late_policy_refuses_missing_baseline_or_unreadable_coverage_objects:
+        missing_coverage(true),
+    story_3181_late_policy_respects_claim_changes: claim_change((true, false)),
+    story_3181_late_policy_respects_claim_changes_guided: claim_change((false, true)),
+    story_3181_late_policy_respects_claim_changes_drain: claim_change((false, false)),
+    story_3181_late_policy_uses_pinned_paths_for_the_unset_default:
+        unset_paths(("aida-cli-lib/src/gate/car11.rs", false, Some("the change touches"))),
+    story_3181_late_policy_uses_pinned_paths_for_the_unset_default_safe: unset_paths(("car11", false, None)),
+    story_3181_late_policy_uses_pinned_paths_for_the_unset_default_unreadable:
+        unset_paths(("car11", true, Some("changed paths could not be read"))),
+}
+
+fn collision((right_native, right_guided, ambiguous): (bool, bool, bool)) {
+    use aida_core::object_store::{list_objects_strict, read_object_from_path};
+
+    late_change(
+        "",
+        &[],
+        None,
+        move |root, _| {
+            let rows = list_objects_strict(&root.join(".aida-store/objects")).unwrap();
+            assert_eq!(rows.len(), 2, "fixture has two spec rows");
+            let (right_index, _) = rows
+                .iter()
+                .enumerate()
+                .find(|(_, (id, _))| id.ends_with("-173"))
+                .unwrap();
+            let mut right = read_object_from_path(&rows[right_index].1).unwrap();
+            let mut wrong = read_object_from_path(&rows[1 - right_index].1).unwrap();
+            let alias = "BUG-781";
+            let named = "BUG-2400";
+            let (native, agreed, other_native, other_agreed) = match (right_native, ambiguous) {
+                (true, true) => (named, alias, alias, Some(named)),
+                (true, false) => (named, alias, alias, None),
+                (false, _) => (alias, named, "BUG-782", Some(alias)),
+            };
+            right.spec_id = Some(native.into());
+            right.agreed_id = Some(agreed.into());
+            wrong.spec_id = Some(other_native.into());
+            wrong.agreed_id = other_agreed.map(str::to_owned);
+            wrong.title = "unrelated".into();
+            right.execution_mode = Some(if right_guided {
+                ExecutionMode::Guided
+            } else {
+                ExecutionMode::Drive
+            });
+            wrong.execution_mode = Some(if right_guided {
+                ExecutionMode::Drive
+            } else {
+                ExecutionMode::Guided
+            });
+            // Put the unrelated row first in the actual inventory order.
+            for ((_, path), req) in rows.into_iter().zip([wrong, right]) {
+                fs::write(path, serde_yaml::to_string(&req).unwrap()).unwrap();
+            }
+            let store = crate::pr_lookup::load_review_story_inventory(root).unwrap();
+            assert_eq!(
+                store.requirements[0].title, "unrelated",
+                "wrong row must come first"
+            );
+        },
+        |f, result| {
+            let reason = if ambiguous {
+                Some("ambiguous")
+            } else {
+                right_guided.then_some("guided")
+            };
+            late_policy_outcome(f, result, reason);
+        },
+    );
+}
+
+fn missing_coverage(unreadable: bool) {
+    drive_case(true, true, |f, _| {
+        let objects = f.root().join(".aida-store/objects");
+        let unreadable_reason = format!("Cannot enumerate {}", objects.display());
+        let _hook = MergeCheckpoint::install(move |_| {
+            if unreadable {
+                fs::rename(&objects, objects.with_extension("unavailable")).unwrap();
+            }
+        });
+        let result = late_cover_merge(f, None, |train| {
+            if !unreadable {
+                train.cars[0].member.coverage_baseline = None;
+            }
+        });
+        let reason = if unreadable {
+            &unreadable_reason
+        } else {
+            "no reliable build coverage baseline"
+        };
+        late_policy_outcome(f, result, Some(reason));
+    });
+}
+
+fn claim_change((drop, guided): (bool, bool)) {
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        claim_fixture(f);
+        if drop {
+            coverage_claim(&root, "STORY-2220");
+        }
+        let mut hook = None;
+        let result = late_cover_merge(f, None, |train| {
+            let baseline = train.cars[0].member.coverage_baseline.as_ref().unwrap();
+            assert_eq!(
+                baseline.specs.iter().any(|(_, name)| name == "STORY-2220"),
+                drop
+            );
+            hook = Some(MergeCheckpoint::install(move |_| {
+                coverage_claim(&root, if drop { "BUG-2400" } else { "STORY-2220" });
+                if guided {
+                    let path = root.join(".aida-store");
+                    let backend = crate::test_env::home_fixture_backend(&path)
+                        .unwrap()
+                        .with_auto_commit(false);
+                    let mut store = backend.load().unwrap();
+                    store
+                        .get_requirement_by_spec_id_mut("STORY-2220")
+                        .unwrap()
+                        .execution_mode = Some(ExecutionMode::Guided);
+                    backend.save(&store).unwrap();
+                }
+            }));
+        });
+        late_policy_outcome(
+            f,
+            result,
+            if drop {
+                Some("STORY-2220 was covered at build")
+            } else {
+                guided.then_some(
+                    r#"supervision requires mandate coverage: [("STORY-2220", "guided")]"#,
+                )
+            },
+        );
+    });
+}
+
+fn unset_paths((path, unreadable, reason): (&str, bool, Option<&str>)) {
+    drive_case_at(true, false, path, |f, _| {
+        let root = f.root().to_owned();
+        late_fixture_config(
+            &root,
+            "\n[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]",
+        );
+        set_mode(&root, ExecutionMode::Drain);
+        journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| {
+            if label == "GitHub merge call" {
+                set_mode(&root, None);
+                let head = g(&root, &["rev-parse", "source/BUG-2400"]);
+                g(&root, &["update-ref", "refs/remotes/origin/main", &head]);
+                if unreadable {
+                    crate::test_exec::write_executable(
+                        &root.join("bin/git"),
+                        "#!/bin/sh\nfor arg in \"$@\"; do [ \"$arg\" != diff ] || exit 1; done\nexec /usr/bin/git \"$@\"\n",
+                    );
+                }
+            }
+        })));
+        let _hook = MergeCheckpoint;
+        late_policy_outcome(f, late_cover_merge(f, None, |_| {}), reason);
     });
 }
