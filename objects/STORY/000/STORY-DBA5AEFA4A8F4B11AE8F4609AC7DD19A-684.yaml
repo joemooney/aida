@@ -1,0 +1,34 @@
+id: 01a2989d-53e6-7340-9bcb-e33306fb8516
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-684
+title: 'Review PR-6410: [AI:codex] fix(mailbox): commands a person runs read every checkout''s receipts (Refs BUG-2986)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2986b`) for branch `bug-2986-list-limits`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6410>
+  - Branch: `bug-2986-list-limits` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2986
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6410` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T12:39:37.190160407Z
+modified_at: 2026-12-21T12:39:37.190160407Z
+req_type: Story
+filed_at:
+  code_sha: 516b18102a1c8363024618fcd690e865c7ebea6b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 516b18102a1
+  session: 01a2986b7834
