@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T21:25:59.360583728Z
+modified_at: 2026-12-21T21:30:30.776538031Z
 req_type: Task
 comments:
 - id: 01a29a3c-57ec-7cd0-82b2-82b8bc651250
@@ -33,6 +33,24 @@ comments:
   modified_at: 2026-12-21T20:12:55.136355942Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a83-6073-7f91-bcc5-7e22eddc64dc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49dcc33f2f21cc1bc5872045368045711fc360a8 (origin/main and seat base). Reviewed origin/main...HEAD and the complete pending git diff HEAD for native publication. The pending diff matches reference patch ID 3cead5234e422090, with 107 additions and 4 deletions across the four permitted files. No untracked additions or review fixes.
+
+    - AC1: [evidence: behavioral-test] `init_and_doctor_propose_missing_gate_branch` captures the TOML guidance on init stderr and doctor stdout. The operator-entry fixture uses the actual refusal text as the config and loads the gates successfully. Both successful init paths call the same note printer at init_cmd.rs:5517 and init_cmd.rs:5862. Plain doctor builds a finding at doctor_cmd.rs:1196.
+    - AC2: [evidence: behavioral-test] `init_and_doctor_keep_quiet_with_origin_main` and `init_and_doctor_keep_quiet_with_operator_entry` exercise suppression on both output channels. The existing origin/main tracking ref wins even when origin/HEAD points elsewhere.
+    - AC3: [evidence: behavioral-test] All three new fixtures check that the operator file remains byte-identical or absent. `bug_2841_only_the_operators_entry_selects_the_gate_branch` covers operator authority and refusal for unavailable gate refs in product's run. `bug_2841_missing_origin_main_reports_git_error` covers the existing missing-ref refusal in product's run.
+
+    The production reader and proposal use the same existing canonical Git-directory and tracking-ref logic. The proposal uses TOML serialization for spaces, quotes, and Unicode in paths. With zero matching operator entries the existing default lookup applies, with a match it uses the operator branch, and unrelated entries confer no selection authority. Malformed operator input still follows the existing refusal paths. Both CLI call sites only display guidance and the doctor finding has safe_heal=false. No production path in the diff grants or bypasses authority. Existing tests retain their assertions.
+
+    Residual risks reviewed against the brief are invalid config on the proposed branch, the near-1 MiB operator file, a default-branch change between reads, and doctor stopping earlier on a broken store.
+  created_at: 2026-12-21T21:30:30.776538031Z
+  modified_at: 2026-12-21T21:30:30.776538031Z
+  session_id: 01a29a7effb9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
