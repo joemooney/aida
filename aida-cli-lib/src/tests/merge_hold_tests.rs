@@ -86,9 +86,16 @@ fn bug_2980_terminal_signals_reach_a_running_label_write() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    for sig in SIGNALS {
-        // SAFETY: this process runs only this test. Reset nohup's SIGHUP ignore too.
-        unsafe { libc::signal(sig, libc::SIG_DFL) };
+    // SAFETY: this isolated test owns the dispositions and its thread's mask.
+    unsafe {
+        let mut mask = std::mem::zeroed();
+        libc::sigemptyset(&mut mask);
+        for sig in SIGNALS {
+            assert_ne!(libc::signal(sig, libc::SIG_DFL), libc::SIG_ERR);
+            libc::sigaddset(&mut mask, sig);
+        }
+        let rc = libc::pthread_sigmask(libc::SIG_UNBLOCK, &mask, std::ptr::null_mut());
+        assert_eq!(rc, 0);
     }
     let mut outer = Forwarding::install().unwrap();
     for sig in SIGNALS {
