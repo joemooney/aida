@@ -424,6 +424,7 @@ pub(super) fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
 /// reading it could wait for ever, before any deadline counts.
 // trace:STORY-3966 | ai:codex
 fn git_pointer(path: &Path) -> Result<Option<String>> {
+    use std::io::ErrorKind::{NotADirectory as NotDir, NotFound, PermissionDenied as Denied};
     use std::os::unix::fs::OpenOptionsExt;
     let mut options = std::fs::OpenOptions::new();
     let opened = options
@@ -436,20 +437,29 @@ fn git_pointer(path: &Path) -> Result<Option<String>> {
         Err(e) if e.raw_os_error() == Some(libc::ENXIO) => {
             bail!("{} is not a regular file", path.display())
         }
-        Err(_) => return Ok(None),
+        // Ignore inaccessible ancestors up to root. Their trees and .git paths stay forbidden.
+        Err(e) if matches!(e.kind(), NotFound | NotDir | Denied) => return Ok(None),
+        Err(e) => bail!("cannot open {}: {e}", path.display()),
     };
     let kind = file.metadata()?;
     if kind.is_dir() {
         return Ok(None);
     }
+    ensure!(kind.is_file(), "{} is not a regular file", path.display());
+    read_git_pointer(path, file)
+}
+
+/// Reads a pointer of at most `GIT_POINTER_MAX` bytes. trace:STORY-3966 | ai:codex
+fn read_git_pointer(path: &Path, input: impl Read) -> Result<Option<String>> {
+    let mut raw = Vec::new();
+    let read = input.take(GIT_POINTER_MAX + 1).read_to_end(&mut raw);
+    read.map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
     ensure!(
-        kind.is_file() && kind.len() <= GIT_POINTER_MAX,
-        "{} is not a regular file of at most {GIT_POINTER_MAX} bytes",
+        raw.len() as u64 <= GIT_POINTER_MAX,
+        "{} is larger than {GIT_POINTER_MAX} bytes",
         path.display()
     );
-    let mut raw = String::new();
-    let read = file.take(GIT_POINTER_MAX).read_to_string(&mut raw);
-    Ok(read.is_ok().then_some(raw))
+    Ok(String::from_utf8(raw).ok())
 }
 
 /// One JSON object of at most `REQUEST_MAX` bytes.
@@ -591,6 +601,72 @@ pub(crate) static VENDOR: CommandReg = CommandReg {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn story3966_git_pointer_socket() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let error = git_pointer(&path).unwrap_err().to_string();
+        assert_eq!(error, format!("{} is not a regular file", path.display()));
+    }
+
+    #[test]
+    fn story3966_git_pointer_file_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        let mut raw = "x".repeat(GIT_POINTER_MAX as usize);
+        std::fs::write(&path, &raw).unwrap();
+        assert_eq!(git_pointer(&path).unwrap().as_deref(), Some(raw.as_str()));
+        raw.push('x');
+        std::fs::write(&path, &raw).unwrap();
+        assert!(git_pointer(&path).is_err());
+    }
+
+    #[test]
+    fn story3966_git_pointer_reader_size() {
+        let raw = vec![b'x'; GIT_POINTER_MAX as usize + 1];
+        assert!(read_git_pointer(Path::new(".git"), raw.as_slice()).is_err());
+    }
+
+    #[test]
+    fn story3966_git_pointer_reader_error() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("test read error"))
+            }
+        }
+        let input = std::io::repeat(b'x').take(1).chain(Broken);
+        let error = read_git_pointer(Path::new(".git"), input).unwrap_err();
+        assert_eq!(error.to_string(), "cannot read .git: test read error");
+    }
+
+    #[test]
+    fn story3966_git_pointer_symlink_loop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        std::os::unix::fs::symlink(".git", &path).unwrap();
+        let error = start_repository(dir.path()).unwrap_err().to_string();
+        let reason = std::io::Error::from_raw_os_error(libc::ELOOP);
+        assert_eq!(error, format!("cannot open {}: {reason}", path.display()));
+    }
+
+    #[test]
+    fn story3966_git_pointer_absent_unreadable_or_non_utf8() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        assert_eq!(git_pointer(&path).unwrap(), None);
+        std::fs::write(&path, [0xff]).unwrap();
+        assert_eq!(git_pointer(&path).unwrap(), None);
+        assert_eq!(git_pointer(&path.join("commondir")).unwrap(), None);
+        // SAFETY: geteuid reads the current process's effective user ID.
+        if unsafe { libc::geteuid() } != 0 {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).unwrap();
+            assert_eq!(git_pointer(&path).unwrap(), None);
+        }
+    }
 
     fn execute(request: Result<Request>, environment: &RunEnvironment) -> Answer {
         super::execute(request, environment, None).unwrap()
