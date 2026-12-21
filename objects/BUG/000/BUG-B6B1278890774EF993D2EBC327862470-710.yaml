@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T12:52:23.463158200Z
+modified_at: 2026-12-21T13:10:20.057430003Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -519,6 +519,22 @@ comments:
   modified_at: 2026-12-21T12:48:15.410899588Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a298b9-7363-7a90-b11e-ccec548ccf50
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ef6f3e44a16a6b42b75141ed3232ca70b5960d37 with native-seat diff ad2a458c7a319cea6f3ebe0729087b832d401002. The round adds 35 changed lines across mailbox_store.rs and mcp.rs. The complete diff against origin/main has 77 changed lines.
+
+    AC1 [evidence: behavioral-test] MCP inspection and shift tick share load_short, which selects the original explicit_read profile and propagates watermark directory errors. The extended bug_2986_receipt_load_limits covers the wide, short, and unattended loader profiles.
+
+    AC2 [evidence: behavioral-test] The same regression covers 512 folders at soft limit 1,024, 2,048 folders at 8,192, and 512 folders when the limit is unreadable. The lookup only reads the soft limit, and the rule changes only the operator loader's receipt-folder count.
+
+    I checked caller and profile consistency, the exact threshold and failed lookup, empty and multiple receipt roots, and unreadable watermarks. The diff retains the established marker error and partial-evidence paths and leaves lookup and deduplication behavior to the existing inspector. The compile, formatting, ratchet, structural, fast and CI guard checks passed at review time. The independent review, exact-head FULL CI and product's repeated row measurement remain landing gates.
+  created_at: 2026-12-21T13:10:20.057430003Z
+  modified_at: 2026-12-21T13:10:20.057430003Z
+  session_id: 01a298a8a9b6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
