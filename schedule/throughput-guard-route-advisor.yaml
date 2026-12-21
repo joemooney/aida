@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6394 needed the operator's yes (given 22:54) and is in train 6398, CI running since 23:00.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6380.
+
+  route rework of #6399 to a lane (#6399 has changes requested at 8bc1e62a (round 1) and no lane or session on it for 35 min)
+due_since: 2026-12-21T06:54:59.475176911Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T06:54:59Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6380.
+
+    route rework of #6399 to a lane (#6399 has changes requested at 8bc1e62a (round 1) and no lane or session on it for 35 min)
