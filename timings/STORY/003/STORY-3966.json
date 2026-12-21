@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3966",
+  "publishes": [
+    {
+      "at": "2026-12-21T07:50:31.110106789Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T06:03:08.869903802Z",
+      "spec": "STORY-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1d49c296254736d881c53009711a4e0136162450"
+      }
+    },
+    {
+      "ts": "2026-12-21T06:03:38.040591989Z",
+      "spec": "STORY-3966",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep. Reviewed exact head 1d49c296254736d881c53009711a4e0136162450 as landed tree b80096dd4b75f858d95fb1b09108077b80b47bb6 on protected main 82dad2fb7e542f81695fce74943bdff3a24c97e4. The PR is three commits behind. The base updates touch none of the files in the PR, so no finding depends on code changed by those updates. CI pending at review time. Source, existing fixtures and the implementer's reported results were reviewed without running local tests.\n\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC1 verified by the existing real-binary contract fixture (cargo test -p aida-cli --test story_3966_vendor_run story3966_every_outcome_has_its_whole_answer_and_exit_code) and the unchanged request parser and answer serializer. The changed sandbox timeout wiring lacks end-to-end evidence (finding 3).\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC2 unverified. The new sign-in test covers a late observed exit. The new sandbox test covers a busy executable's retry cutoff. The initial sandbox spawn can still start after the caller deadline, and the sandbox late-exit check and production cutoff propagation lack regression coverage (findings 1–3). The existing real-binary bad-request and redaction fixtures cover unknown fields, cap ceilings and known secrets.\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC3 unverified. The command returns its answer on stdout and has no seat or posting dispatch. Full tool and write isolation across supported vendors lacks evidence (finding 6).\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC4 unverified. Existing real-binary signal and stdout reader-loss tests check that the vendor family ends, and the sign-in cancellation test covers that phase. The sandbox preflight and hard-kill descendant limitations remain documented on main (finding 7).\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC5 verified by RunnerCall::run_until routing to vendor_run::run_review and both run paths sharing start/run_guarded, the unchanged reviewer preflight fixtures (cargo test -p aida-cli-lib --lib story3966_reviewer), and the four-file diff with no moves. The intended probe timeout changes apply to the shared implementation.\nSTORY-b6b1278890774ef993d2ebc327862470-1037.AC6 unverified. The whole-answer and all-request-fields fixture exercises field presence and most behavior. It normalizes elapsed_ms, and the existing loose bounds leave a constant-value mutation undetected (finding 8).\n\nRequest changes for the remaining initial-start hole, both sandbox regression-test gaps, and the completion trailer while AC2 remains unmet. Findings 5–8 preserve existing evidence and contract follow-ups.",
+        "recovery_hint": "address the review findings, move STORY-3966 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T06:50:41.297167115Z",
+      "spec": "STORY-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6397,
+        "verdict": "APPROVED",
+        "reviewed_sha": "87736ac6fa47eb5f9e073ca8bfbacb9d9dfe7d57"
+      }
+    },
+    {
+      "ts": "2026-12-21T07:49:15.415444663Z",
+      "spec": "STORY-3966",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6397
+      }
+    },
+    {
+      "ts": "2026-12-21T07:50:17.474610308Z",
+      "spec": "STORY-3966",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3bd024bf5e7953e67f8eed72491dea9e63b84887",
+        "pr": 6397,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
