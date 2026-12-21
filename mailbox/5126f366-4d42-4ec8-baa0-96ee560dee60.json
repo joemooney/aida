@@ -1,0 +1,18 @@
+{
+  "id": "5126f366-4d42-4ec8-baa0-96ee560dee60",
+  "thread_id": "5126f366-4d42-4ec8-baa0-96ee560dee60",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797830148848,
+  "body": "This run did not read every open change.\n\nCut short: skipped PRs 6377.\n\n- [STUCK-MERGE] #6390 is approved at 380c566f but held, and has not landed for 40 min: rework hold: CHANGES REQUESTED for PR-6390 at 7d612a4c6bf5 (covered specs are missing; human clear required)\n  -> rule on the hold on #6390, then land it\n- [STUCK-REWORK] #6394 has changes requested at 2baa7466 (round 1) and no lane or session on it for 35 min\n  -> route rework of #6394 to a lane\n\n2 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
