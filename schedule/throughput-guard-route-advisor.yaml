@@ -5,4 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6383 full CI green 21:13, merging now; 6382+6387+6389 train right after it (land-queue.sh).
+note: '[STUCK-MERGE] #6377 is approved at a18171cc but held, and has not landed for 31 min: rework hold: CHANGES REQUESTED for PR-6377 at ff01af4dd5e4 (covered specs are missing; human clear required) -> rule on the hold on #6377, then land it; [STUCK-MERGE] #6382 is approved at b1015b5f and has not landed for 122 min (approved at b1015b5ffa0e) -> land #6382 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6387 is approved at 427f0cab and has not landed for 101 min (approved at 427f0cabdbfb) -> land #6387 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6380 has changes requested at f10319a6 (round 1, CI red) and no lane or session on it for 224 min -> route rework of #6380 to a lane'
+due_since: 2026-12-21T04:48:15.791687607Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T04:48:15Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6377 is approved at a18171cc but held, and has not landed for 31 min: rework hold: CHANGES REQUESTED for PR-6377 at ff01af4dd5e4 (covered specs are missing; human clear required) -> rule on the hold on #6377, then land it; [STUCK-MERGE] #6382 is approved at b1015b5f and has not landed for 122 min (approved at b1015b5ffa0e) -> land #6382 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6387 is approved at 427f0cab and has not landed for 101 min (approved at 427f0cabdbfb) -> land #6387 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6380 has changes requested at f10319a6 (round 1, CI red) and no lane or session on it for 224 min -> route rework of #6380 to a lane'
