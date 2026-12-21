@@ -452,6 +452,25 @@ comments:
   modified_at: 2026-12-21T03:58:53.371420876Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a296e1-35bb-7670-aa1a-c1949add04ac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `dc3990729daffd4b50c9d139bb323c1e1c6b937b` plus the 90-line pending native-seat diff. Diff SHA-256 `db1c48a4ebda5911bf09220e35d5cd7ad23ba66abb09407a78982ca9ac1cfc10`. Reviewed the merge-base diff, the pending diff, and the untracked-file inventory.
+
+    - AC1: [evidence: behavioral-test] The existing regression at `aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:113` puts a decoy on PATH and checks that the test-only forge override receives the label write.
+    - AC2: [evidence: behavioral-test] The timeout regression at `aida-cli-lib/src/tests/merge_hold_tests.rs:33` checks two identical attempts, the unsynced marker, and termination of the forge descendants. The production deadline is 20 seconds per attempt at `aida-cli-lib/src/merge_hold.rs:1471`.
+    - AC3: [evidence: behavioral-test] The fixture at `aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:113` serves Git locally and checks the recorded SSH and forge calls with a competing URL rewrite.
+    - AC4: [evidence: behavioral-test] The isolated library fixture at `aida-cli-lib/src/tests/merge_hold_tests.rs:82` checks delivery of SIGINT, SIGTERM, and SIGHUP. The real-binary fixture at `aida-cli/tests/task_1287_label_only_merge_hold.rs:321` checks AIDA's SIGINT exit, disappearance of the recorded forge process identity, and a single label write. Removing only the re-raise yielded exit status 0 and `None` at the signal assertion (job `j20261221T041137453-2-0-9982b5926e74`, rc 101). The call was restored by hand.
+
+    The cross-reference pass matched the fake forge's arguments to the pinned write. The format pass checked complete readiness records and the shared Linux start-time parser. The multiplicity pass checked missing readiness, a single edit, and unexpected retries. The adversarial pass caught the fixture's local URL rewrite, so the test uses a recognized GitHub origin with Git restricted to local file transport. The authority pass traced the call through the normal CLI hold path into the pinned forge write. All round changes are in test code.
+
+    All eight requested gates returned rc 0 on the restored diff. The ratchet inventory matched 440 tests, the structural guards passed 11, the CI guards passed 58, and the fast gate passed 51 gates. The focused library run passed all three BUG-2980 tests. The final real-binary suite passed all 14 tests in job `j20261221T043101701-2-0-36f7101897f5`. The pending diff was byte-identical before and after the final run. Hosted CI and independent review follow publication.
+  created_at: 2026-12-21T04:34:31.388607546Z
+  modified_at: 2026-12-21T04:34:31.388607546Z
+  session_id: 01a296c3a219
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
