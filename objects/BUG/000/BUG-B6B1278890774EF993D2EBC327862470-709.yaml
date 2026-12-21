@@ -13,12 +13,12 @@ description: |
 
   ## Not here
   No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T08:12:58.801333985Z
+modified_at: 2026-12-21T08:16:00.990095287Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -622,6 +622,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a297ab-fdde-7360-b69b-ee6007b9867a
+  author: aida-session-start
+  timestamp: 2026-12-21T08:16:00.990093169Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e
