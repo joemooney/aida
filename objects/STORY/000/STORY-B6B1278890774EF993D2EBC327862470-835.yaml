@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T12:29:28.882400400Z
+modified_at: 2026-12-21T12:53:17.752528645Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2971,6 +2971,20 @@ comments:
     A reference merge (commit d327f128720b, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T12:29:28.882393997Z
   modified_at: 2026-12-21T12:29:28.882393997Z
+- id: 01a298a9-da7d-71b0-a706-4e60db74a2ce
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF, CONDITIONAL (2026-12-21 06:0x MST), STORY-3181 S3-2b2 in two slices.
+    Slice a: brief-STORY-3181-s3-2b2a.md e14eadcb6128, cap 300. Signed. It takes effect when product's run on dell1 of the reference alone is green (passed > 0, the named regressions in the output); product then launches without asking again.
+    Slice b: brief-STORY-3181-s3-2b2b.md 98da4af6b854, cap 300. Signed. It takes effect when the run of both references is green AND slice a is on main. If slice a landed with a different interface than its reference, the brief comes back to me first.
+    If a run is red, the signature for that slice lapses and the changed brief comes back.
+    CONFIRMED: (1) a train recovered after a restart has no build record and refuses while the setting is on; (2) resolved once = policy uses only the records already selected, no new code in gate/trailer_coverage.rs; (3) newly covered specs are judged under the existing cover, no new mandate, no live cover means refusal; (4) setting off = automatic Drain trains exactly as before; (5) protected-path re-match, unreadable hold ledger, malformed labels and PR 6369 F2 stay out, each its own slice.
+    ADDED to slice b: the refusal for an unreadable inventory must name the object that could not be read when the reader knows it, so a person can repair it. No extra test row; use the reader's own error text.
+    The two lines under gate/ stay as signed at 05:49, in slice a only. The setting itself stays off; switching it on is Joe's decision after S3 is complete.
+  created_at: 2026-12-21T12:53:17.752528645Z
+  modified_at: 2026-12-21T12:53:17.752528645Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
