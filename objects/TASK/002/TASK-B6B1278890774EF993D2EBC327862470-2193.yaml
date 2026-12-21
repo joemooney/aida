@@ -19,12 +19,12 @@ description: |
 
   LIMITS
   Text only. No change to the rule, to grants or to the terminal check.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T20:25:26.799382122Z
+modified_at: 2026-12-21T20:53:54.894980129Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -257,6 +257,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29a61-df13-7fa0-a653-4167b63cc3df
+  author: dirtlab
+  timestamp: 2026-12-21T20:53:55.091122689Z
+  session_id: 01a29a35f265
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -270,6 +279,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
+attention_reason:
+  category: blocked-dependency
+  detail: 'Native Git metadata is read-only and the publication declaration refused BUG-2917 because it is outside this TASK-4404 lease. Host publication is required for PR 6421 on task-4404-completion-refusal using the exact subject [AI:codex] fix(completion): one criterion cannot hide the next in a refusal (TASK-4404 BUG-2917). Pending tree cd33d11e623d2f5e2f2e3951d5e560ba29178e4a passed all gates, including 398 tests in job j20261221T202955122-2-0-586342f41d59. The PR body has Round 1 evidence. Retitle at the new head and require independent review and FULL CI.'
+  raised_by: implementer
+  raised_at: 2026-12-21T20:53:54.894980129Z
 failure_reason:
   phase: reviewer
   phase_index: 3
