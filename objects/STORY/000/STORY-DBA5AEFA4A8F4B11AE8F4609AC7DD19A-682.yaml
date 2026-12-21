@@ -1,0 +1,34 @@
+id: 01a29856-a821-78a2-a3a0-33822ad9a2d6
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-682
+title: 'Review PR-6407: [AI:codex] refactor(train): the spec policy can be judged from specs already resolved (Refs STORY-3181)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2983d`) for branch `story-3181-s3-2b1-resolved-specs`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6407>
+  - Branch: `story-3181-s3-2b1-resolved-specs` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3181
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6407` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T11:22:25.697524147Z
+modified_at: 2026-12-21T11:22:25.697524147Z
+req_type: Story
+filed_at:
+  code_sha: 24ae4ad599e0d6b4255b8ab994a6513126d9df49
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 24ae4ad599e
+  session: 01a2983df0ff
