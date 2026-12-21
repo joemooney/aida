@@ -1,0 +1,34 @@
+id: 01a29a8a-c7ff-7403-9e3e-9fd0437c612b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-694
+title: 'Review PR-6427: [AI:codex] feat(whoami): the session''s own grant and mandate have their own lines (Refs STORY-4456)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29a58`) for branch `story-1104-whoami-grant`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6427>
+  - Branch: `story-1104-whoami-grant` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4456
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6427` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T21:38:36.159869811Z
+modified_at: 2026-12-21T21:38:36.159869811Z
+req_type: Story
+filed_at:
+  code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 49dcc33f2f2
+  session: 01a29a58d1da
