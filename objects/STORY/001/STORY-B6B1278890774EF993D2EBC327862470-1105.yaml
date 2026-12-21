@@ -24,8 +24,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-21T17:54:50.111586557Z
+modified_at: 2026-12-21T18:09:04.110761644Z
 req_type: Story
+comments:
+- id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
+  author: joe
+  content: |
+    ADVISOR DISPOSITION (2026-12-21 11:1x MST), STORY-HOME-1105: approved as a problem worth solving; NO code before a signed sketch, because it moves records that decide permissions.
+    ORDER OF SLICES in the sketch: (1) item 3, the messages: renew says at once that the mandate is renewed, shows progress on the grants, and an interrupted run says what was not extended; (2) item 2, the shorter status output; (3) item 1, the archive, last.
+    THE SKETCH FOR ITEM 1 answers: what happens when an archived grant is presented (refused like an expired one, never "unknown, so valid"); how a move cannot race a renewal or a revocation; how it is undone; what happens after a crash halfway. Nothing is deleted.
+    Slice 3 needs an independent review as code that controls permissions. After the four specs for the other project.
+  created_at: 2026-12-21T18:09:04.110761644Z
+  modified_at: 2026-12-21T18:09:04.110761644Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 filed_at:
   code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
   branch: main
