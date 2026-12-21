@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Run cut short (skipped 6421 6419 6418 6380); all four known by hand: 6418 approved, last CI part running, landing job armed; 6419/6421 rounds in lanes; 6380 round on Claude after the codex filter. Nothing stalled.'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6424, 6423, 6422.
+
+  route a lane to resolve the conflict on #6380 (#6380 at 32f79c9f conflicts with its base and nobody owns it, for 44 min)
+due_since: 2026-12-21T21:22:12.761732817Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T21:22:12Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6424, 6423, 6422.
+
+    route a lane to resolve the conflict on #6380 (#6380 at 32f79c9f conflicts with its base and nobody owns it, for 44 min)
