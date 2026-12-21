@@ -1,0 +1,18 @@
+{
+  "id": "main-red-de23176404daddfdcc672c6983f3d6345c7a9b36-advisor",
+  "thread_id": "main-red-de23176404daddfdcc672c6983f3d6345c7a9b36",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797819114000,
+  "body": "Main is red at de23176404daddfdcc672c6983f3d6345c7a9b36 ([AI:codex] feat(train): the landing record says which CI proof a train used, or why it ran its own CI (STORY-3607) (#6372)).\nPR: #6372\nSpecs: STORY-3607\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/50708304415/job/156480499250)\n  failed steps: Require every CI lane\n  | 2026-12-21T01:56:27.6268447Z ##[error]Process completed with exit code 1.\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/50708304415/job/156472865366)\n  failed steps: Test time budget\n  | 2026-12-21T01:34:20.1174260Z   curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y\n  | 2026-12-21T01:34:20.9754576Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]\n  | 2026-12-21T01:34:21.0262720Z   echo \"::error::cargo did not resolve to the real cargo binary (stale rustup-init cache — BUG-103)\"\n  | 2026-12-21T01:34:21.9471603Z (node:2283) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n  | 2026-12-21T01:37:14.4644329Z   printf '::error::install-action: %s\\n' \"$*\"\n  | 2026-12-21T01:41:22.5314281Z + cargo nextest run --no-fail-fast --profile ci --no-tests warn -p aida-cli-lib --lib -- admission_drain:: advisor_code_gate:: advisor_watch:: agent_config:: agent_errors:: agent_handle:: agent_launch:: agent_registry_root:: agent_rotation:: agy_outcome:: alias:: archive\n  | 2026-12-21T01:56:13.9655861Z ##[error]Process completed with exit code 1.\n  | 2026-12-21T01:56:14.7148659Z (node:581271) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\nThe live binary stays on the last green commit, 3f4cd9e01171.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at de23176404da: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
