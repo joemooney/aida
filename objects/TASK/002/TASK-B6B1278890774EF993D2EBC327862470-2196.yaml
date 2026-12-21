@@ -1,0 +1,33 @@
+id: 01a29a0d-9901-7d00-a95e-58821c7abc94
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2196
+title: Deputy list and database status have JSON output, so that setup checks need not read AIDA's files
+description: |
+  Reported by the operator on 2026-12-21: a setup check outside core has to read AIDA's own files, because two commands have no JSON output.
+
+  WANTED
+  1. `aida deputy shell list --json` prints the runner's state (running, not running, unknown) with its name, and the queued and running jobs, as the human output shows them. No grant value, environment or script text.
+  2. `aida db status --json` prints what the human output shows: path, branch, head, working tree state, whether the remote is reachable, commits ahead and behind, ID mode and counts.
+  3. When a command has no JSON output, the error's help does not repeat the command that was just refused.
+
+  ## Acceptance
+  - [ ] A1. `aida deputy shell list --json` gives valid JSON for a running, a stopped and a missing runner, and holds no secret.
+  - [ ] A2. `aida db status --json` gives valid JSON with the fields above, also when the remote is unreachable.
+  - [ ] A3. The help line of "has no JSON projection" names a form that works.
+
+  OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T19:21:52.129392660Z
+modified_at: 2026-12-21T19:21:52.129392660Z
+req_type: Task
+filed_at:
+  code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9b27c8a90ce
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
