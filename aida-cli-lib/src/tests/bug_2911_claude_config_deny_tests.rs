@@ -922,3 +922,31 @@ fn bug_2985_claude_resume_checks_its_cwd() {
     let want = refusal(&home, &home.join(".config/aida/hooks"));
     assert_eq!(err.unwrap_err().to_string(), want);
 }
+/// BUG-2985: ambient Claude flags check the session folder, outside Git too. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_ambient_claude_checks_its_session_folder() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let cwd = home.join(".config");
+    std::fs::create_dir(&cwd).unwrap();
+    let _cwd = crate::session::contained_cwd_seam::pin(&cwd);
+    let err = crate::session::claude_contained_flags(None).unwrap_err();
+    let want = crate::contained_boundary::hook_overlap_refusal(&cwd, &cwd.join("aida/hooks"));
+    assert_eq!(err.to_string(), want);
+}
+/// BUG-2985: a headless resume checks the child's worktree. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_headless_resume_checks_its_worktree() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let cwd = home.join(".config");
+    std::fs::create_dir(&cwd).unwrap();
+    let resume = crate::session::claude_headless_resume_args_with_posture;
+    let err = resume(None, "p", "sid", Some(&cwd)).unwrap_err();
+    let want = crate::contained_boundary::hook_overlap_refusal(&cwd, &cwd.join("aida/hooks"));
+    assert_eq!(err.to_string(), want);
+}

@@ -571,6 +571,55 @@ fn bug_2985_fresh_claude_outside_git_checks_its_cwd() {
     let err = bug_2985_agent_new("claude", false, launcher.path(), &cwd).unwrap_err();
     assert_eq!(format!("{err:#}"), refusal(&cwd, &cwd.join("aida/hooks")));
 }
+/// BUG-2985: `codex --bg` checks the child's tree, not its launcher's. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_codex_bg_checks_the_child_not_the_launcher() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::agent_launch::*;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let (child, over) = (home.join("child"), home.join(".config"));
+    for dir in [&home, &child, &over] {
+        std::fs::create_dir_all(dir).unwrap();
+        crate::test_git::commit_fixture(dir);
+    }
+    let bin = tempfile::tempdir().unwrap();
+    crate::test_exec::write_executable(&bin.path().join("codex"), "#!/bin/sh\n");
+    std::fs::create_dir_all(child.join(".aida")).unwrap();
+    let policy = "[contained]\nenable = true\n[contained.vendors]\ncodex = \"native\"\n";
+    std::fs::write(child.join(".aida/config.toml"), policy).unwrap();
+    crate::test_git::submodule::git(&child, &["add", ".aida/config.toml"]);
+    crate::test_git::commit_fixture(&child);
+    let path = format!("{}:/usr/bin:/bin", bin.path().display());
+    let env = [("AIDA_OS_WRAP", Some("0")), ("PATH", Some(path.as_str()))];
+    let guard = crate::test_env::AmbientGuard::hermetic_with_seat_and;
+    let _ambient = guard(&child, "advisor", &["implementer"], &env);
+    let _launcher = crate::session::contained_cwd_seam::pin(&home);
+    agent_codex_background::agent_new_codex_bg(agent_codex_background::CodexBgRequest {
+        role: Some("implementer".into()),
+        spec: Some("BUG-1".into()),
+        force: false,
+        cwd: Some(child.clone()),
+        bypass_sandbox: false,
+        context: AgentContextOptions::new(false, false),
+        noexec: true,
+        show_prompt: false,
+        verbose: false,
+        prompt: AgentPromptOptions::new(Some("work".into()), false),
+        resume: AgentResumeOptions::new(false, None, false, true),
+        flag_options: AgentDefaultFlagOptions::new(true, Vec::new(), None),
+        name: None,
+        description: None,
+        no_mail_wake: false,
+        branch: None,
+        base: None,
+    })
+    .unwrap();
+    let err = rescope_codex_native_flags(None, &mut s(&CODEX_NATIVE_POSTURE), &over, None);
+    let want = crate::contained_boundary::hook_overlap_refusal(&over, &over.join("aida/hooks"));
+    assert_eq!(err.unwrap_err().to_string(), want);
+}
 /// BUG-2985: an unresolvable grant refuses before any flag renders.
 #[test]
 fn bug_2985_unresolvable_grant_refuses() {

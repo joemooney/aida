@@ -629,7 +629,10 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
         contained: false,
     };
     let use_config_defaults = req.flag_options.use_config_defaults;
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(&mut config, &project_root, req.flag_options.clone(), false)?;
+    drop(deferred);
     refuse_uncontained_child_of_contained_parent(&config)?;
     let posture = resolve_native_posture(&config, &project_root, use_config_defaults)?;
     let role = req.role.clone();

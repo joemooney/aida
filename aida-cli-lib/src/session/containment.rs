@@ -747,7 +747,10 @@ pub fn claude_contained_flags(host_main: Option<&Path>) -> Result<Vec<String>> {
     // pool may have replaced. trace:BUG-1928 | ai:claude
     // BUG-1971: no git root means no write roots (fail closed), never a cwd
     // fallback. trace:BUG-1971 | ai:claude
-    claude_contained_flags_for_roots(host_main, &contained_session_write_roots())
+    let cwd = contained_session_cwd(); // BUG-2985: Claude writes it, also outside Git.
+    crate::contained_boundary::refuse_hook_overlap(cwd.as_deref())?; // trace:BUG-2985 | ai:claude
+    let roots = cwd.as_deref().map(contained_session_write_roots_from);
+    claude_contained_flags_for_roots(host_main, &roots.unwrap_or_default())
 }
 
 /// BUG-1928: the contained launch flags with the write boundary scoped to
@@ -757,6 +760,7 @@ pub fn claude_contained_flags_for(
     host_main: Option<&Path>,
     worktree: &Path,
 ) -> Result<Vec<String>> {
+    crate::contained_boundary::refuse_hook_overlap([worktree])?; // trace:BUG-2985 | ai:claude
     claude_contained_flags_for_roots(
         host_main,
         &crate::contained_boundary::contained_write_roots(worktree),
