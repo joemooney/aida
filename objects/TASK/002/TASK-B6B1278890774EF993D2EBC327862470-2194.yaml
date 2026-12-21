@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-21T18:49:44.997938184Z
+modified_at: 2026-12-21T19:18:11.983828763Z
 req_type: Task
 comments:
 - id: 01a299ca-e5ce-73b1-9137-d65a527a2b53
@@ -41,18 +41,18 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: 9b27c8a90ce852d293fee5dc2c0a780815327596 plus native pending diff, patch ID 16e1f582c8724cc263033fd8f9fdcb11e82a2510. Reviewed the origin/main merge-base diff, working-tree diff and untracked-file inventory. The one commit is created by the host on exit.
+    Reviewed HEAD: 9b27c8a90ce852d293fee5dc2c0a780815327596 plus native pending diff, patch ID de317e020f59c429fa1695f6e3022428b2bea15b. Reviewed the origin/main merge-base diff, working-tree diff and untracked-file inventory. The one commit is created by the host on exit.
 
     - AC1: [evidence: behavioral-test] `aida-cli-lib/src/lane_admission.rs:710` asserts the plain refusal and checks shell argv against the real dispatch parser. The unsupported-bind row at line 752 pins the prior diagnostic. Queue and headless callers pass their available context at `queue_cmd/work.rs:5839` and `session/headless.rs:2037`.
     - AC2: [evidence: behavioral-test] The denied-bind test asserts the operator mandate sentence when there is no covering mandate. The status lookup is lazy and scoped to the implementer hint.
     - AC3: [evidence: manual-inspection] Reviewed the socket error mapping, queue and headless propagation, and existing dispatch authority boundary. The error still returns before spawn, the headless wrapper retains the existing refusal class, and the hint performs a read-only lookup. There is no dispatch submission call in either branch. Limits, overrides and wait handling have no diff.
     - Advisor guidance and help: [evidence: behavioral-test] The Rust and shell-hook texts match and have pinned assertions in `agent_launcher_tests.rs:3461` and `templates.rs:344`. `dispatch_args.rs:86` and the help golden agree on the project's default branch for `impl`.
 
-    Cross-reference and format probes checked role normalization at the two call sites, case of the enum vendor values, and quoting of spaces, apostrophes, Unicode and leading dashes in brief paths. The parser fixture includes a leading dash and an apostrophe. The optional branch and brief render quoted placeholders when unknown. The name is bounded ASCII. The hint handles one refusal and reads mandate status at most once. The authority probe found no new grant, bypass, or weakened test. The first FAST gate found that the test invoking `/bin/sh` needed an explicit platform guard. Added `#[cfg(target_os = "linux")]` to that test. The portability check passed after the change.
+    Cross-reference and format probes checked role normalization at the two call sites, case of the enum vendor values, and quoting of spaces, apostrophes, Unicode and leading dashes in brief paths. The parser fixture includes a leading dash and an apostrophe. The optional branch and brief render quoted placeholders when unknown. The name is bounded ASCII. The hint handles one refusal and reads mandate status at most once. The authority probe found no new grant, bypass, or weakened test. The first FAST gate found that the test invoking `/bin/sh` needed an explicit platform guard. Added `#[cfg(target_os = "linux")]` to that test. The portability step passed after the change. Regenerated the store-writer inventory against this base. The three new sites are the in-memory truncation and its callers, represented as blocked entries. The generated diff also sorts the existing ReportStop drop entry with its contents intact. The inventory checker passed.
 
     Residual validation limit: the lane used synthetic bind errors. Product's separate mutation run covers the two pinned regressions. A real sandboxed launch remains for product after landing.
   created_at: 2026-12-21T18:41:21.197816027Z
-  modified_at: 2026-12-21T18:49:44.997937956Z
+  modified_at: 2026-12-21T19:18:11.983827971Z
   session_id: 01a299dd7c05
   harness_version: codex-cli 0.167.0
 history:
@@ -87,6 +87,12 @@ history:
 - id: 01a299f0-3ed3-79b1-812d-219223e4f3d2
   author: dirtlab
   timestamp: 2026-12-21T18:49:48.499561239Z
+  session_id: 01a299dd7c05
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a29a0a-48b6-7842-8f80-08d51d8f012f
+  author: dirtlab
+  timestamp: 2026-12-21T19:18:14.966796849Z
   session_id: 01a299dd7c05
   harness_version: codex-cli 0.167.0
   changes: []
