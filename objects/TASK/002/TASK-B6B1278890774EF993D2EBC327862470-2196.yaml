@@ -1,5 +1,6 @@
 id: 01a29a0d-9901-7d00-a95e-58821c7abc94
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2196
+agreed_id: TASK-4407
 title: Deputy list and database status have JSON output, so that setup checks need not read AIDA's files
 description: |
   Reported by the operator on 2026-12-21: a setup check outside core has to read AIDA's own files, because two commands have no JSON output.
@@ -22,6 +23,11 @@ feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
 modified_at: 2026-12-21T19:21:52.129392660Z
 req_type: Task
+history:
+- id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
+  author: joe
+  timestamp: 2026-12-21T19:24:10.863323883Z
+  changes: []
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
   branch: main
