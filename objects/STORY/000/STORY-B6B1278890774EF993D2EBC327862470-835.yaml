@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T01:51:24.487245305Z
+modified_at: 2026-12-21T02:16:03.913755776Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2705,6 +2705,26 @@ comments:
   modified_at: 2026-12-21T01:46:51.217337652Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29662-72fa-7bf0-9d5b-61efb94b75a8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `6143c90164c2684260024510d89dbc2ddd221712` with the pending Round 1 patch (tree 0ad91a35a1cbb39408d8285c4f8bb26a6cd7a332).
+
+    - AC1 [evidence: behavioral-test] covers the S3-2a1b transport boundary. The train compares the exact protected ref and tip and the train head and destination in `pr_train_verified.rs:229`. The first-attempt retarget/head-change regression at `story_3181_auto_train_knob_tests.rs:792` requires a direct refusal and zero launches. The seat, floor and later-car hold refusal tests are at lines 890, 938 and 1002.
+    - AC3 [evidence: behavioral-test] covers expiry or revocation before launch in this slice. The journal checkpoint now precedes local mandate judgments at `pr_train_verified.rs:267`. The active-journal expiry test at `story_3181_auto_train_knob_tests.rs:522` requires zero launches. The retry test at line 475 requires recovery classification after one prior launch.
+    - AC2 and AC4 are outside this Refs slice.
+
+    The target comparisons use exact pinned identifiers, and the protected HEAD observation requires one ref and one tip. The moved checkpoint uses the existing journal format and propagates write failure. Automatic hold reads include the train and all cars, even with zero covers. Lookup uncertainty and missing authority refuse before the marker at `forge.rs:2519`. The existing match-head flag still pins the train head at transport. A failed spawn is conservatively classified for recovery, as accepted for this slice.
+
+    The isolated early-marker mutation exited 101 at the direct-refusal assertion on line 808. The pending tree has the restored launch marker.
+
+    Formatting, ratchet manifest, library check, all 58 CI guards and all 51 fast gates passed. The final targeted run on the frozen tree passed 439 tests, including the Round 1 regressions. The sole failure was `reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant`, where the lane process scan could not read a host writer executable. Full CI remains the gate.
+  created_at: 2026-12-21T02:16:03.913755776Z
+  modified_at: 2026-12-21T02:16:03.913755776Z
+  session_id: 01a2964b99e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
