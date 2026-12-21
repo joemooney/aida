@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-21T23:48:28.009839348Z
+modified_at: 2026-12-21T23:52:49.362238915Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105236a4
@@ -851,6 +851,21 @@ comments:
   created_at: 2026-12-21T23:51:25.797542236Z
   modified_at: 2026-12-21T23:51:25.797542236Z
   session_id: 01a29b00fa09
+- id: 01a29b05-aae2-7732-a32a-36cdc52ed94c
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 16:5x MST), PR 6431 (TASK-4359 slice 3) at 69d7f208: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; title keeps (Refs TASK-4359).
+    Both p1 findings are a regression against main (a rotating child that main leaves running is ended), so they block.
+    1. A request counts only if it was published after the current child started: record the request leaf's identity (inode and mtime, or a generation token) at spawn, and accept only a request newer than that. A request present before command.spawn is ignored for that child.
+    2. A Stop counts only for the turn it belongs to: a Stop published by an earlier turn, with no request of the current turn, never ends the current turn. The current turn's own Stop after its own request still shuts down once.
+    3. Tests, each red on the reviewed head: (a) turn A's Stop, then turn B's request within the reader window -> zero signals until B's Stop; (b) a request published between the before_spawn snapshot and spawn -> ignored at a later Stop; (c) the overlap hold: a qualifying Stop published after the hold starts gives one shutdown and no generation relaunch (role-carrying plan).
+    MUST FAIL, run by the lane: drop the start-time check -> (b) red; drop the turn check -> (a) red; drop the inner report check in agent_rotation.rs:964-981 -> (c) red.
+    NOT IN THIS ROUND (note in PR body): the renamed-parent control for the PR 6412 cleanup (finding-hash 975bdde4).
+    CAP 90 changed lines. The activation gate of ruling-4359-s4 stays. LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-21T23:52:49.362238915Z
+  modified_at: 2026-12-21T23:52:49.362238915Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
