@@ -1,28 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T17:34:52.447115010Z
+last_run: 2026-12-21T18:24:19.989772391Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  land #6399 (the reconciler shows STALE-CI-BASE: update branch from base) (#6399 is approved at 247ff007 and has not landed for 42 min (approved at 247ff0072753))
-  land #6410 (the reconciler shows STALE-CI-BASE: update branch from base) (#6410 is approved at dfa3bf90 and has not landed for 35 min (approved at dfa3bf901e5f))
-  land #6415 (the reconciler shows STALE-CI-BASE: update branch from base) (#6415 is approved at d5b37fec and has not landed for 30 min (approved at d5b37fecc448))
-due_since: 2026-12-21T18:22:40.389688332Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T18:22:40Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    land #6399 (the reconciler shows STALE-CI-BASE: update branch from base) (#6399 is approved at 247ff007 and has not landed for 42 min (approved at 247ff0072753))
-    land #6410 (the reconciler shows STALE-CI-BASE: update branch from base) (#6410 is approved at dfa3bf90 and has not landed for 35 min (approved at dfa3bf901e5f))
-    land #6415 (the reconciler shows STALE-CI-BASE: update branch from base) (#6415 is approved at d5b37fec and has not landed for 30 min (approved at d5b37fecc448))
+note: '6399 + 6410 in train 6417 since 11:15; 6415 takes the next train. Branches not updated on purpose: it would void the approvals, and the train tests on current main.'
