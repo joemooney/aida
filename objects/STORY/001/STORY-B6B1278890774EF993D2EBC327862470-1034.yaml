@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-21T15:56:30.779787929Z
+modified_at: 2026-12-21T16:43:07.069173723Z
 req_type: Story
 tags:
 - architecture
@@ -1634,6 +1634,25 @@ comments:
   modified_at: 2026-12-21T15:50:56.376862792Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2997c-421d-7c31-90c0-8ccff30f45b5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 562f1c0bc4961a142c727c75d93add9837e722c3. Reviewed the native working diff and checked for untracked additions. Reference patch ID `1e8fbdb486610371fcd5d80c690a820cc6a89639`.
+
+    - AC1: [evidence: behavioral-test] The parser test in `aida-cli-lib/src/regen/consensus.rs:924` covers removal of the report subcommand and filing flag, continued parsing of corpus and consensus, and refusal of execution inputs in consensus mode.
+    - AC2: [evidence: behavioral-test] The committed-trials test in `aida-cli-lib/src/regen/consensus.rs:839` keeps the dirty-file and store immutability checks. The trusted mapping and single-line title tests at lines 1148 and 1171 keep mapping output checks. The adapter, completeness and controls tests assert stored metadata and derived diagnostics.
+    - AC3: [evidence: documentation-inspection] The overview and showcase now describe read-only consensus. The CLI manual, core-command reasons, ratchet manifest, and structural exclusions have no rows for the deleted forms. The only production Rust `read_report` caller was the deleted dispatch.
+    - AC4: [evidence: configuration-validation] The parser-derived help, policy golden, writer inventory, Git-maintenance baseline and format audit reflect the removed entry points.
+
+    Cross-reference check covered the parser, dispatcher, generated help and showcase data. Format checks covered strict trial JSON and the existing TOML mapping rejection tests, including invalid versions, duplicate clauses, symlink blobs and stale descriptions. Multiplicity checks covered absent mappings, one versus multiple clause occurrences, and three or more committed trials. Adversarial inputs covered dirty JSON, a newline in a mapped title, and untrusted or unavailable oracle commits. The diff removes draft-store write authority and leaves the remaining pinned-commit checks in place. No actionable finding in the source diff.
+
+    Validation: the warning-free library check, formatting, 440-entry ratchet manifest, 11 structural tests, 51 FAST gates, 58 CI-guards tests, and CLI build passed. Restoring either removed parser item separately failed its corresponding assertion, and the original diff was restored for the final run. The final run reported 219 passed and 45 lane failures. Forty-four failed at read-only /var/tmp fixture setup, including the renamed completeness test. The other was the unchanged STORY-2710 poisoned-wrapper negative control, which the lane Cargo shim overrides. The renamed consensus tests, help golden, and policy parity passed. Full CI still needs to exercise the lane-blocked cases.
+  created_at: 2026-12-21T16:43:07.069173723Z
+  modified_at: 2026-12-21T16:43:07.069173723Z
+  session_id: 01a299511cad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
