@@ -762,7 +762,7 @@ thread_local! {
 // trace:STORY-2653 | ai:codex
 pub(crate) struct TurnMonitor {
     stop: Arc<AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
+    thread: Option<std::thread::JoinHandle<bool>>,
 }
 
 impl TurnMonitor {
@@ -789,10 +789,10 @@ impl TurnMonitor {
         let thread = std::thread::spawn(move || {
             let Some(pidfd) = pidfd else {
                 eprintln!("warning: rotation cannot pin child identity; automatic exit disabled");
-                return;
+                return false;
             };
             let Some(path) = turn_path(&root, &seat, &handle, generation) else {
-                return;
+                return false;
             };
             // trace:BUG-2585 | ai:claude
             let mut hold_announced = false;
@@ -849,36 +849,46 @@ impl TurnMonitor {
                                 }) {
                                     for _ in 0..100 {
                                         if stopped.load(Ordering::SeqCst) {
-                                            return;
+                                            return false;
                                         }
                                         std::thread::sleep(std::time::Duration::from_millis(50));
                                     }
                                     continue;
                                 }
-                                if end_pinned_child(&pidfd, &stopped) {
+                                let term_sent = end_pinned_child(&pidfd, &stopped);
+                                if term_sent {
                                     eprintln!("rotation: fresh handoff at turn boundary; ending {handle} #{generation}");
                                 }
-                                return;
+                                return term_sent;
                             }
                         }
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
             }
+            false
         });
         Self {
             stop,
             thread: Some(thread),
         }
     }
+    // trace:TASK-4359 | ai:codex
+    pub(crate) fn finish(mut self) -> bool {
+        self.stop_and_join()
+    }
+
+    fn stop_and_join(&mut self) -> bool {
+        self.stop.store(true, Ordering::SeqCst);
+        self.thread
+            .take()
+            .is_some_and(|thread| thread.join().unwrap_or(false))
+    }
 }
 
 impl Drop for TurnMonitor {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
+        self.stop_and_join();
     }
 }
 
