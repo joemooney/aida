@@ -1,5 +1,6 @@
 id: 01a29989-39ef-7fe0-8775-06de1d5c256d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2193
+agreed_id: TASK-4404
 title: Refusing to complete a spec names the unchecked acceptance boxes first, then the next step
 description: |
   Requested by the operator on 2026-12-21, after an agent in another project read the refusal as a permission problem and handed the operator a command to type for each bug.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
 modified_at: 2026-12-21T16:57:17.039189072Z
 req_type: Task
+history:
+- id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
+  author: joe
+  timestamp: 2026-12-21T16:58:40.298912290Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
   branch: main
