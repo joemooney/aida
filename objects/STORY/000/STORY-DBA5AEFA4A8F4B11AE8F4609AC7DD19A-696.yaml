@@ -1,5 +1,6 @@
 id: 01a29aa9-2b6c-76d1-a5e0-f026739da68d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-696
+agreed_id: STORY-4468
 title: 'Review PR-6429: [AI:codex] refactor(containment): a contained Claude resume is refused by decision (TASK-3219)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29a6b`) for branch `task-3219-contained-resume-refused`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T22:12:05.187458989Z
   session_id: 01a29a6bb545
+  changes: []
+- id: 01a29aac-e904-7fd2-9105-7f2ed19a9be7
+  author: joe
+  timestamp: 2026-12-21T22:15:52.836665726Z
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8

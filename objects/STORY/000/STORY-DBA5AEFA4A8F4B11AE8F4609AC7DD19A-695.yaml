@@ -1,5 +1,6 @@
 id: 01a29aa4-1a73-7b91-b105-68168e6db96e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-695
+agreed_id: STORY-4467
 title: 'Review PR-6428: [AI:codex] feat(init): name the missing gate branch entry (TASK-4405)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29a7e`) for branch `task-2195-gate-branch-note`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T22:06:28.724326289Z
   session_id: 01a29a7effb9
+  changes: []
+- id: 01a29aac-e771-7721-82d7-2d5188ddd681
+  author: joe
+  timestamp: 2026-12-21T22:15:52.433662985Z
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
