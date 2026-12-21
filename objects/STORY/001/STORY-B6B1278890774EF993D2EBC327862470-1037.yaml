@@ -36,15 +36,20 @@ tags:
 - deferred-comment:finding-hash:351bc993
 - deferred-comment:finding-hash:428361e7
 - deferred-comment:finding-hash:46e138e7
+- deferred-comment:finding-hash:49f691c0
 - deferred-comment:finding-hash:4c2d9fbf
+- deferred-comment:finding-hash:523cf7be
 - deferred-comment:finding-hash:5388f220
 - deferred-comment:finding-hash:57e2b773
 - deferred-comment:finding-hash:5e4f2c9e
+- deferred-comment:finding-hash:5ef7f855
+- deferred-comment:finding-hash:65570bdd
 - deferred-comment:finding-hash:933f7118
 - deferred-comment:finding-hash:9e3e193d
 - deferred-comment:finding-hash:a4cd4952
 - deferred-comment:finding-hash:b3b9c4ed
 - deferred-comment:finding-hash:b8919bb7
+- deferred-comment:finding-hash:bde8c0ad
 - deferred-comment:finding-hash:c0a348a5
 - deferred-comment:finding-hash:c376473f
 - deferred-comment:finding-hash:dd668b33
@@ -1427,6 +1432,66 @@ comments:
   created_at: 2026-12-21T06:02:37.312805596Z
   modified_at: 2026-12-21T06:02:37.312805596Z
   session_id: 01a297119dfe
+- id: 01a29732-491c-71a3-addb-5857fe6760a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:523cf7be
+
+    from-review:STORY-3966
+    Reviewed sha: 1d49c296254736d881c53009711a4e0136162450
+
+    1. STORY-3966.AC2, “A caller can only tighten limits.” The changed vendor_run.rs:211–233 passes the absolute deadline to review_runner.rs:801–805, but spawn_with_deadline at review_runner.rs:128–153 checks it only before retries. If the deadline has already expired during request handling or sandbox setup and bwrap is ready on its first attempt, the command still starts the probe. A timed-out answer afterward cannot prevent that launch. Check the deadline immediately before the initial start and cover the expired cutoff with a ready executable. The same initial-start behavior exists at protected base 82dad2fb7e5. This is a remaining hole in the completion claim, while the PR improves the busy retry case.
+  created_at: 2026-12-21T06:03:04.860110745Z
+  modified_at: 2026-12-21T06:03:04.860110745Z
+  session_id: 01a2972f2913
+- id: 01a29732-49b2-7dc2-b113-c88d90117296
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65570bdd
+
+    from-review:STORY-3966
+    Reviewed sha: 1d49c296254736d881c53009711a4e0136162450
+
+    5. Deferred follow-up for the criterion-trace gaps supplied by aida criteria. The diff tests parts of AC2, but neither new test carries a criterion trace. It adds no criterion-specific test evidence for AC1, AC3, AC4, AC5 or AC6. Attach accepted criterion traces to the existing real-binary, process cleanup and reviewer tests where they substantiate those criteria, and to the new deadline tests for the portions of AC2 they exercise. The trace omissions predate this PR.
+  created_at: 2026-12-21T06:03:05.010393455Z
+  modified_at: 2026-12-21T06:03:05.010393455Z
+  session_id: 01a2972f2913
+- id: 01a29732-4a48-7940-bf19-7f767304a7c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bde8c0ad
+
+    from-review:STORY-3966
+    Reviewed sha: 1d49c296254736d881c53009711a4e0136162450
+
+    6. Deferred AC3 evidence follow-up from protected base 82dad2fb7e5. The Codex descriptor in aida-cli-lib/src/vendors/review_runner.rs:411–455 selects a read-only tool sandbox and does not disable tools. The existing synthetic vendor fixtures check arguments or output and do not establish the literal no-tools/no-writes contract for every admitted vendor. Have the advisor resolve that contract and obtain authoritative vendor-boundary evidence. This deadline patch makes no change to the vendor descriptors or tool policy.
+  created_at: 2026-12-21T06:03:05.160172048Z
+  modified_at: 2026-12-21T06:03:05.160172048Z
+  session_id: 01a2972f2913
+- id: 01a29732-4add-7262-ac6f-f7b7becb6bbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ef7f855
+
+    from-review:STORY-3966
+    Reviewed sha: 1d49c296254736d881c53009711a4e0136162450
+
+    7. Deferred AC4 follow-up from protected base 82dad2fb7e5. vendor_run checks cancellation around sandbox preflight but the preflight itself does not receive the cancellation flag, and the hard-kill contract test deliberately uses a vendor without descendants. The existing help documents both limits. Track preflight cancellation and whole-family hard-kill evidence with the advisor. The deadline diff improves the preflight bound and does not worsen those scenarios.
+  created_at: 2026-12-21T06:03:05.309230157Z
+  modified_at: 2026-12-21T06:03:05.309230157Z
+  session_id: 01a2972f2913
+- id: 01a29732-4b73-7fe2-b014-b193ee0fda6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49f691c0
+
+    from-review:STORY-3966
+    Reviewed sha: 1d49c296254736d881c53009711a4e0136162450
+
+    8. Deferred AC6 test gap from protected base 82dad2fb7e5. In aida-cli/tests/story_3966_vendor_run.rs:133–136 the whole-answer fixture normalizes elapsed_ms after checking only its type. A constant 5000 in the existing vendor_run.rs:179 serializer satisfies the timeout floor and the sign-in ceiling. Add an assertion sensitive to the elapsed_ms meaning using controlled start times. This PR does not change the serializer.
+  created_at: 2026-12-21T06:03:05.459475790Z
+  modified_at: 2026-12-21T06:03:05.459475790Z
+  session_id: 01a2972f2913
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
