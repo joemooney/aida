@@ -176,7 +176,7 @@ fn drive_case_env(
     check(&fixture, mandate.as_deref());
 }
 
-fn set_mode(root: &Path, mode: ExecutionMode) {
+fn set_mode(root: &Path, mode: impl Into<Option<ExecutionMode>>) {
     let store_root = root.join(".aida-store");
     let backend = crate::test_env::home_fixture_backend(&store_root)
         .unwrap()
@@ -185,7 +185,7 @@ fn set_mode(root: &Path, mode: ExecutionMode) {
     store
         .get_requirement_by_spec_id_mut("BUG-2400")
         .unwrap()
-        .execution_mode = Some(mode);
+        .execution_mode = mode.into();
     backend.save(&store).unwrap();
     commit(&store_root, "Commit mandate evidence");
 }
@@ -772,6 +772,15 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
     });
 }
 
+fn late_fixture_config(root: &Path, config: &str) {
+    let path = root.join(".aida/config.toml");
+    let body = fs::read_to_string(&path).unwrap();
+    fs::write(path, format!("{body}{config}\n")).unwrap();
+    commit(root, "Late policy fixture config");
+    g(root, &["push", "-q", "origin", "main"]);
+    fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
+}
+
 /// One automatic car; `change` runs at the selected transport checkpoint.
 // trace:STORY-3181 | ai:codex
 fn late_change(
@@ -784,12 +793,7 @@ fn late_change(
     drive_case_env(true, true, "car11", env, |f, _| {
         let root = f.root();
         if !config.is_empty() {
-            let path = root.join(".aida/config.toml");
-            let body = fs::read_to_string(&path).unwrap();
-            fs::write(path, format!("{body}{config}\n")).unwrap();
-            commit(root, "Late policy fixture config");
-            g(root, &["push", "-q", "origin", "main"]);
-            fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
+            late_fixture_config(root, config);
         }
         let (root, origin) = (root.to_owned(), f._origin.path().to_owned());
         let _hook = match step {
@@ -1372,5 +1376,126 @@ fn story_3181_protected_path_refuses_in_prescan_and_live_gate() {
                 "{why}"
             );
         }
+    });
+}
+
+fn coverage_claim(root: &Path, scope: &str) {
+    let dir = crate::leases::leases_dir(root);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("coverage.toml"),
+        format!(
+            r#"id = "coverage"
+scope = {scope:?}
+slug = "coverage"
+owner = "fixture"
+worktree_path = {:?}
+branch = "source/BUG-2400"
+started_at = "2026-11-05T00:00:00Z"
+hostname = "fixture"
+"#,
+            root.to_str().unwrap()
+        ),
+    )
+    .unwrap();
+}
+
+fn claim_fixture(f: &Fixture) {
+    let mut state = transport_state(f);
+    state["prs"]["11"]["title"] = json!("fixture (BUG-2400) (Refs STORY-2220)");
+    save(f.root(), &state);
+}
+
+#[test]
+fn story_3181_build_captures_the_covered_records() {
+    drive_case(true, false, |f, _| {
+        set_mode(f.root(), ExecutionMode::Drain);
+        claim_fixture(f);
+        prepare_scan(f);
+        let member = f.live(&GitHubForge::new(f.root())).gate(11).unwrap();
+        assert_eq!(member.coverage_baseline.unwrap().specs.len(), 1);
+        coverage_claim(f.root(), "STORY-2220");
+        let result = late_cover_merge(f, None, |train| {
+            let member = &train.cars[0].member;
+            let store = crate::pr_lookup::load_review_story_inventory(f.root()).unwrap();
+            let bug = store
+                .get_requirement_unambiguous("BUG-2400")
+                .unwrap()
+                .unwrap();
+            let baseline = member
+                .coverage_baseline
+                .as_ref()
+                .expect("build must capture coverage");
+            let story = store
+                .get_requirement_unambiguous("STORY-2220")
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                baseline.specs,
+                [(bug.id, bug.friendly_id()), (story.id, story.friendly_id())]
+            );
+            let json = serde_json::to_value(member).unwrap();
+            assert!(serde_json::from_value::<Member>(json)
+                .unwrap()
+                .coverage_baseline
+                .is_none());
+        });
+        late_landing(f, result);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_setting_off_keeps_drain_landing() {
+    drive_case(false, false, |f, _| {
+        set_mode(f.root(), ExecutionMode::Drain);
+        let result = late_cover_merge(f, None, |train| {
+            assert!(train.cars[0].member.coverage_baseline.is_none());
+        });
+        late_landing(f, result);
+    });
+}
+
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_live_gate_judges_captured_records() {
+    drive_case_env(true, false, "car11", &[], |f, _| {
+        use crate::forge_observed::Observed;
+        let root = f.root();
+        set_mode(root, ExecutionMode::Drain);
+        prepare_scan(f);
+        let forge = GitHubForge::new(root);
+        let mut live = f.live(&forge);
+        let objects = root.join(".aida-store/objects");
+        let path = objects.join("STORY/000/STORY-999.yaml");
+        fs::write(&path, "[").unwrap();
+        let result = live.observe_gate(11);
+        let reason = "car #11 coverage: Failed to parse";
+        assert!(matches!(result, Observed::Transient(why) if why.starts_with(reason)));
+        let mut collision = aida_core::Requirement::new("Collision".into(), String::new());
+        collision.spec_id = Some("STORY-999".into());
+        collision.agreed_id = Some("STORY-2220".into());
+        fs::write(&path, serde_yaml::to_string(&collision).unwrap()).unwrap();
+        coverage_claim(root, "STORY-2220");
+        let reason = "car #11 coverage: `STORY-2220` is ambiguous";
+        assert!(live.gate(11).expect_err(reason).starts_with(reason));
+        fs::remove_file(path).unwrap();
+        claim_fixture(f);
+        late_fixture_config(root, "[gate.unset_mode]\ndefault = 'supervised'");
+        let mut store = crate::pr_lookup::load_review_story_inventory(root).unwrap();
+        let story = store.get_requirement_by_spec_id_mut("STORY-2220").unwrap();
+        story.agreed_id = Some("STORY-02220".into()); // Numeric identity, distinct spelling.
+        story.tags.insert("review:draft-only".into());
+        aida_core::object_store::write_object(&objects, story).unwrap();
+        let draft = live
+            .gate(11)
+            .is_err_and(|why| why.contains("tagged `review:draft-only`"));
+        story.tags.remove("review:draft-only");
+        story.execution_mode = None;
+        aida_core::object_store::write_object(&objects, story).unwrap();
+        let supervised = live
+            .gate(11)
+            .is_err_and(|why| why.contains("is marked unset (supervised)"));
+        assert_eq!((draft, supervised), (true, true));
+        assert!(calls(root).is_empty());
     });
 }
