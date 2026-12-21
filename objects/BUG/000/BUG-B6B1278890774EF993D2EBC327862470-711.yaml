@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T20:57:48.079633288Z
+modified_at: 2026-12-21T20:59:15.523057964Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -168,6 +168,12 @@ comments:
   content: Implementer push a0bc9f43de2a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-21T20:57:48.079632245Z
   modified_at: 2026-12-21T20:57:48.079632245Z
+  session_id: 01a29a3a89ad
+- id: 01a29a66-c2c3-7891-ba39-f1030ed03daa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2987-criteria-undecodable` at head `a0bc9f43de2a5dcc9b1c9b9e0b504f7846d50132`.'
+  created_at: 2026-12-21T20:59:15.523040468Z
+  modified_at: 2026-12-21T20:59:15.523040468Z
   session_id: 01a29a3a89ad
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
