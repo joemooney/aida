@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T21:28:38.194190716Z
+modified_at: 2026-12-21T22:43:04.627970598Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3156,6 +3156,25 @@ comments:
   modified_at: 2026-12-21T20:52:46.205456207Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29ac5-cf97-7541-b778-d43d647e1ede
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 882a857ce2f7da7ef07c2b6ed1da6a3387012dd9 plus the pending tests-only reference patch 54403e99ac14ee3e.
+
+    AC1 [evidence: behavioral-test] PASS for the in-scope merge checkpoint. The four fixtures at aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:1745, :1770 and :1796 check distinct diagnostics and exact launch counts. The retry fixture edits only car 12 at the second checkpoint. The adjacent safe-path control uses the same car11 path.
+    AC2 and AC3 are outside the test-only round. AC4 is deferred by the activation gate.
+
+    I also reviewed the merge-base diff and pending file. The tag literals reach the production classification helpers, and the operator TOML uses a fixture-local home. The two-car fixture and the two independent retry mutations cover both loop dimensions. The production inventory, trusted-config and changed-path reads refuse on error, and the late check runs inside the existing automatic gate. The pending patch adds four tests without removing or weakening an existing test or changing runtime authority. The round needed no fix-forward edits.
+
+    Residual risks from the ruling are the missing journal-recovery baseline, the simultaneous Drive-to-Drain plus operator-only edit, and a FIFO blocking inventory. The project setting stays off pending a separate recovery slice.
+
+    All five mutations failed only their targeted test. All four new cases passed the exact 395-pass sweep and its green rerun. The exact sweep had one known sandbox refusal in reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant. The green rerun excluded only that fixture, which remains in full CI.
+  created_at: 2026-12-21T22:43:04.627970598Z
+  modified_at: 2026-12-21T22:43:04.627970598Z
+  session_id: 01a29a8162c6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
