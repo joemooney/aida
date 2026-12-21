@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T07:29:36.722420367Z
+modified_at: 2026-12-21T07:46:03.788013790Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -469,6 +469,29 @@ comments:
   modified_at: 2026-12-21T07:29:36.722420367Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29790-918c-7a11-92ae-4b33163abed2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0f0625790bc (PR 6399, round 1 of slice b1)
+
+    Acceptance evidence (ruling points):
+    1. [evidence: behavioral-test] Both explicit Claude builders canonicalize the given folder before the hook check. `claude_contained_flags_for` and the headless resume call a shared private helper `refuse_hook_overlap_at` (session/containment.rs). `refuse_hook_overlap` and `resolve_through_existing` are unchanged, and the write roots keep their own derivation. Test: bug_2911_claude_config_deny_tests.rs::bug_2985_builders_resolve_relative_folders.
+    2. [evidence: behavioral-test] The detached Codex launch is tested through `agent_new_codex_bg` past the preview. The fake is a native C program compiled by cc on an isolated PATH; it writes ~/codex.ran if it ever runs. Tests: task_2712_codex_native_sandbox_tests.rs::bug_2985_codex_bg_refuses_a_planned_lane_over_the_hooks and ::bug_2985_codex_bg_passes_a_disjoint_planned_lane.
+
+    Probe findings:
+    - Fail-open: none found. If canonicalize fails, the path is checked as given. A relative or `..` path that stays unresolved is still refused ("could not be resolved"). A symlink that points into the hook folder now resolves to it and is refused, which is stricter than before.
+    - Mutations (a1), (a2), (b) and (c) each fail one of the new tests; the PR body has the assertions.
+    - check-ci-fast found that the fixture put a filesystem path into a TOML string. The fixture now quotes it with aida_core::toml_quote::toml_string.
+
+    Residual risks:
+    - The fresh builder still refuses an absolute `..` spelling of a disjoint checkout. The refusal comes later, from the write-root derivation: it keeps the `..` spelling, and that spelling cannot be expressed as a deny rule. The ruling keeps that derivation, so the test asserts this named refusal for that one case.
+    - A full disjoint `--bg` start does not fit under the harness. In the lane sandbox the launch fails after the check, at the session keyring. The disjoint test only asserts that the hook refusal is absent.
+    - The Codex fixture needs a C compiler (cc) on the test host.
+  created_at: 2026-12-21T07:46:03.788013790Z
+  modified_at: 2026-12-21T07:46:03.788013790Z
+  session_id: 01a2974a01e5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
