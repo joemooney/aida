@@ -15,12 +15,12 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T20:10:00.163410872Z
+modified_at: 2026-12-21T20:20:27.065309693Z
 req_type: Bug
 comments:
 - id: 01a299ee-0007-73d0-9bf1-03e4c24a8e2e
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-21T20:10:00.163410872Z
   session_id: 01a299fa599a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29a43-3b39-7fe3-9c9f-1cb47b07796f
+  author: aida-publication-done
+  content: Implementer push 17c3047548bd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T20:20:27.065308789Z
+  modified_at: 2026-12-21T20:20:27.065308789Z
+  session_id: 01a299fa599a
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
@@ -70,6 +76,14 @@ history:
   session_id: 01a299fa599a
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a29a43-3b39-7fe3-9c9f-1ca008379025
+  author: aida-publication-done
+  timestamp: 2026-12-21T20:20:27.065305673Z
+  session_id: 01a299fa599a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
