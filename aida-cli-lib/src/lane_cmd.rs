@@ -84,12 +84,14 @@ pub(crate) fn job_from(argv: Vec<String>, env: impl Fn(&str) -> Option<String>) 
     JobRequest { argv, env }
 }
 
-fn run_job(argv: Vec<String>, wait: u64, tail: usize) -> Result<i32> {
+pub(crate) fn run_job(argv: Vec<String>, wait: u64, tail: usize) -> Result<i32> {
     let job = job_from(argv, |k| std::env::var(k).ok());
     if let Err(why) = lane_job::validate(&job) {
         anyhow::bail!("refused: {why}");
     }
-    let (inbox, results) = lane_job::seat_dirs()?;
+    // trace:STORY-3665 | ai:codex
+    let cargo_argv = (job.argv[0] == "cargo").then_some(job.argv.as_slice());
+    let (inbox, results) = lane_job::seat_dirs(cargo_argv)?;
     submit_and_wait(
         &inbox,
         &results,
@@ -133,11 +135,11 @@ pub(crate) fn submit_and_wait(
     wait_in(inbox, results, &id, wait, tail, out)
 }
 
-fn wait_job(id: &str, wait: u64, tail: usize) -> Result<i32> {
+pub(crate) fn wait_job(id: &str, wait: u64, tail: usize) -> Result<i32> {
     if !lane_job::valid_id(id) {
         anyhow::bail!("`{id}` is not a lane job id");
     }
-    let (inbox, results) = lane_job::seat_dirs()?;
+    let (inbox, results) = lane_job::seat_dirs(None)?;
     wait_in(
         &inbox,
         &results,

@@ -923,7 +923,7 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
     KnobSpec {
         section: "landing",
         key: "train_ci",
-        doc: "Train CI policy (`always`, `skip-identical`, or `skip-disjoint`). Reserved for future use.",
+        doc: "When a merge train may land without its own CI. `always` (the default) waits for it. `skip-identical` lets a train with one PR use that PR's newest full CI run when it tested the same files. `skip-disjoint` acts like `always`.",
         default: "always",
         edit: EditSafety::ReadOnly { reason: "set train_ci in the default branch project config" },
     },
