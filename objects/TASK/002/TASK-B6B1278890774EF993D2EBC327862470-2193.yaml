@@ -24,8 +24,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T18:59:58.817312404Z
+modified_at: 2026-12-21T19:00:11.426608777Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:18cd9828
+- deferred-comment:finding-hash:996b640d
+- deferred-comment:finding-hash:e42d8974
 relationships:
 - rel_type:
     custom: implemented-by
@@ -91,6 +95,42 @@ comments:
   modified_at: 2026-12-21T18:59:58.817312404Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299f9-bef0-7f33-a3be-00405b9f3b00
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e42d8974
+
+    from-review:TASK-4404
+    Reviewed sha: 39d62c4699ac20f44df8e486769231f78a4061ff
+
+    AC1 says “the final error names the unchecked boxes before it names the terminal reason.” With two unchecked items, the first ending in an unterminated terminal string escape and the second ordinary text, the final refusal should name both before the shell reason. Veto::explain joins the quoted items before sanitizing at aida-cli-lib/src/completion.rs:166–168. The sanitizer reads through the end of that joined string when it finds no terminator, so the error counts two items while omitting the second. BUG-2917 (also filed as BUG-DELL1-029) already tracks the implementer’s reproducer. Pinned main da6d1ed13c8a379b363be28b03793987a232fd5c emitted a count and shell reason for these shells without promising item names, so this is a missed claimed criterion. Sanitize each item independently before quoting and joining, and add a two-item refusal regression.
+  created_at: 2026-12-21T19:00:11.120528873Z
+  modified_at: 2026-12-21T19:00:11.120528873Z
+  session_id: 01a299f6899e
+- id: 01a299f9-bf89-75c1-94a4-42d28293e6d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18cd9828
+
+    from-review:TASK-4404
+    Reviewed sha: 39d62c4699ac20f44df8e486769231f78a4061ff
+
+    TASK-4404 currently reads Done. If the PR lands as a Refs-only slice with AC1 unmet, ask the advisor to set TASK-4404 back to In Progress before landing. The BUG-2696 Refs reconciliation at aida-cli-lib/src/db_reconcile.rs:2765–2783 can otherwise complete an already-Done spec.
+  created_at: 2026-12-21T19:00:11.273901607Z
+  modified_at: 2026-12-21T19:00:11.273901607Z
+  session_id: 01a299f6899e
+- id: 01a299f9-c022-76e2-87f9-49af4b24bf09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:996b640d
+
+    from-review:TASK-4404
+    Reviewed sha: 39d62c4699ac20f44df8e486769231f78a4061ff
+
+    The new aida criteria advice can point at an unrelated set of boxes during a combined description and completion edit. Start with a saved description that has no unchecked boxes, then submit an unchecked item in the same edit as --status completed from a non-TTY shell. The edit handler checks the proposed description and returns before saving it (aida-cli-lib/src/requirements_cli.rs:1742–1748 and :8768–8770, :9074). The new error at aida-cli-lib/src/completion.rs:170 sends the reader to aida criteria <ID>, which reads the saved description and cannot show that proposed item. Clarify which description the refusal evaluated and point the reader back to the proposed description in that case.
+  created_at: 2026-12-21T19:00:11.426597210Z
+  modified_at: 2026-12-21T19:00:11.426597210Z
+  session_id: 01a299f6899e
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
