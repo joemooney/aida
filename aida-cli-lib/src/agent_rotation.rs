@@ -751,21 +751,11 @@ pub(crate) fn queued_deputy_jobs_section(base: Option<&Path>, grant: Option<&str
 /// End the pinned child, leaving its actual wait status to the launcher.
 pub(crate) fn end_pinned_child(pidfd: &OwnedFd, stop: &AtomicBool) -> bool {
     let stopped = || stop.load(Ordering::SeqCst);
-    let exited_or_unreadable = || {
-        let mut poll_fd = libc::pollfd {
-            fd: pidfd.as_raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        // Readable before reap, and hangup after reap. Poll errors also
-        // suppress signals because liveness could not be confirmed.
-        (unsafe { libc::poll(&mut poll_fd, 1, 0) }) != 0
-    };
-    if stopped() || exited_or_unreadable() || !send_pinned_signal(pidfd, libc::SIGTERM) {
+    if stopped() || pidfd_exited(pidfd) || !send_pinned_signal(pidfd, libc::SIGTERM) {
         return false;
     }
     let deadline = Instant::now() + Duration::from_secs(2);
-    while !stopped() && !exited_or_unreadable() {
+    while !stopped() && !pidfd_exited(pidfd) {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             send_pinned_signal(pidfd, libc::SIGKILL);
@@ -776,9 +766,22 @@ pub(crate) fn end_pinned_child(pidfd: &OwnedFd, stop: &AtomicBool) -> bool {
     true
 }
 
+fn pidfd_exited(pidfd: &OwnedFd) -> bool {
+    let mut poll_fd = libc::pollfd {
+        fd: pidfd.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // Readable before reap and hung up after reap. Fail closed on poll errors.
+    (unsafe { libc::poll(&mut poll_fd, 1, 0) }) != 0
+}
+
 fn send_pinned_signal(pidfd: &OwnedFd, signal: libc::c_int) -> bool {
     #[cfg(test)]
-    PINNED_SENDS.with_borrow_mut(|sends| sends.push((signal, Instant::now())));
+    PINNED_SENDS.with_borrow_mut(|sends| {
+        eprintln!("pidfd attempt {signal}");
+        sends.push((signal, Instant::now()));
+    });
     (unsafe {
         libc::syscall(
             libc::SYS_pidfd_send_signal,
@@ -796,12 +799,18 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+// trace:TASK-4359 | ai:codex
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shutdown {
+    Rotation,
+}
+
 /// A bounded poller independent of vendor Stop decisions. It never signals a
 /// PID discovered from disk: only the pidfd-pinned child this launcher spawned.
 // trace:STORY-2653 | ai:codex
 pub(crate) struct TurnMonitor {
     stop: Arc<AtomicBool>,
-    thread: Option<std::thread::JoinHandle<bool>>,
+    thread: Option<std::thread::JoinHandle<Option<Shutdown>>>,
 }
 
 impl TurnMonitor {
@@ -828,15 +837,18 @@ impl TurnMonitor {
         let thread = std::thread::spawn(move || {
             let Some(pidfd) = pidfd else {
                 eprintln!("warning: rotation cannot pin child identity; automatic exit disabled");
-                return false;
+                return None;
             };
             let Some(path) = turn_path(&root, &seat, &handle, generation) else {
-                return false;
+                return None;
             };
             // trace:BUG-2585 | ai:claude
             let mut hold_announced = false;
             let mut last_grant_check: Option<std::time::Instant> = None;
-            while !stopped.load(Ordering::SeqCst) {
+            loop {
+                if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
+                    return None;
+                }
                 // Mail ahead of the relay grant's expiry, once a minute at most.
                 if let Some(granted) = granted_seat
                     .as_deref()
@@ -888,24 +900,26 @@ impl TurnMonitor {
                                 }) {
                                     for _ in 0..100 {
                                         if stopped.load(Ordering::SeqCst) {
-                                            return false;
+                                            return None;
                                         }
                                         std::thread::sleep(std::time::Duration::from_millis(50));
                                     }
                                     continue;
                                 }
-                                let term_sent = end_pinned_child(&pidfd, &stopped);
-                                if term_sent {
-                                    eprintln!("rotation: fresh handoff at turn boundary; ending {handle} #{generation}");
-                                }
-                                return term_sent;
+                                break;
                             }
                         }
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
             }
-            false
+            let term_sent = end_pinned_child(&pidfd, &stopped);
+            if term_sent {
+                eprintln!(
+                    "rotation: fresh handoff at turn boundary; ending {handle} #{generation}"
+                );
+            }
+            term_sent.then_some(Shutdown::Rotation)
         });
         Self {
             stop,
@@ -913,15 +927,15 @@ impl TurnMonitor {
         }
     }
     // trace:TASK-4359 | ai:codex
-    pub(crate) fn finish(mut self) -> bool {
+    pub(crate) fn finish(mut self) -> Option<Shutdown> {
         self.stop_and_join()
     }
 
-    fn stop_and_join(&mut self) -> bool {
+    fn stop_and_join(&mut self) -> Option<Shutdown> {
         self.stop.store(true, Ordering::SeqCst);
         self.thread
             .take()
-            .is_some_and(|thread| thread.join().unwrap_or(false))
+            .and_then(|thread| thread.join().ok().flatten())
     }
 }
 
