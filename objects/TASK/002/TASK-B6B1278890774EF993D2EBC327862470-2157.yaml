@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T13:46:28.610911187Z
+modified_at: 2026-12-21T13:46:48.927257872Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -419,6 +419,19 @@ comments:
     3. A descendant that writes the evidence file again after cleanup: note for TASK-4362, no work here.
   created_at: 2026-12-21T13:46:28.610911187Z
   modified_at: 2026-12-21T13:46:28.610911187Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a298da-da4e-7cc0-887e-a6e7d7c6319b
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF, CONDITIONAL (2026-12-21 06:5x MST), TASK-4359 slices 2 and 3.
+    Slice 2: brief-TASK-4359-p2-s2.md bcb27cafc7ff, cap 325 (first push at or under 300). Takes effect when must-fails 1 and 2 were red in product's run and slice 1 is on main.
+    Slice 3: brief-TASK-4359-p2-s3.md 858a1976495e, cap 175, completes TASK-4359. Takes effect when must-fail 3 was red in product's run and slice 2 is on main.
+    No new signature is needed if the reference still applies to main, or only needs moved line numbers. If a review changed an interface, a check or a test row of an earlier slice, or a must-fail stays green, the next brief comes back to me.
+    READ BY ME: the reference code of all three slices outside the tests. The child is ended only when the pinned process, its own active registry row (id, handle, checkout, process identity), a Stop for this launch and session, and a request newer than the spawn all match; every unreadable or uncertain input sends no signal.
+    Each slice: clean independent review and full CI run to the end.
+  created_at: 2026-12-21T13:46:48.927257872Z
+  modified_at: 2026-12-21T13:46:48.927257872Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
