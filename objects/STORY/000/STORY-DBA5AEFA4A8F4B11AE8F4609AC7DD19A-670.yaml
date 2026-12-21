@@ -1,5 +1,6 @@
 id: 01a29657-1d80-7ee1-83ec-bb6288643cae
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-670
+agreed_id: STORY-4439
 title: 'Review PR-6385: [AI:codex] feat(agent): Enter means yes at the one-time grant prompt (TASK-4403)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29623`) for branch `task-4403-v3-enter-is-yes`.
@@ -38,6 +39,12 @@ history:
 - id: 01a29658-3f6c-7ee1-8502-21d4417a7659
   author: joe
   timestamp: 2026-12-21T02:04:55.532293981Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a29659-ea7e-7662-abda-c8fa9e4c8b76
+  author: joe
+  timestamp: 2026-12-21T02:06:44.862238137Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
