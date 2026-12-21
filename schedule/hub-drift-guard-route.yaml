@@ -5,3 +5,9 @@ last_by:
   session: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   vendor: claude
 result: done
+due_since: 2026-12-21T16:28:21.243549665Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-21T16:22:49.874261450Z
+  job: hub-drift-guard
+  error: 'exit 1: '
