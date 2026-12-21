@@ -1,0 +1,39 @@
+id: 01a29a92-e945-7562-96a2-99e11860da1a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-715
+agreed_id: BUG-2991
+title: 'Loop failure notices: a busy train or an ended grant counts as a failure, and every episode sends another notice'
+description: |
+  Reported by the operator on 2026-12-21: the advisor inbox is about half "repeated service failure" notices. Counted by the advisor on 2026-12-21: 2,172 from auto-train and 821 from review-watch in .aida/mailbox, from 2026-11-15 to today, none archived.
+
+  CAUSE (advisor_loop_service.rs, record_outcome_with_push): a notice is sent per failure episode (three failures in a row), and one success starts a new episode. Two outcomes that are not faults count as failures and keep opening episodes:
+  - auto-train: "not running: admission is not held (admission busy ... purpose cooperative manual train)": every deputy-run train makes the loop "fail".
+  - review-watch: "advisor loop deputy authority ended or its heartbeat is stale": a seat grant ending or being renewed.
+
+  WANTED
+  1. A pass that waits because another train holds admission, or because the loop's authority has ended, is recorded as waiting, not as a failure, and shows as such in `aida advisor loops status`.
+  2. At most one unread "repeated service failure" notice per service: a new episode updates the open notice instead of sending another one.
+  3. A real failure still sends its notice, as today.
+
+  ## Acceptance
+  - [ ] A1. Three passes refused by a cooperative manual train send no notice; status names the wait.
+  - [ ] A2. Two failure episodes with a success between them, while the first notice is unread, leave one unread notice that names both.
+  - [ ] A3. Three real failures in a row still send one notice.
+
+  OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T21:47:28.965327324Z
+modified_at: 2026-12-21T21:47:28.965327324Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 49dcc33f2f2
+  vendor: claude
+  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
