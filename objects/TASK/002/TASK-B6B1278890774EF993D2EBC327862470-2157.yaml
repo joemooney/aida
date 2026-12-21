@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T14:41:57.648575312Z
+modified_at: 2026-12-21T14:47:41.348279341Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -505,6 +505,17 @@ comments:
   created_at: 2026-12-21T14:41:57.648570598Z
   modified_at: 2026-12-21T14:41:57.648570598Z
   session_id: 01a29908ff8c
+- id: 01a29912-95af-7ed3-b213-2b4109541e03
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21 07:5x MST), TASK-4359: PR 6412 is approved at 04937f5073b. Its three deferred findings are carried into SLICE 3 and must be closed there, because slice 3 completes the task:
+    (a) a launch from a subdirectory of the checkout uses the checkout root for the evidence folder, as the hook does; (b) an inherited AIDA_REPORT_STOP is removed at the child boundary before a checked value is set, and an ordinary launch with such an incoming value carries none; (c) dropping the context removes its own evidence file and leaves an unrelated file.
+    Each with one test row and a must-fail. Until then all three are on the safe side: a Stop is missed and the session stays open; the path is dormant.
+    Slice 3's brief 858a1976495e changes by this only; cap 175 becomes 240. Product sends the changed brief for signature; slice 2 is not affected.
+  created_at: 2026-12-21T14:47:41.348279341Z
+  modified_at: 2026-12-21T14:47:41.348279341Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
