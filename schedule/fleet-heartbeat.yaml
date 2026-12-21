@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T13:07:16.340418176Z
+last_run: 2026-12-21T14:22:33.000176326Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6409 is in train 6411; 6410 fix round running on dell1; 6399 waits for Joe, 6380 behind it; services alive.
-due_since: 2026-12-21T14:17:45.359845131Z
-due_reason: every 1h
+note: 'By hand: lanes STORY-3181 and TASK-4359 in test runs; 6410 and 6399 each wait for Joe''s yes to a small round, 6380 behind 6399; services alive.'
