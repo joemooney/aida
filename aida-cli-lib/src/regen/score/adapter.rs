@@ -12,8 +12,7 @@ struct GapsFile {
     gaps: Vec<Gap>,
 }
 
-// The shared v1 schema also accepts the diagnostic rows used by gap reporting.
-// Keeping one parser prevents two interpretations of the same trial input.
+// Version 1 accepts diagnostic rows in the trial input.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Gap {
@@ -133,38 +132,6 @@ fn validate_gaps(gaps: &[Gap]) -> Result<()> {
         let _ = (&gap.category, &gap.note);
     }
     Ok(())
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GapSnapshot {
-    format_version: u32,
-    input_sha256: String,
-    rows: Vec<Gap>,
-}
-
-// Diagnostic extensions are deliberately decoded independently of the score.
-// There is still only one strict GAPS.toml parser.
-// trace:TASK-1733 | ai:codex
-pub(super) fn gap_counts(value: &serde_json::Value) -> Option<[usize; 4]> {
-    let snapshot: GapSnapshot = serde_json::from_value(value.clone()).ok()?;
-    if snapshot.format_version != 1
-        || snapshot.input_sha256.len() != 64
-        || !snapshot.input_sha256.bytes().all(|b| b.is_ascii_hexdigit())
-        || validate_gaps(&snapshot.rows).is_err()
-    {
-        return None;
-    }
-    let mut counts = [0; 4];
-    for row in snapshot.rows {
-        counts[match row.category {
-            Category::Interface => 0,
-            Category::Missing => 1,
-            Category::Behavior => 2,
-            Category::Other => 3,
-        }] += 1;
-    }
-    Some(counts)
 }
 
 // Intentionally neither Debug nor Serialize: values cannot enter trial JSON.
@@ -520,7 +487,11 @@ mod tests {
             snapshot["input_sha256"],
             format!("{:x}", Sha256::digest(body.as_bytes()))
         );
-        assert_eq!(gap_counts(&snapshot), Some([1, 0, 0, 0]));
+        assert_eq!(snapshot["format_version"], 1);
+        assert_eq!(
+            snapshot["rows"],
+            serde_json::json!([{"id": "safe-id", "category": "interface"}])
+        );
         let bad = body.replace("safe-id", value);
         let error = match CapturedAdapter::capture(bad.as_bytes(), |_| Some(value.into())) {
             Ok(_) => panic!("persistable identity contains a mapped value"),
