@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-21T02:51:52.029349868Z
+modified_at: 2026-12-21T03:30:30.450123954Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:26e019fe
@@ -676,6 +676,22 @@ comments:
     A reference merge (commit 3f4cd9e01171, `(Refs STORY-3665)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T01:00:45.200847429Z
   modified_at: 2026-12-21T01:00:45.200847429Z
+- id: 01a296a6-9a6f-74d0-a849-51f6f4057a36
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee9c81c3ea6316dca075d1e828550609f7ecc1b3 (base) and pending tree 3890e3da35f2ec66cad0bc87b47499edb5ad0ea9. The pending diff is 41 changed lines with no untracked additions.
+
+    AC3: [evidence: behavioral-test] PASS. The final lane run passed both no-runner regressions. The regression at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:1535 covers the legacy command, the snapshot variable, a space and embedded quote, timeout omission, and headless silence. M1 (environment omitted) and M2 (raw value) each failed the command assertion at line 1575 with exit 101. The initial fixture used a nested env guard. I corrected it before both recorded mutation runs.
+
+    The probes confirmed that aida-cli-lib/src/lane_cmd.rs:93 forwards the job after validation and that aida-cli-lib/src/lane_job.rs:2429 renders only the ordered job map. Empty maps preserve the command text. Multiple entries retain map order. The existing POSIX quote helper handles shell syntax in values. The branch that renders guidance leaves lease checks and refusal behavior in place.
+
+    Formatting, ratchet membership, CLI library compilation, 58 CI guard tests and 51 fast-tier checks passed. Final job j20261221T032224285-2-0-73e5019b5df0 exited 101 (73 passed, 7 failed, 2 ignored). Five fixtures hit read-only paths, one required the matching CLI binary supplied by full CI, and the signal fixture survived SIGHUP in the lane. Full CI and independent review remain pending.
+  created_at: 2026-12-21T03:30:30.450123954Z
+  modified_at: 2026-12-21T03:30:30.450123954Z
+  session_id: 01a29682fd1c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
