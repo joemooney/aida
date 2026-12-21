@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T05:56:19.020725359Z
+modified_at: 2026-12-21T06:10:58.773072311Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2803,6 +2803,14 @@ comments:
     A reference merge (commit c681555c0941, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T05:56:19.020717158Z
   modified_at: 2026-12-21T05:56:19.020717158Z
+- id: 01a29739-853e-71c2-8f55-f737572b0697
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-20 23:2x MST): STORY-3181 S3-2a2, brief-STORY-3181-s3-2a2-v2.md, sha 5198717aa81f (codex, cap 250, Refs, branch story-3181-s3-2a2-labels). It replaces brief 80de64efaa57. The supervised setting stays off. Clean independent review; no landing on a ruling.
+  created_at: 2026-12-21T06:10:58.773072311Z
+  modified_at: 2026-12-21T06:10:58.773072311Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
