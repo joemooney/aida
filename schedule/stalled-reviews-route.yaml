@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Unchanged: each request-changes PR has a ruled round (6380 merge+r2c, 6423, 6424 in lane, 6427, 6428, 6429, 6430).'
+due_since: 2026-12-21T23:47:02.902008044Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-21T23:39:04.377664069Z
+  job: stalled-reviews
+  error: 'exit 1: '
