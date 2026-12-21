@@ -1,28 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T09:59:44.240046124Z
+last_run: 2026-12-21T10:26:44.335794628Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  land #6402 (the reconciler shows READY: add to next train) (#6402 is approved at c3ce7dc5 and has not landed for 40 min (approved at c3ce7dc527ed))
-  land #6404 (the reconciler shows READY: add to next train) (#6404 is approved at 534bb12e and has not landed for 35 min (approved at 534bb12ead72))
-  route rework of #6403 to a lane (#6403 has changes requested at 05290b6f (round 1) and no lane or session on it for 47 min)
-due_since: 2026-12-21T10:25:11.505077130Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T10:25:11Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    land #6402 (the reconciler shows READY: add to next train) (#6402 is approved at c3ce7dc5 and has not landed for 40 min (approved at c3ce7dc527ed))
-    land #6404 (the reconciler shows READY: add to next train) (#6404 is approved at 534bb12e and has not landed for 35 min (approved at 534bb12ead72))
-    route rework of #6403 to a lane (#6403 has changes requested at 05290b6f (round 1) and no lane or session on it for 47 min)
+note: 6402 and 6404 are in train 6405 since 03:14; 6403's two-line correction is in its last test run on this machine, made by hand by product; no lane needed.
