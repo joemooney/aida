@@ -126,14 +126,14 @@ fn native_write_paths_from_set(
 // trace:TASK-2032 | ai:claude
 pub(crate) fn codex_native_sandbox_flags_for_roots(
     host_main: Option<&Path>,
+    workspace: &Path,
     write_roots: &[PathBuf],
     role: Option<&str>,
 ) -> Result<Vec<String>> {
-    Ok(native_flags_for_paths(codex_native_write_paths(
-        host_main,
-        write_roots,
-        role,
-    )?))
+    let paths = codex_native_write_paths(host_main, write_roots, role)?;
+    let utf8 = paths.iter().filter_map(|p| p.to_str().map(Path::new));
+    crate::contained_boundary::refuse_hook_overlap(std::iter::once(workspace).chain(utf8))?; // trace:BUG-2985 | ai:claude
+    Ok(native_flags_for_paths(paths))
 }
 
 /// The native posture plus one `--add-dir` per UTF-8 path.
@@ -182,6 +182,7 @@ pub(crate) fn codex_native_sandbox_flags_in(
 ) -> Result<Vec<String>> {
     codex_native_sandbox_flags_for_roots(
         host_main,
+        tree,
         &crate::session::contained_session_write_roots_from(tree),
         role,
     )
@@ -194,11 +195,8 @@ pub(crate) fn codex_native_sandbox_flags_in(
 /// [`rescope_codex_native_flags`].
 // trace:TASK-2712 | ai:claude
 pub(crate) fn codex_native_sandbox_flags(host_main: Option<&Path>) -> Result<Vec<String>> {
-    codex_native_sandbox_flags_for_roots(
-        host_main,
-        &crate::session::contained_session_write_roots(),
-        None,
-    )
+    let cwd = crate::session::contained_session_cwd().unwrap_or_default(); // trace:BUG-2985 | ai:claude
+    codex_native_sandbox_flags_in(host_main, &cwd, None)
 }
 
 /// Whether `args` carry the native Codex posture.

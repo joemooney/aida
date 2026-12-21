@@ -34,6 +34,11 @@ default_limit = 30
 untouched_factor = 3
 
 [budget]
+# Untouched tests over the default limit, whole fixtures; trace:TASK-3896 | ai:claude
+# Runs 50709222704..50716205367 measured 34.8 to 38.2s.
+"aida-cli::bug_2722_repair_attestation bug_2722_real_cli_terminal_attestation" = 45
+# STORY-3607: run 50708304415 measured 32.8s.
+"aida-cli-lib pr_train::verified::bug2406::story_3607_recorded_proof_at_both_waits" = 45
 # STORY-3181: each runs two complete train fixtures in turn; run 50383855462 measured 39.02s and 38.34s.
 "aida-cli-lib pr_train::verified::bug2406::story_3181_auto_train_knob_tests::story_3181_late_cover_reads_holds_last" = 80
 "aida-cli-lib pr_train::verified::bug2406::story_3181_auto_train_knob_tests::story_3181_late_cover_names_an_unreadable_record" = 80
