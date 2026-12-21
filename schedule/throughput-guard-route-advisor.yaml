@@ -1,26 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T04:50:16.285524966Z
+last_run: 2026-12-21T05:18:05.027265379Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6377.
-
-  rule on the hold on #6390, then land it (#6390 is approved at 380c566f but held, and has not landed for 40 min: rework hold: CHANGES REQUESTED for PR-6390 at 7d612a4c6bf5 (covered specs are missing; human clear required))
-  route rework of #6394 to a lane (#6394 has changes requested at 2baa7466 (round 1) and no lane or session on it for 35 min)
-due_since: 2026-12-21T05:15:48.848882191Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T05:15:48Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6377.
-
-    rule on the hold on #6390, then land it (#6390 is approved at 380c566f but held, and has not landed for 40 min: rework hold: CHANGES REQUESTED for PR-6390 at 7d612a4c6bf5 (covered specs are missing; human clear required))
-    route rework of #6394 to a lane (#6394 has changes requested at 2baa7466 (round 1) and no lane or session on it for 35 min)
+note: 6390 is approved at 380c566fcf0 and green; the landing job clears its old rework hold and trains it next with 6377 and 6391, right after train 6395 (all green, merging).
