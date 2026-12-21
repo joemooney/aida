@@ -18,14 +18,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T02:48:10.062991348Z
+modified_at: 2026-12-21T03:24:58.032646004Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0420ff5b
 - deferred-comment:finding-hash:0dc9a5b9
 - deferred-comment:finding-hash:12e0488f
 - deferred-comment:finding-hash:40b04b32
 - deferred-comment:finding-hash:6b5b0ff9
 - deferred-comment:finding-hash:79b42068
+- deferred-comment:finding-hash:88689e2b
 - deferred-comment:finding-hash:88a1979e
 - deferred-comment:finding-hash:9794be1e
 - deferred-comment:finding-hash:e90734e2
@@ -302,6 +304,30 @@ comments:
   created_at: 2026-12-21T02:48:10.062987704Z
   modified_at: 2026-12-21T02:48:10.062987704Z
   session_id: 01a2967c838d
+- id: 01a296a1-869b-7060-8419-190c911f3045
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0420ff5b
+
+    from-review:PR-6383
+    Reviewed sha: 35ea722f2aa40954d3ba43dfdf065080c4bf5802
+
+    Include the effective launch cwd in the remaining native Claude settings routes. AC1 requires refusal when the writable project root overlaps the hook folder, and AC2 includes ‘Claude’s own sandbox’. With the OS wrapper off and an overlapping startup directory outside Git, the settings builder at session/containment.rs:1098–1099 receives no Git roots or grants and does not refuse. The ambient route at :742–750 and explicit headless resume at session/headless.rs:3047–3052 still pass only those root lists. The latter sets the child cwd at :3312–3314. Expected overlap refusal, observed continued argv composition by source. Pinned main ee9c81c3ea6316dca075d1e828550609f7ecc1b3 already composes these launches. The new fresh agent-new and interactive resume tests cover their own entry points. Claude documents default writes in the startup directory at https://code.claude.com/docs/en/sandboxing.
+  created_at: 2026-12-21T03:24:57.883680054Z
+  modified_at: 2026-12-21T03:24:57.883680054Z
+  session_id: 01a2969dc2b2
+- id: 01a296a1-8730-7b53-8b01-685f66d8c434
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88689e2b
+
+    from-review:PR-6383
+    Reviewed sha: 35ea722f2aa40954d3ba43dfdf065080c4bf5802
+
+    Update the signed a2 mutation evidence. The four reported mutation runs cite 5d2ebaf520b (before the fake vendor fixture changed), and the reported targeted control run and FAST marker cite 113823a222b (before both fixture corrections). Publish the tested base SHA for the mutations using the shipped fixture, and identify each control and CI result by its tested head.
+  created_at: 2026-12-21T03:24:58.032641755Z
+  modified_at: 2026-12-21T03:24:58.032641755Z
+  session_id: 01a2969dc2b2
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
