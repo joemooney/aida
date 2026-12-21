@@ -448,7 +448,9 @@ const SHORT_READ: fn() -> ReadLimits = ReadLimits::explicit_read;
 
 // trace:BUG-2986 | ai:codex
 fn receipt_root_limit(soft: Option<libc::rlim_t>) -> usize {
-    soft.filter(|&limit| limit >= 8_192).map_or(512, |_| 2_048)
+    // One open directory per folder per recipient (2,048 × 512 = 1,048,576).
+    soft.filter(|&limit| limit >= 1_048_576)
+        .map_or(512, |_| 2_048)
 }
 
 /// Read evidence for the fleet-wide counters that count every recipient's
@@ -1045,8 +1047,8 @@ mod tests {
         assert_eq!(explicit.max_entries, 65_536);
         assert_eq!(short.max_entries, 16_384);
         assert_eq!(unattended.max_roots, 512);
-        assert_eq!(receipt_root_limit(Some(1_024)), 512);
-        assert_eq!(receipt_root_limit(Some(8_192)), 2_048);
+        assert_eq!(receipt_root_limit(Some(1_048_575)), 512);
+        assert_eq!(receipt_root_limit(Some(1_048_576)), 2_048);
         assert_eq!(receipt_root_limit(None), 512);
     }
 
