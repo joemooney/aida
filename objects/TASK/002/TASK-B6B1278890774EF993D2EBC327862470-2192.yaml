@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T01:07:20.663834998Z
+modified_at: 2026-12-21T01:55:07.989762280Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -155,6 +155,22 @@ comments:
   modified_at: 2026-12-21T01:02:22.728092712Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2964f-4936-7622-8bc3-c22db1369bbc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3f4cd9e011712d50711fe965e1a6c0e2f8ec9972 with the pending native-seat diff (patch object cfe2f8743f7fae75a2eb12090e8a3a78b8f87895).
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/context_prompt.rs:224` covers LF and CRLF acceptance, explicit answers, help and invalid-answer retries, and refusal on whitespace, EOF, a partial affirmative and invalid UTF-8. It also covers the legacy defaults for blank, EOF and unterminated `y`. M1 and M2 each failed their intended assertions with rc=101.
+    - AC2: [evidence: behavioral-test] `aida-cli/tests/story_2215_inline_grant.rs:287` verifies the child and inline parent grants for Enter, typed yes and `y` followed by Ctrl-D and Enter. The refusal test at line 294 checks exit status, no child launch, no new grant record and an empty shell grant for `n`, Ctrl-D and spaces. M1 made the whitespace PTY case launch and fail the refusal assertion.
+    - AC3: [evidence: documentation-inspection] `docs/cli/06-roles-sessions.md:456` and `docs/advanced/authority-and-seats.md:96` describe the prompt and refusal behavior. Showcase regeneration and its freshness check agree.
+
+    Cross-reference, format and multiplicity probes checked exact LF/CRLF against trimmed parser inputs, empty and partial reads against decoding failures, and the one- and two-prompt paths. The authority pass found one caller at `aida-cli-lib/src/agent_launch.rs:4803`, reached through the existing inline-offer eligibility check. The caller converts any read error to refusal, and the issuer is downstream of an affirmative result. The scope remains the existing human-terminal eligibility and threat model. Both mutations were restored. The review found no actionable defect.
+  created_at: 2026-12-21T01:55:07.989762280Z
+  modified_at: 2026-12-21T01:55:07.989762280Z
+  session_id: 01a2962342b2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
