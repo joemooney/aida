@@ -1,5 +1,6 @@
 id: 01a29744-a16e-73f1-a8cd-f4308a411484
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-677
+agreed_id: STORY-4446
 title: 'Review PR-6399: [AI:claude] fix(containment): the hook check looks at the folders a launch really writes (Refs BUG-2985)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a296ea`) for branch `bug-2985-b1-real-write-folders`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-21T06:23:07.118372093Z
 modified_at: 2026-12-21T06:23:07.118372093Z
 req_type: Story
+history:
+- id: 01a29745-8135-7f93-a158-6c1b5fc15858
+  author: joe
+  timestamp: 2026-12-21T06:24:04.405850132Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7788ebe18e3a44f7b38b73f15f8b2f01dd9a32b4
   branch: main
