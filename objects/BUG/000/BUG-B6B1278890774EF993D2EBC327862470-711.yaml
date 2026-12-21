@@ -18,12 +18,12 @@ description: |
 
   NOT HERE
   Whether files that git ignores should be scanned at all.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T20:13:16.166070563Z
+modified_at: 2026-12-21T20:57:48.079633288Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -163,6 +163,12 @@ comments:
   modified_at: 2026-12-21T20:13:16.166070563Z
   session_id: 01a29a3a89ad
   harness_version: codex-cli 0.167.0
+- id: 01a29a65-6d2f-71d1-a24c-ad5b0137ed4c
+  author: aida-publication-done
+  content: Implementer push a0bc9f43de2a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T20:57:48.079632245Z
+  modified_at: 2026-12-21T20:57:48.079632245Z
+  session_id: 01a29a3a89ad
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
@@ -226,6 +232,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29a65-6d2f-71d1-a24c-ad49082077e9
+  author: aida-publication-done
+  timestamp: 2026-12-21T20:57:48.079629322Z
+  session_id: 01a29a3a89ad
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
