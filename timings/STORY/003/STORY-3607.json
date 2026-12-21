@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3607",
+  "publishes": [
+    {
+      "at": "2026-12-21T01:36:14.720209857Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-18T00:03:23.647234121Z",
+      "spec": "STORY-3607",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6254,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d28eef86c21c496ee75ae6f0b554e706539c9409"
+      }
+    },
+    {
+      "ts": "2026-12-18T00:03:37.353671166Z",
+      "spec": "STORY-3607",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes for PR #6254 at d28eef86c21c496ee75ae6f0b554e706539c9409. Reviewed the entire generated diff as landed on protected main 34fec4acd0a4845c6cedfa56c63810777f09eb83 (tree 0ccec31b27377865ea9ae20c6e437d0afe2c07fe). The source head is two commits behind. Neither intervening commit changes the reviewed paths or the cited gate behavior. The signed slice covers skip-identical, keeps the ordinary train and drops the separate persistent stop-skips latch. The findings include reuse of stale source or main evidence, failure to reject an inadequately observed failed main run, two merge-train regressions, missing decision reporting and missing durable gate tests. STORY-3607 is Done, so an intentionally partial Refs publication also needs advisor status reconciliation before landing. At review time the exact head's FAST gates and compile jobs were pending. Reviewed source and existing evidence under the reviewer policy.\n\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC1 — verified by source inspection of the early return in train_ci_display.rs:55–64 and the existing no-proof exact-tip judge fixture. Durable live coverage is missing.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC2 — unverified. Exact-head newest-FULL and tree selection are present, but the final pass can reuse stale proof after polling.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC3 — verified by source inspection of ci_tested::compare and gate::train_ci::changes_proof over workflow, gate script and configuration paths, and the existing train_ci_decisions table. Durable live coverage is missing.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC4 — verified by source inspection of the lease-held base refreshes, stale rebuild, match_head, per-attempt verification and finish_landed first-parent warning. The advisor signoff removed the persistent stop-skips latch. The new skip-to-rebuild route has no committed fixture.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC5 — unverified. New red main evidence during polling and a failed completed run with incomplete job results can both leave reuse eligible.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC6 — unverified. The coverage audit carries proof coordinates when rows were omitted, but the check leaves them out and the ordinary landing audit omits the fallback reason.\nSTORY-b6b1278890774ef993d2ebc327862470-919.AC7 — verified by the exact-one-car match at train_ci_display.rs:65–67 and the existing train_ci_decisions table. Durable live coverage is missing.",
+        "recovery_hint": "address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-18T01:31:13.836529248Z",
+      "spec": "STORY-3607",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6254,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "578270e5879067a71195e70c4d43d6d4fc8534f8"
+      }
+    },
+    {
+      "ts": "2026-12-18T01:31:28.229536464Z",
+      "spec": "STORY-3607",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 requests changes for PR #6254 at 578270e5879067a71195e70c4d43d6d4fc8534f8. Reviewed the complete rendered diff on protected main 7701326d828fc0a68fcb3194c54c46b9c3753a9a, landed tree e4235c24b31abf3dc2a76f0c03de27cd7dac452f. The head is one commit behind. The intervening commit does not change the train, CI or audit code cited in the findings. The exact head's FAST gates and compile were pending and the hold check awaited clearance. Reviewed source and published evidence without running builds or tests.\n\nSTORY-3607 acceptance walk, under the signed skip-identical scope:\n- FAIL AC1. Default always still avoids waiver-proof reads, but the changed red-confirmation path can retire a train based on an earlier attempt while a replacement is pending. On pinned main the pending replacement retains the train.\n- PARTIAL AC2. Exact source head, tested merge/tree, FULL aggregate, latest attempt and fresh proof checks are wired into the eligibility path. An older train attempt can nevertheless block this ordinary wait or eligible reuse as described in finding 1.\n- PASS AC3. The path decision checks protected inputs, including workflows, gate scripts and .aida/config.toml, on both the PR and main deltas.\n- PASS AC4 under the signed scope. The existing merge lease, exact-head transport pin, final base checks, rebuild and post-merge parent comparison remain in the path. The signed scope omits a persistent stop-skips latch.\n- PASS AC5. Main's newer failed completed run closes reuse even without a Build row, and exact-tip polls that would omit CI refresh source and main evidence.\n- PARTIAL AC6. Check text and JSON show candidate coordinates and the unmatched-subject reason. If train CI settles before coverage collection, the landing audit can omit the proof that actually skipped the preceding train wait.\n- PASS AC7. The runtime proof requires exactly one car, so multiple-car trains follow the ordinary wait.\n\nThe committed tests and reported must-fail runs cover the signed first-round cases, including same-proof settlement and a current-attempt failure. The failure-confirmation fixture uses attempt 1, so it misses the inherited failure in finding 1. The PR title and both feature commits use the completing trailer, and STORY-3607 is Done. Fix the unmet criteria before completing, or follow the Refs and status requirements for a partial publication.",
+        "recovery_hint": "address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-20T21:22:41.296287237Z",
+      "spec": "STORY-3607",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6372,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba"
+      }
+    },
+    {
+      "ts": "2026-12-20T21:22:59.630579468Z",
+      "spec": "STORY-3607",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes for PR-6372 at e60ba3314a6abe3c73a163901a8f64ac9f6ea3ba. Reviewed all six files in the landed diff from protected main 1b63e4caa672d6d52d8bc3286929a322efb139d2 to tree 1cd444081925d3a6d65bc5fd2c36f3b75e66101d. The head is three commits behind the pinned base. None of the findings depends on those intervening changes. CI was pending with both FAST jobs running and no failed checks observed. Source review and existing evidence only.\n\nSTORY-b6b1278890774ef993d2ebc327862470-919 (STORY-3607), completing scope — FAIL on AC6. The PR title and sole commit both claim completion. The approved audit timing is the first final-gate collection. The saved source proof may remain when the later recheck sees green train CI.\nAC1 verified by the existing story_3607_always_makes_no_proof_reads and story_3607_skip_identical_gives_the_recorded_proof fixtures, the new missing-field assertions, and the unchanged default policy dispatch.\nAC2 verified by ci_tested_recorded_responses, the protected FULL workflow aggregate requiring every lane, and story_3607_proof_gone_before_the_merge_call_keeps_the_train. The new exact-tip assertions exercise proof use and withdrawal. The acceptance test trace remains missing.\nAC3 verified by the existing train_ci_decisions protected-path cases for workflows, gate scripts and .aida/config.toml. This diff adds no direct test or criterion trace for that refusal.\nAC4 verified by a_base_move_since_the_proof_refuses_the_train, drive_retests_a_green_sibling_after_the_other_half_lands, the production lease/head-pin assertions, and the finish_landed first-parent warning. This diff adds no direct base-movement or post-merge assertion or criterion trace.\nAC5 verified by the existing task_home_2147_recorded_runs red-finished-run cases and train_ci_decisions. The red case in the changed integration test is red train CI, so it adds no evidence for red main or criterion trace.\nAC6 unverified\nAC7 verified by the existing two-car refusal case in story_3607_skip_identical_gives_the_recorded_proof and the two-car production fixture exercised by the diff. The production fixture uses the default policy. There is no direct persisted-record assertion for a multi-car train with skip-identical enabled or criterion trace.\n\nThe AC6 source-proof coordinates and advisory check output are exercised by story_3607_recorded_proof_at_both_waits and task_4347_recorded_check_output_task_4367_shared_deadline. The record still claims passed train CI from a green hold-only snapshot. The underlying ability of a green hold-only snapshot to satisfy exact-tip checks predates this PR. The advisor can track stronger CI registration evidence separately from the new reporting defect. AIDA still shows this spec as done, so a Refs-only publication would need the advisor status follow-up.",
+        "recovery_hint": "address the review findings, move STORY-3607 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-20T23:49:35.669987143Z",
+      "spec": "STORY-3607",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6372,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1c77ce4caf010f59a27ad566d002580eb8193c96"
+      }
+    },
+    {
+      "ts": "2026-12-21T01:33:56.432060987Z",
+      "spec": "STORY-3607",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6372
+      }
+    },
+    {
+      "ts": "2026-12-21T01:36:13.121461442Z",
+      "spec": "STORY-3607",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "defb18e92736c5b568aa3417bebeb4d76cddf25a",
+        "pr": 6372,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
