@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'All stalled reviews have ruled rounds: 6423 r1, 6424 r1, 6427 r1 (ruling-6427-r1.txt), 6422 r1 in a lane.'
+due_since: 2026-12-21T21:52:44.638645951Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-21T21:47:27.651095362Z
+  job: stalled-reviews
+  error: 'exit 1: '
