@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-21T14:42:45.835726433Z
+modified_at: 2026-12-21T15:50:56.376862792Z
 req_type: Story
 tags:
 - architecture
@@ -1621,6 +1621,17 @@ comments:
     The brief must show: each deleted test and why it goes (its subject is gone) or where its check stays; the registry, help golden, reasons list and command docs updated together; OVERVIEW.md and features.html no longer name the removed forms; no other reader of the report record. Cap 120 hand-written changed lines; deletions do not count. Codex, Refs STORY-3962. It comes to the advisor for signature with the measured counts.
   created_at: 2026-12-21T14:42:45.835726433Z
   modified_at: 2026-12-21T14:42:45.835726433Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2994c-7d6d-76f1-a0c4-64c180320774
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 08:5x MST), STORY-3962: brief-STORY-3962-regen-report.md, sha 749d6b90afe2 (codex, cap 120 hand-written; reference 96 added, 1,446 deleted, 17 files). Launch now.
+    Every deleted test has a reason, the renamed ones keep their half, no other reader of the report exists. The scorer, the consensus analysis without --file, regen corpus, compete and the trust rules stay with unchanged results.
+    task_3816_inventory_chain_rejections_order_and_parity fails in the wide run on unchanged main too: noted and published, full CI decides.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T15:50:56.376862792Z
+  modified_at: 2026-12-21T15:50:56.376862792Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
