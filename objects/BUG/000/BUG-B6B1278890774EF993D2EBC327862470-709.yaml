@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T08:54:57.522459991Z
+modified_at: 2026-12-21T09:00:19.252161616Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -28,13 +28,16 @@ tags:
 - deferred-comment:finding-hash:2ed03d3b
 - deferred-comment:finding-hash:40b04b32
 - deferred-comment:finding-hash:45727a3b
+- deferred-comment:finding-hash:5161e925
 - deferred-comment:finding-hash:653f6d56
 - deferred-comment:finding-hash:6b5b0ff9
+- deferred-comment:finding-hash:6c19b251
 - deferred-comment:finding-hash:79b42068
 - deferred-comment:finding-hash:88689e2b
 - deferred-comment:finding-hash:88a1979e
 - deferred-comment:finding-hash:8e484779
 - deferred-comment:finding-hash:9794be1e
+- deferred-comment:finding-hash:e40f4a12
 - deferred-comment:finding-hash:e90734e2
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
@@ -533,6 +536,42 @@ comments:
   modified_at: 2026-12-21T08:54:57.522459991Z
   session_id: 01a297abbc20
   harness_version: 2.1.337 (Claude Code)
+- id: 01a297d4-8c3f-7a03-b0af-733c4facd6bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e40f4a12
+
+    from-review:PR-6399
+    Reviewed sha: fb04e01856b5e67c7b8959621a8e3b6905632a4e
+
+    Deferred follow-up for the signed criterion that a disjoint checkout with an absolute '..' spelling 'builds flags' in both explicit Claude builders. The fresh builder clears the new overlap check at aida-cli-lib/src/session/containment.rs:763, then hands the original spelling to write-root derivation at line 766 and refuses at the exact .git deny stage. The test permits that refusal. Pinned main 24ae4ad599e0d6b4255b8ab994a6513126d9df49 behaves the same way. The PR describes the limitation.
+  created_at: 2026-12-21T09:00:18.879625712Z
+  modified_at: 2026-12-21T09:00:18.879625712Z
+  session_id: 01a297d17d5e
+- id: 01a297d4-8d04-7842-bbb7-43cc9a5ae734
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c19b251
+
+    from-review:PR-6399
+    Reviewed sha: fb04e01856b5e67c7b8959621a8e3b6905632a4e
+
+    Deferred follow-up for early detached Codex refusal. The final overlap check runs after receipt admission and log creation in aida-cli-lib/src/agent_codex_background.rs. When host hook path resolution would have failed during preliminary composition on pinned main 24ae4ad599e0d6b4255b8ab994a6513126d9df49, the deferred check can now leave a refused dispatch receipt and log. Preserve final lane validation and move failures with already-known inputs ahead of dispatch writes in the early-refusal slice.
+  created_at: 2026-12-21T09:00:19.076295676Z
+  modified_at: 2026-12-21T09:00:19.076295676Z
+  session_id: 01a297d17d5e
+- id: 01a297d4-8db4-75c3-aa10-c16110d3bfb0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5161e925
+
+    from-review:PR-6399
+    Reviewed sha: fb04e01856b5e67c7b8959621a8e3b6905632a4e
+
+    Deferred follow-up for the PR body. The Round 2 prose identifies the runs at fb04e01856b, but the machine-readable FAST marker still names 0f0625790bcc7df75b7f155ac4b3ad89549abe2b. Refresh the marker through the normal publishing workflow with evidence for the resulting head.
+  created_at: 2026-12-21T09:00:19.252157065Z
+  modified_at: 2026-12-21T09:00:19.252157065Z
+  session_id: 01a297d17d5e
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
