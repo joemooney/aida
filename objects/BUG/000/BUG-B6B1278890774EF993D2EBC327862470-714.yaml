@@ -1,0 +1,36 @@
+id: 01a29a39-7c36-7792-ba4b-70b663cd4921
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-714
+agreed_id: BUG-2990
+title: A lane request resets an existing branch and drops its unpushed commits
+description: |
+  Found by the review of PR 6423 on 2026-12-21; confirmed in the code on main by the advisor.
+
+  PROBLEM
+  A lane request (`aida dispatch request impl`, and `take`) prepares its worktree with `git checkout -B` or `git worktree add -B`. If a local branch of that name already exists and no session occupies it, the branch is reset to the start ref. Commits that exist only on that local branch drop off its tip and can then be found only through the reflog. The occupancy check looks at sessions and processes, not at commits.
+
+  WANTED
+  Before the reset, the runner checks whether the existing local branch has commits that are reachable neither from the start ref nor from the branch of the same name on origin. If it has, the request is refused, nothing is changed, and the refusal names the branch, the number of commits and a next step. If git cannot answer, that is a refusal too. The check sits in the one function that does the reset, so that every caller has it.
+
+  ## Acceptance
+  - [ ] A1. A request for an existing, unoccupied branch with one unpushed commit is refused; the branch tip and the worktree are unchanged. Tested for a new worktree and for a reused one, and for `impl` and `take`.
+  - [ ] A2. A branch without such commits, and a new branch, start as today.
+  - [ ] A3. If the commits cannot be compared, the request is refused with the reason.
+
+  OUT OF SCOPE: continuing a lane on an existing branch, and any change to who may request a lane.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T20:09:48.342096837Z
+modified_at: 2026-12-21T20:09:48.342096837Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: 3ca17a63b08a179c5ad727a8395875d7be33ff44
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3ca17a63b08
+  vendor: claude
+  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
