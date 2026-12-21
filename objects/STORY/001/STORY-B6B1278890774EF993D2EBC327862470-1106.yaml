@@ -22,8 +22,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-21T21:34:27.534205338Z
+modified_at: 2026-12-21T21:36:37.117858490Z
 req_type: Story
+history:
+- id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
+  author: joe
+  timestamp: 2026-12-21T21:36:37.869210502Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
   branch: main
@@ -33,3 +40,19 @@ filed_at:
   vendor: claude
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+decision_request:
+  question_id: 898c720b-db76-4f35-b9a4-69788a1b059d
+  question: 'Where should the Rattle-style contract discipline live, once the Review Workbench pilot (STORY-71) has shown it is useful? (1) only the guidance moves into core: the spec Contract section and the skill text in aida-core/templates; the parser, weakening alerts and lint stay in the workbench. (2) everything moves into core, including the lint and the review signal in aida review prepare. (3) nothing moves into core; it stays a workbench feature.'
+  choices:
+  - label: Guidance only in core
+    consequence: Core gains text in templates and skills; code stays in the workbench, core stays small
+    resolution: tag:+placement:guidance-only
+  - label: All in core
+    consequence: 'Core gains a lint and a review-prepare signal as well: three slices, more core code to keep'
+    resolution: tag:+placement:all-core
+  - label: Workbench only
+    consequence: Nothing in core; only workbench reviews get the signal
+    resolution: tag:+placement:workbench-only
+  recommended: 0
+  rationale: Matches the earlier ruling (pilot first, no second standard) and the rule to keep core small; the guidance helps every project at almost no code cost.
+  asked_at: 2026-12-21T21:36:37.117858490Z
