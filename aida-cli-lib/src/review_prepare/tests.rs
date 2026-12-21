@@ -4773,6 +4773,8 @@ fn task3955_signed_out_codex_is_refused_before_any_batch() {
         return;
     }
     let f = CanaryFixture::new();
+    // A host may have a stray /tmp/.git: start inside the fixture's own repository.
+    std::env::set_current_dir(&f.root).unwrap(); // trace:STORY-3966 | ai:codex
     let ran = f.t().join("ran");
     crate::launch::review_runner::passthrough_bwrap(&f.bin);
     let signed_out = format!(
@@ -4841,6 +4843,8 @@ fn task3670_unstartable_sandbox_refuses_before_any_batch() {
         return;
     }
     let f = CanaryFixture::new();
+    // A host may have a stray /tmp/.git: start inside the fixture's own repository.
+    std::env::set_current_dir(&f.root).unwrap(); // trace:STORY-3966 | ai:codex
     let ran = f.t().join("ran");
     f.install(
         "bwrap",
