@@ -15,6 +15,7 @@ use chrono::{DateTime, Utc};
 use colored::Colorize;
 use serde::Serialize;
 
+use crate::gate::seat_authority::{format_remaining, grant_status, GrantStatusGrant};
 use crate::MailIdentityFacts;
 
 /// How long whoami's mail read may take. Shorter than the per-turn notice's
@@ -42,6 +43,8 @@ pub(crate) struct WhoamiView {
     pub node: Option<NodeIdentity>,
     pub mail: MailLine,
     pub working: Working,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grant: Option<GrantLine>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub goal: Option<GoalLine>,
     pub worktree: WorktreeLine,
@@ -117,6 +120,37 @@ pub(crate) enum Working {
     },
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct GrantLine {
+    seat: String,
+    valid: bool,
+    expires_at: Option<DateTime<Utc>>,
+    rejection: Option<String>,
+    #[serde(skip)]
+    now: DateTime<Utc>,
+}
+
+// trace:STORY-HOME-1104 | ai:codex
+impl GrantLine {
+    fn observed(grant: GrantStatusGrant, now: DateTime<Utc>) -> Self {
+        // Role status includes the grant prefix and can embed PIDs in binding refusals.
+        let rejection = grant.rejection.map(|text| {
+            if text.contains(" --bind-pid <harness pid>") {
+                "This session could not present its grant binding.".into()
+            } else {
+                text.replacen(&format!(" {}…", grant.id_prefix), "", 1)
+            }
+        });
+        Self {
+            seat: grant.seat.unwrap_or_else(|| "unknown".into()),
+            valid: grant.valid,
+            expires_at: grant.expires_at,
+            rejection,
+            now,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct GoalLine {
     /// The operator's standing goal, shown in the advisor seat only.
@@ -155,12 +189,13 @@ pub(crate) fn resolved_handle(facts: &MailIdentityFacts) -> String {
 
 /// What this process knows about its session besides its mail facts: the
 /// registry row the session lookup selected, the AIDA lease id, the seat
-/// purpose and the mandate state. [`collect`] reads them from the process;
+/// purpose, grant and mandate state. [`collect`] reads them from the process;
 /// tests supply fixtures.
 pub(crate) struct SessionInputs {
     pub entry: Option<crate::agent_registry::AgentRegistryEntry>,
     pub lease_id: Option<String>,
     pub purpose: Option<String>,
+    pub grant: Option<GrantStatusGrant>,
     pub mandate: crate::gate::mandate::MandateState,
     /// The queue identity (`current_user_id`).
     pub user: String,
@@ -172,6 +207,7 @@ impl SessionInputs {
             entry: crate::agent_handle::current_session_entry_for_cwd(),
             lease_id: env_nonempty("AIDA_SESSION_ID"),
             purpose: env_nonempty("AIDA_SESSION_PURPOSE"),
+            grant: grant_status(&crate::statusline_project_root()).grant,
             mandate: crate::gate::mandate::current_state(),
             user: crate::current_user_id(None),
         }
@@ -203,6 +239,7 @@ pub(crate) fn collect_with(
         entry,
         lease_id,
         purpose,
+        grant,
         mandate,
         user,
     } = inputs;
@@ -270,6 +307,7 @@ pub(crate) fn collect_with(
         node: this_node(&store, &aliases),
         mail,
         working,
+        grant: grant.map(|grant| GrantLine::observed(grant, now)),
         goal,
         worktree: WorktreeLine {
             path: worktree.display().to_string(),
@@ -523,6 +561,24 @@ impl WhoamiView {
         self.role == "advisor"
     }
 
+    fn grant_text(&self) -> String {
+        let Some(grant) = &self.grant else {
+            return "none".into();
+        };
+        let why = grant.rejection.as_deref().unwrap_or("unknown reason");
+        let status = match (grant.valid, grant.expires_at) {
+            (true, Some(at)) => format!("valid · {} left", format_remaining(at - grant.now)),
+            (true, None) => "valid".into(),
+            _ => format!("REFUSED: {why} → aida role status"),
+        };
+        format!("{} · {status}", grant.seat)
+    }
+
+    fn mandate_text(&self) -> Option<&str> {
+        let mandate = self.goal.as_ref()?.mandate.as_deref()?;
+        mandate.strip_prefix("MANDATE ")
+    }
+
     fn goal_text(&self) -> Option<String> {
         let g = self.goal.as_ref()?;
         let inline_purpose = (!self.purpose_on_own_line())
@@ -532,7 +588,6 @@ impl WhoamiView {
             .advisor_goal
             .iter()
             .cloned()
-            .chain(g.mandate.iter().cloned())
             .chain(inline_purpose.map(|p| format!("purpose: {p}")))
             .collect();
         (!parts.is_empty()).then(|| parts.join(" · "))
@@ -574,6 +629,10 @@ impl WhoamiView {
             format!("→ {MAIL_READ_COMMAND}").dimmed()
         ));
         out.push_str(&format!("working:  {}\n", self.working_text()));
+        out.push_str(&format!("grant:    {}\n", self.grant_text()));
+        if let Some(mandate) = self.mandate_text() {
+            out.push_str(&format!("mandate:  {mandate}\n"));
+        }
         if let Some(goal) = self.goal_text() {
             out.push_str(&format!("goal:     {goal}\n"));
         }
@@ -600,6 +659,10 @@ impl WhoamiView {
         }
         lines.push(format!("mail: {} → {MAIL_READ_COMMAND}", self.mail_text()));
         lines.push(format!("working: {}", self.working_text()));
+        lines.push(format!("grant: {}", self.grant_text()));
+        if let Some(mandate) = self.mandate_text() {
+            lines.push(format!("mandate: {mandate}"));
+        }
         if let Some(goal) = self.goal_text() {
             lines.push(format!("goal: {goal}"));
         }

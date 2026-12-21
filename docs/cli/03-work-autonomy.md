@@ -561,6 +561,7 @@ These three support the autonomy machinery rather than driving work directly.
 - `aida goal advisor history` lists every goal, newest first (`--json` for JSON).
 
 The goal appears in the advisor's launch context (`## Goal`), in `aida session handoff --seat advisor --show` (after the mandate), and on the `goal:` line of `aida whoami` in the advisor seat, where the seat purpose moves to its own `purpose:` line. Other seats never see it: implementers already have their spec as their goal. Each record carries a `scope` key (today the default branch).
+In `aida whoami`, `working:` is followed by the session's `grant:` (or `grant: none`) and, when active, a separate `mandate:` line.
 
 ### `aida schedule` (alias `aida cron`)
 
