@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4403",
+  "publishes": [
+    {
+      "at": "2026-12-21T03:46:57.361947533Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-20T18:27:02.396610539Z",
+      "spec": "TASK-4403",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6362,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "484f4dc6b90fe360e10de917d9c0a92189a56d46"
+      }
+    },
+    {
+      "ts": "2026-12-20T18:27:20.589703068Z",
+      "spec": "TASK-4403",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for PR 6362 at 484f4dc6b90fe360e10de917d9c0a92189a56d46. Reviewed all eight landed diff paths against protected main d35163534f1ea0c7173df2b85e22d0ecc3ac2448 using landed tree 864b0b0a56fbbf5d3806c24eb28757792ff7683e. The head is one commit behind. Merge base b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25 to pinned main changes advisor_loop_service.rs and review_watch.rs only. None of the findings depends on either base change.\n\nTASK-4403 acceptance worksheet\nTASK-b6b1278890774ef993d2ebc327862470-2192.ac280174 — verified by source inspection of the affirmative parser and prompt suffix in context_prompt.rs:50–66 and the launch wiring in agent_launch.rs:4804–4812, plus the new PTY Enter test and existing PTY y test in cargo test -p aida-cli --test story_2215_inline_grant.\nTASK-b6b1278890774ef993d2ebc327862470-2192.ac2cb0b5 — unverified. The new clean-EOF unit and PTY tests and the existing n and per-stream terminal eligibility tests cover those paths by inspection. EOF with partial input can still authorize the launch, and invalid input re-prompts instead of aborting.\nTASK-b6b1278890774ef993d2ebc327862470-2192.acee59ce — verified by source inspection of the help arm in context_prompt.rs:133–135, the existing question_mark_prints_context_and_reasks unit test, and the updated inline_grant_card_states_what_is_granted test. The actual default-yes grant interaction has no command-level help test.\nTASK-b6b1278890774ef993d2ebc327862470-2192.aca6de7c — verified by inspection of the new pressing_enter_launches_under_a_child_of_a_one_time_grant and sending_eof_refuses_without_launching PTY tests, existing answering_no_refuses_with_todays_text PTY test, and new eof_fails_closed_even_when_default_is_true unit test in cargo test -p aida-cli-lib eof_fails_closed_even_when_default_is_true. This verifies the presence of the requested test cases.\n\nRequest changes. The inline grant can treat partial EOF as consent, and invalid input still leaves the offer active. The shared clean-EOF change also affects the review rebase prompt; the separately documented queue epic closure behavior was explicitly accepted by the advisor. Completion trailers must match the scope that remains after rework. The spec is approved. The findings also include direct help coverage and rendered documentation follow-ups.\n\nEvidence was source and existing CI only. At review time, fast gates and merge-hold-gate had passed and fast compile was pending. Full PTY execution was not reported at this head. The launcher already held a review claim; re-claim was refused because the shared claim path is read-only in this lane.",
+        "recovery_hint": "address the review findings, move TASK-4403 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-20T19:47:07.208561658Z",
+      "spec": "TASK-4403",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6362,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ba15b93bebdd97c50d646edf6a5291a48287d197"
+      }
+    },
+    {
+      "ts": "2026-12-20T19:47:21.918366886Z",
+      "spec": "TASK-4403",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes. The inline grant prompt can carry partial terminal input across Ctrl-D and issue authority on a subsequent Enter. TASK-4403 remains Approved and incomplete.\n\nTASK-4403 AC1 PASS by source inspection. The eligible inline prompt uses [Y/n/?]. A submitted empty line or y/yes reaches parent issuance and the existing child-delegation path.\n\nAC2 PARTIAL. n/no refuse, invalid submitted input grants nothing and re-prompts per the advisor ruling, empty-buffer Ctrl-D refuses, and non-TTY, agent and contained eligibility checks remain as on main. Ctrl-D following partial canonical TTY input can leave the prompt open and allow unintended grant issuance on subsequent Enter. Linux VEOF semantics and Rust read_line behavior support the source walk.\n\nAC3 PASS by source inspection. ? renders the same inline grant card, repeats [Y/n/?], and waits for a further answer.\n\nAC4 PARTIAL. Source includes command-level Enter, n and empty-buffer Ctrl-D cases and Cursor cases for partial input. The actual partial-buffer Ctrl-D path is untested. See findings.\n\nPrior round fixes verified in the pinned landed tree. Queue advance and review rebase retain main's shared-prompt EOF behavior. Trace comments are outside rendered paragraphs, and the generated guide and search text reflect the source docs. The PR body still describes the withdrawn queue behavior.\n\nPinned main ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e, landed tree 0954061e66e99498c8389c0ddc7a49485b5baf59, and merge base b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25 were reviewed against original head ba15b93bebdd97c50d646edf6a5291a48287d197. The head is three commits behind main. The intervening base changes do not affect the findings.\n\nCI pending at review time at the attested head. Fast gates and fast compile were running and the merge hold was awaiting clearance. No local builds or tests were run.",
+        "recovery_hint": "address the review findings, move TASK-4403 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T01:00:45.040240739Z",
+      "spec": "TASK-4403",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6379,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d2b759a976c2cde3f92e9990101079396f9508b6"
+      }
+    },
+    {
+      "ts": "2026-12-21T01:00:52.399774523Z",
+      "spec": "TASK-4403",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for TASK-4403 (PARTIAL). Reviewed all eight changed files as landed in tree 782a43204283765e85a0979b8742aaef140c238e on protected main 3a7138f25f78128bd0f3897d18ab9ee5422179ce, while attesting original PR head d2b759a976c2cde3f92e9990101079396f9508b6. The PR is seven commits behind. The affected files are identical at the original head and the landed tree, and the findings do not rely on intervening main changes. The strict reader still allows whitespace-only confirmation, breaks submitted answers in byte-at-a-time terminal mode, and turns an input decoding error into a retry. Invalid-answer retry coverage is missing at the changed default, and the completing trailers must match the resulting scope. The advisor's clarification permits a retry after a normal invalid answer, with no grant from that answer. The shared queue, rebase and other callers retain their read_line path. The three new PTY tests and strict unit tests were inspected as source evidence. No local tests or builds ran. Exact-head FAST gates and FAST compile were pending, with no failed check observed.\n\nTASK-b6b1278890774ef993d2ebc327862470-2192.ac280174 unverified\nTASK-b6b1278890774ef993d2ebc327862470-2192.ac2cb0b5 unverified\nTASK-b6b1278890774ef993d2ebc327862470-2192.acee59ce verified by the strict-mode help assertions and the inline grant card assertions, plus the production call passing that card unchanged\nTASK-b6b1278890774ef993d2ebc327862470-2192.aca6de7c verified by the PTY Enter, EOF, partial EOF and n test cases and the strict reader unit EOF cases",
+        "recovery_hint": "address the review findings, move TASK-4403 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T02:13:36.358045344Z",
+      "spec": "TASK-4403",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6385,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c1abaf091d586f9dcac427d875f7e21496f9278b"
+      }
+    },
+    {
+      "ts": "2026-12-21T03:40:08.471435453Z",
+      "spec": "TASK-4403",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6385
+      }
+    },
+    {
+      "ts": "2026-12-21T03:46:57.014478476Z",
+      "spec": "TASK-4403",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "03cae9c7167c3eeae80b04d41c539496d8fbb682",
+        "pr": 6385,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
