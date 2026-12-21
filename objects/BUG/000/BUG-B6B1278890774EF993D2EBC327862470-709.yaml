@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T05:42:30.707590214Z
+modified_at: 2026-12-21T06:14:24.338779516Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -351,6 +351,13 @@ comments:
     Gates: fmt, ratchets --only-set, structural guards (2 exclusions added), cargo check, ci-guards 58/58, final filtered run 95 passed 0 failed; check-ci-fast pending at time of writing.
   created_at: 2026-12-21T05:42:30.707590214Z
   modified_at: 2026-12-21T05:42:30.707590214Z
+  session_id: 01a296ea3a8d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2973c-a752-7331-9931-495eca0347eb
+  author: dirtlab
+  content: 'Self-review addendum: published HEAD is 8bc1e62a127 (PR 6399), not fa0c5c3. The only change is test (a)''s PATH: it now uses a fixed ''<bin>:/usr/bin:/bin'' instead of reading the environment, which the ExecContext ratchet forbids. On 8bc1e62: check-ci-fast exit 0, M1 re-run fails as before, final filtered run 95 passed 0 failed.'
+  created_at: 2026-12-21T06:14:24.338779516Z
+  modified_at: 2026-12-21T06:14:24.338779516Z
   session_id: 01a296ea3a8d
   harness_version: 2.1.337 (Claude Code)
 history:
