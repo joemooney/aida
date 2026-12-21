@@ -30,12 +30,12 @@ description: |
   Display only: no grant is created, extended, read by another rule or removed, and no permission changes. Grant ids stay shortened or absent in `whoami`. Slice 2 touches the text form in `gate/seat_authority.rs`, so its brief needs the advisor's signed exception for that path.
 
   NOT HERE: the number of old grant records kept on disk.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T17:27:13.783220044Z
+modified_at: 2026-12-21T17:33:19.301248224Z
 req_type: Story
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
@@ -91,6 +91,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a299aa-3983-7fe2-b5f1-0a3d46b67d28
+  author: dirtlab
+  timestamp: 2026-12-21T17:33:19.620004460Z
+  session_id: 01a299933506
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
@@ -101,3 +110,9 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+attention_reason:
+  category: ambiguous-spec
+  detail: 'The targeted CLI library test build reports E0063 in story_2243_advisor_goal_tests.rs:271 and :415. Both direct fixtures need grant: None, but the binding brief limits edits to the whoami implementation, its named test file, and quoted docs. Mutation assertions and publication require a compiling test suite.'
+  lean: 'Allow the two grant: None fixture lines. The diff would remain under the 150-line cap.'
+  raised_by: implementer
+  raised_at: 2026-12-21T17:33:19.301248224Z
