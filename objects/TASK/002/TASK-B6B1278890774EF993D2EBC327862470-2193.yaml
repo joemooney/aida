@@ -24,8 +24,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T17:11:16.915769423Z
+modified_at: 2026-12-21T17:39:23.751569735Z
 req_type: Task
+comments:
+- id: 01a299af-c94f-7582-a184-d5b95f70652f
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 10:4x MST), TASK-4404: brief-TASK-4404.md, sha 85ac872a53e8 (codex, cap 70; reference patch-id a5d68fb17d9bde8c, 51 lines, read by the advisor). Launch now.
+    Text only: ask_operator, the typed ID, the hash check, the recorded event and the exit code stay.
+    ONE DIFFERENCE TO THE BRIEF: mutation 3 (the record call is dropped) is run by the lane itself, because it guards the audit record on the path that decides who may complete a spec. Mutations 1 and 2 are wording; product's results may be quoted.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T17:39:23.751569735Z
+  modified_at: 2026-12-21T17:39:23.751569735Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
