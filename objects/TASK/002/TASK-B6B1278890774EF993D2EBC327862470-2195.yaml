@@ -20,8 +20,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T17:40:07.443531488Z
+modified_at: 2026-12-21T20:12:55.136355942Z
 req_type: Task
+comments:
+- id: 01a29a3c-57ec-7cd0-82b2-82b8bc651250
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 13:2x MST), TASK-HOME-2195 (TASK-4405): brief-TASK-HOME-2195.md, sha a84eb359eda2 (codex, cap 125, reference patch-id 3cead5234e422090, 111 lines, read by the advisor).
+    SIGNED EXCEPTION under gate/, exactly: gate/mandate_gates.rs, (1) branch_proposal also prints the [gate_branches] line; (2) the new read-only missing_gate_branch_note. Which branch the gates read, and what they refuse, does not change. The product seat's mutation runs may be quoted. The second reader's four points are the same on main and stay out.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T20:12:55.136355942Z
+  modified_at: 2026-12-21T20:12:55.136355942Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
