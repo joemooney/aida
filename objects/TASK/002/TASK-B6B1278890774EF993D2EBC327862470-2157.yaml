@@ -13,18 +13,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T18:27:12.348791134Z
+modified_at: 2026-12-21T18:30:29.707284371Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
+- deferred-comment:finding-hash:39b7887a
+- deferred-comment:finding-hash:4704c242
+- deferred-comment:finding-hash:4d3c39b4
 - deferred-comment:finding-hash:79229c0a
 - deferred-comment:finding-hash:904888b5
+- deferred-comment:finding-hash:9332b85a
 - deferred-comment:finding-hash:94048d50
 - deferred-comment:finding-hash:975bdde4
 - deferred-comment:finding-hash:a9a94424
 - deferred-comment:finding-hash:d4cf7d4f
 - deferred-comment:finding-hash:d9f8e4a7
 - deferred-comment:finding-hash:dd72e870
+- deferred-comment:finding-hash:ef88028a
 - deferred-comment:finding-hash:fd1c1c5b
 relationships:
 - rel_type: Child
@@ -656,6 +661,66 @@ comments:
   created_at: 2026-12-21T18:25:41.369835421Z
   modified_at: 2026-12-21T18:25:41.369835421Z
   session_id: 01a299985102
+- id: 01a299de-8dee-7042-9c25-1978eb1673bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef88028a
+
+    from-review:PR-6418
+    Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
+
+    TASK-4359 slice 2 claims a 'request newer than the spawn,' and the advisor requires that a request already present before spawn be ignored and kept. At agent_launch.rs:8367–8372, an atomic request publication can land after before_spawn has sampled the old or absent leaf and before the successful spawn. next_spec_request.rs:55–62 accepts that different inode as fresh. With a later matching Stop, the launcher signals the child even though the request was already present when the child started. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no report-driven signal path. Establish freshness against the successful child start and cover publication in the snapshot-to-spawn gap.
+  created_at: 2026-12-21T18:30:29.102253476Z
+  modified_at: 2026-12-21T18:30:29.102253476Z
+  session_id: 01a299da62b0
+- id: 01a299de-8e85-7930-9043-86e1fa2dbbdb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4704c242
+
+    from-review:PR-6418
+    Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
+
+    TASK-4359's signed request behavior says 'Without a request the session keeps running after Stop.' At agent_rotation.rs:879–892, a Stop that was observed with no qualifying request remains eligible for ten seconds. If a new request arrives during the next turn within that window, the loop accepts the preceding Stop and may terminate the new turn before its own Stop. The old-request PTY case at story_150_codex_rotation_tests.rs:704–711 republishes the report when it replaces the request, so it cannot distinguish the two Stops. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 never signals in this sequence. Require a Stop for the turn with the qualifying request and cover request publication after an earlier Stop.
+  created_at: 2026-12-21T18:30:29.253179712Z
+  modified_at: 2026-12-21T18:30:29.253179712Z
+  session_id: 01a299da62b0
+- id: 01a299de-8f1c-7523-be7c-054db4b00ca9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:39b7887a
+
+    from-review:PR-6418
+    Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
+
+    TASK-4359 AC1 requires 'a fresh Stop with the matching launch and native session' for the non-rotating path. The monitor picks row.native_session_id before row.claude_session_id at agent_rotation.rs:890. A tracked Codex resume seeds the former from the resume argument at agent_launch.rs:1597 and :8477. The real SessionStart hook updates the latter at agent_registry.rs:1086–1088 when that same process starts a new conversation, leaving the old seed in place. A matching Stop for the hook-confirmed new conversation is rejected while a report carrying the old seed can still match. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Use the current hook-confirmed Codex thread for this decision and cover the conflicting seed and observed-session case.
+  created_at: 2026-12-21T18:30:29.404490958Z
+  modified_at: 2026-12-21T18:30:29.404490958Z
+  session_id: 01a299da62b0
+- id: 01a299de-8fb4-7da3-a7e5-c55ec76f2caf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9332b85a
+
+    from-review:PR-6418
+    Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
+
+    TASK-4359 AC1 covers a checked foreground Codex launch with a matching session. On a Linux npm installation using the supported shim fallback that spawns the native executable when process.execve is unavailable (installed codex.js:236–253), agent_launch.rs:3341 starts the PATH shim. The SessionStart hook binds to the nearest Codex executable at agent_registry.rs:3713–3726, which is the shim's child. The launcher row is keyed by the shim PID, and the new monitor only reads that row at agent_rotation.rs:880–891. The thread is recorded on the native process's row, so a valid Stop cannot end the ordinary fresh launch. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 does not supervise checked Stop. Resolve or explicitly refuse this executable topology at checked launch admission, with coverage of a non-execing shim.
+  created_at: 2026-12-21T18:30:29.556006453Z
+  modified_at: 2026-12-21T18:30:29.556006453Z
+  session_id: 01a299da62b0
+- id: 01a299de-904b-7f82-937e-cb6c9f6b0b8b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d3c39b4
+
+    from-review:PR-6418
+    Reviewed sha: 4a9d8107c4fc272710f729a852bfada4c6715b6a
+
+    TASK-4359 AC1 claims that a matching checked Stop can end the foreground child. The new monitor rejects all registry rows over 64 KiB at agent_rotation.rs:882. A normal launch can exceed that ceiling with a long agent description: agent_registry.rs:3038 trims descriptions without a size cap and :1567 writes the full field. Such a valid active row with a matching thread and request will never authorize a Stop. Pinned main 9b27c8a90ce852d293fee5dc2c0a780815327596 has no checked Stop consumer. Align the bounded read with the supported writer contract or consume a bounded identity projection independent of display description.
+  created_at: 2026-12-21T18:30:29.707280462Z
+  modified_at: 2026-12-21T18:30:29.707280462Z
+  session_id: 01a299da62b0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
