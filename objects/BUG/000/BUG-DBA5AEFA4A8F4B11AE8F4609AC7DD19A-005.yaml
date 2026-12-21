@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-21T04:49:56.398487439Z
+modified_at: 2026-12-21T05:15:01.151903850Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2565,6 +2565,20 @@ comments:
   modified_at: 2026-12-21T04:43:31.994255109Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29706-4901-7ae0-aa56-59a9884921a0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 308fb1529c92d5b3ab961002cb8a7bd049713af6 and the pending diff on tested tree 498ad4d5547ad5513faf09cf7bbd477709dd3d43. Reviewed origin/main...HEAD, both pending files, and the untracked-file list.
+
+    AC1 [evidence: behavioral-test] aida-cli-lib/src/review_watch.rs:109 and :1100 give lost receipts one 600 ms pass deadline. The existing waiter and two-attempt tests at aida-cli-lib/src/tests/task_1945_review_watch_supersede_tests.rs:1113 and :1161 passed, including retention after deferral.
+    AC2 [evidence: behavioral-test] Review-watch state updates still run under admission.lock at aida-cli-lib/src/review_watch.rs:966. The waiter test checks that the state and log survive a deferred pass. The regression at aida-cli-lib/src/tests/task_1945_review_watch_supersede_tests.rs:1189 checks an exited attempt, one receipt, and no recovery diagnostic after a transient probe failure. The isolated old error return failed with rc 101. The final filtered run passed 448 tests, and the preceding six gates returned 0.
+
+    Probe findings: The diff keeps the same change keys and lease snapshot parsing. Zero eligible receipts require no lookup, and multiple receipts share the same deadline. The independent publisher still validates the captured lease and current ownership before writing. Existing lock deferral and receipt refusal coverage remains in place. One Git lookup can hang past the deadline, as it can on main.
+  created_at: 2026-12-21T05:15:01.151903850Z
+  modified_at: 2026-12-21T05:15:01.151903850Z
+  session_id: 01a296ef101d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
