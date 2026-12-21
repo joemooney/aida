@@ -1524,7 +1524,8 @@ pub(crate) fn emit_notice_time_line(
 ) {
     // trace:STORY-2653 | ai:codex — a Stop relay is not human input and
     // must not refresh presence, turn clocks, mandate activity or notices.
-    let mut hook_payload = aida_core::exec_context::Environment::capture()
+    let environment = aida_core::exec_context::Environment::capture();
+    let mut hook_payload = environment
         .var("AIDA_HOOK_PAYLOAD")
         .unwrap_or_default()
         .to_string();
@@ -1532,13 +1533,18 @@ pub(crate) fn emit_notice_time_line(
     // delivered; a refusal means no rotation work in this call, and its line
     // shows only in a supervised generation. trace:STORY-HOME-1054 | ai:claude
     let rotation = crate::vendors::agy_rotation::rotation_gate(client, &hook_payload);
-    let supervised = aida_core::exec_context::Environment::capture()
+    let supervised = environment
         .get(crate::agent_rotation::GENERATION_ENV)
         .is_some();
     let refusal = crate::vendors::agy_rotation::refusal_line(&rotation, supervised);
     // The managed Stop relay names its event even on harness versions that
     // omit hook_event_name from the payload.
     let named_stop = event == Some("Stop");
+    // trace:TASK-4359 | ai:codex
+    if named_stop && client.is_some_and(|client| client.0 == crate::vendors::codex_profile().vendor)
+    {
+        let _ = crate::agent_rotation::receive_report_stop(&environment, &hook_payload);
+    }
     if named_stop {
         if let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&hook_payload) {
             if let Some(object) = value.as_object_mut() {
