@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T18:46:54.071517804Z
+modified_at: 2026-12-21T19:12:53.385330430Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -131,6 +131,14 @@ comments:
     The title keeps (BUG-2987). LANDING: clean independent review at the new head, full CI to the end.
   created_at: 2026-12-21T18:46:54.071517804Z
   modified_at: 2026-12-21T18:46:54.071517804Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a05-616e-72b2-8985-523e33013a69
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21), BUG-2987, known limits outside this bug, both the same on main with valid files: two "trace:" markers on one line count only the last one; a named pipe with a source file's extension makes the scan wait. Not in the round of PR 6419, no new specs now. "TRACE:" as the neutral form on a damaged line is accepted: the marker parsers look for lower case only.
+  created_at: 2026-12-21T19:12:53.385330430Z
+  modified_at: 2026-12-21T19:12:53.385330430Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
