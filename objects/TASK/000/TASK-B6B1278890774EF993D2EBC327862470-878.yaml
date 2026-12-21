@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-19T04:55:04.720550833Z
+modified_at: 2026-12-21T09:12:33.565771519Z
 req_type: Task
 tags:
 - architecture
@@ -590,6 +590,21 @@ comments:
   created_at: 2026-12-19T04:55:04.720550833Z
   modified_at: 2026-12-19T04:55:04.720550833Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a297df-c34a-7830-869b-2ffbbd4d6d57
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 02:2x MST) on TASK-3219, replaces the scope of 2026-12-18. Scope A.
+    Contained Claude RESUME is not built. It stays refused by name, as a decision and not as an unfinished step. Reasons: it would take 320 to 495 changed lines in two or three PRs; the wrapper throws its private folder away, so a session started in it may have nothing to resume; the refusal is safe today and names the way back to the Claude-native boundary; no use of `claude = "aida"` was found in our config files. The core shrinks, it does not grow. Interactive, --bg and coordinator launches are on main.
+    ACCEPTANCE NOW:
+    1. The constant gets a name and text that say what holds: contained resume is not supported, and what to do instead. "Not yet" or "unwired" wording goes from the message, comments and tests. The word check covers live docs too; dated plan files stay as they are.
+    2. Behaviour is unchanged: the same launches are refused, before anything starts, and every other launch path keeps its present result.
+    3. Existing tests follow the new name and text. They must still fail when the refusal is removed for resume.
+    CAP 60 changed lines, one PR that completes the task. Codex, or Claude if the filter refuses. It starts when PR 6399 is on main or closed. Clean independent review and full CI.
+    Someone who needs contained resume later files a new spec; codex's draft .aida/tmp/brief-TASK-3219-draft.md (85b340a26e81) is the starting point, with its three open questions (keeping the transcript of a fresh start, where a resumed one is written back, a second writer).
+  created_at: 2026-12-21T09:12:33.565771519Z
+  modified_at: 2026-12-21T09:12:33.565771519Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
