@@ -2230,13 +2230,15 @@ pub fn seat_list_reads(
     let receipts = ReceiptInspector::new(ctx, limits);
     let mut budget = Budget::new(limits);
     let mut read = HashSet::new();
-    if receipts.partial() || receipts.roots.iter().any(Option::is_none) {
-        return (read, true);
-    }
+    let mut partial = receipts.partial() || receipts.roots.iter().any(Option::is_none);
     let mut live: HashMap<String, Vec<DeliverySidecar>> = HashMap::new();
     for path in receipts.roots.iter().flatten() {
+        if budget.expired() || budget.limit.is_some() {
+            break;
+        }
         let Ok(sidecars) = read_source_deliveries(path, &[".aida", "mailbox"], &mut budget) else {
-            return (read, true);
+            partial = true;
+            continue;
         };
         for s in sidecars {
             if seats.contains_key(s.message_id.as_str()) {
@@ -2247,9 +2249,8 @@ pub fn seat_list_reads(
     let retained = ctx
         .repository
         .as_ref()
-        .filter(|_| seats.keys().any(|id| !live.contains_key(*id)))
+        .filter(|_| budget.limit.is_none() && seats.keys().any(|id| !live.contains_key(*id)))
         .and_then(|r| RetainedDeliveries::open(r.path(), &mut budget).ok());
-    let mut partial = false;
     for (id, seat) in seats.into_iter().filter(|(id, _)| safe_id(id)) {
         if budget.expired() {
             break;
@@ -2282,6 +2283,7 @@ pub fn seat_list_reads(
             }
         }
     }
+    partial |= budget.limit.is_some();
     (read, partial || receipts.partial() || budget.expired())
 }
 

@@ -1544,6 +1544,37 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     let messages = [cohort, queued.message.clone()];
     let (reads, _) = store::seat_reads(&r.sib, &r.store, &messages);
     assert_eq!(reads, ["cohort".into(), "q-seat".into()].into());
+
+    // trace:BUG-2986 | ai:codex
+    use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
+    let context = |root| MailboxContext::resolve_or_local(root, Some(&r.store)).unwrap();
+    let seats = [("cohort", seat)];
+    let partial_read = (["cohort".into()].into(), true);
+    let mut limits = explicit_limits();
+    limits.max_roots = 1;
+    let result = seat_list_reads(&context(&r.sib), seats.into(), &limits);
+    assert_eq!(result, partial_read, "capped inventory keeps reads");
+    let bad = store::mailbox_dir(&r.main).join(".deliveries/bad.json");
+    std::fs::create_dir_all(bad.parent().unwrap()).unwrap();
+    std::fs::write(&bad, b"invalid").unwrap();
+    let result = seat_list_reads(&context(&r.main), seats.into(), &explicit_limits());
+    assert_eq!(result, partial_read, "bad folder keeps reads");
+    std::fs::remove_file(bad).unwrap();
+
+    // Register empty checkouts without invoking Git for each.
+    for n in 0..512 {
+        let admin = r.main.join(format!(".git/worktrees/empty-{n}"));
+        let root = r.main.join(format!("empty-{n}"));
+        std::fs::create_dir_all(&admin).unwrap();
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(root.join(".git"), format!("gitdir: {}\n", admin.display())).unwrap();
+        let back = root.join(".git");
+        std::fs::write(admin.join("gitdir"), back.as_os_str().as_encoded_bytes()).unwrap();
+        std::fs::write(admin.join("commondir"), "../..\n").unwrap();
+        std::fs::write(admin.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+    }
+    let (_, partial) = store::seat_reads(&r.sib, &r.store, &messages);
+    assert!(!partial, "mailbox list covers more than 512 checkouts");
 }
 
 // The template-managed Codex hook runs the mail notice before every turn,

@@ -547,6 +547,7 @@ impl ReadEvidence {
     }
 }
 
+// trace:BUG-2986 | ai:codex
 pub(crate) fn seat_reads(root: &Path, store: &Path, mail: &[Message]) -> (HashSet<String>, bool) {
     use aida_core::mailbox::Recipient;
     use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
@@ -560,7 +561,7 @@ pub(crate) fn seat_reads(root: &Path, store: &Path, mail: &[Message]) -> (HashSe
         return Default::default();
     }
     let home = mailbox_home(root);
-    let limits = crate::mailbox_view::passive_limits();
+    let limits = crate::mailbox_view::explicit_limits();
     MailboxContext::resolve_or_local(home.root(), Some(store))
         .map(|ctx| seat_list_reads(&ctx, seats, &limits))
         .unwrap_or((Default::default(), true))
