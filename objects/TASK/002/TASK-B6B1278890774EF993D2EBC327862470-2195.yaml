@@ -20,8 +20,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T22:08:19.377547078Z
+modified_at: 2026-12-21T22:13:24.903663486Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:4ce7cb8b
+- deferred-comment:finding-hash:b0f17368
 relationships:
 - rel_type:
     custom: implemented-by
@@ -75,6 +78,30 @@ comments:
   created_at: 2026-12-21T22:08:19.377542323Z
   modified_at: 2026-12-21T22:08:19.377542323Z
   session_id: 01a29a7effb9
+- id: 01a29aaa-a52b-74f3-af75-d463508becea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0f17368
+
+    from-review:TASK-4405
+    Reviewed sha: d6060f8834b7819562d1b3314b29ca95aff9761a
+
+    TASK-4405 AC1: “A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.” For origin/HEAD -> origin/trunk with an available commit, no origin/main and an operator config containing gate_branches = {}, operator_layer_at and parse_gate_branches accept the empty inline table. The changed branch_proposal at aida-cli-lib/src/gate/mandate_gates.rs:296 tells the operator to add a [gate_branches] header and entry, or only the entry if the table already exists. Appending both redefines gate_branches and fails TOML parsing. Appending only the entry creates a top-level key outside gate_branches, so origin/main stays selected and the gate read still refuses. The same table-redefinition problem applies to a map declared with dotted keys. Explain how to extend the existing representation or convert it to a standard table, and cover a valid operator file with no matching entry. The pinned base had no setup guidance. The existing gate rules are unchanged.
+  created_at: 2026-12-21T22:13:24.395063934Z
+  modified_at: 2026-12-21T22:13:24.395063934Z
+  session_id: 01a29aa6b626
+- id: 01a29aaa-a727-7720-ad9e-15bff50f7f6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ce7cb8b
+
+    from-review:TASK-4405
+    Reviewed sha: d6060f8834b7819562d1b3314b29ca95aff9761a
+
+    Deferred follow-up for the advisor if this lands as a partial slice: TASK-4405 is currently Done. Return it to In Progress before a (Refs TASK-4405) landing so BUG-2696 reconciliation does not complete the still-partial spec.
+  created_at: 2026-12-21T22:13:24.903659132Z
+  modified_at: 2026-12-21T22:13:24.903659132Z
+  session_id: 01a29aa6b626
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
