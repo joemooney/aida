@@ -44,6 +44,8 @@ untouched_factor = 3
 "aida-cli-lib pr_train::verified::bug2406::story_3181_auto_train_knob_tests::story_3181_late_cover_names_an_unreadable_record" = 80
 # Two train fixtures in turn as well; run 50721486288 measured 44.1s.
 "aida-cli-lib pr_train::verified::bug2406::story_3181_auto_train_knob_tests::story_3181_late_target_refuses_a_changed_head_or_destination_directly" = 80
+# Two train fixtures in turn as well; run 50765549079 measured 51.58s.
+"aida-cli-lib pr_train::verified::bug2406::story_3181_auto_train_knob_tests::story_3181_late_label_origin_retries_within_the_outer_deadline" = 105
 "aida-cli::task_2347_mail_health bug_2909_scheduled_doctor_preserves_base_result_on_probe_timeout" = 60  # BUG-2909: two production 19s deadline checks.
 "aida-cli-lib review_watch::tests::task1993_state_stays_bounded_far_past_one_thousand_changes" = 45  # TASK-3809: PR-4188 measured 30.1s; advisor-approved headroom for the bounded-state stress test.
 # Pre-existing, touched by TASK-3919: whole-tree spawn-boundary ratchet scan (syn-parses every
