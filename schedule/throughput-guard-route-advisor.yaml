@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6387 is approved, its full CI has 5 of 7 parts green; it rides the next train after 6383 (land-queue.sh).
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6382, 6380.
+
+  land #6389 (the reconciler shows STALE-CI-BASE: update branch from base) (#6389 is approved at 411430f4 and has not landed for 49 min (approved at 411430f42932))
+due_since: 2026-12-21T04:11:14.149049782Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T04:11:14Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6382, 6380.
+
+    land #6389 (the reconciler shows STALE-CI-BASE: update branch from base) (#6389 is approved at 411430f4 and has not landed for 49 min (approved at 411430f42932))
