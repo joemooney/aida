@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T06:29:18.404876668Z
+modified_at: 2026-12-21T07:18:24.267859785Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -26,10 +26,12 @@ tags:
 - deferred-comment:finding-hash:12e0488f
 - deferred-comment:finding-hash:2ed03d3b
 - deferred-comment:finding-hash:40b04b32
+- deferred-comment:finding-hash:653f6d56
 - deferred-comment:finding-hash:6b5b0ff9
 - deferred-comment:finding-hash:79b42068
 - deferred-comment:finding-hash:88689e2b
 - deferred-comment:finding-hash:88a1979e
+- deferred-comment:finding-hash:8e484779
 - deferred-comment:finding-hash:9794be1e
 - deferred-comment:finding-hash:e90734e2
 comments:
@@ -420,6 +422,30 @@ comments:
   created_at: 2026-12-21T06:23:20.194897009Z
   modified_at: 2026-12-21T06:23:20.194897009Z
   session_id: 01a296ea3a8d
+- id: 01a29777-3e6e-7e72-a976-dacfce5f3079
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e484779
+
+    from-review:PR-6399
+    Reviewed sha: 3a08d7a76f0033cada0edfc898edc5f616c31e61
+
+    Deferred follow-up for the signed round-two acceptance that a disjoint checkout with an absolute `..` spelling “builds flags” in both explicit Claude builders. Given a real checkout at <home>/child, claude_contained_flags_for(None, <home>/child/../child) passes the new overlap check at session/containment.rs:763 but passes the original spelling to write-root derivation at :766. The existing exact `.git` deny stage then refuses that spelling. The test at tests/bug_2911_claude_config_deny_tests.rs:974–981 explicitly accepts that refusal. Pinned main ff36f3fee0d3e1bd1e44302873f3bc7632e2e04e also refuses at the exact deny stage, so this is an unmet positive-control requirement without a regression.
+  created_at: 2026-12-21T07:18:24.110741453Z
+  modified_at: 2026-12-21T07:18:24.110741453Z
+  session_id: 01a29773e685
+- id: 01a29777-3f0b-7430-8161-d2d098ab0dd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:653f6d56
+
+    from-review:PR-6399
+    Reviewed sha: 3a08d7a76f0033cada0edfc898edc5f616c31e61
+
+    Deferred follow-up for the PR evidence. The body still describes the old --noexec/helper-only Codex fixture and cites a focused run and FAST marker at 8bc1e62a127. Update it with the detached test outcome, the actual later stop if the fake worker cannot start, and the signed round-two mutation and control results identified by the current tested head.
+  created_at: 2026-12-21T07:18:24.267856271Z
+  modified_at: 2026-12-21T07:18:24.267856271Z
+  session_id: 01a29773e685
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
