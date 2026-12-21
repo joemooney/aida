@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T14:52:30.684744934Z
+modified_at: 2026-12-21T16:29:57.618946765Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3043,6 +3043,24 @@ comments:
   modified_at: 2026-12-21T14:47:36.004181030Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29970-3654-7bf2-9c96-e92d75ab2b69
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49962df98358f0b536b63cb3402afd693ddf8d24 plus the pending test-only patch at blob `8fecba0b70ea12aa9c98240b575c8f621cb0bd39`. I reviewed the merge-base diff, the working diff and the untracked-file listing.
+
+    AC1: [evidence: behavioral-test] The S3-2b2a portion checks member admission with the setting enabled. `story_3181_live_gate_judges_captured_records` checks refusal of draft-only records and supervised records without a mandate at the live gate, settled refusal of ambiguity in a lease-only claim, transient refusal of malformed inventory and zero merge launches. `story_3181_build_captures_the_covered_records` checks that coverage excludes the named story before its lease is written and includes it after. The setting-off control still lands the Drain fixture. The rest of AC1 and AC2–AC4 are outside this Refs-only slice.
+
+    Probe findings: padded numeric identity exercises the split between literal and canonical resolution. Malformed YAML exercises the strict inventory read with the member's object readable. Zero and one additional covered stories exercise baseline selection, and two records with one lease ID exercise ambiguity without a corresponding message reference. The gate refuses before the merge call. The patch removes the unused fixture arm and redundant lease write. I corrected a preliminary duplicate fixture commit before the focused control passed.
+
+    Authority probe: the capture arm requires the automatic loop and the trusted default-branch setting before reading the strict inventory. The setting-off control exercises the legacy records. Review, hold and mandate checks still run through their existing gates. The baseline's serialization check confirms recovery drops the in-memory evidence. The refusal controls run without a configured mandate and assert zero merge launches.
+
+    Validation: all four isolated mutations reached their red assertions. The final run `j20261221T161813874-38-0-5f0775c3cf07` on frozen tree `8521f669af371f43de95cf8c989b41ea541fd6bc` returned zero with `test result: ok. 439 passed; 0 failed; 0 ignored`. The patch changes 75 lines in one test file. Independent review and CI on the published head remain pending.
+  created_at: 2026-12-21T16:29:57.618946765Z
+  modified_at: 2026-12-21T16:29:57.618946765Z
+  session_id: 01a29916a494
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
