@@ -2,7 +2,7 @@ id: 01a29a86-fcce-7350-9669-44db2393f2eb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1106
 agreed_id: STORY-4465
 title: Contract sections and inline contracts in AIDA core, after the Review Workbench pilot
-description: |
+description: |-
   Requested by the operator on 2026-12-21. Follows the Review Workbench pilot STORY-71 (aida-review-workbench), which brings the contract discipline of Anthropic's Rattle language (github.com/anthropics/rattle: requires / ensures / allows / invariant / assumes, and "never weaken a contract to get a pass") into the workbench's reviews. That pilot ruled: this repo only for now; if it proves useful, propose the spec format and the lifting to AIDA core, and do not grow a second standard.
 
   THIS SPEC IS A DRAFT AND WAITS FOR TWO THINGS: the pilot's first MRs have landed and shown use in real reviews, and the operator's answer on where it lives (question on this spec).
@@ -18,13 +18,16 @@ description: |
   - [ ] A3. No slice makes a contract change refuse a landing without a separate decision by the operator.
 
   OUT OF SCOPE: executable or formal checks (see the spike filed beside this), and any second contract format.
+  - Resolved (2026-12-21, operator decision via `aida questions answer`): Guidance only in core — Core gains text in templates and skills; code stays in the workbench, core stays small
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-21T21:36:37.117858490Z
+modified_at: 2026-12-21T21:56:40.798591501Z
 req_type: Story
+tags:
+- placement:guidance-only
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
@@ -37,6 +40,10 @@ history:
   timestamp: 2026-12-21T21:53:13.455599503Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a29a9b-5573-7011-ab5a-91d53b5a6a44
+  author: joe
+  timestamp: 2026-12-21T21:56:40.947553429Z
   changes: []
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
@@ -62,4 +69,6 @@ decision_request:
     resolution: tag:+placement:workbench-only
   recommended: 0
   rationale: Matches the earlier ruling (pilot first, no second standard) and the rule to keep core small; the guidance helps every project at almost no code cost.
+  answered: 0
   asked_at: 2026-12-21T21:36:37.117858490Z
+  answered_at: 2026-12-21T21:56:40.670793843Z
