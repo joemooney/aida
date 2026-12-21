@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T22:19:15.081588254Z
+last_run: 2026-12-21T23:55:16.252906892Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 4 dell1 lanes busy; open PRs all ruled or in review; no ready PR unshipped; landed 6419+6421 15:11.
-due_since: 2026-12-21T23:24:39.729890403Z
-due_reason: every 1h
+note: 4 dell1 lanes busy (2988 r1, 2990, 3219 r1, 2989 r1); 8 open PRs all at request-changes with ruled rounds; relays are old October records; no approved PR unshipped.
