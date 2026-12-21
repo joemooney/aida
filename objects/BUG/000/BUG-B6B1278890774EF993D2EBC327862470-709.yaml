@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T06:22:54.222510194Z
+modified_at: 2026-12-21T06:23:20.194900604Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -378,6 +378,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2985-b1-real-write-folders` at head `8bc1e62a12796d0a066766ad0be56f0e7d861423`.'
   created_at: 2026-12-21T06:22:54.222501371Z
   modified_at: 2026-12-21T06:22:54.222501371Z
+  session_id: 01a296ea3a8d
+- id: 01a29744-d482-7850-a3dd-5a98a6ca57eb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2985-b1-real-write-folders` at head `unavailable`.'
+  created_at: 2026-12-21T06:23:20.194897009Z
+  modified_at: 2026-12-21T06:23:20.194897009Z
   session_id: 01a296ea3a8d
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
