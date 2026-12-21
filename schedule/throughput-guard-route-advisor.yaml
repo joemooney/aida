@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6410 round 2 is prepared and waits for Joe's yes, as does 6399 round 4; 6412 waits for full CI; 6413 has its test round ruled.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6412, 6399, 6380.
+
+  route rework of #6413 to a lane (#6413 has changes requested at c512ee0a (round 1) and no lane or session on it for 58 min)
+due_since: 2026-12-21T15:45:08.621973403Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T15:45:08Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6412, 6399, 6380.
+
+    route rework of #6413 to a lane (#6413 has changes requested at c512ee0a (round 1) and no lane or session on it for 58 min)
