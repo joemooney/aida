@@ -18,13 +18,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T17:31:07.449155673Z
+modified_at: 2026-12-21T17:39:22.519634412Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
 - deferred-comment:finding-hash:0dc9a5b9
+- deferred-comment:finding-hash:0dd74990
 - deferred-comment:finding-hash:12e0488f
 - deferred-comment:finding-hash:1494dd0b
+- deferred-comment:finding-hash:244a000f
 - deferred-comment:finding-hash:2ed03d3b
 - deferred-comment:finding-hash:40b04b32
 - deferred-comment:finding-hash:45727a3b
@@ -35,7 +37,9 @@ tags:
 - deferred-comment:finding-hash:79b42068
 - deferred-comment:finding-hash:88689e2b
 - deferred-comment:finding-hash:88a1979e
+- deferred-comment:finding-hash:8b40e317
 - deferred-comment:finding-hash:8e484779
+- deferred-comment:finding-hash:9023289e
 - deferred-comment:finding-hash:9794be1e
 - deferred-comment:finding-hash:e40f4a12
 - deferred-comment:finding-hash:e90734e2
@@ -645,6 +649,58 @@ comments:
   modified_at: 2026-12-21T17:31:07.449155673Z
   session_id: 01a2998bfa7e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a299af-bfa2-7413-ba18-b66451f61d29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0dd74990
+
+    from-review:PR-6399
+    Reviewed sha: 247ff007275353c10372423c4cce77afb5640fa6
+
+    Deferred follow-up for BUG-2985 early refusal. When the host hook directory cannot resolve, pinned main cefb88d812b8ce662c45a528cebcfd1c2d7efe77 refuses during defaults composition. At this head the final check still refuses before any worker starts, but dispatch admission and private log creation precede it at lines 739–800. Check already-known invalid hook evidence before dispatch writes while retaining the final lane check.
+  created_at: 2026-12-21T17:39:21.634931470Z
+  modified_at: 2026-12-21T17:39:21.634931470Z
+  session_id: 01a299abad36
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a299af-c076-7e42-8423-e69bb73041a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:244a000f
+
+    from-review:PR-6399
+    Reviewed sha: 247ff007275353c10372423c4cce77afb5640fa6
+
+    Deferred follow-up for absolute parent-segment spelling in the explicit fresh Claude builder. An existing disjoint checkout given as an absolute child/../child path clears the canonical overlap check at lines 763–774, then the original spelling reaches the exact .git deny rules and is refused. Pinned main cefb88d812b8ce662c45a528cebcfd1c2d7efe77 takes the same refusal path. Align the write-root spelling with the canonical worktree when addressing this limitation.
+  created_at: 2026-12-21T17:39:21.846866363Z
+  modified_at: 2026-12-21T17:39:21.846866363Z
+  session_id: 01a299abad36
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a299af-c17e-72f1-acfa-06da8b9a7ca6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b40e317
+
+    from-review:PR-6399
+    Reviewed sha: 247ff007275353c10372423c4cce77afb5640fa6
+
+    Deferred follow-up for fixture portability at lines 585–590. The fake worker interpolates its absolute marker path directly into a C string literal. If the scratch parent path contains a double quote, the generated fixture can fail to compile before either test reaches the launch check. Pass the marker path to the fixture at runtime or encode it as a C string.
+  created_at: 2026-12-21T17:39:22.110350968Z
+  modified_at: 2026-12-21T17:39:22.110350968Z
+  session_id: 01a299abad36
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a299af-c317-7720-9126-9306edf0062e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9023289e
+
+    from-review:PR-6399
+    Reviewed sha: 247ff007275353c10372423c4cce77afb5640fa6
+
+    Deferred follow-up for PR evidence. The body reports FAST success at 247ff007275353c10372423c4cce77afb5640fa6, while its machine-readable FAST marker still names 3c8b6a4c256be6a9496f35deb1248d9749cd4edf. Refresh the marker through normal publication using evidence for the reviewed head.
+  created_at: 2026-12-21T17:39:22.519629267Z
+  modified_at: 2026-12-21T17:39:22.519629267Z
+  session_id: 01a299abad36
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
