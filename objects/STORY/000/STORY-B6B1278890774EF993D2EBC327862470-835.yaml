@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T13:13:50.293694120Z
+modified_at: 2026-12-21T14:29:44.858554620Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2985,6 +2985,25 @@ comments:
   modified_at: 2026-12-21T12:53:17.752528645Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29902-277e-7023-b503-0c405c94d3fe
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d327f128720b9cabf1409e8c0307ce5fd666f58d. The native seat reviewed the entire pending diff against the same origin/main merge base, including the untracked-file check. This is the Refs-only S3-2b2a slice.
+
+    - AC1: [evidence: behavioral-test] The live automatic member gate reads the inventory for coverage at `aida-cli-lib/src/pr_train.rs:2809`. `story_3181_build_captures_the_covered_records` exercises the live gate and builder with one branch claim and one leased claim. It checks the two UUID/name pairs and one merge launch.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/pr_train_verified.rs:1365` checks ambiguous branch and lease tokens before applying the existing coverage filter. Its candidate set comes from the S3-2b1 parser. Literal-first alias resolution, title prose handling and numeric rework stripping are exercised by the train regressions. Covered records feed the policy projector at `aida-cli-lib/src/pr_service.rs:244`.
+    - AC3: [evidence: behavioral-test] The build stores the baseline on the admitted member. Three isolated mutations failed at the build-presence, coverage-list and serde round-trip assertions in `aida-cli-lib/src/tests/story_3181_auto_train_knob_tests.rs:1430`. The late refresh still updates cover and release separately. The merge-time consumer is S3-2b2b.
+    - AC4: [evidence: configuration-validation] Trusted main config leaves the setting unset and `aida-cli-lib/src/landing_policy.rs:192` defaults it to false. The knob-off supervised refusal and Drain control both passed. Forcing capture with the setting off failed the Drain baseline-absence assertion at line 1470.
+
+    Cross-reference and format probes followed the existing parser and coverage matcher through the gate, and inspected TOML lease fixtures plus JSON journal round trips. The multiplicity and adversarial-input probes checked the no-claim behavior, unresolved hints, ambiguous claims and UUID deduplication. The authority probe followed the knob check and the existing verdict, mandate and hold checks. Gate fixture changes are the signed initializers at lines 1112 and 1897. The fast gate identified the exact projector caller inventory row, which was added before the green rerun. Independent review and full CI follow host publication.
+
+    Final targeted test evidence: frozen tree b0114e58544b31efc2e3b465a79d8187a8f4e70b, job j20261221T142602271-2-0-f9355e54bca9, 437 passed. The initial run had one binary-fixture failure in BUG-2398 at aida-testkit/src/test_exec.rs:141 (missing matching agent/aida). The final run skipped that exact fixture for full CI under the standing exception.
+  created_at: 2026-12-21T14:29:44.858554620Z
+  modified_at: 2026-12-21T14:29:44.858554620Z
+  session_id: 01a298bc184e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
