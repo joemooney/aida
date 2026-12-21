@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T19:51:38.846700199Z
+modified_at: 2026-12-21T19:55:09.423365914Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3120,6 +3120,24 @@ comments:
   created_at: 2026-12-21T19:50:03.350392392Z
   modified_at: 2026-12-21T19:50:03.350392392Z
   session_id: 01a299b9a9e5
+- id: 01a29a2c-13ce-7721-8f35-442a4c712060
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 13:0x MST), PR 6422 (STORY-3181 slice b) at 323ed83cb6b: request-changes stands. ONE FIX ROUND, TESTS ONLY, codex, same branch, one commit, one push.
+    Add four cases at the merge-call checkpoint, each with zero launches unless said otherwise:
+    1. draft-only: an otherwise eligible covered Drain spec gets review:draft-only after the earlier reads -> draft-only reason.
+    2. always-human: a covered spec stays in Drive under a valid cover and gets operator-only at the checkpoint -> always-human reason (not the Drive filter's).
+    3. operator layer: an unset spec whose changed path is safe on the built-in floor and protected only by the operator layer -> the default is withdrawn, refused.
+    4. later car, later attempt: two cars, the first merge launch gets a retryable result, then only car 12's covered spec becomes Guided at the second checkpoint -> refusal names car 12, exactly one launch.
+    MUST FAIL, run by the lane, one per case: remove the draft check; remove the always-human check; remove with_operator_layer; judge only the first car, and judge only the first attempt (two runs for case 4). Each turns its own case red.
+    CAP 140 changed lines, story_3181_auto_train_knob_tests.rs only. EXCEPTION to the 300-line rule for this PR: the production code stays as reviewed and only test evidence is added. If a case shows a fault in the code, stop and report.
+    FINDING 1 (a train recovered from the journal has no build baseline and is refused each time) is real and NOT in this round: it needs auto_train_supervised_under_mandate = true, which is off by default and not set in this project (checked by the advisor). The PR text says so.
+    ACTIVATION GATE: nobody turns that setting on, and no slice changes its default, before a separate slice has landed: with the setting on, a recovered train without a baseline is retired once, so that the next pass rebuilds it with one; test with a real journal recovery of a Drain car, no repeated refusal.
+    LANDING: clean independent review at the new head, full CI to the end including the test the lane had to skip. After another request-changes: close and slice again.
+  created_at: 2026-12-21T19:55:09.423365914Z
+  modified_at: 2026-12-21T19:55:09.423365914Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
