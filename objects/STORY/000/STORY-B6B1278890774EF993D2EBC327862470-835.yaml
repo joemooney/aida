@@ -2641,6 +2641,23 @@ comments:
   modified_at: 2026-12-21T00:29:44.996074990Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29601-5205-7803-957c-716db9fe1c7c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6377):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 384ad02c1557
+    Recorded: 2026-12-21T00:28:22.722835807+00:00
+    Findings:
+    1. F1. The automatic merge can launch with stale local authority after the new durable journal write. The signed slice requires local seat/floor validation 'immediately before transport; nothing slow between that check and the merge call'. In pr_train_verified.rs:303–313 the last mandate-expiry judgment and seat/floor validation precede journal::before("GitHub merge call"). With an active journal, pr_train_journal.rs:236–249 writes and fsyncs the file and directory before forge.rs:2516 spawns gh. A mandate that expires during this write still allows launch. This window also leaves an ended advisor grant, lapsed floor, or newly placed hold unseen. Pinned main 3a7138f25f78 puts its durable attempt checkpoint before its final mandate and hold checks, so a mandate expiring during that save is refused. Save merge intent before the final local judgments and add an active-journal expiry regression asserting zero merge launches.
+    2. F2. New transport refusals enter ambiguous-merge recovery before the merge subprocess starts. pr_train_verified.rs:202 marks reached_forge before the new target read and local authority gate run in forge.rs:2505–2509. A train retarget detected there is tagged ForgeMergeCallFailed at pr_train_verified.rs:415. pr_train.rs:6125–6160 then queries whether a merge happened. Confirmation treats the retargeted metadata as pending and can suspend for an unconfirmed merge even with zero launches. Pinned main 3a7138f25f78 returns an equivalent final metadata refusal directly because it occurs before reached_forge is set. Set the flag at successful spawn, retain it across retries after a launch, and cover both first-attempt refusal and refusal after an actual prior launch.
+    3. F3. ADR-76 floor-lapse mutation gap at pr_train_verified.rs:325–333. The new late grant fixture expires a seat with no floor, so removing only floor_lapse_refusal from the late local check leaves it passing. The floor-loss fixture at story_3181_auto_train_knob_tests.rs:926 flips terminal authority before the added train_recheck, so the inherited check in landing_merge.rs refuses before the new local check. This local floor judgment is new relative to 3a7138f25f78. Keep a valid advisor seat, let the floor lapse during the target read, and require the floor refusal and zero launches. Removing only the late floor guard should fail the test.
+    4. F4. ADR-76 late train-head mutation gap at pr_train_verified.rs:229–232. The new retarget fixture at story_3181_auto_train_knob_tests.rs:787 changes only baseRefName, so removing only the new head_sha comparison still passes the added target fixtures. Earlier head-drift tests exercise the older gate and can refuse before this new check. The match-head flag cannot prove the claimed zero-launch behavior. Pinned main 3a7138f25f78 has no transport-specific head judgment. Add a head-only change after the existing final gate and require the transport refusal with zero launches, so the new head comparison is independently exercised.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-21T00:29:58.661418837Z
+  modified_at: 2026-12-21T00:29:58.661418837Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29605-b00d-7972-b2a5-f4d7594c3224
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-3181-s3-2a1b` at head `a08fb81cc2193bd2a584508fe56643329f6da233`.'
