@@ -12,16 +12,16 @@ description: |
   The real authorization boundary is the interactive TTY check (non-TTY / scripts / child agents already fail closed). Keep EOF (`Ctrl-D`) and non-TTY failing closed, while making an empty Enter at an interactive TTY confirm (`[Y/n/?]`).
 
   ## Acceptance
-  - [ ] Interactive `--grant-inline auto` prompt displays `[Y/n/?]` and accepts empty Enter (as well as `y`/`yes`) to mint the one-time grant and launch.
-  - [ ] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
-  - [ ] `?` help option continues to explain the one-time grant and re-prompt.
-  - [ ] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
+  - [x] Interactive `--grant-inline auto` prompt displays `[Y/n/?]` and accepts empty Enter (as well as `y`/`yes`) to mint the one-time grant and launch.
+  - [x] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
+  - [x] `?` help option continues to explain the one-time grant and re-prompt.
+  - [x] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T02:09:32.414324322Z
+modified_at: 2026-12-21T03:45:34.526067368Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -264,6 +264,41 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a296b4-653e-7693-a053-7d7207369d42
+  author: joe
+  timestamp: 2026-12-21T03:45:34.526050593Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      When an operator runs `aida agent new <vendor> --role <role>` at an interactive TTY with no parent grant (`--grant-inline auto`), the prompt currently asks:
+
+      `No parent grant in this shell. Launch the <role> under a one-time grant from you (operator)? [y/N/?]`
+
+      Because the operator just explicitly invoked `aida agent new --role <role>` at their own terminal, answering `n` simply cancels the command they just typed. Defaulting to `N` causes pressing Enter to abort their own launch unnecessarily.
+
+      The real authorization boundary is the interactive TTY check (non-TTY / scripts / child agents already fail closed). Keep EOF (`Ctrl-D`) and non-TTY failing closed, while making an empty Enter at an interactive TTY confirm (`[Y/n/?]`).
+
+      ## Acceptance
+      - [ ] Interactive `--grant-inline auto` prompt displays `[Y/n/?]` and accepts empty Enter (as well as `y`/`yes`) to mint the one-time grant and launch.
+      - [ ] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
+      - [ ] `?` help option continues to explain the one-time grant and re-prompt.
+      - [ ] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
+    new_value: |
+      When an operator runs `aida agent new <vendor> --role <role>` at an interactive TTY with no parent grant (`--grant-inline auto`), the prompt currently asks:
+
+      `No parent grant in this shell. Launch the <role> under a one-time grant from you (operator)? [y/N/?]`
+
+      Because the operator just explicitly invoked `aida agent new --role <role>` at their own terminal, answering `n` simply cancels the command they just typed. Defaulting to `N` causes pressing Enter to abort their own launch unnecessarily.
+
+      The real authorization boundary is the interactive TTY check (non-TTY / scripts / child agents already fail closed). Keep EOF (`Ctrl-D`) and non-TTY failing closed, while making an empty Enter at an interactive TTY confirm (`[Y/n/?]`).
+
+      ## Acceptance
+      - [x] Interactive `--grant-inline auto` prompt displays `[Y/n/?]` and accepts empty Enter (as well as `y`/`yes`) to mint the one-time grant and launch.
+      - [x] Explicit `n`/`no`, invalid input, EOF (`Ctrl-D`), and non-TTY invocations still abort without minting a grant.
+      - [x] `?` help option continues to explain the one-time grant and re-prompt.
+      - [x] Unit/TTY tests cover empty Enter confirming and EOF/`n` aborting.
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
