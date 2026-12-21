@@ -252,14 +252,30 @@ impl VerifiedTrainMerge<'_> {
             .context("the checks before the merge call ran out of time")
     }
 
-    /// An automatic train reads its target again, then only local records: the
-    /// live covers, canonical holds, and seat and floor. trace:STORY-3181 | ai:codex
+    /// An automatic train rereads labels, authority and target, then checks
+    /// local covers, seat, floor and canonical holds. trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
         let automatic = self.automatic_cars.is_some();
-        let floor_before_target = if automatic {
+        let floor_before_target = if let Some(cars) = self.automatic_cars {
+            for pr in std::iter::once(self.change.id).chain(cars.iter().map(|car| car.member.pr)) {
+                let labels = crate::merge_hold::fetch_pinned_change_at_transport(
+                    &self.root,
+                    crate::forge::ForgeKind::GitHub,
+                    pr,
+                )
+                .and_then(|labels| labels.ok_or_else(|| "no pinned forge".into()))
+                .map_err(|why| {
+                    anyhow::anyhow!(
+                        "the labels of #{pr} could not be read before the merge call ({why})"
+                    )
+                })?;
+                if let Some(why) = member_label_refusal(&labels, false) {
+                    anyhow::bail!("#{pr} is not merged: {why} (read before the merge call)");
+                }
+            }
             let limit = std::time::Duration::from_secs(15);
             #[cfg(test)]
             let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);

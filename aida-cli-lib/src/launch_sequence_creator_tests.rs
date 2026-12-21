@@ -365,3 +365,160 @@ fn task_2156_creator_refuses_missing_or_init_grandparent() {
 fn task_2156_sequence_is_not_a_subreaper() {
     assert!(!include_str!("launch_sequence.rs").contains(concat!("PR_SET_", "CHILD_SUBREAPER")));
 }
+
+// trace:TASK-4359 | ai:codex
+#[test]
+#[rustfmt::skip]
+fn task_4359_generated_stop_relay() {
+    let env = Environment::capture();
+    let mode = env.var(FIXTURE).unwrap_or("");
+    let runner = crate::test_exec::current_test_runner();
+    let test = std::thread::current().name().unwrap().to_owned();
+    let child = |mode| {
+        let mut cmd = Command::new(&runner);
+        cmd.args(["--exact", &test, "--nocapture"]).env(FIXTURE, mode);
+        cmd
+    };
+    match mode {
+        "notice" => crate::status_awaiting::emit_notice_time_line(
+            Some(crate::vendors::agy_rotation::RelayClient::parse("codex").unwrap()), env.var("AIDA_HOOK_EVENT").ok()),
+        "heartbeat" => crate::hook_activity::handle("codex", Some("fixture".as_ref())),
+        "loop" => {
+            let (pid, start) = loop_creator_identity(Some(ppid())).unwrap();
+            exit(run(Some((pid, &start)), |_| child("managed")).unwrap());
+        }
+        "" => {
+            assert_eq!(child("loop").status().unwrap().into_raw(), 37 << 8);
+            let (_reader, writer) = io::pipe().unwrap();
+            let mut ordinary = child("ordinary");
+            ordinary.env(KEY.to_str().unwrap(), writer.as_raw_fd().to_string());
+            inherit(&mut ordinary, writer.as_raw_fd());
+            assert!(ordinary.status().unwrap().success(), "ordinary parent with real FIFO");
+            assert!(child("no-pipe").env_remove(KEY.to_str().unwrap()).status().unwrap().success());
+        }
+        _ => {
+            let writer = unsafe { take_report_pipe(&env) };
+            let context = writer.as_ref().and_then(ReportStop::new);
+            assert_eq!(context.is_some(), mode == "managed", "{mode}: checked Stop context");
+            let root = tempfile::tempdir().unwrap();
+            let identity = writer.as_ref().map(|file| format!("{:?}", file_id(file.metadata().unwrap())));
+            let mut vendor = Command::new("/usr/bin/python3");
+            vendor.env_clear().current_dir(root.path()).env("PATH", ".:/usr/bin:/bin")
+                .env("HOME", root.path()).env("RUNNER", &runner).env("TEST", test)
+                .env("AIDA_LIB_TEST_REAL_HOMES", env.var("AIDA_LIB_TEST_REAL_HOMES").unwrap())
+                .args(["-c", r#"
+import json, os, socket, subprocess as sp, sys
+from pathlib import Path
+sp.run(['git', 'init', '-q'], check=True)
+hooks = Path('.codex/hooks')
+hooks.mkdir(parents=True)
+assert ' "${relay[@]}"' not in sys.argv[2], 'bare Stop relay array expansion under set -u'
+for name, body in zip(('aida-capture-prompt.sh', 'aida-activity-heartbeat.sh'), sys.argv[2:4]):
+    (hooks / name).write_text(body)
+    (hooks / name).chmod(0o700)
+stop = [row['hooks'][0]['command'] for row in json.loads(sys.argv[1])['hooks']['Stop']]
+def identity(stat): return str((stat.st_dev, stat.st_ino))
+assert all(identity(fd.stat()) != sys.argv[4] for fd in Path('/proc/self/fd').iterdir()
+           if fd.exists()), 'report writer survived exec'
+Path('aida').write_text('''#!/bin/sh
+case "$*" in
+  'awaiting --notice --client codex') echo relay >> calls; mode=notice ;;
+  'awaiting --notice') echo rotation >> calls; exit 0 ;;
+  'internal activity-heartbeat codex') mode=heartbeat ;;
+  *) exit 91 ;;
+esac
+LOOP_CREATOR_FIXTURE=$mode exec "$RUNNER" --exact "$TEST" --nocapture
+''')
+Path('aida').chmod(0o700)
+clock = Path('.aida/turn-clock/native.toml')
+clock.parent.mkdir(parents=True)
+seed = 'last_seen = "2026-12-20T00:00:00Z"\nprompt_count = 7\n'
+clock.write_text(seed)
+def invoke(command, payload):
+    return sp.run(command, shell=True, input=payload, text=True, capture_output=True, check=True, timeout=8).stdout
+managed = 'AIDA_REPORT_STOP' in os.environ
+assert not invoke(stop[1], '{')
+assert not list(Path('.aida').glob('report-stop-*.json')), 'malformed evidence'
+payload = dict(session_id='native', transcript_path='transcript')
+for index, transcript in enumerate(('quiet', 'worth noting')):
+    Path('transcript').write_text(transcript)
+    assert bool(invoke(stop[1], json.dumps(payload))) == bool(index), 'reminder'
+    calls = Path('calls').read_text().splitlines() if Path('calls').exists() else []
+    records = list(Path('.aida').glob('report-stop-*.json'))
+    assert (calls, len(records)) == (['relay'] * ((index + 2) if managed else 0), int(managed)), ('single relay and one Stop observation', calls, records)
+if managed:
+    Path('calls').unlink()
+    report_stop = os.environ.pop('AIDA_REPORT_STOP')
+    os.environ['AIDA_ROTATION_GENERATION'] = '1'
+    reminder = invoke(stop[1], json.dumps(payload))
+    assert Path('calls').exists() and Path('calls').read_text().splitlines() == ['rotation'], 'single rotation relay without --client'
+    assert 'Verbal-tic detected' in json.loads(reminder)['systemMessage'], 'rotation reminder'
+    del os.environ['AIDA_ROTATION_GENERATION']
+    os.environ['AIDA_REPORT_STOP'] = report_stop
+assert clock.read_text() == seed, 'human turn clock changed'
+Path('.aida/sessions').mkdir()
+Path('.aida/sessions/fixture.toml').write_text(f'id="fixture"\nscope="TASK-1"\nslug="task-1"\nowner="test"\nbranch="test"\nstarted_at="2026-12-20T00:00:00Z"\nhostname={json.dumps(socket.gethostname())}\nworktree_path={json.dumps(os.getcwd())}\n')
+invoke(stop[0], json.dumps(dict(payload, hook_event_name='Stop')))
+sys.exit(37 if managed else 0)
+"#, include_str!("../../aida-core/templates/codex-hooks.json"),
+                    include_str!("../../aida-core/templates/hooks/aida-capture-prompt.sh"),
+                    include_str!("../../aida-core/templates/hooks/aida-activity-heartbeat.sh"),
+                    identity.as_deref().unwrap_or("")]);
+            if let Some(stop) = &context {
+                stop.project(&mut vendor);
+            }
+            let status = vendor.status().unwrap();
+            assert_eq!(status.into_raw(), if context.is_some() { 37 << 8 } else { 0 });
+            if let Some(stop) = context {
+                assert!(stop.observe(root.path(), Some("native"), chrono::Utc::now()).is_some(), "matching Stop observation");
+            }
+            assert!(crate::events::read_all(root.path()).iter().any(|event| matches!(
+                &event.kind, crate::events::EventKind::ActivityHeartbeat { summary, .. } if summary == "Turn finished"
+            )));
+            exit(status);
+        }
+    }
+}
+
+#[test]
+#[rustfmt::skip]
+fn task_4359_stop_evidence_matches_launch_session_and_time() {
+    use crate::agent_rotation::write_report_stop;
+    use chrono::{DateTime, TimeDelta};
+    use std::fs;
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join(".aida")).unwrap();
+    let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+    let stop = ReportStop { _writer: &File::open(root.path()).unwrap(), launch: uuid::Uuid::new_v4(), before_spawn: now };
+    for (row, expected, offset, later, valid) in [
+        ("fresh", Some("native"), 0, 0, true),
+        ("earlier launch", Some("native"), 0, 0, false),
+        ("different", Some("other"), 0, 0, false),
+        ("unknown", None, 0, 0, false),
+        ("before spawn", Some("native"), -1, 0, false),
+        ("expired", Some("native"), 0, 11, false),
+        ("future", Some("native"), 1, 0, false),
+        ("unsupported", Some("native"), 0, 0, false),
+        ("malformed", Some("native"), 0, 0, false),
+        ("symlink", Some("native"), 0, 0, false),
+    ] {
+        let launch = if row == "earlier launch" { uuid::Uuid::new_v4() } else { stop.launch };
+        let evidence = ReportStopEvidence { version: if row == "unsupported" { 2 } else { 1 },
+            launch, session: "native".into(), received: now + TimeDelta::seconds(offset) };
+        write_report_stop(root.path(), &evidence).unwrap();
+        let (_parent, leaf) = report_stop_path(root.path(), stop.launch).unwrap();
+        match row {
+            "earlier launch" => fs::rename(leaf.with_file_name(format!("report-stop-{launch}.json")), &leaf).unwrap(),
+            "malformed" => fs::write(&leaf, "{").unwrap(),
+            "symlink" => {
+                let target = root.path().join("target");
+                fs::rename(&leaf, &target).unwrap();
+                std::os::unix::fs::symlink(target, &leaf).unwrap();
+            }
+            _ => {}
+        }
+        let observed = stop.observe(root.path(), expected, now + TimeDelta::seconds(later));
+        assert_eq!(observed.is_some(), valid, "{row}");
+        fs::remove_file(&leaf).unwrap();
+    }
+}

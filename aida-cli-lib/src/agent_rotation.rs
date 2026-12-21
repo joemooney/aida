@@ -24,6 +24,45 @@ use uuid::Uuid;
 
 /// The generation (1-based) a supervised child runs as.
 pub(crate) const GENERATION_ENV: &str = "AIDA_ROTATION_GENERATION";
+
+// trace:TASK-4359 | ai:codex
+pub(crate) const REPORT_STOP_ENV: &str = "AIDA_REPORT_STOP";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ReportStopEvidence {
+    pub(crate) version: u8,
+    pub(crate) launch: Uuid,
+    pub(crate) session: String,
+    pub(crate) received: DateTime<Utc>,
+}
+
+pub(crate) fn report_stop_path(root: &Path, launch: Uuid) -> Option<(std::fs::File, PathBuf)> {
+    let leaf = format!("report-stop-{launch}.json");
+    let parent =
+        crate::punt::seat_handshake_parent(root, &root.join(".aida").join(&leaf), false).ok()??;
+    let path = PathBuf::from(format!("/proc/self/fd/{}", parent.as_raw_fd())).join(leaf);
+    Some((parent, path))
+}
+
+#[rustfmt::skip]
+pub(crate) fn receive_report_stop(env: &aida_core::exec_context::Environment, payload: &str) -> Option<()> {
+    let received = Utc::now();
+    let launch = Uuid::parse_str(env.var(REPORT_STOP_ENV).ok()?).ok()?;
+    let payload: serde_json::Value = serde_json::from_str((payload.len() <= 8192).then_some(payload)?).ok()?;
+    let session = payload["session_id"].as_str().filter(|id| !id.trim().is_empty())?;
+    let evidence = ReportStopEvidence { version: 1, launch, session: session.into(), received };
+    write_report_stop(&crate::find_project_root().ok()?, &evidence)
+}
+
+pub(crate) fn write_report_stop(root: &Path, evidence: &ReportStopEvidence) -> Option<()> {
+    let (_parent, path) = report_stop_path(root, evidence.launch)?;
+    let mut temp = tempfile::NamedTempFile::new_in(path.parent()?).ok()?;
+    serde_json::to_writer(&mut temp, evidence).ok()?;
+    temp.persist(path).ok()?;
+    Some(())
+}
+
 // trace:STORY-4089 | ai:codex
 pub(crate) const RUN_ENV: &str = "AIDA_ROTATION_RUN";
 /// The fresh handoff file a relaunched child loads at SessionStart.

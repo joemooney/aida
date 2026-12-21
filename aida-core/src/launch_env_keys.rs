@@ -159,6 +159,7 @@ pub const AMBIENT_AIDA_KEYS: &[&str] = &[
 // trace:STORY-2326 | ai:codex
 pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_LAUNCH_SEQUENCE_FD", // Passed only between the loop and its launcher.
+    "AIDA_REPORT_STOP",        // Per-child Stop correlation. trace:TASK-4359 | ai:codex
     // Cron passes this only to its build process, together with the held fd.
     // trace:TASK-3812 | ai:codex
     "AIDA_AUTOBUILD_LOCK_FD",

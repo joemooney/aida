@@ -1,4 +1,5 @@
 // trace:TASK-HOME-2151 | ai:codex
+use crate::agent_rotation::{report_stop_path, ReportStopEvidence, REPORT_STOP_ENV};
 use crate::launch::parent::spawn_next;
 use aida_core::exec_context::Environment;
 use aida_core::process_probe::ProbeSource;
@@ -214,6 +215,47 @@ pub(crate) fn has_report_pipe() -> bool {
 
 fn file_id(metadata: std::fs::Metadata) -> (u64, u64) {
     (metadata.dev(), metadata.ino())
+}
+
+// trace:TASK-4359 | ai:codex
+struct ReportStop<'a> {
+    _writer: &'a File,
+    launch: uuid::Uuid,
+    before_spawn: chrono::DateTime<chrono::Utc>,
+}
+
+impl<'a> ReportStop<'a> {
+    fn new(writer: &'a File) -> Option<Self> {
+        (REPORT_PIPE.get() == Some(&file_id(writer.metadata().ok()?))).then_some(())?;
+        loop_creator()?;
+        Some(Self {
+            _writer: writer,
+            launch: uuid::Uuid::new_v4(),
+            before_spawn: chrono::Utc::now(),
+        })
+    }
+
+    fn project(&self, vendor: &mut Command) {
+        vendor.env(REPORT_STOP_ENV, self.launch.to_string());
+    }
+
+    fn observe(
+        &self,
+        root: &std::path::Path,
+        expected: Option<&str>,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Option<ReportStopEvidence> {
+        let expected = expected.filter(|id| !id.trim().is_empty())?;
+        let (_parent, path) = report_stop_path(root, self.launch)?;
+        let evidence: ReportStopEvidence = crate::native_publication::read_json(&path).ok()?;
+        (evidence.version == 1
+            && evidence.launch == self.launch
+            && evidence.session == expected
+            && evidence.received >= self.before_spawn
+            && evidence.received <= now
+            && now - evidence.received <= chrono::TimeDelta::seconds(10))
+        .then_some(evidence)
+    }
 }
 
 fn descriptor_flags(proc: &std::path::Path, fd: &std::ffi::OsStr) -> Option<i32> {
