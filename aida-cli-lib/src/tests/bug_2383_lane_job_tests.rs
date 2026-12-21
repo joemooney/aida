@@ -1546,14 +1546,17 @@ fn story_3665_no_runner_gives_terminal_command() {
     let cwd = lane.seat.canonicalize().unwrap();
     let command = format!("Ask the operator to run `cd '{}' && cargo test --profile agent -- 'it'\\''s'` in a normal terminal, one build at a time, and share the result.", cwd.display());
     for (headless, show) in [("0", true), ("1", false)] {
-        let _env = EnvVarsGuard::set(&[
+        let mut env = EnvVarsGuard::set(&[
             ("AIDA_PROJECT_ROOT", main.to_str().unwrap()),
             ("AIDA_SESSION_ID", &lane.lease_id),
             ("AIDA_HEADLESS", headless),
         ]);
+        for key in ALLOWED_ENV {
+            env.unset_key(key);
+        }
         let argv = job(&["cargo", "test", "--profile", "agent", "--", "it's"]).argv;
         for (result, show) in [
-            (run_job(argv, 0, 0), show),
+            (run_job(argv.clone(), 0, 0), show),
             (wait_job(&new_id(), 0, 0), false),
         ] {
             let err = result.unwrap_err().to_string();
@@ -1561,6 +1564,31 @@ fn story_3665_no_runner_gives_terminal_command() {
             assert!(err.contains("untested=true"), "{err}");
             assert_eq!(err.contains(&command), show, "{err}");
         }
+        env.set_key("AIDA_CARGO_TIMEOUT", "2400");
+        for (value, rendered) in [("it's spaced", "'it'\\''s spaced'"), ("1", "'1'")] {
+            env.set_key("AIDA_UPDATE_SNAPSHOTS", value);
+            let err = run_job(argv.clone(), 0, 0).unwrap_err().to_string();
+            let expected = command.replace(
+                "&& cargo",
+                &format!("&& AIDA_UPDATE_SNAPSHOTS={rendered} cargo"),
+            );
+            assert_eq!(err.contains(&expected), show, "{err}");
+            assert_eq!(err.contains("Ask the operator"), show, "{err}");
+            assert!(!err.contains("AIDA_CARGO_TIMEOUT"), "{err}");
+        }
+        env.set_key("AIDA_UPDATE_SNAPSHOTS", "snapshot\r");
+        env.set_key("RUST_BACKTRACE", "1");
+        let err = run_job(argv, 0, 0).unwrap_err().to_string();
+        assert!(
+            !err.chars().any(|ch| ch.is_control() && ch != '\n'),
+            "operator guidance contains a control character"
+        );
+        assert!(!err.contains("snapshot"));
+        assert_eq!(err.contains("\nSet AIDA_UPDATE_SNAPSHOTS by hand."), show);
+        assert_eq!(
+            err.contains(&command.replace("&& cargo", "&& RUST_BACKTRACE='1' cargo")),
+            show
+        );
     }
 }
 
