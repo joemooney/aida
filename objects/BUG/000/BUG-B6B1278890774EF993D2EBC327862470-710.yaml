@@ -24,16 +24,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T10:33:50.251803792Z
+modified_at: 2026-12-21T10:40:28.202828282Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
 - deferred-comment:finding-hash:4257d63f
+- deferred-comment:finding-hash:4f71c12a
 - deferred-comment:finding-hash:5d67d48e
 - deferred-comment:finding-hash:619185bd
 - deferred-comment:finding-hash:65e91c07
+- deferred-comment:finding-hash:72bcd698
 - deferred-comment:finding-hash:887d8877
+- deferred-comment:finding-hash:a04cae2f
+- deferred-comment:finding-hash:c8d0f97c
 - deferred-comment:finding-hash:ceb24eb8
+- deferred-comment:finding-hash:f217f3d4
 - deferred-comment:finding-hash:fdce6106
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -360,6 +365,66 @@ comments:
   modified_at: 2026-12-21T10:33:50.251803792Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29830-3ae5-74f2-b75b-8e4624120df5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f217f3d4
+
+    from-review:PR-6403
+    Reviewed sha: b9aa12cabeb7e27f330b97e5780b7533715fcedb
+
+    AC1 says the list “counts a message to a seat as read once a session holding that seat has read it.” The signed rework also asks for evidence already found when a budget expires. Give an early checkout a valid original sidecar and matching UUID ACK, then let a later checkout exhaust the shared deadline. aida-core/src/mailbox_logical.rs:2235–2256 collects sidecars before looking up receipts, so the ACK is never consulted and the valid earlier read is counted unread. Reserve time for receipt lookups and cover the deadline path.
+  created_at: 2026-12-21T10:40:27.365276083Z
+  modified_at: 2026-12-21T10:40:27.365276083Z
+  session_id: 01a2982d5291
+- id: 01a29830-3ba8-7460-b7cb-35f30a031de1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8d0f97c
+
+    from-review:PR-6403
+    Reviewed sha: b9aa12cabeb7e27f330b97e5780b7533715fcedb
+
+    AC1 says a holder's read counts and “A message no holder has read stays unread.” The signed rework also requires conflicting delivery records to remain unread and partial. At aida-core/src/mailbox_logical.rs:2239–2246, a malformed unrelated sidecar drops all replicas in its checkout. If the dropped replica is the only valid one, the matching UUID ACK is missed. If it conflicts with an acknowledged replica in a healthy checkout, the conflict is lost and the list credits the healthy replica despite the incomplete scan. Track parse failures by candidate ID and retain independently valid replicas for conflict checking.
+  created_at: 2026-12-21T10:40:27.560955788Z
+  modified_at: 2026-12-21T10:40:27.560955788Z
+  session_id: 01a2982d5291
+- id: 01a29830-3c8d-78b1-a965-8ddc3432cfe3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a04cae2f
+
+    from-review:PR-6403
+    Reviewed sha: b9aa12cabeb7e27f330b97e5780b7533715fcedb
+
+    A displayed seat:advisor message with a valid same-ID sidecar naming seat:product is skipped by aida-core/src/mailbox_logical.rs:2265–2269 without setting partial. The signed brief calls for the partial diagnostic when ownership cannot be established. Mark a mismatched role partial while still treating a valid unbound queued delivery as unread.
+  created_at: 2026-12-21T10:40:27.789089912Z
+  modified_at: 2026-12-21T10:40:27.789089912Z
+  session_id: 01a2982d5291
+- id: 01a29830-3d52-7863-aab3-8838eb8e7710
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72bcd698
+
+    from-review:PR-6403
+    Reviewed sha: b9aa12cabeb7e27f330b97e5780b7533715fcedb
+
+    AC1 says the list “counts a message to a seat as read once a session holding that seat has read it.” A relay end notice routed to a seat has its own cohort sidecar and can receive the holder's UUID ACK. aida-core/src/mailbox_logical.rs:2267 skips it because notice_of is set, so the list counts it unread. Credit the notice's own message ID and exact cohort receipt independently of the original relay message.
+  created_at: 2026-12-21T10:40:27.986642937Z
+  modified_at: 2026-12-21T10:40:27.986642937Z
+  session_id: 01a2982d5291
+- id: 01a29830-3e2a-74e0-95c6-e00ad6af3b97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f71c12a
+
+    from-review:PR-6403
+    Reviewed sha: b9aa12cabeb7e27f330b97e5780b7533715fcedb
+
+    The reporting callback at aida-cli-lib/src/mailbox_cmd.rs:1025–1029 can be reverted to evidence.read_by(agent, m) and lose historical seat ACKs at the public list while both added fixtures still pass against seat_reads directly. Add a normal mailbox list or production-summary assertion that fails when the original callback is restored.
+  created_at: 2026-12-21T10:40:28.202813208Z
+  modified_at: 2026-12-21T10:40:28.202813208Z
+  session_id: 01a2982d5291
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
