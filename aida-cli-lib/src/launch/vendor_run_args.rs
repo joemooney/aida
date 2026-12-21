@@ -42,7 +42,7 @@ pub(crate) enum VendorCommand {
     /// `can_run` or `ready` means that nothing that was checked stands against a run; only
     /// codex has a sign-in check, and a run can still fail.
     /// Exit code: 0 ready; 10 a failed program or sandbox, or a bad VENDOR or
-    /// checkout; 11 signed out; 14 no answer to the sign-in check (20 s at most).
+    /// checkout; 11 signed out; 14 no answer to the sign-in check after about 20 s.
     #[clap(verbatim_doc_comment)]
     Check {
         /// A vendor as `list` names it, or as a request of `run` would.
@@ -83,8 +83,8 @@ pub(crate) enum VendorCommand {
     ///                     processes left behind, or no answer to the
     ///                     sign-in check
     /// Unless codex runs on an API key alone, it is first asked if it is signed in.
-    /// That takes up to 20 seconds at worst and counts against the deadline. The
-    /// other vendors have no such check: their sign-in failure shows when they
+    /// That takes about 20 seconds at worst and counts against the deadline;
+    /// stderr_max counts for the run, not for this check. The other vendors have no such check: their sign-in failure shows when they
     /// run.
     ///
     /// To cancel, send TERM, INT or HUP, or use a pipe for stdout and close it.
