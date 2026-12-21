@@ -1099,6 +1099,105 @@ fn owed_lease() -> (
     edit(&store, "PR-1", |a| a.review_lease = Some(snapshot));
     (temp, ambient, lease, store)
 }
+
+fn lost_running(store: &Store) {
+    edit(store, "PR-1", |attempt| {
+        attempt.phase = Phase::Running;
+        attempt.supersede = None;
+        attempt.settle = None;
+    });
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_lost_receipt_defers_without_holding_admission() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    lost_running(&store);
+    let root = temp.path();
+    let logs = Directory::open(&store.dir.path().join("logs")).unwrap();
+    let log = log_name("PR-1", &first(&store, "PR-1").token);
+    logs.write(&log, b"review log").unwrap();
+    // A rewrite through settle's pretty serializer would strip this newline.
+    let mut before = store.dir.read(STATE).unwrap().unwrap();
+    before.push(b'\n');
+    store.dir.write(STATE, &before).unwrap();
+    let bound = Duration::from_secs(5);
+    std::thread::scope(|threads| {
+        let _writer = receipts::hold_writer(root);
+        let (trying, started) = std::sync::mpsc::channel();
+        let (finished, result) = std::sync::mpsc::channel();
+        let store = &store;
+        threads.spawn(move || {
+            BEFORE_LOST_RECEIPT.with(|slot| {
+                slot.replace(Some(Box::new(move || trying.send(()).unwrap())));
+            });
+            finished.send(store.settle(Some(&BTreeSet::new()))).unwrap();
+        });
+        started.recv_timeout(bound).unwrap();
+        let start = Instant::now();
+        let admission = store.dir.admission_lock("test waiter").map(drop);
+        assert!(
+            start.elapsed() < bound,
+            "admission waiter exceeded its bound"
+        );
+        let removed = result
+            .recv_timeout(bound)
+            .expect("settle exceeded its bound");
+        assert_eq!(removed.unwrap(), 0, "settle pruned the deferred attempt");
+        admission.unwrap();
+        assert_eq!(store.dir.read(STATE).unwrap().unwrap(), before);
+        assert!(logs.read(&log).unwrap().is_some());
+        assert_eq!(first(store, "PR-1").phase, Phase::Running);
+        assert!(capacity_holders(&store.load().unwrap()).contains("PR-1"));
+        assert_eq!(receipts::receipt_count(root), 0);
+    });
+    store.settle(None).unwrap();
+    assert_eq!(first(&store, "PR-1").phase, Phase::Exited);
+    assert_eq!(receipts::receipt_count(root), 1);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_lost_receipts_share_one_deadline() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    reserve(&store, &change(3, 1));
+    edit(&store, "PR-3", |a| a.dispatcher = Some(dead_process()));
+    lost_running(&store);
+    let mut state = store.load().unwrap();
+    let mut second = state.entries["PR-1"].clone();
+    second.attempts[0].token = uuid::Uuid::new_v4().to_string();
+    state.entries.insert("PR-2".into(), second);
+    let (count, tries) = std::sync::mpsc::channel();
+    BEFORE_LOST_RECEIPT.with(|slot| {
+        slot.replace(Some(Box::new(move || count.send(()).unwrap())));
+    });
+    let held = receipts::hold_ownership(temp.path());
+    let start = Instant::now();
+    store.reconcile_lost_dispatchers(&mut state);
+    assert!(start.elapsed() >= LOST_RECEIPT_WAIT);
+    BEFORE_LOST_RECEIPT.with(|slot| slot.replace(None));
+    drop(held);
+    assert_eq!(tries.try_iter().count(), 1, "receipt tries in one pass");
+    assert_eq!(state.entries["PR-1"].attempts[0].phase, Phase::Running);
+    assert_eq!(state.entries["PR-2"].attempts[0].phase, Phase::Running);
+    assert_eq!(state.entries["PR-3"].attempts[0].phase, Phase::Failed);
+    assert_eq!(receipts::receipt_count(temp.path()), 0);
+}
+
+// trace:BUG-2863 | ai:codex
+#[test]
+fn bug2863_lost_receipt_survives_failed_ended_probe() {
+    let (temp, _ambient, _lease, store) = owed_lease();
+    lost_running(&store);
+    FAIL_ENDED_PROBE.with(|fail| fail.set(true));
+    store.settle(None).unwrap();
+    let attempt = first(&store, "PR-1");
+    assert_eq!(attempt.phase, Phase::Exited);
+    let diagnostic = attempt.diagnostic.as_deref().unwrap();
+    assert!(!diagnostic.contains("requires recovery"), "{diagnostic}");
+    assert_eq!(receipts::receipt_count(temp.path()), 1);
+}
+
 /// One step of PR-1: its phase, and whether a receipt is owed.
 fn settle_step(store: &Store) -> (Phase, bool) {
     let held = advance(store, "PR-1", &first(store, "PR-1").token).unwrap();
