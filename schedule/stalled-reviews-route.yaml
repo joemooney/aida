@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T21:23:04.667030797Z
+last_run: 2026-12-21T21:49:50.828882273Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'PR-6423: rework is ruled (ruling-6423-r1.txt on TASK-4406) and queued after BUG-2990; its reference is drafted (85 lines). Not stalled.'
-due_since: 2026-12-21T21:27:20.848532208Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-21T21:20:57.629472764Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'All stalled reviews have ruled rounds: 6423 r1, 6424 r1, 6427 r1 (ruling-6427-r1.txt), 6422 r1 in a lane.'
