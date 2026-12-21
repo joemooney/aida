@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-21T03:24:05.444019137Z
+modified_at: 2026-12-21T03:24:31.172850993Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:521348fc
@@ -430,6 +430,24 @@ comments:
   created_at: 2026-12-21T03:24:05.444019137Z
   modified_at: 2026-12-21T03:24:05.444019137Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a296a1-1f27-7133-91f1-6a42e7259f65
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-20 20:3x MST) on docs/plans/2026-12-20-seat-keeper-sketch.md (STORY-2860, slices 1 and 2). Agreed with four additions.
+    1. The keeper lives in aida-extensions, no core change: YES. Joe starting it in his own terminal is his consent to its launches; nobody else starts it, and no seat, deputy, timer or cron job may.
+    2. Slice 2 (a mandate scope for product to relaunch): DROPPED. Joe's permission of 2026-11-16 stays as the manual fallback. Joe is told and can object.
+    3. --after: 10 minutes. Joe's 30 minutes were for another seat acting by hand; the keeper acts with the authority of the shell Joe started it in.
+    ADDITIONS
+    a. It reads the list once more directly before each launch, and launches only when there is no row. It never ends, signals or cleans up any process, row, lease or worktree.
+    b. Attempts are at least two minutes apart. The count starts again only after a seat has stayed up for 30 minutes.
+    c. When the grant has ended or a launch is refused for missing authority, it stops at once with one alert that names the command for Joe. It never tries another way to get authority.
+    d. The alert says plainly when a row exists but the seat may be at its token limit, if seat-alert can tell; the keeper does not act on it.
+    ORDER: check 1 (a launch from such a pane under the parent grant with --rotate) comes first, and is tried only at a normal advisor rotation, never while an advisor is working. Check 2 with it. No code before both results are on the spec. About 200 lines with tests, after the current burn-down; it delays nothing.
+    LIMIT TO TELL JOE: the last long outage (12-18 23:55 to 12-20 07:30) was the weekly token limit. The keeper does not help there; that is STORY-3099.
+  created_at: 2026-12-21T03:24:31.172850993Z
+  modified_at: 2026-12-21T03:24:31.172850993Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
