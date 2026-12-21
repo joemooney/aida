@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T07:02:26.926689031Z
+modified_at: 2026-12-21T19:24:51.857619116Z
 req_type: Story
 tags:
 - agent
@@ -384,6 +384,15 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 for STORY-4419. Reviewed PR head 32f79c9fbf55fbc6b8964d6e7be1145e35959e56 as landed in tree 86dd649e6a10d0139428710a9be5e8795c0a683a on pinned main 82dad2fb7e542f81695fce74943bdff3a24c97e4. The supplied diff matches Git. Request changes because the protected base omits the required BUG-2985 b1 coverage and the runner trusts mutable home aliases. AC1 PASS for ordinary foreground discovery, sorted dispatch after registration, and environment projection. AC2 PASS by source for exit codes, including the vendor diagnostic branch, with a deferred production-path test gap. AC3 PARTIAL because null stdio, exit isolation, and process-group timeout have evidence but host execution is unsafe on the pinned base. AC4 PARTIAL because the ordinary repo-local exclusion and opt-out have fixture coverage but writable home aliases can change the selected root. AC5 PASS for generic production code. AC6 PASS for the listed behaviors under the supplied fixture evidence. The intervening agent_launch.rs base change at 7788ebe18e3 only changes terminal restoration and neither blocking issue depends on it. Exact-head fast CI was pending. This is a source review with implementer-reported focused tests. The existing pickup claim could not be refreshed because the shared claim path is read-only in this reviewer seat.. It was punted on: blocked-dependency: Native publication dry-run derives (Refs STORY-4419) from the open EPIC-614 Parent edge. The Round 1 brief requires the completing (STORY-4419) commit subject and the existing PR 6380 title for a complete patch. Host-side publication needs this trailer conflict resolved. The clean patch and deployment evidence are retained, and the PR merge hold stays in place.. No triage reason was given.'
   created_at: 2026-12-21T07:02:26.926682073Z
   modified_at: 2026-12-21T07:02:26.926682073Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a10-57f4-7572-9793-a384cdb0f838
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 12:3x MST): four briefs signed again; each differs from its signed version only by the line "BUILD FIRST" (build aida-cli before the final test run). All earlier rulings and conditions stay.
+    STORY-4419 round 2 (PR 6380): 86a1ebc1cc9f replaces af9dcf53d0ed. BUG-2986 c2: 2976b49facc7 replaces fca95cfb0703. BUG-2986 core: 51745317dbdb replaces 3f426a546e4a. TASK-3219 narrow: f3891036d5b0 replaces 77be174d2e0d.
+  created_at: 2026-12-21T19:24:51.857619116Z
+  modified_at: 2026-12-21T19:24:51.857619116Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
