@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T02:00:01.303156017Z
+modified_at: 2026-12-21T02:12:31.814377382Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0dc9a5b9
@@ -268,6 +268,13 @@ comments:
   created_at: 2026-12-21T02:00:01.303156017Z
   modified_at: 2026-12-21T02:00:01.303156017Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2965f-38d9-7f30-ad88-f4bd5ba77037
+  author: joe
+  content: 'Finding 2 of the PR 6383 review (advisor ruling 2026-12-20 19:12): a wrapper-owned headless Codex launch is over-refused when the host hooks folder resolves into a Cargo slot folder. It refuses too much and lets nothing through; accepted, no fix planned. Findings 1 and 3 are slice (b1), which starts when PR 6383 is on main and lands before STORY-4419.'
+  created_at: 2026-12-21T02:12:31.814377382Z
+  modified_at: 2026-12-21T02:12:31.814377382Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
