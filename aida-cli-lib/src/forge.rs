@@ -2513,6 +2513,11 @@ impl GitHubForge {
                 let _phase = train
                     .as_ref()
                     .map(|_| crate::pr_train::timing::phase("forge merge call"));
+                // Every refusal is behind us. A failed spawn also counts as a
+                // possible merge, so recovery checks it. trace:STORY-3181 | ai:codex
+                if let Some(context) = train.as_deref_mut() {
+                    context.record_merge_launch();
+                }
                 // One record per real attempt. trace:TASK-4013 | ai:claude
                 cmd.output_at_launch(crate::forge_calls::record)
             },

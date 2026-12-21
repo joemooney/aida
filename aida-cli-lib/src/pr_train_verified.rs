@@ -27,7 +27,7 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     evidence: Value,
     mapped: Bodies,
     refresh: Box<dyn FnMut() -> Result<(Value, Bodies)> + 'a>,
-    /// BUG-2433: a final gate passed, so a forge merge call was issued.
+    /// BUG-2433: a forge merge subprocess was about to start; nothing refuses after this.
     reached_forge: bool,
     /// The final gate left CI undecided before any merge call was issued. The
     /// forge passes errors on as I/O errors, so the type is kept here.
@@ -208,9 +208,12 @@ impl VerifiedTrainMerge<'_> {
                 );
             }
         }
-        // trace:BUG-2433 | ai:claude
-        self.reached_forge = true;
         Ok(())
+    }
+
+    // trace:STORY-3181 | ai:codex
+    pub(crate) fn record_merge_launch(&mut self) {
+        self.reached_forge = true;
     }
 
     /// Recheck authority before observing the protected base and train destination.
@@ -260,9 +263,12 @@ impl VerifiedTrainMerge<'_> {
             let limit = std::time::Duration::from_secs(15);
             #[cfg(test)]
             let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
-            crate::forge_lookup::with_forge_lookup_deadline(limit, || {
+            let floor = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
                 self.target_at_transport(forge)
-            })?
+            })?;
+            // Save merge intent before the final local judgments.
+            journal::before("GitHub merge call")?;
+            floor
         } else {
             false
         };
@@ -302,25 +308,26 @@ impl VerifiedTrainMerge<'_> {
                 }
             }
         }
-        if automatic || !accepted.is_empty() {
+        let check_holds = || -> Result<()> {
             for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
                 if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
                     return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
                 }
             }
-            #[cfg(test)]
-            journal::run_checkpoint_hook("late hold reads done");
-            let now = Utc::now();
-            for (pr, cover, records) in accepted {
-                if judge_transport_cover(cover, &records, now) != TransportCover::Active {
-                    return Err(ended(pr));
-                }
+            Ok(())
+        };
+        if !automatic && !accepted.is_empty() {
+            check_holds()?;
+        }
+        let now = Utc::now();
+        for (pr, cover, records) in accepted {
+            if judge_transport_cover(cover, &records, now) != TransportCover::Active {
+                return Err(ended(pr));
             }
         }
         if automatic {
             self.recheck_local_seat_and_floor(floor_before_target)?;
-            // Those reads were journaled, so the last saved step must name the merge again.
-            journal::before("GitHub merge call")?;
+            check_holds()?;
         }
         Ok(())
     }

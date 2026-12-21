@@ -481,7 +481,9 @@ fn story_3181_late_cover_reads_again_on_a_retry() {
         state["retry"] = json!(true);
         save(f.root(), &state);
         let _hook = MergeCheckpoint::stop_on(id.unwrap(), 2);
-        late_cover_refusal(late_cover_merge(f, None, |_| {}), "expired, was revoked");
+        let result = late_cover_merge(f, None, |_| {});
+        assert!(is_forge_merge_call_error(result.as_ref().unwrap_err()));
+        late_cover_refusal(result, "expired, was revoked");
         assert_eq!(calls(f.root()).len(), 1);
     });
 }
@@ -517,11 +519,12 @@ fn story_3181_late_cover_reads_holds_last() {
 
 // trace:STORY-3181 | ai:codex
 #[test]
-fn story_3181_late_cover_expires_during_the_hold_reads() {
+fn story_3181_late_cover_expires_during_the_journal_write() {
     use chrono::{Duration, Utc};
     use std::{cell::Cell, rc::Rc};
 
     drive_case(true, true, |f, id| {
+        let dir = tempfile::tempdir().unwrap();
         let path = mandate::mandate_dir()
             .unwrap()
             .join(format!("{}.json", id.unwrap()));
@@ -529,14 +532,14 @@ fn story_3181_late_cover_expires_during_the_hold_reads() {
         let reached_in_hook = reached.clone();
         let mut expiry = None;
         journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| match label {
-            "GitHub merge attempt" => {
+            "late target reads done" => {
                 let mut record: mandate::Mandate =
                     serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
                 record.expires_at = Utc::now() + Duration::seconds(2);
                 mandate::write_private(&path, &serde_json::to_vec(&record).unwrap()).unwrap();
                 expiry = Some(record.expires_at);
             }
-            "late hold reads done" => {
+            "GitHub merge call" => {
                 reached_in_hook.set(true);
                 let expiry = expiry.expect("merge checkpoint set the expiry");
                 while let Ok(remaining) = (expiry - Utc::now()).to_std() {
@@ -546,8 +549,12 @@ fn story_3181_late_cover_expires_during_the_hold_reads() {
             _ => {}
         })));
         let _hook = MergeCheckpoint;
-        let result = late_cover_merge(f, None, |_| {});
-        assert!(reached.get(), "the late hold reads must finish");
+        let result = late_cover_merge(f, None, |train| {
+            let entry = journal::Entry::new(train.clone(), "train/story3181-late".into());
+            journal::activate(dir.path(), entry).unwrap();
+        });
+        assert!(reached.get(), "the merge checkpoint must finish");
+        journal::clear();
         assert!(calls(f.root()).is_empty(), "gh merge started after expiry");
         late_cover_refusal(result, "expired, was revoked");
     });
@@ -667,14 +674,12 @@ fn story_3181_late_cover_refusal_rearms_the_hold() {
         let outcome = drive(&mut rails, vec![member]).unwrap();
         let why = outcome.error.expect("expected late mandate refusal");
         assert!(
-            why.contains("resume from journal") && why.contains("before the merge call"),
+            !why.contains("resume from journal") && why.contains("before the merge call"),
             "{why}"
         );
         assert!(calls(root).is_empty());
         assert!(hold::read_hold_record(root, 11).is_some());
-        let entries = journal::entries(dir.path()).unwrap();
-        assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0].step, journal::Step::Merge));
+        assert!(journal::entries(dir.path()).unwrap().is_empty());
     });
 }
 
@@ -784,23 +789,30 @@ fn story_3181_transport_refuses_main_advanced_after_authority_fetch() {
 
 // trace:STORY-3181 | ai:codex
 #[test]
-fn story_3181_late_target_refuses_a_retargeted_train() {
-    let retarget = |root: &Path| {
+fn story_3181_late_target_refuses_a_changed_head_or_destination_directly() {
+    let retarget = |root: &Path, field, value| {
         let body = fs::read(root.join("transport.json")).unwrap();
         let mut state: Value = serde_json::from_slice(&body).unwrap();
-        state["prs"]["77"]["baseRefName"] = json!("release");
+        state["prs"]["77"][field] = json!(value);
         save(root, &state);
     };
-    drive_case(true, true, |f, _| {
+    let check = |f: &Fixture, field: &'static str, value: String| {
         let root = f.root().to_owned();
         let _hook = MergeCheckpoint::during_attempt("recheck: train merge authority", move || {
-            retarget(&root);
+            retarget(&root, field, value);
         });
         let result = late_cover_merge(f, None, |_| {});
-        let why = format!("{:#}", result.expect_err("expected a late refusal"));
+        let error = result.expect_err("expected transport refusal");
+        let why = format!("{error:#}");
         assert!(why.contains("the train's head or base changed"), "{why}");
+        assert!(
+            !is_forge_merge_call_error(&error),
+            "refusal entered merge recovery: {why}"
+        );
         assert!(calls(f.root()).is_empty());
-    });
+    };
+    drive_case(true, true, |f, _| check(f, "baseRefName", "release".into()));
+    drive_case(true, true, |f, _| check(f, "headRefOid", "f".repeat(40)));
 }
 
 // trace:STORY-3181 | ai:codex
@@ -935,9 +947,12 @@ fn story_3181_late_authority_refuses_a_lost_floor() {
     drive_case(true, true, |f, _| {
         let root = f.root().to_owned();
         terminal(&root, true);
-        let _hook = MergeCheckpoint::install(move |_| {
-            terminal(&root, false);
-        });
+        let _hook =
+            MergeCheckpoint::during_attempt("git ls-remote --symref origin HEAD", move || {
+                let seat = crate::gate::seat_authority::current_seat(&root);
+                assert_eq!(seat.as_deref(), Some("advisor"));
+                terminal(&root, false);
+            });
         let result = late_cover_merge(f, None, |_| {});
         crate::test_ambient::replace(None);
         let why = format!("{:#}", result.expect_err("expected a late refusal"));
