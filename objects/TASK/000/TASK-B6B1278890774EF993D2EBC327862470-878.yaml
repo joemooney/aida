@@ -8,11 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T22:14:30.102571154Z
+modified_at: 2026-12-21T22:20:02.522958043Z
 req_type: Task
 tags:
 - architecture
 - containment
+- deferred-comment:finding-hash:4f11ad48
+- deferred-comment:finding-hash:56cd8356
+- deferred-comment:finding-hash:fad89ff4
 - vertical-slice
 relationships:
 - rel_type: Child
@@ -664,6 +667,42 @@ comments:
   created_at: 2026-12-21T22:14:30.102564796Z
   modified_at: 2026-12-21T22:14:30.102564796Z
   session_id: 01a29a6bb545
+- id: 01a29ab0-b6d4-7ec2-a5c4-d2d8a2cd9d12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f11ad48
+
+    from-review:TASK-3219
+    Reviewed sha: 3611dcab05014add319913ebfb6255038736585e
+
+    AC1 requires removing “Not yet” or “unwired” wording from the message, comments and tests. With trusted claude = "aida", a contained background agent-new request with a direct resume target returns “contained Claude resume waits for private-state lifecycle support” at aida-cli-lib/src/agent_launch.rs:3808, and the picker comment at line 3800 says “still-unwired.” The new permanent guidance at session/containment.rs:308 is bypassed by this earlier refusal. Reuse that guidance while preserving early refusal. AC3 also requires existing tests to use the new text, but aida-cli-lib/src/containment/tests/launch_tests.rs:4741 explicitly requires “resume waits.” Update that assertion. Pinned main 2e1aad532c47d has the same old wording.
+  created_at: 2026-12-21T22:20:02.132466953Z
+  modified_at: 2026-12-21T22:20:02.132466953Z
+  session_id: 01a29aad42ca
+- id: 01a29ab0-b7a1-77c3-b188-3bc5c3ec9598
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fad89ff4
+
+    from-review:TASK-3219
+    Reviewed sha: 3611dcab05014add319913ebfb6255038736585e
+
+    AC1 requires the refusal to say that contained resume is unsupported and what to do instead. Pass --resume or --fork-session into a wrapper-owned interactive launch. The wrapper argv validator at aida-cli-lib/src/launch/contained.rs:2029–2036 refuses before vendor launch with “contained Claude resume waits for private-state lifecycle support.” This path never hits the changed composition refusal at session/containment.rs:308. Reuse the permanent refusal and native-boundary guidance here while retaining the same rejected argument set. For AC3, update the resume cases in the existing argv and interactive early-refusal tests at launch_tests.rs:1214 and :3494 to verify the new wording. Pinned main 2e1aad532c47d produces the same old diagnostic.
+  created_at: 2026-12-21T22:20:02.337744829Z
+  modified_at: 2026-12-21T22:20:02.337744829Z
+  session_id: 01a29aad42ca
+- id: 01a29ab0-b85a-7900-8a3e-cff9509744e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56cd8356
+
+    from-review:TASK-3219
+    Reviewed sha: 3611dcab05014add319913ebfb6255038736585e
+
+    Deferred follow-up for the advisor if the PR lands as a partial slice. TASK-3219 is Done. Move it back to In Progress before a (Refs TASK-3219) landing because BUG-2696 in aida-cli-lib/src/db_reconcile.rs:2765 allows a Refs landing to complete an already-Done spec.
+  created_at: 2026-12-21T22:20:02.522953415Z
+  modified_at: 2026-12-21T22:20:02.522953415Z
+  session_id: 01a29aad42ca
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
   author: joe
