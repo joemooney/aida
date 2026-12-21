@@ -2416,18 +2416,32 @@ pub(crate) fn resolve_seat_dirs(
 /// This seat's inbox and results directories, resolved through its lease
 /// ([`resolve_seat_dirs`]), or an error that says the lane has no runner.
 // trace:STORY-3665 | ai:codex
-pub(crate) fn seat_dirs(cargo_argv: Option<&[String]>) -> Result<(PathBuf, PathBuf)> {
+pub(crate) fn seat_dirs(cargo_job: Option<&JobRequest>) -> Result<(PathBuf, PathBuf)> {
     let root = std::env::var_os("AIDA_PROJECT_ROOT")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from);
     let lease = std::env::var("AIDA_SESSION_ID").ok();
     let cwd = std::env::current_dir().context("no current directory")?;
     resolve_seat_dirs(root.as_deref(), lease.as_deref(), &cwd, seat_runner_alive).map_err(|why| {
-        let guidance = match (cargo_argv, cwd.to_str()) {
-            (Some(argv), Some(path)) if !crate::autopilot::current_headless() => {
+        let guidance = match (cargo_job, cwd.to_str()) {
+            (Some(job), Some(path)) if !crate::autopilot::current_headless() => {
                 let path = crate::session_end::shell_single_quote(path);
-                let argv = crate::session_end::shell_join_display(argv);
-                format!(" Ask the operator to run `cd {path} && {argv}` in a normal terminal, one build at a time, and share the result.")
+                let mut manual = String::new();
+                let env = job
+                    .env
+                    .iter()
+                    .filter(|(name, _)| name.as_str() != "AIDA_CARGO_TIMEOUT")
+                    .filter_map(|(name, value)| {
+                        if value.chars().any(char::is_control) {
+                            manual.push_str(&format!("\nSet {name} by hand."));
+                            return None;
+                        }
+                        let quoted = crate::session_end::shell_single_quote(value);
+                        Some(format!("{name}={quoted} "))
+                    })
+                    .collect::<String>();
+                let argv = crate::session_end::shell_join_display(&job.argv);
+                format!(" Ask the operator to run `cd {path} && {env}{argv}` in a normal terminal, one build at a time, and share the result.{manual}")
             }
             _ => String::new(),
         };
