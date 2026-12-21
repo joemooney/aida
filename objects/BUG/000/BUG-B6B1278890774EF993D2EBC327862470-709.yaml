@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T00:09:55.898557621Z
+modified_at: 2026-12-21T01:36:06.808373989Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12e0488f
@@ -207,6 +207,15 @@ comments:
   modified_at: 2026-12-20T23:58:48.914608607Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2963d-de98-7561-a51c-88f0ca696452
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 113823a222b (PR 6383, slice a2). Acceptance evidence: F1 the --bg deferral plus the final rescope check (bug_2985_agent_new_checks_the_final_write_set, Claude --bg arm). F2 a Codex agent-new launch through the real boundary with a fake vendor (same test, Codex arm). F3 the effective cwd checked in rescope_contained_settings (bug_2985_fresh_claude_outside_git_checks_its_cwd). All four mutations were red alone, and the control was green. Probe 5: the deferral is a thread-local drop guard, and every spawn path calls rescope_contained_settings after it, so no deferred flag set reaches a spawn unchecked. No existing test was weakened; one test was replaced as the ruling asked. Fixes: the fake vendor now uses test_exec::write_executable (executable-fixture ratchet). Residual risks: previews (--show-context/--no-exec) render unchecked flags but spawn nothing. agent new codex --bg is unchanged and fails closed on the launcher tree. AC3 stays open for slice (b). The final targeted run has the same 10 lane-sandbox read-only failures as earlier rounds.
+  created_at: 2026-12-21T01:36:06.808373989Z
+  modified_at: 2026-12-21T01:36:06.808373989Z
+  session_id: 01a295eeb8ef
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
