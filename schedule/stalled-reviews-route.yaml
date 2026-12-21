@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T21:52:56.190813474Z
+last_run: 2026-12-21T22:23:49.206682197Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Same as before: 6423 (and 6424, 6427) have ruled rounds waiting for slots.'
+note: All seven open PRs at request-changes have ruled rounds (6380 r2, 6422 r1 in lane, 6423, 6424, 6427, 6428, 6429 r1 waiting for slots).
