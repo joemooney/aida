@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'No shared cause. 6412 green and in train 6414 since 09:24; others: 6413 in its round, 6410 and 6399 wait for Joe, 6380 behind 6399.'
+due_since: 2026-12-21T16:41:31.201401087Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-21T16:38:00.372775538Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 199 minutes; 6 open PRs; #6414: awaiting review; #6413: merge hold; #6412: awaiting review; #6410: merge hold; #6399: merge hold; #6380: merge hold'
