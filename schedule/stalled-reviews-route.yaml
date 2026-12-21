@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T22:25:07.071102982Z
+last_run: 2026-12-21T22:53:14.789705478Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Same trip (22:16); all request-changes PRs have ruled rounds; 4359 s3 started 15:21.
-due_since: 2026-12-21T22:52:22.216775486Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-21T22:44:11.462169455Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Unchanged: every request-changes PR has a ruled round; 6422 r1 lane is pushing.'
