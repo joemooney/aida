@@ -237,6 +237,15 @@ pub(crate) fn ship_gate_spec_records_of(
 ) -> Vec<ShipGateSpecRecord> {
     // STORY-2884: read from the default branch's config, once per lookup.
     let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
+    ship_gate_spec_records_with_policy(store, &unset_mode, specs)
+}
+
+// trace:STORY-3181 | ai:codex
+pub(crate) fn ship_gate_spec_records_with_policy(
+    store: &aida_core::RequirementsStore,
+    unset_mode: &crate::gate::unset_mode::UnsetModePolicy,
+    specs: Vec<(String, &aida_core::Requirement)>,
+) -> Vec<ShipGateSpecRecord> {
     let record = |(id, req): (String, &aida_core::Requirement)| {
         let tags: Vec<String> = req.tags.iter().cloned().collect();
         let gating = crate::gate::ship::gating_execution_mode(&store.requirements, req);

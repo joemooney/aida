@@ -1353,6 +1353,55 @@ pub(crate) fn merge_step_spec_ids(
     })
 }
 
+// This belongs to the admitted Member, and is lost on journal recovery.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CoverageBaseline {
+    pub(super) branch: String,
+    pub(super) title: String,
+    pub(super) specs: Vec<(uuid::Uuid, String)>,
+}
+
+// trace:STORY-3181 | ai:codex
+pub(super) fn covered_specs_in<'s>(
+    root: &Path,
+    store: &'s aida_core::RequirementsStore,
+    pr: u64,
+    branch: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+) -> Result<Vec<(String, &'s aida_core::Requirement)>> {
+    use crate::gate::trailer_coverage::TrailerCoverage;
+    use crate::pr_ship::extract_spec_ids_from_text;
+
+    let scopes = crate::trailer_coverage::lease_scopes_for_branch(root, branch);
+    for id in extract_spec_ids_from_text(branch).into_iter().chain(
+        scopes
+            .iter()
+            .flat_map(|scope| extract_spec_ids_from_text(scope)),
+    ) {
+        source_spec(store, &id)?;
+    }
+    let coverage = TrailerCoverage::for_pr(store, branch, &scopes, Some(pr));
+    let ids = resolved_member_spec_ids_in(store, branch, title, subject, body)?;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut specs = Vec::new();
+    for id in ids {
+        if coverage
+            .as_ref()
+            .is_some_and(|c| c.uncovered(store, &id).is_some())
+        {
+            continue;
+        }
+        let req = source_spec(store, &id)?
+            .with_context(|| format!("covered spec {id} could not be resolved"))?;
+        if seen.insert(req.id) {
+            specs.push((id, req));
+        }
+    }
+    Ok(specs)
+}
+
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {
     crate::load_store_for_lookup(root).context("the requirements store could not be read")
 }

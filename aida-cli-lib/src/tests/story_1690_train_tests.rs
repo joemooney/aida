@@ -135,6 +135,7 @@ fn pr_branch(r: &Path, name: &str, edit: impl FnOnce(&Path)) -> String {
 
 fn member(pr: u64, head: &str, subject: &str) -> Member {
     Member {
+        coverage_baseline: None,
         gate_audit: None,
         cover: None,
         pr,
@@ -2502,6 +2503,7 @@ fn a_car_keeps_the_head_commits_spec_id_when_ship_derives_no_subject() {
     let subject = member_squash_subject(returned, commit, "feat: X");
     assert_eq!(subject, "feat: X (STORY-1)");
     let car = car_message(&Member {
+        coverage_baseline: None,
         gate_audit: None,
         cover: None,
         pr: 9,
@@ -6967,6 +6969,7 @@ fn mandate_include_gate_paths_audits_train_member() {
             .is_some()
     );
     let member = Member {
+        coverage_baseline: None,
         gate_audit: Some(audit.clone()),
         cover: None,
         pr: 7,
