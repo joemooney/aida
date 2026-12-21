@@ -1,5 +1,6 @@
 id: 01a299bd-ea7f-77e0-828c-ac41a02bd70e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1105
+agreed_id: STORY-4458
 title: Old grant records leave the live store, so mandate renew and status no longer read every grant ever issued
 description: |
   Reported by the operator on 2026-12-21: `aida mandate renew` can take minutes, and `aida mandate status --json` prints 6.7 MB.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a299db-6779-7053-bdcc-d6fa99ef1993
+  author: joe
+  timestamp: 2026-12-21T18:27:02.649970617Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
   branch: main
