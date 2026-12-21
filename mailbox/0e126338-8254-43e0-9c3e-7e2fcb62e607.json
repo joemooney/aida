@@ -1,0 +1,18 @@
+{
+  "id": "0e126338-8254-43e0-9c3e-7e2fcb62e607",
+  "thread_id": "0e126338-8254-43e0-9c3e-7e2fcb62e607",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797842419158,
+  "body": "This run did not read every open change.\n\nCut short: skipped PRs 6399, 6380.\n\n- [STUCK-MERGE] #6403 is approved at ea78f31a but held, and has not landed for 29 min: supervision hold: Approved in review, but not yet shown to work on the real mailbox: with more than 512 worktrees the new reading may return nothing (BUG-2986). (hold has no arming verdict reference)\n  -> rule on the hold on #6403, then land it\n- [STUCK-REWORK] #6402 has changes requested at f4d1a0d6 (round 1) and no lane or session on it for 51 min\n  -> route rework of #6402 to a lane\n\n2 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
