@@ -6,3 +6,22 @@ last_by:
   vendor: claude
 result: done
 note: 'Single outlier: 1 call of 8.5 s, 2.0% of 1019 over budget against 10% tolerated. No regression shown; budget unchanged.'
+due_since: 2026-12-21T22:44:11.462169455Z
+due_reason: on CronJobFailed:performance-guard
+due_failure:
+  trip_id: performance-guard@2026-12-21T22:30:53.414430651Z
+  performance:
+  - command: show
+    budget_ms: 2000
+    over_budget: 9
+    denominator: 965
+    proportion_millipercent: 933
+    tolerated_millipercent: 10000
+    window_hours: 24
+    worst_ms: 8526
+    excluded_samples: 0
+    lineage_scoped: true
+    ceiling_ms: 5000
+    ceiling_breached: true
+  job: performance-guard
+  error: 'exit 1: '
