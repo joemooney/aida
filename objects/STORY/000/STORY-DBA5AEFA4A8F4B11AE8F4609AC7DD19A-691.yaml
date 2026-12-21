@@ -1,0 +1,34 @@
+id: 01a29a25-62ba-7f80-9952-91b14eba699d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-691
+title: 'Review PR-6422: [AI:codex] fix(train): judge current covered records at the merge checkpoint (Refs STORY-3181)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a299b9`) for branch `story-3181-s3-2b2-late-coverage`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6422>
+  - Branch: `story-3181-s3-2b2-late-coverage` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3181
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6422` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T19:47:51.098865843Z
+modified_at: 2026-12-21T19:47:51.098865843Z
+req_type: Story
+filed_at:
+  code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9b27c8a90ce
+  session: 01a299b9a9e5
