@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-21T19:23:40.905000188Z
+modified_at: 2026-12-21T19:24:23.079323508Z
 req_type: Story
 tags:
 - architecture
@@ -1746,6 +1746,13 @@ comments:
     A reference merge (commit 216fbaeb64b5, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T19:23:40.904977893Z
   modified_at: 2026-12-21T19:23:40.904977893Z
+- id: 01a29a0f-e6a7-7ae2-b02d-d5a3a2339cb0
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 3ca17a63b08a
+    A reference merge (commit 3ca17a63b08a, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T19:24:23.079300437Z
+  modified_at: 2026-12-21T19:24:23.079300437Z
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
