@@ -3,7 +3,7 @@
 use crate::{
     native_publication::resolve_requirement_in, ship_from_seat::PostExitCommit, AgentNewOptions,
 };
-use aida_core::RequirementsStore;
+use aida_core::{RequirementStatus, RequirementsStore};
 use anyhow::{anyhow, ensure, Result};
 use std::{
     fs, io,
@@ -47,6 +47,7 @@ pub(crate) fn read(main: &Path, seat: &Path, lease: &str, current: &str) -> Resu
     .map(Some)
 }
 
+// trace:TASK-4362 | ai:codex
 fn resolve_request(
     request: Request,
     lease: &str,
@@ -60,6 +61,10 @@ fn resolve_request(
     let next = resolve_requirement_in(&store, &request.spec).map_err(|_| invalid_scope())?;
     let current = resolve_requirement_in(&store, current).map_err(|_| invalid_scope())?;
     ensure!(next.id != current.id, "Request a different spec.");
+    ensure!(
+        next.status != RequirementStatus::Completed,
+        "Cannot request a completed spec."
+    );
     Ok(next.display_id()) // canonical-id: resolved next-spec request
 }
 pub(crate) fn write(seat: &Path, lease: &str, spec: &str, effort: Option<&str>) -> Result<()> {
@@ -100,7 +105,8 @@ pub(crate) fn next_options(current: &AgentNewOptions, next: String) -> Result<Ag
         ..Default::default()
     })
 }
-pub(crate) fn argv(options: &AgentNewOptions) -> Vec<String> {
+// trace:TASK-4362 | ai:codex
+pub(crate) fn argv(options: &AgentNewOptions) -> Result<Vec<String>> {
     let vendor = crate::vendors::codex_profile().launch_name;
     let mut args = ["aida", "agent", "new", vendor].map(String::from).to_vec();
     #[rustfmt::skip]
@@ -108,11 +114,15 @@ pub(crate) fn argv(options: &AgentNewOptions) -> Vec<String> {
                  ("--model", &options.model), ("--effort", &options.effort), ("--spec", &options.spec)];
     for (flag, value) in flags {
         if let Some(value) = value {
+            ensure!(
+                !value.starts_with('-'),
+                "A next-spec value for {flag} cannot start with a dash."
+            );
             args.extend([flag.into(), value.clone()]);
         }
     }
     args.extend(options.rotate.then(|| "--rotate".to_owned()));
-    args
+    Ok(args)
 }
 pub(crate) fn clean_exit(status: ExitStatus, ended_at_turn: bool) -> bool {
     status.success()
@@ -208,7 +218,7 @@ mod tests {
         let origin = "TASK-b6b1278890774ef993d2ebc327862470-1";
         let mut store = aida_core::RequirementsStore::new();
         for (id, agreed, kind, archived, status) in [
-            (origin, Some("TASK-1"), Task, false, Approved),
+            (origin, Some("TASK-1"), Task, false, Completed),
             ("TASK-2", None, Task, false, Approved),
             ("EPIC-3", None, Epic, false, Approved),
             ("TASK-4", None, Task, true, Approved),
@@ -237,6 +247,17 @@ mod tests {
         assert_eq!(read().unwrap().as_deref(), Some("TASK-2"));
         assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
         let valid = fs::read_to_string(&path).unwrap();
+        store.requirements[1].status = Completed;
+        storage.save_unstamped(&store).unwrap();
+        assert_eq!(
+            read()
+                .expect_err("completed target was accepted")
+                .to_string(),
+            "Cannot request a completed spec."
+        );
+        assert_eq!(fs::read(&path).unwrap(), valid.as_bytes());
+        write(&seat, "lease-a", origin, None).unwrap();
+        assert_eq!(read().unwrap_err().to_string(), "Request a different spec.");
         for spec in ["secret", "EPIC-3", "TASK-4", "TASK-5", "TASK-1", origin] {
             write(&seat, "lease-a", spec, None).unwrap();
             assert!(!format!("{:#}", read().unwrap_err()).contains(spec));
@@ -278,7 +299,7 @@ mod tests {
             effort: Some("xhigh".into()),
             ..Default::default()
         };
-        let args = argv(&next_options(&original, "TASK-2".into()).unwrap());
+        let args = argv(&next_options(&original, "TASK-2".into()).unwrap()).unwrap();
         assert!(args.windows(2).any(|pair| pair == ["--effort", "xhigh"]));
         crate::TEST_CLI.try_parse_from(args).unwrap();
     }
@@ -302,10 +323,9 @@ mod tests {
         assert_eq!(current.effort.as_deref(), Some("high"));
     }
 
-    #[test]
-    fn task_home_2150_options() {
+    fn options_fixture() -> AgentNewOptions {
         #[rustfmt::skip]
-        let current = AgentNewOptions {
+        let options = AgentNewOptions {
             model: Some("model with spaces; $value".into()), effort: None, permission_mode: Some("plan".into()),
             role: Some("implementer".into()), rotate: true, spec: Some("TASK-1".into()),
             branch: Some("old-branch".into()), base: Some("old-base".into()), bg: true,
@@ -319,7 +339,12 @@ mod tests {
             grant_inline: crate::GrantInline::No, delegate_seats: vec!["reviewer".into()],
             sandbox: true, bypass_sandbox: false, no_default_flags: false, extra_flags: vec![],
         };
-        let args = argv(&next_options(&current, "TASK-2".into()).unwrap());
+        options
+    }
+
+    #[test]
+    fn task_home_2150_options() {
+        let args = argv(&next_options(&options_fixture(), "TASK-2".into()).unwrap()).unwrap();
         #[rustfmt::skip]
         assert_eq!(args, [
             "aida", "agent", "new", "codex", "--permission-mode", "plan",
@@ -334,6 +359,27 @@ mod tests {
         ];
         for options in overrides {
             assert!(next_options(&options, "TASK-2".into()).is_err());
+        }
+    }
+
+    #[test]
+    fn task_4362_next_spec_refuses_dash_values() {
+        type Field = fn(&mut AgentNewOptions) -> &mut Option<String>;
+        #[rustfmt::skip]
+        let fields: [(&str, Field); 5] = [
+            ("--permission-mode", |o| &mut o.permission_mode),
+            ("--role", |o| &mut o.role),
+            ("--model", |o| &mut o.model),
+            ("--effort", |o| &mut o.effort),
+            ("--spec", |o| &mut o.spec),
+        ];
+        for (flag, field) in fields {
+            let mut options = next_options(&options_fixture(), "TASK-2".into()).unwrap();
+            *field(&mut options) = Some(if flag == "--spec" { "-" } else { "--rotate" }.into());
+            assert_eq!(
+                argv(&options).expect_err(flag).to_string(),
+                format!("A next-spec value for {flag} cannot start with a dash.")
+            );
         }
     }
     #[test]

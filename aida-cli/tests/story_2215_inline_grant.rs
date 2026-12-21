@@ -246,10 +246,9 @@ fn grant_record(home: &Path, id: &str) -> serde_json::Value {
         .unwrap()
 }
 
-#[test]
-fn answering_yes_launches_under_a_child_of_a_one_time_grant() {
+fn assert_launched_under_a_child_of_a_one_time_grant(answer: &str) {
     let fx = fixture();
-    let (code, text) = run_agent_new(&fx, "y");
+    let (code, text) = run_agent_new(&fx, answer);
     assert_eq!(code, 0, "agent new failed:\n{text}");
     let calls = std::fs::read_to_string(&fx.calls)
         .unwrap_or_else(|e| panic!("the child never launched ({e}):\n{text}"));
@@ -285,15 +284,35 @@ fn answering_yes_launches_under_a_child_of_a_one_time_grant() {
 }
 
 #[test]
+fn answering_yes_launches_under_a_child_of_a_one_time_grant() {
+    for answer in ["y", "", "y\x04"] {
+        assert_launched_under_a_child_of_a_one_time_grant(answer);
+    }
+}
+
+#[test]
 fn answering_no_refuses_with_todays_text() {
+    for answer in ["n\r", "\x04", " \t\r", " \t\x04\r"] {
+        assert_inline_grant_refused(answer);
+    }
+}
+
+fn assert_inline_grant_refused(answer: &str) {
     let fx = fixture();
-    let (code, text) = run_agent_new(&fx, "n");
-    assert_ne!(code, 0, "{text}");
+    let records = || {
+        std::fs::read_dir(fx.home.join(".aida/session-grants"))
+            .unwrap()
+            .count()
+    };
+    let before = records();
+    let (code, text) = run_agent_new_with(&fx, "--role implementer", &[(PROMPT, answer)]);
+    assert_ne!(code, 0, "{answer:?}:\n{text}");
+    assert_eq!(records(), before, "{answer:?} created a grant record");
     assert!(
         text.contains("no valid parent seat grant is active"),
         "{text}"
     );
-    assert!(!fx.calls.exists(), "no child may launch on `n`");
+    assert!(!fx.calls.exists(), "no child may launch for {answer:?}");
     assert!(text.contains("SHELL_GRANT=[]"), "{text}");
 }
 

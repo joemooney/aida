@@ -88,6 +88,8 @@ pub(crate) fn build_contained_resume_command(
     let worktree = lease_tree
         .or_else(|| target.worktree.clone().filter(|p| p.is_dir()))
         .unwrap_or_else(|| launcher_cwd.to_path_buf());
+    // BUG-2985: Claude writes its cwd, even outside Git (no write roots).
+    crate::contained_boundary::refuse_hook_overlap([worktree.as_path()])?; // trace:BUG-2985 | ai:claude
     prepare_contained_mailbox_for_launch(host_main.as_deref(), &worktree)?;
     let mut cmd = std::process::Command::new("claude");
     cmd.args(resume_command_for(target).1);

@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// The runner was killed at its deadline; typed so callers never match text.
+/// The deadline stopped the runner or prevented it from starting.
 // trace:STORY-3202 | ai:claude
 #[derive(Debug)]
 pub(crate) struct DeadlineExceeded(pub Duration);
@@ -116,6 +116,42 @@ const STDERR_TAIL: usize = 600;
 const JOIN_GRACE: Duration = Duration::from_secs(5);
 /// How often the sandbox check polls its probe. trace:TASK-3670 | ai:claude
 const POLL: Duration = Duration::from_millis(20);
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_RETRY_WAIT: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
+        std::cell::RefCell::new(None);
+}
+
+// trace:STORY-3966 | ai:codex
+fn spawn_with_deadline(
+    cmd: &mut Command,
+    end: Instant,
+    cancel: Option<&AtomicBool>,
+    limit: Duration,
+) -> Result<std::process::Child> {
+    let mut result = cmd.spawn();
+    for _ in 0..5 {
+        if !matches!(&result, Err(e) if e.raw_os_error() == Some(libc::ETXTBSY)) {
+            break;
+        }
+        #[cfg(test)]
+        BEFORE_RETRY_WAIT.with_borrow_mut(|hook| {
+            if let Some(hook) = hook {
+                hook();
+            }
+        });
+        let left = end.saturating_duration_since(Instant::now());
+        std::thread::sleep(Duration::from_millis(50).min(left));
+        not_cancelled(cancel)?;
+        if Instant::now() >= end {
+            return Err(DeadlineExceeded(limit).into());
+        }
+        result = cmd.spawn();
+    }
+    result.map_err(Into::into)
+}
+
 /// One runner invocation. `parent_env` is the operator's environment: the only
 /// source of `AIDA_REVIEW_RUNNER_CMD` and of every variable the runner sees.
 pub(crate) struct RunnerCall<'a> {
@@ -748,14 +784,19 @@ impl RunnerCall<'_> {
                 agent.display
             )
         };
-        let Ok(mut child) = cmd.spawn() else {
-            return Err(refused("could not start on this system"));
-        };
         let started = Instant::now();
+        let end = started + limit;
+        let mut child = match spawn_with_deadline(&mut cmd, end, None, limit) {
+            Ok(child) => child,
+            Err(error) if error.is::<DeadlineExceeded>() => {
+                return Err(refused("did not start in time on this system"))
+            }
+            Err(_) => return Err(refused("could not start on this system")),
+        };
         let status = loop {
             match child.try_wait() {
                 Ok(Some(status)) => break status,
-                Ok(None) if started.elapsed() < limit => std::thread::sleep(POLL),
+                Ok(None) if Instant::now() < end => std::thread::sleep(POLL),
                 _ => {
                     let _ = child.kill();
                     let _ = child.wait();
@@ -1028,10 +1069,17 @@ impl RunnerCall<'_> {
         if expired() {
             return Err(DeadlineExceeded(self.deadline).into());
         }
+        let deadline = Instant::now() + self.deadline;
+        let deadline = cutoff.map_or(deadline, |end| end.min(deadline));
+        let child =
+            spawn_with_deadline(&mut cmd, deadline, *cancel, self.deadline).map_err(|error| {
+                match error.downcast::<std::io::Error>() {
+                    Ok(error) => anyhow!(error).context(format!("spawn {}", program.display())),
+                    Err(error) => error,
+                }
+            })?;
         let mut running = Started {
-            child: cmd
-                .spawn()
-                .with_context(|| format!("spawn {}", program.display()))?,
+            child,
             killed: false,
         };
         let child = &mut running.child;
@@ -1074,8 +1122,6 @@ impl RunnerCall<'_> {
             }
             stdin.write_all(body.as_bytes())
         });
-        let deadline = Instant::now() + self.deadline;
-        let deadline = cutoff.map_or(deadline, |end| end.min(deadline));
         let finished = loop {
             // Peek without reaping, so the group id cannot be reused before the kill.
             // SAFETY: waitid writes only into `info`; WNOWAIT leaves the child unreaped.
@@ -1721,6 +1767,80 @@ mod reviewer_preflight_tests {
         with_reviewer("exit 0", "", |mut runner, probe, started| {
             runner.sign_in_check(Duration::from_secs(5)).unwrap();
             assert_eq!(runner.run("hi").unwrap(), "review\n");
+            assert!(probe.exists() && started.exists());
+        });
+    }
+
+    // trace:STORY-3966 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story3966_reviewer_starts_wait_for_a_short_writer() {
+        with_reviewer("exit 0", "", |mut runner, probe, started| {
+            let bwrap = probe.with_file_name("bwrap");
+            let attempts = std::rc::Rc::new(std::cell::Cell::new(0));
+            let hold_writer = |mut release: Option<Box<dyn FnOnce()>>| {
+                attempts.set(0);
+                let count = attempts.clone();
+                let mut writer = Some(std::fs::File::options().write(true).open(&bwrap).unwrap());
+                BEFORE_RETRY_WAIT.replace(Some(Box::new(move || {
+                    count.set(count.get() + 1);
+                    if let Some(release) = release.take() {
+                        release();
+                        drop(writer.take());
+                    }
+                })));
+            };
+            let short = Duration::from_millis(30);
+            let expire = move || std::thread::sleep(short);
+            hold_writer(Some(Box::new(expire)));
+            let error = runner.sandbox_check(short).unwrap_err();
+            assert!(error
+                .to_string()
+                .contains("did not start in time on this system"));
+            assert!(!probe.with_file_name("bwrap.argv").exists());
+            let limit = runner.deadline;
+            for cutoff in [Some(Instant::now() + Duration::from_secs(1)), None] {
+                runner.deadline = cutoff.map_or(short, |_| limit);
+                hold_writer(Some(Box::new(move || match cutoff {
+                    Some(end) => std::thread::sleep(end.saturating_duration_since(Instant::now())),
+                    None => expire(),
+                })));
+                let mut guard = RunGuard::default();
+                let result = runner.run_guarded("hi", cutoff, &mut guard);
+                assert!(
+                    matches!(&result, Err(e) if e.is::<DeadlineExceeded>()),
+                    "{cutoff:?}: {result:?}"
+                );
+                assert!(guard.program.is_none(), "spawn after deadline {cutoff:?}");
+            }
+            runner.deadline = limit;
+
+            let cancel = Arc::new(AtomicBool::new(false));
+            let flag = Arc::clone(&cancel);
+            hold_writer(Some(Box::new(move || flag.store(true, SeqCst))));
+            let mut guard = RunGuard {
+                cancel: Some(&cancel),
+                ..Default::default()
+            };
+            let error = runner.run_guarded("hi", None, &mut guard).unwrap_err();
+            assert!(error.is::<Cancelled>() && guard.program.is_none() && !started.exists());
+
+            hold_writer(None);
+            let error = runner
+                .run_guarded("hi", None, &mut RunGuard::default())
+                .unwrap_err();
+            let io = error.downcast_ref::<std::io::Error>().unwrap();
+            assert_eq!(io.raw_os_error(), Some(libc::ETXTBSY));
+            assert_eq!(attempts.get(), 5);
+
+            let release = || Some(Box::new(|| {}) as Box<dyn FnOnce()>);
+            hold_writer(release());
+            runner.sandbox_check(limit).unwrap();
+            hold_writer(release());
+            runner.sign_in_check(limit).unwrap();
+            hold_writer(release());
+            assert_eq!(runner.run("hi").unwrap(), "review\n");
+            BEFORE_RETRY_WAIT.replace(None);
             assert!(probe.exists() && started.exists());
         });
     }

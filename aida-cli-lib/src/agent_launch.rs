@@ -2239,6 +2239,8 @@ pub(crate) fn rescope_contained_settings(
     if at.is_empty() {
         return Ok(());
     }
+    // BUG-2985: Claude writes its cwd, even outside Git (no write roots).
+    crate::contained_boundary::refuse_hook_overlap([tree])?; // trace:BUG-2985 | ai:claude
     let roots = session::contained_session_write_roots_from(tree);
     let flags = session::claude_contained_flags_for_roots(host_main.as_deref(), &roots)?;
     let settings = flags
@@ -3383,12 +3385,15 @@ pub(crate) fn agent_new_with_config_wake(
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
     let explicit_args = config.default_args.len();
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    drop(deferred);
     anyhow::ensure!(
         operator.is_none() || config.default_args.len() == explicit_args,
         "--uncontained requires a fresh launch without vendor passthrough flags; drop --extra-flag or use --no-default-flags"
@@ -3821,12 +3826,15 @@ pub(crate) fn agent_new_bg_dispatch(
         .as_deref()
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
+    // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
+    let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
         &mut config,
         &project_root,
         flag_options,
         explicit_permission,
     )?;
+    drop(deferred);
     // BUG-2151: a contained parent contains every child, whatever the flags.
     // Checked before any preview or side effect. trace:BUG-2151 | ai:claude
     refuse_uncontained_child_of_contained_parent(&config)?;
@@ -4795,12 +4803,12 @@ fn offer_inline_parent_grant(project_root: &std::path::Path, seat: &str) -> Resu
         "No parent grant in this shell. Launch the {seat} under a one-time grant from you (operator)?"
     );
     // The grant facts print before the question, not only on `?`: the answer
-    // mints authority, so the operator sees what it mints. Default no: an
-    // empty line or end of input (Ctrl-D) mints nothing; a read error
+    // mints authority, so the operator sees what it mints. Enter accepts;
+    // end of input (Ctrl-D) mints nothing. A read error
     // (no usable terminal) is a no too.
     // trace:STORY-2215 | ai:claude
     println!("{}", card.render());
-    let yes = crate::context_prompt::confirm_with_context(&question, false, &card).unwrap_or(false);
+    let yes = crate::context_prompt::confirm_inline_grant(&question, &card).unwrap_or(false);
     if !yes {
         return Ok(());
     }
@@ -4853,11 +4861,11 @@ fn inline_grant_card(
             "One-time: bound to this launcher process only, never exported to your shell; the next launch asks again".to_string(),
         ],
         answers: vec![
-            format!("y: issue the grant and launch the {seat}"),
-            "n (or Enter): issue nothing and refuse with the recovery command".to_string(),
+            format!("y (or Enter): issue the grant and launch the {seat}"),
+            "n: issue nothing and refuse with the recovery command".to_string(),
             "?: show this context again".to_string(),
         ],
-        recommended_default: "n: nothing is issued unless you type y".to_string(),
+        recommended_default: format!("y: press Enter or y to issue the one-time grant and launch the {seat}"),
     }
 }
 

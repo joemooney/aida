@@ -43,12 +43,20 @@ fn pending(set: &libc::sigset_t, tv_nsec: libc::c_long) -> Option<(libc::c_int, 
         (signal > 0).then_some((signal, leader_hangup || sent))
     }
 }
-// Run in a dedicated single-threaded process, then call exit. The mask stays
-// set until exit. Build fresh commands with inherited stdio and process group.
-// This preserves ignored INT, TERM and HUP. Command resets SIGPIPE for every child.
+/// Run in a dedicated single-threaded process, then call exit. The mask stays
+/// set until exit. Build fresh commands with inherited stdio and process group.
+/// This preserves ignored INT, TERM and HUP. Command resets SIGPIPE for every child.
+///
+/// The caller supplies the original starter's PID and start time before handoff.
+/// When the caller samples its parent at startup, adoption before that sample
+/// can still record the adopter as creator of the same session. The mark grants no authority.
 // trace:TASK-HOME-2152 | ai:codex
-pub(crate) fn run(mut command: impl FnMut(Option<&str>) -> Command) -> io::Result<ExitStatus> {
-    let mut mark = starter_mark();
+// trace:TASK-4362 | ai:codex
+pub(crate) fn run(
+    starter: Option<(u32, &str)>,
+    mut command: impl FnMut(Option<&str>) -> Command,
+) -> io::Result<ExitStatus> {
+    let mut mark = starter_mark(starter);
     let mut signals = signal_set(&[]);
     for signal in SIGNALS {
         unsafe {
@@ -182,9 +190,11 @@ fn mark_name(pid: u32, start: &str) -> String {
     format!("{MARK}:{pid}:{start}")
 }
 
-fn starter_mark() -> Option<OwnedFd> {
+fn starter_mark(starter: Option<(u32, &str)>) -> Option<OwnedFd> {
+    let starter = starter?;
     let parent = unsafe { libc::getppid() };
     let (pid, start) = loop_creator_identity(Some(parent as u32))?;
+    (starter == (pid, start.as_str())).then_some(())?;
     let session = unsafe { libc::getsid(parent) };
     (session >= 0 && session == unsafe { libc::getsid(0) }).then_some(())?;
     let observed = unsafe { libc::getppid() };
@@ -246,8 +256,7 @@ thread_local! {
     static CHANGE_STARTER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-// Record the starter at entry so a later adopter cannot supply its identity.
-// The same-session check rejects an adopter outside the starter's session at entry.
+// Credit the parent's parent only if its live identity matches the starter mark.
 // A session can supply descriptors, but this can only report our parent's parent,
 // which it could already record by launching AIDA in our parent's place.
 // The real loop only parents launches it starts itself and must never become a child subreaper.
@@ -387,8 +396,12 @@ fn task_home_2151_sequence() {
         if let Some(("blocked", signal)) = injection {
             crate::launch::parent::mask_reserved_sequence_fixture(libc::SIG_BLOCK, signal).unwrap();
         }
+        let mut starter = None;
         let mut held = Vec::new();
         if let Ok(free) = env.var("SEQUENCE_FREE_FDS") {
+            let parent = unsafe { libc::getppid() };
+            assert_eq!(unsafe { libc::getsid(parent) }, unsafe { libc::getsid(0) });
+            starter = Some(loop_creator_identity(Some(parent as u32)).unwrap());
             loop {
                 match File::open("/dev/null") {
                     Ok(file) => held.push(file),
@@ -400,7 +413,8 @@ fn task_home_2151_sequence() {
             }
             held.truncate(held.len() - free.parse::<usize>().unwrap());
         }
-        let status = run(|id| {
+        let starter = starter.as_ref().map(|(pid, start)| (*pid, start.as_str()));
+        let status = run(starter, |id| {
             let mut cmd = Command::new("bash");
             cmd.args(["-c", script, "fixture", id.unwrap_or("")]);
             if let Some((phase, signal)) = injection {

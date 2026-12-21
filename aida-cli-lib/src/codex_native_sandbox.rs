@@ -126,14 +126,14 @@ fn native_write_paths_from_set(
 // trace:TASK-2032 | ai:claude
 pub(crate) fn codex_native_sandbox_flags_for_roots(
     host_main: Option<&Path>,
+    workspace: &Path,
     write_roots: &[PathBuf],
     role: Option<&str>,
 ) -> Result<Vec<String>> {
-    Ok(native_flags_for_paths(codex_native_write_paths(
-        host_main,
-        write_roots,
-        role,
-    )?))
+    let paths = codex_native_write_paths(host_main, write_roots, role)?;
+    let utf8 = paths.iter().filter_map(|p| p.to_str().map(Path::new));
+    crate::contained_boundary::refuse_hook_overlap(std::iter::once(workspace).chain(utf8))?; // trace:BUG-2985 | ai:claude
+    Ok(native_flags_for_paths(paths))
 }
 
 /// The native posture plus one `--add-dir` per UTF-8 path.
@@ -182,6 +182,7 @@ pub(crate) fn codex_native_sandbox_flags_in(
 ) -> Result<Vec<String>> {
     codex_native_sandbox_flags_for_roots(
         host_main,
+        tree,
         &crate::session::contained_session_write_roots_from(tree),
         role,
     )
@@ -194,11 +195,8 @@ pub(crate) fn codex_native_sandbox_flags_in(
 /// [`rescope_codex_native_flags`].
 // trace:TASK-2712 | ai:claude
 pub(crate) fn codex_native_sandbox_flags(host_main: Option<&Path>) -> Result<Vec<String>> {
-    codex_native_sandbox_flags_for_roots(
-        host_main,
-        &crate::session::contained_session_write_roots(),
-        None,
-    )
+    let cwd = crate::session::contained_session_cwd().unwrap_or_default(); // trace:BUG-2985 | ai:claude
+    codex_native_sandbox_flags_in(host_main, &cwd, None)
 }
 
 /// Whether `args` carry the native Codex posture.
@@ -331,6 +329,16 @@ pub(crate) fn refuse_native_publication(posture: Option<&str>, tree: &Path) -> R
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-930 | ai:codex
 pub(crate) fn normal_terminal_publication(tree: &Path, show_host_options: bool) -> String {
+    use aida_core::seat_clone_detect::read_regular_file;
+    normal_terminal_publication_with(tree, show_host_options, read_regular_file)
+}
+
+// trace:STORY-3665 | ai:codex
+pub(crate) fn normal_terminal_publication_with(
+    tree: &Path,
+    show_host_options: bool,
+    read: impl FnMut(&Path) -> Option<String>,
+) -> String {
     use crate::session_end::shell_single_quote;
     match crate::seat_clone::main_for(tree) {
         crate::seat_clone::MainFor::Verified(_) => {
@@ -344,7 +352,7 @@ pub(crate) fn normal_terminal_publication(tree: &Path, show_host_options: bool) 
     }
     let Some((spec, path)) = tree
         .to_str()
-        .and_then(|path| linked_worktree_publish_scope(tree).map(|spec| (spec, path)))
+        .and_then(|path| linked_worktree_publish_scope(tree, read).map(|spec| (spec, path)))
     else {
         return "Ask the operator to go to the claimed feature worktree to publish.".into();
     };
@@ -353,7 +361,10 @@ pub(crate) fn normal_terminal_publication(tree: &Path, show_host_options: bool) 
 }
 
 // trace:STORY-3665 | ai:codex
-fn linked_worktree_publish_scope(tree: &Path) -> Option<String> {
+fn linked_worktree_publish_scope(
+    tree: &Path,
+    mut read: impl FnMut(&Path) -> Option<String>,
+) -> Option<String> {
     if !tree.join(".git").is_file() {
         return None;
     }
@@ -372,23 +383,44 @@ fn linked_worktree_publish_scope(tree: &Path) -> Option<String> {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
         Err(_) => return Some("<SPEC>".into()),
     };
+    let mut mcp_claims = std::collections::HashSet::new();
+    let mut leases = Vec::new();
     for entry in entries {
         let Ok(entry) = entry else {
             return Some("<SPEC>".into());
         };
-        if entry.file_name().as_encoded_bytes().ends_with(b".toml")
-            && aida_core::seat_clone_detect::read_regular_file(&entry.path()).is_none()
-        {
+        let name = entry.file_name();
+        if !name.as_encoded_bytes().ends_with(b".toml") {
+            continue;
+        }
+        let Some(body) = read(&entry.path()) else {
             return Some("<SPEC>".into());
+        };
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if name.starts_with("mcp-claim.") {
+            if let Ok(marker) = body.parse::<toml::Table>() {
+                if let Some(id) = marker.get("id").and_then(toml::Value::as_str) {
+                    mcp_claims.insert(id.to_owned());
+                }
+            }
+        } else if !name.ends_with(".manifest.toml") && !name.ends_with(".activity.toml") {
+            if let Ok(lease) = toml::from_str::<crate::SessionLease>(&body) {
+                leases.push(lease);
+            }
         }
     }
-    let lease = crate::lane_env::lane_lease_for_cwd(&main, tree)?;
-    if lease.branch != branch
-        || lease.worktree_path.canonicalize().ok()? != tree.canonicalize().ok()?
-        || crate::leases::is_ending_retained(&lease)
-    {
-        return None;
-    }
+    let tree = tree.canonicalize().ok()?;
+    let lease = leases
+        .into_iter()
+        .filter(|lease| {
+            lease.branch == branch
+                && !crate::leases::is_ending_retained(lease)
+                && !crate::lease_is_advisory(lease, &mcp_claims)
+                && lease.worktree_path.canonicalize().ok().as_ref() == Some(&tree)
+        })
+        .max_by_key(|lease| lease.started_at)?;
     if let Some((prefix, rest)) = lease.scope.split_once('-') {
         let suffix = rest.rsplit('-').next().unwrap_or_default();
         if aida_core::RequirementType::ALL

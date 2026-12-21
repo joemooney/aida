@@ -15,7 +15,9 @@ fn s(v: &[&str]) -> Vec<String> {
 /// no `--add-dir` at all: the write set fails closed.
 #[test]
 fn no_write_roots_means_the_bare_posture() {
-    let flags = codex_native_sandbox_flags_for_roots(None, &[], Some("reviewer")).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let flags =
+        codex_native_sandbox_flags_for_roots(None, tmp.path(), &[], Some("reviewer")).unwrap();
     assert_eq!(flags, s(&CODEX_NATIVE_POSTURE));
     assert!(carries_native_posture(&flags));
 }
@@ -449,4 +451,148 @@ fn rescope_by_seat_touches_only_native_codex() {
     )
     .unwrap();
     assert_eq!(claude, before);
+}
+/// BUG-2985: the workspace and each extra grant clear the host hooks. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_codex_checks_workspace_and_extra_grants() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let hooks = home.join(".config/aida/hooks");
+    crate::test_git::commit_fixture(&home);
+    let err = codex_native_sandbox_flags_in(None, &home, None).unwrap_err();
+    assert_eq!(err.to_string(), refusal(&home, &hooks));
+    let main = home.join("main");
+    let mailbox = main.join(".aida/mailbox");
+    std::fs::create_dir_all(&mailbox).unwrap();
+    crate::test_git::commit_fixture(&main);
+    crate::test_git::submodule::git(&main, &["worktree", "add", "-q", "../wt"]);
+    let flags = codex_native_sandbox_flags_in(None, &home.join("wt"), None).unwrap();
+    let grant = ["--add-dir", mailbox.to_str().unwrap()];
+    assert!(flags.windows(2).any(|w| w == grant), "{flags:?}");
+    std::fs::create_dir_all(hooks.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(&mailbox, &hooks).unwrap();
+    let err = codex_native_sandbox_flags_in(None, &home.join("wt"), None).unwrap_err();
+    assert_eq!(err.to_string(), refusal(&mailbox, &mailbox));
+}
+/// BUG-2985: `aida agent new` through its real boundary, contained by the
+/// project config, from `launcher`; a fake vendor records that it ran.
+fn bug_2985_agent_new(
+    vendor: &'static str,
+    bg: bool,
+    launcher: &Path,
+    child: &Path,
+) -> Result<bool> {
+    use crate::agent_launch::*;
+    let bin = tempfile::tempdir().unwrap();
+    let fake = bin.path().join("vendor");
+    crate::test_exec::write_executable(&fake, "#!/bin/sh\ntouch \"$0.ran\"\n");
+    std::fs::create_dir_all(child.join(".aida")).unwrap();
+    let policy = "[contained]\nenable = true\n[contained.vendors]\ncodex = \"native\"\n";
+    std::fs::write(child.join(".aida/config.toml"), policy).unwrap();
+    if child.join(".git").exists() {
+        let git = |args: &[&str]| crate::test_git::submodule::git(child, args);
+        git(&["add", ".aida/config.toml"]);
+        let commit = "-c user.name=f -c user.email=f@localhost commit -qm p --allow-empty";
+        git(&commit.split(' ').collect::<Vec<_>>());
+    }
+    let os_wrap = [("AIDA_OS_WRAP", Some("0"))];
+    let guard = crate::test_env::AmbientGuard::hermetic_with_seat_and;
+    let _ambient = guard(child, "advisor", &["implementer"], &os_wrap);
+    let _launcher = crate::session::contained_cwd_seam::pin(launcher);
+    let config = AgentLaunchConfig {
+        delegate_seats: Vec::new(),
+        agent_type: vendor,
+        binary: Box::leak(fake.display().to_string().into_boxed_str()),
+        default_args: Vec::new(),
+        prompt_style: AgentPromptStyle::Positional,
+        contained: false,
+    };
+    let launch = [agent_new_with_config, agent_new_bg_dispatch][usize::from(bg)];
+    launch(
+        config,
+        None,
+        None,
+        false,
+        Some(child),
+        AgentContextOptions::new(false, false),
+        false,
+        false,
+        false,
+        false,
+        AgentPromptOptions::new(Some("work".into()), false),
+        AgentResumeOptions::new(false, None, false, false),
+        AgentDefaultFlagOptions::new(true, Vec::new(), None),
+        None,
+        None,
+        false,
+    )?;
+    Ok(bin.path().join("vendor.ran").exists())
+}
+/// BUG-2985: a Codex launch and a Claude `--bg` dispatch check the child's
+/// final write set, not the launcher's Git root. trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_agent_new_checks_the_final_write_set() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let (child, over) = (home.join("child"), home.join(".config"));
+    for dir in [&home, &child, &over] {
+        std::fs::create_dir_all(dir).unwrap();
+        crate::test_git::commit_fixture(dir);
+    }
+    let want = refusal(&over, &over.join("aida/hooks"));
+    for (vendor, bg) in [("codex", false), ("claude", true)] {
+        assert!(
+            bug_2985_agent_new(vendor, bg, &home, &child).unwrap(),
+            "{vendor}"
+        );
+        let err = bug_2985_agent_new(vendor, bg, &home, &over).unwrap_err();
+        assert_eq!(format!("{err:#}"), want, "{vendor}");
+    }
+}
+/// BUG-2985: a fresh Claude launch outside Git checks its cwd (no write
+/// roots, no grants). trace:BUG-2985 | ai:claude
+#[test]
+fn bug_2985_fresh_claude_outside_git_checks_its_cwd() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use crate::contained_boundary::hook_overlap_refusal as refusal;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let cwd = home.join(".config");
+    std::fs::create_dir(&cwd).unwrap();
+    assert!(crate::session::contained_session_write_roots_from(&cwd).is_empty());
+    let launcher = tempfile::tempdir().unwrap();
+    let err = bug_2985_agent_new("claude", false, launcher.path(), &cwd).unwrap_err();
+    assert_eq!(format!("{err:#}"), refusal(&cwd, &cwd.join("aida/hooks")));
+}
+/// BUG-2985: an unresolvable grant refuses before any flag renders.
+#[test]
+fn bug_2985_unresolvable_grant_refuses() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let gone = tmp.path().join("gone");
+    std::os::unix::fs::symlink(tmp.path().join("nowhere"), &gone).unwrap();
+    let err = codex_native_sandbox_flags_for_roots(None, &gone, &[], None).unwrap_err();
+    let want = format!("'{}' could not be resolved.", gone.display());
+    assert!(err.to_string().ends_with(&want), "{err}");
+}
+/// BUG-2985: a dangling hook-folder ancestor refuses before any flag renders.
+#[test]
+fn bug_2985_dangling_hook_ancestor_refuses() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    std::os::unix::fs::symlink(home.join("nowhere"), home.join(".config")).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let err = codex_native_sandbox_flags_for_roots(None, tmp.path(), &[], None).unwrap_err();
+    assert!(err.to_string().contains("host hook folder"), "{err}");
 }
