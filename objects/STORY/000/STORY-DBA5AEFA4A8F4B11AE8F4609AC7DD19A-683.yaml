@@ -1,5 +1,6 @@
 id: 01a29889-952b-79c0-88ac-dbc359bc5db0
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-683
+agreed_id: STORY-4452
 title: 'Review PR-6409: [AI:codex] fix(launch): a long answer still leaves its Stop record (Refs TASK-4359)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2986d`) for branch `task-4359-b1-2b2a-long-answer`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T12:18:15.102850731Z
   session_id: 01a2986df24c
+  changes: []
+- id: 01a29893-8c2d-7d53-adbe-9e77058327d3
+  author: joe
+  timestamp: 2026-12-21T12:28:56.237473525Z
   changes: []
 filed_at:
   code_sha: 7e78dbefc6418425652eae03e90c020abe7467bd
