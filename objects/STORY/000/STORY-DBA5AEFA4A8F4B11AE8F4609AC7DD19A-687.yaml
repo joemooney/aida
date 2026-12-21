@@ -1,0 +1,34 @@
+id: 01a29983-bab5-77f1-b4ea-aeba877164ae
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-687
+title: 'Review PR-6415: [AI:codex] refactor(regen): the unused report and gap filing are deleted (Refs STORY-3962)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29951`) for branch `story-3962-regen-report`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6415>
+  - Branch: `story-3962-regen-report` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3962
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6415` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T16:51:16.789551740Z
+modified_at: 2026-12-21T16:51:16.789551740Z
+req_type: Story
+filed_at:
+  code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 562f1c0bc49
+  session: 01a299511cad
