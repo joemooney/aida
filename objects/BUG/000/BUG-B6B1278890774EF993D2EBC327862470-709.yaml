@@ -18,14 +18,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T07:46:03.788013790Z
+modified_at: 2026-12-21T07:50:45.166804914Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
 - deferred-comment:finding-hash:0dc9a5b9
 - deferred-comment:finding-hash:12e0488f
+- deferred-comment:finding-hash:1494dd0b
 - deferred-comment:finding-hash:2ed03d3b
 - deferred-comment:finding-hash:40b04b32
+- deferred-comment:finding-hash:45727a3b
 - deferred-comment:finding-hash:653f6d56
 - deferred-comment:finding-hash:6b5b0ff9
 - deferred-comment:finding-hash:79b42068
@@ -492,6 +494,30 @@ comments:
   modified_at: 2026-12-21T07:46:03.788013790Z
   session_id: 01a2974a01e5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29794-dc18-7772-90f0-e457b175c9f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45727a3b
+
+    from-review:PR-6399
+    Reviewed sha: 0f0625790bcc7df75b7f155ac4b3ad89549abe2b
+
+    Deferred follow-up for the signed acceptance that a disjoint checkout with an absolute '..' spelling 'builds flags' in both explicit Claude builders. With an existing checkout at <home>/child, claude_contained_flags_for(None, <home>/child/../child) clears the new overlap check at aida-cli-lib/src/session/containment.rs:763, but :766 passes the original spelling to write-root derivation, and the exact .git deny step refuses. aida-cli-lib/src/tests/bug_2911_claude_config_deny_tests.rs:974 permits that exact refusal. Pinned main ff36f3fee0d3e1bd1e44302873f3bc7632e2e04e also refuses at the exact deny step. The advisor deferred this behavior after round two.
+  created_at: 2026-12-21T07:50:45.016576299Z
+  modified_at: 2026-12-21T07:50:45.016576299Z
+  session_id: 01a29791a04d
+- id: 01a29794-dcae-7c50-929f-5ed793995e23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1494dd0b
+
+    from-review:PR-6399
+    Reviewed sha: 0f0625790bcc7df75b7f155ac4b3ad89549abe2b
+
+    Deferred follow-up for the PR evidence. The body still describes the old --noexec/helper-only Codex fixture and cites the focused run and FAST marker at 8bc1e62a127. Update it with the detached fixture outcome, the named later stop if the worker cannot start, the disjoint absolute '..' limitation, and the mutation and final run results tied to the tested head.
+  created_at: 2026-12-21T07:50:45.166801187Z
+  modified_at: 2026-12-21T07:50:45.166801187Z
+  session_id: 01a29791a04d
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
