@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T06:11:02.035430433Z
+modified_at: 2026-12-21T06:17:51.025572945Z
 req_type: Bug
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -33,6 +33,14 @@ comments:
     ADVISOR DISPOSITION (2026-12-20 23:2x MST): approved; it came from Joe. Order as written: criterion 1 (counting only) as its own small PR of at most 150 changed lines, then 3, then 2. Criteria 2 and 3 each need a brief signed on its own, because they move mail. Runs after the lanes already signed tonight.
   created_at: 2026-12-21T06:11:02.035430433Z
   modified_at: 2026-12-21T06:11:02.035430433Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2973f-cf92-7bc2-b00a-eea7a30e5b01
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-20 23:2x MST): BUG-2986 criterion 1, brief-BUG-2986-c1-product-draft.md, sha 959dd09faab0 (codex, cap 130, Refs, branch bug-2986-seat-read-count). The three points under 'Open decisions' are DECIDED as written there: proof is the delivery record plus the receipt of the same recipient ID; plain roles keep their count; only 'aida mailbox list' changes. Product may take the words 'and the unread notice' out of criterion 1. Known limit: the plain role 'advisor' keeps about 5,300 unread until criteria 2 and 3 are done.
+  created_at: 2026-12-21T06:17:51.025572945Z
+  modified_at: 2026-12-21T06:17:51.025572945Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
