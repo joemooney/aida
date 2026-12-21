@@ -1,14 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-12-21T10:34:05.808195263Z
+last_run: 2026-12-21T11:09:42.225872010Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: /mnt/build 146G free, floor 60 GiB; the 24h growth figure is falling (108, 59, 50) as the hours before the clean-up leave the window.
-due_since: 2026-12-21T11:09:30.138632659Z
-due_reason: on CronJobFailed:disk-headroom-guard
-due_failure:
-  trip_id: disk-headroom-guard@2026-12-21T11:04:56.027145716Z
-  job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 58.9 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+note: /mnt/build 146G free, floor 60 GiB; the 24h window still holds the check builds from before the 01:46 clean-up.
