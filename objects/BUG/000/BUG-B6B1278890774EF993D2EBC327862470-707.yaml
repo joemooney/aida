@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:56:00.692064787Z
+modified_at: 2026-12-21T03:57:05.614301218Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -30,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:89f92956
 - deferred-comment:finding-hash:97467b74
 - deferred-comment:finding-hash:b55385ff
+- deferred-comment:finding-hash:ba4a86f3
 relationships:
 - rel_type:
     custom: implemented-by
@@ -404,6 +405,18 @@ comments:
   created_at: 2026-12-21T03:54:11.137621793Z
   modified_at: 2026-12-21T03:54:11.137621793Z
   session_id: 01a2968c0ab9
+- id: 01a296be-f0ce-7393-b2c7-6b72d86d72ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba4a86f3
+
+    from-review:BUG-2980
+    Reviewed sha: b59492769cb50fc565fa105e01fb819ad3838f94
+
+    Deferred follow-up. The new signal test at aida-cli-lib/src/tests/merge_hold_tests.rs:85–110 resets dispositions but leaves the inherited signal mask intact. If a headless launcher blocks SIGINT, SIGTERM or SIGHUP, the exact-test child and the fake forge inherit the mask. The sender's kill can succeed while the test receives no signal, leading to a false timeout failure. Normalize the three tested signals in the isolated fixture, as vendors/profile.rs:24–52 does for the sandboxed gate child.
+  created_at: 2026-12-21T03:57:05.614297222Z
+  modified_at: 2026-12-21T03:57:05.614297222Z
+  session_id: 01a296bc0fd9
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
