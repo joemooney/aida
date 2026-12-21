@@ -291,7 +291,7 @@ fn steps(
         .is_some_and(|agent| agent.confined_auth.is_some())
     {
         not_cancelled(cancel)?;
-        let checked = call.sandbox_check_outside(super::SANDBOX_CHECK_MAX, &forbidden);
+        let checked = call.sandbox_check_outside(super::SANDBOX_CHECK_MAX, &forbidden, None);
         if let Err(e) = checked {
             answer.sandbox = Sandbox {
                 state: "failed",

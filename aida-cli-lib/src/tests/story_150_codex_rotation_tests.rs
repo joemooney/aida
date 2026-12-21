@@ -124,7 +124,7 @@ fn supervise_ticking(
         &["first prompt".to_string()],
         None,
         false,
-        false,
+        true,
         Some(agent_registry::MailWake::Pending),
         Supervision {
             policy,
@@ -472,7 +472,32 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
     use std::process::Command;
     const RESET: &str = "\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
     let env = aida_core::exec_context::Environment::capture();
+    let exe = crate::test_exec::current_test_runner();
+    let name = std::thread::current().name().unwrap().to_string();
     if let Ok(case) = env.var("BUG_2896_LAUNCH") {
+        if case == "publish" {
+            use crate::{agent_rotation::hook_turn, seat_rotation::HandoffWriter};
+            let root = std::env::current_dir().unwrap();
+            let seat = env.var(crate::agent_rotation::SEAT_ENV).unwrap();
+            let session = "019a0000-0000-7000-8000-000000000001";
+            let mut writer = HandoffWriter::from_env(false);
+            writer.native_session_id = Some(session.into());
+            let hook = |event, notice| {
+                let payload = serde_json::json!({"session_id": session, "hook_event_name": event});
+                hook_turn(&root, &seat, &payload.to_string(), notice, &writer).unwrap();
+            };
+            hook("UserPromptSubmit", true);
+            crate::seat_rotation::write_handoff_by(
+                &root,
+                &seat,
+                "again",
+                chrono::Utc::now(),
+                &writer,
+            )
+            .unwrap();
+            hook("Stop", false);
+            return;
+        }
         let state = || {
             let tty = std::fs::File::open("/dev/tty").unwrap();
             let out = Command::new("stty").arg("-g").stdin(tty).output().unwrap();
@@ -481,11 +506,22 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         };
         let ending = match case {
             "exit" => "stty \"$cooked\" < /dev/tty; exit 0",
+            "exit-raw" => "exit 0",
             _ => "kill -TERM $$",
+        };
+        let finish = if case == "rotation" {
+            // The publisher starts only once the child can receive TERM in raw mode.
+            format!(
+                "trap 'touch term-receipt; exit 0' TERM\n\
+                 BUG_2896_LAUNCH=publish '{}' --exact {name} || exit 9\nwhile :; do :; done\n",
+                exe.display()
+            )
+        } else {
+            format!("handoff again \"$thread\"\n{ending}\n")
         };
         let fx = fixture(&format!(
             "[ \"$gen\" = 1 ] || exit 0\nbind_thread\ncooked=$(stty -g < /dev/tty)\n\
-             stty raw -echo < /dev/tty || exit 9\nhandoff again \"$thread\"\n{ending}\n"
+             stty raw -echo < /dev/tty || exit 9\n{finish}"
         ));
         let (before, mut at_countdown) = (state(), Vec::new());
         let policy = RotationPolicy {
@@ -494,15 +530,19 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         };
         let tick = &mut || at_countdown.push(state());
         supervise_ticking(&fx, plan(&fx.project, None), policy, &mut |_| {}, tick);
+        assert!(case != "rotation" || fx.project.join("term-receipt").exists());
         assert_eq!(generations(&fx).len(), 2);
         assert_eq!(at_countdown.len(), 1);
-        // Without a terminal on its stdio the launcher leaves the raw mode alone.
-        assert_eq!(at_countdown[0] == before, case != "no-terminal");
+        if case != "exit-raw" {
+            assert_eq!(
+                at_countdown[0] == before,
+                case != "no-terminal",
+                "{case}: saved modes at countdown"
+            );
+        }
         return;
     }
-    let exe = crate::test_exec::current_test_runner();
-    let name = std::thread::current().name().unwrap().to_string();
-    for case in ["signal", "exit", "no-terminal"] {
+    for case in ["signal", "exit", "exit-raw", "no-terminal", "rotation"] {
         let home = tempfile::tempdir().unwrap();
         let log = home.path().join("log");
         std::fs::write(&log, "").unwrap();
@@ -528,13 +568,15 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         let output = String::from_utf8_lossy(&output);
         let countdown = output.find("\rrelaunching ");
         assert!(countdown.is_some(), "{case}: {output:?}");
-        if case == "signal" {
+        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
+        if matches!(case, "signal" | "rotation") {
+            let before = &output[..countdown.unwrap()];
+            assert!(case != "rotation" || before.contains("exited: success=true code=0"));
             assert_eq!(output.matches(RESET).count(), 1, "{case}: {output:?}");
-            assert!(output.find(RESET) < countdown, "{case}: {output:?}");
+            assert!(before.contains(RESET), "{case}: {output:?}");
         } else {
             assert!(!output.contains("\x1b[?2026l"), "{case}: {output:?}");
         }
-        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
     }
 }
 
