@@ -19,7 +19,7 @@ description: |-
 
   ## Order
   Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -724,6 +724,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a298e6-6a2d-7d53-9885-b39f7355cc45
+  author: joe
+  timestamp: 2026-12-21T13:59:27.021634547Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 82dad2fb7e542f81695fce74943bdff3a24c97e4
   branch: main
