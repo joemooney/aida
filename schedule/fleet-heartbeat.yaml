@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T05:18:25.629913813Z
+last_run: 2026-12-21T06:20:22.842209404Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Checked by hand: landing job, review watch, auto-train worker, wake watch alive; open PRs match verdicts; grant valid to 18:45 UTC.'
-due_since: 2026-12-21T06:18:27.298299696Z
-due_reason: every 1h
+note: 'By hand: landing job, review watch, train worker and wake watch alive; 6394 in train 6398; 6397 r1 lane running; 6399 has a verdict, being ruled now; 6380 waits for 6399 and a decision by the operator.'
