@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-21T03:45:34.526067368Z
+modified_at: 2026-12-21T03:45:44.268779326Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -194,6 +194,14 @@ comments:
   created_at: 2026-12-21T02:05:18.714738976Z
   modified_at: 2026-12-21T02:05:18.714738976Z
   session_id: 01a2962342b2
+- id: 01a296b4-8c3d-7531-8381-d860f21fd188
+  author: joe
+  content: |
+    Criteria ticked by the advisor (2026-12-20) on the independent review of PR 6385 at c1abaf091d5, which verified all four with a named test each; landed as 03cae9c7167. Note on criterion 2: invalid input grants nothing and asks again, as the brief specified; it does not end the command.
+  created_at: 2026-12-21T03:45:44.268779326Z
+  modified_at: 2026-12-21T03:45:44.268779326Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fec-077d-7940-afbf-bb70fba48d45
   author: joe
