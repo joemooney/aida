@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T19:55:11.487519870Z
+modified_at: 2026-12-21T20:50:26.707522332Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3136,6 +3136,16 @@ comments:
     LANDING: clean independent review at the new head, full CI to the end including the test the lane had to skip. After another request-changes: close and slice again.
   created_at: 2026-12-21T19:55:09.423365914Z
   modified_at: 2026-12-21T19:55:09.423365914Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a5e-b207-7993-bf17-25994e8cc58c
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 13:5x MST), PR 6422 round 1 (STORY-3181 slice b): brief-STORY-3181-s3-2b2b-r1.md, sha d8ee2972860b (codex, tests only, reference patch-id 54403e99ac14ee3e, 119 lines). The lane runs the five must-fails itself, as ruled; product's matching runs may be quoted beside them.
+    NOT IN THIS ROUND, both the same on main, named in the PR text: (1) a spec in Drain mode that also carries operator-only lands without a human, because always_human_class is only consulted when a mandate cover is needed; (2) a FIFO in the object store blocks the inventory read instead of refusing.
+    ADVISOR NOTE on (1): the operator-only tag is meant to win over every mode. On main, pr_cmd ship lets drain alone license an unattended merge. This is recorded here and put to the operator; no change in this round.
+  created_at: 2026-12-21T20:50:26.707522332Z
+  modified_at: 2026-12-21T20:50:26.707522332Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
