@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Landed 13:37 #6418. #6419 + #6421 approved, full CI running, landing job armed. Lanes: STORY-HOME-1104, TASK-3219 and the 6419 lane ending; #6424 r1 reference with the second reader.'
+due_since: 2026-12-21T22:09:54.004569197Z
+due_reason: every 1h
