@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only finding: 6415, red for two stale rows in test-time-budget.toml; the round that deletes them is in its last gate.'
+due_since: 2026-12-21T18:40:37.442330710Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-21T18:34:16.880479096Z
+  job: landing-drought
+  error: 'exit 1: '
