@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '12:23 landed 6415. 6422 in review + full CI. Lanes: 4359 r1 and HOME-2194 in the publish gate, 2988 in its final steps, 4419 r2 just started. Nothing stuck.'
+due_since: 2026-12-21T20:59:05.883650331Z
+due_reason: every 1h
