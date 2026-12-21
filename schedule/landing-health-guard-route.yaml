@@ -1,14 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-21T16:02:22.259768238Z
+last_run: 2026-12-21T16:29:00.881850046Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: No shared cause. 6412 r1 pushed 08:58, review + full CI running; 6413 round in tests; 6410, 6399 wait for Joe; 6380 behind 6399.
-due_since: 2026-12-21T16:28:21.243549665Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-21T16:22:49.874261450Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 186 minutes; 6 open PRs; #6414: awaiting review; #6413: merge hold; #6412: awaiting review; #6410: merge hold; #6399: merge hold; #6380: merge hold'
+note: 'No shared cause. 6412 green and in train 6414 since 09:24; others: 6413 in its round, 6410 and 6399 wait for Joe, 6380 behind 6399.'
