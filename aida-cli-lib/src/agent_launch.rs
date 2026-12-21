@@ -8490,7 +8490,7 @@ pub(crate) fn run_agent_generation_with_io(
         None
     };
     // trace:STORY-2653 | ai:codex
-    let turn_monitor = rotation.map(|rotation| {
+    let mut turn_monitor = rotation.map(|rotation| {
         crate::agent_rotation::TurnMonitor::start(
             plan.project_root.clone(),
             rotation.seat.to_string(),
@@ -8540,8 +8540,12 @@ pub(crate) fn run_agent_generation_with_io(
                     }
                     _ => child.wait()?,
                 };
+                // trace:TASK-4359 | ai:codex
+                let term_sent = turn_monitor
+                    .take()
+                    .is_some_and(crate::agent_rotation::TurnMonitor::finish);
                 if let Some(terminal) = terminal_restore {
-                    terminal.after_exit(status, false);
+                    terminal.after_exit(status, term_sent);
                 }
                 Ok(status)
             }
