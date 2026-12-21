@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T20:11:12.884424208Z
+modified_at: 2026-12-21T20:13:16.166070563Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -149,6 +149,20 @@ comments:
   modified_at: 2026-12-21T19:48:29.457668551Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a3c-a8ea-7e83-a619-5f5b26fd9cfe
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `7f5480fc36a23488a86663be060e476c7b753550` with the pending Round 1 patch. Reviewed the merge-base diff against `origin/main`, the pending diff against HEAD, and the untracked file list. The pending patch is byte-for-byte identical to the reference and has stable patch ID `6e1d4b4959aec94e24505480139bee12cf653679`.
+
+    `criteria.rs:520` preserves valid files and only neutralizes lowercase markers on lines that fail UTF-8 decoding, matching the case-sensitive search at `criteria.rs:1078`. The byte split preserves LF and CRLF boundaries, including a final line without a newline. Each damaged line neutralizes every marker on that line. Replacement characters and the original colons, indentation and line endings still reach the language scanners. There is no change to permissions or gate authority.
+
+    `bug_2987_undecodable_files_do_not_end_the_scan` at `criteria.rs:1778` checks the damaged marker contributes no evidence and a damaged Python definition still starts the correct test. It retains coverage of the mixed file, valid file and unreadable dangling link. Existing scanner attachment rules also preserve a readable marker directly above a recognizable damaged header. Product's two mutation runs are reused by exact patch match. No actionable defects surfaced in the diff. Independent review and full CI remain required at the published head.
+  created_at: 2026-12-21T20:13:16.166070563Z
+  modified_at: 2026-12-21T20:13:16.166070563Z
+  session_id: 01a29a3a89ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
