@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T06:35:03.429960420Z
+modified_at: 2026-12-21T06:46:33.236149957Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -157,6 +157,12 @@ comments:
   modified_at: 2026-12-21T06:35:03.429960420Z
   session_id: 01a2972a5afa
   harness_version: codex-cli 0.167.0
+- id: 01a2975a-1614-71b0-9bf9-d46ca2991386
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4359-b1-2r-rotation-restore` at head `f9ccc0916c589388dd28a5df91e448a0c206fbaf`.'
+  created_at: 2026-12-21T06:46:33.236145651Z
+  modified_at: 2026-12-21T06:46:33.236145651Z
+  session_id: 01a2972a5afa
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
