@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T22:20:10.717798859Z
+modified_at: 2026-12-21T22:20:23.616303289Z
 req_type: Task
 tags:
 - architecture
@@ -1094,6 +1094,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a29ab1-0ddb-7ba2-9680-ad76aa8b0109
+  author: joe
+  timestamp: 2026-12-21T22:20:24.411929755Z
+  session_id: 01a29aad42ca
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 50ce509da3f7edbd12ff6636fe996c9c3a65c68f
@@ -1106,3 +1111,20 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for TASK-3219 at 3611dcab05014add319913ebfb6255038736585e. Reviewed all five files in the landed diff from protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 to tree a8b1b58cd2f4278f5936c7130010d9d0995f1b4c. The two intervening main commits change criteria scanning and completion diagnostics. Neither changes the launch paths behind these findings.
+
+    The generated worksheet points to the task description. The Dec 21 Scope A ruling and sign-off in the task comments replace its older inline acceptance. The 53 changed lines meet the 60-line cap, and prerequisite PR 6399 is already on the pinned base.
+
+    - AC1 (name and explain the permanent resume refusal, remove unfinished wording from message, comments, tests and live docs) — unverified. The common refusal and edited docs meet the new wording, but the supervised background dispatcher and wrapper argv validator still report that resume waits for private-state lifecycle support. The background comment still calls the picker unwired.
+    - AC2 (preserve launch decisions and refuse the same cases before launch) — verified by comparing the guard predicate and call order against pinned main and inspecting the unchanged background and wrapper argv guards. The diff only changes refusal wording and test or documentation code. The exact-head PR evidence reports 80 containment tests passed, including native argv and early-refusal controls.
+    - AC3 (update existing tests to the new name and text and retain refusal mutation coverage) — unverified. The renamed test asserts the new message and the PR reports that removing the guard or exempting the resume builder kills the test. The existing background entry test still requires “resume waits,” and the wrapper argv and interactive early-refusal tests only require “resume.”
+
+    The PR title and sole commit both claim completion while AC1 and AC3 remain unmet. Finish the signed scope before keeping the completing trailers, or use (Refs TASK-3219) on both for a partial landing. TASK-3219 is currently Done, so under BUG-2696 the advisor must move it to In Progress before any Refs-only landing to keep the task open. Pending FAST CI at review time. The advisor's sign-off calls for FULL CI before landing. Review used source and existing evidence.
+  recovery_hint: address the review findings, move TASK-3219 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T22:20:23.616303289Z
