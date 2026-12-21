@@ -1529,6 +1529,73 @@ fn lease_body(main: &Path, lease: &str) -> String {
     std::fs::read_to_string(main.join(".aida/sessions").join(format!("{lease}.toml"))).unwrap()
 }
 
+// trace:STORY-3665 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_3665_no_runner_gives_terminal_command() {
+    use crate::lane_cmd::{run_job, wait_job};
+    use aida_testkit::test_env::{run_path_isolated_test, EnvVarsGuard};
+    if run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane_named(tmp.path(), "seat with spaces");
+    let main = tmp.path().join("main");
+    write_fixture_lease(&main, &lane.lease_id, &lane.seat);
+    std::env::set_current_dir(&lane.seat).unwrap();
+    let cwd = lane.seat.canonicalize().unwrap();
+    let command = format!("Ask the operator to run `cd '{}' && cargo test --profile agent -- 'it'\\''s'` in a normal terminal, one build at a time, and share the result.", cwd.display());
+    for (headless, show) in [("0", true), ("1", false)] {
+        let _env = EnvVarsGuard::set(&[
+            ("AIDA_PROJECT_ROOT", main.to_str().unwrap()),
+            ("AIDA_SESSION_ID", &lane.lease_id),
+            ("AIDA_HEADLESS", headless),
+        ]);
+        let argv = job(&["cargo", "test", "--profile", "agent", "--", "it's"]).argv;
+        for (result, show) in [
+            (run_job(argv, 0, 0), show),
+            (wait_job(&new_id(), 0, 0), false),
+        ] {
+            let err = result.unwrap_err().to_string();
+            assert!(err.contains("names no lane job runner"), "{err}");
+            assert!(err.contains("untested=true"), "{err}");
+            assert_eq!(err.contains(&command), show, "{err}");
+        }
+    }
+}
+
+// trace:STORY-3665 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_3665_no_runner_fast_gate_keeps_original_refusal() {
+    use aida_testkit::test_env::{run_path_isolated_test, EnvVarsGuard};
+    if run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let lane = fixture_lane(tmp.path());
+    let main = tmp.path().join("main");
+    write_fixture_lease(&main, &lane.lease_id, &lane.seat);
+    std::env::set_current_dir(&lane.seat).unwrap();
+    let _env = EnvVarsGuard::set(&[
+        ("AIDA_PROJECT_ROOT", main.to_str().unwrap()),
+        ("AIDA_SESSION_ID", &lane.lease_id),
+        ("AIDA_HEADLESS", "0"),
+    ]);
+    let err = crate::lane_cmd::run_job(job(&["make", "check-ci-fast"]).argv, 0, 0)
+        .unwrap_err()
+        .to_string();
+    assert_eq!(
+        err,
+        format!(
+            "this session has no lane job runner (lease {} names no lane job runner). \
+             Only a headless implementer launched by `aida queue work <SPEC> --no-human` has one. \
+             Report the work as untested (untested=true).",
+            lane.lease_id
+        )
+    );
+}
+
 // The host publishes a typed record and clears it; other lease fields are kept.
 // trace:BUG-2383 | ai:claude
 #[cfg(unix)]
