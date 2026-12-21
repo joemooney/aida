@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T15:08:24.137582083Z
+modified_at: 2026-12-21T15:46:51.277918213Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -528,6 +528,22 @@ comments:
   modified_at: 2026-12-21T15:04:05.869901517Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29948-c198-7b80-9eda-0d5d529b6adc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `04937f5073bda894854089108509ec169a151468`, its merge-base diff against `origin/main`, and the pending tree `bb194acc3ccda194e096e8d96ff917e3060cd19f`. The pending diff adds one line and removes one line. The untracked-file check was empty.
+
+    - AC1 [evidence: behavioral-test] `aida-cli-lib/src/gate/tests/bug_1918_review_authority_tests.rs:1263` now locates the shared retry helper in `agent_launch.rs:8358`. The literal also matches the previously used method form.
+    - AC2 [evidence: behavioral-test] Moving `bind_worker_env` after the spawn produced one executed failure at line 1267, `assertion failed: bind < spawn && spawn < record`, with exit 101. Lane job `j20261221T150900488-2-0-f22a79257095`. The production file was restored byte-for-byte while the runner used the frozen mutation.
+    - Probe findings: Both helper spellings contain the case-sensitive literal. The test compares Rust source, so there are no serialized inputs. There is one match before worker recording in this head. A missing match panics, and an earlier matching token in a future edit could shift what the source guard checks. The test also spawns a worker and checks refusal by both its lease ID and process identity after lease release. The round diff contains only the source locator in that test.
+    - `cargo check --profile agent -p aida-cli-lib`, `cargo fmt --all -- --check`, `python3 scripts/check-ratchets.py --only-set`, `make check-ci-fast` (51 gates), and `cargo build --profile agent -p aida-cli` each exited 0.
+    - The final targeted job `j20261221T154033914-2-0-15fd6a34728e` exited 0 on frozen tree `bb194acc3ccda194e096e8d96ff917e3060cd19f`. It passed 121 tests, including `launched_worker_is_bound_by_the_real_launch_binding`. Full CI and independent review are landing gates at the published head.
+  created_at: 2026-12-21T15:46:51.277918213Z
+  modified_at: 2026-12-21T15:46:51.277918213Z
+  session_id: 01a299251327
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
