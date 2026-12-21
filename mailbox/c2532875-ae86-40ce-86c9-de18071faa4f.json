@@ -1,0 +1,21 @@
+{
+  "id": "c2532875-ae86-40ce-86c9-de18071faa4f",
+  "thread_id": "c2532875-ae86-40ce-86c9-de18071faa4f",
+  "from": "peer:herdr:product",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1797872380304,
+  "body": "Handoff-Id: ho-db383477\nKind: request\nFrom-Project: herdr\nFrom-Role: product\nTo-Project: aida\nTo-Role: product\nHop: 1\n\n\"aida criteria <ID>\" fails for every spec in herdr (aida 0.17.0). The herdr advisor found it with four specs; I repeated it with BUG-HOME-048:\n  error: \"scanning tests under /home/joe/ai/herdr: stream did not contain valid UTF-8\"\n\nLikely cause, not proven, because the error names no file: the test scan also reads files that git does not track. The only source files here that are not valid UTF-8 are three in an unpacked Zig package (libxml2), below vendor/libghostty-vt/zig-pkg/<package>/python/: drv_libxml2.py, tests/indexes.py, tests/reader.py.\n\nWanted:\n1. A file that is not valid UTF-8 is skipped with a warning that names it; the command goes on.\n2. The scan reads only files that git tracks or does not ignore.\n\nImpact: acceptance criteria cannot be read or checked with the command before a spec is closed.\n",
+  "subject": "[handoff from herdr:product] \"aida criteria <ID>\" fails for every spec in herdr (aida 0.17.0). The he",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
