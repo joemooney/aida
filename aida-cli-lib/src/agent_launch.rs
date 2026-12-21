@@ -7853,6 +7853,10 @@ fn run_rotating_agent(
             }
         };
         let status = exit.status;
+        if exit.report_stop {
+            run.end(TerminalReason::Exit);
+            return Ok(RotationOutcome::Exited(status));
+        }
         let exited_at = chrono::Utc::now();
         // Codex's thread id is known only once its SessionStart hook has
         // recorded it on the generation's row; until then (or if it never
@@ -7939,6 +7943,7 @@ fn run_rotating_agent(
 // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
 pub(crate) struct GenerationExit {
     pub(crate) status: std::process::ExitStatus,
+    pub(crate) report_stop: bool,
     native_session_id: Option<String>,
 }
 
@@ -8351,6 +8356,8 @@ pub(crate) fn run_agent_generation_with_io(
         && vendor.launch_name == crate::vendors::codex_profile().launch_name)
         .then(|| crate::launch_sequence::report_stop(&plan.launch_cwd))
         .flatten();
+    #[cfg(target_os = "linux")]
+    let mut request = None;
     let mut native = if wrapper {
         None
     } else {
@@ -8358,6 +8365,8 @@ pub(crate) fn run_agent_generation_with_io(
             crate::process_retry::retrying_etxtbsy(|| {
                 #[cfg(target_os = "linux")]
                 if let Some(report) = report.as_mut() {
+                    request =
+                        crate::next_spec_request::RequestPresence::before_spawn(report.parent());
                     report.project(&mut command);
                 }
                 command.spawn()
@@ -8503,19 +8512,32 @@ pub(crate) fn run_agent_generation_with_io(
         None
     };
     // trace:STORY-2653 | ai:codex
-    let mut turn_monitor = rotation.map(|rotation| {
+    #[cfg(target_os = "linux")]
+    let report = report.map(std::sync::Arc::new);
+    #[cfg(target_os = "linux")]
+    let report_turn = report.clone().zip(request).filter(|_| rotation.is_none());
+    let monitor = rotation.is_some();
+    #[cfg(target_os = "linux")]
+    let monitor = monitor || report_turn.is_some();
+    let mut turn_monitor = monitor.then(|| {
         crate::agent_rotation::TurnMonitor::start(
             plan.project_root.clone(),
-            rotation.seat.to_owned(),
+            rotation.map(|rotation| (rotation.seat.to_owned(), rotation.generation)),
             plan.name.clone(),
-            rotation.generation,
             generation_started_at,
             child_pid,
             plan.native_session_id.clone(),
             // trace:BUG-2585 | ai:claude
-            plan.role.as_deref().map(canonical_role_name),
+            rotation.and(plan.role.as_deref()).map(canonical_role_name),
+            #[cfg(target_os = "linux")]
+            report_turn.map(|(stop, request)| crate::agent_rotation::ReportTurn {
+                stop,
+                request,
+                checkout: plan.launch_cwd.clone(),
+            }),
         )
     });
+    let mut shutdown = None;
     let status = supervise_spawned_child(
         config.agent_type,
         child_pid,
@@ -8554,7 +8576,7 @@ pub(crate) fn run_agent_generation_with_io(
                     _ => child.wait(),
                 };
                 // trace:TASK-4359 | ai:codex
-                let shutdown = turn_monitor
+                shutdown = turn_monitor
                     .take()
                     .and_then(crate::agent_rotation::TurnMonitor::finish);
                 if let (Some(terminal), Ok(status)) = (terminal_restore, &status) {
@@ -8626,6 +8648,7 @@ pub(crate) fn run_agent_generation_with_io(
     }
     Ok(GenerationExit {
         status,
+        report_stop: shutdown == Some(crate::agent_rotation::Shutdown::ReportStop),
         native_session_id,
     })
 }
