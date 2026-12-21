@@ -1,24 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T06:07:05.487081477Z
+last_run: 2026-12-21T06:56:50.654925119Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  route rework of #6399 to a lane (#6399 has changes requested at 8bc1e62a (round 1) and no lane or session on it for 35 min)
-due_since: 2026-12-21T06:54:59.475176911Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T06:54:59Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    route rework of #6399 to a lane (#6399 has changes requested at 8bc1e62a (round 1) and no lane or session on it for 35 min)
+note: The rework of 6399 has been running on dell1 for 30 min (BUG-2985, checked there); the guard does not see lanes on that host.
