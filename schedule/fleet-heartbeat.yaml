@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 4 dell1 lanes busy; open PRs all ruled or in review; no ready PR unshipped; landed 6419+6421 15:11.
+due_since: 2026-12-21T23:24:39.729890403Z
+due_reason: every 1h
