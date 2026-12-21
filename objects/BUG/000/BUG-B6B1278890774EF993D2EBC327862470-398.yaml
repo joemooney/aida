@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T14:00:04.827732512Z
-modified_at: 2026-11-16T18:15:01.959157791Z
+modified_at: 2026-12-21T16:55:45.955284749Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -73,6 +73,13 @@ comments:
   modified_at: 2026-11-16T15:44:56.470426387Z
   session_id: 01a1e4fc3060
   harness_version: codex-cli 0.167.0
+- id: 01a29987-d704-7150-b351-9310c78d3a1c
+  author: joe
+  content: 'a_native_resume_uses_the_resumed_lanes_tree was red again on one lane host on 2026-12-21, on every version including unchanged main. Cause: a stray, nearly empty /tmp/.git folder on the host. The test needs a folder under /tmp with no repository above it, and find_project_root_from accepted that .git. The folder was deleted after the operator''s yes; the test then passed on the same host. Not a code fault. If it turns red on one host only, look for /tmp/.git first.'
+  created_at: 2026-12-21T16:55:45.955284749Z
+  modified_at: 2026-12-21T16:55:45.955284749Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e4a8-dc1d-7ad1-b38c-c7619e77d80a
   author: joe
