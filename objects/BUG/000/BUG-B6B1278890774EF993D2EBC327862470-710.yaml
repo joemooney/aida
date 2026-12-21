@@ -24,8 +24,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T08:09:01.578409832Z
+modified_at: 2026-12-21T08:10:22.515142653Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:619185bd
+- deferred-comment:finding-hash:65e91c07
+- deferred-comment:finding-hash:887d8877
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
   author: joe
@@ -168,6 +172,42 @@ comments:
   created_at: 2026-12-21T08:08:01.340233468Z
   modified_at: 2026-12-21T08:08:01.340233468Z
   session_id: 01a297666b19
+- id: 01a297a6-d280-7fe0-a21f-fbafbdf2bd36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:887d8877
+
+    from-review:PR-6403
+    Reviewed sha: ea78f31ab53fa2e58c27b1a0f188e86ebd8c9ca9
+
+    The signed brief's first required mutation can survive at the public entry point. In aida-cli-lib/src/mailbox_cmd.rs:1021–1029, restore only the old list callback evidence.read_by(agent, m). With a retained seat cohort and only the original holder's UUID ACK, the CLI would print 1 unread where AC1 expects all read after rotation. Both modified tests still call mailbox_store::seat_reads directly (story_1843_mailbox_view_tests.rs:1545 and :1673), so their inputs, result and assertions are unchanged by that mutation. The empty read-set result reported in the PR therefore does not verify this callback mutation. Exercise the normal mailbox list output or share its actual production predicate with the test, and rerun the mutation there.
+  created_at: 2026-12-21T08:10:22.208676187Z
+  modified_at: 2026-12-21T08:10:22.208676187Z
+  session_id: 01a297a3eddd
+- id: 01a297a6-d319-78c1-84e5-d8d08d3648c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:619185bd
+
+    from-review:PR-6403
+    Reviewed sha: ea78f31ab53fa2e58c27b1a0f188e86ebd8c9ca9
+
+    AC1 says the list “counts a message to a seat as read once a session holding that seat has read it, also after a rotation.” Give a displayed seat message a valid original sidecar and its holder's ACK, and put a malformed .deliveries/<different-id>.json in a sibling. In aida-core/src/mailbox_logical.rs:2237–2245 and :2923–2950 the scan parses every live sidecar before it filters by candidate ID, and one unrelated parse failure discards the entire read set. The valid acknowledged message still displays as unread. Scope validation failures to candidate IDs when the filename identifies the affected ID, retaining the conservative result for any candidate whose replica coverage is actually unknown. The pinned base also counted the UUID-only ACK as unread.
+  created_at: 2026-12-21T08:10:22.361488435Z
+  modified_at: 2026-12-21T08:10:22.361488435Z
+  session_id: 01a297a3eddd
+- id: 01a297a6-d3b3-74d1-83ec-a40ce2582188
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65e91c07
+
+    from-review:PR-6403
+    Reviewed sha: ea78f31ab53fa2e58c27b1a0f188e86ebd8c9ca9
+
+    Report incomplete ownership evidence for a mismatched original sidecar. The signed brief requires the partial-scan diagnostic when evidence cannot be established. Give seat:advisor a displayed envelope and a parseable same-ID original sidecar naming seat:product. At aida-core/src/mailbox_logical.rs:2261–2278 the replica check passes, then the role mismatch silently skips the only record. With no other errors, partial is false and aida-cli-lib/src/mailbox_cmd.rs:1031–1035 gives the same count and diagnostic as a proven unread message. Mark mismatched original ownership as partial while leaving intentionally excluded notices and valid unbound queued deliveries distinct.
+  created_at: 2026-12-21T08:10:22.515138988Z
+  modified_at: 2026-12-21T08:10:22.515138988Z
+  session_id: 01a297a3eddd
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
