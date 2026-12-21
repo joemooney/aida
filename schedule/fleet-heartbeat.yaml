@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T19:52:37.593159085Z
+last_run: 2026-12-21T21:06:38.861166494Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '12:23 landed 6415. 6422 in review + full CI. Lanes: 4359 r1 and HOME-2194 in the publish gate, 2988 in its final steps, 4419 r2 just started. Nothing stuck.'
-due_since: 2026-12-21T20:59:05.883650331Z
-due_reason: every 1h
+note: 'Landed 13:37 #6418. #6419 + #6421 approved, full CI running, landing job armed. Lanes: STORY-HOME-1104, TASK-3219 and the 6419 lane ending; #6424 r1 reference with the second reader.'
