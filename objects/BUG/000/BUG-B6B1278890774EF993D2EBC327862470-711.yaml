@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815Z
-modified_at: 2026-12-21T18:42:02.254365Z
+modified_at: 2026-12-21T18:46:54.071517804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:176ac9d2
@@ -117,6 +117,20 @@ comments:
     LANDING: clean independent review at the new head, full CI to the end.
   created_at: 2026-12-21T18:44:08.275970117Z
   modified_at: 2026-12-21T18:44:08.275970117Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a299ed-96db-7780-b405-f9dc4fbc8a20
+  author: joe
+  content: |
+    ADVISOR RULING, AMENDED (2026-12-21 11:5x MST), PR 6419 (BUG-2987) at 3dd9f718672. Replaces ruling a189f1cfc1a6: "read as empty" was wrong, because it can move a marker to the test above. Found by product.
+    ONE FIX ROUND, codex, same branch, one commit, one push, criteria.rs only; reference reference-BUG-2987-r1.patch (30 lines), read by the advisor. CAP 35.
+    RULE: in a file that is not valid UTF-8, a damaged line keeps its shape (replacement characters) but holds no marker: its "trace:" is neutralised. Line numbers and test bounds stay, readable lines count, a valid file is read exactly as before.
+    ACCEPTED: a readable marker above a test whose own line is damaged counts for that test.
+    TESTS: the damaged marker is not reported; the damaged def line still ends the test above it.
+    MUST FAIL: (a) without the rule the damaged marker is reported; (b) with "read as empty" the marker is counted for the wrong test. Product's results may be quoted under the reuse ruling.
+    The title keeps (BUG-2987). LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T18:46:54.071517804Z
+  modified_at: 2026-12-21T18:46:54.071517804Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
