@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4404",
+  "publishes": [
+    {
+      "at": "2026-12-21T22:13:59.473349990Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T19:00:03.275506438Z",
+      "spec": "TASK-4404",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6421,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "39d62c4699ac20f44df8e486769231f78a4061ff"
+      }
+    },
+    {
+      "ts": "2026-12-21T19:00:19.017797141Z",
+      "spec": "TASK-4404",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on TASK-4404 at 39d62c4699ac20f44df8e486769231f78a4061ff. I reviewed the complete landed-tree diff (75e3744f21156929abc33ca791c81ae5ad28caee) against protected main da6d1ed13c8a379b363be28b03793987a232fd5c and matched its patch ID to the PR merge-base diff. The head is three commits behind. Those commits do not change the affected code, tests, or evidence for these findings.\n\nTASK-4404 acceptance worksheet\nThe generated worksheet fell back to the title and description because the spec uses a plain ACCEPTANCE heading. The full canonical description gives these four criteria.\n\nAC1 — In a shell with a grant, an agent session, a headless session, a deputy job, or without a terminal, the final error names the unchecked boxes before the terminal reason — unverified. The reported passing single-item fixture covers the order across the listed shells and edit, done, and legacy edit. Source inspection and the implementer's reproducer show that an unterminated escape in one item suppresses later item names. See finding 1.\nAC2 — The error names aida criteria <ID> and says to check a box only with evidence — verified by inspecting Veto::explain and the refused helper's command and instruction assertions across all three routes. The PR reports those tests passed on the published tree. Finding 4 covers the separate case of advice about criteria submitted in the same edit.\nAC3 — The cause is not printed twice — verified by the single returned error in authority_or_withhold, the zero old-notice assertion in a_person_types_the_spec_id_to_complete, and the two retained automatic notices in completion_seam_withholds_and_audits_override. The PR reports both tests passed.\nAC4 — Completion authority, typed ID, withheld event, and exit code stay as before — verified by the unchanged ask_operator, typed-ID and criteria-hash checks, unchanged caller error propagation, and the same Veto::record invocation with the same inputs. The reported passing typed-completion fixture checks refusal state, the audit write, successful typed override, and the changed-criteria race. The PR quotes product's audit-removal mutation result. Separate evidence of that mutation being run by the implementation lane, as requested in the advisor sign-off, was unavailable.\n\nBoth the PR title and sole commit subject at the reviewed head use the completing (TASK-4404) trailer. If this is published as a partial slice, use (Refs TASK-4404) in both and have the advisor return the spec from Done to In Progress before landing. See findings 2 and 3. CI was pending at review time on the exact head. The tier and merge-hold checks had reported success. I used source and reported existing test evidence and did not run local tests or builds.",
+        "recovery_hint": "address the review findings, move TASK-4404 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-21T21:05:13.583276032Z",
+      "spec": "TASK-4404",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6421,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5c9a09769c4baccc839ba3d966b1db256e2cc1f8"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:10:57.107894213Z",
+      "spec": "TASK-4404",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6421
+      }
+    },
+    {
+      "ts": "2026-12-21T22:13:55.631162341Z",
+      "spec": "TASK-4404",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d05971034b791f421cdb3452fea1da412c5538a5",
+        "pr": 6421,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
