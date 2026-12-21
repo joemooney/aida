@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T05:20:41.459150895Z
+modified_at: 2026-12-21T05:42:30.707590214Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -335,6 +335,24 @@ comments:
     A reference merge (commit 5c51a7ce0ef6, `(Refs BUG-2985)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T05:20:41.459142930Z
   modified_at: 2026-12-21T05:20:41.459142930Z
+- id: 01a2971f-7433-7e10-b70f-8f2c11e440f5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fa0c5c3a5c2 (slice b1, branch bug-2985-b1-real-write-folders), diff origin/main...HEAD, 90 changed lines.
+
+    Acceptance evidence (brief points):
+    - P1 [evidence: behavioral-test] agent_codex_background.rs agent_new_codex_bg holds DeferHookCheck only around apply_agent_default_flags; the later check is rescope_contained_settings -> rescope_codex_native_flags -> codex_native_sandbox_flags_for_roots -> refuse_hook_overlap. Test bug_2985_codex_bg_checks_the_child_not_the_launcher: noexec preview from a home Git root with a disjoint child succeeds; the rescope on ~/.config refuses. The detached worker cannot run under the harness, so the launch half is the preview. M1 (deferral removed): fails at task_2712_codex_native_sandbox_tests.rs:619 'writable folder <home> overlaps the host hook folder'.
+    - P2 [evidence: behavioral-test] claude_contained_flags checks contained_session_cwd() (read once, same value feeds the roots); claude_contained_flags_for checks the worktree; claude_headless_resume_args_with_posture checks contained_in. Tests bug_2985_ambient_claude_checks_its_session_folder (M2 fails: Ok flags) and bug_2985_headless_resume_checks_its_worktree (M3 fails: Ok args).
+
+    Probes: (1) the same canonical resolution as refuse_hook_overlap on both sides. (3) None cwd -> empty check, empty roots, as before. (4) Inside Git the new cwd check cannot add a refusal the root check would not: both are ancestors in one tree. (5) No new deferral on Claude paths. The Codex deferral is RAII (dropped on ? too), and every non-preview path reaches the rescope before spawn. Previews start nothing. aida config uses display_tool_contained_flags (static), unaffected. No gate/grant/lease/mandate/wrapper-mount change. No test weakened.
+
+    Residual risks: the rescope runs after lease/worktree creation (the pre-state-write check is the next slice, as scoped). A Codex launch whose args lack the native posture skips the rescope check, but resolve_native_posture refuses that case earlier.
+    Gates: fmt, ratchets --only-set, structural guards (2 exclusions added), cargo check, ci-guards 58/58, final filtered run 95 passed 0 failed; check-ci-fast pending at time of writing.
+  created_at: 2026-12-21T05:42:30.707590214Z
+  modified_at: 2026-12-21T05:42:30.707590214Z
+  session_id: 01a296ea3a8d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
