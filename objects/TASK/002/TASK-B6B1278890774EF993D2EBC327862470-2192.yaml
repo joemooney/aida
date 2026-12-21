@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:07:46.218115593Z
-modified_at: 2026-12-20T19:48:46.780431706Z
+modified_at: 2026-12-21T01:00:49.829779134Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:24d7b496
@@ -159,6 +159,11 @@ history:
   timestamp: 2026-12-20T19:47:20.555573125Z
   session_id: 01a294fb1d7e
   changes: []
+- id: 01a2961d-9494-7ae2-94b8-b9aeca95c363
+  author: joe
+  timestamp: 2026-12-21T01:00:50.708822211Z
+  session_id: 01a29619b7d0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -172,21 +177,12 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Request changes. The inline grant prompt can carry partial terminal input across Ctrl-D and issue authority on a subsequent Enter. TASK-4403 remains Approved and incomplete.
+    Round 1 full sweep for TASK-4403 (PARTIAL). Reviewed all eight changed files as landed in tree 782a43204283765e85a0979b8742aaef140c238e on protected main 3a7138f25f78128bd0f3897d18ab9ee5422179ce, while attesting original PR head d2b759a976c2cde3f92e9990101079396f9508b6. The PR is seven commits behind. The affected files are identical at the original head and the landed tree, and the findings do not rely on intervening main changes. The strict reader still allows whitespace-only confirmation, breaks submitted answers in byte-at-a-time terminal mode, and turns an input decoding error into a retry. Invalid-answer retry coverage is missing at the changed default, and the completing trailers must match the resulting scope. The advisor's clarification permits a retry after a normal invalid answer, with no grant from that answer. The shared queue, rebase and other callers retain their read_line path. The three new PTY tests and strict unit tests were inspected as source evidence. No local tests or builds ran. Exact-head FAST gates and FAST compile were pending, with no failed check observed.
 
-    TASK-4403 AC1 PASS by source inspection. The eligible inline prompt uses [Y/n/?]. A submitted empty line or y/yes reaches parent issuance and the existing child-delegation path.
-
-    AC2 PARTIAL. n/no refuse, invalid submitted input grants nothing and re-prompts per the advisor ruling, empty-buffer Ctrl-D refuses, and non-TTY, agent and contained eligibility checks remain as on main. Ctrl-D following partial canonical TTY input can leave the prompt open and allow unintended grant issuance on subsequent Enter. Linux VEOF semantics and Rust read_line behavior support the source walk.
-
-    AC3 PASS by source inspection. ? renders the same inline grant card, repeats [Y/n/?], and waits for a further answer.
-
-    AC4 PARTIAL. Source includes command-level Enter, n and empty-buffer Ctrl-D cases and Cursor cases for partial input. The actual partial-buffer Ctrl-D path is untested. See findings.
-
-    Prior round fixes verified in the pinned landed tree. Queue advance and review rebase retain main's shared-prompt EOF behavior. Trace comments are outside rendered paragraphs, and the generated guide and search text reflect the source docs. The PR body still describes the withdrawn queue behavior.
-
-    Pinned main ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e, landed tree 0954061e66e99498c8389c0ddc7a49485b5baf59, and merge base b2135c4ff4bcea2e13db731f11b2d8ce6e80bf25 were reviewed against original head ba15b93bebdd97c50d646edf6a5291a48287d197. The head is three commits behind main. The intervening base changes do not affect the findings.
-
-    CI pending at review time at the attested head. Fast gates and fast compile were running and the merge hold was awaiting clearance. No local builds or tests were run.
+    TASK-b6b1278890774ef993d2ebc327862470-2192.ac280174 unverified
+    TASK-b6b1278890774ef993d2ebc327862470-2192.ac2cb0b5 unverified
+    TASK-b6b1278890774ef993d2ebc327862470-2192.acee59ce verified by the strict-mode help assertions and the inline grant card assertions, plus the production call passing that card unchanged
+    TASK-b6b1278890774ef993d2ebc327862470-2192.aca6de7c verified by the PTY Enter, EOF, partial EOF and n test cases and the strict reader unit EOF cases
   recovery_hint: address the review findings, move TASK-4403 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-20T19:47:20.079652336Z
+  shelved_at: 2026-12-21T01:00:49.829779134Z
