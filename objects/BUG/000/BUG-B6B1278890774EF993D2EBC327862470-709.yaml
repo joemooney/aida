@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T02:12:31.814377382Z
+modified_at: 2026-12-21T02:48:10.062991348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0dc9a5b9
@@ -27,6 +27,8 @@ tags:
 - deferred-comment:finding-hash:6b5b0ff9
 - deferred-comment:finding-hash:79b42068
 - deferred-comment:finding-hash:88a1979e
+- deferred-comment:finding-hash:9794be1e
+- deferred-comment:finding-hash:e90734e2
 comments:
 - id: 01a29501-5e88-7e32-a393-0345ac5bcd60
   author: joe
@@ -276,6 +278,30 @@ comments:
   modified_at: 2026-12-21T02:12:31.814377382Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2967f-d5b8-7192-a76d-5bc6dee15406
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e90734e2
+
+    from-review:PR-6383
+    Reviewed sha: 51a16a65cdfe407e17c09f0f01a39f69efe35b5d
+
+    Include the effective startup directory in the remaining native Claude launch builders. AC1 requires refusal when the writable project root overlaps the host hook folder and AC2 includes “Claude's own sandbox.” With the OS wrapper off, an overlapping startup directory outside Git yields no explicit write roots. The ambient settings route at session/containment.rs:742–750 and the headless resume route at session/headless.rs:3047–3052 supply only root lists to the new overlap check at session/containment.rs:1098–1099. Headless resume sets the child's cwd in session/headless.rs:3312–3314. The expected overlap refusal is absent at composition. Main ee9c81c3ea6316dca075d1e828550609f7ecc1b3 also allows this composition. Pass the effective cwd into the native check and cover the remaining callers. Claude documents startup-directory writes at https://code.claude.com/docs/en/sandboxing.
+  created_at: 2026-12-21T02:48:09.912269102Z
+  modified_at: 2026-12-21T02:48:09.912269102Z
+  session_id: 01a2967c838d
+- id: 01a2967f-d64e-76c3-aeae-19d5a1d73cf0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9794be1e
+
+    from-review:PR-6383
+    Reviewed sha: 51a16a65cdfe407e17c09f0f01a39f69efe35b5d
+
+    Update PR evidence for the signed a2 brief. The four mutation runs cite 5d2ebaf520b, before the change to the fake-vendor fixture. The reported final targeted run and FAST evidence cite 113823a222b, before the doctor fixture fix at 51a16a65cdf. Publish the mutation evidence against the shipped fake-vendor fixture and identify the control and CI outcomes by the head actually tested.
+  created_at: 2026-12-21T02:48:10.062987704Z
+  modified_at: 2026-12-21T02:48:10.062987704Z
+  session_id: 01a2967c838d
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
