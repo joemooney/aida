@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T06:05:23.531457467Z
+modified_at: 2026-12-21T06:05:57.334155807Z
 req_type: Story
 tags:
 - agent
@@ -350,6 +350,19 @@ comments:
   created_at: 2026-12-21T06:05:08.037274100Z
   modified_at: 2026-12-21T06:05:08.037274100Z
   session_id: 01a2973105d5
+- id: 01a29734-ebdc-72b2-8008-440ec53edaba
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-20 23:1x MST) on the second review of PR 6380 at 32f79c9fbf5 (STORY-4419, request-changes). NOT a start order: no lane, no push until the advisor posts the next ruling.
+    1. BUG-2985 b1 missing in the base: VALID and already the landing condition. No change in this PR; the next review happens on a base that has b1.
+    2. Home folder reached through a link: VALID. If HOME is a link that lies in a folder a contained agent may write, the agent can point it at its own folder, and the owner and mode check still passes. Smallest correction: run no hooks unless the home path is already its own resolved path (no link in it), checked once and used for listing and start. About 5 lines and one test.
+    3. Title: becomes (Refs STORY-4419) only if something stays undone at landing.
+    4. Exit code test through the contained launcher: deferred by the reviewer; a note.
+    The rule for this PR was "asked for changes again: close and cut smaller". Because the next review is needed anyway after b1 and point 2 is about 5 lines, the advisor asks Joe whether this one small correction may go on the same branch. Without a yes the PR is closed and the story is cut smaller.
+  created_at: 2026-12-21T06:05:57.334155807Z
+  modified_at: 2026-12-21T06:05:57.334155807Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
