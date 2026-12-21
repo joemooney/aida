@@ -1,5 +1,6 @@
 id: 01a29a25-62ba-7f80-9952-91b14eba699d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-691
+agreed_id: STORY-4462
 title: 'Review PR-6422: [AI:codex] fix(train): judge current covered records at the merge checkpoint (Refs STORY-3181)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a299b9`) for branch `story-3181-s3-2b2-late-coverage`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-21T19:48:03.983792881Z
   session_id: 01a299b9a9e5
+  changes: []
+- id: 01a29a28-9f5e-7710-b43c-23e1de837f1b
+  author: joe
+  timestamp: 2026-12-21T19:51:23.230679474Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
