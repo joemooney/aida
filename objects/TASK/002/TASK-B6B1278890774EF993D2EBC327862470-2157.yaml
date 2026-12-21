@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T18:30:29.707284371Z
+modified_at: 2026-12-21T18:31:40.206833985Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -721,6 +721,22 @@ comments:
   created_at: 2026-12-21T18:30:29.707280462Z
   modified_at: 2026-12-21T18:30:29.707280462Z
   session_id: 01a299da62b0
+- id: 01a299df-a4a5-7d20-bc95-749c8dd5c89d
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 11:3x MST), PR 6418 (TASK-4359 slice 2) at 4a9d8107c4f: request-changes stands. ONE FIX ROUND, TESTS ONLY, same branch, codex, one commit, one push.
+    WHAT: the monitor decides to stop a process, and no test holds the identity check. Add to the PTY rows in story_150_codex_rotation_tests.rs, each with an otherwise valid Stop and a fresh request through the real monitor:
+    1. "identity": the registry row carries another process identity (same PID, other start) -> no pidfd send, the child ends by itself, report_stop is false.
+    2. "thread": the registry row carries another native thread than the Stop -> the same.
+    The positive row stays the control; both new rows prove that the monitor polled after the valid Stop was published.
+    MUST FAIL, run by the lane (code that stops a process): (a) drop the process_identity comparison -> only row 1 is red; (b) pass the Stop's own session instead of the row's -> only row 2 is red.
+    CAP 60 changed lines, that test file only. If a row shows a fault in the code, stop and report.
+    THE FIVE DEFERRED FINDINGS are real and are not in this round: the path is dormant. It needs the pipe behind AIDA_LAUNCH_SEQUENCE_FD and a next-spec request, and nothing on main creates either (checked by the advisor at this head).
+    LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T18:31:40.206833985Z
+  modified_at: 2026-12-21T18:31:40.206833985Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
