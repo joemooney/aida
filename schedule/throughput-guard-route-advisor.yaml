@@ -1,24 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T21:51:43.887436969Z
+last_run: 2026-12-21T23:16:32.819695387Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6428, 6427, 6424, 6423.
-
-  route rework of #6429 to a lane (#6429 has changes requested at 3611dcab (round 1) and no lane or session on it for 54 min)
-due_since: 2026-12-21T23:14:03.063922220Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T23:14:03Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6428, 6427, 6424, 6423.
-
-    route rework of #6429 to a lane (#6429 has changes requested at 3611dcab (round 1) and no lane or session on it for 54 min)
+note: Cut short again (did not read every PR). Every open PR has a ruled round; three lanes running (6424 r1, 4359 s3, BUG-2990).
