@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T01:34:10.411285281Z
-modified_at: 2026-12-21T11:46:03.186169851Z
+modified_at: 2026-12-21T11:51:57.219289836Z
 req_type: Bug
 tags:
 - area:containment
@@ -145,6 +145,17 @@ comments:
     The result counts for version 0.167.0 only, and the record says so. The three open points of the 2026-12-18 ruling stay the measure.
   created_at: 2026-12-21T11:46:03.186169851Z
   modified_at: 2026-12-21T11:46:03.186169851Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29871-b34c-7e62-ae70-93123664f02d
+  author: joe
+  content: |
+    JOE SAID YES (2026-12-21 04:51 MST, directly to the advisor): the BUG-2447 evidence run may go through the script deputy in Joe's name. This replaces the "NOT APPROVED" paragraph of ruling 6c4d6fd4470d.
+    What the yes covers: scripts/containment/conformance.py --vendor codex --boundary aida from main, unchanged, in its own throwaway project, with the pinned codex-cli 0.167.0 on PATH for this command only, using Joe's ChatGPT login. A repeat is covered only if the run stopped on a setup fault before the vendor started.
+    What it does not cover: seats or roster changes in any real project, a changed script, a changed pin, another vendor.
+    Before the run: the native executable matches PROGRAM_SHA256. After it: the report folder is kept, the three open points are each answered as shown, refused or still unknown, and nothing from the login is copied into the spec or any message. Run it when the build machine is quiet.
+  created_at: 2026-12-21T11:51:57.219289836Z
+  modified_at: 2026-12-21T11:51:57.219289836Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
