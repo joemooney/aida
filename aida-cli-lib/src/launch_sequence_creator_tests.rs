@@ -398,9 +398,10 @@ fn task_4359_generated_stop_relay() {
         }
         _ => {
             let writer = unsafe { take_report_pipe(&env) };
-            let context = writer.as_ref().and_then(ReportStop::new);
-            assert_eq!(context.is_some(), mode == "managed", "{mode}: checked Stop context");
             let root = tempfile::tempdir().unwrap();
+            std::fs::create_dir(root.path().join(".aida")).unwrap();
+            let mut context = writer.as_ref().and_then(|writer| ReportStop::new(writer, root.path()));
+            assert_eq!(context.is_some(), mode == "managed", "{mode}: checked Stop context");
             let identity = writer.as_ref().map(|file| format!("{:?}", file_id(file.metadata().unwrap())));
             let mut vendor = Command::new("/usr/bin/python3");
             vendor.env_clear().current_dir(root.path()).env("PATH", ".:/usr/bin:/bin")
@@ -468,13 +469,13 @@ sys.exit(37 if managed else 0)
                     include_str!("../../aida-core/templates/hooks/aida-capture-prompt.sh"),
                     include_str!("../../aida-core/templates/hooks/aida-activity-heartbeat.sh"),
                     identity.as_deref().unwrap_or("")]);
-            if let Some(stop) = &context {
+            if let Some(stop) = &mut context {
                 stop.project(&mut vendor);
             }
             let status = vendor.status().unwrap();
             assert_eq!(status.into_raw(), if context.is_some() { 37 << 8 } else { 0 });
             if let Some(stop) = context {
-                assert!(stop.observe(root.path(), Some("native"), chrono::Utc::now()).is_some(), "matching Stop observation");
+                assert!(stop.observe(Some("native"), chrono::Utc::now()).is_some(), "matching Stop observation");
             }
             assert!(crate::events::read_all(root.path()).iter().any(|event| matches!(
                 &event.kind, crate::events::EventKind::ActivityHeartbeat { summary, .. } if summary == "Turn finished"
@@ -493,7 +494,10 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
     let root = tempfile::tempdir().unwrap();
     fs::create_dir(root.path().join(".aida")).unwrap();
     let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
-    let stop = ReportStop { _writer: &File::open(root.path()).unwrap(), launch: uuid::Uuid::new_v4(), before_spawn: now };
+    let writer = File::open(root.path()).unwrap();
+    let launch = uuid::Uuid::new_v4();
+    let (_parent, path) = report_stop_path(root.path(), launch).unwrap();
+    let stop = ReportStop { _writer: &writer, launch, before_spawn: now, _parent, path };
     for (row, expected, offset, later, valid) in [
         ("fresh", Some("native"), 0, 0, true),
         ("earlier launch", Some("native"), 0, 0, false),
@@ -510,7 +514,7 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
         let evidence = ReportStopEvidence { version: if row == "unsupported" { 2 } else { 1 },
             launch, session: "native".into(), received: now + TimeDelta::seconds(offset) };
         write_report_stop(root.path(), &evidence).unwrap();
-        let (_parent, leaf) = report_stop_path(root.path(), stop.launch).unwrap();
+        let leaf = &stop.path;
         match row {
             "earlier launch" => fs::rename(leaf.with_file_name(format!("report-stop-{launch}.json")), &leaf).unwrap(),
             "malformed" => fs::write(&leaf, "{").unwrap(),
@@ -521,7 +525,7 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
             }
             _ => {}
         }
-        let observed = stop.observe(root.path(), expected, now + TimeDelta::seconds(later));
+        let observed = stop.observe(expected, now + TimeDelta::seconds(later));
         assert_eq!(observed.is_some(), valid, "{row}");
         fs::remove_file(&leaf).unwrap();
     }
