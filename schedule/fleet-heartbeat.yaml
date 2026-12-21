@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 6412 is in train 6414 since 09:24; nothing else ready to land.
+due_since: 2026-12-21T17:43:23.245038185Z
+due_reason: every 1h
