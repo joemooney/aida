@@ -22,8 +22,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-21T20:06:37.923031292Z
+modified_at: 2026-12-21T20:08:20.930223784Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:0a56a41f
+- deferred-comment:finding-hash:1879dc51
+- deferred-comment:finding-hash:7b4e6c4c
+- deferred-comment:finding-hash:a7ea22d4
 relationships:
 - rel_type:
     custom: implemented-by
@@ -79,6 +84,54 @@ comments:
   created_at: 2026-12-21T20:05:11.561092933Z
   modified_at: 2026-12-21T20:05:11.561092933Z
   session_id: 01a299dd7c05
+- id: 01a29a38-24fd-7fa0-ae80-717eda99a846
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a56a41f
+
+    from-review:TASK-4406
+    Reviewed sha: 3ccddee79a769c491163e5f03da7c79b0aae3511
+
+    Preserve the supplied brief on the in-drain fresh headless route. The criterion asks for the command with “the spec, branch, vendor and brief already given.” A fresh single-spec implementer queue pickup inside a drain can accept --brief at queue_cmd/work.rs:5397–5406 but skips standalone reservation and reaches exec_vendor_headless at :7866. If the startup bind is denied there, session/headless.rs:2037–2039 hardcodes None for the brief and the command prints --brief='<FILE>'. The user supplied a real file. Pass its path through or give guidance that explicitly accounts for it, and cover the production call path.
+  created_at: 2026-12-21T20:08:20.477743715Z
+  modified_at: 2026-12-21T20:08:20.477743715Z
+  session_id: 01a29a346aca
+- id: 01a29a38-2594-7aa2-a684-8e81a04a08ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1879dc51
+
+    from-review:TASK-4406
+    Reviewed sha: 3ccddee79a769c491163e5f03da7c79b0aae3511
+
+    The printed command loses an already supplied brief when its Linux filename contains a non-UTF-8 byte. The pickup accepts a Path and validates the file content as UTF-8 in brief.rs:1102 and :1154. With a valid UTF-8 brief body in such a file, a denied standalone reservation passes Some(path), but the new Path::to_str at lane_admission.rs:263 discards it and emits the same <FILE> placeholder as an omitted option. The spec asks for the brief already given. Preserve supported path bytes in the hint or explicitly tell the caller that this filename cannot be represented and how to supply it.
+  created_at: 2026-12-21T20:08:20.628846954Z
+  modified_at: 2026-12-21T20:08:20.628846954Z
+  session_id: 01a29a346aca
+- id: 01a29a38-262a-7e50-bcc3-ac3cf0e2ec8f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b4e6c4c
+
+    from-review:TASK-4406
+    Reviewed sha: 3ccddee79a769c491163e5f03da7c79b0aae3511
+
+    The completing scope includes “The help of take and impl says ‘the project’s default branch’.” The diff only updates impl at dispatch_args.rs:86. Take still describes a PR-branch takeover at :66, which agrees with dispatch.rs:2740 using origin/<PR branch>. Reconcile the spec with the two actual start refs, then verify both help entries against the agreed wording.
+  created_at: 2026-12-21T20:08:20.778792312Z
+  modified_at: 2026-12-21T20:08:20.778792312Z
+  session_id: 01a29a346aca
+- id: 01a29a38-26c2-7333-b1cf-79c759991015
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a7ea22d4
+
+    from-review:TASK-4406
+    Reviewed sha: 3ccddee79a769c491163e5f03da7c79b0aae3511
+
+    Advisor follow-up for a partial slice: TASK-4406 is Done. Move it back to In Progress before a Refs-only version lands, since BUG-2696 can reconcile a Done spec to Completed from a Refs commit.
+  created_at: 2026-12-21T20:08:20.930212283Z
+  modified_at: 2026-12-21T20:08:20.930212283Z
+  session_id: 01a29a346aca
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
