@@ -809,6 +809,28 @@ mod tests {
         );
     }
 
+    /// A sandbox check that begins after the caller's deadline starts no bwrap.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_a_sandbox_check_after_the_deadline_starts_no_bwrap() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        super::super::review_runner::passthrough_bwrap(&bin);
+        crate::test_exec::write_executable(&bin.join("codex"), "#!/bin/sh\nexit 0\n");
+        let codex = (crate::vendors::review_runner::REVIEW_VENDORS.iter())
+            .position(|v| v.confined_auth.is_some())
+            .unwrap();
+        let mut environment = environment(dir.path(), None);
+        environment.started = Instant::now() - Duration::from_secs(58);
+        let cutoff = environment.started + Duration::from_secs(60);
+        let wait = move || std::thread::sleep(cutoff.saturating_duration_since(Instant::now()));
+        super::super::review_runner::BEFORE_SANDBOX_START.replace(Some(Box::new(wait)));
+        let answer = execute(ask(codex, None), &environment);
+        assert_eq!((answer.outcome, answer.program), (Outcome::TimedOut, None));
+        assert!(!bin.join("bwrap.argv").exists(), "bwrap started late");
+    }
+
     // trace:STORY-3966 | ai:claude
     #[test]
     fn story3966_deadline_is_the_reviewers_and_counts_from_the_start() {

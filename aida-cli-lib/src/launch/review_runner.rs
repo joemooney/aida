@@ -122,6 +122,8 @@ thread_local! {
     static BEFORE_RETRY_WAIT: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
         std::cell::RefCell::new(None);
     static PROBE_EXIT_NOW: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+    pub(super) static BEFORE_SANDBOX_START: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
+        std::cell::RefCell::new(None);
 }
 
 // trace:STORY-3966 | ai:codex
@@ -131,6 +133,9 @@ fn spawn_with_deadline(
     cancel: Option<&AtomicBool>,
     limit: Duration,
 ) -> Result<std::process::Child> {
+    // trace:STORY-3966 | ai:claude
+    not_cancelled(cancel)?;
+    ensure!(Instant::now() < end, DeadlineExceeded(limit));
     let mut result = cmd.spawn();
     for _ in 0..5 {
         if !matches!(&result, Err(e) if e.raw_os_error() == Some(libc::ETXTBSY)) {
@@ -798,6 +803,13 @@ impl RunnerCall<'_> {
                 agent.display
             )
         };
+        // trace:STORY-3966 | ai:claude
+        #[cfg(test)]
+        let exit_now = || PROBE_EXIT_NOW.take().unwrap_or_else(Instant::now);
+        #[cfg(not(test))]
+        let exit_now = Instant::now;
+        #[cfg(test)]
+        BEFORE_SANDBOX_START.with_borrow_mut(|hook| hook.as_mut().map(|hook| hook()));
         let started = Instant::now();
         let end = started + limit;
         // trace:STORY-3966 | ai:codex
@@ -811,7 +823,7 @@ impl RunnerCall<'_> {
         };
         let status = loop {
             match child.try_wait() {
-                Ok(Some(status)) if Instant::now() < end => break status,
+                Ok(Some(status)) if exit_now() < end => break status,
                 Ok(None) if Instant::now() < end => std::thread::sleep(POLL),
                 _ => {
                     let _ = child.kill();
@@ -1898,12 +1910,55 @@ mod reviewer_preflight_tests {
         with_reviewer("exit 0", "", |runner, probe, _| {
             let bwrap = probe.with_file_name("bwrap");
             let mut writer = Some(std::fs::File::options().write(true).open(bwrap).unwrap());
-            BEFORE_RETRY_WAIT.replace(Some(Box::new(move || drop(writer.take()))));
+            // trace:STORY-3966 | ai:claude
+            let cutoff = Instant::now() + Duration::from_secs(2);
+            let ran = std::rc::Rc::new(std::cell::Cell::new(false));
+            let flag = ran.clone();
+            BEFORE_RETRY_WAIT.replace(Some(Box::new(move || {
+                drop(writer.take());
+                flag.set(true);
+                std::thread::sleep(cutoff.saturating_duration_since(Instant::now()));
+            })));
             let error = runner
-                .sandbox_check_outside(runner.deadline, &[], Some(Instant::now()))
+                .sandbox_check_outside(runner.deadline, &[], Some(cutoff))
                 .unwrap_err();
-            assert!(error.to_string().contains("did not start in time"));
+            assert!(ran.get() && error.to_string().contains("did not start in time"));
             assert!(!probe.with_file_name("bwrap.argv").exists());
+        });
+    }
+
+    /// A passed cutoff starts nothing: neither a ready bwrap nor one being written.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_sandbox_passed_cutoff_starts_nothing() {
+        with_reviewer("exit 0", "", |runner, probe, _| {
+            BEFORE_RETRY_WAIT.replace(Some(Box::new(|| panic!("a start was tried"))));
+            let bwrap = probe.with_file_name("bwrap");
+            let open = || std::fs::File::options().write(true).open(&bwrap).unwrap();
+            for held in [false, true] {
+                let _writer = held.then(open);
+                let error = runner
+                    .sandbox_check_outside(runner.deadline, &[], Some(Instant::now()))
+                    .unwrap_err();
+                assert!(error.to_string().contains("did not start in time"));
+                assert!(!probe.with_file_name("bwrap.argv").exists());
+            }
+        });
+    }
+
+    /// A finished probe counts only where it was seen before the end.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_sandbox_rejects_exit_seen_at_the_end() {
+        with_reviewer("exit 0", "", |runner, _, _| {
+            let cutoff = Instant::now() + Duration::from_secs(60);
+            for (seen, accepted) in [(cutoff, false), (cutoff - Duration::from_secs(1), true)] {
+                PROBE_EXIT_NOW.set(Some(seen));
+                let checked =
+                    runner.sandbox_check_outside(Duration::from_secs(120), &[], Some(cutoff));
+                assert_eq!(checked.is_ok(), accepted, "{checked:?}");
+                assert!(PROBE_EXIT_NOW.get().is_none());
+            }
         });
     }
 
