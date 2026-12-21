@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Checked by hand: landing jobs, review watch, auto-train worker, wake watch alive; 8 open PRs, heads match verdicts or are in review; grant valid to 18:45 UTC.'
+due_since: 2026-12-21T05:00:01.514386216Z
+due_reason: every 1h
