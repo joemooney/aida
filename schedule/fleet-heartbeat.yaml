@@ -1,9 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T01:22:46.569253643Z
+last_run: 2026-12-21T02:54:12.854223291Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-due_since: 2026-12-21T02:24:08.658294782Z
-due_reason: every 1h
+note: 'Checked by hand (aida ps times out): review watch, auto-train worker, landing jobs and wake watch alive; 6 open PRs, heads match verdicts; grant valid to 18:45 UTC.'
