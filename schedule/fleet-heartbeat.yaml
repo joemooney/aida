@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-21T16:40:50.883352048Z
+last_run: 2026-12-21T16:41:29.226900843Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6412 in train 6414; 6413 r1 pushed 8dbdab9f41d, full CI started; 3962 lane running; 6410, 6399 wait for Joe; 6380 behind 6399.
-due_since: 2026-12-21T16:38:00.372775538Z
-due_reason: every 1h
+note: 6412 is in train 6414 since 09:24; nothing else ready to land.
