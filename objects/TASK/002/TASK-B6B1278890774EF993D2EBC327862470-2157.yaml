@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T13:51:21.845783447Z
+modified_at: 2026-12-21T14:26:16.974577156Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -434,6 +434,26 @@ comments:
   modified_at: 2026-12-21T13:46:48.927257872Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a298fe-fcbf-7b93-b56d-edce42038450
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 562f1c0bc4961a142c727c75d93add9837e722c3 with the pending native-seat diff for TASK-4359 part 2, slice 1. The merge-base commit diff is empty before host publication. The pending diff has the signed hunks in all eight files and 271 changed lines. There are no untracked deliverables.
+
+    AC1: [evidence: behavioral-test] The generated relay and reader cover the existing checked Stop record and no-context controls. Startup once-retention and per-attempt projection are at cli_entry.rs:142, launch_sequence.rs:257 and agent_launch.rs:8348. Request qualification is assigned to later slices.
+
+    AC2: [evidence: behavioral-test] The new ordinary foreground PTY row at tests/story_150_codex_rotation_tests.rs:478 checks the empty selector, voluntary raw wait status 0, zero pidfd sends and zero forced resets. The inherited terminal-helper and late-pidfd controls exercise escalation and an already-exited child. Report-triggered shutdown is assigned to later slices.
+
+    AC3: [evidence: behavioral-test] The existing rotation notice/handoff test and rotation PTY row at tests/story_150_codex_rotation_tests.rs:471 exercise the retained checks and terminal restore. Mutation 4 returned 101 at the saved-modes assertion after a real TERM and exit zero. The signed behavior was restored before the green run. The overlapping report and rotation row is assigned to slice 3.
+
+    Reviewed descriptor and UUID projection, matching evidence boundaries, repeated generations and ETXTBSY retries, canceled or reaped children, and parent directory replacement. An unavailable or linked evidence parent prevents a new selector, and unlink uses the pinned parent and generation UUID. An ordinary wait error still joins the rotation monitor. The teardown path is inspected here. The signed foreground row exercises the no-pipe launch, and the existing checked fixture exercises the relay and reader. No actionable issues found within this slice.
+
+    Final frozen tree f55a7ba23fc797802644bddf081c4bc9c7e63905 passed all 10 requested targeted tests, including both source scans. The production check and CLI build passed, along with formatting, the ratchet set, 11 structural tests, 51 fast gates, 58 CI guard tests and 81 gate-path/registry tests. Full CI and independent review are pending.
+  created_at: 2026-12-21T14:26:16.974577156Z
+  modified_at: 2026-12-21T14:26:16.974577156Z
+  session_id: 01a298de7679
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
