@@ -38,12 +38,12 @@ description: |-
   - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T23:03:57.017333301Z
+modified_at: 2026-12-21T23:09:15.515958498Z
 req_type: Story
 tags:
 - agent
@@ -626,6 +626,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a29add-c77b-75c1-bcd5-928cb5f15dd5
+  author: aida-session-start
+  timestamp: 2026-12-21T23:09:15.515955612Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
