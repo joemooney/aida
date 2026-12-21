@@ -8547,6 +8547,10 @@ pub(crate) fn run_agent_generation_with_io(
                     pty.expect("private PTY")
                         .wait(&mut run.child, input, output)
                 };
+                // trace:STORY-4419 | ai:codex
+                if let (Some(guard), Ok(status)) = (&mut host_hook_guard, &status) {
+                    guard.record_exit_code(status.code());
+                }
                 status
                     .and_then(|status| run.vendor_exit(status))
                     .map_err(std::io::Error::other)

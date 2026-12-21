@@ -1,12 +1,12 @@
 //! Generic host-side lifecycle hooks for foreground AIDA agent sessions.
 //! Fixed path `<home>/.config/aida/hooks/<event>.d/`; every component from
-//! `<home>` down is opened with `O_NOFOLLOW`, owner- and mode-checked. Null stdio,
+//! `<home>` down is owner- and mode-checked, with `O_NOFOLLOW` below home. Null stdio,
 //! scrubbed credentials, ETXTBSY retry, process-group kills, 4s event clock.
 // trace:STORY-4419 | ai:antigravity
 
 use crate::RetryEtxtbsy;
 use aida_core::exec_context::Environment;
-use aida_core::launch_policy::{LaunchVendor, DROPPED_AIDA_KEYS, OWNED_KEYS};
+use aida_core::launch_policy::{DROPPED_AIDA_KEYS, OWNED_KEYS};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -14,8 +14,10 @@ use std::time::{Duration, Instant};
 
 pub(crate) const DEFAULT_HOOK_TIMEOUT: Duration = Duration::from_secs(2);
 pub(crate) const MAX_EVENT_HOOK_BUDGET: Duration = Duration::from_secs(4);
-const EXTRA_CREDS: &str = "ANTHROPIC_AUTH_TOKEN CODEX_API_KEY OPENCODE_API_KEY \
-    GH_TOKEN GITHUB_TOKEN GITLAB_TOKEN GLAB_TOKEN CI_JOB_TOKEN";
+// trace:STORY-4419 | ai:codex
+const HOOK_CREDENTIALS: &str = "ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN \
+    OPENAI_API_KEY CODEX_API_KEY OPENCODE_API_KEY GEMINI_API_KEY GOOGLE_API_KEY \
+    GOOGLE_APPLICATION_CREDENTIALS GH_TOKEN GITHUB_TOKEN GITLAB_TOKEN GLAB_TOKEN CI_JOB_TOKEN SSH_AUTH_SOCK";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HostHookEvent {
@@ -75,6 +77,9 @@ impl AgentHookGuard {
         fire(HostHookEvent::AgentLaunch, &ctx);
         Self { ctx, armed: true }
     }
+    pub(crate) fn record_exit_code(&mut self, exit_code: Option<i32>) {
+        self.ctx.exit_code = exit_code;
+    }
     pub(crate) fn finish(mut self, exit_code: Option<i32>) {
         self.armed = false;
         self.ctx.exit_code = exit_code;
@@ -85,7 +90,6 @@ impl Drop for AgentHookGuard {
     fn drop(&mut self) {
         if self.armed {
             self.armed = false;
-            self.ctx.exit_code = None;
             fire(HostHookEvent::AgentExit, &self.ctx);
         }
     }
@@ -99,24 +103,13 @@ fn hooks_disabled_in(env: &Environment) -> bool {
     matches!(val.as_deref(), Some("1" | "true" | "yes" | "on"))
 }
 
-fn resolve_hooks_home(env: &Environment, fallback: Option<&Path>) -> Option<PathBuf> {
-    let get = |k: &str| env.get(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    aida_core::home::home_in(&get)
-        .or_else(|| fallback.map(Path::to_path_buf))
-        .filter(|h| h.is_absolute())
-}
-
 pub(crate) fn should_scrub_hook_env_key(key: &OsStr) -> bool {
     let Some(name) = key.to_str() else {
         return false;
     };
-    let vp = crate::vendors::profile::VendorProfile::for_vendor;
     OWNED_KEYS.iter().any(|(k, _)| *k == name)
         || DROPPED_AIDA_KEYS.contains(&name)
-        || EXTRA_CREDS.split_whitespace().any(|k| k == name)
-        || [LaunchVendor::Claude, LaunchVendor::Codex, LaunchVendor::Agy]
-            .into_iter()
-            .any(|v| vp(v).own_keys().contains(&name))
+        || HOOK_CREDENTIALS.split_whitespace().any(|k| k == name)
 }
 
 #[cfg(unix)]
@@ -150,6 +143,11 @@ fn discover_hooks_strict(home: &Path, event: HostHookEvent) -> Vec<PathBuf> {
     let Some(mut cur) = open_at(libc::AT_FDCWD, home.as_os_str().as_bytes(), df) else {
         return Vec::new();
     };
+    // Each checked directory is user-owned and writable only by that user. A same-user process outside
+    // containment could swap or install a hook. BUG-2985 refuses contained writable roots overlapping hooks.
+    if !ok(cur.as_raw_fd(), true) {
+        return Vec::new();
+    }
     let mut dir_path = home.to_path_buf();
     for seg in [".config", "aida", "hooks", event.names().1] {
         let Some(fd) = open_at(cur.as_raw_fd(), seg.as_bytes(), df | libc::O_NOFOLLOW) else {
@@ -191,7 +189,7 @@ pub(crate) fn fire(event: HostHookEvent, ctx: &AgentHookContext) {
     if hooks_disabled_in(&env) {
         return;
     }
-    if let Some(home) = resolve_hooks_home(&env, aida_core::home::home_dir().as_deref()) {
+    if let Some(home) = crate::home_dir() {
         run_in(
             &home,
             event,
@@ -253,7 +251,7 @@ fn run_in(
         let Ok(mut child) = cmd.spawn_retrying_etxtbsy() else {
             continue;
         };
-        let end = Instant::now() + per.min(rem);
+        let end = (Instant::now() + per).min(deadline);
         loop {
             match child.try_wait() {
                 Ok(Some(_)) | Err(_) => break,

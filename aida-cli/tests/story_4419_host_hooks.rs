@@ -31,8 +31,11 @@ fn real_agent_new_registers_before_hooks_propagates_nonzero_exit_and_scrubs_cred
     for d in [&repo, &home, &bin] {
         std::fs::create_dir_all(d).unwrap();
     }
-    let claude = "#!/bin/sh\n[ \"$1\" = --version ] && { echo '2.1.0 (Claude Code)'; exit 0; }\nsleep 0.2\nexit 42\n";
-    write_exec(&bin.join("claude"), claude);
+    chmod(&home, 0o700);
+    let claude =
+        "#!/bin/sh\n[ \"$1\" = --version ] && { echo '2.1.0 (Claude Code)'; exit 0; }\nsleep 0.2\n";
+    let vendor = bin.join("claude");
+    write_exec(&vendor, &format!("{claude}exit 42\n"));
     write_exec(&bin.join("gh"), "#!/bin/sh\nexit 1\n");
     for line in [
         "init -q -b main",
@@ -101,15 +104,26 @@ fn real_agent_new_registers_before_hooks_propagates_nonzero_exit_and_scrubs_cred
          \"${{AIDA_AGENT_SEAT:-}}\" \"$AIDA_AGENT_PID\" \"${{AIDA_AGENT_EXIT_CODE:-}}\" \"${{HERDR_PANE_ID:-}}\" \
          \"${{{g}:-}}\" \"${{ANTHROPIC_API_KEY:-}}\" >> '{}'\n", log.display()
     );
-    write_exec(&hooks.join("agent-launch.d/10-rec"), &lsh);
-    write_exec(&hooks.join("agent-exit.d/10-rec"), &esh);
+    for (event, record, tail) in [
+        ("agent-launch", &lsh, "exit 11"),
+        ("agent-exit", &esh, "sleep 30"),
+    ] {
+        let second = format!(
+            "#!/bin/sh\necho '{event}-second' >> '{}'\n{tail}\n",
+            log.display()
+        );
+        write_exec(&hooks.join(format!("{event}.d/20-second")), &second);
+        write_exec(&hooks.join(format!("{event}.d/10-rec")), record);
+    }
+    write_exec(&repo.join(".aida/hooks/agent-launch.d/10-project"), &lsh);
 
-    let env = [
+    let mut env = vec![
         (g, grant.as_str()),
         ("ANTHROPIC_API_KEY", "sk-ant-x"),
         ("HERDR_PANE_ID", "pane-4419"),
     ];
-    let out = run(&env, "agent new claude --role implementer --seat seat-4419");
+    let agent_new = "agent new claude --role implementer --seat seat-4419";
+    let out = run(&env, agent_new);
     assert_eq!(
         out.status.code(),
         Some(42),
@@ -118,14 +132,30 @@ fn real_agent_new_registers_before_hooks_propagates_nonzero_exit_and_scrubs_cred
     );
     let body = std::fs::read_to_string(&log).unwrap();
     let lines: Vec<&str> = body.lines().collect();
-    assert_eq!(lines.len(), 2, "{body:?}");
+    assert_eq!(lines.len(), 4, "{body:?}");
     let pid = lines[0].split('|').nth(5).unwrap();
     assert_eq!(
         lines[0],
         format!("agent-launch|yes|claude|implementer|seat-4419|{pid}||pane-4419||")
     );
     assert_eq!(
-        lines[1],
+        lines[2],
         format!("agent-exit|claude|implementer|seat-4419|{pid}|42|pane-4419||")
     );
+    assert_eq!(lines[1], "agent-launch-second");
+    assert_eq!(lines[3], "agent-exit-second");
+
+    std::fs::remove_file(&log).unwrap();
+    env.push(("AIDA_NO_HOOKS", "1"));
+    assert_eq!(run(&env, agent_new).status.code(), Some(42));
+    assert!(!log.exists(), "AIDA_NO_HOOKS must suppress both events");
+
+    env.pop();
+    write_exec(&vendor, &format!("{claude}exit 0\n"));
+    let out = run(&env, agent_new);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let body = std::fs::read_to_string(&log).unwrap();
+    let lines: Vec<_> = body.lines().collect();
+    assert_eq!(lines.len(), 4, "{body:?}");
+    assert!(lines[2].ends_with("|0|pane-4419||"), "{body:?}");
 }
