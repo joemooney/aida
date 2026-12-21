@@ -10,12 +10,12 @@ description: |
   - AC2: each such landing records the mandate id in the train record and the landed spec's history, so `aida mandate status` and the audit trail show what it shipped.
   - AC3: when the mandate expires or is stopped, supervised PRs fall back to human-only on the next poll; a test.
   - AC4: set the knob to true in .aida/config.toml once it lands (a follow-up).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T00:46:13.057167157Z
+modified_at: 2026-12-21T00:46:27.237376514Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07e181bb
@@ -2678,6 +2678,13 @@ comments:
   modified_at: 2026-12-21T00:46:12.593895937Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29610-67a5-75b3-afb5-7299fa7b2df2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: PR 6377 round 1 F2 requires aida-cli-lib/src/forge.rs:2517, outside the binding file list. GitHubForge::merge_checked owns the merge subprocess and its output_at_launch callback, which fires immediately after successful spawn and before waiting for output. VerifiedTrainMerge only sees pre-launch checks and the final retry result, so it cannot record successful launch or preserve that fact across a later refusal without wiring the existing callback. The brief requires stopping when another file is needed. No source changes or publication.. No triage reason was given.'
+  created_at: 2026-12-21T00:46:27.237374960Z
+  modified_at: 2026-12-21T00:46:27.237374960Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
@@ -3303,6 +3310,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a29610-67a5-75b3-afb5-7282ceccc032
+  author: joe
+  timestamp: 2026-12-21T00:46:27.237361678Z
+  session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: fd10cfd3049a6cdf799e17ca5d2d70b27f35d9d7
@@ -3311,8 +3327,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: fd10cfd3049
   vendor: claude
-attention_reason:
-  category: blocked-dependency
-  detail: PR 6377 round 1 F2 requires aida-cli-lib/src/forge.rs:2517, outside the binding file list. GitHubForge::merge_checked owns the merge subprocess and its output_at_launch callback, which fires immediately after successful spawn and before waiting for output. VerifiedTrainMerge only sees pre-launch checks and the final retry result, so it cannot record successful launch or preserve that fact across a later refusal without wiring the existing callback. The brief requires stopping when another file is needed. No source changes or publication.
-  raised_by: implementer
-  raised_at: 2026-12-21T00:33:52.245519427Z
