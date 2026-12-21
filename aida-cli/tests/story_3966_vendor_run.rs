@@ -203,6 +203,10 @@ fn story3966_untyped_failures_after_the_start_are_vendor_errors() {
             json!({"stdout_max": 1000}),
         ),
         (
+            "head -c 5000 /dev/zero >&2; sleep 30",
+            json!({"stderr_max": 1000}),
+        ),
+        (
             "exec <&-; echo '{}'",
             json!({"prompt": "x".repeat(1 << 20)}),
         ),
@@ -896,6 +900,12 @@ fn story3966_check_runs_the_checks_of_run_and_starts_no_run() {
         said,
     );
     assert_eq!((answer, started(&host)), (want, (true, false)));
+
+    // An answer that says nothing about the sign-in does not stand against a run.
+    let old = codex("echo 'no such command' >&2; exit 2", "echo ok");
+    let (answer, code) = check(&old, &["codex"]);
+    assert_eq!((&answer["sign_in"]["state"], code), (&json!("unclear"), 0));
+    assert_eq!(started(&old), (true, false));
 
     let mut key = codex("exit 1", "echo ok");
     key.vars.push(("OPENAI_API_KEY", "sk-test".into()));
