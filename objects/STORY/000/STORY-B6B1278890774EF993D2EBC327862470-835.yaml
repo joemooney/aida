@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T14:46:34.159200485Z
+modified_at: 2026-12-21T14:47:36.004181030Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3029,6 +3029,20 @@ comments:
   created_at: 2026-12-21T14:46:34.159183928Z
   modified_at: 2026-12-21T14:46:34.159183928Z
   session_id: 01a2990a8e9a
+- id: 01a29912-80d7-7c91-853f-ea2455015fd7
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 07:5x MST), PR 6413 (STORY-3181 S3-2b2a) at c512ee0afd5: request-changes stands. One fix round, the last, TESTS ONLY, same branch, codex. No finding says the code is wrong; the three rows close real gaps in a merge gate.
+    1. F1: with the setting on, one draft-only record and one supervised record without cover, each refused at the live member gate with no merge launch, on a record that only the captured inventory resolves correctly. Must fail when the gate goes back to the old records.
+    2. F2: a named, resolvable, uncovered record stays out of the baseline; an ambiguous lease claim whose ID appears nowhere in the message refuses. Must fail when the uncovered filter or the ambiguity check is removed.
+    3. F3: an unrelated malformed object in the store while the car's own record is readable: the gate reports the coverage evidence as unavailable and admits no member. Must fail when the read falls back to the tolerant loader.
+    4. F4: the unused refusal arm and the redundant lease write go.
+    CAP 75 further changed lines, whole PR at most 300. Files: story_3181_auto_train_knob_tests.rs only. If a new test shows a real fault in the code, the lane stops and reports it.
+    The interface for slice b stays, so its signature (ad91c32fabdb) stays valid.
+  created_at: 2026-12-21T14:47:36.004181030Z
+  modified_at: 2026-12-21T14:47:36.004181030Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
