@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T08:16:00.990095287Z
+modified_at: 2026-12-21T08:54:57.522459991Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -524,6 +524,15 @@ comments:
   created_at: 2026-12-21T08:11:19.732236506Z
   modified_at: 2026-12-21T08:11:19.732236506Z
   session_id: 01a2974a01e5
+- id: 01a297cf-a4f2-7320-8c6f-551d44705cc1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fb04e01856b (PR 6399, b1 round 2). Diff of the round: 7 lines, tests only (task_2712_codex_native_sandbox_tests.rs). bug_2985_codex_bg_passes_a_disjoint_planned_lane accepts only Ok or the detached keyring refusal from issue_detached_launch_child, which comes after rescope_contained_settings; any other error fails and is printed. Lane outcome: the keyring refusal. Mutation (own error just before rescope) -> FAILED at :647, restored by hand. Portability ratchet already green on the merged branch (toml_string), no baseline change. Gates rc=0: cargo fmt --check, make check-ci-fast (51 gates); final run bug_2985 task_2712 story_1888_gate_paths_tests story_1728_command_registry_tests -> 120 passed, 0 failed. Probe 5: no production authority path changed, and no test was weakened (the assertion is stricter than before). Residual: the substring also matches the contained-launch keyring message; that path is not reachable from agent_new_codex_bg. The absolute '..' spelling in the fresh builder stays deferred (main behaves the same).
+  created_at: 2026-12-21T08:54:57.522459991Z
+  modified_at: 2026-12-21T08:54:57.522459991Z
+  session_id: 01a297abbc20
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
