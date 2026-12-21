@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T11:16:21.400440888Z
+modified_at: 2026-12-21T11:30:04.363594415Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -346,6 +346,16 @@ comments:
   created_at: 2026-12-21T11:16:21.400437930Z
   modified_at: 2026-12-21T11:16:21.400437930Z
   session_id: 01a29842ac1d
+- id: 01a2985d-a9b2-7af1-a4d1-3aea63875353
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 04:40 MST), TASK-4359 part 2 is split. The lane on brief e646f75b3c39 stopped at the cap, as told: formatted draft 570 changed lines before guard entries, PTY fixtures 285 against an estimate of 63. No commit, no PR. Nothing of the draft was tested beyond one cargo check. Brief e646f75b3c39 must not start again as it is.
+    PART 2a, SIGNED IN ADVANCE: exactly step 6 of e646f75b3c39 (the limit in receive_report_stop), its lines in task_4359_generated_stop_relay, and must-fail 5. Cap 25. Codex. Commit and title say (Refs TASK-4359). No other change. Product cuts this brief from the signed text and launches without a new signature.
+    THE REST: new briefs, each sized from the recovered draft and not from an estimate. The draft is in the lane's headless log on dell1 (task-4359-b1-2b2-stop-shutdown-01a29841-e274-79a3-96d2-26d557627014.jsonl; the first diff and the scripts that followed). Each slice stays at or under 300 with its own tests, compiles without allow(dead_code), and no test row of e646f75b3c39 is dropped: the briefs carry a table that says which slice holds which row. Production behaviour that ends a child never lands before the tests that prove it ends only the right child. The last slice completes TASK-4359. Each needs my signature.
+  created_at: 2026-12-21T11:30:04.363594415Z
+  modified_at: 2026-12-21T11:30:04.363594415Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
