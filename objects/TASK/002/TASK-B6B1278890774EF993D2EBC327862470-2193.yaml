@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T18:07:28.457882720Z
+modified_at: 2026-12-21T18:10:18.672879339Z
 req_type: Task
 comments:
 - id: 01a299af-c94f-7582-a184-d5b95f70652f
@@ -38,6 +38,22 @@ comments:
   modified_at: 2026-12-21T17:39:23.751569735Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299cc-17d4-7071-832f-49704d61054a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9b27c8a90ce852d293fee5dc2c0a780815327596 and the native seat diff against HEAD (stable patch ID 915a6fedc451; no untracked additions).
+
+    AC1: [evidence: behavioral-test]  checks order on edit, done and legacy edit for each terminal refusal fixture, including grant, agent, headless, deputy and non-TTY shells. A partial display edge remains when a criterion contains an unterminated terminal escape. The sanitizer probe showed that it can consume later criteria. Filed BUG-DELL1-029 for follow-up.
+    AC2: [evidence: behavioral-test]  requires the criteria command and evidence instruction before the refusal reason. Inspected the operator exception in .
+    AC3: [evidence: behavioral-test] The typed-completion test checks that refused edits emit zero old notices.  still expects two automatic notices.
+    AC4: [evidence: behavioral-test] The fixtures compare stored state across refusals, assert the withheld audit event and exercise a successful typed override and a changed-criteria race. The same  call determines authority and the same  method receives the same root and requirement. No changes to gate files, typed-ID handling, criteria hashing or error propagation to the CLI.
+
+    Probed cross-references, terminal formatting, zero/singular/plural rendering and adversarial inputs. The existing fixture strips ANSI and carriage returns. Product’s three mutation results apply to the behavioral diff after normalizing the four required trace vendor tags. The native launcher owns the commit and publication.
+  created_at: 2026-12-21T18:10:18.672879339Z
+  modified_at: 2026-12-21T18:10:18.672879339Z
+  session_id: 01a299c8ff23
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
