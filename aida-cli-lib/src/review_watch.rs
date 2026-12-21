@@ -977,7 +977,9 @@ impl Store {
                     // Keep an owed receipt and its log even after closure.
                     // trace:BUG-2863 | ai:codex
                     (active(attempt)
-                        && (attempt.admission_hub.is_some() || attempt.settle.is_some()))
+                        && (attempt.admission_hub.is_some()
+                            || attempt.settle.is_some()
+                            || (attempt.phase == Phase::Running && attempt.review_lease.is_some())))
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -1050,12 +1052,11 @@ impl Store {
         })
     }
     /// An attempt whose dispatcher is provably gone (its exact kernel start
-    /// identity no longer runs) can never record its own outcome: record it
-    /// exited and free its slot. That covers a reservation never claimed and
-    /// a claimed review whose terminal receipt was lost (a crash, or a lock
-    /// that stayed busy past the deadline). Callers hold the global lock.
+    /// identity no longer runs) can never record its own outcome. Lost
+    /// reviews share one receipt deadline so callers can hold the global lock.
     // trace:TASK-1993 | ai:claude
     fn reconcile_lost_dispatchers(&self, state: &mut State) {
+        let mut receipt_deadline = None;
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
@@ -1087,9 +1088,29 @@ impl Store {
                 // Confirm the whole attempt before publishing that evidence.
                 // trace:TASK-3777 | ai:codex
                 let diagnostic = if attempt.phase == Phase::Running {
-                    match confirm(attempt).map_err(anyhow::Error::msg)
-                        .and_then(|()| finish_confirmed_review(&self.root, attempt)) {
-                        Ok(()) => diagnostic,
+                    // trace:BUG-2863 | ai:codex
+                    match confirm(attempt).map_err(anyhow::Error::msg).and_then(|()| {
+                        let Some(snapshot) = &attempt.review_lease else {
+                            return Ok(true);
+                        };
+                        let until = *receipt_deadline.get_or_insert_with(|| {
+                            std::time::Instant::now() + SETTLE_LEASE_WAIT
+                        });
+                        if std::time::Instant::now() >= until {
+                            return Ok(false);
+                        }
+                        #[cfg(test)]
+                        {
+                            BEFORE_LOST_RECEIPT.with_borrow_mut(|slot| {
+                                if let Some(probe) = slot.as_mut() {
+                                    probe();
+                                }
+                            });
+                        }
+                        review_ended(&self.root, snapshot, until)
+                    }) {
+                        Ok(true) => diagnostic,
+                        Ok(false) => continue,
                         Err(error) => bounded_diagnostic(&format!(
                             "{diagnostic}; review completion receipt refused; retained checkout requires recovery: {error:#}"
                         )),
@@ -3025,11 +3046,13 @@ fn settle_receipt(
 #[cfg(test)]
 thread_local! {
     static BEFORE_SETTLE_RESULT: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+    static BEFORE_LOST_RECEIPT: std::cell::RefCell<Option<Box<dyn FnMut()>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Whether the captured review lease has ended, publishing its receipt if it is
-/// still owed. `false` means a lock or `until` ran out. Never call this with
-/// admission.lock held. The answer frees a slot and permits no cleanup.
+/// still owed. `false` means a lock or `until` ran out. With admission.lock
+/// held, use the short shared reconciliation deadline. The answer frees a slot
+/// and permits no cleanup.
 // trace:BUG-2863 | ai:codex
 fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Result<bool> {
     let lease: crate::SessionLease = toml::from_str(snapshot)?;
@@ -3045,24 +3068,6 @@ fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Resul
         Some(until),
     )?;
     Ok(outcome != crate::ownership::reader::ReceiptOutcome::Deferred)
-}
-
-// A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
-// still receives completion evidence after every process is confirmed gone.
-// Tree, remote coverage and merge-hold guards remain in the pickup path.
-// trace:BUG-2498 | ai:codex
-fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
-    // Callers have already confirmed all recorded processes gone.
-    // trace:TASK-3777 | ai:codex
-    if let Some(snapshot) = &attempt.review_lease {
-        let lease: crate::SessionLease = toml::from_str(snapshot)?;
-        if crate::lease_path(root, &lease.id).exists()
-            && !crate::ownership::reader::review_lease_ended(root, &lease)
-        {
-            crate::ownership::reader::review_finished(root, &lease)?;
-        }
-    }
-    Ok(())
 }
 
 fn attempt_mut<'a>(state: &'a mut State, key: &str, token: &str) -> Option<&'a mut Attempt> {
