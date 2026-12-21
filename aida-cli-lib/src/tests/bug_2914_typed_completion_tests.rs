@@ -75,6 +75,12 @@ fn refused(route: &str, store: &Path, reason: &str) -> String {
         error.contains(&format!("{SPEC} was not completed: ")) && error.contains(reason),
         "{route}: {error}"
     );
+    // The cause and the next step come before the terminal reason.
+    // trace:TASK-4404 | ai:codex
+    let cause = "1 acceptance criterion is unchecked (\"Finish validation\").";
+    let next = format!("\"aida criteria {SPEC}\", mark a criterion [x] only with evidence");
+    let at = [cause, &next, reason].map(|text| error.find(text).expect(text));
+    assert!(at.is_sorted(), "{route}: {error}");
     let after = serde_json::to_value(on_disk(store)).unwrap();
     assert_eq!(after, before, "{route}");
     error
@@ -86,7 +92,7 @@ fn a_person_types_the_spec_id_to_complete() {
         let stderr = String::from_utf8(output.stderr).unwrap();
         let count = |text| stderr.matches(text).count();
         assert_eq!(count("\n  - Finish validation\n"), 3, "{stderr:?}");
-        assert_eq!(count("1 acceptance criterion is unchecked. Check"), 3);
+        assert_eq!(count("1 acceptance criterion is unchecked. Check"), 0);
         return;
     }
     for route in ROUTES {
@@ -132,7 +138,9 @@ fn everyone_else_is_refused_with_the_reason() {
     ] {
         env.set_key(key, &value);
         ROUTES.map(|route| {
-            assert!(!refused(route, &store, reason).contains(&value) || value == "job")
+            // The count is no leak of the value "1". trace:TASK-4404 | ai:codex
+            let error = refused(route, &store, reason).replace("1 acceptance criterion", "");
+            assert!(!error.contains(&value) || value == "job")
         });
         if key.starts_with(GRANT_ENV) {
             env.set_key("AIDA_AGENT_NAME", "seated"); // the grant is named first

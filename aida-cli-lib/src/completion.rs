@@ -62,11 +62,15 @@ pub(crate) fn unchecked_hash(req: &Requirement) -> Option<String> {
 /// under the store lock.
 // trace:BUG-2914 | ai:claude
 pub(crate) fn authority_or_withhold(req: &Requirement, root: Option<&Path>) -> Result<Authority> {
-    ask_operator(req).map_err(|reason| {
-        if let Some(veto) = completion_veto(req) {
-            veto.withhold(root, req);
+    ask_operator(req).map_err(|reason| match completion_veto(req) {
+        // trace:TASK-4404 | ai:codex
+        Some(veto) => {
+            if let Some(root) = root {
+                let _ = veto.record(root, req);
+            }
+            not_completed(req, veto.explain(req, &reason))
         }
-        not_completed(req, reason)
+        None => not_completed(req, reason),
     })
 }
 
@@ -147,13 +151,31 @@ impl Veto {
         dir.join(format!("{}-{}", req.id, self.criteria_hash))
     }
 
+    fn count(&self) -> String {
+        match self.unchecked.len() {
+            1 => "1 acceptance criterion is unchecked".to_string(),
+            n => format!("{n} acceptance criteria are unchecked"),
+        }
+    }
+
+    /// The cause first, then the reader's next step, then why this shell
+    /// cannot override. Text only: nothing here decides or allows anything.
+    // trace:TASK-4404 | ai:codex
+    fn explain(&self, req: &Requirement, reason: &anyhow::Error) -> String {
+        let id = req.friendly_id();
+        let items: Vec<_> = self.unchecked.iter().map(|i| format!("\"{i}\"")).collect();
+        let items = items.join("; ");
+        let items = aida_term::terminal_text::sanitize_terminal_text(&items, false);
+        format!(
+            "{} ({items}). Look for evidence with \"aida criteria {id}\", mark a criterion [x] only with evidence, then complete the spec again. If one was not done or no longer applies, the operator decides and can complete the spec in a plain terminal. Refused here: {reason}",
+            self.count()
+        )
+    }
+
     // trace:BUG-2914 | ai:claude
     fn withhold(&self, root: Option<&Path>, req: &Requirement) {
         let id = req.friendly_id();
-        let open = match self.unchecked.len() {
-            1 => "1 acceptance criterion is unchecked".to_string(),
-            n => format!("{n} acceptance criteria are unchecked"),
-        };
+        let open = self.count();
         eprintln!(
             "  {id}: completion withheld, {open}. Check them off, or run \"aida edit {id} --status completed\" yourself in a plain terminal outside any agent session, with no AIDA grant set, and type the spec ID when asked."
         );
