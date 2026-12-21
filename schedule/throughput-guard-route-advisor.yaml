@@ -5,4 +5,22 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6403 is in train 6406 since 04:06; no branch update needed.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6380.
+
+  land #6407 (the reconciler shows STALE-CI-BASE: update branch from base) (#6407 is approved at 6ea10660 and has not landed for 39 min (approved at 6ea10660199f))
+  launch a reviewer for #6399 at 3c8b6a4c (#6399 at 3c8b6a4c has had no verdict and no reviewer for 40 min)
+due_since: 2026-12-21T12:10:04.463932833Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T12:10:04Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6380.
+
+    land #6407 (the reconciler shows STALE-CI-BASE: update branch from base) (#6407 is approved at 6ea10660 and has not landed for 39 min (approved at 6ea10660199f))
+    launch a reviewer for #6399 at 3c8b6a4c (#6399 at 3c8b6a4c has had no verdict and no reviewer for 40 min)
