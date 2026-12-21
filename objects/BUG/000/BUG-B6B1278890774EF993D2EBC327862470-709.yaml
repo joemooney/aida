@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T01:49:57.785401203Z
+modified_at: 2026-12-21T02:00:01.303156017Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0dc9a5b9
@@ -254,6 +254,21 @@ comments:
   created_at: 2026-12-21T01:46:40.466323750Z
   modified_at: 2026-12-21T01:46:40.466323750Z
   session_id: 01a296425fbc
+- id: 01a29653-c3d6-7160-a684-d4b63501f57c
+  author: joe
+  content: |
+    OPERATOR DECISION (Joe, 2026-12-20 18:59 MST, in the advisor's terminal: "I agree with your recommendations"), on PR 6383 at 113823a222b (BUG-2985 a2, Refs), recorded by the advisor.
+    Joe decided this PR himself, as his ruling of 2026-12-07 allows for containment code: it LANDS on this decision once the full CI at this exact head is green. This is NOT a review approval. The review by codex at this head asked for changes; its findings stay open as follow-ups on BUG-2985, slice (b):
+    1. `agent new codex --bg` started from the home folder with --cwd in another project is refused although it should start. Until then: start it from the project folder.
+    2. A launch through the shared wrapper is refused when the hooks folder resolves into a Cargo slot folder that the wrapper does not make writable.
+    3. Native Claude launches without the OS wrapper, by the ambient settings route and by headless resume, do not check the start folder. Main has the same gap. This one must be on main BEFORE STORY-4419 lands, because hooks run from then on.
+    4. No test covers the ordinary wrapper's extra writable binds.
+    5. The mutation evidence is from the tree before the last test change.
+    Before landing, the advisor checks in full CI the ten tests that failed in the lane's sandbox.
+  created_at: 2026-12-21T02:00:01.303156017Z
+  modified_at: 2026-12-21T02:00:01.303156017Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
