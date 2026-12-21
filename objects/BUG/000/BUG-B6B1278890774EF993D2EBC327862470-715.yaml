@@ -25,8 +25,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-21T21:47:28.965327324Z
+modified_at: 2026-12-21T22:10:05.691414202Z
 req_type: Bug
+comments:
+- id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21 15:2x MST): the operator approved archiving the old notices. `aida mailbox archive <id>` archived 5 of 2,993. The rest are refused with "unread or not visible to the selected inbox": the advisor inbox view is capped ("retained mail (too many entries)"), so these notices are never shown, never get a read receipt and can never be archived. This cleanup stays blocked until the view can reach them or the archive command can select by sender and subject. Not in this bug's slices; filed here so slice 2 knows.
+  created_at: 2026-12-21T22:10:05.691414202Z
+  modified_at: 2026-12-21T22:10:05.691414202Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 execution_mode: drive
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
