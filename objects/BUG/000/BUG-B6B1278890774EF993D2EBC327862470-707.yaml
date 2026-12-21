@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T02:49:06.954117633Z
+modified_at: 2026-12-21T02:49:09.873892827Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -349,6 +349,13 @@ comments:
   created_at: 2026-12-21T02:49:06.954117633Z
   modified_at: 2026-12-21T02:49:06.954117633Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29680-c0cd-76e2-84d3-ab569d146c8e
+  author: joe
+  content: 'Advisor ruling (2026-12-20 19:4x) on slice B: AC4 now reads: a terminal signal during the label write ends the forge program and then AIDA. The case where the program has already ended while a helper still holds its pipe is dropped as an accepted limit (pressing Ctrl-C again is enough), so the shared runner does not change. Slice B is the label write''s time limit, its signal handling and the two corrected tests; it completes this bug.'
+  created_at: 2026-12-21T02:49:09.873892827Z
+  modified_at: 2026-12-21T02:49:09.873892827Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
