@@ -15,12 +15,12 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T23:00:35.768494709Z
+modified_at: 2026-12-21T23:01:41.810483220Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -228,6 +228,15 @@ history:
   timestamp: 2026-12-21T20:22:47.299173015Z
   session_id: 01a299fa599a
   changes: []
+- id: 01a29ad6-db32-7ba0-ba8e-31cb068eb601
+  author: joe
+  timestamp: 2026-12-21T23:01:41.810476178Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -238,3 +247,6 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
