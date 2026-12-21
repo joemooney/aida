@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T05:05:27.882377797Z
+modified_at: 2026-12-21T05:39:26.612741960Z
 req_type: Story
 tags:
 - agent
@@ -305,6 +305,27 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4419-host-hooks` at head `53fae0465ba26a94b520816b82d3d8a341f8fbd9`.'
   created_at: 2026-12-21T05:01:24.706350343Z
   modified_at: 2026-12-21T05:01:24.706350343Z
+- id: 01a2971c-a57b-7250-a4c5-8fe9c0838b9d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `19dc9563f78d53cb4255542e98129ac1b7ab3e56`. In this native seat the Round 1 edits are uncommitted. Reviewed the merge-base diff from `origin/main` and the working-tree round diff.
+
+    - AC1: [evidence: behavioral-test] The `story_4419_host_hooks` fixture checks sorted launch programs, the registration row, launch context, and inherited terminal metadata. The env unit fixture checks exact scrubbing and preservation of ordinary settings.
+    - AC2: [evidence: behavioral-test] The integration fixture checks sorted exit programs and native codes 42 and 0. `host_hooks_drop_sends_recorded_exit_code` tests the early-return guard behavior with code 7. In `run_agent_generation_with_io`, the write of the waited code precedes `run.vendor_exit(status)`.
+    - AC3: [evidence: behavioral-test] The integration fixture puts a failing program on launch and a sleeping program on exit. The unit fixture checks process-group termination and the exact markers within the event budget. Inspected the host spawn and null stdio in `host_hooks::run_in`.
+    - AC4: [evidence: behavioral-test] The fixture compares all enabled event records with executable project hooks present, then verifies both events are suppressed by `AIDA_NO_HOOKS=1`.
+    - AC5: [evidence: manual-inspection] Reviewed the six files in the PR's merge-base diff. Terminal metadata is inherited through generic env projection, and there is no integration-specific production implementation.
+    - AC6: [evidence: behavioral-test] The unit and integration fixtures exercise discovery, environment classification, launch and exit sequencing, and failure isolation.
+
+    Deep pass: verified exact, case-sensitive credential matches and trimmed/case-folded opt-out values. Checked that non-UTF-8 env keys take the existing passthrough path and a relative home yields no candidates. Reviewed path multiplicity and event order, including an absent event directory and the budget's suppressed third hook. Confirmed owner/mode checks on the opened home and each directory below it. The advisor's path execution ruling allows a same-user process outside containment to swap a hook, which that process can already install. BUG-2985's final writable-root overlap refusal is on main at `5c51a7ce0ef`. The patch grants no launch or publication authority.
+
+    Validation at self-review: all four required mutations failed for the intended assertion and were restored. The clean diff is 40 production lines and 168 total lines. Rustfmt, the 440-test ratchet manifest, the 11 structural-guard tests, and the non-test build check for both packages passed. Runtime and remaining source gates are tracked separately in the launcher and PR-body handoff.
+  created_at: 2026-12-21T05:39:26.612741960Z
+  modified_at: 2026-12-21T05:39:26.612741960Z
+  session_id: 01a296fd4633
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
