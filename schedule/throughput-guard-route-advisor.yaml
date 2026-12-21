@@ -5,4 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6390 is approved at 380c566fcf0 and green; the landing job clears its old rework hold and trains it next with 6377 and 6391, right after train 6395 (all green, merging).
+note: '[STUCK-MERGE] #6377 is approved at a18171cc and has not landed for 84 min (approved at a18171cc8ce1) -> land #6377 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6390 is approved at 380c566f and has not landed for 65 min (approved at 380c566fcf0b) -> land #6390 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6391 is approved at 54854c4f and has not landed for 53 min (approved at 54854c4fd31e) -> land #6391 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6380 has changes requested at f10319a6 (round 1, CI red) and no lane or session on it for 277 min -> route rework of #6380 to a lane'
+due_since: 2026-12-21T05:41:01.414510505Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T05:41:01Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6377 is approved at a18171cc and has not landed for 84 min (approved at a18171cc8ce1) -> land #6377 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6390 is approved at 380c566f and has not landed for 65 min (approved at 380c566fcf0b) -> land #6390 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6391 is approved at 54854c4f and has not landed for 53 min (approved at 54854c4fd31e) -> land #6391 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REWORK] #6380 has changes requested at f10319a6 (round 1, CI red) and no lane or session on it for 277 min -> route rework of #6380 to a lane'
