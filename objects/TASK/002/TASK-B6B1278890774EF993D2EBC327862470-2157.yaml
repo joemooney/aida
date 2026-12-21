@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T14:47:41.348279341Z
+modified_at: 2026-12-21T15:04:05.869901517Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -514,6 +514,18 @@ comments:
     Slice 3's brief 858a1976495e changes by this only; cap 175 becomes 240. Product sends the changed brief for signature; slice 2 is not affected.
   created_at: 2026-12-21T14:47:41.348279341Z
   modified_at: 2026-12-21T14:47:41.348279341Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29921-9ae7-7fb1-9a87-5c4cf0ab11d5
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 08:0x MST), PR 6412 (TASK-4359 slice 1) at 04937f5073b: approved, but full CI is red in one test, gate/tests/bug_1918_review_authority_tests.rs:1263, launched_worker_is_bound_by_the_real_launch_binding. It looks for the source text ".spawn_retrying_etxtbsy()", which slice 1 replaced by the shared retry helper. The order the test protects (bind, spawn, record) holds; checked by the advisor in this head's file.
+    ONE FIX ROUND. SIGNED EXCEPTION under gate/: only that line, tracked.find("retrying_etxtbsy("), which matches the old and the new form. Nothing else changes. The PR body names the line and why.
+    MUST FAIL: with bind_worker_env moved after the spawn the test is red.
+    CAP 4 changed lines. Codex, same branch, one push. Last gate adds bug_1918_review_authority_tests to the brief's filter.
+    LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T15:04:05.869901517Z
+  modified_at: 2026-12-21T15:04:05.869901517Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
