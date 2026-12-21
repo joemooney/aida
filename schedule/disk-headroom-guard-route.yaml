@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: The 24h growth figure still covers the hours before the clean-up; /mnt/build has far more free space than the 60 GiB floor.
+due_since: 2026-12-21T09:46:07.353134617Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-21T09:41:29.903487830Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 59.8 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
