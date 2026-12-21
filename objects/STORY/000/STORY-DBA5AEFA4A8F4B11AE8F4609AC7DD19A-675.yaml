@@ -1,5 +1,6 @@
 id: 01a29730-e9f8-7501-830e-20016748e337
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-675
+agreed_id: STORY-4444
 title: 'Review PR-6380: [AI:antigravity] feat(agent): host-side agent-launch and agent-exit lifecycle hooks (STORY-4419)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a296fd`) for branch `story-4419-host-hooks-v2`.
@@ -33,6 +34,12 @@ history:
 - id: 01a29731-5171-7063-a4de-b38cd6dcd581
   author: dirtlab
   timestamp: 2026-12-21T06:02:01.457847678Z
+  changes: []
+- id: 01a29731-a7a2-73a0-8f3f-efa15c0566e9
+  author: joe
+  timestamp: 2026-12-21T06:02:23.522563617Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7788ebe18e3a44f7b38b73f15f8b2f01dd9a32b4
