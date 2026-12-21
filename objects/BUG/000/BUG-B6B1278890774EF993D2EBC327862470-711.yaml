@@ -1,0 +1,36 @@
+id: 01a2998c-4367-75b1-880f-34ab02e048d7
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-711
+agreed_id: BUG-2987
+title: aida criteria stops for every spec when one source file is not valid UTF-8
+description: |
+  Found on 2026-12-21 by an agent in another project and reported by the operator.
+
+  PROBLEM
+  `aida criteria <ID>` fails for every spec of a project when a single source file below the project folder is not valid UTF-8: "scanning tests under <root>: stream did not contain valid UTF-8". The scan walks the whole folder, also downloaded packages that git ignores, and one such file ends the command. `aida criteria coverage` leaves the spec out of its figures without a word on the same error.
+
+  WANTED
+  A file with invalid bytes is still scanned for its readable lines; a file that cannot be read is skipped. The other scan in criteria_coverage.rs already skips.
+
+  ACCEPTANCE
+  1. With one invalid Python file and one valid test that carries a criterion marker, `aida criteria` reports that test.
+  2. A marker in a readable line of a file with invalid bytes elsewhere is found.
+  3. A dangling link named like a source file does not end the scan.
+
+  NOT HERE
+  Whether files that git ignores should be scanned at all.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T17:00:36.071815810Z
+modified_at: 2026-12-21T17:00:36.071815810Z
+req_type: Bug
+filed_at:
+  code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 562f1c0bc49
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
