@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-20T23:52:29.435736811Z
+modified_at: 2026-12-21T00:58:46.857053757Z
 req_type: Story
 tags:
 - architecture
@@ -1272,6 +1272,18 @@ comments:
     A reference merge (commit 3a7138f25f78, `(Refs STORY-3966)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-20T23:31:24.513785428Z
   modified_at: 2026-12-20T23:31:24.513785428Z
+- id: 01a2961b-b19d-71b3-ab7a-9e1ed1d8e4ae
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3a7138f25f78128bd0f3897d18ab9ee5422179ce. The lane tested pending Git tree 06d75f04edc70fd695b106799ce893c4bf8cf801.
+    AC6: [evidence: behavioral-test] The whole-answer integration test passed, the stderr limit case passed on the reference tree, and removing the request's stderr limit made that test fail.
+    Review preflight and both Git pointer sites were exercised by the refusal tests. The runner's launch-only visibility was checked through its callers and the production build. Restoring each independent mutation recovered the reference diff. The final library gate passed all 36 selected tests.
+    The separate deadline follow-ups and RunnerCall visibility remain outside this Refs slice.
+  created_at: 2026-12-21T00:58:46.857053757Z
+  modified_at: 2026-12-21T00:58:46.857053757Z
+  session_id: 01a295deb363
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
