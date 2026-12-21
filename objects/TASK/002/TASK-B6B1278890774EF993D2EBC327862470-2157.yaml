@@ -13,10 +13,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T09:47:44.062766475Z
+modified_at: 2026-12-21T09:48:53.995858407Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
+- deferred-comment:finding-hash:fd1c1c5b
 relationships:
 - rel_type: Child
   target_id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
@@ -272,6 +273,18 @@ comments:
   created_at: 2026-12-21T09:43:51.463131825Z
   modified_at: 2026-12-21T09:43:51.463131825Z
   session_id: 01a297dc1315
+- id: 01a29801-076b-7be2-a53f-087bbde6ee74
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd1c1c5b
+
+    from-review:PR-6404
+    Reviewed sha: 534bb12ead723b4933e9f2d179c5dd139d3a2d6b
+
+    Deferred follow-up for TASK-4359 AC1, “the Codex Stop hook records end-of-turn evidence even without --rotate.” On the authenticated report-pipe fixture with no rotation generation, pass valid Codex Stop JSON with its matching session_id and a 9,000-byte ASCII last_assistant_message. Codex includes the message in Stop input, and the generated shell relay forwards the full payload. The expected result is one fresh Stop record. By source inspection, aida-cli-lib/src/agent_rotation.rs:52 returns None before reading the session ID because the entire payload exceeds 8,192 bytes, so the launcher has no observation. Pinned main 24ae4ad599e0d6b4255b8ab994a6513126d9df49 has no managed Stop record path, so this is a gap in the newly claimed acceptance. Keep the correlation input bounded independently of response text and cover a large valid payload in the generated-hook fixture before activation. Codex Stop serialization evidence: https://github.com/openai/codex/blob/main/codex-rs/hooks/src/events/stop.rs
+  created_at: 2026-12-21T09:48:53.995854380Z
+  modified_at: 2026-12-21T09:48:53.995854380Z
+  session_id: 01a297fdbefd
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
