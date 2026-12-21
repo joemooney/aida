@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T09:16:38.180075803Z
+modified_at: 2026-12-21T19:24:57.402088547Z
 req_type: Task
 tags:
 - architecture
@@ -612,6 +612,15 @@ comments:
     ADVISOR SIGN-OFF (2026-12-21 02:3x MST), TASK-3219: brief-TASK-3219-narrow.md, sha 77be174d2e0d (codex, branch task-3219-contained-resume-refused, cap 60, completes the task). Accepted: the message covers every Claude launch the wrapper does not own and names resume as the unsupported case. It starts when PR 6399 is on main or closed; new line numbers alone need no new signature.
   created_at: 2026-12-21T09:16:38.180075803Z
   modified_at: 2026-12-21T09:16:38.180075803Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a10-6da1-7460-afba-325ec4adee60
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 12:3x MST): four briefs signed again; each differs from its signed version only by the line "BUILD FIRST" (build aida-cli before the final test run). All earlier rulings and conditions stay.
+    STORY-4419 round 2 (PR 6380): 86a1ebc1cc9f replaces af9dcf53d0ed. BUG-2986 c2: 2976b49facc7 replaces fca95cfb0703. BUG-2986 core: 51745317dbdb replaces 3f426a546e4a. TASK-3219 narrow: f3891036d5b0 replaces 77be174d2e0d.
+  created_at: 2026-12-21T19:24:57.402088547Z
+  modified_at: 2026-12-21T19:24:57.402088547Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
