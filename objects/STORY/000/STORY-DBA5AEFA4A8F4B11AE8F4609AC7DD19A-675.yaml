@@ -1,0 +1,31 @@
+id: 01a29730-e9f8-7501-830e-20016748e337
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-675
+title: 'Review PR-6380: [AI:antigravity] feat(agent): host-side agent-launch and agent-exit lifecycle hooks (STORY-4419)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a296fd`) for branch `story-4419-host-hooks-v2`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6380>
+  - Branch: `story-4419-host-hooks-v2` → `main`
+
+  ## Covers
+
+  - STORY-4419
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6380` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T06:01:34.968083980Z
+modified_at: 2026-12-21T06:01:34.968083980Z
+req_type: Story
+filed_at:
+  code_sha: 7788ebe18e3a44f7b38b73f15f8b2f01dd9a32b4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5c51a7ce0ef
