@@ -1,13 +1,8 @@
 job: worktree-lifecycle-gc-route
-last_run: 2026-12-14T15:37:54.450684207Z
+last_run: 2026-12-21T15:51:45.425050219Z
 last_by:
   seat: advisor
-  session: 01a274d6-6e5c-7621-b2c9-40c07c97501b
+  session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-due_since: 2026-12-21T15:50:44.036977646Z
-due_reason: on CronJobFailed:worktree-lifecycle-gc
-due_failure:
-  trip_id: worktree-lifecycle-gc@2026-12-21T15:41:57.452538339Z
-  job: worktree-lifecycle-gc
-  error: 'exit 1: '
+note: 'Reviewed the 08:41 dry run: 1 eligible item, rest retained with a reason, partial scan. Removal is the operator''s: aida worktree gc --apply in his terminal. Disk is not short (307G and 190G free).'
