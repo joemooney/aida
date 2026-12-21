@@ -228,6 +228,14 @@ comments:
   created_at: 2026-12-21T08:59:26.362746868Z
   modified_at: 2026-12-21T08:59:26.362746868Z
   session_id: 01a2979a23a7
+- id: 01a297d4-1313-7593-ba02-d80947049ee7
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21) for TASK-4359 part 2 (brief 47cee2809e64): aida-capture-prompt.sh expands an empty array under set -u, which stops bash older than 4.4 (macOS 3.2). Part 2 changes it to ${relay[@]+"${relay[@]}"} and says so in the PR body. This one line needs no new signature. If the review of PR 6404 asks for it, it goes into that PR's fix round instead.
+  created_at: 2026-12-21T08:59:47.588606893Z
+  modified_at: 2026-12-21T08:59:47.588606893Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
