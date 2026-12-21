@@ -19,12 +19,12 @@ description: |
 
   LIMITS
   Text only. No change to the rule, to grants or to the terminal check.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T18:10:49.881184446Z
+modified_at: 2026-12-21T18:53:30.753423379Z
 req_type: Task
 comments:
 - id: 01a299af-c94f-7582-a184-d5b95f70652f
@@ -57,6 +57,12 @@ comments:
   modified_at: 2026-12-21T18:10:49.881184193Z
   session_id: 01a299c8ff23
   harness_version: codex-cli 0.167.0
+- id: 01a299f3-a301-7b63-b494-fcd41d7c79d6
+  author: aida-publication-done
+  content: Implementer push 39d62c4699ac declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T18:53:30.753422846Z
+  modified_at: 2026-12-21T18:53:30.753422846Z
+  session_id: 01a299c8ff23
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
@@ -92,6 +98,14 @@ history:
   session_id: 01a299c8ff23
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a299f3-a301-7b63-b494-fccc6adcd1a9
+  author: aida-publication-done
+  timestamp: 2026-12-21T18:53:30.753420601Z
+  session_id: 01a299c8ff23
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
