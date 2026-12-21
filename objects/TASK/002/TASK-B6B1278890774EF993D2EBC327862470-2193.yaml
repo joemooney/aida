@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T19:12:46.887431633Z
+modified_at: 2026-12-21T19:12:55.714564656Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -154,6 +154,14 @@ comments:
     BUG-2917 is approved and completed by this round: the commit subject and the PR title end in "(TASK-4404 BUG-2917)", one group.
   created_at: 2026-12-21T19:12:46.887431633Z
   modified_at: 2026-12-21T19:12:46.887431633Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a05-6a80-7361-b545-8e9bbf1dc640
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21), TASK-4404, known limits outside this task: "aida done" gives a generic refusal if a criterion is added between its two reads (the same on main); the hint "aida criteria <ID>" can open another spec if an agreed ID equals another spec's own ID. Not in the round of PR 6421, no new specs now.
+  created_at: 2026-12-21T19:12:55.714564656Z
+  modified_at: 2026-12-21T19:12:55.714564656Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
