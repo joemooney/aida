@@ -824,7 +824,7 @@ pub(crate) fn validate_lane_name(name: &str) -> Result<String> {
     Ok(n.to_string())
 }
 
-/// Validate a spec ID syntax (`^[A-Z][A-Z0-9]*-(?:[0-9]+-)?[0-9]{1,6}$`),
+/// Validate a spec ID syntax (`^[A-Z][A-Z0-9]*-(?:[A-Z0-9]{1,32}-)?[0-9]{1,6}$`),
 /// confirm it exists in the project's store, and verify it is not
 /// `operator-only` or `ExecutionMode::Decide` (in the current store or sticky
 /// exclusion ledger). Also checks `include_supervised` when the active mandate
@@ -851,9 +851,11 @@ pub(crate) fn validate_spec_in_store(
     let valid_number = match rest.split_once('-') {
         None => !rest.is_empty() && rest.len() <= 6 && rest.chars().all(|c| c.is_ascii_digit()),
         Some((node, seq)) => {
+            // The node is a number, a node name or a full node ID.
+            // trace:BUG-2988 | ai:claude
             !node.is_empty()
-                && node.len() <= 4
-                && node.chars().all(|c| c.is_ascii_digit())
+                && node.len() <= 32
+                && node.chars().all(|c| c.is_ascii_alphanumeric())
                 && !seq.is_empty()
                 && seq.len() <= 6
                 && seq.chars().all(|c| c.is_ascii_digit())
