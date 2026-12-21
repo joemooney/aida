@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-21T20:02:11.256881642Z
+modified_at: 2026-12-21T20:04:06.825817956Z
 req_type: Task
 relationships:
 - rel_type:
@@ -66,6 +66,12 @@ comments:
   content: Implementer push 3ccddee79a76 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-21T20:00:59.708748329Z
   modified_at: 2026-12-21T20:00:59.708748329Z
+  session_id: 01a299dd7c05
+- id: 01a29a34-4629-7031-9e25-2d4793612778
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2194-launch-refusal` at head `3ccddee79a769c491163e5f03da7c79b0aae3511`.'
+  created_at: 2026-12-21T20:04:06.825811496Z
+  modified_at: 2026-12-21T20:04:06.825811496Z
   session_id: 01a299dd7c05
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
