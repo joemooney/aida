@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T23:02:13.057692921Z
+modified_at: 2026-12-21T23:03:23.467473203Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -141,6 +141,18 @@ comments:
   created_at: 2026-12-21T23:02:13.399596369Z
   modified_at: 2026-12-21T23:02:13.399596369Z
   session_id: 01a29ad2d084
+- id: 01a29ad8-6953-77e2-80d8-101cb6bc9213
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 16:2x MST), PR 6430 (BUG-2989) at a7b9580d: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (BUG-2989).
+    1. A1: the per-call snapshot in coordination.rs:550-558 is keyed by the sessions directory's resolved identity (canonicalize; fall back to the recorded path only if that fails), so two clone paths that reach one sessions directory read it once. Test: a claim recorded under a symlink path and one under the real path -> list_leases runs once (count it in the test).
+    2. A3 evidence in the PR body: the number of session files and claims, the machine, and the before/after time at the new head, measured the same way.
+    MUST FAIL, run by the lane: key by the recorded path again -> the symlink test is red.
+    CAP 30 changed lines. No other change. LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-21T23:03:23.467473203Z
+  modified_at: 2026-12-21T23:03:23.467473203Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
