@@ -28,6 +28,41 @@ fn pinned_request(parent: &fs::File) -> PathBuf {
         .join(Path::new(REQUEST).file_name().unwrap())
 }
 
+// trace:TASK-4359 | ai:codex
+#[cfg(target_os = "linux")]
+pub(crate) struct RequestPresence(Option<(std::os::fd::OwnedFd, rustix::fs::Stat)>);
+
+#[cfg(target_os = "linux")]
+impl RequestPresence {
+    pub(crate) fn before_spawn(parent: &fs::File) -> Option<Self> {
+        use rustix::fs::{fstat, openat, Mode, OFlags};
+        let leaf = Path::new(REQUEST).file_name()?;
+        match openat(
+            parent,
+            leaf,
+            OFlags::PATH | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            Ok(file) => {
+                let stat = fstat(&file).ok()?;
+                Some(Self(Some((file, stat))))
+            }
+            Err(rustix::io::Errno::NOENT) => Some(Self(None)),
+            Err(_) => None,
+        }
+    }
+
+    pub(crate) fn fresh(&self, parent: &fs::File) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        fs::symlink_metadata(pinned_request(parent)).is_ok_and(|metadata| {
+            metadata.is_file()
+                && self.0.as_ref().is_none_or(|(_, old)| {
+                    (metadata.dev(), metadata.ino()) != (old.st_dev, old.st_ino)
+                })
+        })
+    }
+}
+
 pub(crate) fn read(main: &Path, seat: &Path, lease: &str, current: &str) -> Result<Option<String>> {
     let unreadable = |_| anyhow!("Cannot read the next-spec request.");
     let Some(parent) =

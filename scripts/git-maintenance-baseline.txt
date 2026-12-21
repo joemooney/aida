@@ -8,7 +8,6 @@
 1 aida-cli-lib/src/regen/score/diagnostics.rs
 1 aida-cli-lib/src/regen/score/fresh.rs
 3 aida-cli-lib/src/regen/score/oracle.rs
-1 aida-cli-lib/src/regen/score/report.rs
 2 aida-cli-lib/src/remote_create.rs
 1 aida-cli-lib/src/tests/bug_1929_contained_store_tests.rs
 1 aida-cli-lib/src/tests/bug_2181_host_remote_credentials_tests.rs

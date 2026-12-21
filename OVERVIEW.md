@@ -1043,21 +1043,11 @@ strictly above that percentage of **classified** failures produce
 of **all** failures produce `unclassified: review before reporting`. Both can
 apply. Ordinary R1/R2 warnings are attached after control validation and forbid a
 clean headline; expected stub failures retain diagnostics without changing control
-execution cleanliness. Reports show counts/unknown share and put warnings beside
-the headline, including for legacy or invalid diagnostic extensions. The shared committed reader
-derives these ordinary-trial warnings without rewriting historical bytes, so
-statusline/digest consumers also receive the non-clean marker.
+execution cleanliness. The shared committed reader derives ordinary-trial warnings
+from stored evidence without rewriting trial records.
 
 `regen score --model-family <identity>` records an explicit optional family on the
-trial (and nested R2); model/vendor strings never infer it. `regen report` lists
-**oracle-assumption audit candidates** from the latest scored ordinary R1 per
-family, ordered by completion then UUID. Comparison requires matching corpus,
-oracle SHA and bundle hash. A candidate must be observed in every compared family
-and fail in exactly one; repeated runs do not count as separate families. Fewer
-than two families is unavailable, absent/invalid-family trials are counted as
-excluded, and checks unobserved in some families are counted separately. The audit
-is a prompt for human investigation, not proof of an oracle defect. No launcher or
-continuation policy is introduced here.
+trial and its nested R2. The scorer uses only the supplied identity.
 <!-- trace:STORY-1676 | ai:codex -->
 
 
@@ -1151,33 +1141,20 @@ completeness. Completeness status is attached after raw control validation;
 incomplete reference controls cannot validate later trials. R1/R2 retain their
 own evidence and parent cleanliness reflects both. The statusline/digest reader
 skips incomplete trials (and invalid completeness metadata), selecting the latest
-eligible scored ordinary R1. `regen report` shows the latest attempt and its
-incomplete diagnostics without turning its number into a headline.
+eligible scored ordinary R1.
 
 Harness continuation/re-invocation is separate launcher work; these checks do
 not launch or continue regenerators.
 <!-- trace:STORY-1677 | ai:codex -->
 
 
-`aida regen report` reads committed ordinary trial records from a pinned store
-commit, without a cache rebuild or rereading the caller's trial directory.
-The headline is the latest attempt's discriminating **R1 oracle pass rate** and
-age in seconds. An unsuccessful attempt reports unavailable rather than falling
-back to an older passing score. Status, clean state and flags remain visible.
-Controls and nested adapted runs are excluded from trial selection.
-
 Scoring stores a versioned `gaps` extension with the original GAPS.toml content
-SHA-256 and parsed rows (IDs and categories), captured from
-the private input before execution. Category counts are diagnostic information,
-never a quality score. Deltas compare the latest two ordinary trials with matching
-oracle SHA, oracle bundle hash and corpus hash; they are labelled diagnostics.
-Missing or invalid gap metadata displays “no gap data”, and no deltas are inferred
-from it. A valid GAPS.toml containing no gap rows explicitly records empty data.
-Older trial records without the extension remain readable. Invalid GAPS.toml
-input still refuses scoring before execution; reporting never reparses it from
-a mutable caller path. Optional notes are parsed as plain text but omitted from
-durable diagnostics. Gap IDs containing a captured mapping value refuse before
-execution, without printing the ID or value.
+SHA-256 and parsed rows (IDs and categories), captured from the private input
+before execution. A valid GAPS.toml containing no gap rows explicitly records
+empty data. Older trial records without the extension remain readable. Invalid
+GAPS.toml input refuses scoring before execution. Optional notes are parsed as
+plain text and omitted from trial records. Gap IDs containing a captured mapping
+value refuse before execution without printing the ID or value.
 <!-- trace:TASK-1733 | ai:codex -->
 
 `aida regen score --consensus <trial-uuid> <trial-uuid> <trial-uuid> ...` compares
@@ -1185,7 +1162,7 @@ at least three distinct committed ordinary scored R1 trials. It cannot be combin
 with a system directory, controls, corpus/model/vendor/harness execution inputs,
 or `--unconfined`. No tools are launched. Mixed oracle SHA, bundle hash or corpus
 hash, invalid discriminating aggregates, or differing discriminating check sets
-refuse the entire selection before any filing. Adapted R2, control and unsuccessful
+refuse the entire selection. Adapted R2, control and unsuccessful
 attempts cannot be selected. Dirty/untracked trial files never count.
 
 A discriminating check failed by every selected regeneration is a **store gap**;
@@ -1193,20 +1170,11 @@ partial failures are listed separately as **capability-dependent**, never as sto
 gaps. The report gives N, the number of unclean trials included, and counts of distinct
 recorded models/vendors (vendor names are trimmed and ASCII case normalized); a single
 vendor produces an explicit weaker-consensus warning. Repeated runs are separate
-regenerations, and their actual diversity counts remain visible. These labels are
-investigation evidence rather than proof of cause. Contract clause mapping is not
-yet available: every gap explicitly says `contract mapping missing`.
-
-By default consensus only reports. `--file` explicitly creates draft amendment
-tasks through the normal atomic requirement write path, preserving type-based IDs,
-filing provenance and store hooks. A tag `regen-gap:<sha256(exact check)[:16]>`
-identifies a check within this project store; deduplication and insertion share
-the store write lock. Deduplication is scoped to this store root. Any non-archived
-item with that tag whose status is neither Completed nor Rejected suppresses a new
-draft, including after promotion to Approved or InProgress. Completed, Rejected or
-archived investigations allow a new draft. The body retains the exact check name and compared trial IDs. No parent is invented
-without a clause mapping. Check-to-clause mapping and parenting are a separate
-follow-up; the command retains its explicit missing-mapping diagnostic until then.
+regenerations, and their actual diversity counts remain visible. For each store
+gap, consensus reads `.aida/regen-check-map.toml` at the pinned oracle commit and
+resolves the target and clauses against the selected corpus. It prints the
+proposed investigation target and the exact clauses when resolution succeeds.
+Otherwise it prints the mapping state and the reason.
 <!-- trace:STORY-1679 | ai:codex -->
 
 
