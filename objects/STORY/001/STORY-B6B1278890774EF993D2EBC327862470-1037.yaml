@@ -14,12 +14,12 @@ description: |
   AC6. Tests in core fail when a field of the request or the answer goes away or changes its meaning.
 
   Origin: advisor review of 2026-12-11 on STORY-3962, part 'the shared code'. Does not depend on ADR-602. Sketch and advisor signature before code; not ahead of the running queue.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T06:02:37.312809047Z
+modified_at: 2026-12-21T06:03:19.346409681Z
 req_type: Story
 tags:
 - architecture
@@ -1492,6 +1492,12 @@ comments:
   created_at: 2026-12-21T06:03:05.459475790Z
   modified_at: 2026-12-21T06:03:05.459475790Z
   session_id: 01a2972f2913
+- id: 01a29732-c597-7d62-9ccd-64536e6d09d1
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-21T06:03:36.727136296Z
+  modified_at: 2026-12-21T06:03:36.727136296Z
+  session_id: 01a2972f2913
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
@@ -1842,6 +1848,14 @@ history:
   timestamp: 2026-12-21T06:02:27.106212939Z
   session_id: 01a297119dfe
   changes: []
+- id: 01a29732-c597-7d62-9ccd-644de0e9e504
+  author: aida-orchestrator
+  timestamp: 2026-12-21T06:03:36.727127010Z
+  session_id: 01a2972f2913
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
@@ -1852,3 +1866,21 @@ filed_at:
   vendor: claude
   session: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep. Reviewed exact head 1d49c296254736d881c53009711a4e0136162450 as landed tree b80096dd4b75f858d95fb1b09108077b80b47bb6 on protected main 82dad2fb7e542f81695fce74943bdff3a24c97e4. The PR is three commits behind. The base updates touch none of the files in the PR, so no finding depends on code changed by those updates. CI pending at review time. Source, existing fixtures and the implementer's reported results were reviewed without running local tests.
+
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC1 verified by the existing real-binary contract fixture (cargo test -p aida-cli --test story_3966_vendor_run story3966_every_outcome_has_its_whole_answer_and_exit_code) and the unchanged request parser and answer serializer. The changed sandbox timeout wiring lacks end-to-end evidence (finding 3).
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC2 unverified. The new sign-in test covers a late observed exit. The new sandbox test covers a busy executable's retry cutoff. The initial sandbox spawn can still start after the caller deadline, and the sandbox late-exit check and production cutoff propagation lack regression coverage (findings 1–3). The existing real-binary bad-request and redaction fixtures cover unknown fields, cap ceilings and known secrets.
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC3 unverified. The command returns its answer on stdout and has no seat or posting dispatch. Full tool and write isolation across supported vendors lacks evidence (finding 6).
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC4 unverified. Existing real-binary signal and stdout reader-loss tests check that the vendor family ends, and the sign-in cancellation test covers that phase. The sandbox preflight and hard-kill descendant limitations remain documented on main (finding 7).
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC5 verified by RunnerCall::run_until routing to vendor_run::run_review and both run paths sharing start/run_guarded, the unchanged reviewer preflight fixtures (cargo test -p aida-cli-lib --lib story3966_reviewer), and the four-file diff with no moves. The intended probe timeout changes apply to the shared implementation.
+    STORY-b6b1278890774ef993d2ebc327862470-1037.AC6 unverified. The whole-answer and all-request-fields fixture exercises field presence and most behavior. It normalizes elapsed_ms, and the existing loose bounds leave a constant-value mutation undetected (finding 8).
+
+    Request changes for the remaining initial-start hole, both sandbox regression-test gaps, and the completion trailer while AC2 remains unmet. Findings 5–8 preserve existing evidence and contract follow-ups.
+  recovery_hint: address the review findings, move STORY-3966 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T06:03:19.346409681Z
