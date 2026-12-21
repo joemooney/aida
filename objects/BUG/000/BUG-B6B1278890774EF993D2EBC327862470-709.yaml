@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T12:01:19.274978160Z
+modified_at: 2026-12-21T16:51:28.333036027Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -615,6 +615,19 @@ comments:
   created_at: 2026-12-21T12:01:19.274974777Z
   modified_at: 2026-12-21T12:01:19.274974777Z
   session_id: 01a29852de38
+- id: 01a29983-e8a7-7511-b43c-a78b19604ae1
+  author: joe
+  content: |
+    SIGNED on Joe's yes of 2026-12-21 09:51 MST. Round 4 of PR 6399 at 3c8b6a4c256 (BUG-2985 slice b1), tests only.
+    CHANGE: exactly /mnt/build/b2986v/6399-r4.diff (a5ebcf930f83, 7 changed lines): std::env::set_current_dir moves from the helper bug_2985_codex_bg into its two tests, after their isolation check. Scanner unchanged, no exception. Cap 10.
+    WHY: full CI at 3c8b6a4c256 was red in one test only, no_unisolated_set_current_dir_in_test_code (6919 of 6920 in lib-1 green, all other parts green).
+    PROVEN by product: scan red before, green after; the two codex_bg tests 6 of 6; 18 of 18 with all bug_2985 tests and both source scans.
+    LANE: Claude, same branch, one commit, one push after the fast gate; last gate includes test_env_base::tests.
+    LANDING: clean independent review at the new head (the review watch is at its cap, the advisor starts it by hand) and full CI run to the end in every part.
+  created_at: 2026-12-21T16:51:28.333036027Z
+  modified_at: 2026-12-21T16:51:28.333036027Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
