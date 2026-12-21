@@ -121,6 +121,7 @@ const POLL: Duration = Duration::from_millis(20);
 thread_local! {
     static BEFORE_RETRY_WAIT: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
         std::cell::RefCell::new(None);
+    static PROBE_EXIT_NOW: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
 }
 
 // trace:STORY-3966 | ai:codex
@@ -748,12 +749,17 @@ impl RunnerCall<'_> {
     // trace:TASK-3670 | ai:claude
     pub(crate) fn sandbox_check(&self, limit: Duration) -> Result<()> {
         let forbidden = super::vendor_run::start_repository(&std::env::current_dir()?)?;
-        self.sandbox_check_outside(limit, &forbidden)
+        self.sandbox_check_outside(limit, &forbidden, None)
     }
 
     /// [`Self::sandbox_check`] that also takes no bwrap from `extra`.
     // trace:STORY-3966 | ai:claude
-    pub(crate) fn sandbox_check_outside(&self, limit: Duration, extra: &[PathBuf]) -> Result<()> {
+    pub(crate) fn sandbox_check_outside(
+        &self,
+        limit: Duration,
+        extra: &[PathBuf],
+        cutoff: Option<Instant>,
+    ) -> Result<()> {
         let Some(agent) = self.vendor().filter(|v| v.confined_auth.is_some()) else {
             return Ok(());
         };
@@ -794,6 +800,8 @@ impl RunnerCall<'_> {
         };
         let started = Instant::now();
         let end = started + limit;
+        // trace:STORY-3966 | ai:codex
+        let end = cutoff.map_or(end, |cutoff| cutoff.min(end));
         let mut child = match spawn_with_deadline(&mut cmd, end, None, limit) {
             Ok(child) => child,
             Err(error) if error.is::<DeadlineExceeded>() => {
@@ -803,7 +811,7 @@ impl RunnerCall<'_> {
         };
         let status = loop {
             match child.try_wait() {
-                Ok(Some(status)) => break status,
+                Ok(Some(status)) if Instant::now() < end => break status,
                 Ok(None) if Instant::now() < end => std::thread::sleep(POLL),
                 _ => {
                     let _ = child.kill();
@@ -1140,7 +1148,11 @@ impl RunnerCall<'_> {
             // so a killed runner fails on its exit status, never leaks or passes.
             // SAFETY: waitid filled `info` for a child state change (or left it zeroed).
             if rc != 0 || unsafe { info.si_pid() } != 0 {
-                break true;
+                // trace:STORY-3966 | ai:codex
+                let now = Instant::now();
+                #[cfg(test)]
+                let now = PROBE_EXIT_NOW.take().unwrap_or(now);
+                break !probe || now < deadline;
             }
             let stop = tripped.load(SeqCst) || not_cancelled(*cancel).is_err();
             if stop || Instant::now() >= deadline {
@@ -1867,6 +1879,31 @@ mod reviewer_preflight_tests {
             let now = Instant::now();
             assert!(runner.run("hi").unwrap_err().is::<DeadlineExceeded>());
             assert!(started.exists() && (650..5_000).contains(&now.elapsed().as_millis()));
+        });
+    }
+
+    #[test]
+    fn story3966_sign_in_rejects_exit_after_local_deadline() {
+        with_reviewer("exit 0", "", |runner, _, _| {
+            let cutoff = Instant::now() + Duration::from_secs(60);
+            PROBE_EXIT_NOW.set(Some(cutoff - Duration::from_secs(1)));
+            let mut guard = RunGuard::default();
+            let state = runner.sign_in_state(runner.deadline, Some(cutoff), &mut guard);
+            assert!(matches!(state, SignIn::NoAnswer) && PROBE_EXIT_NOW.get().is_none());
+        });
+    }
+
+    #[test]
+    fn story3966_sandbox_retry_keeps_absolute_cutoff() {
+        with_reviewer("exit 0", "", |runner, probe, _| {
+            let bwrap = probe.with_file_name("bwrap");
+            let mut writer = Some(std::fs::File::options().write(true).open(bwrap).unwrap());
+            BEFORE_RETRY_WAIT.replace(Some(Box::new(move || drop(writer.take()))));
+            let error = runner
+                .sandbox_check_outside(runner.deadline, &[], Some(Instant::now()))
+                .unwrap_err();
+            assert!(error.to_string().contains("did not start in time"));
+            assert!(!probe.with_file_name("bwrap.argv").exists());
         });
     }
 

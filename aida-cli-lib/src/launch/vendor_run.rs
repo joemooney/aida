@@ -223,7 +223,7 @@ fn run(
     };
     *vendor = Some(call.vendor().map_or("custom", |agent| agent.program));
     not_cancelled(guard.cancel)?;
-    let checked = call.sandbox_check_outside(SANDBOX_CHECK_MAX.min(left()), &guard.forbidden);
+    let checked = call.sandbox_check_outside(SANDBOX_CHECK_MAX, &guard.forbidden, Some(cutoff));
     // The check may have taken long; nothing is staged for a caller that left.
     not_cancelled(guard.cancel)?;
     let late = || DeadlineExceeded(Duration::from_millis(deadline));
