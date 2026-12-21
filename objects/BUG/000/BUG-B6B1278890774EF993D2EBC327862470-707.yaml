@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:02:00.199364656Z
+modified_at: 2026-12-21T03:43:01.210582130Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -357,6 +357,30 @@ comments:
   modified_at: 2026-12-21T02:49:09.873892827Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a296b2-0ec4-7702-abd1-55355d3adea1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee9c81c3ea6316dca075d1e828550609f7ecc1b3 plus the full pending native-seat diff. The merge-base diff was empty at the base, and the pending diff contains two tracked files and no untracked additions.
+
+    - AC1 / AC3: [evidence: behavioral-test] The Slice A regression at aida-cli-lib/src/tests/bug_2738_landed_refusal_tests.rs:113 covers the fixture label write and blocks real gh and external Git transport.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/merge_hold_tests.rs:33 checks both write attempts, each child process, the unsynced marker, and the error returned for the existing warning at aida-cli-lib/src/review_commands.rs:3748. M1 failed at the timeout assertion.
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/tests/merge_hold_tests.rs:82 checks the forge's trap and the interruption error for INT, TERM and HUP, with an outer forwarder present. M2 failed when the adapter returned success. The test build suppresses re-raise. Production calls re-raise at aida-cli-lib/src/merge_hold.rs:1515. The advisor accepted requiring another Ctrl-C when the leader has exited and a helper still holds its pipe.
+
+    Probes in order
+
+    1. The adapter preserves argv and the existing status and stderr representation. The runner records each tracked launch once at aida-cli-lib/src/bounded_process.rs:393.
+    2. The adapter passes arguments as separate argv values. The Linux fixture reads the process-state field after the closing process-name delimiter in proc stat.
+    3. A successful write returns immediately. A failed write still runs through the existing retry loop. The timeout fixture asserts two identical attempts and a child record for each.
+    4. The readiness wait has a deadline even on spawn failure. The timeout fixture exits on its own if deadline enforcement regresses and sends no cleanup signal to a PID.
+    5. The train checkpoint still precedes spawn. Timeout returns an error while the local hold marker remains armed, as tested by AC2.
+
+    Formatting, ratchet inventory, structural guards, CLI compilation, 58 CI guard tests and the fast gate all passed. In both final filtered runs, 128 tests passed, including all BUG-2980 tests, and two existing tests failed in the lane. The reviewer-worktree cleanup could not read a host process executable, matching an earlier lane result. The shared grandchild test observed no SIGINT. Cargo jobs inherit the headless interrupt state that the fast-gate launcher explicitly resets in aida-cli-lib/src/vendors/profile.rs:24. Full CI is the gate.
+  created_at: 2026-12-21T03:43:01.210582130Z
+  modified_at: 2026-12-21T03:43:01.210582130Z
+  session_id: 01a2968c0ab9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
