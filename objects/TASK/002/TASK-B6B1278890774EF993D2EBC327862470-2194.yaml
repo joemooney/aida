@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-21T20:04:06.825817956Z
+modified_at: 2026-12-21T20:05:11.561105302Z
 req_type: Task
 relationships:
 - rel_type:
@@ -72,6 +72,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2194-launch-refusal` at head `3ccddee79a769c491163e5f03da7c79b0aae3511`.'
   created_at: 2026-12-21T20:04:06.825811496Z
   modified_at: 2026-12-21T20:04:06.825811496Z
+  session_id: 01a299dd7c05
+- id: 01a29a35-4309-78b1-bb7d-66404065dd24
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2194-launch-refusal` at head `unavailable`.'
+  created_at: 2026-12-21T20:05:11.561092933Z
+  modified_at: 2026-12-21T20:05:11.561092933Z
   session_id: 01a299dd7c05
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
