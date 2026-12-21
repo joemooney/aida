@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: /mnt/build 140 GiB free, floor 60. Growth is product's trial builds for TASK-4359, STORY-3181 and BUG-2447; product removes its own finished ones.
+due_since: 2026-12-21T13:13:56.721043082Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-21T12:59:00.932621292Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 71.7 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
