@@ -49,7 +49,7 @@ pub(crate) fn report_stop_path(root: &Path, launch: Uuid) -> Option<(std::fs::Fi
 pub(crate) fn receive_report_stop(env: &aida_core::exec_context::Environment, payload: &str) -> Option<()> {
     let received = Utc::now();
     let launch = Uuid::parse_str(env.var(REPORT_STOP_ENV).ok()?).ok()?;
-    let payload: serde_json::Value = serde_json::from_str((payload.len() <= 8192).then_some(payload)?).ok()?;
+    let payload: serde_json::Value = serde_json::from_str((payload.len() < 128 * 1024).then_some(payload)?).ok()?;
     let session = payload["session_id"].as_str().filter(|id| !id.trim().is_empty())?;
     let evidence = ReportStopEvidence { version: 1, launch, session: session.into(), received };
     write_report_stop(&crate::find_project_root().ok()?, &evidence)
