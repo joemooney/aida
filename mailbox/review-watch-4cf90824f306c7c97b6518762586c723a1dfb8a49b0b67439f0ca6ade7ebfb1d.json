@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-4cf90824f306c7c97b6518762586c723a1dfb8a49b0b67439f0ca6ade7ebfb1d",
+  "thread_id": "review-watch-4cf90824f306c7c97b6518762586c723a1dfb8a49b0b67439f0ca6ade7ebfb1d",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1797824867049,
+  "body": "PR-6390 at 7d612a4c6bf5a598de934f6bd2a30814f9560f47: the review by reviewer:ad4238fe-aac4-42c4-b459-33ce686cc1ee recorded `request-changes` with 1 finding(s), round 1 of 4. The findings are in `.aida/gate-ledger/PR-6390.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-6390: review requested changes (round 1 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
