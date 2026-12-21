@@ -5,3 +5,22 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6382, 6380.
+
+  land #6385 (the reconciler shows STALE-CI-BASE: update branch from base) (#6385 is approved at c1abaf09 and has not landed for 53 min (approved at c1abaf091d58))
+  land #6386 (the reconciler shows STALE-CI-BASE: update branch from base) (#6386 is approved at 82068d0f and has not landed for 45 min (approved at 82068d0f1da5))
+due_since: 2026-12-21T03:07:28.518447750Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T03:07:28Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6382, 6380.
+
+    land #6385 (the reconciler shows STALE-CI-BASE: update branch from base) (#6385 is approved at c1abaf09 and has not landed for 53 min (approved at c1abaf091d58))
+    land #6386 (the reconciler shows STALE-CI-BASE: update branch from base) (#6386 is approved at 82068d0f and has not landed for 45 min (approved at 82068d0f1da5))
