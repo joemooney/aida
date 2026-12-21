@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T00:05:25.522507Z
-modified_at: 2026-12-19T04:55:01.620775478Z
+modified_at: 2026-12-21T03:24:05.444019137Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:521348fc
@@ -423,6 +423,13 @@ comments:
   created_at: 2026-12-19T04:55:01.620775478Z
   modified_at: 2026-12-19T04:55:01.620775478Z
   session_id: 01a28c76-64c6-71d0-bab1-e648af61b2e9
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a296a0-baab-7251-8355-91e90505f4d0
+  author: joe
+  content: 'Sketch for slices 1 and 2 is ready for the advisor''s ruling: docs/plans/2026-12-20-seat-keeper-sketch.md (local file, not committed). In short: a keeper process that the operator starts, in aida-extensions, with no core change; slice 2 is dropped.'
+  created_at: 2026-12-21T03:24:05.444019137Z
+  modified_at: 2026-12-21T03:24:05.444019137Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a1e6d5-3924-73c3-bc3c-4cfe14613bf3
