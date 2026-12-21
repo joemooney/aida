@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6409 is in train 6411; 6410 fix round running on dell1; 6399 waits for Joe, 6380 behind it; services alive.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6399, 6380.
+
+  route rework of #6410 to a lane (#6410 has changes requested at 0b5f2fdb (round 2) and no lane or session on it for 41 min)
+due_since: 2026-12-21T14:48:08.275549147Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-21T14:48:08Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6399, 6380.
+
+    route rework of #6410 to a lane (#6410 has changes requested at 0b5f2fdb (round 2) and no lane or session on it for 41 min)
