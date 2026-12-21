@@ -600,7 +600,6 @@ fn bug_2985_codex_bg(lanes: &str) -> anyhow::Result<()> {
     let guard = crate::test_env::AmbientGuard::hermetic_with_seat_and;
     let _ambient = guard(&child, "advisor", &["implementer"], &env);
     let _launcher = crate::session::contained_cwd_seam::pin(&home);
-    std::env::set_current_dir(&child).unwrap(); // the launcher's folder
     agent_codex_background::agent_new_codex_bg(agent_codex_background::CodexBgRequest {
         role: Some("implementer".into()),
         spec: Some("BUG-1".into()),
@@ -628,6 +627,9 @@ fn bug_2985_codex_bg_refuses_a_planned_lane_over_the_hooks() {
         return;
     }
     let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let child = crate::home_dir().unwrap().join("child"); // the launcher's folder
+    std::fs::create_dir_all(&child).unwrap();
+    std::env::set_current_dir(child).unwrap();
     let err = format!("{:#}", bug_2985_codex_bg(".config/aida/hooks").unwrap_err());
     let hooks = home.join(".config/aida/hooks").display().to_string();
     let lane = format!("writable folder '{hooks}/");
@@ -643,6 +645,9 @@ fn bug_2985_codex_bg_passes_a_disjoint_planned_lane() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
+    let child = crate::home_dir().unwrap().join("child"); // the launcher's folder
+    std::fs::create_dir_all(&child).unwrap();
+    std::env::set_current_dir(child).unwrap();
     let err = bug_2985_codex_bg("lanes").map_or_else(|e| format!("{e:#}"), |()| String::new());
     let keyring = "its grant key could not be put in a session keyring"; // trace:BUG-2985 | ai:claude
     let p = "Codex requested-seat preflight returned no validated seat evidence";
