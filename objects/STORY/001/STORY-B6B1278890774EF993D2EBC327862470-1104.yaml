@@ -35,8 +35,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T16:55:27.432583126Z
+modified_at: 2026-12-21T16:55:28.719835547Z
 req_type: Story
+comments:
+- id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 10:0x MST), STORY-HOME-1104 slice 1: brief-STORY-HOME-1104-s1.md, sha 6e9400807c51 (codex, cap 150). The spec is approved, mode drive; the product seat reports that the operator asked for it.
+    Display only: grant_status is read once, nothing under gate/ changes, no rule about validity is added. No script, hook or test outside the whoami tests reads the mandate from the goal line (searched on main).
+    ADDITION: if a ratchet asks for it, the rows for this new read in scripts/store-writers.toml are allowed; the PR body names them. No other guard list changes.
+    START: when a slot is free after PR 6410 round 2, PR 6399 round 4, TASK-4359 slice 2 and STORY-3181 slice b.
+    LANDING: clean independent review and full CI to the end. Slice 2 (mandate status) needs its own brief and a signed exception under gate/.
+  created_at: 2026-12-21T16:55:28.719835547Z
+  modified_at: 2026-12-21T16:55:28.719835547Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
