@@ -18,12 +18,12 @@ description: |
 
   NOT HERE
   Whether files that git ignores should be scanned at all.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815810Z
-modified_at: 2026-12-21T17:39:09.752336216Z
+modified_at: 2026-12-21T17:53:30.326802620Z
 req_type: Bug
 comments:
 - id: 01a299af-92a8-7780-ab23-60ea14afc6f1
@@ -52,6 +52,13 @@ history:
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a299bc-b2d6-70a1-a836-050e2cd7b0ce
+  author: aida-session-start
+  timestamp: 2026-12-21T17:53:30.326801031Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
