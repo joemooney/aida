@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T06:33:25.610239546Z
+modified_at: 2026-12-21T06:55:45.000999824Z
 req_type: Bug
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -68,6 +68,18 @@ comments:
     5. The core change starts only after Joe has seen the dry run's numbers and wants the cleanup. No scheduled job runs it.
   created_at: 2026-12-21T06:33:25.610239546Z
   modified_at: 2026-12-21T06:33:25.610239546Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29762-824b-71f0-9110-743e76570e0f
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-20 23:57 MST) on BUG-2986. The product seat reports that Joe said yes in its session at 23:55 to the mailbox cleanup, with the old requests and handoffs included this once (5,061 messages at the 23:50 count). The advisor has not heard this from Joe directly and records it as reported.
+    1. The briefs for criterion 2 (review-watch first) and for the core part (archive by list, cap 150) may be drafted now. Each needs the advisor's signature before a lane starts.
+    2. Order: criterion 1 (signed), criterion 2, core part, then one real run.
+    3. Before the real run: a fresh dry run; product reads the old requests that no automatic job sent and takes out every one that is still open; the list that is run and the result are kept and posted here. The run is done from the session in which Joe gave the yes, or after Joe has confirmed it to the advisor.
+    4. Mail to joemooney stays untouched unless Joe decides otherwise; Joe has been asked about it.
+  created_at: 2026-12-21T06:55:45.000999824Z
+  modified_at: 2026-12-21T06:55:45.000999824Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
