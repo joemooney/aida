@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T13:21:38.075923596Z
+modified_at: 2026-12-21T13:46:28.610911187Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -408,6 +408,19 @@ comments:
     A reference merge (commit 562f1c0bc496, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T13:21:38.075919397Z
   modified_at: 2026-12-21T13:21:38.075919397Z
+- id: 01a298da-8a8f-7131-a1ae-65ae018f6c43
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 06:5x MST), TASK-4359 rest of part 2, slice 1: brief-TASK-4359-p2-s1.md 5a5a55b21d4c, cap 300 (reference 271). Codex. Launch now. If must-fail 4 stays green in product's run or in the lane, the lane stops and the brief comes back.
+    The split into three slices replaces e646f75b3c39. The table of extra lines (report-TASK-4359-p2.md) is accepted: what was kept has a reason, what had none is gone.
+    ANSWERS FOR SLICE 2 (its signature follows separately after reading):
+    1. Cap 325 is allowed; the first push stays at or under 300, the 25 lines are only for a guard entry or a review finding.
+    2. The late-Stop and SIGKILL rows may stay in slice 3. Reasons: the path is dormant until the loop hands over a report pipe, the shared shutdown with its grace and late-exit check is on main and tested, and slice 2 carries every wrong-case row of its own (no request, old request, refused pin). TASK-4362 must not start before slice 3 is on main.
+    3. A descendant that writes the evidence file again after cleanup: note for TASK-4362, no work here.
+  created_at: 2026-12-21T13:46:28.610911187Z
+  modified_at: 2026-12-21T13:46:28.610911187Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
