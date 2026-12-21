@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T22:52:27.724280731Z
+modified_at: 2026-12-21T23:01:25.029791836Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3181,6 +3181,19 @@ comments:
   created_at: 2026-12-21T22:52:27.724276714Z
   modified_at: 2026-12-21T22:52:27.724276714Z
   session_id: 01a29a8162c6
+- id: 01a29ad6-9ac3-7133-9935-1ed513e946e8
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 16:1x MST), PR 6422 (STORY-3181 slice b) at 6d93d037: CLOSED, branch kept. Landing machinery after a second request-changes is closed and re-sliced (standing rule); the PR is also 416 changed lines.
+    The new finding (round 1): after the durable merge checkpoint, the strict inventory read in pr_train_verified.rs:286-288 / :363-369 runs outside the target-read deadline, so a FIFO or stalled object file blocks while the merge lease is held. Main at 2e1aad532c4 has no such read.
+    RE-SLICE, each its own PR under 300 lines, from the kept branch:
+    (b1) the late policy check of covered records, with every read of the store under the existing deadline: a stalled or non-regular file is a refusal before the merge call, never a wait; test with a FIFO object path; must-fail: read without the deadline -> the test hangs past its timeout (the test bounds it).
+    (b2) the tag and operator-only cases (the 6d93d037 test commit), after b1 lands.
+    The activation gate stays: auto_train_supervised_under_mandate stays off until the recovery slice has landed. Product writes the b1 reference; Claude or codex by the head author's vendor (codex).
+  created_at: 2026-12-21T23:01:25.029791836Z
+  modified_at: 2026-12-21T23:01:25.029791836Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
