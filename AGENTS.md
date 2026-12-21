@@ -206,26 +206,18 @@ Git, and commit combined-graph locks before success; check refusals with
 
 Regeneration scoring requires a declared/default installer for actual systems.
 The oracle may write v1 per-failure JSONL to `AIDA_REGEN_CHECK_RESULTS`; invalid
-or absent diagnostics remain unknown. Reports flag crash-dominated and mostly
-unclassified failures and audit matching R1 trials by explicit `--model-family`.
-See OVERVIEW.md for the sidecar and comparison rules.
+or absent diagnostics remain unknown. Trial records flag crash-dominated and
+mostly unclassified failures and retain an explicit `--model-family` identity
+when provided. See OVERVIEW.md for the sidecar rules.
 <!-- trace:STORY-1676 | ai:codex -->
 
 `regen score --consensus <uuid...>` compares at least three committed ordinary
 scored R1 trials with matching corpus/oracle/bundle and discriminating check sets.
-All-fail checks are reported as store gaps, partial failures separately. It is
-report-only unless `--file` requests draft amendments. Non-archived items other
-than Completed/Rejected deduplicate under the store write lock using exact-check
-hash tags. See OVERVIEW.md.
+All-fail checks are reported as store gaps, partial failures separately. Store
+gap lines include the resolved contract clauses or a mapping diagnostic. See
+OVERVIEW.md.
+<!-- trace:STORY-3962 | ai:codex -->
 <!-- trace:STORY-1679 | ai:codex -->
-
-`aida regen report` reads committed ordinary trials without a cache rebuild.
-Its headline is the latest attempt's discriminating R1 oracle pass rate and
-age; unsuccessful attempts show unavailable, with status and flags visible.
-Scoring retains optional versioned gap metadata from the private GAPS.toml
-snapshot. Category counts and latest matching oracle/bundle/corpus deltas are
-diagnostics, never quality scores. Missing/invalid metadata is “no gap data”.
-<!-- trace:TASK-1733 | ai:codex -->
 
 Ordinary regen scoring reads optional strict trial-root `GAPS.toml` v1.
 `[environment]` maps contract names to regenerated names; protected names and

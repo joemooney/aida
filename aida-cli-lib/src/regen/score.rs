@@ -22,7 +22,6 @@ mod diagnostics; // trace:STORY-1676 | ai:codex
 mod fresh; // trace:TASK-1731 | ai:codex
 mod guards; // trace:TASK-1730 | ai:codex
 mod oracle; // trace:TASK-1730 | ai:codex
-pub(super) mod report; // trace:TASK-1733 | ai:codex
 mod roots; // trace:TASK-1730 | ai:codex
 use oracle::OracleBundle;
 
@@ -991,7 +990,7 @@ pub(super) fn handle_score(
     Ok(())
 }
 
-// One committed-evidence reader for reports and consensus, never cache/disk JSON.
+// Consensus reads committed evidence, never cache/disk JSON.
 // trace:STORY-1679 | ai:codex
 pub(super) fn read_committed_trials(store: &Path) -> Result<Vec<TrialRecord>> {
     controls::read_records(store)

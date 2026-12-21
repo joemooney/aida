@@ -1,4 +1,4 @@
-//! Like-for-like consensus reports. Draft filing is explicit and deduplicates under lock.
+//! Like-for-like consensus reports from committed trial evidence.
 // trace:STORY-1679 | ai:codex
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,7 +43,6 @@ struct ResolvedCheckMapping {
     spec_uuid: Uuid,
     display_id: String,
     title: String,
-    description_sha256: String,
     clauses: Vec<ClauseEntry>,
 }
 
@@ -184,24 +183,23 @@ fn validate_check_map(raw: &[u8]) -> std::result::Result<BTreeMap<String, CheckM
 fn resolve_entry_against_requirement(
     entry: &CheckMapEntry,
     req: Option<&Requirement>,
-    scope_label: &str,
 ) -> CheckMapping {
     let Some(req) = req else {
         return CheckMapping::Stale(format!(
-            "mapped spec UUID {} not found in {scope_label}",
+            "mapped spec UUID {} not found in selected corpus",
             entry.spec_uuid
         ));
     };
     if req.archived {
         return CheckMapping::Stale(format!(
-            "mapped spec {} ({}) is archived in {scope_label}",
+            "mapped spec {} ({}) is archived in selected corpus",
             req.display_id(),
             entry.spec_uuid
         ));
     }
     if sha256_hex(req.description.as_bytes()) != entry.description_sha256 {
         return CheckMapping::Stale(format!(
-            "mapped spec {} ({}) description_sha256 changed in {scope_label}",
+            "mapped spec {} ({}) description_sha256 changed in selected corpus",
             req.display_id(),
             entry.spec_uuid
         ));
@@ -210,7 +208,7 @@ fn resolve_entry_against_requirement(
         let matches = occurrences_up_to_two(&req.description, &clause.text);
         if matches == 0 {
             return CheckMapping::Stale(format!(
-                "mapped clause text [{}] not found in {} ({}) description in {scope_label}",
+                "mapped clause text [{}] not found in {} ({}) description in selected corpus",
                 &clause.sha256[..16],
                 req.display_id(),
                 entry.spec_uuid
@@ -218,7 +216,7 @@ fn resolve_entry_against_requirement(
         }
         if matches > 1 {
             return CheckMapping::Stale(format!(
-                "mapped clause text [{}] is ambiguous (occurs more than once) in {} ({}) description in {scope_label}",
+                "mapped clause text [{}] is ambiguous (occurs more than once) in {} ({}) description in selected corpus",
                 &clause.sha256[..16],
                 req.display_id(),
                 entry.spec_uuid
@@ -229,7 +227,6 @@ fn resolve_entry_against_requirement(
         spec_uuid: req.id,
         display_id: req.display_id(),
         title: req.title.clone(),
-        description_sha256: entry.description_sha256.clone(),
         clauses: entry.clauses.clone(),
     })
 }
@@ -304,8 +301,7 @@ fn resolve_consensus_mappings(
     };
 
     if tree_out.is_empty() {
-        // Legacy trials whose pinned code commit has no mapping file keep the
-        // explicit missing diagnostic and unparented draft behavior.
+        // Legacy trials whose pinned code commit lacks the map remain unmapped.
         return fill_all(CheckMapping::Missing(MISSING_MAP_FILE));
     }
 
@@ -416,11 +412,9 @@ fn resolve_consensus_mappings(
     for gap in gaps {
         let mapping = match entries.get(gap) {
             None => CheckMapping::Missing(MISSING_CHECK_ENTRY),
-            Some(entry) => resolve_entry_against_requirement(
-                entry,
-                by_uuid.get(&entry.spec_uuid).copied(),
-                "selected corpus",
-            ),
+            Some(entry) => {
+                resolve_entry_against_requirement(entry, by_uuid.get(&entry.spec_uuid).copied())
+            }
         };
         resolved.insert(gap.clone(), mapping);
     }
@@ -663,334 +657,10 @@ impl Consensus<'_> {
     }
 }
 
-fn gap_tag(check: &str) -> String {
-    format!(
-        "regen-gap:{}",
-        &format!("{:x}", Sha256::digest(check.as_bytes()))[..16]
-    )
-}
-
-fn gap_description(
-    check: &str,
-    consensus: &Consensus<'_>,
-    effective_mapping: &CheckMapping,
-) -> String {
-    let exact_check = serde_json::to_string(check).expect("string serialization");
-    let n = consensus.trials.len();
-    let models = consensus.models.len();
-    let vendors = consensus.vendors.len();
-    let trial_ids = consensus
-        .trials
-        .iter()
-        .map(|r| r.trial_id.to_string())
-        .collect::<Vec<_>>()
-        .join(", ");
-    let mapping_note = match effective_mapping {
-        CheckMapping::Missing(reason) => format!(
-            "Contract mapping missing ({reason}); investigate and link the responsible contract clause before amending it."
-        ),
-        CheckMapping::Unavailable(reason) => format!(
-            "Contract mapping unavailable ({reason}); investigate and link the responsible contract clause before amending it."
-        ),
-        CheckMapping::Invalid(reason) => format!(
-            "Contract mapping invalid ({reason}); investigate and link the responsible contract clause before amending it."
-        ),
-        CheckMapping::Stale(reason) => format!(
-            "Contract mapping stale ({reason}); investigate and refresh `.aida/regen-check-map.toml` before amending the contract."
-        ),
-        CheckMapping::Valid(resolved) => {
-            let clauses = resolved
-                .clauses
-                .iter()
-                .map(|c| {
-                    format!(
-                        "- [{}] {}",
-                        &c.sha256[..16],
-                        serde_json::to_string(&c.text).expect("string serialization")
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
-            format!(
-                "Mapped contract target: {} ({}) — {}\n\
-                 Mapped clauses:\n{clauses}\n\
-                 Mapping is a proposed investigation target, not proof of cause.",
-                resolved.display_id, resolved.spec_uuid, resolved.title
-            )
-        }
-    };
-    format!(
-        "Amend the store after a consensus oracle failure.\n\n\
-         Exact oracle check (JSON): {exact_check}\n\n\
-         Failed in every one of {n} committed regenerations ({models} models, {vendors} vendors). \
-         {mapping_note} \
-         Consensus is evidence for investigation, not proof of cause.\n\n\
-         Trial IDs: {trial_ids}\n\n\
-         ## Acceptance\n\n\
-         - Investigate the named check against the intended contract.\n\
-         - If the store omits the required behavior, amend the owning spec with evidence.\n\
-         - Otherwise record the oracle defect or capability explanation and close this draft.\n"
-    )
-}
-
-#[derive(Default)]
-struct FileGapsOutcome {
-    filed: Vec<String>,
-    parent_linked: Vec<(String, String)>,
-    parent_conflicts: Vec<String>,
-    // A draft already linked to its mapped parent among others: a no-op, so
-    // it is never reported as a conflict.
-    // trace:TASK-1953 | ai:claude
-    parent_notices: Vec<String>,
-    // trace:TASK-0446 | ai:claude
-    link_failures: Vec<String>,
-}
-
-impl FileGapsOutcome {
-    // The `--file` report lines, one per filed draft, link, notice, conflict
-    // and failure.
-    // trace:TASK-1953 | ai:claude
-    fn render(&self) -> String {
-        let mut lines = vec![format!("Draft amendment tasks filed: {}", self.filed.len())];
-        lines.extend(self.filed.iter().map(|id| format!("  {id}")));
-        lines.extend(
-            self.parent_linked
-                .iter()
-                .map(|(draft, parent)| format!("Linked existing draft {draft} to parent {parent}")),
-        );
-        lines.extend(
-            self.parent_notices
-                .iter()
-                .map(|notice| format!("Parent already linked: {notice}")),
-        );
-        lines.extend(
-            self.parent_conflicts
-                .iter()
-                .map(|conflict| format!("Parent conflict: {conflict}")),
-        );
-        lines.extend(
-            self.link_failures
-                .iter()
-                .map(|failure| format!("Parent link failed: {failure}")),
-        );
-        lines.join("\n")
-    }
-}
-
-// Revalidate a corpus-resolved check mapping against the live RequirementsStore
-// inside the atomic write seam before creating or updating parent links.
-// trace:TASK-0446 | ai:antigravity
-fn revalidate_mapping_on_live_graph(
-    graph: &aida_core::RequirementsStore,
-    mapping: &CheckMapping,
-    check: &str,
-) -> CheckMapping {
-    let CheckMapping::Valid(resolved) = mapping else {
-        return mapping.clone();
-    };
-    let entry = CheckMapEntry {
-        name: check.to_string(),
-        spec_uuid: resolved.spec_uuid,
-        description_sha256: resolved.description_sha256.clone(),
-        clauses: resolved.clauses.clone(),
-    };
-    resolve_entry_against_requirement(
-        &entry,
-        graph.get_requirement_by_id(&resolved.spec_uuid),
-        "live store",
-    )
-}
-
-fn existing_parent_uuids(graph: &aida_core::RequirementsStore, child_uuid: &Uuid) -> Vec<Uuid> {
-    let mut parents = BTreeSet::new();
-    if let Some(child) = graph.get_requirement_by_id(child_uuid) {
-        for rel in &child.relationships {
-            if rel.rel_type == RelationshipType::Child {
-                parents.insert(rel.target_id);
-            }
-        }
-    }
-    for req in &graph.requirements {
-        for rel in &req.relationships {
-            if rel.rel_type == RelationshipType::Parent && rel.target_id == *child_uuid {
-                parents.insert(req.id);
-            }
-        }
-    }
-    parents.into_iter().collect()
-}
-
-fn draft_label(graph: &aida_core::RequirementsStore, id: &Uuid) -> String {
-    graph
-        .get_requirement_by_id(id)
-        .and_then(|r| r.spec_id.clone())
-        .unwrap_or_else(|| id.to_string())
-}
-
-// Add-only parenting of an existing deduplicated draft: never overwrites its
-// title/description/status and never replaces a different parent.
-// trace:TASK-0446 | ai:claude
-fn link_existing_draft(
-    graph: &mut aida_core::RequirementsStore,
-    existing_uuid: Uuid,
-    check: &str,
-    resolved: &ResolvedCheckMapping,
-    outcome: &mut FileGapsOutcome,
-) {
-    let parents = existing_parent_uuids(graph, &existing_uuid);
-    if parents.as_slice() == [resolved.spec_uuid] {
-        return;
-    }
-    let label = draft_label(graph, &existing_uuid);
-    // Several parents that already include the mapped one are a multi-parent
-    // notice, not a conflict with the mapping.
-    // trace:TASK-1953 | ai:claude
-    if parents.contains(&resolved.spec_uuid) {
-        let others: Vec<&Uuid> = parents
-            .iter()
-            .filter(|p| **p != resolved.spec_uuid)
-            .collect();
-        outcome.parent_notices.push(format!(
-            "{label} ({}): mapped parent {} ({}) is already linked, alongside other parents {:?}; left unchanged",
-            check.escape_debug(),
-            resolved.display_id,
-            resolved.spec_uuid,
-            others
-        ));
-        return;
-    }
-    if !parents.is_empty() {
-        outcome.parent_conflicts.push(format!(
-            "{label} ({}): existing parent {:?} conflicts with mapped parent {} ({}); kept existing parent",
-            check.escape_debug(),
-            parents,
-            resolved.display_id,
-            resolved.spec_uuid
-        ));
-        return;
-    }
-    if let Err(e) = graph.add_relationship(
-        &existing_uuid,
-        RelationshipType::Child,
-        &resolved.spec_uuid,
-        true,
-    ) {
-        outcome.link_failures.push(format!(
-            "{label} ({}): could not link parent {} ({}): {e}",
-            check.escape_debug(),
-            resolved.display_id,
-            resolved.spec_uuid
-        ));
-        return;
-    }
-    let exact_check = serde_json::to_string(check).expect("string serialization");
-    if let Some(existing_req) = graph.get_requirement_by_id_mut(&existing_uuid) {
-        existing_req.add_comment(Comment::new(
-            crate::get_default_author(),
-            format!(
-                "Linked parent {} ({}) from trusted regen check mapping for {exact_check}.",
-                resolved.display_id, resolved.spec_uuid
-            ),
-        ));
-    }
-    outcome
-        .parent_linked
-        .push((label, resolved.display_id.clone()));
-}
-
-// A new draft only claims a mapped contract target once the Parent link
-// exists; a failed link is reported and the description says so instead.
-// trace:TASK-0446 | ai:claude
-fn file_new_draft(
-    graph: &mut aida_core::RequirementsStore,
-    check: &str,
-    consensus: &Consensus<'_>,
-    effective_mapping: &CheckMapping,
-    outcome: &mut FileGapsOutcome,
-) {
-    let mut requirement = Requirement::new(
-        format!("Amend store for consensus failure: {check}"),
-        gap_description(check, consensus, effective_mapping),
-    );
-    requirement.req_type = RequirementType::Task;
-    requirement.status = RequirementStatus::Draft;
-    requirement.owner = crate::get_default_author();
-    requirement.tags.insert(gap_tag(check));
-    requirement.tags.insert("regenerability".into());
-    let prefix = graph.get_type_prefix(&RequirementType::Task);
-    let id = requirement.id;
-    graph.add_requirement_with_id(requirement, None, prefix.as_deref());
-    let label = draft_label(graph, &id);
-    if let CheckMapping::Valid(resolved) = effective_mapping {
-        if let Err(e) =
-            graph.add_relationship(&id, RelationshipType::Child, &resolved.spec_uuid, true)
-        {
-            let unlinked = CheckMapping::Unavailable(format!(
-                "parent link to {} ({}) failed: {e}",
-                resolved.display_id, resolved.spec_uuid
-            ));
-            if let Some(draft) = graph.get_requirement_by_id_mut(&id) {
-                draft.description = gap_description(check, consensus, &unlinked);
-            }
-            outcome.link_failures.push(format!(
-                "{label} ({}): could not link parent {} ({}): {e}",
-                check.escape_debug(),
-                resolved.display_id,
-                resolved.spec_uuid
-            ));
-        }
-    }
-    outcome.filed.push(label);
-}
-
-// The normal Storage atomic path uses GitBackend's store lock and delta writes.
-// Do not load/save a snapshot or deduplicate outside the write seam.
-fn file_gaps(store: &Path, consensus: &Consensus<'_>) -> Result<FileGapsOutcome> {
-    let storage = aida_core::Storage::new(store).with_dispenser(crate::load_dispenser(store)?);
-    let mut outcome = FileGapsOutcome::default();
-    storage.update_atomically(|graph| {
-        for check in consensus.gaps() {
-            let tag = gap_tag(check);
-            let effective_mapping =
-                revalidate_mapping_on_live_graph(graph, consensus.mapping_for(check), check);
-            let existing_id = graph
-                .requirements
-                .iter()
-                .find(|r| {
-                    !r.archived
-                        && !matches!(
-                            r.status,
-                            RequirementStatus::Completed | RequirementStatus::Rejected
-                        )
-                        && r.tags.contains(&tag)
-                })
-                .map(|r| r.id);
-            match (existing_id, &effective_mapping) {
-                (Some(existing_uuid), CheckMapping::Valid(resolved)) => {
-                    link_existing_draft(graph, existing_uuid, check, resolved, &mut outcome)
-                }
-                (Some(_), _) => {}
-                (None, _) => {
-                    file_new_draft(graph, check, consensus, &effective_mapping, &mut outcome)
-                }
-            }
-        }
-    })?;
-    if !outcome.filed.is_empty() || !outcome.parent_linked.is_empty() {
-        crate::maybe_auto_push_store(store, crate::StoreAutoPushMode::PerWrite, "per-write");
-    }
-    Ok(outcome)
-}
-
-pub(super) fn handle(store: &Path, ids: &[Uuid], file: bool) -> Result<()> {
-    // Committed evidence only; validate the entire selection before any writes.
+pub(super) fn handle(store: &Path, ids: &[Uuid]) -> Result<()> {
     let records = score::read_committed_trials(store)?;
     let consensus = analyze_for_store(store, &records, ids)?;
     println!("{}", consensus.render());
-    if file {
-        let outcome = file_gaps(store, &consensus)?;
-        println!("{}", outcome.render());
-    }
     Ok(())
 }
 
@@ -1166,64 +836,22 @@ mod tests {
     }
 
     #[test]
-    fn explicit_file_is_idempotent_and_report_default_does_not_write() {
+    fn consensus_reads_committed_trials_and_does_not_write() {
         let store = store();
         let rows = store.rows();
         commit_rows(store.path(), &rows);
+        let path = store.path().join(format!("regen/trials/{}.json", ids()[0]));
+        std::fs::write(&path, "invalid dirty JSON").unwrap();
         let sha = head(store.path()).unwrap();
-        handle(store.path(), &ids(), false).unwrap();
+        handle(store.path(), &ids()).unwrap();
         assert_eq!(head(store.path()).unwrap(), sha);
         assert!(!store.path().join("objects").exists());
-        handle(store.path(), &ids(), true).unwrap();
-        let storage = aida_core::Storage::new(store.path());
-        let graph = storage.load().unwrap();
-        assert_eq!(graph.requirements.len(), 1);
-        let gap = &graph.requirements[0];
-        assert_eq!(gap.status, RequirementStatus::Draft);
-        assert_eq!(gap.req_type, RequirementType::Task);
-        assert!(gap.tags.contains(&gap_tag("gap")));
-        assert!(gap
-            .description
-            .contains("Exact oracle check (JSON): \"gap\""));
-        assert!(gap.description.contains(
-            "Contract mapping missing (no .aida/regen-check-map.toml at the pinned oracle commit)"
-        ));
-        assert!(gap.relationships.is_empty());
-        let first_id = gap.id;
-        handle(store.path(), &ids(), true).unwrap();
-        let graph = storage.load().unwrap();
-        assert_eq!(graph.requirements.len(), 1);
-        assert_eq!(graph.requirements[0].id, first_id);
-        // Grooming a gap into any non-closed status must retain its identity.
-        for status in [
-            RequirementStatus::Approved,
-            RequirementStatus::Planned,
-            RequirementStatus::InProgress,
-            RequirementStatus::Done,
-            RequirementStatus::NeedsAttention,
-            RequirementStatus::Superseded,
-        ] {
-            storage
-                .update_atomically(|graph| graph.requirements[0].status = status.clone())
-                .unwrap();
-            let before = head(store.path()).unwrap();
-            handle(store.path(), &ids(), true).unwrap();
-            assert_eq!(head(store.path()).unwrap(), before, "status {status:?}");
-            let graph = storage.load().unwrap();
-            assert_eq!(graph.requirements.len(), 1, "status {status:?}");
-            assert_eq!(graph.requirements[0].id, first_id);
-        }
-        // Once the old draft is closed, the same check can file a new investigation.
-        storage
-            .update_atomically(|graph| graph.requirements[0].status = RequirementStatus::Rejected)
-            .unwrap();
-        handle(store.path(), &ids(), true).unwrap();
-        assert_eq!(storage.load().unwrap().requirements.len(), 2);
+        assert_eq!(std::fs::read_to_string(path).unwrap(), "invalid dirty JSON");
         let mut mixed = rows;
         mixed[2].oracle_sha = "other".into();
         commit_rows(store.path(), &mixed);
         let before = head(store.path()).unwrap();
-        assert!(handle(store.path(), &ids(), true).is_err());
+        assert!(handle(store.path(), &ids()).is_err());
         assert_eq!(head(store.path()).unwrap(), before);
     }
 
@@ -1251,7 +879,7 @@ mod tests {
             let committed = score::read_committed_trials(store.path()).unwrap();
             let report = analyze(&committed, &ids()).unwrap();
             assert_eq!(report.gaps().len(), total - passed);
-            handle(store.path(), &ids(), false).unwrap();
+            handle(store.path(), &ids()).unwrap();
 
             // Value conversion preserves f64 bits without another text parse.
             let copy_rows = || {
@@ -1274,7 +902,7 @@ mod tests {
                 }
                 commit_rows(store.path(), &invalid);
                 let before = head(store.path()).unwrap();
-                assert!(handle(store.path(), &ids(), true).is_err());
+                assert!(handle(store.path(), &ids()).is_err());
                 assert_eq!(head(store.path()).unwrap(), before);
                 assert!(!store.path().join("objects").exists());
             }
@@ -1291,58 +919,27 @@ mod tests {
         }
     }
 
+    // trace:STORY-3962 | ai:codex
     #[test]
-    fn completed_rejected_or_archived_gap_allows_a_new_investigation() {
-        for (status, archived) in [
-            (RequirementStatus::Completed, false),
-            (RequirementStatus::Rejected, false),
-            (RequirementStatus::Approved, true),
-        ] {
-            let store = store();
-            commit_rows(store.path(), &store.rows());
-            handle(store.path(), &ids(), true).unwrap();
-            let storage = aida_core::Storage::new(store.path());
-            let closed_id = storage.load().unwrap().requirements[0].id;
-            storage
-                .update_atomically(|graph| {
-                    graph.requirements[0].status = status.clone();
-                    graph.requirements[0].archived = archived;
-                })
-                .unwrap();
-            handle(store.path(), &ids(), true).unwrap();
-            let graph = storage.load().unwrap();
-            assert_eq!(
-                graph.requirements.len(),
-                2,
-                "{status:?}, archived={archived}"
-            );
-            let fresh = graph
-                .requirements
-                .iter()
-                .find(|r| r.id != closed_id)
-                .unwrap();
-            assert_eq!(fresh.status, RequirementStatus::Draft);
-            assert!(!fresh.archived);
-            assert!(fresh.tags.contains(&gap_tag("gap")));
-        }
-    }
-
-    #[test]
-    fn consensus_reads_committed_trials_and_cli_excludes_execution_flags() {
+    fn regen_cli_keeps_corpus_and_read_only_consensus() {
         use clap::Parser;
-        let store = store();
-        commit_rows(store.path(), &store.rows());
-        let path = store.path().join(format!("regen/trials/{}.json", ids()[0]));
-        std::fs::write(&path, "invalid dirty JSON").unwrap();
-        handle(store.path(), &ids(), false).unwrap();
-        assert_eq!(std::fs::read_to_string(path).unwrap(), "invalid dirty JSON");
         let texts: Vec<_> = ids().iter().map(Uuid::to_string).collect();
         let mut args = vec!["aida", "regen", "score", "--consensus"];
         args.extend(texts.iter().map(String::as_str));
         assert!(crate::TEST_CLI.try_parse_from(&args).is_ok());
-        let mut file = args.clone();
-        file.push("--file");
-        assert!(crate::TEST_CLI.try_parse_from(file).is_ok());
+        let mut removed_flag = args.clone();
+        removed_flag.push("--file");
+        assert!(matches!(
+            crate::TEST_CLI.try_parse_from(removed_flag),
+            Err(err) if err.kind() == clap::error::ErrorKind::UnknownArgument
+        ));
+        assert!(matches!(
+            crate::TEST_CLI.try_parse_from(["aida", "regen", "report"]),
+            Err(err) if err.kind() == clap::error::ErrorKind::InvalidSubcommand
+        ));
+        assert!(crate::TEST_CLI
+            .try_parse_from(["aida", "regen", "corpus", "output"])
+            .is_ok());
         for extra in [
             vec!["system"],
             vec!["--control", "stub"],
@@ -1356,9 +953,6 @@ mod tests {
             bad.extend(extra);
             assert!(crate::TEST_CLI.try_parse_from(bad).is_err());
         }
-        assert!(crate::TEST_CLI
-            .try_parse_from(["aida", "regen", "score", "system", "--file"])
-            .is_err());
         assert!(crate::TEST_CLI
             .try_parse_from(["aida", "regen", "score", "system"])
             .is_err());
@@ -1460,8 +1054,7 @@ mod tests {
         assert_eq!(occurrences_up_to_two("none", "ab"), 0);
     }
 
-    const CLAUSE: &str =
-        "When a consensus gap is mapped, --file shall parent the draft under the contract spec.";
+    const CLAUSE: &str = "Consensus shall show the contract clause for a mapped gap.";
 
     fn contract_description(clause: &str) -> String {
         format!("Contract specification.\n\n## Acceptance\n\n- {clause}\n")
@@ -1487,11 +1080,10 @@ mod tests {
     }
 
     /// A store holding one contract owner (agreed id STORY-900), its exported
-    /// corpus, and an unrelated second spec usable as a conflicting parent.
+    /// corpus.
     struct Scenario {
         fx: Fixture,
         owner: Uuid,
-        other: Uuid,
         description: String,
         manifest: super::super::CorpusManifest,
     }
@@ -1499,7 +1091,7 @@ mod tests {
     fn scenario_with(title: &str, description: &str) -> Scenario {
         let fx = store();
         let storage = aida_core::Storage::new(fx.path());
-        let (mut owner, mut other) = (Uuid::nil(), Uuid::nil());
+        let mut owner = Uuid::nil();
         storage
             .update_atomically(|graph| {
                 let prefix = graph.get_type_prefix(&RequirementType::Story);
@@ -1509,10 +1101,6 @@ mod tests {
                 req.agreed_id = Some("STORY-900".into());
                 owner = req.id;
                 graph.add_requirement_with_id(req, None, prefix.as_deref());
-                let mut unrelated = Requirement::new("Unrelated parent".into(), "Other.".into());
-                unrelated.req_type = RequirementType::Story;
-                other = unrelated.id;
-                graph.add_requirement_with_id(unrelated, None, prefix.as_deref());
             })
             .unwrap();
         let corpus = tempfile::tempdir().unwrap();
@@ -1520,7 +1108,6 @@ mod tests {
         Scenario {
             fx,
             owner,
-            other,
             description: description.into(),
             manifest,
         }
@@ -1549,26 +1136,8 @@ mod tests {
                 .unwrap()
                 .render()
         }
-        fn file(&self) -> FileGapsOutcome {
-            let committed = score::read_committed_trials(self.fx.path()).unwrap();
-            let consensus = analyze_for_store(self.fx.path(), &committed, &ids()).unwrap();
-            file_gaps(self.fx.path(), &consensus).unwrap()
-        }
         fn storage(&self) -> aida_core::Storage {
             aida_core::Storage::new(self.fx.path())
-        }
-        fn draft(&self) -> Requirement {
-            self.storage()
-                .load()
-                .unwrap()
-                .requirements
-                .into_iter()
-                .find(|r| r.tags.contains(&gap_tag("gap")))
-                .expect("draft filed")
-        }
-        fn parents_of_draft(&self) -> Vec<Uuid> {
-            let graph = self.storage().load().unwrap();
-            existing_parent_uuids(&graph, &self.draft().id)
         }
     }
 
@@ -1576,7 +1145,7 @@ mod tests {
     // trace:TASK-0446.acb58cb4 | ai:claude
     // trace:TASK-0446 | ai:claude
     #[test]
-    fn valid_mapping_from_trusted_default_branch_parents_draft_idempotently() {
+    fn valid_mapping_from_trusted_default_branch_reports_contract_clause() {
         let sc = scenario();
         let oracle = sc.fx.commit_map(&sc.valid_map());
         sc.pin(&oracle);
@@ -1591,159 +1160,21 @@ mod tests {
         assert!(rendered.contains(&sha256_hex(CLAUSE.as_bytes())[..16]));
 
         let before = head(sc.fx.path()).unwrap();
-        handle(sc.fx.path(), &ids(), false).unwrap();
+        handle(sc.fx.path(), &ids()).unwrap();
         assert_eq!(head(sc.fx.path()).unwrap(), before, "report-only writes");
-
-        let outcome = sc.file();
-        assert_eq!(outcome.filed.len(), 1);
-        assert!(outcome.link_failures.is_empty());
-        let draft = sc.draft();
-        assert_eq!(draft.status, RequirementStatus::Draft);
-        assert!(draft
-            .description
-            .contains("Mapped contract target: STORY-900"));
-        assert_eq!(sc.parents_of_draft(), [sc.owner]);
-        let graph = sc.storage().load().unwrap();
-        let owner = graph.get_requirement_by_id(&sc.owner).unwrap();
-        assert_eq!(owner.status, RequirementStatus::Completed);
-        assert_eq!(owner.description, sc.description);
-
-        // Repeat filing with the same parent is a no-op.
-        let after_first = head(sc.fx.path()).unwrap();
-        let outcome = sc.file();
-        assert!(outcome.filed.is_empty() && outcome.parent_linked.is_empty());
-        assert_eq!(head(sc.fx.path()).unwrap(), after_first);
-        assert_eq!(sc.storage().load().unwrap().requirements.len(), 3);
-    }
-
-    // trace:TASK-0446.acb58cb4 | ai:claude
-    // trace:TASK-0446 | ai:claude
-    #[test]
-    fn existing_deduplicated_draft_gains_parent_add_only_and_keeps_different_parent() {
-        let sc = scenario();
-        // First filing happens before any mapping exists: unparented.
-        sc.pin(&head(&sc.fx.project).unwrap());
-        assert_eq!(sc.file().filed.len(), 1);
-        assert!(sc.parents_of_draft().is_empty());
-        let draft_id = sc.draft().id;
-        sc.storage()
-            .update_atomically(|graph| {
-                let draft = graph.get_requirement_by_id_mut(&draft_id).unwrap();
-                draft.title = "Groomed title".into();
-                draft.description = "Groomed description".into();
-                draft.status = RequirementStatus::Approved;
-            })
-            .unwrap();
-
-        // The mapping lands later: the existing draft gains the parent only.
-        let oracle = sc.fx.commit_map(&sc.valid_map());
-        sc.pin(&oracle);
-        let outcome = sc.file();
-        assert!(outcome.filed.is_empty());
-        assert_eq!(outcome.parent_linked.len(), 1);
-        let draft = sc.draft();
-        assert_eq!(draft.id, draft_id);
-        assert_eq!(draft.title, "Groomed title");
-        assert_eq!(draft.description, "Groomed description");
-        assert_eq!(draft.status, RequirementStatus::Approved);
-        assert_eq!(sc.parents_of_draft(), [sc.owner]);
-        assert!(draft
-            .comments
-            .iter()
-            .any(|c| c.content.contains("Linked parent STORY-900")));
-        let after_link = head(sc.fx.path()).unwrap();
-        assert!(sc.file().parent_linked.is_empty());
-        assert_eq!(head(sc.fx.path()).unwrap(), after_link);
-
-        // A different existing parent is never replaced and no duplicate is filed.
-        sc.storage()
-            .update_atomically(|graph| {
-                for r in &mut graph.requirements {
-                    r.relationships.clear();
-                }
-                graph
-                    .add_relationship(&draft_id, RelationshipType::Child, &sc.other, true)
-                    .unwrap();
-            })
-            .unwrap();
-        let before = head(sc.fx.path()).unwrap();
-        let outcome = sc.file();
-        assert_eq!(head(sc.fx.path()).unwrap(), before);
-        assert!(outcome.filed.is_empty() && outcome.parent_linked.is_empty());
-        assert_eq!(outcome.parent_conflicts.len(), 1);
-        assert!(outcome.parent_conflicts[0].contains("conflicts with mapped parent"));
-        assert_eq!(sc.parents_of_draft(), [sc.other]);
-
-        // Several parents that include the mapped one: a multi-parent notice,
-        // never a "conflicts with mapped parent" claim, and nothing written.
-        // trace:TASK-1953 | ai:claude
-        sc.storage()
-            .update_atomically(|graph| {
-                graph
-                    .add_relationship(&draft_id, RelationshipType::Child, &sc.owner, true)
-                    .unwrap();
-            })
-            .unwrap();
-        let before = head(sc.fx.path()).unwrap();
-        let outcome = sc.file();
-        assert_eq!(head(sc.fx.path()).unwrap(), before);
-        assert!(outcome.filed.is_empty() && outcome.parent_linked.is_empty());
-        assert!(
-            outcome.parent_conflicts.is_empty(),
-            "{:?}",
-            outcome.parent_conflicts
-        );
-        assert_eq!(outcome.parent_notices.len(), 1);
-        let rendered = outcome.render();
-        assert!(
-            rendered.contains("Parent already linked: ")
-                && rendered.contains("mapped parent STORY-900"),
-            "{rendered}"
-        );
-        assert!(!rendered.contains("Parent conflict:"), "{rendered}");
-        assert!(!rendered.contains("conflicts with"), "{rendered}");
-        // The mapped parent is not listed among the "other" parents.
-        let others = rendered.split("other parents").nth(1).unwrap();
-        assert!(!others.contains(&sc.owner.to_string()), "{rendered}");
-        assert!(others.contains(&sc.other.to_string()), "{rendered}");
     }
 
     // trace:TASK-0446.acf44f1a | ai:claude
     // trace:TASK-0446.acb58cb4 | ai:claude
     // trace:TASK-0446 | ai:claude
     #[test]
-    fn remapped_display_alias_still_parents_by_uuid_and_titles_render_single_line() {
+    fn mapped_titles_render_on_one_line() {
         let sc = scenario_with("Consensus\ncontract", &contract_description(CLAUSE));
         let oracle = sc.fx.commit_map(&sc.valid_map());
         sc.pin(&oracle);
         let rendered = sc.report();
         assert!(rendered.contains("Consensus\\ncontract"), "{rendered}");
         assert!(!rendered.contains("Consensus\ncontract"));
-
-        sc.storage()
-            .update_atomically(|graph| {
-                graph
-                    .get_requirement_by_id_mut(&sc.owner)
-                    .unwrap()
-                    .agreed_id = Some("STORY-901".into());
-            })
-            .unwrap();
-        let outcome = sc.file();
-        assert_eq!(outcome.filed.len(), 1);
-        assert_eq!(sc.parents_of_draft(), [sc.owner]);
-        assert!(sc
-            .draft()
-            .description
-            .contains("Mapped contract target: STORY-901"));
-    }
-
-    fn assert_unparented_with(sc: &Scenario, note: &str) {
-        let outcome = sc.file();
-        assert_eq!(outcome.filed.len(), 1);
-        let draft = sc.draft();
-        assert!(sc.parents_of_draft().is_empty());
-        assert!(draft.description.contains(note), "{}", draft.description);
-        assert!(!draft.description.contains("Mapped contract target"));
     }
 
     // trace:TASK-0446.acdc6aeb | ai:claude
@@ -1772,7 +1203,6 @@ mod tests {
             rendered.contains("gap: 3/3 failures; contract mapping missing (check not listed in .aida/regen-check-map.toml at the pinned oracle commit)"),
             "{rendered}"
         );
-        assert_unparented_with(&sc, "Contract mapping missing (check not listed");
     }
 
     // trace:TASK-0446.acdc6aeb | ai:claude
@@ -1822,16 +1252,6 @@ mod tests {
             rendered.contains("gap: 3/3 failures; contract mapping unavailable (trusted default-branch tip could not be resolved)"),
             "{rendered}"
         );
-        handle(root.path(), &ids(), true).unwrap();
-        let graph = storage.load().unwrap();
-        let draft = graph
-            .requirements
-            .iter()
-            .find(|r| r.tags.contains(&gap_tag("gap")))
-            .unwrap();
-        assert!(existing_parent_uuids(&graph, &draft.id).is_empty());
-        assert!(!draft.description.contains("Mapped contract target"));
-
         let sc = scenario();
         // A map committed on a side branch is not in trusted history.
         git(&sc.fx.project, &["checkout", "-b", "side"]).unwrap();
@@ -1854,7 +1274,6 @@ mod tests {
                 "{oracle}: {rendered}"
             );
         }
-        assert_unparented_with(&sc, "Contract mapping unavailable (");
     }
 
     // trace:TASK-0446.acdc6aeb | ai:claude
@@ -1901,7 +1320,6 @@ mod tests {
             rendered.contains("must be a regular blob (found mode 120000)"),
             "{rendered}"
         );
-        assert_unparented_with(&sc, "Contract mapping invalid (");
     }
 
     // trace:TASK-0446.acdc6aeb | ai:claude
@@ -1943,7 +1361,6 @@ mod tests {
                 "{reason}: {rendered}"
             );
         }
-        assert_unparented_with(&overlapping, "Contract mapping stale (");
 
         // Trials whose corpus hash does not match the reconstructed corpus.
         let oracle = sc.fx.commit_map(&sc.valid_map());
@@ -1985,98 +1402,5 @@ mod tests {
             rendered.contains("is archived in selected corpus"),
             "{rendered}"
         );
-    }
-
-    // trace:TASK-0446.acdc6aeb | ai:claude
-    // trace:TASK-0446.acb58cb4 | ai:claude
-    // trace:TASK-0446 | ai:claude
-    #[test]
-    fn live_graph_drift_between_trial_and_file_leaves_draft_unparented() {
-        for drift in ["description", "archived"] {
-            let sc = scenario();
-            let oracle = sc.fx.commit_map(&sc.valid_map());
-            sc.pin(&oracle);
-            assert!(sc.report().contains("mapped to STORY-900"));
-            sc.storage()
-                .update_atomically(|graph| {
-                    let owner = graph.get_requirement_by_id_mut(&sc.owner).unwrap();
-                    match drift {
-                        "description" => owner.description.push_str("\nAmended."),
-                        _ => owner.archived = true,
-                    }
-                })
-                .unwrap();
-            let expected = match drift {
-                "description" => "description_sha256 changed in live store",
-                _ => "is archived in live store",
-            };
-            assert_unparented_with(&sc, expected);
-        }
-    }
-
-    // trace:TASK-0446.acdc6aeb | ai:claude
-    // trace:TASK-0446.acb58cb4 | ai:claude
-    // trace:TASK-0446 | ai:claude
-    #[test]
-    fn failed_parent_links_surface_and_never_claim_a_mapped_target() {
-        // New draft: the mapped owner is absent from the graph being written.
-        let trials = rows();
-        let consensus = analyze(&trials, &ids()).unwrap();
-        let resolved = ResolvedCheckMapping {
-            spec_uuid: Uuid::from_u128(99),
-            display_id: "STORY-900".into(),
-            title: "Gone".into(),
-            description_sha256: "0".repeat(64),
-            clauses: vec![],
-        };
-        let mut graph = aida_core::RequirementsStore::new();
-        let mut outcome = FileGapsOutcome::default();
-        file_new_draft(
-            &mut graph,
-            "gap",
-            &consensus,
-            &CheckMapping::Valid(resolved),
-            &mut outcome,
-        );
-        assert_eq!(outcome.filed.len(), 1);
-        assert_eq!(
-            outcome.link_failures.len(),
-            1,
-            "{:?}",
-            outcome.link_failures
-        );
-        let draft = &graph.requirements[0];
-        assert!(draft.relationships.is_empty());
-        assert!(!draft.description.contains("Mapped contract target"));
-        assert!(draft
-            .description
-            .contains("parent link to STORY-900 (00000000-0000-0000-0000-000000000063) failed"));
-
-        // Existing draft: the trusted map names the draft itself as owner, so
-        // the link is refused; the failure is reported, the draft untouched.
-        let sc = scenario();
-        sc.pin(&head(&sc.fx.project).unwrap());
-        sc.file();
-        let draft = sc.draft();
-        let corpus = tempfile::tempdir().unwrap();
-        let manifest = super::super::export_corpus(sc.fx.path(), corpus.path(), false).unwrap();
-        let sc = Scenario { manifest, ..sc };
-        let clause = "Investigate the named check against the intended contract.";
-        let oracle = sc
-            .fx
-            .commit_map(&map_toml("gap", draft.id, &draft.description, &[clause]));
-        sc.pin(&oracle);
-        let outcome = sc.file();
-        assert!(outcome.filed.is_empty() && outcome.parent_linked.is_empty());
-        assert_eq!(
-            outcome.link_failures.len(),
-            1,
-            "{:?}",
-            outcome.link_failures
-        );
-        assert!(outcome.link_failures[0].contains("Cannot create relationship to self"));
-        let after = sc.draft();
-        assert_eq!(after.description, draft.description);
-        assert!(after.comments.is_empty());
     }
 }
