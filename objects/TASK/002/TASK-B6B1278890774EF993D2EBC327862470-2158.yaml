@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:13:36.329604324Z
-modified_at: 2026-12-20T23:48:59.004750047Z
+modified_at: 2026-12-21T00:13:05.276018328Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -199,6 +199,20 @@ comments:
   modified_at: 2026-12-20T22:49:11.205974434Z
   session_id: 01a2951f-5d73-7ac0-a0dd-ef21e7e7c885
   harness_version: 2.1.353 (Claude Code)
+- id: 01a295f1-dbe0-7ae3-98e5-3ff596839340
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1da59267d54 plus the pending Round 1 diff. The native seat's host will commit that diff after exit.
+
+    - AC7 [evidence: behavioral-test] — The two new controls check the direct loop parent's exact shell token through `author_sessions_at`. F1 supplies the live Python parent's PID and ticks from a different Unix session. F2 supplies those exact ticks and a different PID in the same session. Both passed with the intact guards. Each isolated guard mutation failed at the token assertion with rc=101. Both mutations were restored. The existing same-session adoption control remains in the shared fixture.
+    - AC4 [evidence: behavioral-test] — The prior B1.1 regressions check a saved request after its target becomes Completed, a self-request, and dash-leading values for all five argument fields. The round adds coverage for AC7. AC1–3 and AC5–6 are outside this Refs slice.
+    - Checked that the fixture's PID and ticks match the production identity format, including namespace-aware shell tokens. The existing controls exercise missing, valid and rejected evidence. A mismatched or unreadable starter, pipe, mark, image or parent recheck leaves direct-parent attribution. A rejected successor request returns before a resolved target, and the argument builder returns an error on dash-leading values. These B1.1 helpers await production wiring. The pre-sample adoption limit remains in scope for later caller wiring. No existing test was removed or weakened. Independent review remains required.
+  created_at: 2026-12-21T00:13:05.276018328Z
+  modified_at: 2026-12-21T00:13:05.276018328Z
+  session_id: 01a295db853a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555c-f101-7790-a26c-6610558c30c3
   author: joe
