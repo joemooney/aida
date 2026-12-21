@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T09:02:57.800000920Z
+modified_at: 2026-12-21T11:12:21.416868399Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -578,6 +578,24 @@ comments:
   created_at: 2026-12-21T09:02:57.799997533Z
   modified_at: 2026-12-21T09:02:57.799997533Z
   session_id: 01a297abbc20
+- id: 01a2984d-709f-7be1-af41-f5e9bc198975
+  author: joe
+  content: |
+    SIGNED by the advisor on Joe's direct yes (2026-12-21 04:12 MST) to one more round on PR 6399, tests only. Round 3, the last one. If its review blocks again, nothing starts without Joe.
+    Replaces draft 8466caa97a46. Round 3 of PR 6399 at fb04e01856b (BUG-2985 slice b1). One test only.
+    NEW EVIDENCE: full CI at fb04e01856b failed in lib-0 (job 156654204457), only in bug_2985_codex_bg_passes_a_disjoint_planned_lane, with "Codex requested-seat preflight returned no validated seat evidence" (codex_tool_env.rs:456). On a host with a session keyring the launch therefore stops there: the preflight runs the fake `codex` as a probe, and the fake prints no seat evidence. The preflight runs only for a child that carries its grant (GRANT_ENV), and that grant is issued after rescope_contained_settings, so this stop is AFTER the last folder check. The launch does not reach corroborate_exec, so the race the reviewer named should not occur with this fake.
+    A sleep in the fake worker (draft 1) is WRONG: the probe has a 10 s limit and would wait for it.
+    1. The assertion accepts exactly three outcomes: the launch succeeds; "its grant key could not be put in a session keyring"; "Codex requested-seat preflight returned no validated seat evidence". Everything else fails and is printed. The comment says for both messages why they come after the check.
+    2. The PR body names both stops, the CI job above, and the call order that proves the second one comes after the folder check. It answers the reviewer's race with that order.
+    CAP 8 changed lines, no production code. One commit, (Refs BUG-2985), Claude lane, same branch. make check-ci-fast green before the push; push once.
+    MUST FAIL: an error returned just before rescope_contained_settings turns the test red.
+    PROOF BEFORE THE PUSH: product runs the changed test six times on a host with a session keyring; the lane covers the host without one.
+    ALREADY PROVEN by product on a host with a session keyring: round 2 head red 6 of 6 with that one message, this change green 6 of 6. Call order confirmed: rescope_contained_settings (:796), issue_detached_launch_child (:851), then finalize_codex (:1285) with the preflight; corroborate_exec runs only in the supervisor, which is never started here.
+    LANDING: a clean independent review at the new head and full CI.
+  created_at: 2026-12-21T11:12:21.416868399Z
+  modified_at: 2026-12-21T11:12:21.416868399Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
