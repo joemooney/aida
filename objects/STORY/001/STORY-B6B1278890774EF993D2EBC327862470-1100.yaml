@@ -38,12 +38,12 @@ description: |-
   - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T05:39:26.612741960Z
+modified_at: 2026-12-21T05:44:51.608716147Z
 req_type: Story
 tags:
 - agent
@@ -480,6 +480,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29721-9aff-7961-88e7-e709e21a6aa0
+  author: dirtlab
+  timestamp: 2026-12-21T05:44:51.711450774Z
+  session_id: 01a296fd4633
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -488,6 +497,11 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 5048ddcae78
   vendor: antigravity
+attention_reason:
+  category: blocked-dependency
+  detail: Native publication dry-run derives (Refs STORY-4419) from the open EPIC-614 Parent edge. The Round 1 brief requires the completing (STORY-4419) commit subject and the existing PR 6380 title for a complete patch. Host-side publication needs this trailer conflict resolved. The clean patch and deployment evidence are retained, and the PR merge hold stays in place.
+  raised_by: implementer
+  raised_at: 2026-12-21T05:44:51.608716147Z
 failure_reason:
   phase: reviewer
   phase_index: 3
