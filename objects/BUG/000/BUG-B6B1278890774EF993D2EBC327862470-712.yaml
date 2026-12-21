@@ -15,13 +15,24 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T17:38:53.120482744Z
+modified_at: 2026-12-21T17:49:39.536485281Z
 req_type: Bug
+history:
+- id: 01a299b9-2d50-72c3-bd93-6109ef13bade
+  author: joe
+  timestamp: 2026-12-21T17:49:39.536478005Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
   branch: main
