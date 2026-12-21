@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T11:52:53.691403810Z
+modified_at: 2026-12-21T12:01:19.274978160Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -609,6 +609,12 @@ comments:
   modified_at: 2026-12-21T11:52:53.691403810Z
   session_id: 01a29852de38
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2987a-43aa-71e3-9404-078c51874c7e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2985-b1-real-write-folders` at head `3c8b6a4c256be6a9496f35deb1248d9749cd4edf`.'
+  created_at: 2026-12-21T12:01:19.274974777Z
+  modified_at: 2026-12-21T12:01:19.274974777Z
+  session_id: 01a29852de38
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
