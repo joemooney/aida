@@ -446,6 +446,11 @@ pub(crate) const PARTIAL_EVIDENCE_NOTE: &str =
     "partial read evidence: some read receipts could not be inspected, so unread counts may include mail already read";
 const SHORT_READ: fn() -> ReadLimits = ReadLimits::explicit_read;
 
+// trace:BUG-2986 | ai:codex
+fn receipt_root_limit(soft: Option<libc::rlim_t>) -> usize {
+    soft.filter(|&limit| limit >= 8_192).map_or(512, |_| 2_048)
+}
+
 /// Read evidence for the fleet-wide counters that count every recipient's
 /// mail (night-shift latency, maintenance predicates, launch context, the
 /// dead-letter list, operator inspection): a message is read when it is at
@@ -470,10 +475,25 @@ impl ReadEvidence {
     /// unreadable one is an error.
     // trace:BUG-2986 | ai:codex
     pub fn load(project_root: &Path) -> Result<Self> {
-        let limits = crate::mailbox_view::explicit_limits;
+        let limits = || {
+            // SAFETY: rlimit has integer fields, and getrlimit writes into it.
+            let soft = unsafe {
+                let mut limit = std::mem::zeroed::<libc::rlimit>();
+                (libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == 0).then_some(limit.rlim_cur)
+            };
+            let mut limits = crate::mailbox_view::explicit_limits();
+            limits.max_roots = receipt_root_limit(soft);
+            limits
+        };
         let watermarks = read_all_watermarks(project_root)?;
         let evidence = Self::with_watermarks(project_root, watermarks, false, limits);
         Ok(evidence)
+    }
+
+    /// Read with the short profile, propagating watermark errors.
+    pub fn load_short(root: &Path) -> Result<Self> {
+        let marks = read_all_watermarks(root)?;
+        Ok(Self::with_watermarks(root, marks, false, SHORT_READ))
     }
 
     /// [`load`](Self::load) for unattended counters, failing closed: an
@@ -629,8 +649,7 @@ pub(crate) fn oldest_unread_by_recipient(
     let local = read_local_messages(project_root)?;
     let canonical = read_canonical_messages(store_root)?;
     let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
-    let watermarks = read_all_watermarks(project_root)?;
-    let evidence = ReadEvidence::with_watermarks(project_root, watermarks, false, SHORT_READ);
+    let evidence = ReadEvidence::load_short(project_root)?;
     Ok(unread_by_recipient(&merged, &evidence))
 }
 
@@ -1021,8 +1040,14 @@ mod tests {
     fn bug_2986_receipt_load_limits() {
         let dir = tempdir().unwrap();
         let explicit = (ReadEvidence::load(dir.path()).unwrap().limits)();
+        let short = (ReadEvidence::load_short(dir.path()).unwrap().limits)();
         let unattended = (ReadEvidence::load_fail_closed(dir.path()).limits)();
-        assert_eq!((explicit.max_roots, unattended.max_roots), (2_048, 512));
+        assert_eq!(explicit.max_entries, 65_536);
+        assert_eq!(short.max_entries, 16_384);
+        assert_eq!(unattended.max_roots, 512);
+        assert_eq!(receipt_root_limit(Some(1_024)), 512);
+        assert_eq!(receipt_root_limit(Some(8_192)), 2_048);
+        assert_eq!(receipt_root_limit(None), 512);
     }
 
     #[test]
