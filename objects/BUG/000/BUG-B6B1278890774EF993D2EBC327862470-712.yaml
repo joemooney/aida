@@ -1,0 +1,33 @@
+id: 01a299af-5040-7341-9825-6a4094062eeb
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-712
+agreed_id: BUG-2988
+title: dispatch refuses every spec ID that carries a node ID, so a project without agreed IDs cannot start a lane through it
+description: |
+  Reported by the operator on 2026-12-21, from another project that uses AIDA (version 0.17.0, sha 562f1c0bc49).
+
+  PROBLEM
+  `aida dispatch request impl --spec BUG-HOME-050 ...` is refused with "invalid spec ID `BUG-<32 hex characters>-050`: expected `<PREFIX>-<NUMBER>`". The command line expands the node's name to the full node ID, and dispatch then rejects AIDA's own ID, because its check (`validate_spec_in_store`) accepts only a number between the prefix and the sequence. A project without agreed short IDs has only such specs, so a sandboxed advisor there cannot start any lane: dispatch is its only way.
+
+  WANTED
+  Dispatch accepts every spec ID form AIDA itself prints: agreed (`BUG-12`), numeric node (`BUG-1-012`), node ID and node name (`BUG-HOME-050`).
+
+  ACCEPTANCE
+  1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
+  2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
+  3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T17:38:53.120482744Z
+modified_at: 2026-12-21T17:38:53.120482744Z
+req_type: Bug
+filed_at:
+  code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cefb88d812b
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
