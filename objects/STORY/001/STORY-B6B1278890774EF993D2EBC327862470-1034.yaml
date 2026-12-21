@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-20T19:42:27.110013575Z
+modified_at: 2026-12-21T14:42:45.835726433Z
 req_type: Story
 tags:
 - architecture
@@ -1613,6 +1613,16 @@ comments:
     A reference merge (commit ce7110acf0e9, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-20T19:42:27.110006421Z
   modified_at: 2026-12-20T19:42:27.110006421Z
+- id: 01a2990e-12dd-74a3-8e92-caeef5e452e6
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 07:5x MST), STORY-3962: the deletion of `aida regen report` and `aida regen score --consensus ... --file` moves forward out of slice 7 and may land now, as its own PR. The sketch sign-off of 2026-12-17 23:30 already said DELETE for both; only the order changes. Nothing in slices 2 to 6 needs them, and the usage log shows one `regen report` and no `regen score`.
+    STAYS in core until parity in aida-regen: the scorer, the consensus analysis without --file, `regen corpus`, compete, and every trust rule. The slice changes none of their results.
+    The brief must show: each deleted test and why it goes (its subject is gone) or where its check stays; the registry, help golden, reasons list and command docs updated together; OVERVIEW.md and features.html no longer name the removed forms; no other reader of the report record. Cap 120 hand-written changed lines; deletions do not count. Codex, Refs STORY-3962. It comes to the advisor for signature with the measured counts.
+  created_at: 2026-12-21T14:42:45.835726433Z
+  modified_at: 2026-12-21T14:42:45.835726433Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
