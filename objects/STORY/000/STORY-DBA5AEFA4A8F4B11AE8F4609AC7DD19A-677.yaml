@@ -1,0 +1,34 @@
+id: 01a29744-a16e-73f1-a8cd-f4308a411484
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-677
+title: 'Review PR-6399: [AI:claude] fix(containment): the hook check looks at the folders a launch really writes (Refs BUG-2985)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a296ea`) for branch `bug-2985-b1-real-write-folders`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6399>
+  - Branch: `bug-2985-b1-real-write-folders` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2985
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6399` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T06:23:07.118372093Z
+modified_at: 2026-12-21T06:23:07.118372093Z
+req_type: Story
+filed_at:
+  code_sha: 7788ebe18e3a44f7b38b73f15f8b2f01dd9a32b4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7788ebe18e3
+  session: 01a296ea3a8d
