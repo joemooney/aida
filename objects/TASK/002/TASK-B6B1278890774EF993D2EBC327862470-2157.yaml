@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T10:51:09.964202131Z
+modified_at: 2026-12-21T10:56:56.795120730Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -311,6 +311,17 @@ comments:
     A reference merge (commit 7e78dbefc641, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T10:51:09.964193417Z
   modified_at: 2026-12-21T10:51:09.964193417Z
+- id: 01a2983f-5572-7ac0-b127-611b47098f5f
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 03:5x MST), TASK-4359 part 2: brief-TASK-4359-b12b2.md, sha e646f75b3c39 (codex, cap 300, completes TASK-4359). It replaces 47cee2809e64. Step 6, its test and must-fail 5 meet ruling 1e806599784c.
+    ACCEPTED: after an answer too large for the relay the launcher does not end the session; it stays open until its next Stop. That is the safe side.
+    If the slice exceeds 300 lines the lane stops and reports; no test row is dropped. The first thing to move out is then step 6 with its test, as its own small PR BEFORE part 2.
+    FOR TASK-4362 (the loop): it must not wait forever for a session whose Stop was not observed. Its brief names what a person sees then, and after how long.
+  created_at: 2026-12-21T10:56:56.795120730Z
+  modified_at: 2026-12-21T10:56:56.795120730Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
