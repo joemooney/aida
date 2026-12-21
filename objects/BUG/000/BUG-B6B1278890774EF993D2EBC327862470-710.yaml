@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T13:54:44.027212122Z
+modified_at: 2026-12-21T13:58:58.999654485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -535,6 +535,12 @@ comments:
   modified_at: 2026-12-21T13:10:20.057430003Z
   session_id: 01a298a8a9b6
   harness_version: codex-cli 0.167.0
+- id: 01a298e5-fcb7-7f03-958f-d135db27f5f2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2986-list-limits` at head `0b5f2fdb2618751e7184e4e3b95c5e76bf8211af`.'
+  created_at: 2026-12-21T13:58:58.999649817Z
+  modified_at: 2026-12-21T13:58:58.999649817Z
+  session_id: 01a298a8a9b6
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
