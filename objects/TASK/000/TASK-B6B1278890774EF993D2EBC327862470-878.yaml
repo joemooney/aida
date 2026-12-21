@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T22:21:25.172462366Z
+modified_at: 2026-12-21T23:24:13.099006371Z
 req_type: Task
 tags:
 - architecture
@@ -713,6 +713,14 @@ comments:
     CAP 40 changed lines. LANDING: clean independent review at the new head (containment), full CI.
   created_at: 2026-12-21T22:21:18.862741149Z
   modified_at: 2026-12-21T22:21:18.862741149Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29aeb-7a99-7632-b526-be38d8a4ae2f
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 16:2x MST: brief-TASK-3219-r1.md c72479698e6d (PR 6429 r1, codex, cap 40, lane runs all three must-fails; live helper tests by the base-failure rule; known item: --extra-flag resume reaches the wrapper check after the supervisor starts, same as main).
+  created_at: 2026-12-21T23:24:13.099006371Z
+  modified_at: 2026-12-21T23:24:13.099006371Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
