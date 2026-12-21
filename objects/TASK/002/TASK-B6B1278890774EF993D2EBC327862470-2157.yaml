@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T09:48:53.995858407Z
+modified_at: 2026-12-21T09:49:42.930700358Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -285,6 +285,18 @@ comments:
   created_at: 2026-12-21T09:48:53.995854380Z
   modified_at: 2026-12-21T09:48:53.995854380Z
   session_id: 01a297fdbefd
+- id: 01a29801-c868-72a1-adc8-e5381491a881
+  author: joe
+  content: |
+    ADVISOR ADDITION (2026-12-21 02:5x MST) to TASK-4359 part 2 (brief 47cee2809e64), from the approved review of PR 6404. Binding for part 2, because part 2 switches the Stop record on.
+    receive_report_stop drops every payload over 8,192 bytes before it reads the session ID. Codex puts its last answer into the Stop payload, so an ordinary long answer leaves no record.
+    1. The size of the answer must not decide whether the record is written. The input stays bounded: raise the limit to what the relay can carry, or read only the session ID. The brief names the chosen limit. The payload travels in ONE environment variable (AIDA_HOOK_PAYLOAD), and Linux refuses to start a program with a single variable over 128 KiB; the brief says what happens above that. A missing record must never end a session or leave one hanging: it means "not observed", as in part 1.
+    2. TEST: the generated-hook fixture with a valid payload of at least 9,000 bytes gives exactly one fresh record. MUST FAIL with the 8,192 limit put back.
+    Product changes the brief, sends me the diff and the new sha; the cap of 300 stays. If it does not fit, this correction becomes its own small PR BEFORE part 2.
+  created_at: 2026-12-21T09:49:42.930700358Z
+  modified_at: 2026-12-21T09:49:42.930700358Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
