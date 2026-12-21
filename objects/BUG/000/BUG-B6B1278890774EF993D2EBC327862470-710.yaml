@@ -19,12 +19,12 @@ description: |-
 
   ## Order
   Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T06:56:26.412038746Z
+modified_at: 2026-12-21T07:00:32.138381282Z
 req_type: Bug
 comments:
 - id: 01a29739-9212-7f90-a4ff-3a4087e44a9d
@@ -185,6 +185,13 @@ history:
 
       ## Order
       Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
+- id: 01a29766-e30a-7882-9b36-f7d294ff6692
+  author: aida-session-start
+  timestamp: 2026-12-21T07:00:32.138378392Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 82dad2fb7e542f81695fce74943bdff3a24c97e4
   branch: main
