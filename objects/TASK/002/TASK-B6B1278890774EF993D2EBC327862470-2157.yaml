@@ -13,10 +13,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T16:02:23.821477696Z
+modified_at: 2026-12-21T16:05:45.095684487Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:3785d18f
+- deferred-comment:finding-hash:79229c0a
 - deferred-comment:finding-hash:904888b5
+- deferred-comment:finding-hash:94048d50
+- deferred-comment:finding-hash:975bdde4
 - deferred-comment:finding-hash:a9a94424
 - deferred-comment:finding-hash:d4cf7d4f
 - deferred-comment:finding-hash:d9f8e4a7
@@ -557,6 +561,54 @@ comments:
   created_at: 2026-12-21T15:59:24.640553751Z
   modified_at: 2026-12-21T15:59:24.640553751Z
   session_id: 01a299251327
+- id: 01a2995a-0a3e-7be2-9406-1ac547ccc042
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:79229c0a
+
+    from-review:PR-6412
+    Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
+
+    Deferred follow-up 1. TASK-4359 AC1 says an authenticated launch records end-of-turn evidence even without --rotate. In a checked foreground Codex launch using --cwd checkout/src with .aida only at the checkout root, agent_launch.rs:8348–8353 passes the subdirectory to report_stop and launch_sequence.rs:247 finds no evidence parent, so no selector is projected. With src/.aida present, the relay still resolves the checkout root in agent_rotation.rs:55 and the two sides pin different directories. Resolve the checkout root consistently and cover this managed subdirectory launch. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no managed foreground selector projection, so the failure is an incomplete case in the new dormant path. The advisor already assigned this to slice 3.
+  created_at: 2026-12-21T16:05:44.638463355Z
+  modified_at: 2026-12-21T16:05:44.638463355Z
+  session_id: 01a29954f4fb
+- id: 01a2995a-0ad6-7182-9137-fc9fe49b8074
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3785d18f
+
+    from-review:PR-6412
+    Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
+
+    Deferred follow-up 2. TASK-4359 AC2 says to keep an ordinary no-pipe launch as a compatibility control, and the PR claims per-generation selection. A foreground Codex launch nested inside a managed child can receive the outer AIDA_REPORT_STOP while its own report pipe is absent. agent_launch.rs:8186–8192 clears rotation selectors and :8348–8363 leaves the inherited Stop selector when report creation returns None. The nested hook can then replace the outer launch's advisory record with one carrying the nested session ID in the same checkout. Clear the inherited selector at the child boundary and add it to the ordinary no-pipe fixture. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 does not project the outer selector in the foreground path, so the nesting scenario belongs to the new dormant behavior. The advisor already assigned this to slice 3.
+  created_at: 2026-12-21T16:05:44.790512193Z
+  modified_at: 2026-12-21T16:05:44.790512193Z
+  session_id: 01a29954f4fb
+- id: 01a2995a-0b6f-74e3-a339-d0883aeff77e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:975bdde4
+
+    from-review:PR-6412
+    Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
+
+    Deferred follow-up 3. The new cleanup in launch_sequence.rs:279–285 has no filesystem-effect assertion. The matching-evidence test cited by scripts/store-writers.toml:1325 removes every leaf before Drop at launch_sequence_creator_tests.rs:530. The relay test leaves a record but checks nothing after the context drops. Removing the unlink would leave both tests green. Add a case that drops a context and asserts its record is removed from the pinned directory and an unrelated leaf survives, including after a parent rename. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no destructor unlink. The advisor already assigned the cleanup assertion to slice 3.
+  created_at: 2026-12-21T16:05:44.943106041Z
+  modified_at: 2026-12-21T16:05:44.943106041Z
+  session_id: 01a29954f4fb
+- id: 01a2995a-0c07-7f60-91a1-555ce1263d14
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94048d50
+
+    from-review:PR-6412
+    Reviewed sha: 71e0bf8d73f968d36bb318d50a769ac8437ab0fb
+
+    Deferred follow-up 4. The new positive pipe-retention and spawn-projection wiring has no positive test through the production boundary. The generated relay test calls take_report_pipe, ReportStop::new and project itself at launch_sequence_creator_tests.rs:400–403 and :472–474. The foreground PTY test runs only report-unmanaged at story_150_codex_rotation_tests.rs:478–479. Removing retention at cli_entry.rs:140–143 or projection at agent_launch.rs:8358–8363 leaves both tests able to pass. The timestamp table also constructs its own floor, so it cannot detect a floor taken before an ETXTBSY retry. In the planned positive managed-launch fixture, assert that startup retention leads to a selector on the real spawned child and that a retry advances the floor. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 had no such production wiring, and these assertions cover the new advisory path before activation.
+  created_at: 2026-12-21T16:05:45.095680705Z
+  modified_at: 2026-12-21T16:05:45.095680705Z
+  session_id: 01a29954f4fb
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
