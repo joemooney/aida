@@ -104,6 +104,9 @@ const SETTLE_LIMIT: std::time::Duration = std::time::Duration::from_secs(90);
 /// One try's time for the ownership locks, and its wait for the lease-write lock.
 const SETTLE_TRY: std::time::Duration = std::time::Duration::from_secs(10);
 const SETTLE_LEASE_WAIT: std::time::Duration = std::time::Duration::from_millis(200);
+// An admission.lock waiter waits 1 s (50 tries of 20 ms). Leave time for it
+// while sharing 600 ms across lookups. The lease-write wait stays at 200 ms.
+const LOST_RECEIPT_WAIT: std::time::Duration = std::time::Duration::from_millis(600);
 // How often one head's readiness is re-evaluated: each evaluation costs
 // several forge reads. Tests evaluate every pass. trace:TASK-1945 | ai:claude
 const READY_INTERVAL: chrono::Duration = if cfg!(test) {
@@ -977,7 +980,9 @@ impl Store {
                     // Keep an owed receipt and its log even after closure.
                     // trace:BUG-2863 | ai:codex
                     (active(attempt)
-                        && (attempt.admission_hub.is_some() || attempt.settle.is_some()))
+                        && (attempt.admission_hub.is_some()
+                            || attempt.settle.is_some()
+                            || (attempt.phase == Phase::Running && attempt.review_lease.is_some())))
                         || ((active(attempt)
                             || attempt.pgid.is_some()
                             || attempt.unrecorded_descendant())
@@ -1050,12 +1055,11 @@ impl Store {
         })
     }
     /// An attempt whose dispatcher is provably gone (its exact kernel start
-    /// identity no longer runs) can never record its own outcome: record it
-    /// exited and free its slot. That covers a reservation never claimed and
-    /// a claimed review whose terminal receipt was lost (a crash, or a lock
-    /// that stayed busy past the deadline). Callers hold the global lock.
+    /// identity no longer runs) can never record its own outcome. Lost
+    /// reviews share one receipt deadline so callers can hold the global lock.
     // trace:TASK-1993 | ai:claude
     fn reconcile_lost_dispatchers(&self, state: &mut State) {
+        let mut receipt_deadline = None;
         for (key, entry) in state.entries.iter_mut() {
             for attempt in entry.attempts.iter_mut() {
                 let (process, when) = match (&attempt.phase, &attempt.identity, &attempt.dispatcher)
@@ -1087,9 +1091,29 @@ impl Store {
                 // Confirm the whole attempt before publishing that evidence.
                 // trace:TASK-3777 | ai:codex
                 let diagnostic = if attempt.phase == Phase::Running {
-                    match confirm(attempt).map_err(anyhow::Error::msg)
-                        .and_then(|()| finish_confirmed_review(&self.root, attempt)) {
-                        Ok(()) => diagnostic,
+                    // trace:BUG-2863 | ai:codex
+                    match confirm(attempt).map_err(anyhow::Error::msg).and_then(|()| {
+                        let Some(snapshot) = &attempt.review_lease else {
+                            return Ok(true);
+                        };
+                        let until = *receipt_deadline.get_or_insert_with(|| {
+                            std::time::Instant::now() + LOST_RECEIPT_WAIT
+                        });
+                        if std::time::Instant::now() >= until {
+                            return Ok(false);
+                        }
+                        #[cfg(test)]
+                        {
+                            BEFORE_LOST_RECEIPT.with_borrow_mut(|slot| {
+                                if let Some(probe) = slot.as_mut() {
+                                    probe();
+                                }
+                            });
+                        }
+                        review_ended(&self.root, snapshot, until)
+                    }) {
+                        Ok(true) => diagnostic,
+                        Ok(false) => continue,
                         Err(error) => bounded_diagnostic(&format!(
                             "{diagnostic}; review completion receipt refused; retained checkout requires recovery: {error:#}"
                         )),
@@ -3025,17 +3049,26 @@ fn settle_receipt(
 #[cfg(test)]
 thread_local! {
     static BEFORE_SETTLE_RESULT: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+    static BEFORE_LOST_RECEIPT: std::cell::RefCell<Option<Box<dyn FnMut()>>> = const { std::cell::RefCell::new(None) };
+    static FAIL_ENDED_PROBE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Whether the captured review lease has ended, publishing its receipt if it is
-/// still owed. `false` means a lock or `until` ran out. Never call this with
-/// admission.lock held. The answer frees a slot and permits no cleanup.
+/// still owed. `false` means a lock or `until` ran out. With admission.lock
+/// held, use the short shared reconciliation deadline. The answer frees a slot
+/// and permits no cleanup.
 // trace:BUG-2863 | ai:codex
 fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Result<bool> {
     let lease: crate::SessionLease = toml::from_str(snapshot)?;
-    if !crate::lease_path(root, &lease.id).try_exists()?
-        || crate::ownership::reader::review_lease_ended_until(root, &lease, Some(until))?
-    {
+    let ended = || crate::ownership::reader::review_lease_ended_until(root, &lease, Some(until));
+    #[cfg(test)]
+    let ended = || {
+        if FAIL_ENDED_PROBE.with(|fail| fail.replace(false)) {
+            anyhow::bail!("transient ended lookup failure");
+        }
+        ended()
+    };
+    if !crate::lease_path(root, &lease.id).try_exists()? || ended().unwrap_or(false) {
         return Ok(true);
     }
     let outcome = crate::ownership::reader::review_finished_until(
@@ -3045,24 +3078,6 @@ fn review_ended(root: &Path, snapshot: &str, until: std::time::Instant) -> Resul
         Some(until),
     )?;
     Ok(outcome != crate::ownership::reader::ReceiptOutcome::Deferred)
-}
-
-// A killed supervisor cannot collect a verdict. Its recorded pre-spawn lease
-// still receives completion evidence after every process is confirmed gone.
-// Tree, remote coverage and merge-hold guards remain in the pickup path.
-// trace:BUG-2498 | ai:codex
-fn finish_confirmed_review(root: &Path, attempt: &Attempt) -> Result<()> {
-    // Callers have already confirmed all recorded processes gone.
-    // trace:TASK-3777 | ai:codex
-    if let Some(snapshot) = &attempt.review_lease {
-        let lease: crate::SessionLease = toml::from_str(snapshot)?;
-        if crate::lease_path(root, &lease.id).exists()
-            && !crate::ownership::reader::review_lease_ended(root, &lease)
-        {
-            crate::ownership::reader::review_finished(root, &lease)?;
-        }
-    }
-    Ok(())
 }
 
 fn attempt_mut<'a>(state: &'a mut State, key: &str, token: &str) -> Option<&'a mut Attempt> {
