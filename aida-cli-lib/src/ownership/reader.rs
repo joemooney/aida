@@ -591,8 +591,8 @@ thread_local! {
 
 /// Publish or adopt a lease-bound receipt. `until` bounds every lock and the
 /// start of publication. `lease_until` can further shorten the lease-write
-/// wait. Pass both deadlines outside admission.lock. Two `None` preserve
-/// the legacy waits.
+/// wait. With admission.lock held, `until` must be the short shared
+/// reconciliation deadline. Two `None` preserve the legacy waits.
 // trace:BUG-2863 | ai:codex
 pub(crate) fn review_finished_until(
     root: &Path,
