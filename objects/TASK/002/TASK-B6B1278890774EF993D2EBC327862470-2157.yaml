@@ -551,6 +551,12 @@ comments:
   modified_at: 2026-12-21T15:52:22.398718266Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29954-3de0-7662-9cd6-ee24525a80fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4359-stop-evidence` at head `71e0bf8d73f968d36bb318d50a769ac8437ab0fb`.'
+  created_at: 2026-12-21T15:59:24.640553751Z
+  modified_at: 2026-12-21T15:59:24.640553751Z
+  session_id: 01a299251327
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
