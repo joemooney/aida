@@ -28,7 +28,7 @@ if { [ -n "${AIDA_ROTATION_GENERATION:-}" ] || [ -n "${AIDA_REPORT_STOP:-}" ]; }
     command -v timeout >/dev/null 2>&1; then
     relay=()
     [ -n "${AIDA_REPORT_STOP:-}" ] && relay=(--client codex)
-    AIDA_HOOK_EVENT=Stop AIDA_HOOK_PAYLOAD="$input" timeout 4 aida awaiting --notice "${relay[@]}" >/dev/null 2>&1 || true
+    AIDA_HOOK_EVENT=Stop AIDA_HOOK_PAYLOAD="$input" timeout 4 aida awaiting --notice ${relay[@]+"${relay[@]}"} >/dev/null 2>&1 || true
 fi
 
 # Need jq for parsing; if unavailable, no-op

@@ -412,6 +412,7 @@ from pathlib import Path
 sp.run(['git', 'init', '-q'], check=True)
 hooks = Path('.codex/hooks')
 hooks.mkdir(parents=True)
+assert ' "${relay[@]}"' not in sys.argv[2], 'bare Stop relay array expansion under set -u'
 for name, body in zip(('aida-capture-prompt.sh', 'aida-activity-heartbeat.sh'), sys.argv[2:4]):
     (hooks / name).write_text(body)
     (hooks / name).chmod(0o700)
@@ -422,6 +423,7 @@ assert all(identity(fd.stat()) != sys.argv[4] for fd in Path('/proc/self/fd').it
 Path('aida').write_text('''#!/bin/sh
 case "$*" in
   'awaiting --notice --client codex') echo relay >> calls; mode=notice ;;
+  'awaiting --notice') echo rotation >> calls; exit 0 ;;
   'internal activity-heartbeat codex') mode=heartbeat ;;
   *) exit 91 ;;
 esac
@@ -444,6 +446,15 @@ for index, transcript in enumerate(('quiet', 'worth noting')):
     calls = Path('calls').read_text().splitlines() if Path('calls').exists() else []
     records = list(Path('.aida').glob('report-stop-*.json'))
     assert (calls, len(records)) == (['relay'] * ((index + 2) if managed else 0), int(managed)), ('single relay and one Stop observation', calls, records)
+if managed:
+    Path('calls').unlink()
+    report_stop = os.environ.pop('AIDA_REPORT_STOP')
+    os.environ['AIDA_ROTATION_GENERATION'] = '1'
+    reminder = invoke(stop[1], json.dumps(payload))
+    assert Path('calls').exists() and Path('calls').read_text().splitlines() == ['rotation'], 'single rotation relay without --client'
+    assert 'Verbal-tic detected' in json.loads(reminder)['systemMessage'], 'rotation reminder'
+    del os.environ['AIDA_ROTATION_GENERATION']
+    os.environ['AIDA_REPORT_STOP'] = report_stop
 assert clock.read_text() == seed, 'human turn clock changed'
 Path('.aida/sessions').mkdir()
 Path('.aida/sessions/fixture.toml').write_text(f'id="fixture"\nscope="TASK-1"\nslug="task-1"\nowner="test"\nbranch="test"\nstarted_at="2026-12-20T00:00:00Z"\nhostname={json.dumps(socket.gethostname())}\nworktree_path={json.dumps(os.getcwd())}\n')
