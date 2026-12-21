@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:57:17.039189072Z
-modified_at: 2026-12-21T19:00:17.353800289Z
+modified_at: 2026-12-21T19:01:10.600103848Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:18cd9828
@@ -131,6 +131,22 @@ comments:
   created_at: 2026-12-21T19:00:11.426597210Z
   modified_at: 2026-12-21T19:00:11.426597210Z
   session_id: 01a299f6899e
+- id: 01a299fa-a834-7081-b399-ca738d028614
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 12:0x MST), PR 6421 (TASK-4404) at 39d62c4699a: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push. Replaces the earlier ruling that let product run mutation 3 at the old head.
+    CHANGE: in Veto::explain each unchecked item is sanitized on its own, then quoted and joined. An item with an unterminated terminal escape must not swallow the items after it.
+    TEST: a refusal with two unchecked items, the first ending in an unterminated string escape, the second plain text: the error names the second item before the terminal reason, and contains no raw escape byte.
+    MUST FAIL, both run by THIS LANE, each alone, restored, red assertion quoted: (a) sanitize the joined string as before -> the new test is red; (b) drop the record call -> a_person_types_the_spec_id_to_complete is red. (b) guards the audit record.
+    CAP 40 changed lines, completion.rs and its existing test files only. ask_operator, the typed ID, the hash check, the recorded event and the exit code stay.
+    PR BODY: say which mutations this lane ran and which are product's.
+    NOT IN THIS ROUND: the hint to "aida criteria" when the same edit also changes the description; it stays a deferred finding on this spec.
+    The title keeps (TASK-4404): with this fix the first criterion is met.
+    LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T19:01:10.600103848Z
+  modified_at: 2026-12-21T19:01:10.600103848Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a2998a-7f2a-7103-91d5-ea4054fc7c33
   author: joe
