@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:53:49.486309454Z
+modified_at: 2026-12-21T03:54:11.137627862Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -397,6 +397,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2980-b-bounded-label-write` at head `b59492769cb50fc565fa105e01fb819ad3838f94`.'
   created_at: 2026-12-21T03:53:49.486305334Z
   modified_at: 2026-12-21T03:53:49.486305334Z
+  session_id: 01a2968c0ab9
+- id: 01a296bc-4741-7172-bbbf-d4805f8a52c3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2980-b-bounded-label-write` at head `unavailable`.'
+  created_at: 2026-12-21T03:54:11.137621793Z
+  modified_at: 2026-12-21T03:54:11.137621793Z
   session_id: 01a2968c0ab9
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
