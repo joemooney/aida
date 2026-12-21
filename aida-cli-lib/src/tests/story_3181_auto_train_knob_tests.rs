@@ -716,11 +716,12 @@ fn story_3181_late_cover_control_lands_with_the_merge_intent_saved() {
     });
 }
 
-/// One automatic car; `change` happens right after the merge checkpoint.
+/// One automatic car; `change` runs at the selected transport checkpoint.
 // trace:STORY-3181 | ai:codex
 fn late_change(
     config: &str,
     env: &[(&'static str, Option<&str>)],
+    step: Option<&'static str>,
     change: impl Fn(&Path, &Path) + 'static,
     check: impl FnOnce(&Fixture, Result<()>),
 ) {
@@ -735,13 +736,16 @@ fn late_change(
             fs::write(root.join(".aida/review-authorship.jsonl"), "").unwrap();
         }
         let (root, origin) = (root.to_owned(), f._origin.path().to_owned());
-        let _hook = MergeCheckpoint::install(move |_| change(&root, &origin));
+        let _hook = match step {
+            Some(step) => MergeCheckpoint::during_attempt(step, move || change(&root, &origin)),
+            None => MergeCheckpoint::install(move |_| change(&root, &origin)),
+        };
         check(f, late_cover_merge(f, None, |_| {}));
     });
 }
 
 fn late_refusal(config: &str, change: impl Fn(&Path, &Path) + 'static, reason: &str) {
-    late_change(config, &[], change, |f, result| {
+    late_change(config, &[], None, change, |f, result| {
         let why = format!("{:#}", result.expect_err("expected a late refusal"));
         assert!(why.contains(reason), "{why}");
         assert!(calls(f.root()).is_empty(), "{why}");
@@ -753,15 +757,29 @@ fn late_landing(f: &Fixture, result: Result<()>) {
     assert_eq!(calls(f.root()).len(), 1);
 }
 
+// trace:STORY-3181 | ai:codex
 #[test]
-fn story_3181_late_target_refuses_a_moved_base() {
+fn story_3181_transport_refuses_main_advanced_after_authority_fetch() {
     let advance = |root: &Path, _: &Path| {
         let tree = g(root, &["rev-parse", "origin/main^{tree}"]);
         let next = g(root, &["commit-tree", &tree, "-porigin/main", "-mx"]);
         let to = format!("{next}:refs/heads/main");
         g(root, &["push", "-q", "origin", &to]);
     };
-    late_refusal("", advance, "main moved since its stacked proof");
+    late_change(
+        "",
+        &[],
+        Some("git ls-remote --symref origin HEAD"),
+        advance,
+        |f, result| {
+            let why = format!(
+                "{:#}",
+                result.expect_err("expected transport base-tip refusal")
+            );
+            assert!(why.ends_with("main moved since its stacked proof"), "{why}");
+            assert!(calls(f.root()).is_empty(), "{why}");
+        },
+    );
 }
 
 // trace:STORY-3181 | ai:codex
@@ -855,6 +873,25 @@ fn story_3181_late_authority_refuses_an_ended_grant() {
     late_refusal(ADVISOR_MERGES, |_, _| end_grant(false), why);
 }
 
+// trace:STORY-3181 | ai:codex
+#[test]
+fn story_3181_transport_refuses_grant_ended_during_target_read() {
+    late_change(
+        ADVISOR_MERGES,
+        &[],
+        Some("git ls-remote --symref origin HEAD"),
+        |_, _| end_grant(false),
+        |f, result| {
+            let why = format!("{:#}", result.expect_err("expected transport seat refusal"));
+            assert!(
+                why.contains("this session's seat is not a granted seat"),
+                "{why}"
+            );
+            assert!(calls(f.root()).is_empty(), "{why}");
+        },
+    );
+}
+
 #[test]
 fn story_3181_late_authority_refuses_an_ended_issuer() {
     let why = "has the advisor perform";
@@ -863,7 +900,7 @@ fn story_3181_late_authority_refuses_an_ended_issuer() {
 
 #[test]
 fn story_3181_late_authority_ignores_a_grant_that_the_policy_does_not_need() {
-    late_change("", &[], |_, _| end_grant(false), late_landing);
+    late_change("", &[], None, |_, _| end_grant(false), late_landing);
 }
 
 /// A process without a terminal never holds the floor, so its marker does not count.
@@ -882,7 +919,7 @@ fn story_3181_late_authority_ignores_an_unreadable_marker_without_a_terminal() {
         fs::create_dir_all(marker.parent().unwrap()).unwrap();
         fs::write(&marker, "not JSON").unwrap();
     };
-    late_change(ADVISOR_MERGES, &env, spoil, late_landing);
+    late_change(ADVISOR_MERGES, &env, None, spoil, late_landing);
 }
 
 #[test]

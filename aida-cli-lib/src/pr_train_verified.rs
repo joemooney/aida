@@ -205,8 +205,9 @@ impl VerifiedTrainMerge<'_> {
 
     /// Recheck authority before observing the protected base and train destination.
     // trace:STORY-3181 | ai:codex
-    fn target_at_transport(&self, forge: &dyn Forge) -> Result<()> {
+    fn target_at_transport(&self, forge: &dyn Forge) -> Result<bool> {
         self.authority(&self.root, &self.change)?;
+        let floor = crate::gate::role_authority::has_integrity_floor_authority();
         // Read the remote base identity and tip together, after the per-car
         // authority reads. The earlier fetch cannot attest to the current tip.
         let remote = origin_git(&self.root, &["ls-remote", "--symref", "origin", "HEAD"])?;
@@ -234,27 +235,27 @@ impl VerifiedTrainMerge<'_> {
         journal::run_checkpoint_hook("late target reads done");
         // A read cut short by the limit must not count as an answer.
         crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
-            .map(drop)
+            .map(|_| floor)
             .context("the checks before the merge call ran out of time")
     }
 
     /// An automatic train reads its target again, then only local records: the
-    /// live covers, and the canonical holds last. trace:STORY-3181 | ai:codex
+    /// live covers, canonical holds, and seat and floor. trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
         let automatic = self.automatic_cars.is_some();
-        if automatic {
+        let floor_before_target = if automatic {
             let limit = std::time::Duration::from_secs(15);
             #[cfg(test)]
             let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
             crate::forge_lookup::with_forge_lookup_deadline(limit, || {
                 self.target_at_transport(forge)
-            })?;
-            // Those reads were journaled, so the last saved step must name the merge again.
-            journal::before("GitHub merge call")?;
-        }
+            })?
+        } else {
+            false
+        };
         let ended = |pr| {
             anyhow::anyhow!(
                 "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
@@ -305,6 +306,33 @@ impl VerifiedTrainMerge<'_> {
                     return Err(ended(pr));
                 }
             }
+        }
+        if automatic {
+            self.recheck_local_seat_and_floor(floor_before_target)?;
+            // Those reads were journaled, so the last saved step must name the merge again.
+            journal::before("GitHub merge call")?;
+        }
+        Ok(())
+    }
+
+    // Reuse the policy validated by train_recheck against the fetched base.
+    // trace:STORY-3181 | ai:codex
+    fn recheck_local_seat_and_floor(&self, floor_before_target: bool) -> Result<()> {
+        use crate::gate::{role_authority, seat_authority, ship};
+
+        let subject = format!("PR-{}", self.change.id);
+        let advisor_only = self.landing.policy.advisor_merges();
+        let seat = advisor_only
+            .then(|| seat_authority::current_seat(&self.root))
+            .flatten();
+        let floor = role_authority::has_integrity_floor_authority();
+        if let Some(why) =
+            ship::floor_lapse_refusal(self.landing.floor || floor_before_target, floor, &subject)
+                .or_else(|| {
+                    ship::advisor_merge_refusal(advisor_only, seat.as_deref(), floor, &subject)
+                })
+        {
+            anyhow::bail!("{why}");
         }
         Ok(())
     }
