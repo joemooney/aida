@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T18:44:29.795461402Z
+modified_at: 2026-12-21T19:30:24.870068555Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3785d18f
@@ -737,6 +737,19 @@ comments:
   modified_at: 2026-12-21T18:31:40.206833985Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29a15-6e34-7ec3-ae09-4b0a3e4970c8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 81be22d47b01c6fb6fb459bd5d3c4f8aec55edfc and the pending native-seat test diff for PR 6418 round 1.
+
+    AC1 (process start identity) and AC2 (native thread) use behavioral evidence in story_150_codex_rotation_tests.rs:478 and :721. The monitor checkpoint after publication controls fixture release (:737), and the outer and inner assertions cover no pidfd send, spontaneous status 0, false report cause and no TERM receipt (:594, :766). The seven-row PTY baseline passed. Removing either comparison alone failed its corresponding row at the report-cause assertion and attempted TERM; the other new row and the zero control passed. Both mutations and temporary output changes were restored.
+
+    The source review checked the registry serializer and session field precedence, fresh-request and Stop parsing, one-row fixture scoping and retry timing, and pidfd and report-authority refusal behavior. Round 1 adds 23 lines and removes 6 in the test fixture. The five pre-existing findings remain assigned to slice 4. Landing still requires independent review of the published head and full CI.
+  created_at: 2026-12-21T19:30:24.870068555Z
+  modified_at: 2026-12-21T19:30:24.870068555Z
+  session_id: 01a299eae15d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
