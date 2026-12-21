@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T11:18:39.813247588Z
+modified_at: 2026-12-21T11:52:53.691403810Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -596,6 +596,19 @@ comments:
   modified_at: 2026-12-21T11:12:21.416868399Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29872-8cbb-7140-8048-8c3431a02d86
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3c8b6a4c256 (PR 6399, round 3, tests only, +5/-3 in task_2712_codex_native_sandbox_tests.rs).
+    Acceptance evidence: [evidence: behavioral-test] bug_2985_codex_bg_passes_a_disjoint_planned_lane accepts exactly Ok, the keyring refusal (substring) or the exact preflight message. Anything else fails and is printed. Mutation (bail just before rescope_contained_settings at agent_codex_background.rs:796) -> red at the test's :649. Lane outcome: keyring refusal (no session keyring here). Final run 120 passed, 0 failed; fmt and make check-ci-fast rc=0.
+    Deviation: the brief's exact assert line fails cargo fmt --check (rustfmt splits it over 4 lines, which would put the diff at 11 lines, over the cap of 8). I renamed probe->p and used &&*err to keep the same meaning and the same +5/-3. Product should rerun the six runs on a host with a session keyring at 3c8b6a4c256.
+    Probes: exact match vs substring is intended (the preflight error is a bare bail with no context; the keyring error is wrapped). No production code was touched, and no test was weakened beyond adding the one named stop after the folder check.
+    Residual risk: if the preflight message ever gains a context wrapper, the exact match goes red, which fails safe.
+  created_at: 2026-12-21T11:52:53.691403810Z
+  modified_at: 2026-12-21T11:52:53.691403810Z
+  session_id: 01a29852de38
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
