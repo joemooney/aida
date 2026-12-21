@@ -163,9 +163,16 @@ impl Veto {
     // trace:TASK-4404 | ai:codex
     fn explain(&self, req: &Requirement, reason: &anyhow::Error) -> String {
         let id = req.friendly_id();
-        let items: Vec<_> = self.unchecked.iter().map(|i| format!("\"{i}\"")).collect();
+        // Each on its own: an open escape in one must not hide the next. Debug
+        // quoting keeps the items apart and shows one that is nothing but escapes.
+        // A command quoted in an item must not become the error's help line.
+        let show = |item: &String| {
+            let text = aida_term::terminal_text::sanitize_terminal_text(item, false);
+            let text = if text.trim().is_empty() { item } else { &text };
+            format!("{:?}", text.replace('`', "'"))
+        };
+        let items = self.unchecked.iter().map(show).collect::<Vec<_>>();
         let items = items.join("; ");
-        let items = aida_term::terminal_text::sanitize_terminal_text(&items, false);
         format!(
             "{} ({items}). Look for evidence with \"aida criteria {id}\", mark a criterion [x] only with evidence, then complete the spec again. If one was not done or no longer applies, the operator decides and can complete the spec in a plain terminal. Refused here: {reason}",
             self.count()

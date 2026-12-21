@@ -112,6 +112,26 @@ fn a_person_types_the_spec_id_to_complete() {
     }
 }
 
+/// An unterminated escape in one criterion must not hide the next one.
+// trace:TASK-4404 | ai:codex
+#[test]
+fn a_refusal_names_every_unchecked_criterion() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let open =
+        "## Acceptance\n- [ ] First\u{1b}]0;title\n- [ ] \u{1b}]0;all\n- [ ] \"Run\" `aida list`";
+    for route in ROUTES {
+        let (_dir, store, mut env) = project(open);
+        env.set_terminal(false);
+        let error = complete(route, &store).unwrap_err().to_string();
+        let cause = r#"3 acceptance criteria are unchecked ("First"; "\u{1b}]0;all"; "\"Run\" 'aida list'")."#;
+        let at = [cause, "is not a terminal"].map(|text| error.find(text));
+        assert!(at[0].is_some() && at[0] < at[1], "{route}: {error:?}");
+        assert!(!error.contains('\u{1b}'), "{route}: {error:?}");
+    }
+}
+
 #[test]
 fn everyone_else_is_refused_with_the_reason() {
     if crate::test_env::run_path_isolated_test() {
