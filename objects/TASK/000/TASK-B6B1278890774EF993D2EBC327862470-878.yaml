@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T09:12:33.565771519Z
+modified_at: 2026-12-21T09:16:38.180075803Z
 req_type: Task
 tags:
 - architecture
@@ -604,6 +604,14 @@ comments:
     Someone who needs contained resume later files a new spec; codex's draft .aida/tmp/brief-TASK-3219-draft.md (85b340a26e81) is the starting point, with its three open questions (keeping the transcript of a fresh start, where a resumed one is written back, a second writer).
   created_at: 2026-12-21T09:12:33.565771519Z
   modified_at: 2026-12-21T09:12:33.565771519Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a297e3-7f3e-7cb0-ad49-ac1cc5d087b0
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 02:3x MST), TASK-3219: brief-TASK-3219-narrow.md, sha 77be174d2e0d (codex, branch task-3219-contained-resume-refused, cap 60, completes the task). Accepted: the message covers every Claude launch the wrapper does not own and names resume as the unsupported case. It starts when PR 6399 is on main or closed; new line numbers alone need no new signature.
+  created_at: 2026-12-21T09:16:38.180075803Z
+  modified_at: 2026-12-21T09:16:38.180075803Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
