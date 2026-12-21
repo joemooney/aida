@@ -43,13 +43,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-21T01:00:06.710138381Z
+modified_at: 2026-12-21T01:03:52.020978420Z
 req_type: Story
 tags:
 - agent
 - deferred-comment:finding-hash:0470a988
+- deferred-comment:finding-hash:0878c808
 - deferred-comment:finding-hash:10554b87
 - deferred-comment:finding-hash:12069d1f
+- deferred-comment:finding-hash:4dc23de7
+- deferred-comment:finding-hash:6523cbba
+- deferred-comment:finding-hash:7fa77a10
+- deferred-comment:finding-hash:9e95793a
 - deferred-comment:finding-hash:b4a15f8d
 - deferred-comment:finding-hash:b5c810c2
 - deferred-comment:finding-hash:fc17477a
@@ -210,6 +215,66 @@ comments:
   modified_at: 2026-12-21T01:00:06.710138381Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29620-55b4-7a50-9983-c017a29bb63c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4dc23de7
+
+    from-review:STORY-4419
+    Reviewed sha: f10319a6f01b284f6ad479df8378bc3337871158
+
+    acf48350 requires preserving inherited host environment, subject to credential scrubbing. A hook launched with an ordinary inherited OPENAI_BASE_URL loses that noncredential endpoint value because host_hooks.rs:109–119 treats the entire own_keys list as credentials. DROPPED_AIDA_KEYS likewise removes vendor-child exclusions that are not all credentials. Use exact credential and session-authority names, handle event metadata separately, and assert that ordinary inherited settings survive.
+  created_at: 2026-12-21T01:03:51.220986522Z
+  modified_at: 2026-12-21T01:03:51.220986522Z
+  session_id: 01a2961af97d
+- id: 01a29620-5665-79b2-9673-c13bf7f47c26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e95793a
+
+    from-review:STORY-4419
+    Reviewed sha: f10319a6f01b284f6ad479df8378bc3337871158
+
+    ac6b4351 and the advisor's four-second event rule require a short bound across listing, starting, running and cleanup. At host_hooks.rs:212–216 discovery reads, sorts and stats the entire directory before any budget check. At :253–266 the code starts a fresh run clock after spawning from a stale remainder, ETXTBSY retries can add 250 ms even for a hook near the deadline, and reaping uses an unbounded wait. A near-budget event can exceed four seconds. Use deadline-aware discovery and retries, and bound cleanup using the same event clock.
+  created_at: 2026-12-21T01:03:51.397172034Z
+  modified_at: 2026-12-21T01:03:51.397172034Z
+  session_id: 01a2961af97d
+- id: 01a29620-571e-7ca2-87c7-f8e069408099
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0878c808
+
+    from-review:STORY-4419
+    Reviewed sha: f10319a6f01b284f6ad479df8378bc3337871158
+
+    aca1a653 requires the available non-zero child exit code with the exit hook. At agent_launch.rs:8534–8544 the known status is consumed by vendor_exit, which can report a credential-expiry diagnostic after a non-zero child exit (launch/contained.rs:2309–2327). Then status? skips finish and Drop emits without AIDA_AGENT_EXIT_CODE. A PTY wait error can also reach Drop before the child is confirmed exited (launch/contained_pty.rs:77–83 and :109–124). Keep observed termination and raw exit status separate from supervision diagnostics and emit the exit event only after confirmed termination.
+  created_at: 2026-12-21T01:03:51.582215764Z
+  modified_at: 2026-12-21T01:03:51.582215764Z
+  session_id: 01a2961af97d
+- id: 01a29620-5803-7971-ba3a-384b5fae9663
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7fa77a10
+
+    from-review:STORY-4419
+    Reviewed sha: f10319a6f01b284f6ad479df8378bc3337871158
+
+    Close the supplied criterion-level trace and coverage gaps. The integration fixture at :90–130 observes selected native metadata and one non-zero child exit with one hook per event. Add positive assertions for multi-hook lexicographic order, the documented project name, agent name and spec values, ordinary exit 0, preservation of child behavior after a failing or timed-out hook, and no dispatch on registration failure. Assert that AIDA_NO_HOOKS=1 suppresses both events while repo-local .aida hooks stay unused with normal dispatch enabled. Link tests to the supplied acceptance IDs. The multiplexer-neutrality criterion is evidenced by the source walk and has no criterion-level automated guard.
+  created_at: 2026-12-21T01:03:51.811787621Z
+  modified_at: 2026-12-21T01:03:51.811787621Z
+  session_id: 01a2961af97d
+- id: 01a29620-58d4-7df1-93a3-923c0a83616c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6523cbba
+
+    from-review:STORY-4419
+    Reviewed sha: f10319a6f01b284f6ad479df8378bc3337871158
+
+    The event-budget fixture at host_hooks_tests.rs:115–135 uses echo followed by a digit directly adjacent to >>, which the shell parses as a file-descriptor redirection. The later hooks do not append the intended markers, so the fewer-than-five-lines assertion cannot prove they were skipped. Write distinct quoted marker arguments with explicit spacing, assert the exact permitted prefix, and include successful hook ordering in a separate fixture without timing dependence.
+  created_at: 2026-12-21T01:03:52.020965033Z
+  modified_at: 2026-12-21T01:03:52.020965033Z
+  session_id: 01a2961af97d
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
