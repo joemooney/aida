@@ -1,13 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-20T14:13:11.846995613Z
+last_run: 2026-12-21T08:44:08.665521587Z
 last_by:
   seat: advisor
-  session: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-due_since: 2026-12-21T08:42:38.962208317Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-21T08:34:58.904361902Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'Product seat: 5 auto-compactions in 24h (threshold 4), no loop; advised to rotate at the next quiet moment.'
