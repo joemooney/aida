@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-21T16:56:28.595546881Z
+modified_at: 2026-12-21T17:10:54.529050124Z
 req_type: Story
 tags:
 - architecture
@@ -1678,6 +1678,20 @@ comments:
   created_at: 2026-12-21T16:56:28.595543574Z
   modified_at: 2026-12-21T16:56:28.595543574Z
   session_id: 01a299851d62
+- id: 01a29995-b512-7880-9619-6070302ad453
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 10:1x MST), PR 6415 (STORY-3962) at 3946d054486: approved, all 9,374 tests of lib-0 passed, but the job is red: scripts/test-time-budget.toml still names two deleted tests.
+    ONE FIX ROUND, codex, same branch, one commit, one push. CHANGE: delete exactly these two lines from scripts/test-time-budget.toml, nothing else:
+      aida-cli-lib regen::consensus::tests::completed_rejected_or_archived_gap_allows_a_new_investigation
+      aida-cli-lib regen::consensus::tests::explicit_file_is_idempotent_and_report_default_does_not_write
+    Add no entry for the renamed test. CAP 2 deleted lines.
+    GATES: python3 -m unittest tests/test_ci_test_shards.py tests/test_story_1853_test_speed.py, make check-ci-fast. No cargo test run is needed: no code changes since the last green run.
+    LANDING: clean independent review at the new head, full CI to the end.
+  created_at: 2026-12-21T17:10:54.529050124Z
+  modified_at: 2026-12-21T17:10:54.529050124Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
