@@ -779,8 +779,12 @@ fn pidfd_exited(pidfd: &OwnedFd) -> bool {
 fn send_pinned_signal(pidfd: &OwnedFd, signal: libc::c_int) -> bool {
     #[cfg(test)]
     PINNED_SENDS.with_borrow_mut(|sends| {
+        let now = Instant::now();
         eprintln!("pidfd attempt {signal}");
-        sends.push((signal, Instant::now()));
+        if let Some((_, term)) = sends.first() {
+            eprintln!("pidfd grace millis {}", (now - *term).as_millis());
+        }
+        sends.push((signal, now));
     });
     (unsafe {
         libc::syscall(
@@ -900,7 +904,7 @@ impl TurnMonitor {
             // trace:BUG-2585 | ai:claude
             let mut hold_announced = false;
             let mut last_grant_check: Option<std::time::Instant> = None;
-            let cause = loop {
+            let cause = 'poll: loop {
                 if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
                     return None;
                 }
@@ -966,14 +970,20 @@ impl TurnMonitor {
                                     )
                                 }) {
                                     for _ in 0..100 {
-                                        if stopped.load(Ordering::SeqCst) {
+                                        if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
                                             return None;
+                                        }
+                                        if let Some(report) = check_report() {
+                                            break 'poll report;
                                         }
                                         std::thread::sleep(std::time::Duration::from_millis(50));
                                     }
                                     continue;
                                 }
-                                break Shutdown::Rotation;
+                                if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
+                                    return None;
+                                }
+                                break check_report().unwrap_or(Shutdown::Rotation);
                             }
                         }
                     }

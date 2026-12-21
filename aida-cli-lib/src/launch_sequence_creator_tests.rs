@@ -534,4 +534,11 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
         assert_eq!(observed.is_some(), valid, "{row}");
         fs::remove_file(&leaf).unwrap();
     }
+    let leaf = root.path().join(".aida").join(stop.path.file_name().unwrap());
+    let unrelated = leaf.with_file_name(format!("report-stop-{}.json", uuid::Uuid::new_v4()));
+    fs::write(&leaf, "own evidence").unwrap();
+    fs::write(&unrelated, "keep").unwrap();
+    drop(stop);
+    assert!(!leaf.exists(), "owned evidence survived context drop");
+    assert_eq!(fs::read_to_string(unrelated).unwrap(), "keep");
 }

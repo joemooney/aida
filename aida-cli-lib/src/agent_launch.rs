@@ -8189,6 +8189,7 @@ pub(crate) fn run_agent_generation_with_io(
         .or_else(|| plan.seat.clone());
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
     command
+        .env_remove(crate::agent_rotation::REPORT_STOP_ENV) // trace:TASK-4359 | ai:codex
         .env_remove(crate::agent_rotation::GENERATION_ENV)
         .env_remove(crate::agent_rotation::RUN_ENV) // trace:STORY-4089 | ai:codex
         .env_remove(crate::agent_rotation::HANDOFF_ENV)
@@ -8350,12 +8351,22 @@ pub(crate) fn run_agent_generation_with_io(
     };
     // trace:TASK-4359 | ai:codex
     #[cfg(target_os = "linux")]
-    let mut report = (!wrapper
+    let report_checkout = (!wrapper
         && !background
         && !config.contained
         && vendor.launch_name == crate::vendors::codex_profile().launch_name)
-        .then(|| crate::launch_sequence::report_stop(&plan.launch_cwd))
+        .then(|| crate::find_project_root_from(&plan.launch_cwd).ok())
         .flatten();
+    #[cfg(target_os = "linux")]
+    let mut report = report_checkout
+        .as_deref()
+        .and_then(crate::launch_sequence::report_stop);
+    let worktree_path = &plan.launch_cwd;
+    #[cfg(target_os = "linux")]
+    let worktree_path = report
+        .as_ref()
+        .and(report_checkout.as_ref())
+        .unwrap_or(worktree_path);
     #[cfg(target_os = "linux")]
     let mut request = None;
     let mut native = if wrapper {
@@ -8471,7 +8482,7 @@ pub(crate) fn run_agent_generation_with_io(
             agent_registry::SpawnedRow {
                 role: plan.role.clone(),
                 current_spec: plan.current_spec.clone(),
-                worktree_path: plan.launch_cwd.clone(),
+                worktree_path: worktree_path.clone(),
                 binary: Some(&binary),
                 name: Some(plan.name.clone()),
                 native_session_id: plan.native_session_id.clone(),
@@ -8515,7 +8526,7 @@ pub(crate) fn run_agent_generation_with_io(
     #[cfg(target_os = "linux")]
     let report = report.map(std::sync::Arc::new);
     #[cfg(target_os = "linux")]
-    let report_turn = report.clone().zip(request).filter(|_| rotation.is_none());
+    let report_turn = report.clone().zip(request);
     let monitor = rotation.is_some();
     #[cfg(target_os = "linux")]
     let monitor = monitor || report_turn.is_some();
@@ -8533,7 +8544,7 @@ pub(crate) fn run_agent_generation_with_io(
             report_turn.map(|(stop, request)| crate::agent_rotation::ReportTurn {
                 stop,
                 request,
-                checkout: plan.launch_cwd.clone(),
+                checkout: worktree_path.clone(),
             }),
         )
     });
