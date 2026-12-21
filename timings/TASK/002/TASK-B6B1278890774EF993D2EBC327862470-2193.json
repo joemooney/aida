@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2193",
+  "publishes": [
+    {
+      "at": "2026-12-21T22:14:04.135140408Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T17:11:07.194205240Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T17:11:18.009740264Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-21T18:58:57.036618915Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T19:01:14.123293183Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T21:02:13.059457113Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T21:02:13.171436874Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:14:03.646272371Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2193",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d05971034b791f421cdb3452fea1da412c5538a5",
+        "pr": 6421,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
