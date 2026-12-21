@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T19:48:26.256448991Z
+modified_at: 2026-12-21T21:30:57.680795649Z
 req_type: Bug
 comments:
 - id: 01a29a10-457b-7350-b835-1531dd611ced
@@ -42,6 +42,15 @@ comments:
     The brief lists the callers as "reports" or "acts". Reads are counted for A1.
   created_at: 2026-12-21T19:48:26.256448991Z
   modified_at: 2026-12-21T19:48:26.256448991Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a83-ca62-7e13-93e4-bc93c3ce3317
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 14:3x MST), BUG-2989: brief-BUG-2989.md, sha 2047d64856f6 (codex, cap 130, coordination.rs and leases.rs only; reference patch-id 3d11224c12f52cbf, read by the advisor). The process scan stays first; the session files of each clone are read once per partition_claims call; missing, unreadable and malformed files keep today's verdict. The callers are listed as reports or acts. The one unrelated red (bug_2902_..., "getcwd() failed") passed alone 3 of 3 and may be named as such.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T21:30:57.680795649Z
+  modified_at: 2026-12-21T21:30:57.680795649Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
