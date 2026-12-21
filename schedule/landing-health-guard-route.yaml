@@ -1,14 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-21T15:02:38.859540910Z
+last_run: 2026-12-21T15:04:45.108238453Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'No shared CI cause. 6412: one source-text test, one-line fix prepared; 6413: tests-only round in a lane; 6410 and 6399: prepared rounds wait for Joe; 6380 behind 6399.'
-due_since: 2026-12-21T15:04:13.278807659Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-21T14:59:59.915223412Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 101 minutes; 5 open PRs; #6413: merge hold; #6412: CI red: CI (lib-0); #6410: merge hold; #6399: merge hold; #6380: merge hold'
+note: Same evidence as the alert closed at 08:04 (07:59 run). 6412 r1 has its go; 6413 in its round; 6410, 6399 wait for Joe.
