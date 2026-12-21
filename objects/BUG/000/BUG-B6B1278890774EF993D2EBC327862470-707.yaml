@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:58:43.507474468Z
+modified_at: 2026-12-21T03:58:53.662181257Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -435,6 +435,21 @@ comments:
   content: 'Advisor ruling: .aida/tmp/ruling-6391-r1.txt'
   created_at: 2026-12-21T03:58:43.352391698Z
   modified_at: 2026-12-21T03:58:43.352391698Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a296c0-95bb-7ba2-b778-c0fe07c82dbf
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2980):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b59492769cb5
+    Recorded: 2026-12-21T03:56:58.237204211+00:00
+    Findings:
+    1. ADR-76 / BUG-2980 AC4: prove that AIDA itself exits by the forwarded signal after cancelling a live merge-hold label write. The new production branch at aida-cli-lib/src/merge_hold.rs:1512–1517 calls reraise, but aida-cli-lib/src/forwarded_signals.rs:131–139 suppresses that call's effect in test builds. The test at aida-cli-lib/src/tests/merge_hold_tests.rs:93–125 checks an error and an outer Forwarding counter incremented by the original signal. Removing only the reraise call leaves every assertion intact, even though an ordinary sync_label caller would survive Ctrl-C and could retry the mutation. On pinned main 04ae278e6b82b570bc2b0246466c741be1f69d1e the unbounded command leaves AIDA under the normal terminal signal disposition. This PR adds a separate cancellation exit path at the merge-hold gate. Add a subprocess regression that observes AIDA's actual exit signal after the fake forge receives the signal, and show that deleting only the re-raise fails it.
+    2. Deferred follow-up. The new signal test at aida-cli-lib/src/tests/merge_hold_tests.rs:85–110 resets dispositions but leaves the inherited signal mask intact. If a headless launcher blocks SIGINT, SIGTERM or SIGHUP, the exact-test child and the fake forge inherit the mask. The sender's kill can succeed while the test receives no signal, leading to a false timeout failure. Normalize the three tested signals in the isolated fixture, as vendors/profile.rs:24–52 does for the sandboxed gate child.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-21T03:58:53.371420876Z
+  modified_at: 2026-12-21T03:58:53.371420876Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
