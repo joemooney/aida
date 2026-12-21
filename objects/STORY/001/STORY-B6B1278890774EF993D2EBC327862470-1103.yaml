@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:39.483426888Z
-modified_at: 2026-12-20T01:52:42.258705470Z
+modified_at: 2026-12-21T05:56:57.927533616Z
 req_type: Story
 tags:
 - agent
@@ -35,10 +35,6 @@ tags:
 - hooks
 - worktree
 relationships:
-- rel_type: Parent
-  target_id: 01a28fff-c296-74f0-b496-de15e588df04
-  created_at: 2026-12-19T20:32:46.963436639Z
-  created_by: joe
 - rel_type: BlockedBy
   target_id: 01a28fd0-6eeb-7193-bb41-0ffeaba1dba4
   created_at: 2026-12-19T20:33:06.888186316Z
@@ -70,6 +66,12 @@ history:
   author: joe
   timestamp: 2026-12-20T14:06:56.398470121Z
   session_id: 01a28cdc-4b02-77f0-a93e-3aced3f6825e
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a2972c-ba5b-7d30-b7ec-44942b53c545
+  author: joe
+  timestamp: 2026-12-21T05:57:00.635464592Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
