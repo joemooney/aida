@@ -23,8 +23,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:00:36.071815810Z
-modified_at: 2026-12-21T17:11:13.728244428Z
+modified_at: 2026-12-21T17:39:09.752336216Z
 req_type: Bug
+comments:
+- id: 01a299af-92a8-7780-ab23-60ea14afc6f1
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 10:4x MST), BUG-2987: brief-BUG-2987.md, sha c72eed64b8df (codex, cap 50; reference patch-id cee1be87f27d7750, 32 lines, read by the advisor). Launch now.
+    A skipped or partly readable file can only make a criterion look untested, never tested. Must-fail reuse applies; two mutations of different specs in one build are fine, because they are in different source files and each has its own test.
+    LANDING: clean independent review and full CI to the end.
+  created_at: 2026-12-21T17:39:09.752336216Z
+  modified_at: 2026-12-21T17:39:09.752336216Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29995-d36c-7d63-bfd2-26824bd6afca
   author: joe
