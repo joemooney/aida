@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T07:56:53.697296253Z
+modified_at: 2026-12-21T08:48:41.101010011Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
@@ -197,6 +197,25 @@ comments:
     A reference merge (commit 24ae4ad599e0, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T07:51:14.798453805Z
   modified_at: 2026-12-21T07:51:14.798453805Z
+- id: 01a297c9-e6fc-71d0-a4c8-4ffe9223bdea
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 24ae4ad599e0d6b4255b8ab994a6513126d9df49 plus the native worktree diff. The merge-base diff has no prior topic commits. The candidate diff contains 245 additions and 5 deletions in the seven scoped source and inventory files. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The generated Stop entry invokes the real named handler through the fake vendor in launch_sequence_creator_tests.rs:372. It covers a quiet transcript and a reminder without a payload event name, exercises the independent heartbeat, and compares the original human clock. Requiring rotation again emptied both the call log and record list.
+    AC2: [evidence: behavioral-test] The same fixture checks the inherited writer, the raw wait status and file identity after exec. It refuses the ordinary parent with a writable FIFO and the no-pipe route. Replacing loop proof with descriptor presence incorrectly admitted the ordinary parent.
+    AC3: [evidence: behavioral-test] The table at launch_sequence_creator_tests.rs:473 covers a fresh match, wrong UUID behind the expected leaf, different and unknown session, pre-spawn, stale, future, unsupported version, malformed JSON and unsafe leaf. Dropping the lower bound accepted an otherwise fresh record predating the spawn by one second.
+    AC4: [evidence: manual-inspection] The named handler calls the bounded, checkout-local writer before the existing rotation work. The path pins an existing .aida directory. The selector correlates launch UUIDs, and the reader's expected session comes from the caller. Production supervision, pending requests, signaling and terminal cleanup are part 2.
+
+    Deep-pass findings: typed UUID comparisons and canonical leaf formatting agree across writer and reader. The record decoder rejects unknown fields and unsafe leaves. Repeated valid notices atomically replace the one spawn leaf. Missing selector, invalid payload, mismatched identities and invalid receipt times produce no eligible Stop. The descriptor and observation carry no lease or publication authority. The ordinary-parent, malformed, symlink and before-spawn probes exercise refusals. The test fixture's shell and vendor PATH are isolated, and the generated hook JSON has no changes.
+
+    Final lane job j20261221T084253248-2-0-7813676ab5bf exited 0 with seven passing tests. The three mutations each exited 101 at the intended assertion and were restored. The target overlay was reported stale, and the final suite executed successfully.
+  created_at: 2026-12-21T08:48:41.101010011Z
+  modified_at: 2026-12-21T08:48:41.101010011Z
+  session_id: 01a2979a23a7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
