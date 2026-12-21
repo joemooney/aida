@@ -15,12 +15,12 @@ description: |
   - AC2: the label write has a time limit. At the limit the whole process group is killed, the hold marker records the label as unsynced, and the call returns the error that callers already print as their warning. A test with a fake gh that never ends shows the kill, the marker and the error; it may inject a short limit. The printing itself does not change and needs no new test.
   - AC3: no program or git command of the bug_2738 fixture leaves the machine, also when the developer's git configuration rewrites URLs. A github.com URL as the NAME of the origin is fine when git reaches it through a local program.
   - AC4: a terminal signal (Ctrl-C, SIGTERM, SIGHUP) that reaches AIDA during a label write also ends the forge program, as before the limit existed, and then ends AIDA as before.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T00:34:56.494044790Z
-modified_at: 2026-12-21T03:43:01.210582130Z
+modified_at: 2026-12-21T03:51:48.444927240Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032b24f9
@@ -381,6 +381,12 @@ comments:
   modified_at: 2026-12-21T03:43:01.210582130Z
   session_id: 01a2968c0ab9
   harness_version: codex-cli 0.167.0
+- id: 01a296ba-19dc-7350-bcd3-27559781296e
+  author: aida-publication-done
+  content: Implementer push b59492769cb5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-21T03:51:48.444926682Z
+  modified_at: 2026-12-21T03:51:48.444926682Z
+  session_id: 01a2968c0ab9
 history:
 - id: 01a28bbc-ed92-7e10-9e90-7357cfd99354
   author: joe
@@ -543,6 +549,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a296ba-19dc-7350-bcd3-274277cb292b
+  author: aida-publication-done
+  timestamp: 2026-12-21T03:51:48.444924598Z
+  session_id: 01a2968c0ab9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 20e98b1cddf8814f8a74e5ab1f04fbd6c7fe7350
