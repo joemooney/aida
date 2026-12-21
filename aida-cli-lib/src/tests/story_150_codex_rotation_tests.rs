@@ -482,6 +482,8 @@ fn task_4359_report_stop_launch_pty() {
         "report-missing",
         "report-old",
         "report-refused",
+        "report-identity",
+        "report-thread",
     ]);
 }
 
@@ -683,17 +685,18 @@ echo spawn >> generations.log
         let root = fx.project.clone();
         let request = root.join(".aida/next-spec.json");
         let row = case.to_owned();
+        let foreign = matches!(case, "identity" | "thread");
         if row == "old" {
             std::fs::write(&request, "old").unwrap();
         }
-        let publish = move |launch| {
+        let publish = |root: &std::path::Path, launch| {
             let record = ReportStopEvidence {
                 version: 1,
                 launch,
                 session: "native".into(),
                 received: chrono::Utc::now(),
             };
-            write_report_stop(&root, &record).unwrap();
+            write_report_stop(root, &record).unwrap();
         };
         let (ack, decision) = std::sync::mpsc::channel();
         let mut first = true;
@@ -708,18 +711,32 @@ echo spawn >> generations.log
                         tempfile::NamedTempFile::new_in(request.parent().unwrap()).unwrap();
                     std::fs::write(replacement.path(), "malformed").unwrap();
                     replacement.persist(&request).unwrap();
-                    publish(id);
+                    publish(&root, id);
                 } else {
                     release.write_all(b"go\n").unwrap();
                 }
             } else if std::mem::take(&mut first) {
                 assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
                 let id = selector.trim().parse().unwrap();
+                if foreign {
+                    let mut entries = agent_registry::load_active_entries(&root);
+                    assert_eq!(entries.len(), 1);
+                    let (_, mut entry) = entries.pop().unwrap();
+                    if row == "identity" {
+                        let mut identity = entry.process_identity().unwrap();
+                        identity.starttime = identity.starttime.checked_add(1).unwrap();
+                        entry.pid_start = Some(identity.legacy().start);
+                    } else {
+                        entry.native_session_id = Some("other-native".into());
+                    }
+                    agent_registry::write_entry(&root, &entry).unwrap();
+                }
                 if !matches!(row.as_str(), "old" | "missing") {
                     std::fs::write(&request, "malformed").unwrap();
                 }
-                publish(id);
-                if matches!(row.as_str(), "old" | "missing") {
+                publish(&root, id);
+                // The next checkpoint runs after the monitor checks the published Stop.
+                if foreign || matches!(row.as_str(), "old" | "missing") {
                     follow = Some(id);
                     return;
                 }
@@ -746,10 +763,10 @@ echo spawn >> generations.log
         &fx.binary, &codex_config(), &plan(&fx.project, None), None, &[], None,
         false, false, None, None, on_spawn,
     ).unwrap();
+    assert_eq!(exit.report_stop, ended, "{case}: report cause");
     if let Some(decision) = decision {
         assert_eq!(decision.try_recv(), Ok(()), "{case}: poll acknowledgement");
     }
-    assert_eq!(exit.report_stop, ended, "{case}: report cause");
     assert_eq!(exit.status.into_raw(), 0);
     assert_eq!(state() == before, ended, "{case}: saved modes");
     assert_eq!(fx.project.join("term-receipt").exists(), ended);
