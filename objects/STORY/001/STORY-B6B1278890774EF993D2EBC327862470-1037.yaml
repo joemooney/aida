@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T01:21:07.799387092Z
+modified_at: 2026-12-21T01:50:51.276283439Z
 req_type: Story
 tags:
 - architecture
@@ -1323,6 +1323,21 @@ comments:
   modified_at: 2026-12-21T01:16:39.682328424Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2964b-5dfd-7c03-9e1e-21e0d107ef41
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a73393831a9a8fb8184339919f0403a595c4b303 and the pending Round 1 diff in `vendor_run.rs`.
+
+    - AC2: [evidence: behavioral-test] This slice exercises repository exclusions before launch. The original pipe fixture and the new socket and self-link fixtures exercise malformed entries. The new reader tests exercise a complete 64 KiB file, a file and reader one byte over the limit, and an I/O error after one byte. Missing, ENOTDIR, invalid UTF-8 and mode-000 cases preserve no-pointer behavior, with mode 000 conditional on a non-root test process.
+    - AC5: [evidence: behavioral-test] The existing reviewer preflight and real-binary tests exercise the shared repository exclusions. Both paths propagate pointer refusals through the same reader. AC1, AC3, AC4 and AC6 are outside this round.
+
+    I reviewed the PR merge-base diff, the pending diff, and the untracked-file list. The Git pointer parsers still consume the same complete UTF-8 string before applying the existing prefix and whitespace handling. A directory, missing entry or invalid text contributes no pointer value even on an ancestor walk. Open and read errors outside the three allowed absence kinds refuse before the review starts, and the bounded reader prevents a file growing during the read from supplying truncated text. The path discovery supplies exclusions and adds no launch authority. No existing test was weakened. M1, M2 and M3 each failed on their expected assertions when applied individually, and I restored each one. The mode-000 fixture depends on running without privilege to bypass Unix file permissions.
+  created_at: 2026-12-21T01:50:51.276283439Z
+  modified_at: 2026-12-21T01:50:51.276283439Z
+  session_id: 01a2962fe497
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
   author: joe
