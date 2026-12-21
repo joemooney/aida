@@ -1,14 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-21T16:28:55.623578150Z
+last_run: 2026-12-21T23:01:34.469761943Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Caught up by itself: both hubs at 5849f6e5cd4 when checked at ~09:28.'
-due_since: 2026-12-21T22:44:11.462169455Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-21T22:30:53.414430651Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: Store fast-forward only (gitlab behind, 0 ahead); hourly bridge at :07 catches up. Main in sync.
