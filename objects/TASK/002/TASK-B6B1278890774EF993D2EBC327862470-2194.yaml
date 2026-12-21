@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-21T20:08:39.886777739Z
+modified_at: 2026-12-21T20:10:07.850493066Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -132,6 +132,22 @@ comments:
   created_at: 2026-12-21T20:08:20.930212283Z
   modified_at: 2026-12-21T20:08:20.930212283Z
   session_id: 01a29a346aca
+- id: 01a29a39-c951-7e32-ab37-c1898f787352
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 13:2x MST), PR 6423 (TASK-HOME-2194 = TASK-4406) at 3ccddee79a7: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push.
+    1. BLOCKING. The runnable command is printed with the given branch only if no branch of that name exists, locally or as origin/<branch>. If it exists, or if git cannot say, the text prints `--branch '<NEW-BRANCH>'` and one sentence: this command starts a new branch from the project's default branch; do not name an existing one. Test: an existing idle branch with an unpushed commit, through the real refusal path; its name does not appear as the --branch value.
+    2. The in-drain headless route passes the brief it was given; test through the production call.
+    3. A brief path that is not valid UTF-8: the text says that the file name cannot be shown and must be given by hand, instead of a silent <FILE>.
+    4. SPEC AMENDED: WANTED 3 is for `impl` only. `take` starts from the pull request's own branch, and its help is right as it is.
+    MUST FAIL, run by the lane: (a) print the given branch always; (b) pass no brief in the headless route.
+    CAP 90 changed lines; the files of this PR only, plus generated ones. No launch, no queueing and no change of authority, as before.
+    The title keeps (TASK-4406) if all points above are met. The fault in the lane request itself is a bug of its own and is not fixed here.
+    LANDING: clean independent review, full CI to the end, and the real run of bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording at the NEW head without a SKIP line.
+  created_at: 2026-12-21T20:10:07.850493066Z
+  modified_at: 2026-12-21T20:10:07.850493066Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
