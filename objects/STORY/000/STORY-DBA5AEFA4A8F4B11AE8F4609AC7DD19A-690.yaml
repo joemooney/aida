@@ -1,0 +1,32 @@
+id: 01a299f4-27d2-7f90-8a6c-4f8429983c46
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-690
+title: 'Review PR-6421: [AI:codex] fix(completion): a refusal names the unchecked criteria first (TASK-4404)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a299c8`) for branch `task-4404-completion-refusal`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6421>
+  - Branch: `task-4404-completion-refusal` → `main`
+
+  ## Covers
+
+  - TASK-4404
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6421` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-21T18:54:04.754248383Z
+modified_at: 2026-12-21T18:54:04.754248383Z
+req_type: Story
+filed_at:
+  code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9b27c8a90ce
+  session: 01a299c8ff23
