@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T21:49:32.374874218Z
+modified_at: 2026-12-21T23:00:35.768494709Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -163,6 +163,16 @@ comments:
     ADVISOR NOTE (2026-12-21 15:1x MST), BUG-2988 round 1 of PR 6424: cap raised from 70 to 80 changed lines; the lookup turns from find into filter plus a second-match check, and the two tests need their lines.
   created_at: 2026-12-21T21:49:32.374874218Z
   modified_at: 2026-12-21T21:49:32.374874218Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29ad5-da72-70c0-ba3a-b16347b39ebf
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 16:0x MST
+    - brief-BUG-2988-r1.md 41ce8e3ae737 (PR 6424 r1, Claude, cap 80, lane runs breaks a-d, BUILD FIRST)
+    - brief-BUG-2990.md 64eed9a69ae7 (new PR bug-2990-lane-branch-reset, Claude, cap 115; a,b reused under c3b0444621b8 (no gate/ file), lane runs c,d; BUILD FIRST)
+  created_at: 2026-12-21T23:00:35.768494709Z
+  modified_at: 2026-12-21T23:00:35.768494709Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
