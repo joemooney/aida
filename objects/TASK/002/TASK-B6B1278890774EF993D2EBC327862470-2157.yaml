@@ -13,11 +13,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T14:38:31.469490895Z
+modified_at: 2026-12-21T14:41:57.648575312Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:904888b5
+- deferred-comment:finding-hash:a9a94424
 - deferred-comment:finding-hash:d4cf7d4f
+- deferred-comment:finding-hash:d9f8e4a7
+- deferred-comment:finding-hash:dd72e870
 - deferred-comment:finding-hash:fd1c1c5b
 relationships:
 - rel_type: Child
@@ -466,6 +469,42 @@ comments:
   created_at: 2026-12-21T14:35:57.237390927Z
   modified_at: 2026-12-21T14:35:57.237390927Z
   session_id: 01a298de7679
+- id: 01a2990d-5429-79d0-9970-ac4c68b67ee9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a9a94424
+
+    from-review:PR-6412
+    Reviewed sha: 04937f5073bda894854089108509ec169a151468
+
+    TASK-4359 AC1 requires that an authenticated launch record end-of-turn evidence without --rotate. The PR claims a per-generation selector for eligible foreground Codex launches. In a verified managed launch using the supported --cwd <checkout>/src with .aida only at the checkout root, aida-cli-lib/src/agent_launch.rs:8348–8353 passes the working directory to report_stop, so launch_sequence.rs:247 looks for src/.aida and projects no selector. Even if src/.aida exists, agent_rotation.rs:55 resolves the hook record under the Git checkout root while the launcher pins src/.aida. Expect the same evidence directory for projection, relay, and teardown. Resolve the checkout root as the receiver does and add a managed launch case starting from a checkout subdirectory. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no production selector projection, so this is a gap in the new claimed path.
+  created_at: 2026-12-21T14:41:57.289621005Z
+  modified_at: 2026-12-21T14:41:57.289621005Z
+  session_id: 01a29908ff8c
+- id: 01a2990d-54cd-7181-b6a2-c6fa727e2a0c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dd72e870
+
+    from-review:PR-6412
+    Reviewed sha: 04937f5073bda894854089108509ec169a151468
+
+    TASK-4359 AC2 requires an ordinary no-pipe compatibility control, and the slice claims that a selector belongs to its foreground generation. In a normal foreground Codex launch started from the environment of a managed generation, the new launcher has no report writer but the environment already contains the outer generation's AIDA_REPORT_STOP. Codex inherits its environment (vendors/profile.rs:175), and agent_launch.rs:8186–8192 and :8348–8363 clear rotation selectors but leave AIDA_REPORT_STOP set when report creation returns None. The ordinary child then inherits the outer UUID and its Stop relay can replace the outer evidence with a different session record in the same checkout. Clear the selector at the child boundary before assigning a verified per-generation value, and run the ordinary PTY case with an incoming selector. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 never seeds the selector in a managed foreground child, so the natural nested inheritance route is introduced by this slice.
+  created_at: 2026-12-21T14:41:57.453300628Z
+  modified_at: 2026-12-21T14:41:57.453300628Z
+  session_id: 01a29908ff8c
+- id: 01a2990d-5590-77d2-9636-5a36e4c4f159
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9f8e4a7
+
+    from-review:PR-6412
+    Reviewed sha: 04937f5073bda894854089108509ec169a151468
+
+    The new ReportStop destructor at aida-cli-lib/src/launch_sequence.rs:279–285 has no assertion for its filesystem effect. scripts/store-writers.toml:1325 cites the matching-evidence fixture, but launch_sequence_creator_tests.rs:530 removes every record explicitly before Drop. The managed generated-hook fixture can leave a record for Drop but asserts nothing after it. Removing the new unlink would therefore pass both cited paths. Add an assertion that dropping a managed context removes its existing evidence from the pinned directory and preserves an unrelated leaf. Pinned main 562f1c0bc4961a142c727c75d93add9837e722c3 has no destructor unlink. This is a new test gap in advisory launch evidence cleanup.
+  created_at: 2026-12-21T14:41:57.648570598Z
+  modified_at: 2026-12-21T14:41:57.648570598Z
+  session_id: 01a29908ff8c
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
