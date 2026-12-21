@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T22:12:11.218904127Z
+modified_at: 2026-12-21T22:13:57.466059846Z
 req_type: Task
 tags:
 - architecture
@@ -651,6 +651,12 @@ comments:
   content: Implementer push 3611dcab0501 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-21T22:11:18.012745560Z
   modified_at: 2026-12-21T22:11:18.012745560Z
+  session_id: 01a29a6bb545
+- id: 01a29aab-265a-7d21-83b6-efd154135a76
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3219-contained-resume-refused` at head `3611dcab05014add319913ebfb6255038736585e`.'
+  created_at: 2026-12-21T22:13:57.466057024Z
+  modified_at: 2026-12-21T22:13:57.466057024Z
   session_id: 01a29a6bb545
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
