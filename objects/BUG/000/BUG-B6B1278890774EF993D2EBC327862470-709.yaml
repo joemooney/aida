@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T18:46:50.263186486Z
+modified_at: 2026-12-21T18:46:54.678761435Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -712,6 +712,13 @@ comments:
   content: Reference merge `ddfe028a6109f5b186a50a019275aa48a3376413` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-21T18:46:50.263175871Z
   modified_at: 2026-12-21T18:46:50.263175871Z
+- id: 01a299ed-97d6-79b0-be81-4522ab6deb8c
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] ddfe028a6109
+    A reference merge (commit ddfe028a6109, `(Refs BUG-2985)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-21T18:46:54.678751595Z
+  modified_at: 2026-12-21T18:46:54.678751595Z
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
