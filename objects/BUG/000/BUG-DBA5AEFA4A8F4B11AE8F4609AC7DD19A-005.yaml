@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396Z
-modified_at: 2026-12-21T04:30:10.583346101Z
+modified_at: 2026-12-21T04:30:44.082745280Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:01dd116e
@@ -2529,6 +2529,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2863-lost-receipt-deadline` at head `2baa74668a3c420d1234dab8a0abd0307d6d48b5`.'
   created_at: 2026-12-21T04:30:10.583342271Z
   modified_at: 2026-12-21T04:30:10.583342271Z
+  session_id: 01a296a37a91
+- id: 01a296dd-bd72-7150-979f-ea95b14379ec
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2863-lost-receipt-deadline` at head `unavailable`.'
+  created_at: 2026-12-21T04:30:44.082739842Z
+  modified_at: 2026-12-21T04:30:44.082739842Z
   session_id: 01a296a37a91
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
