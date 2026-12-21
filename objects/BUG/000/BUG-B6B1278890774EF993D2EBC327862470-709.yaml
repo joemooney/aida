@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T17:00:41.812362073Z
+modified_at: 2026-12-21T17:31:07.449155673Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -636,6 +636,15 @@ comments:
   modified_at: 2026-12-21T16:53:42.672691605Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a299a8-3539-7100-8b79-4af3c24da818
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 247ff007275 (PR 6399 round 4). Diff vs the launcher's merge e1d7982ceb6: exactly the brief's 7 changed lines (6+/1-) in aida-cli-lib/src/tests/task_2712_codex_native_sandbox_tests.rs. set_current_dir now sits in each of the two codex_bg tests after run_path_isolated_test_in_scratch(), so it only runs in the isolated child process; the helper's create_dir_all on the same child folder is idempotent. Scanner unchanged, no exception added, no test weakened. Evidence: scan red before (names :603), green after; final run 122 passed / 0 failed including no_unisolated_set_current_dir_in_test_code and both codex_bg tests. Residual risk: none beyond what full CI covers.
+  created_at: 2026-12-21T17:31:07.449155673Z
+  modified_at: 2026-12-21T17:31:07.449155673Z
+  session_id: 01a2998bfa7e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29512-0bb3-7143-893e-b4642d4bb932
   author: aida-session-start
