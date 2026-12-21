@@ -1,14 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-21T10:12:21.179059110Z
+last_run: 2026-12-21T10:34:11.026203219Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6402 fully green since 03:09, 6404 has one CI part left; one train for both follows. No shared CI cause.
-due_since: 2026-12-21T10:33:52.697376534Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-21T10:22:16.165437492Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 156 minutes; 6 open PRs; #6405: awaiting review; #6404: awaiting review; #6403: merge hold; #6402: awaiting review; #6399: merge hold; #6380: merge hold'
+note: Train 6405 (6402, 6404) has 4 of 7 CI parts green and lands next; no shared CI cause.
