@@ -241,6 +241,14 @@ comments:
   modified_at: 2026-12-21T08:44:52.154893587Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a297c7-aa1b-7211-a3dd-a1d884ac9870
+  author: joe
+  content: |
+    ADDITION to ruling e5fe283e2ba2 (BUG-2986 c1b), 2026-12-21: product found that oldest_unread_by_recipient (mailbox_store.rs, near line 588) calls ReadEvidence::load and is called by the shift tick (shift.rs, near line 3071). It is not a command a person runs, so it moves to a loader with the old limits. The lane still lists every other caller.
+  created_at: 2026-12-21T08:46:14.327059370Z
+  modified_at: 2026-12-21T08:46:14.327059370Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
