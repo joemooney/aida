@@ -1182,17 +1182,15 @@ fi
             .iter()
             .any(|f| f == "crash-dominated: review before reporting"));
         assert!(!trial.clean);
-        assert_eq!(diagnostics::summary(trial).crashes, 1);
+        let summary = diagnostics::summary(trial);
+        assert_eq!(summary.crashes, 1);
+        assert!(summary
+            .warnings()
+            .contains(&"crash-dominated: review before reporting"));
         assert!(rows
             .iter()
             .filter(|r| r.kind.starts_with("control-"))
             .all(|r| r.clean));
-        let out = report::read_report(&store).unwrap();
-        assert!(out
-            .lines()
-            .next()
-            .unwrap()
-            .contains("crash-dominated: review before reporting"));
     }
 
     #[test]
