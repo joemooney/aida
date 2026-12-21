@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304411Z
-modified_at: 2026-12-21T05:29:48.681345696Z
+modified_at: 2026-12-21T05:37:12.409574044Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -126,6 +126,19 @@ comments:
 
   created_at: 2026-12-21T05:29:48.681345696Z
   modified_at: 2026-12-21T05:29:48.681345696Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a2971a-9a3c-7611-82c9-fbb8ac4829c1
+  author: joe
+  content: |
+    ADVISOR SIGN-OFF (2026-12-20 22:4x MST), two TASK-4359 briefs:
+    1. B1.2r, brief-TASK-4359-b12r.md, sha aa452d41cd2e (codex, cap 100, Refs, branch task-4359-b1-2r-rotation-restore). May start now, before part 1.
+    2. B1.2b part 2, brief-TASK-4359-b12b2.md, sha 47cee2809e64 (codex, cap 300, completes TASK-4359). Starts when B1.2r and part 1 are both on main. If names or line numbers differ then, product may update only those and sends me the diff; any other change needs a new signature.
+    This replaces "no third part" in my decision of tonight: three small PRs, none after them.
+    A request file from before the spawn is ignored and kept.
+    Part 1 brief (sha 9b5b8b0538c8): the advisor line at the top counts. If it does not fit in 250 changed lines, stop and report. The general line "never punt for size" does not apply there.
+  created_at: 2026-12-21T05:37:12.409574044Z
+  modified_at: 2026-12-21T05:37:12.409574044Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
