@@ -12,6 +12,12 @@ const PATCH_VERSION: u32 = 1; // binary/full-index diff + git patch-id --verbati
 
 type Bodies = Vec<(String, Value)>;
 
+#[cfg(test)]
+thread_local! {
+    pub(super) static TRANSPORT_BUDGET: std::cell::Cell<Option<std::time::Duration>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Private fields, no Deserialize/Clone or public constructor. The borrowed
 /// refresh owns the normal live ports and lease for this one merge invocation.
 pub(crate) struct VerifiedTrainMerge<'a> {
@@ -21,7 +27,7 @@ pub(crate) struct VerifiedTrainMerge<'a> {
     evidence: Value,
     mapped: Bodies,
     refresh: Box<dyn FnMut() -> Result<(Value, Bodies)> + 'a>,
-    /// BUG-2433: a final gate passed, so a forge merge call was issued.
+    /// BUG-2433: a forge merge subprocess was about to start; nothing refuses after this.
     reached_forge: bool,
     /// The final gate left CI undecided before any merge call was issued. The
     /// forge passes errors on as I/O errors, so the type is kept here.
@@ -202,16 +208,86 @@ impl VerifiedTrainMerge<'_> {
                 );
             }
         }
-        // trace:BUG-2433 | ai:claude
-        self.reached_forge = true;
         Ok(())
     }
 
     // trace:STORY-3181 | ai:codex
-    pub(crate) fn check_at_transport(&self) -> Result<()> {
+    pub(crate) fn record_merge_launch(&mut self) {
+        self.reached_forge = true;
+    }
+
+    /// Recheck authority before observing the protected base and train destination.
+    // trace:STORY-3181 | ai:codex
+    fn target_at_transport(&self, forge: &dyn Forge) -> Result<bool> {
+        self.authority(&self.root, &self.change)?;
+        let floor = crate::gate::role_authority::has_integrity_floor_authority();
+        // Read the remote base identity and tip together, after the per-car
+        // authority reads. The earlier fetch cannot attest to the current tip.
+        let remote = origin_git(&self.root, &["ls-remote", "--symref", "origin", "HEAD"])?;
+        let (targets, tips): (Vec<_>, Vec<_>) = remote
+            .lines()
+            .filter_map(|line| line.strip_suffix("\tHEAD"))
+            .partition(|value| value.starts_with("ref: "));
+        let expected = format!("ref: refs/heads/{}", self.base_ref);
+        anyhow::ensure!(
+            targets == [expected.as_str()],
+            "the protected base changed or could not be read before the merge call"
+        );
+        anyhow::ensure!(
+            tips == [self.base_tip.as_str()],
+            "{} moved since its stacked proof",
+            self.base_ref
+        );
+        let mut sink = crate::network_retry::NoopSink;
+        let meta = forge.change_metadata(self.change.id, &mut sink)?;
+        anyhow::ensure!(
+            meta.head_sha == self.tip && meta.base_ref == self.base_ref,
+            "the train's head or base changed before the merge call"
+        );
+        #[cfg(test)]
+        journal::run_checkpoint_hook("late target reads done");
+        // A read cut short by the limit must not count as an answer.
+        crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+            .map(|_| floor)
+            .context("the checks before the merge call ran out of time")
+    }
+
+    /// An automatic train rereads labels, authority and target, then checks
+    /// local covers, seat, floor and canonical holds. trace:STORY-3181 | ai:codex
+    pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
         use crate::gate::mandate;
         use chrono::Utc;
 
+        let automatic = self.automatic_cars.is_some();
+        let floor_before_target = if let Some(cars) = self.automatic_cars {
+            for pr in std::iter::once(self.change.id).chain(cars.iter().map(|car| car.member.pr)) {
+                let labels = crate::merge_hold::fetch_pinned_change_at_transport(
+                    &self.root,
+                    crate::forge::ForgeKind::GitHub,
+                    pr,
+                )
+                .and_then(|labels| labels.ok_or_else(|| "no pinned forge".into()))
+                .map_err(|why| {
+                    anyhow::anyhow!(
+                        "the labels of #{pr} could not be read before the merge call ({why})"
+                    )
+                })?;
+                if let Some(why) = member_label_refusal(&labels, false) {
+                    anyhow::bail!("#{pr} is not merged: {why} (read before the merge call)");
+                }
+            }
+            let limit = std::time::Duration::from_secs(15);
+            #[cfg(test)]
+            let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
+            let floor = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
+                self.target_at_transport(forge)
+            })?;
+            // Save merge intent before the final local judgments.
+            journal::before("GitHub merge call")?;
+            floor
+        } else {
+            false
+        };
         let ended = |pr| {
             anyhow::anyhow!(
                 "the mandate covering car #{pr} expired, was revoked, or was narrowed by a renewal before the merge call"
@@ -248,12 +324,26 @@ impl VerifiedTrainMerge<'_> {
                 }
             }
         }
-        if !accepted.is_empty() {
+        let check_holds = || -> Result<()> {
             for pr in std::iter::once(self.change.id).chain(self.cars.iter().map(|(pr, _)| *pr)) {
                 if let Some(hold) = corpus::read_hold_record(&self.root, pr) {
                     return Err(crate::forge::MergeHoldRefusal::new(pr, &hold.detail).into());
                 }
             }
+            Ok(())
+        };
+        if !automatic && !accepted.is_empty() {
+            check_holds()?;
+        }
+        let now = Utc::now();
+        for (pr, cover, records) in &accepted {
+            if judge_transport_cover(cover, records, now) != TransportCover::Active {
+                return Err(ended(*pr));
+            }
+        }
+        if automatic {
+            self.recheck_local_seat_and_floor(floor_before_target)?;
+            check_holds()?;
             #[cfg(test)]
             journal::run_checkpoint_hook("late hold reads done");
             let now = Utc::now();
@@ -266,11 +356,35 @@ impl VerifiedTrainMerge<'_> {
         Ok(())
     }
 
+    // Reuse the policy validated by train_recheck against the fetched base.
+    // trace:STORY-3181 | ai:codex
+    fn recheck_local_seat_and_floor(&self, floor_before_target: bool) -> Result<()> {
+        use crate::gate::{role_authority, seat_authority, ship};
+
+        let subject = format!("PR-{}", self.change.id);
+        let advisor_only = self.landing.policy.advisor_merges();
+        let seat = advisor_only
+            .then(|| seat_authority::current_seat(&self.root))
+            .flatten();
+        let floor = role_authority::has_integrity_floor_authority();
+        if let Some(why) =
+            ship::floor_lapse_refusal(self.landing.floor || floor_before_target, floor, &subject)
+                .or_else(|| {
+                    ship::advisor_merge_refusal(advisor_only, seat.as_deref(), floor, &subject)
+                })
+        {
+            anyhow::bail!("{why}");
+        }
+        Ok(())
+    }
+
     /// [`crate::gate::landing_merge::train_recheck`] over this merge's cars,
     /// landing snapshot and proof base.
     // trace:STORY-2905 | ai:claude
     fn authority(&self, root: &Path, change: &ChangeRef) -> Result<()> {
         let _phase = FinalGatePhase::start("recheck: train merge authority");
+        #[cfg(test)]
+        journal::run_checkpoint_hook("recheck: train merge authority");
         crate::gate::landing_merge::train_recheck(
             root,
             change,
@@ -1239,6 +1353,55 @@ pub(crate) fn merge_step_spec_ids(
     })
 }
 
+// This belongs to the admitted Member, and is lost on journal recovery.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CoverageBaseline {
+    pub(super) branch: String,
+    pub(super) title: String,
+    pub(super) specs: Vec<(uuid::Uuid, String)>,
+}
+
+// trace:STORY-3181 | ai:codex
+pub(super) fn covered_specs_in<'s>(
+    root: &Path,
+    store: &'s aida_core::RequirementsStore,
+    pr: u64,
+    branch: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+) -> Result<Vec<(String, &'s aida_core::Requirement)>> {
+    use crate::gate::trailer_coverage::TrailerCoverage;
+    use crate::pr_ship::extract_spec_ids_from_text;
+
+    let scopes = crate::trailer_coverage::lease_scopes_for_branch(root, branch);
+    for id in extract_spec_ids_from_text(branch).into_iter().chain(
+        scopes
+            .iter()
+            .flat_map(|scope| extract_spec_ids_from_text(scope)),
+    ) {
+        source_spec(store, &id)?;
+    }
+    let coverage = TrailerCoverage::for_pr(store, branch, &scopes, Some(pr));
+    let ids = resolved_member_spec_ids_in(store, branch, title, subject, body)?;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut specs = Vec::new();
+    for id in ids {
+        if coverage
+            .as_ref()
+            .is_some_and(|c| c.uncovered(store, &id).is_some())
+        {
+            continue;
+        }
+        let req = source_spec(store, &id)?
+            .with_context(|| format!("covered spec {id} could not be resolved"))?;
+        if seen.insert(req.id) {
+            specs.push((id, req));
+        }
+    }
+    Ok(specs)
+}
+
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {
     crate::load_store_for_lookup(root).context("the requirements store could not be read")
 }
@@ -1288,31 +1451,41 @@ fn resolved_member_spec_ids(
     subject: &str,
     body: &str,
 ) -> Result<Vec<String>> {
+    resolved_member_spec_ids_in(&spec_store(root)?, head_ref, title, subject, body)
+}
+
+// trace:STORY-3181 | ai:codex
+fn resolved_member_spec_ids_in(
+    store: &aida_core::RequirementsStore,
+    head_ref: &str,
+    title: &str,
+    subject: &str,
+    body: &str,
+) -> Result<Vec<String>> {
     let ids = member_spec_ids(head_ref, title, subject, body);
     let explicit = member_spec_ids("", title, subject, body);
     let mut strict = member_spec_ids("", "", subject, body);
     strict.extend(member_line_spec_ids(title));
-    let store = spec_store(root)?;
     let mut explicit_resolves = false;
     for id in &explicit {
-        explicit_resolves |= source_spec(&store, id)?.is_some();
+        explicit_resolves |= source_spec(store, id)?.is_some();
     }
     let mut out = Vec::new();
     for id in ids {
         // An unknown ID only in the title's prose (no trailing or Refs group)
         // is a word such as `non-UTF-8`, not a claim. trace:BUG-2798 | ai:claude
         let named = |list: &[String]| list.iter().any(|s| aida_core::id_identity::same_id(s, &id));
-        if named(&explicit) && !named(&strict) && source_spec(&store, &id)?.is_none() {
+        if named(&explicit) && !named(&strict) && source_spec(store, &id)?.is_none() {
             continue;
         }
-        if !explicit.contains(&id) && source_spec(&store, &id)?.is_none() {
+        if !explicit.contains(&id) && source_spec(store, &id)?.is_none() {
             // Queue-work appends a numeric rework suffix. Preserve the owning
             // spec's policy gates when that exact stripped hint resolves.
             // trace:TASK-3112 | ai:codex
             if let Some((base, suffix)) = id.rsplit_once('-') {
                 if !suffix.is_empty()
                     && suffix.bytes().all(|b| b.is_ascii_digit())
-                    && source_spec(&store, base)?.is_some()
+                    && source_spec(store, base)?.is_some()
                 {
                     if !out.iter().any(|s: &String| s.eq_ignore_ascii_case(base)) {
                         out.push(base.to_string());

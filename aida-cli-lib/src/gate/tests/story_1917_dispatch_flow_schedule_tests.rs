@@ -1109,6 +1109,7 @@ fn task_2344_q2_mid_execution_authority_revocation_aborts_before_merge_and_rearm
         fn gate(&mut self, pr: u64) -> std::result::Result<crate::pr_train::Member, String> {
             self.ctx.reverify_now(true).map_err(|e| format!("{e:#}"))?;
             Ok(crate::pr_train::Member {
+                coverage_baseline: None,
                 gate_audit: None,
                 cover: None,
                 pr,
@@ -1893,6 +1894,7 @@ fn member(
     release: Option<crate::gate::mandate_ship::MandateCover>,
 ) -> crate::pr_train::Member {
     crate::pr_train::Member {
+        coverage_baseline: None,
         gate_audit: None,
         cover: None,
         pr,

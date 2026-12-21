@@ -900,6 +900,24 @@ pub(crate) fn fetch_pinned_change(
     fetch_pinned_change_with(project_root, &pin, pr, run_forge_cli_stdout).map(Some)
 }
 
+/// Reuse the saved merge-attempt intent. Each try resolves its own origin pin.
+// trace:STORY-3181 | ai:codex
+pub(crate) fn fetch_pinned_change_at_transport(
+    project_root: &Path,
+    kind: crate::forge::ForgeKind,
+    pr: u64,
+) -> Result<Option<PinnedChange>, String> {
+    let read = || {
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let Some(pin) = resolve_pinned_repo(project_root, kind)? else {
+                return Ok(None);
+            };
+            fetch_pinned_change_with(project_root, &pin, pr, read_forge_cli).map(Some)
+        })
+    };
+    read().or_else(|_| read())
+}
+
 /// The argv for the pinned change read, per forge — pure for testing.
 // trace:TASK-1455 | ai:claude
 fn pinned_change_command(pin: &PinnedRepo, pr: u64) -> Option<(&'static str, Vec<String>)> {
@@ -1467,18 +1485,32 @@ pub(crate) fn sync_label_with_probe(
     Err(sync_error.unwrap_or(LabelSyncError::Other(legacy)))
 }
 
+// trace:BUG-2980 | ai:codex
+const LABEL_WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
 pub(crate) fn run_forge_cli(
     project_root: &Path,
     cli: &str,
     args: &[String],
 ) -> Result<(bool, String), String> {
+    run_forge_cli_within(project_root, cli, args, LABEL_WRITE_TIMEOUT)
+}
+
+fn run_forge_cli_within(
+    project_root: &Path,
+    cli: &str,
+    args: &[String],
+    timeout: std::time::Duration,
+) -> Result<(bool, String), String> {
+    use crate::bounded_process::{command_output_with_timeout_forwarding, BoundedCommandOutput};
+    use std::process::{Command, Stdio};
+
     // Hold release/re-arm can run inside a train's live gate. Persist each
     // mutation attempt, including retries after a successful label probe.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("write hold labels").map_err(|e| format!("{e:#}"))?;
     let program = std::ffi::OsStr::new(cli);
     // Use the fixture executable directly for test label writes.
-    // trace:BUG-2980 | ai:codex
     #[cfg(test)]
     let env = aida_core::exec_context::Environment::capture();
     #[cfg(test)]
@@ -1488,9 +1520,30 @@ pub(crate) fn run_forge_cli(
         _ => None,
     }
     .unwrap_or(program);
-    let mut cmd = std::process::Command::new(program);
-    let out = crate::forge_calls::output(cmd.current_dir(project_root).args(args))
+    let mut cmd = Command::new(program);
+    cmd.current_dir(project_root)
+        .args(args)
+        .stdin(Stdio::null());
+    // The runner forwards terminal signals to the program's own process group.
+    let (out, signal) = command_output_with_timeout_forwarding(cmd, timeout, u64::MAX)
         .map_err(|e| format!("could not run {cli}: {e}"))?;
+    if let Some(sig) = signal {
+        #[cfg(unix)]
+        crate::forwarded_signals::reraise(sig);
+        return Err(format!(
+            "{cli} was interrupted by signal {sig}; the change may still have arrived"
+        ));
+    }
+    let out = match out {
+        BoundedCommandOutput::Completed(out) => out,
+        BoundedCommandOutput::TimedOut => {
+            let seconds = timeout.as_secs();
+            return Err(format!(
+                "{cli} timed out after {seconds}s; the change may still have arrived"
+            ));
+        }
+        BoundedCommandOutput::SpawnFailed => unreachable!("the I/O result carries spawn errors"),
+    };
     Ok((
         out.status.success(),
         String::from_utf8_lossy(&out.stderr).to_string(),
@@ -1504,6 +1557,15 @@ fn run_forge_cli_stdout(
 ) -> Result<(bool, String), String> {
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("read hold labels").map_err(|e| format!("{e:#}"))?;
+    read_forge_cli(project_root, cli, args)
+}
+
+// trace:STORY-3181 | ai:codex
+fn read_forge_cli(
+    project_root: &Path,
+    cli: &str,
+    args: &[String],
+) -> Result<(bool, String), String> {
     let mut cmd = std::process::Command::new(cli);
     cmd.current_dir(project_root).args(args);
     let out =

@@ -36,6 +36,8 @@ const REQUEST_MAX: u64 = 16 << 20;
 const DEADLINE_MAX: Duration = Duration::from_secs(15 * 60);
 const SANDBOX_CHECK_MAX: Duration = Duration::from_secs(20);
 const SIGN_IN_CHECK_MAX: Duration = Duration::from_secs(20);
+/// Far above the one path that a `.git` or `commondir` file holds.
+const GIT_POINTER_MAX: u64 = 64 << 10;
 /// The reader of stdout is gone. Clear of every [`Outcome::exit_code`].
 const READER_GONE: i32 = 15;
 
@@ -221,7 +223,7 @@ fn run(
     };
     *vendor = Some(call.vendor().map_or("custom", |agent| agent.program));
     not_cancelled(guard.cancel)?;
-    let checked = call.sandbox_check_outside(SANDBOX_CHECK_MAX.min(left()), &guard.forbidden);
+    let checked = call.sandbox_check_outside(SANDBOX_CHECK_MAX, &guard.forbidden, Some(cutoff));
     // The check may have taken long; nothing is staged for a caller that left.
     not_cancelled(guard.cancel)?;
     let late = || DeadlineExceeded(Duration::from_millis(deadline));
@@ -360,7 +362,11 @@ fn places(
     let empty = tempfile::tempdir()?;
     let checkout = match checkout {
         Some(dir) => {
-            ensure!(dir.is_absolute(), "checkout must be an absolute path");
+            ensure!(
+                dir.is_absolute(),
+                "checkout must be an absolute path, not `{}`",
+                dir.display()
+            );
             let dir = dir.canonicalize().context("checkout cannot be read")?;
             ensure!(dir.is_dir(), "checkout must be a folder");
             dir
@@ -381,7 +387,7 @@ fn within(field: &str, asked: Option<u64>, max: u64) -> Result<u64> {
 /// The work tree and the git folders of the repository around `start`, found on
 /// disk only: the caller controls GIT_DIR, GIT_WORK_TREE and PWD. Empty outside
 /// of a repository. A broken `.git` is forbidden too and the walk goes on.
-fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
+pub(super) fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
     let start = start.canonicalize();
     let start = start.context("the current folder cannot be read")?;
     let is_git_folder = |dir: &Path| {
@@ -397,12 +403,12 @@ fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
         }
         found.push(tree.to_owned());
         let mut git = if linked { entry } else { tree.to_owned() };
-        if let Some(dir) = (std::fs::read_to_string(&git).ok())
-            .and_then(|raw| Some(tree.join(raw.strip_prefix("gitdir:")?.trim())))
+        if let Some(dir) =
+            git_pointer(&git)?.and_then(|raw| Some(tree.join(raw.strip_prefix("gitdir:")?.trim())))
         {
             git = dir;
         }
-        if let Ok(common) = std::fs::read_to_string(git.join("commondir")) {
+        if let Some(common) = git_pointer(&git.join("commondir"))? {
             found.extend(git.join(common.trim()).canonicalize());
         }
         found.extend(git.canonicalize());
@@ -411,6 +417,49 @@ fn start_repository(start: &Path) -> Result<Vec<PathBuf>> {
         }
     }
     Ok(found)
+}
+
+/// The text of a `.git` or `commondir` file; `None` for a folder, or where
+/// nothing can be read. A pipe, socket, device or oversized file is refused:
+/// reading it could wait for ever, before any deadline counts.
+// trace:STORY-3966 | ai:codex
+fn git_pointer(path: &Path) -> Result<Option<String>> {
+    use std::io::ErrorKind::{NotADirectory as NotDir, NotFound, PermissionDenied as Denied};
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut options = std::fs::OpenOptions::new();
+    let opened = options
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY)
+        .open(path);
+    let file = match opened {
+        Ok(file) => file,
+        // A socket cannot be opened at all.
+        Err(e) if e.raw_os_error() == Some(libc::ENXIO) => {
+            bail!("{} is not a regular file", path.display())
+        }
+        // Ignore inaccessible ancestors up to root. Their trees and .git paths stay forbidden.
+        Err(e) if matches!(e.kind(), NotFound | NotDir | Denied) => return Ok(None),
+        Err(e) => bail!("cannot open {}: {e}", path.display()),
+    };
+    let kind = file.metadata()?;
+    if kind.is_dir() {
+        return Ok(None);
+    }
+    ensure!(kind.is_file(), "{} is not a regular file", path.display());
+    read_git_pointer(path, file)
+}
+
+/// Reads a pointer of at most `GIT_POINTER_MAX` bytes. trace:STORY-3966 | ai:codex
+fn read_git_pointer(path: &Path, input: impl Read) -> Result<Option<String>> {
+    let mut raw = Vec::new();
+    let read = input.take(GIT_POINTER_MAX + 1).read_to_end(&mut raw);
+    read.map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
+    ensure!(
+        raw.len() as u64 <= GIT_POINTER_MAX,
+        "{} is larger than {GIT_POINTER_MAX} bytes",
+        path.display()
+    );
+    Ok(String::from_utf8(raw).ok())
 }
 
 /// One JSON object of at most `REQUEST_MAX` bytes.
@@ -553,6 +602,72 @@ pub(crate) static VENDOR: CommandReg = CommandReg {
 mod tests {
     use super::*;
 
+    #[test]
+    fn story3966_git_pointer_socket() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let error = git_pointer(&path).unwrap_err().to_string();
+        assert_eq!(error, format!("{} is not a regular file", path.display()));
+    }
+
+    #[test]
+    fn story3966_git_pointer_file_size() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        let mut raw = "x".repeat(GIT_POINTER_MAX as usize);
+        std::fs::write(&path, &raw).unwrap();
+        assert_eq!(git_pointer(&path).unwrap().as_deref(), Some(raw.as_str()));
+        raw.push('x');
+        std::fs::write(&path, &raw).unwrap();
+        assert!(git_pointer(&path).is_err());
+    }
+
+    #[test]
+    fn story3966_git_pointer_reader_size() {
+        let raw = vec![b'x'; GIT_POINTER_MAX as usize + 1];
+        assert!(read_git_pointer(Path::new(".git"), raw.as_slice()).is_err());
+    }
+
+    #[test]
+    fn story3966_git_pointer_reader_error() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("test read error"))
+            }
+        }
+        let input = std::io::repeat(b'x').take(1).chain(Broken);
+        let error = read_git_pointer(Path::new(".git"), input).unwrap_err();
+        assert_eq!(error.to_string(), "cannot read .git: test read error");
+    }
+
+    #[test]
+    fn story3966_git_pointer_symlink_loop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        std::os::unix::fs::symlink(".git", &path).unwrap();
+        let error = start_repository(dir.path()).unwrap_err().to_string();
+        let reason = std::io::Error::from_raw_os_error(libc::ELOOP);
+        assert_eq!(error, format!("cannot open {}: {reason}", path.display()));
+    }
+
+    #[test]
+    fn story3966_git_pointer_absent_unreadable_or_non_utf8() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".git");
+        assert_eq!(git_pointer(&path).unwrap(), None);
+        std::fs::write(&path, [0xff]).unwrap();
+        assert_eq!(git_pointer(&path).unwrap(), None);
+        assert_eq!(git_pointer(&path.join("commondir")).unwrap(), None);
+        // SAFETY: geteuid reads the current process's effective user ID.
+        if unsafe { libc::geteuid() } != 0 {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).unwrap();
+            assert_eq!(git_pointer(&path).unwrap(), None);
+        }
+    }
+
     fn execute(request: Result<Request>, environment: &RunEnvironment) -> Answer {
         super::execute(request, environment, None).unwrap()
     }
@@ -683,6 +798,37 @@ mod tests {
         assert!(answer.program.is_some() && answer.elapsed_ms < 15_000);
         let detail = answer.detail.unwrap();
         assert!(detail.ends_with("did not answer its sign-in check within 2s"));
+        // `vendor check` says the same in its own shape.
+        let name = crate::vendors::review_runner::REVIEW_VENDORS[codex].program;
+        let checked = vendor_check::check_within(name, None, &environment, None, limit).unwrap();
+        assert_eq!(checked.outcome, Outcome::VendorError, "{checked:?}");
+        let checked = serde_json::to_value(checked).unwrap();
+        assert_eq!(
+            (&checked["ready"], &checked["sign_in"]["state"]),
+            (&false.into(), &"no_answer".into())
+        );
+    }
+
+    /// A sandbox check that begins after the caller's deadline starts no bwrap.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_a_sandbox_check_after_the_deadline_starts_no_bwrap() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        super::super::review_runner::passthrough_bwrap(&bin);
+        crate::test_exec::write_executable(&bin.join("codex"), "#!/bin/sh\nexit 0\n");
+        let codex = (crate::vendors::review_runner::REVIEW_VENDORS.iter())
+            .position(|v| v.confined_auth.is_some())
+            .unwrap();
+        let mut environment = environment(dir.path(), None);
+        environment.started = Instant::now() - Duration::from_secs(58);
+        let cutoff = environment.started + Duration::from_secs(60);
+        let wait = move || std::thread::sleep(cutoff.saturating_duration_since(Instant::now()));
+        super::super::review_runner::BEFORE_SANDBOX_START.replace(Some(Box::new(wait)));
+        let answer = execute(ask(codex, None), &environment);
+        assert_eq!((answer.outcome, answer.program), (Outcome::TimedOut, None));
+        assert!(!bin.join("bwrap.argv").exists(), "bwrap started late");
     }
 
     // trace:STORY-3966 | ai:claude

@@ -15,13 +15,54 @@
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use std::io::Write;
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// The generation (1-based) a supervised child runs as.
 pub(crate) const GENERATION_ENV: &str = "AIDA_ROTATION_GENERATION";
+
+// trace:TASK-4359 | ai:codex
+pub(crate) const REPORT_STOP_ENV: &str = "AIDA_REPORT_STOP";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ReportStopEvidence {
+    pub(crate) version: u8,
+    pub(crate) launch: Uuid,
+    pub(crate) session: String,
+    pub(crate) received: DateTime<Utc>,
+}
+
+pub(crate) fn report_stop_path(root: &Path, launch: Uuid) -> Option<(std::fs::File, PathBuf)> {
+    let leaf = format!("report-stop-{launch}.json");
+    let parent =
+        crate::punt::seat_handshake_parent(root, &root.join(".aida").join(&leaf), false).ok()??;
+    let path = PathBuf::from(format!("/proc/self/fd/{}", parent.as_raw_fd())).join(leaf);
+    Some((parent, path))
+}
+
+#[rustfmt::skip]
+pub(crate) fn receive_report_stop(env: &aida_core::exec_context::Environment, payload: &str) -> Option<()> {
+    let received = Utc::now();
+    let launch = Uuid::parse_str(env.var(REPORT_STOP_ENV).ok()?).ok()?;
+    let payload: serde_json::Value = serde_json::from_str((payload.len() < 128 * 1024).then_some(payload)?).ok()?;
+    let session = payload["session_id"].as_str().filter(|id| !id.trim().is_empty())?;
+    let evidence = ReportStopEvidence { version: 1, launch, session: session.into(), received };
+    write_report_stop(&crate::find_project_root().ok()?, &evidence)
+}
+
+pub(crate) fn write_report_stop(root: &Path, evidence: &ReportStopEvidence) -> Option<()> {
+    let (_parent, path) = report_stop_path(root, evidence.launch)?;
+    let mut temp = tempfile::NamedTempFile::new_in(path.parent()?).ok()?;
+    serde_json::to_writer(&mut temp, evidence).ok()?;
+    temp.persist(path).ok()?;
+    Some(())
+}
+
 // trace:STORY-4089 | ai:codex
 pub(crate) const RUN_ENV: &str = "AIDA_ROTATION_RUN";
 /// The fresh handoff file a relaunched child loads at SessionStart.
@@ -706,20 +747,94 @@ pub(crate) fn queued_deputy_jobs_section(base: Option<&Path>, grant: Option<&str
     out
 }
 
+// trace:TASK-4359 | ai:codex
+/// End the pinned child, leaving its actual wait status to the launcher.
+pub(crate) fn end_pinned_child(pidfd: &OwnedFd, stop: &AtomicBool) -> bool {
+    let stopped = || stop.load(Ordering::SeqCst);
+    if stopped() || pidfd_exited(pidfd) || !send_pinned_signal(pidfd, libc::SIGTERM) {
+        return false;
+    }
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !stopped() && !pidfd_exited(pidfd) {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            send_pinned_signal(pidfd, libc::SIGKILL);
+            break;
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(50)));
+    }
+    true
+}
+
+fn pidfd_exited(pidfd: &OwnedFd) -> bool {
+    let mut poll_fd = libc::pollfd {
+        fd: pidfd.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // Readable before reap and hung up after reap. Fail closed on poll errors.
+    (unsafe { libc::poll(&mut poll_fd, 1, 0) }) != 0
+}
+
+fn send_pinned_signal(pidfd: &OwnedFd, signal: libc::c_int) -> bool {
+    #[cfg(test)]
+    PINNED_SENDS.with_borrow_mut(|sends| {
+        eprintln!("pidfd attempt {signal}");
+        sends.push((signal, Instant::now()));
+    });
+    (unsafe {
+        libc::syscall(
+            libc::SYS_pidfd_send_signal,
+            pidfd.as_raw_fd(),
+            signal,
+            std::ptr::null::<libc::siginfo_t>(),
+            0,
+        )
+    }) == 0
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static PINNED_SENDS: std::cell::RefCell<Vec<(libc::c_int, Instant)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+// trace:TASK-4359 | ai:codex
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shutdown {
+    ReportStop,
+    Rotation,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) struct ReportTurn {
+    pub(crate) stop: Arc<crate::launch_sequence::ReportStop<'static>>,
+    pub(crate) checkout: PathBuf,
+    pub(crate) request: crate::next_spec_request::RequestPresence,
+}
+
+#[cfg(test)]
+type PollCheckpoint = Box<dyn FnMut(Option<&OwnedFd>) + Send>;
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static REPORT_POLL: std::cell::RefCell<Option<PollCheckpoint>> = const { std::cell::RefCell::new(None) };
+    pub(crate) static REFUSE_REPORT_PIN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// A bounded poller independent of vendor Stop decisions. It never signals a
 /// PID discovered from disk: only the pidfd-pinned child this launcher spawned.
 // trace:STORY-2653 | ai:codex
 pub(crate) struct TurnMonitor {
     stop: Arc<AtomicBool>,
-    thread: Option<std::thread::JoinHandle<()>>,
+    thread: Option<std::thread::JoinHandle<Option<Shutdown>>>,
 }
 
 impl TurnMonitor {
     pub(crate) fn start(
         root: PathBuf,
-        seat: String,
+        rotation: Option<(String, u64)>,
         handle: String,
-        generation: u64,
         spawned_at: DateTime<Utc>,
         child_pid: u32,
         expected_session: Option<String>,
@@ -727,26 +842,75 @@ impl TurnMonitor {
         // its grant's life is watched while the generation runs.
         // trace:BUG-2585 | ai:claude
         granted_seat: Option<String>,
+        #[cfg(target_os = "linux")] report: Option<ReportTurn>,
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = Arc::clone(&stop);
         // A pidfd pins the child identity even if wait() reaps it before the
         // monitor joins. Never fall back to signalling a recyclable numeric PID.
-        use std::os::fd::{AsRawFd, FromRawFd};
-        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, child_pid, 0) };
-        let pidfd = (fd >= 0).then(|| unsafe { std::os::fd::OwnedFd::from_raw_fd(fd as i32) });
+        use std::os::fd::FromRawFd;
+        let open = || unsafe { libc::syscall(libc::SYS_pidfd_open, child_pid, 0) };
+        #[cfg(not(test))]
+        let fd = open();
+        #[cfg(test)]
+        let fd = if REFUSE_REPORT_PIN.get() { -1 } else { open() };
+        #[cfg(test)]
+        let mut checkpoint = REPORT_POLL.take();
+        let pidfd = (fd >= 0).then(|| unsafe { OwnedFd::from_raw_fd(fd as i32) });
+        #[cfg(target_os = "linux")]
+        let identity = pidfd
+            .as_ref()
+            .and(report.as_ref())
+            .and_then(|_| aida_core::proc_identity::ProcIdentity::capture(child_pid).ok());
         let thread = std::thread::spawn(move || {
             let Some(pidfd) = pidfd else {
                 eprintln!("warning: rotation cannot pin child identity; automatic exit disabled");
-                return;
+                #[cfg(test)]
+                if let Some(checkpoint) = &mut checkpoint {
+                    checkpoint(None);
+                }
+                return None;
             };
-            let Some(path) = turn_path(&root, &seat, &handle, generation) else {
-                return;
+            #[cfg(target_os = "linux")]
+            let check_report = || -> Option<Shutdown> {
+                use crate::agent_registry::{agent_id, registry_path, AgentRegistryEntry};
+                let report = report.as_ref()?;
+                let identity = identity.as_ref()?;
+                report.request.fresh(report.stop.parent()).then_some(())?;
+                let vendor = crate::vendors::codex_profile().launch_name;
+                let id = agent_id(vendor, child_pid);
+                let text = bounded_rotation_file(&registry_path(&root, &id), 64 * 1024).ok()?;
+                let row: AgentRegistryEntry = toml::from_str(&text).ok()?;
+                (row.id == id
+                    && row.name.as_deref() == Some(&handle)
+                    && row.worktree_path == report.checkout
+                    && row.ended_at.is_none()
+                    && row.process_identity().as_ref() == Some(identity))
+                .then_some(())?;
+                let session = row.native_session_id.or(row.claude_session_id);
+                report.stop.observe(session.as_deref(), Utc::now())?;
+                Some(Shutdown::ReportStop)
             };
+            #[cfg(not(target_os = "linux"))]
+            let check_report = || None;
+            let rotation = rotation.and_then(|(seat, generation)| {
+                turn_path(&root, &seat, &handle, generation).map(|path| (seat, generation, path))
+            });
+            let granted_seat = granted_seat.filter(|_| rotation.is_some());
             // trace:BUG-2585 | ai:claude
             let mut hold_announced = false;
             let mut last_grant_check: Option<std::time::Instant> = None;
-            while !stopped.load(Ordering::SeqCst) {
+            let cause = loop {
+                if stopped.load(Ordering::SeqCst) || pidfd_exited(&pidfd) {
+                    return None;
+                }
+                if let Some(report) = check_report() {
+                    break report;
+                }
+                #[cfg(test)]
+                if let Some(checkpoint) = &mut checkpoint {
+                    checkpoint(Some(&pidfd));
+                }
                 // Mail ahead of the relay grant's expiry, once a minute at most.
                 if let Some(granted) = granted_seat
                     .as_deref()
@@ -755,9 +919,14 @@ impl TurnMonitor {
                     last_grant_check = Some(std::time::Instant::now());
                     crate::relay_grant::warn_ahead(&root, &handle, granted, Utc::now());
                 }
-                if let Some(state) = read_turn(&path).filter(|state| {
-                    state.notice >= spawned_at && state.boundary.is_some_and(|b| b > state.notice)
-                }) {
+                if let Some((seat, _, state)) =
+                    rotation.as_ref().and_then(|(seat, generation, path)| {
+                        let state = read_turn(path)?;
+                        (state.notice >= spawned_at
+                            && state.boundary.is_some_and(|b| b > state.notice))
+                        .then_some((seat, generation, state))
+                    })
+                {
                     let session = expected_session.clone().or_else(|| {
                         crate::agent_registry::load_entries(&root)
                             .into_iter()
@@ -767,9 +936,9 @@ impl TurnMonitor {
                             .and_then(|(_, row)| row.native_session_id.or(row.claude_session_id))
                     });
                     if session.as_deref() == Some(state.session.as_str()) {
-                        let records = read_handoff_log(&root, &seat);
+                        let records = read_handoff_log(&root, seat);
                         let run = GenerationRun {
-                            seat: &seat,
+                            seat,
                             handle: &handle,
                             native_session_id: Some(&state.session),
                             spawned_at,
@@ -798,60 +967,50 @@ impl TurnMonitor {
                                 }) {
                                     for _ in 0..100 {
                                         if stopped.load(Ordering::SeqCst) {
-                                            return;
+                                            return None;
                                         }
                                         std::thread::sleep(std::time::Duration::from_millis(50));
                                     }
                                     continue;
                                 }
-                                eprintln!("rotation: fresh handoff at turn boundary; ending {handle} #{generation}");
-                                unsafe {
-                                    libc::syscall(
-                                        libc::SYS_pidfd_send_signal,
-                                        pidfd.as_raw_fd(),
-                                        libc::SIGTERM,
-                                        std::ptr::null::<libc::siginfo_t>(),
-                                        0,
-                                    );
-                                }
-                                // A vendor/goal handler may ignore TERM. Only the
-                                // pinned child receives escalation, never its process group.
-                                for _ in 0..40 {
-                                    if stopped.load(Ordering::SeqCst) {
-                                        return;
-                                    }
-                                    std::thread::sleep(std::time::Duration::from_millis(50));
-                                }
-                                unsafe {
-                                    libc::syscall(
-                                        libc::SYS_pidfd_send_signal,
-                                        pidfd.as_raw_fd(),
-                                        libc::SIGKILL,
-                                        std::ptr::null::<libc::siginfo_t>(),
-                                        0,
-                                    );
-                                }
-                                return;
+                                break Shutdown::Rotation;
                             }
                         }
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
+            };
+            let term_sent = end_pinned_child(&pidfd, &stopped);
+            if let (true, Shutdown::Rotation, Some((_, generation, _))) =
+                (term_sent, cause, rotation)
+            {
+                eprintln!(
+                    "rotation: fresh handoff at turn boundary; ending {handle} #{generation}"
+                );
             }
+            term_sent.then_some(cause)
         });
         Self {
             stop,
             thread: Some(thread),
         }
     }
+    // trace:TASK-4359 | ai:codex
+    pub(crate) fn finish(mut self) -> Option<Shutdown> {
+        self.stop_and_join()
+    }
+
+    fn stop_and_join(&mut self) -> Option<Shutdown> {
+        self.stop.store(true, Ordering::SeqCst);
+        self.thread
+            .take()
+            .and_then(|thread| thread.join().ok().flatten())
+    }
 }
 
 impl Drop for TurnMonitor {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
-        }
+        self.stop_and_join();
     }
 }
 

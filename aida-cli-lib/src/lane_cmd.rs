@@ -90,8 +90,8 @@ pub(crate) fn run_job(argv: Vec<String>, wait: u64, tail: usize) -> Result<i32> 
         anyhow::bail!("refused: {why}");
     }
     // trace:STORY-3665 | ai:codex
-    let cargo_argv = (job.argv[0] == "cargo").then_some(job.argv.as_slice());
-    let (inbox, results) = lane_job::seat_dirs(cargo_argv)?;
+    let cargo_job = (job.argv[0] == "cargo").then_some(&job);
+    let (inbox, results) = lane_job::seat_dirs(cargo_job)?;
     submit_and_wait(
         &inbox,
         &results,

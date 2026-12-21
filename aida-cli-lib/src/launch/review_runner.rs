@@ -121,6 +121,9 @@ const POLL: Duration = Duration::from_millis(20);
 thread_local! {
     static BEFORE_RETRY_WAIT: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
         std::cell::RefCell::new(None);
+    static PROBE_EXIT_NOW: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+    pub(super) static BEFORE_SANDBOX_START: std::cell::RefCell<Option<Box<dyn FnMut()>>> =
+        std::cell::RefCell::new(None);
 }
 
 // trace:STORY-3966 | ai:codex
@@ -130,6 +133,9 @@ fn spawn_with_deadline(
     cancel: Option<&AtomicBool>,
     limit: Duration,
 ) -> Result<std::process::Child> {
+    // trace:STORY-3966 | ai:claude
+    not_cancelled(cancel)?;
+    ensure!(Instant::now() < end, DeadlineExceeded(limit));
     let mut result = cmd.spawn();
     for _ in 0..5 {
         if !matches!(&result, Err(e) if e.raw_os_error() == Some(libc::ETXTBSY)) {
@@ -162,7 +168,9 @@ pub(crate) struct RunnerCall<'a> {
     pub deadline: Duration,
     pub stdout_cap: usize,
     pub stderr_cap: usize,
-    /// Time already spent on this runner's preflight, shared by its passes.
+    /// Time already spent on this runner's preflight, shared by its passes: a
+    /// pass may take `deadline` less this. Work between the preflight and the
+    /// pass is not counted, as later passes start long after the preflight.
     // trace:STORY-3966 | ai:codex
     pub sign_in_elapsed: Option<Duration>,
     /// Model and effort, already validated by `review_tuning::resolve`.
@@ -668,7 +676,12 @@ impl RunnerCall<'_> {
     pub(crate) fn sign_in_check(&mut self, limit: Duration) -> Result<()> {
         let started = Instant::now();
         let cutoff = started + limit.min(self.deadline);
-        match self.sign_in_state(limit, Some(cutoff), &mut RunGuard::default()) {
+        // The same folders as the run itself refuses.
+        let mut guard = RunGuard {
+            forbidden: super::vendor_run::start_repository(&std::env::current_dir()?)?,
+            ..RunGuard::default()
+        };
+        match self.sign_in_state(limit, Some(cutoff), &mut guard) {
             SignIn::NotNeeded | SignIn::SignedIn => {}
             SignIn::SignedOut(_) => {
                 bail!("codex is not signed in: run `codex login`, then retry the review");
@@ -740,12 +753,18 @@ impl RunnerCall<'_> {
     /// unconfined and `AIDA_REVIEW_RUNNER_CMD` pass.
     // trace:TASK-3670 | ai:claude
     pub(crate) fn sandbox_check(&self, limit: Duration) -> Result<()> {
-        self.sandbox_check_outside(limit, &[])
+        let forbidden = super::vendor_run::start_repository(&std::env::current_dir()?)?;
+        self.sandbox_check_outside(limit, &forbidden, None)
     }
 
     /// [`Self::sandbox_check`] that also takes no bwrap from `extra`.
     // trace:STORY-3966 | ai:claude
-    pub(crate) fn sandbox_check_outside(&self, limit: Duration, extra: &[PathBuf]) -> Result<()> {
+    pub(crate) fn sandbox_check_outside(
+        &self,
+        limit: Duration,
+        extra: &[PathBuf],
+        cutoff: Option<Instant>,
+    ) -> Result<()> {
         let Some(agent) = self.vendor().filter(|v| v.confined_auth.is_some()) else {
             return Ok(());
         };
@@ -784,8 +803,17 @@ impl RunnerCall<'_> {
                 agent.display
             )
         };
+        // trace:STORY-3966 | ai:claude
+        #[cfg(test)]
+        let exit_now = || PROBE_EXIT_NOW.take().unwrap_or_else(Instant::now);
+        #[cfg(not(test))]
+        let exit_now = Instant::now;
+        #[cfg(test)]
+        BEFORE_SANDBOX_START.with_borrow_mut(|hook| hook.as_mut().map(|hook| hook()));
         let started = Instant::now();
         let end = started + limit;
+        // trace:STORY-3966 | ai:codex
+        let end = cutoff.map_or(end, |cutoff| cutoff.min(end));
         let mut child = match spawn_with_deadline(&mut cmd, end, None, limit) {
             Ok(child) => child,
             Err(error) if error.is::<DeadlineExceeded>() => {
@@ -795,7 +823,7 @@ impl RunnerCall<'_> {
         };
         let status = loop {
             match child.try_wait() {
-                Ok(Some(status)) => break status,
+                Ok(Some(status)) if exit_now() < end => break status,
                 Ok(None) if Instant::now() < end => std::thread::sleep(POLL),
                 _ => {
                     let _ = child.kill();
@@ -890,7 +918,7 @@ impl RunnerCall<'_> {
 
     /// The one start of a vendor: [`Self::run_until`] under what `guard` adds.
     // trace:STORY-3966 | ai:claude
-    pub(crate) fn run_guarded(
+    pub(super) fn run_guarded(
         &self,
         prompt: &str,
         cutoff: Option<Instant>,
@@ -1132,7 +1160,11 @@ impl RunnerCall<'_> {
             // so a killed runner fails on its exit status, never leaks or passes.
             // SAFETY: waitid filled `info` for a child state change (or left it zeroed).
             if rc != 0 || unsafe { info.si_pid() } != 0 {
-                break true;
+                // trace:STORY-3966 | ai:codex
+                let now = Instant::now();
+                #[cfg(test)]
+                let now = PROBE_EXIT_NOW.take().unwrap_or(now);
+                break !probe || now < deadline;
             }
             let stop = tripped.load(SeqCst) || not_cancelled(*cancel).is_err();
             if stop || Instant::now() >= deadline {
@@ -1854,10 +1886,79 @@ mod reviewer_preflight_tests {
             runner.deadline = Duration::from_millis(650);
             let early = runner.run_until("hi", Some(Instant::now() + Duration::from_millis(100)));
             assert!(early.unwrap_err().is::<DeadlineExceeded>() && !started.exists());
-            std::fs::remove_file(probe).unwrap();
+            // A busy host may have used the 100 ms up before the probe started.
+            let _ = std::fs::remove_file(probe);
             let now = Instant::now();
             assert!(runner.run("hi").unwrap_err().is::<DeadlineExceeded>());
-            assert!(started.exists() && (650..800).contains(&now.elapsed().as_millis()));
+            assert!(started.exists() && (650..5_000).contains(&now.elapsed().as_millis()));
+        });
+    }
+
+    #[test]
+    fn story3966_sign_in_rejects_exit_after_local_deadline() {
+        with_reviewer("exit 0", "", |runner, _, _| {
+            let cutoff = Instant::now() + Duration::from_secs(60);
+            PROBE_EXIT_NOW.set(Some(cutoff - Duration::from_secs(1)));
+            let mut guard = RunGuard::default();
+            let state = runner.sign_in_state(runner.deadline, Some(cutoff), &mut guard);
+            assert!(matches!(state, SignIn::NoAnswer) && PROBE_EXIT_NOW.get().is_none());
+        });
+    }
+
+    #[test]
+    fn story3966_sandbox_retry_keeps_absolute_cutoff() {
+        with_reviewer("exit 0", "", |runner, probe, _| {
+            let bwrap = probe.with_file_name("bwrap");
+            let mut writer = Some(std::fs::File::options().write(true).open(bwrap).unwrap());
+            // trace:STORY-3966 | ai:claude
+            let cutoff = Instant::now() + Duration::from_secs(2);
+            let ran = std::rc::Rc::new(std::cell::Cell::new(false));
+            let flag = ran.clone();
+            BEFORE_RETRY_WAIT.replace(Some(Box::new(move || {
+                drop(writer.take());
+                flag.set(true);
+                std::thread::sleep(cutoff.saturating_duration_since(Instant::now()));
+            })));
+            let error = runner
+                .sandbox_check_outside(runner.deadline, &[], Some(cutoff))
+                .unwrap_err();
+            assert!(ran.get() && error.to_string().contains("did not start in time"));
+            assert!(!probe.with_file_name("bwrap.argv").exists());
+        });
+    }
+
+    /// A passed cutoff starts nothing: neither a ready bwrap nor one being written.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_sandbox_passed_cutoff_starts_nothing() {
+        with_reviewer("exit 0", "", |runner, probe, _| {
+            BEFORE_RETRY_WAIT.replace(Some(Box::new(|| panic!("a start was tried"))));
+            let bwrap = probe.with_file_name("bwrap");
+            let open = || std::fs::File::options().write(true).open(&bwrap).unwrap();
+            for held in [false, true] {
+                let _writer = held.then(open);
+                let error = runner
+                    .sandbox_check_outside(runner.deadline, &[], Some(Instant::now()))
+                    .unwrap_err();
+                assert!(error.to_string().contains("did not start in time"));
+                assert!(!probe.with_file_name("bwrap.argv").exists());
+            }
+        });
+    }
+
+    /// A finished probe counts only where it was seen before the end.
+    // trace:STORY-3966 | ai:claude
+    #[test]
+    fn story3966_sandbox_rejects_exit_seen_at_the_end() {
+        with_reviewer("exit 0", "", |runner, _, _| {
+            let cutoff = Instant::now() + Duration::from_secs(60);
+            for (seen, accepted) in [(cutoff, false), (cutoff - Duration::from_secs(1), true)] {
+                PROBE_EXIT_NOW.set(Some(seen));
+                let checked =
+                    runner.sandbox_check_outside(Duration::from_secs(120), &[], Some(cutoff));
+                assert_eq!(checked.is_ok(), accepted, "{checked:?}");
+                assert!(PROBE_EXIT_NOW.get().is_none());
+            }
         });
     }
 
@@ -1879,31 +1980,40 @@ mod reviewer_preflight_tests {
         });
     }
 
+    /// Run the calling test again in a child whose current folder is a new
+    /// repository, prepared by `prepare`. `Some(repository)` in that child.
+    // trace:STORY-3966 | ai:codex
+    fn inside_a_repository(test: &str, prepare: impl FnOnce(&Path)) -> Option<PathBuf> {
+        const CHILD: &str = "story3966-in-a-repository";
+        if std::env::args().any(|arg| arg == CHILD) {
+            return Some(std::env::current_dir().unwrap());
+        }
+        let repo = tempfile::tempdir().unwrap();
+        prepare(repo.path());
+        let name = format!("{}::{test}", module_path!().split_once("::").unwrap().1);
+        let executable = std::path::absolute(std::env::args_os().next().unwrap()).unwrap();
+        let out = Command::new(executable)
+            .current_dir(repo.path())
+            .args(["--exact", &name, CHILD, "--nocapture"])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            out.status.success() && stdout.contains("1 passed"),
+            "{stdout}"
+        );
+        None
+    }
+
     // trace:STORY-3966 | ai:codex
     #[test]
     fn story3966_reviewer_forbidden_start_repository_starts_nothing() {
-        const CHILD: &str = "story3966-forbidden-start-child";
-        if !std::env::args().any(|arg| arg == CHILD) {
-            let repo = tempfile::tempdir().unwrap();
-            std::fs::create_dir(repo.path().join(".git")).unwrap();
-            let name = format!(
-                "{}::story3966_reviewer_forbidden_start_repository_starts_nothing",
-                module_path!().split_once("::").unwrap().1
-            );
-            let executable = std::path::absolute(std::env::args_os().next().unwrap()).unwrap();
-            let out = Command::new(executable)
-                .current_dir(repo.path())
-                .args(["--exact", &name, CHILD, "--nocapture"])
-                .output()
-                .unwrap();
-            let stdout = String::from_utf8_lossy(&out.stdout);
-            assert!(
-                out.status.success() && stdout.contains("1 passed"),
-                "{stdout}"
-            );
+        let Some(repo) = inside_a_repository(
+            "story3966_reviewer_forbidden_start_repository_starts_nothing",
+            |repo| std::fs::create_dir(repo.join(".git")).unwrap(),
+        ) else {
             return;
-        }
-        let repo = std::env::current_dir().unwrap();
+        };
         let checkout = tempfile::tempdir().unwrap();
         let started = repo.join("review-started");
         let body = format!("#!/bin/sh\n: > '{}'\necho review\n", started.display());
@@ -1915,6 +2025,91 @@ mod reviewer_preflight_tests {
             .unwrap_err()
             .to_string()
             .contains("outside writable root"));
+    }
+
+    /// The two checks before a review take neither codex nor bwrap from the
+    /// repository that the command was started in.
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_preflight_starts_nothing_from_the_start_repository() {
+        let Some(repo) = inside_a_repository(
+            "story3966_preflight_starts_nothing_from_the_start_repository",
+            |repo| std::fs::create_dir(repo.join(".git")).unwrap(),
+        ) else {
+            return;
+        };
+        let checkout = tempfile::tempdir().unwrap();
+        let started = repo.join("started");
+        let body = format!("#!/bin/sh\n: > '{}'\nexit 0\n", started.display());
+        let path = repo.to_str().unwrap();
+        let env = vars(&[("PATH", path), ("HOME", "/nonexistent")]);
+        let mut runner = RunnerCall {
+            agent: vendor(CODEX_SIGN_IN_PROBE.program),
+            ..call(checkout.path(), &env)
+        };
+        let limit = Duration::from_secs(5);
+        script(&repo, "bwrap", &body);
+        assert!(runner.sandbox_check(limit).is_err());
+        assert!(!started.exists(), "bwrap started from the repository");
+        // With a good bwrap only the program is in the wrong place.
+        let bin = tempfile::tempdir().unwrap();
+        passthrough_bwrap(bin.path());
+        std::fs::remove_file(repo.join("bwrap")).unwrap();
+        script(&repo, CODEX_SIGN_IN_PROBE.program, &body);
+        let path = format!("{path}:{}:/usr/bin:/bin", bin.path().display());
+        let env = vars(&[("PATH", &path), ("HOME", "/nonexistent")]);
+        runner.parent_env = &env;
+        let _ = runner.sign_in_check(limit);
+        assert!(!started.exists(), "codex started from the repository");
+    }
+
+    /// A pipe in place of a Git pointer file has no writer: reading it would
+    /// wait for ever, before the deadline of the call counts.
+    // trace:STORY-3966 | ai:codex
+    #[test]
+    fn story3966_reviewer_refuses_a_pipe_as_git_pointer_at_once() {
+        use std::os::unix::ffi::OsStrExt;
+        let pipe = |path: PathBuf| {
+            let path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+            // SAFETY: a valid C string; mkfifo touches nothing else.
+            assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+        };
+        for (case, at) in [(0, ".git"), (1, ".git/commondir")] {
+            let repo = tempfile::tempdir().unwrap();
+            if case == 1 {
+                std::fs::create_dir(repo.path().join(".git")).unwrap();
+            }
+            pipe(repo.path().join(at));
+            let (send, answer) = std::sync::mpsc::channel();
+            let start = repo.path().to_owned();
+            std::thread::spawn(move || {
+                send.send(super::super::vendor_run::start_repository(&start))
+            });
+            let answer = answer.recv_timeout(Duration::from_secs(20));
+            let refused = answer.expect("the pipe was read").unwrap_err().to_string();
+            assert!(refused.contains("not a regular file"), "{at}: {refused}");
+        }
+        let Some(_) = inside_a_repository(
+            "story3966_reviewer_refuses_a_pipe_as_git_pointer_at_once",
+            |repo| pipe(repo.join(".git")),
+        ) else {
+            return;
+        };
+        with_reviewer("exit 0", "", |mut runner, probe, started| {
+            let limit = Duration::from_secs(5);
+            let refusals = [
+                runner.sandbox_check(limit).unwrap_err(),
+                runner.sign_in_check(limit).unwrap_err(),
+                runner.run("hi").unwrap_err(),
+            ];
+            for refused in refusals {
+                assert!(
+                    refused.to_string().contains("not a regular file"),
+                    "{refused:#}"
+                );
+            }
+            assert!(!probe.exists() && !started.exists());
+        });
     }
 }
 

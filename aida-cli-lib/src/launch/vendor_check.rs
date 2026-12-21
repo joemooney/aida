@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 #[derive(Serialize)]
 pub(crate) struct List {
@@ -194,6 +195,16 @@ pub(crate) fn check(
     environment: &RunEnvironment,
     cancel: Option<&AtomicBool>,
 ) -> Result<Checked, Cancelled> {
+    check_within(vendor, checkout, environment, cancel, SIGN_IN_CHECK_MAX)
+}
+
+pub(super) fn check_within(
+    vendor: &str,
+    checkout: Option<&Path>,
+    environment: &RunEnvironment,
+    cancel: Option<&AtomicBool>,
+    sign_in_max: Duration,
+) -> Result<Checked, Cancelled> {
     let mut answer = Checked {
         schema: SCHEMA,
         ready: false,
@@ -223,6 +234,7 @@ pub(crate) fn check(
         checkout,
         environment,
         cancel,
+        sign_in_max,
     );
     match steps {
         Ok(outcome) => answer.outcome = outcome,
@@ -253,6 +265,7 @@ fn steps(
     checkout: Option<&Path>,
     environment: &RunEnvironment,
     cancel: Option<&AtomicBool>,
+    sign_in_max: Duration,
 ) -> Result<Outcome> {
     let agent = review_vendor(vendor)?;
     let (forbidden, checkout, _empty) = places(&environment.start_dir, checkout)?;
@@ -278,7 +291,7 @@ fn steps(
         .is_some_and(|agent| agent.confined_auth.is_some())
     {
         not_cancelled(cancel)?;
-        let checked = call.sandbox_check_outside(super::SANDBOX_CHECK_MAX, &forbidden);
+        let checked = call.sandbox_check_outside(super::SANDBOX_CHECK_MAX, &forbidden, None);
         if let Err(e) = checked {
             answer.sandbox = Sandbox {
                 state: "failed",
@@ -290,7 +303,7 @@ fn steps(
     }
     not_cancelled(cancel)?;
     let mut probe = guarded(cancel, forbidden);
-    let state = call.sign_in_state(SIGN_IN_CHECK_MAX, None, &mut probe);
+    let state = call.sign_in_state(sign_in_max, None, &mut probe);
     secrets.append(&mut probe.secrets);
     not_cancelled(cancel)?;
     let name = agent.display;
@@ -313,8 +326,7 @@ fn steps(
             Outcome::SignedOut,
         ),
         SignIn::NoAnswer => {
-            let why =
-                format!("{name} did not answer its sign-in check within {SIGN_IN_CHECK_MAX:?}");
+            let why = format!("{name} did not answer its sign-in check within {sign_in_max:?}");
             ("no_answer", Some(why), None, Outcome::VendorError)
         }
         SignIn::Unclear(e) => ("unclear", Some(format!("{e:#}")), None, Outcome::Completed),

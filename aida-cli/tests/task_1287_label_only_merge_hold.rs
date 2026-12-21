@@ -165,6 +165,9 @@ elif [ "$1 $2" = "pr checks" ] && printf '%s' "$*" | grep -q -- '--watch'; then
   test ! -f "$state/label"
 elif [ "$1 $2" = "pr checks" ]; then
   printf '%s\n' 'merge-hold-gate fail 1 https://github.test/check/1'
+elif [ "$1 $2 $3 ${6:-}" = "pr edit 1287 --add-label" ] && [ -f "$state/block-write" ]; then
+  test ! -f "$state/ready" || exit 0
+  printf '%s\n' "$$" > "$state/ready" && exec sleep 15
 elif [ "$1 $2" = "pr edit" ] && printf '%s' "$*" | grep -q -- '--remove-label'; then
   rm -f "$state/label"
   printf '%s\n' release >> "$state/events"
@@ -310,6 +313,80 @@ esac
         permissions.set_mode(0o755);
         std::fs::set_permissions(&glab, permissions).unwrap();
     }
+}
+
+// trace:BUG-2980 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2980_aida_ends_by_sigint_during_label_write() {
+    use aida_core::liveness::process_start_identity;
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+    use std::time::{Duration, Instant};
+
+    fn until<T>(message: &str, mut check: impl FnMut() -> Option<T>) -> T {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(value) = check() {
+                return value;
+            }
+            assert!(Instant::now() < deadline, "{message}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    struct Running(std::process::Child);
+    impl Drop for Running {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+        }
+    }
+
+    let fixture = Fixture::new(false);
+    let origin = "git@github.com:acme/aida-fixture.git";
+    git(&fixture.repo, &["config", "remote.origin.url", origin]);
+    std::fs::write(fixture.state.join("block-write"), "").unwrap();
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+    cmd.current_dir(&fixture.repo)
+        .args(["merge-hold", "add", "1287"])
+        .env("GIT_ALLOW_PROTOCOL", "file")
+        .env("HOME", &fixture.home)
+        .env("PATH", format!("{}:/usr/bin:/bin", fixture.bin.display()))
+        .env("AIDA_FIXTURE_STATE", &fixture.state)
+        .env("AIDA_TELEMETRY", "0");
+    // SAFETY: the child hook uses only async-signal-safe operations and stack data.
+    unsafe {
+        cmd.pre_exec(|| {
+            let mut mask = std::mem::zeroed();
+            libc::sigemptyset(&mut mask);
+            for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+                if libc::signal(sig, libc::SIG_DFL) == libc::SIG_ERR {
+                    return Err(std::io::Error::last_os_error());
+                }
+                libc::sigaddset(&mut mask, sig);
+            }
+            if libc::sigprocmask(libc::SIG_UNBLOCK, &mask, std::ptr::null_mut()) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let mut aida = Running(cmd.spawn().expect("start aida merge-hold add"));
+    let ready = fixture.state.join("ready");
+    let (pid, began) = until("fake gh never became ready for the label write", || {
+        let ready = std::fs::read_to_string(&ready).ok()?;
+        let pid = ready.strip_suffix('\n')?.parse().ok()?;
+        Some((pid, process_start_identity(pid)?))
+    });
+    // SAFETY: aida is our child and has not been waited for.
+    let sent = unsafe { libc::kill(aida.0.id() as i32, libc::SIGINT) };
+    assert_eq!(sent, 0, "signal AIDA: {}", std::io::Error::last_os_error());
+    let status = until("AIDA ignored SIGINT", || aida.0.try_wait().unwrap());
+    assert_eq!(status.signal(), Some(libc::SIGINT), "{status}");
+    until("fake gh survived SIGINT", || {
+        (process_start_identity(pid).as_ref() != Some(&began)).then_some(())
+    });
+    let calls = std::fs::read_to_string(fixture.state.join("calls")).unwrap();
+    let edits = calls.lines().filter(|call| call.starts_with("pr edit "));
+    assert_eq!(edits.count(), 1, "{calls}");
 }
 
 fn output_text(output: &Output) -> String {

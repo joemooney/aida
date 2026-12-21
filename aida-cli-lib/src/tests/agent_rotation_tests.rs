@@ -563,6 +563,50 @@ fn the_supervisor_and_the_handoff_commands_share_one_seat() {
     assert!(resolve_handoff_seat_from(None, None, None).is_err());
 }
 
+// trace:TASK-4359 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4359_late_stop_attempts_no_signal() {
+    use std::os::fd::FromRawFd;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("sh")
+        .args(["-c", "read -r release && exit 23"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, child.id(), 0) };
+    assert!(
+        fd >= 0,
+        "pin fake child: {}",
+        std::io::Error::last_os_error()
+    );
+    let pinned = unsafe { OwnedFd::from_raw_fd(fd as i32) };
+    child.stdin.take().unwrap().write_all(b"go\n").unwrap();
+    let mut poll_fd = libc::pollfd {
+        fd: pinned.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    let ready =
+        unsafe { libc::poll(&mut poll_fd, 1, 5000) } == 1 && poll_fd.revents & libc::POLLIN != 0;
+    if !ready {
+        let _ = child.kill();
+        let _ = child.wait();
+        panic!("fake child did not report exit through pidfd");
+    }
+    let shutdown = end_pinned_child(&pinned, &AtomicBool::new(false));
+    let status = child.wait().unwrap();
+    let sends = PINNED_SENDS.with_borrow_mut(std::mem::take);
+    assert_eq!(sends.len(), 0, "late Stop signal attempts");
+    assert!(!shutdown);
+    assert_eq!(status.code(), Some(23));
+    eprintln!(
+        "late Stop: {} signal attempts; original {status}",
+        sends.len()
+    );
+}
+
 // trace:STORY-2653 | ai:codex
 #[test]
 fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
@@ -575,12 +619,13 @@ fn turn_monitor_requires_notice_fresh_own_handoff_and_stop_boundary() {
     let started = Utc::now();
     let monitor = TurnMonitor::start(
         dir.path().into(),
-        "advisor".into(),
+        Some(("advisor".into(), 1)),
         "codex-advisor-1".into(),
-        1,
         started,
         child.id(),
         Some("own".into()),
+        None,
+        #[cfg(target_os = "linux")]
         None,
     );
     let writer = HandoffWriter {

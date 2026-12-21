@@ -124,7 +124,7 @@ fn supervise_ticking(
         &["first prompt".to_string()],
         None,
         false,
-        false,
+        true,
         Some(agent_registry::MailWake::Pending),
         Supervision {
             policy,
@@ -469,23 +469,83 @@ exit 0
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
+    launch_pty_cases(&["signal", "exit", "exit-raw", "no-terminal", "rotation"]);
+}
+
+// trace:TASK-4359 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4359_report_stop_launch_pty() {
+    launch_pty_cases(&[
+        "report-unmanaged",
+        "report-zero",
+        "report-missing",
+        "report-old",
+        "report-refused",
+        "report-identity",
+        "report-thread",
+    ]);
+}
+
+#[cfg(target_os = "linux")]
+fn launch_pty_cases(cases: &[&str]) {
     use std::process::Command;
     const RESET: &str = "\x1b[?2026l\x1b[?1006l\x1b[?1015l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1049l\x1b[<1u\x1b[>4;0m\x1b[?2004l\x1b[?1004l\x1b[0 q\x1b[?25h";
     let env = aida_core::exec_context::Environment::capture();
+    let exe = crate::test_exec::current_test_runner();
+    let name = std::thread::current().name().unwrap().to_string();
     if let Ok(case) = env.var("BUG_2896_LAUNCH") {
+        if case == "publish" {
+            use crate::{agent_rotation::hook_turn, seat_rotation::HandoffWriter};
+            let root = std::env::current_dir().unwrap();
+            let seat = env.var(crate::agent_rotation::SEAT_ENV).unwrap();
+            let session = "019a0000-0000-7000-8000-000000000001";
+            let mut writer = HandoffWriter::from_env(false);
+            writer.native_session_id = Some(session.into());
+            let hook = |event, notice| {
+                let payload = serde_json::json!({"session_id": session, "hook_event_name": event});
+                hook_turn(&root, &seat, &payload.to_string(), notice, &writer).unwrap();
+            };
+            hook("UserPromptSubmit", true);
+            crate::seat_rotation::write_handoff_by(
+                &root,
+                &seat,
+                "again",
+                chrono::Utc::now(),
+                &writer,
+            )
+            .unwrap();
+            hook("Stop", false);
+            return;
+        }
         let state = || {
             let tty = std::fs::File::open("/dev/tty").unwrap();
             let out = Command::new("stty").arg("-g").stdin(tty).output().unwrap();
             assert!(out.status.success());
             out.stdout
         };
+        if let Some(report) = case.strip_prefix("report-") {
+            report_pty_case(report, &env, &exe, &name, state);
+            return;
+        }
         let ending = match case {
             "exit" => "stty \"$cooked\" < /dev/tty; exit 0",
+            "exit-raw" => "exit 0",
             _ => "kill -TERM $$",
+        };
+        let finish = if case == "rotation" {
+            // The publisher starts only once the child can receive TERM in raw mode.
+            format!(
+                "trap 'touch term-receipt; exit 0' TERM\n\
+                 BUG_2896_LAUNCH=publish '{}' --exact {name} || exit 9\nwhile :; do :; done\n",
+                exe.display()
+            )
+        } else {
+            format!("handoff again \"$thread\"\n{ending}\n")
         };
         let fx = fixture(&format!(
             "[ \"$gen\" = 1 ] || exit 0\nbind_thread\ncooked=$(stty -g < /dev/tty)\n\
-             stty raw -echo < /dev/tty || exit 9\nhandoff again \"$thread\"\n{ending}\n"
+             stty raw -echo < /dev/tty || exit 9\n{finish}"
         ));
         let (before, mut at_countdown) = (state(), Vec::new());
         let policy = RotationPolicy {
@@ -494,15 +554,19 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
         };
         let tick = &mut || at_countdown.push(state());
         supervise_ticking(&fx, plan(&fx.project, None), policy, &mut |_| {}, tick);
+        assert!(case != "rotation" || fx.project.join("term-receipt").exists());
         assert_eq!(generations(&fx).len(), 2);
         assert_eq!(at_countdown.len(), 1);
-        // Without a terminal on its stdio the launcher leaves the raw mode alone.
-        assert_eq!(at_countdown[0] == before, case != "no-terminal");
+        if case != "exit-raw" {
+            assert_eq!(
+                at_countdown[0] == before,
+                case != "no-terminal",
+                "{case}: saved modes at countdown"
+            );
+        }
         return;
     }
-    let exe = crate::test_exec::current_test_runner();
-    let name = std::thread::current().name().unwrap().to_string();
-    for case in ["signal", "exit", "no-terminal"] {
+    for &case in cases {
         let home = tempfile::tempdir().unwrap();
         let log = home.path().join("log");
         std::fs::write(&log, "").unwrap();
@@ -526,16 +590,195 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
             .unwrap();
         let output = [out.stdout, std::fs::read(&log).unwrap()].concat();
         let output = String::from_utf8_lossy(&output);
+        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
+        if let Some(row) = case.strip_prefix("report-") {
+            let term = usize::from(matches!(row, "zero" | "old"));
+            assert_eq!(
+                output.matches("pidfd attempt 15").count(),
+                term,
+                "{case}: {output}"
+            );
+            assert!(!output.contains("pidfd attempt 9"), "{case}: {output}");
+            assert_eq!(output.matches(RESET).count(), term, "{case}: {output}");
+            continue;
+        }
         let countdown = output.find("\rrelaunching ");
         assert!(countdown.is_some(), "{case}: {output:?}");
-        if case == "signal" {
+        if matches!(case, "signal" | "rotation") {
+            let before = &output[..countdown.unwrap()];
+            assert!(case != "rotation" || before.contains("exited: success=true code=0"));
             assert_eq!(output.matches(RESET).count(), 1, "{case}: {output:?}");
-            assert!(output.find(RESET) < countdown, "{case}: {output:?}");
+            assert!(before.contains(RESET), "{case}: {output:?}");
         } else {
             assert!(!output.contains("\x1b[?2026l"), "{case}: {output:?}");
         }
-        assert!(out.status.success(), "{case}: {} {output:?}", out.status);
     }
+}
+
+#[cfg(target_os = "linux")]
+fn report_pty_case(
+    case: &str,
+    env: &aida_core::exec_context::Environment,
+    exe: &std::path::Path,
+    name: &str,
+    state: impl Fn() -> Vec<u8>,
+) {
+    use crate::agent_rotation::{
+        write_report_stop, ReportStopEvidence, REFUSE_REPORT_PIN, REPORT_POLL,
+    };
+    use std::io::{BufRead, Write};
+    use std::os::{fd::AsRawFd, unix::process::ExitStatusExt};
+    use std::process::Command;
+
+    if case == "bind" {
+        let root = std::env::current_dir().unwrap();
+        let binary = agent_registry::AgentBinaryIdentity::new("test".into(), "test".into());
+        agent_registry::touch_session_start_agent(&root, &root, Some("native"), &binary).unwrap();
+        return;
+    }
+    if env.var("REPORT_PTY_CHILD").is_err() && case != "unmanaged" {
+        crate::launch_sequence::creator_tests::run_checked_fixture(|_| {
+            let mut command = Command::new(exe);
+            command
+                .args(["--exact", name, "--nocapture"])
+                .env("REPORT_PTY_CHILD", "1");
+            command
+        });
+    }
+    // This subprocess stands in for single-threaded CLI startup.
+    unsafe { crate::launch_sequence::retain_report_pipe(env) };
+    let (ready, ready_writer) = std::io::pipe().unwrap();
+    let (release_reader, release) = std::io::pipe().unwrap();
+    let proc_fd = |fd| format!("/proc/{}/fd/{fd}", std::process::id());
+    let ready_fd = proc_fd(ready_writer.as_raw_fd());
+    let release_fd = proc_fd(release_reader.as_raw_fd());
+    let mut fx = fixture("");
+    fx.binary.set_file_name("codex");
+    let on_term = "exit 0";
+    crate::test_exec::write_executable(
+        &fx.binary,
+        &format!(
+            r#"#!/bin/sh
+[ "$1" != --version ] || {{ echo 'codex-cli 0.50.0'; exit 0; }}
+trap 'touch term-receipt; {on_term}' TERM
+stty raw -echo < /dev/tty || exit 9
+BUG_2896_LAUNCH=report-bind '{}' --exact '{name}' > bind.log 2>&1 || exit 9
+echo spawn >> generations.log
+# Redirect the compound command so an interrupted read cannot exit the worker.
+{{
+    printf '%s\n' "$AIDA_REPORT_STOP" > '{ready_fd}'
+    while :; do read -r go && exit 0; done
+}} < '{release_fd}'
+"#,
+            exe.display()
+        ),
+    );
+    let ready = std::io::BufReader::new(ready);
+    let mut selector = String::new();
+    let before = state();
+    let ended = matches!(case, "zero" | "old");
+    let mut unmanaged = Some((ready, release));
+    let decision = if case == "unmanaged" {
+        None
+    } else {
+        let (mut ready, mut release) = unmanaged.take().unwrap();
+        let root = fx.project.clone();
+        let request = root.join(".aida/next-spec.json");
+        let row = case.to_owned();
+        let foreign = matches!(case, "identity" | "thread");
+        if row == "old" {
+            std::fs::write(&request, "old").unwrap();
+        }
+        let publish = |root: &std::path::Path, launch| {
+            let record = ReportStopEvidence {
+                version: 1,
+                launch,
+                session: "native".into(),
+                received: chrono::Utc::now(),
+            };
+            write_report_stop(root, &record).unwrap();
+        };
+        let (ack, decision) = std::sync::mpsc::channel();
+        let mut first = true;
+        let mut follow = None;
+        REFUSE_REPORT_PIN.set(row == "refused");
+        REPORT_POLL.replace(Some(Box::new(move |pidfd| {
+            assert_eq!(pidfd.is_none(), row == "refused");
+            if let Some(id) = follow.take() {
+                if row == "old" {
+                    assert_eq!(std::fs::read_to_string(&request).unwrap(), "old");
+                    let replacement =
+                        tempfile::NamedTempFile::new_in(request.parent().unwrap()).unwrap();
+                    std::fs::write(replacement.path(), "malformed").unwrap();
+                    replacement.persist(&request).unwrap();
+                    publish(&root, id);
+                } else {
+                    release.write_all(b"go\n").unwrap();
+                }
+            } else if std::mem::take(&mut first) {
+                assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
+                let id = selector.trim().parse().unwrap();
+                if foreign {
+                    let mut entries = agent_registry::load_active_entries(&root);
+                    assert_eq!(entries.len(), 1);
+                    let (_, mut entry) = entries.pop().unwrap();
+                    if row == "identity" {
+                        let mut identity = entry.process_identity().unwrap();
+                        identity.starttime = identity.starttime.checked_add(1).unwrap();
+                        entry.pid_start = Some(identity.legacy().start);
+                    } else {
+                        entry.native_session_id = Some("other-native".into());
+                    }
+                    agent_registry::write_entry(&root, &entry).unwrap();
+                }
+                if !matches!(row.as_str(), "old" | "missing") {
+                    std::fs::write(&request, "malformed").unwrap();
+                }
+                publish(&root, id);
+                // The next checkpoint runs after the monitor checks the published Stop.
+                if foreign || matches!(row.as_str(), "old" | "missing") {
+                    follow = Some(id);
+                    return;
+                }
+                if row == "refused" {
+                    release.write_all(b"go\n").unwrap();
+                }
+            } else {
+                return;
+            }
+            ack.send(()).unwrap();
+        })));
+        Some(decision)
+    };
+    let on_spawn = || {
+        if let Some((mut ready, mut release)) = unmanaged {
+            let mut selector = String::new();
+            assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
+            assert!(selector.trim().is_empty(), "unexpected report selector");
+            release.write_all(b"go\n").unwrap();
+        }
+    };
+    #[rustfmt::skip]
+    let exit = run_agent_generation(
+        &fx.binary, &codex_config(), &plan(&fx.project, None), None, &[], None,
+        false, false, None, None, on_spawn,
+    ).unwrap();
+    assert_eq!(exit.report_stop, ended, "{case}: report cause");
+    if let Some(decision) = decision {
+        assert_eq!(decision.try_recv(), Ok(()), "{case}: poll acknowledgement");
+    }
+    assert_eq!(exit.status.into_raw(), 0);
+    assert_eq!(state() == before, ended, "{case}: saved modes");
+    assert_eq!(fx.project.join("term-receipt").exists(), ended);
+    assert!(!std::fs::read_dir(fx.project.join(".aida"))
+        .unwrap()
+        .any(|entry| {
+            entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("report-stop-")
+        }));
 }
 
 // STORY-HOME-1054 S1a-2 r1: run_rotating_agent's Antigravity branch, with a

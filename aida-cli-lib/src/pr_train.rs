@@ -235,6 +235,9 @@ pub(crate) struct Member {
     // trace:STORY-2733 | ai:claude
     #[serde(skip)]
     pub cover: Option<crate::gate::mandate_ship::MandateCover>,
+    // trace:STORY-3181 | ai:codex
+    #[serde(skip)]
+    pub coverage_baseline: Option<verified::CoverageBaseline>,
 }
 
 impl Member {
@@ -2205,6 +2208,10 @@ pub(crate) trait MemberChecks {
     /// TASK-1602: why a live drive owns this PR (or the caller is a drive
     /// seat); `None` when ship's in-drive ownership gate passes.
     fn drive_block(&mut self, pr: u64) -> Option<String>;
+    /// The project root when this member needs a build coverage baseline.
+    fn coverage_root(&self) -> Option<&Path> {
+        None
+    }
     /// The specs the member ships, as ship's STORY-529/BUG-727 gates read them.
     fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord>;
     /// STORY-2884: withdraw the project's unset-mode drain default from
@@ -2799,7 +2806,35 @@ fn typed_gate_member_with(
         &head_ref,
         member_spec_ids(&head_ref, &meta.title, &subject, &body),
     );
-    let mut records = checks.spec_records(&ids);
+    let (mut records, coverage_baseline) = match checks.coverage_root() {
+        Some(root) => {
+            let store = crate::pr_lookup::load_review_story_inventory(root)
+                .map_err(|e| MemberGateError::Unavailable(format!("car #{pr} coverage: {e:#}")))?;
+            let specs = verified::covered_specs_in(
+                root,
+                &store,
+                pr,
+                &head_ref,
+                &meta.title,
+                &subject,
+                &body,
+            )
+            .map_err(|e| MemberGateError::Refused(format!("car #{pr} coverage: {e:#}")))?;
+            let baseline = verified::CoverageBaseline {
+                branch: head_ref.clone(),
+                title: meta.title.clone(),
+                specs: specs
+                    .iter()
+                    .map(|(_, req)| (req.id, req.friendly_id()))
+                    .collect(),
+            };
+            (
+                crate::pr_service::ship_gate_spec_records_of(&store, root, specs),
+                Some(baseline),
+            )
+        }
+        None => (checks.spec_records(&ids), None),
+    };
     let tty = checks.interactive_tty();
     if !tty {
         // trace:STORY-2884 | ai:claude
@@ -2879,6 +2914,7 @@ fn typed_gate_member_with(
         body,
         release,
         cover,
+        coverage_baseline,
     })
 }
 
@@ -2889,13 +2925,7 @@ fn drive_lane_refusal(
     store: Option<&aida_core::RequirementsStore>,
     gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
 ) -> std::result::Result<(), MemberGateError> {
-    use aida_core::ExecutionMode;
-
-    let refuse = |cause| {
-        MemberGateError::Refused(format!(
-            "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
-        ))
-    };
+    let refuse = drive_refusal;
     if ids.is_empty() {
         return Err(refuse("the PR ships no specs".to_string()));
     }
@@ -2904,11 +2934,34 @@ fn drive_lane_refusal(
             "the spec store could not be read to check each spec's mode; failing closed".into(),
         )
     })?;
+    let mut specs = Vec::new();
     for id in ids {
         let req = store
             .get_requirement_unambiguous(id)
             .map_err(|error| refuse(error.to_string()))?
             .ok_or_else(|| refuse(format!("{id} is not in the spec store")))?;
+        specs.push(req);
+    }
+    drive_specs_refusal(store, &specs, gate_match)
+}
+
+fn drive_refusal(cause: String) -> MemberGateError {
+    MemberGateError::Refused(format!(
+        "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
+    ))
+}
+
+/// [`drive_lane_refusal`] over specs the caller has already resolved.
+// trace:STORY-3181 | ai:codex
+fn drive_specs_refusal(
+    store: &aida_core::RequirementsStore,
+    specs: &[&aida_core::Requirement],
+    gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
+) -> std::result::Result<(), MemberGateError> {
+    use aida_core::ExecutionMode;
+
+    let refuse = drive_refusal;
+    for &req in specs {
         let mode = crate::gate::ship::gating_execution_mode(&store.requirements, req);
         if mode != Some(ExecutionMode::Drive) {
             let label = mode.map_or_else(|| "unset (supervised)".to_string(), |m| m.to_string());
@@ -3231,6 +3284,11 @@ impl MemberChecks for LiveChecks<'_> {
     }
     fn drive_block(&mut self, pr: u64) -> Option<String> {
         crate::pr_cmd::probe_ship_drive_block(self.main_worktree, pr).map(|b| b.detail)
+    }
+    fn coverage_root(&self) -> Option<&Path> {
+        (ADVISOR_LOOP.get()
+            && crate::landing_policy::load(self.main_worktree).auto_train_supervised_under_mandate)
+            .then_some(self.project_root)
     }
     fn spec_records(&mut self, ids: &[String]) -> Vec<crate::pr_cmd::ShipGateSpecRecord> {
         crate::pr_cmd::ship_gate_spec_records_for_ids(self.project_root, ids.to_vec())

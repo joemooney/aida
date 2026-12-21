@@ -207,9 +207,7 @@ pub(crate) fn ship_gate_spec_records_for_ids(
     };
     ids.sort();
     ids.dedup();
-    // STORY-2884: read from the default branch's config, once per lookup.
-    let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
-    let mut out = Vec::new();
+    let mut found_specs = Vec::new();
     for id in ids {
         let want = id.to_ascii_uppercase();
         let found = store.requirements.iter().find(|r| {
@@ -223,12 +221,37 @@ pub(crate) fn ship_gate_spec_records_for_ids(
                     .unwrap_or(false)
         });
         if let Some(req) = found {
-            let tags: Vec<String> = req.tags.iter().cloned().collect();
-            let gating = crate::gate::ship::gating_execution_mode(&store.requirements, req);
-            out.push((id, tags, unset_mode.resolve(gating, req)));
+            found_specs.push((id, req));
         }
     }
-    out
+    ship_gate_spec_records_of(&store, project_root, found_specs)
+}
+
+/// The gate's record of each spec the caller has already resolved in `store`,
+/// under the ID it names. Nothing is looked up by ID here.
+// trace:STORY-3181 | ai:codex
+pub(crate) fn ship_gate_spec_records_of(
+    store: &aida_core::RequirementsStore,
+    project_root: &std::path::Path,
+    specs: Vec<(String, &aida_core::Requirement)>,
+) -> Vec<ShipGateSpecRecord> {
+    // STORY-2884: read from the default branch's config, once per lookup.
+    let unset_mode = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
+    ship_gate_spec_records_with_policy(store, &unset_mode, specs)
+}
+
+// trace:STORY-3181 | ai:codex
+pub(crate) fn ship_gate_spec_records_with_policy(
+    store: &aida_core::RequirementsStore,
+    unset_mode: &crate::gate::unset_mode::UnsetModePolicy,
+    specs: Vec<(String, &aida_core::Requirement)>,
+) -> Vec<ShipGateSpecRecord> {
+    let record = |(id, req): (String, &aida_core::Requirement)| {
+        let tags: Vec<String> = req.tags.iter().cloned().collect();
+        let gating = crate::gate::ship::gating_execution_mode(&store.requirements, req);
+        (id, tags, unset_mode.resolve(gating, req))
+    };
+    specs.into_iter().map(record).collect()
 }
 
 /// The spec-IDs referenced by the commits about to ship whose spec carries

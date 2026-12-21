@@ -16,7 +16,9 @@ use aida_core::mailbox::{
     written_timestamp, Message, MAIL_FILE_MODE,
 };
 use aida_core::mailbox_lifecycle::CanonicalPermit;
+use aida_core::mailbox_logical::{MailboxContext, ReadLimits, ReceiptInspector};
 use anyhow::{Context, Result};
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// The local mailbox directory: `<project_root>/.aida/mailbox/` (fast layer).
@@ -442,6 +444,14 @@ pub(crate) struct RecipientUnread {
 /// What an inspection prints when its [`ReadEvidence`] is partial.
 pub(crate) const PARTIAL_EVIDENCE_NOTE: &str =
     "partial read evidence: some read receipts could not be inspected, so unread counts may include mail already read";
+const SHORT_READ: fn() -> ReadLimits = ReadLimits::explicit_read;
+
+// trace:BUG-2986 | ai:codex
+fn receipt_root_limit(soft: Option<libc::rlim_t>) -> usize {
+    // One open directory per folder per recipient (2,048 × 512 = 1,048,576).
+    soft.filter(|&limit| limit >= 1_048_576)
+        .map_or(512, |_| 2_048)
+}
 
 /// Read evidence for the fleet-wide counters that count every recipient's
 /// mail (night-shift latency, maintenance predicates, launch context, the
@@ -457,15 +467,35 @@ pub struct ReadEvidence {
     pub(crate) watermarks: std::collections::HashMap<String, i64>,
     receipts: aida_core::mailbox_logical::ReceiptInspector,
     watermarks_unreadable: bool,
+    #[cfg(test)]
+    limits: fn() -> ReadLimits,
 }
 
 impl ReadEvidence {
     /// Watermarks from `project_root`; receipts from every product worktree
     /// of its repository. A missing watermark directory is empty; an
     /// unreadable one is an error.
+    // trace:BUG-2986 | ai:codex
     pub fn load(project_root: &Path) -> Result<Self> {
+        let limits = || {
+            // SAFETY: rlimit has integer fields, and getrlimit writes into it.
+            let soft = unsafe {
+                let mut limit = std::mem::zeroed::<libc::rlimit>();
+                (libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == 0).then_some(limit.rlim_cur)
+            };
+            let mut limits = crate::mailbox_view::explicit_limits();
+            limits.max_roots = receipt_root_limit(soft);
+            limits
+        };
         let watermarks = read_all_watermarks(project_root)?;
-        Ok(Self::with_watermarks(project_root, watermarks, false))
+        let evidence = Self::with_watermarks(project_root, watermarks, false, limits);
+        Ok(evidence)
+    }
+
+    /// Read with the short profile, propagating watermark errors.
+    pub fn load_short(root: &Path) -> Result<Self> {
+        let marks = read_all_watermarks(root)?;
+        Ok(Self::with_watermarks(root, marks, false, SHORT_READ))
     }
 
     /// [`load`](Self::load) for unattended counters, failing closed: an
@@ -473,8 +503,8 @@ impl ReadEvidence {
     /// as unread and marks the evidence partial, never as zero unread.
     pub(crate) fn load_fail_closed(project_root: &Path) -> Self {
         match read_all_watermarks(project_root) {
-            Ok(watermarks) => Self::with_watermarks(project_root, watermarks, false),
-            Err(_) => Self::with_watermarks(project_root, Default::default(), true),
+            Ok(watermarks) => Self::with_watermarks(project_root, watermarks, false, SHORT_READ),
+            Err(_) => Self::with_watermarks(project_root, Default::default(), true, SHORT_READ),
         }
     }
 
@@ -482,18 +512,20 @@ impl ReadEvidence {
         project_root: &Path,
         watermarks: std::collections::HashMap<String, i64>,
         watermarks_unreadable: bool,
+        limits: fn() -> ReadLimits,
     ) -> Self {
-        use aida_core::mailbox_logical::{MailboxContext, ReadLimits, ReceiptInspector};
         let store = project_root.join(".aida-store");
         let store = std::fs::symlink_metadata(&store).is_ok().then_some(store);
         let receipts = match MailboxContext::resolve_or_local(project_root, store.as_deref()) {
-            Ok(ctx) => ReceiptInspector::new(&ctx, &ReadLimits::explicit_read()),
+            Ok(ctx) => ReceiptInspector::new(&ctx, &limits()),
             Err(_) => ReceiptInspector::unavailable(),
         };
         Self {
             watermarks,
             receipts,
             watermarks_unreadable,
+            #[cfg(test)]
+            limits,
         }
     }
 
@@ -534,6 +566,13 @@ impl ReadEvidence {
         self.watermarked(key, msg) || self.receipted(key, msg)
     }
 
+    pub(crate) fn list_read_by(&self, key: &str, m: &Message, reads: &HashSet<String>) -> bool {
+        if matches!(&m.to, aida_core::mailbox::Recipient::Agent(to) if to.starts_with("seat:")) {
+            return reads.contains(&m.id);
+        }
+        self.read_by(key, m)
+    }
+
     /// `messages` without the ones `key` holds a receipt for, so a
     /// watermark-only core helper sees receipt reads as read. Mail the
     /// watermark already covers needs no lookup.
@@ -544,6 +583,26 @@ impl ReadEvidence {
             .cloned()
             .collect()
     }
+}
+
+// trace:BUG-2986 | ai:codex
+pub(crate) fn seat_reads(root: &Path, store: &Path, mail: &[Message]) -> (HashSet<String>, bool) {
+    use aida_core::mailbox::Recipient;
+    use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
+    let visible = mail.iter().filter(|m| !m.deleted && !m.archived);
+    let candidates = visible.filter_map(|m| match &m.to {
+        Recipient::Agent(to) if to.starts_with("seat:") => Some((m.id.as_str(), to.as_str())),
+        _ => None,
+    });
+    let seats: BTreeMap<_, _> = candidates.collect();
+    if seats.is_empty() {
+        return Default::default();
+    }
+    let home = mailbox_home(root);
+    let limits = crate::mailbox_view::explicit_limits();
+    MailboxContext::resolve_or_local(home.root(), Some(store))
+        .map(|ctx| seat_list_reads(&ctx, seats, &limits))
+        .unwrap_or((Default::default(), true))
 }
 
 /// PURE: per agent recipient, the unread messages in an already-merged
@@ -592,7 +651,7 @@ pub(crate) fn oldest_unread_by_recipient(
     let local = read_local_messages(project_root)?;
     let canonical = read_canonical_messages(store_root)?;
     let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
-    let evidence = ReadEvidence::load(project_root)?;
+    let evidence = ReadEvidence::load_short(project_root)?;
     Ok(unread_by_recipient(&merged, &evidence))
 }
 
@@ -977,5 +1036,27 @@ mod tests {
         set_watermark(root, "claude", 10).unwrap();
         let all = read_local_messages(root).unwrap();
         assert_eq!(all.len(), 1, "read-markers are not messages");
+    }
+
+    #[test]
+    fn bug_2986_receipt_load_limits() {
+        let dir = tempdir().unwrap();
+        let explicit = (ReadEvidence::load(dir.path()).unwrap().limits)();
+        let short = (ReadEvidence::load_short(dir.path()).unwrap().limits)();
+        let unattended = (ReadEvidence::load_fail_closed(dir.path()).limits)();
+        assert_eq!(explicit.max_entries, 65_536);
+        assert_eq!(short.max_entries, 16_384);
+        assert_eq!(unattended.max_roots, 512);
+        assert_eq!(receipt_root_limit(Some(1_048_575)), 512);
+        assert_eq!(receipt_root_limit(Some(1_048_576)), 2_048);
+        assert_eq!(receipt_root_limit(None), 512);
+    }
+
+    #[test]
+    fn bug_2986_list_uses_holder_receipts_for_seat_rows() {
+        let dir = tempdir().unwrap();
+        let evidence = ReadEvidence::load(dir.path()).unwrap();
+        let msg = msg("m", "sender", Recipient::Agent("seat:s".into()), 10);
+        assert!(evidence.list_read_by("seat:s", &msg, &["m".into()].into()));
     }
 }

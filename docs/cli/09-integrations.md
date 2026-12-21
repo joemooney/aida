@@ -162,7 +162,7 @@ and its answer (one line in reality); what does not apply is `null`:
  "request_max": 16777216}}
 ```
 
-`aida vendor check VENDOR [--checkout DIR]` asks, in this order, whether the vendor program may run, whether its sandbox starts and whether it is signed in, with the same rules as `run` and without starting a run. After a `failed` step the later ones are `not_checked`. Only codex can be asked about its sign-in. For the others, and for a codex on an API key, the sign-in is `not_checked`. `can_run` (legacy `ready`) is true, with exit code 0, when the checks permit a run. A run can still fail. Otherwise the exit code is 10 (program or sandbox failed, or a bad argument), 11 (signed out) or 14 (no answer to the sign-in check within 20 seconds). A cancel works as for `run`.
+`aida vendor check VENDOR [--checkout DIR]` asks, in this order, whether the vendor program may run, whether its sandbox starts and whether it is signed in, with the same rules as `run` and without starting a run. After a `failed` step the later ones are `not_checked`. Only codex can be asked about its sign-in. For the others, and for a codex on an API key, the sign-in is `not_checked`. `can_run` (legacy `ready`) is true, with exit code 0, when the checks permit a run. A run can still fail. Otherwise the exit code is 10 (program or sandbox failed, or a bad argument), 11 (signed out) or 14 (no answer to the sign-in check after about 20 seconds). A cancel works as for `run`.
 
 With `--format json` or `--json`, `check` emits the version-1 layout below. `reason` is null when the checks permit a run. If the program path contains invalid UTF-8, `program.path` contains replacement characters and `program.program_lossy` is `true`. The marker is omitted otherwise.
 

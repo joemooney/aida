@@ -1,4 +1,5 @@
 // trace:TASK-HOME-2151 | ai:codex
+use crate::agent_rotation::{report_stop_path, ReportStopEvidence, REPORT_STOP_ENV};
 use crate::launch::parent::spawn_next;
 use aida_core::exec_context::Environment;
 use aida_core::process_probe::ProbeSource;
@@ -9,6 +10,19 @@ use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
 use std::sync::OnceLock;
+// trace:TASK-4359 | ai:codex
+static REPORT_WRITER: OnceLock<File> = OnceLock::new();
+
+pub(crate) unsafe fn retain_report_pipe(env: &Environment) {
+    if let Some(writer) = unsafe { take_report_pipe(env) } {
+        let _ = REPORT_WRITER.set(writer);
+    }
+}
+
+pub(crate) fn report_stop(root: &std::path::Path) -> Option<ReportStop<'static>> {
+    ReportStop::new(REPORT_WRITER.get()?, root)
+}
+
 const KEY: &std::ffi::CStr = c"AIDA_LAUNCH_SEQUENCE_FD";
 const LIMIT: usize = 200;
 pub(crate) const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -216,6 +230,66 @@ fn file_id(metadata: std::fs::Metadata) -> (u64, u64) {
     (metadata.dev(), metadata.ino())
 }
 
+// trace:TASK-4359 | ai:codex
+pub(crate) struct ReportStop<'a> {
+    _writer: &'a File,
+    launch: uuid::Uuid,
+    before_spawn: chrono::DateTime<chrono::Utc>,
+    _parent: File,
+    path: std::path::PathBuf,
+}
+
+impl<'a> ReportStop<'a> {
+    fn new(writer: &'a File, root: &std::path::Path) -> Option<Self> {
+        (REPORT_PIPE.get() == Some(&file_id(writer.metadata().ok()?))).then_some(())?;
+        loop_creator()?;
+        let launch = uuid::Uuid::new_v4();
+        let (_parent, path) = report_stop_path(root, launch)?;
+        Some(Self {
+            _writer: writer,
+            _parent,
+            path,
+            launch,
+            before_spawn: chrono::Utc::now(),
+        })
+    }
+
+    pub(crate) fn project(&mut self, vendor: &mut Command) {
+        vendor.env(REPORT_STOP_ENV, self.launch.to_string());
+        self.before_spawn = chrono::Utc::now();
+    }
+
+    pub(crate) fn parent(&self) -> &File {
+        &self._parent
+    }
+
+    pub(crate) fn observe(
+        &self,
+        expected: Option<&str>,
+        now: chrono::DateTime<chrono::Utc>,
+    ) -> Option<ReportStopEvidence> {
+        let expected = expected.filter(|id| !id.trim().is_empty())?;
+        let evidence: ReportStopEvidence = crate::native_publication::read_json(&self.path).ok()?;
+        (evidence.version == 1
+            && evidence.launch == self.launch
+            && evidence.session == expected
+            && evidence.received >= self.before_spawn
+            && evidence.received <= now
+            && now - evidence.received <= chrono::TimeDelta::seconds(10))
+        .then_some(evidence)
+    }
+}
+
+impl Drop for ReportStop<'_> {
+    fn drop(&mut self) {
+        if let Err(err) = std::fs::remove_file(&self.path) {
+            if err.kind() != ErrorKind::NotFound {
+                eprintln!("warning: failed to remove report Stop evidence: {err}");
+            }
+        }
+    }
+}
+
 fn descriptor_flags(proc: &std::path::Path, fd: &std::ffi::OsStr) -> Option<i32> {
     let info = std::fs::read_to_string(proc.join("fdinfo").join(fd)).ok()?;
     let flags = info.lines().find_map(|line| line.strip_prefix("flags:"))?;
@@ -290,7 +364,7 @@ pub(crate) fn loop_creator() -> Option<(u32, String)> {
 
 #[cfg(test)]
 #[path = "launch_sequence_creator_tests.rs"]
-mod creator_tests;
+pub(crate) mod creator_tests;
 pub(crate) fn report(pipe: &mut File, id: &str) -> io::Result<()> {
     if id.len() >= LIMIT || !valid(id.as_bytes()) {
         return Err(io::ErrorKind::InvalidInput.into());

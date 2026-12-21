@@ -27,6 +27,112 @@ impl Drop for ChildPidGuard {
     }
 }
 
+// trace:BUG-2980 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2980_label_write_ends_at_its_limit() {
+    use std::time::{Duration, Instant};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::test_git::commit_fixture(root);
+    let out = crate::test_git::git_command()
+        .current_dir(root)
+        .args(["remote", "add", "origin", "git@github.com:o/r.git"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    write_hold(root, 42, "drive").unwrap();
+    let gh = root.join("gh");
+    // The fixture also exits on its own if the timeout regresses.
+    let script = "#!/bin/sh\nprintf '%s\\n' \"$*\" >> calls\nsleep 5 &\necho $! >> pids\nwait\n";
+    crate::test_exec::write_executable(&gh, script);
+    let gh = gh.to_str().unwrap();
+    let result = sync_label_via(
+        root,
+        42,
+        true,
+        |root, _, args| run_forge_cli_within(root, gh, args, Duration::from_secs(1)),
+        |_, _, _| panic!("placing a hold requires no label read"),
+    );
+    let timeout = format!("{gh} timed out after 1s; the change may still have arrived");
+    let err = result.expect_err("the label write must time out");
+    assert!(err.to_string().contains(&timeout), "{err}");
+    assert_eq!(read_label_state(root, 42), LabelState::Unsynced(timeout));
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    let calls: Vec<_> = calls.lines().collect();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls[0], calls[1]);
+    let pids = std::fs::read_to_string(root.join("pids")).unwrap();
+    assert_eq!(pids.lines().count(), 2);
+    let deadline = Instant::now() + Duration::from_secs(1);
+    for pid in pids.lines() {
+        loop {
+            match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+                Ok(stat) if stat.rsplit_once(") ").unwrap().1.starts_with('Z') => break,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+                stat => assert!(Instant::now() < deadline, "child {pid} survived: {stat:?}"),
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+// trace:BUG-2980.AC4 | ai:codex
+#[test]
+fn bug_2980_terminal_signals_reach_a_running_label_write() {
+    use crate::forwarded_signals::{Forwarding, SIGNALS};
+    use std::time::{Duration, Instant};
+    // The signal dispositions belong to the process, so isolate this test.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    // SAFETY: this isolated test owns the dispositions and its thread's mask.
+    unsafe {
+        let mut mask = std::mem::zeroed();
+        libc::sigemptyset(&mut mask);
+        for sig in SIGNALS {
+            assert_ne!(libc::signal(sig, libc::SIG_DFL), libc::SIG_ERR);
+            libc::sigaddset(&mut mask, sig);
+        }
+        let rc = libc::pthread_sigmask(libc::SIG_UNBLOCK, &mask, std::ptr::null_mut());
+        assert_eq!(rc, 0);
+    }
+    let mut outer = Forwarding::install().unwrap();
+    for sig in SIGNALS {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let gh = root.join("gh");
+        let script = "#!/bin/sh\ntrap 'echo got >> signal; exit 0' INT TERM HUP\necho up > up\nwhile :; do sleep 0.05; done\n";
+        crate::test_exec::write_executable(&gh, script);
+        let up = root.join("up");
+        let sender = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !up.exists() {
+                if Instant::now() >= deadline {
+                    return false;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            // SAFETY: signals this process, whose handlers are installed.
+            assert_eq!(unsafe { libc::kill(libc::getpid(), sig) }, 0);
+            true
+        });
+        let gh = gh.to_str().unwrap();
+        let result = run_forge_cli_within(root, gh, &[], Duration::from_secs(10));
+        assert!(sender.join().unwrap(), "the fake forge never became ready");
+        let error = result.expect_err("the label write must report the forwarded signal");
+        assert_eq!(
+            error,
+            format!("{gh} was interrupted by signal {sig}; the change may still have arrived")
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("signal")).unwrap(),
+            "got\n"
+        );
+        assert_eq!(outer.take(), Some(sig));
+    }
+}
+
 // STORY-1165: the label mirror must route to the right forge CLI — gh for
 // GitHub, glab for GitLab (mr update --label/--unlabel), nothing for pure-git.
 fn pin(kind: crate::forge::ForgeKind, origin: &str) -> PinnedRepo {

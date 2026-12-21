@@ -571,6 +571,88 @@ fn bug_2985_fresh_claude_outside_git_checks_its_cwd() {
     let err = bug_2985_agent_new("claude", false, launcher.path(), &cwd).unwrap_err();
     assert_eq!(format!("{err:#}"), refusal(&cwd, &cwd.join("aida/hooks")));
 }
+/// BUG-2985: a full `codex --bg` launch from `child` with its lanes under
+/// `lanes`; a started worker leaves `~/codex.ran`. trace:BUG-2985 | ai:claude
+fn bug_2985_codex_bg(lanes: &str) -> anyhow::Result<()> {
+    use crate::agent_launch::*;
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let (child, over) = (home.join("child"), home.join(".config"));
+    for dir in [&home, &child, &over] {
+        std::fs::create_dir_all(dir).unwrap();
+        crate::test_git::commit_fixture(dir);
+    }
+    let bin = tempfile::tempdir().unwrap();
+    let ran = home.join("codex.ran").display().to_string(); // native: no script shim
+    let c = format!("int creat(const char*,int);int main(){{creat(\"{ran}\",384);}}");
+    std::fs::write(bin.path().join("codex.c"), c).unwrap();
+    let mut cc = std::process::Command::new("cc");
+    let cc = cc.current_dir(bin.path()).args(["-o", "codex", "codex.c"]);
+    assert!(cc.status().unwrap().success());
+    std::fs::create_dir_all(child.join(".aida")).unwrap();
+    let policy = "[contained]\nenable = true\n[contained.vendors]\ncodex = \"native\"\n";
+    let lanes = aida_core::toml_quote::toml_string(&home.join(lanes).display().to_string());
+    let pool = format!("{policy}[worktree_pool]\nworktree_parent = {lanes}\n");
+    std::fs::write(child.join(".aida/config.toml"), pool).unwrap();
+    crate::test_git::submodule::git(&child, &["add", ".aida/config.toml"]);
+    crate::test_git::commit_fixture(&child);
+    let path = format!("{}:/usr/bin:/bin", bin.path().display());
+    let env = [("AIDA_OS_WRAP", Some("0")), ("PATH", Some(path.as_str()))];
+    let guard = crate::test_env::AmbientGuard::hermetic_with_seat_and;
+    let _ambient = guard(&child, "advisor", &["implementer"], &env);
+    let _launcher = crate::session::contained_cwd_seam::pin(&home);
+    agent_codex_background::agent_new_codex_bg(agent_codex_background::CodexBgRequest {
+        role: Some("implementer".into()),
+        spec: Some("BUG-1".into()),
+        force: false,
+        cwd: None,
+        bypass_sandbox: false,
+        context: AgentContextOptions::new(false, false),
+        noexec: false,
+        show_prompt: false,
+        verbose: false,
+        prompt: AgentPromptOptions::new(Some("work".into()), false),
+        resume: AgentResumeOptions::new(false, None, false, true),
+        flag_options: AgentDefaultFlagOptions::new(true, Vec::new(), None),
+        name: None,
+        description: None,
+        no_mail_wake: false,
+        branch: None,
+        base: None,
+    })
+}
+/// BUG-2985: a planned lane over the hook folder is refused; no worker starts.
+#[test]
+fn bug_2985_codex_bg_refuses_a_planned_lane_over_the_hooks() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let home = std::fs::canonicalize(crate::home_dir().unwrap()).unwrap();
+    let child = crate::home_dir().unwrap().join("child"); // the launcher's folder
+    std::fs::create_dir_all(&child).unwrap();
+    std::env::set_current_dir(child).unwrap();
+    let err = format!("{:#}", bug_2985_codex_bg(".config/aida/hooks").unwrap_err());
+    let hooks = home.join(".config/aida/hooks").display().to_string();
+    let lane = format!("writable folder '{hooks}/");
+    let tail = format!("overlaps the host hook folder '{hooks}'.");
+    assert!(err.contains(&lane) && err.ends_with(&tail), "{err}");
+    assert!(!home.join("codex.ran").exists(), "no worker starts");
+}
+/// BUG-2985: a disjoint planned lane gets past the last folder check. After it
+/// the launch issues the grant (no keyring: first refusal), and only a child
+/// with that grant is probed (the fake prints no evidence: second refusal).
+#[test]
+fn bug_2985_codex_bg_passes_a_disjoint_planned_lane() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let child = crate::home_dir().unwrap().join("child"); // the launcher's folder
+    std::fs::create_dir_all(&child).unwrap();
+    std::env::set_current_dir(child).unwrap();
+    let err = bug_2985_codex_bg("lanes").map_or_else(|e| format!("{e:#}"), |()| String::new());
+    let keyring = "its grant key could not be put in a session keyring"; // trace:BUG-2985 | ai:claude
+    let p = "Codex requested-seat preflight returned no validated seat evidence";
+    assert!(["", p].contains(&&*err) || err.contains(keyring), "{err}");
+}
 /// BUG-2985: an unresolvable grant refuses before any flag renders.
 #[test]
 fn bug_2985_unresolvable_grant_refuses() {

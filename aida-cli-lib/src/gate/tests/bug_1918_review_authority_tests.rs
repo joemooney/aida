@@ -1260,7 +1260,7 @@ fn launched_worker_is_bound_by_the_real_launch_binding() {
     let bind = tracked
         .find("review_authority::bind_worker_env(&mut command")
         .expect("foreground agent new binds the worker env");
-    let spawn = tracked.find(".spawn_retrying_etxtbsy()").unwrap();
+    let spawn = tracked.find("retrying_etxtbsy(").unwrap();
     let record = tracked
         .find("review_authority::record_launched_worker(")
         .expect("foreground agent new records the spawned worker");

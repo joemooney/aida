@@ -23,9 +23,12 @@ set -u
 input="$(cat 2>/dev/null || echo '{}')"
 
 # trace:STORY-2653 | ai:codex — notify the launcher before any Stop reminder.
-# The response has finished; goal hooks cannot veto the launcher's rotation.
-if [ -n "${AIDA_ROTATION_GENERATION:-}" ] && command -v timeout >/dev/null 2>&1; then
-    AIDA_HOOK_EVENT=Stop AIDA_HOOK_PAYLOAD="$input" timeout 4 aida awaiting --notice >/dev/null 2>&1 || true
+# trace:TASK-4359 | ai:codex
+if { [ -n "${AIDA_ROTATION_GENERATION:-}" ] || [ -n "${AIDA_REPORT_STOP:-}" ]; } &&
+    command -v timeout >/dev/null 2>&1; then
+    relay=()
+    [ -n "${AIDA_REPORT_STOP:-}" ] && relay=(--client codex)
+    AIDA_HOOK_EVENT=Stop AIDA_HOOK_PAYLOAD="$input" timeout 4 aida awaiting --notice ${relay[@]+"${relay[@]}"} >/dev/null 2>&1 || true
 fi
 
 # Need jq for parsing; if unavailable, no-op

@@ -2467,10 +2467,6 @@ pub enum RegenControl {
 // trace:TASK-1729 | ai:codex
 #[derive(Subcommand, Debug, Clone)]
 pub enum RegenCommand {
-    /// Report the latest discriminating oracle score and diagnostic gap trends
-    // trace:TASK-1733 | ai:codex
-    Report,
-
     /// Run the declared installer and oracle, then record a raw R1 trial
     // trace:TASK-1730 | ai:codex
     Score {
@@ -2493,7 +2489,7 @@ pub enum RegenCommand {
             conflicts_with = "consensus"
         )]
         model: Option<String>,
-        /// Explicit family identity for cross-family oracle audits (no inferred mapping)
+        /// Record an explicit model family (no inferred mapping)
         // trace:STORY-1676 | ai:codex
         #[clap(long, conflicts_with = "consensus")]
         model_family: Option<String>,
@@ -2513,9 +2509,6 @@ pub enum RegenCommand {
         // trace:STORY-1679 | ai:codex
         #[clap(long, num_args = 3..)]
         consensus: Vec<uuid::Uuid>,
-        /// File draft amendment tasks for consensus gaps (report-only by default)
-        #[clap(long, requires = "consensus")]
-        file: bool,
         /// Explicitly bypass bubblewrap; the recorded trial is never clean
         #[clap(long, conflicts_with = "consensus")]
         unconfined: bool,
