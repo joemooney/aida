@@ -70,8 +70,18 @@ impl VerifiedTrainMerge<'_> {
             self.ci_unavailable = e.downcast_ref().map(|TrainCiUnavailable(why)| why.clone());
             e
         })?;
+        // The refresh judged the CI of the train again by itself. Its record
+        // may differ, for example when the train's own CI has passed by now.
+        // trace:STORY-3607 | ai:codex
+        let basis = |evidence: &Value| {
+            let mut basis = evidence.clone();
+            if let Some(keys) = basis.as_object_mut() {
+                keys.remove("train_ci");
+            }
+            basis
+        };
         anyhow::ensure!(
-            evidence == self.evidence && mapped == self.mapped,
+            basis(&evidence) == basis(&self.evidence) && mapped == self.mapped,
             "train proof or original source review evidence changed; rebuild and retest"
         );
         // trace:BUG-2584 | ai:claude
@@ -582,7 +592,7 @@ fn collect(
     let mut reuse = read();
     let (on, valid) = (reuse.is_some(), matches!(reuse, Some(Ok(_))));
     let refresh: &mut dyn FnMut() -> bool = &mut || display::refresh(&mut reuse, read);
-    wait_exact_tip_ci(
+    let run_reason = wait_exact_tip_ci(
         &ci_key.head_sha,
         &names,
         on.then_some((valid, refresh)),
@@ -879,13 +889,29 @@ fn collect(
         live.fetch_main()? == train.base,
         "main moved during train re-gate"
     );
-    Ok((
-        json!({"v": PATCH_VERSION, "repository": repository, "origin": origin,
+    let mut evidence = json!({"v": PATCH_VERSION, "repository": repository, "origin": origin,
         "change": change.id, "branch": change.branch, "base_ref": live.base,
         "base_tip": train.base, "tip": train.tip, "ci_key": ci_key, "cars": cars, "sources": sources,
-        "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?}),
-        mapped,
-    ))
+        "specs": all_specs, "bound_source_event": bound.as_ref().map(compact_event).transpose()?});
+    if let Some(record) = train_ci_record(reuse, run_reason) {
+        evidence["train_ci"] = record;
+    }
+    Ok((evidence, mapped))
+}
+
+/// What the landing record says about the train's CI: the source run that
+/// proved the same files, or why the train needed its own CI. Record only.
+// trace:STORY-3607 | ai:codex
+fn train_ci_record(reuse: check::train_ci_display::Reuse, reason: Option<&str>) -> Option<Value> {
+    Some(match reuse? {
+        Ok(proof) if reason.is_none() => json!({"decision": "skip", "proof": proof}),
+        Ok(_) => json!({"decision": "run", "reason": reason}),
+        Err(reason) => {
+            let reason = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+            let reason: String = reason.chars().take(200).collect();
+            json!({"decision": "run", "reason": reason})
+        }
+    })
 }
 
 /// One car's approval-authority answers in one evidence pass, by verdict.
@@ -1094,7 +1120,8 @@ impl ExactTipCiClock {
 /// Only an in-flight context may defer the final decision. Never substitute
 /// branch CI, an earlier green snapshot, or an unreadable observation.
 /// `reuse` is set when the train may use a source proof: whether there is a
-/// valid one now, and how to read it again.
+/// valid one now, and how to read it again. Return the observed green reason,
+/// or None if the final snapshot omitted pending train CI using that proof.
 // trace:BUG-2528 | ai:codex
 fn wait_exact_tip_ci(
     tip: &str,
@@ -1107,9 +1134,10 @@ fn wait_exact_tip_ci(
     )>,
     mut elapsed: impl FnMut() -> u64,
     mut sleep: impl FnMut(),
-) -> Result<()> {
+) -> Result<Option<&'static str>> {
     let mut proven = matches!(reuse, Some((true, _)));
     loop {
+        let mut left_running = false;
         let (mut checks, mut selection) = snapshot()?;
         anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
         // trace:STORY-3607 | ai:codex
@@ -1119,11 +1147,20 @@ fn wait_exact_tip_ci(
             (checks, selection) = snapshot()?;
             anyhow::ensure!(checks.sha == tip, "train exact-tip CI SHA changed");
             if proven {
-                leave_exact_tip_ci_running(&checks, &mut selection, required)?;
+                left_running = leave_exact_tip_ci_running(&checks, &mut selection, required)?;
             }
         }
         match selection.judge_commit_checks(checks, required)? {
-            crate::forge::CommitCi::Green => return Ok(()),
+            crate::forge::CommitCi::Green => {
+                let passed = selection.selected.iter().any(|run| {
+                    run.path == ".github/workflows/ci.yml" && run.conclusion == "success"
+                });
+                return Ok(match (left_running, passed) {
+                    (true, _) => None,
+                    (false, true) => Some("the train's own CI passed"),
+                    (false, false) => Some("no passing train CI run was selected; the final gate passed on the required checks present"),
+                });
+            }
             crate::forge::CommitCi::Pending(names) => {
                 let seconds = elapsed();
                 if seconds >= limit_secs && reuse.is_some() {
