@@ -2889,13 +2889,7 @@ fn drive_lane_refusal(
     store: Option<&aida_core::RequirementsStore>,
     gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
 ) -> std::result::Result<(), MemberGateError> {
-    use aida_core::ExecutionMode;
-
-    let refuse = |cause| {
-        MemberGateError::Refused(format!(
-            "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
-        ))
-    };
+    let refuse = drive_refusal;
     if ids.is_empty() {
         return Err(refuse("the PR ships no specs".to_string()));
     }
@@ -2904,11 +2898,34 @@ fn drive_lane_refusal(
             "the spec store could not be read to check each spec's mode; failing closed".into(),
         )
     })?;
+    let mut specs = Vec::new();
     for id in ids {
         let req = store
             .get_requirement_unambiguous(id)
             .map_err(|error| refuse(error.to_string()))?
             .ok_or_else(|| refuse(format!("{id} is not in the spec store")))?;
+        specs.push(req);
+    }
+    drive_specs_refusal(store, &specs, gate_match)
+}
+
+fn drive_refusal(cause: String) -> MemberGateError {
+    MemberGateError::Refused(format!(
+        "the automatic train lands only drive specs under a mandate ({cause}); a human ships it"
+    ))
+}
+
+/// [`drive_lane_refusal`] over specs the caller has already resolved.
+// trace:STORY-3181 | ai:codex
+fn drive_specs_refusal(
+    store: &aida_core::RequirementsStore,
+    specs: &[&aida_core::Requirement],
+    gate_match: Option<&crate::gate::mandate_gates::GateMatch>,
+) -> std::result::Result<(), MemberGateError> {
+    use aida_core::ExecutionMode;
+
+    let refuse = drive_refusal;
+    for &req in specs {
         let mode = crate::gate::ship::gating_execution_mode(&store.requirements, req);
         if mode != Some(ExecutionMode::Drive) {
             let label = mode.map_or_else(|| "unset (supervised)".to_string(), |m| m.to_string());
