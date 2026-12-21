@@ -19,12 +19,12 @@ description: |-
 
   ## Order
   Criterion 1 first, as its own small change: it is counting only. Then 3, then 2.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-21T13:53:49.207918289Z
+modified_at: 2026-12-21T13:54:44.027212122Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -709,6 +709,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a298e2-18bb-76d3-b7e0-e9edf56535bc
+  author: joe
+  timestamp: 2026-12-21T13:54:44.027204997Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 82dad2fb7e542f81695fce74943bdff3a24c97e4
   branch: main
