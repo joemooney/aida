@@ -1,26 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-21T06:56:50.654925119Z
+last_run: 2026-12-21T07:21:11.402219858Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6380.
-
-  land #6397 (the reconciler shows STALE-CI-BASE: update branch from base) (#6397 is approved at 87736ac6 and has not landed for 27 min (approved at 87736ac6fa47))
-  land #6400 (the reconciler shows READY: add to next train) (#6400 is approved at f9ccc091 and has not landed for 30 min (approved at f9ccc0916c58))
-due_since: 2026-12-21T07:19:46.724067694Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-21T07:19:46Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6380.
-
-    land #6397 (the reconciler shows STALE-CI-BASE: update branch from base) (#6397 is approved at 87736ac6 and has not landed for 27 min (approved at 87736ac6fa47))
-    land #6400 (the reconciler shows READY: add to next train) (#6400 is approved at f9ccc091 and has not landed for 30 min (approved at f9ccc0916c58))
+note: 6400 and 6397 are both in train 6401 since 00:15.
