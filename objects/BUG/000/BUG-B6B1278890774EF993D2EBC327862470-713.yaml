@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T19:24:47.125878555Z
+modified_at: 2026-12-21T19:48:26.256448991Z
 req_type: Bug
 comments:
 - id: 01a29a10-457b-7350-b835-1531dd611ced
@@ -32,6 +32,16 @@ comments:
     An unreadable or malformed session file keeps today's effect on each claim. A1 is tested by counting reads, not by time; A3 is measured by hand and quoted.
   created_at: 2026-12-21T19:24:47.125878555Z
   modified_at: 2026-12-21T19:24:47.125878555Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29a25-ecf6-76c0-b9e7-afb59b227b41
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 12:5x MST), BUG-2989, replaces the CONDITION in my disposition: no new fresh check right before an act. I read partition_claims and the release path on main: verdicts are computed once and then acted on, so there is no such check today, and one quick snapshot makes a verdict fresher, not older.
+    KEEP: (1) the session files are read AFTER the process scan, inside the same partition_claims call, as today; no snapshot is handed from one call to another; (2) every check that the release path and landing make today; (3) an unreadable or malformed session file has the same effect on each claim as today, with a test.
+    The brief lists the callers as "reports" or "acts". Reads are counted for A1.
+  created_at: 2026-12-21T19:48:26.256448991Z
+  modified_at: 2026-12-21T19:48:26.256448991Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
