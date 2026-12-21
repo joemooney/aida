@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Read 21:10. 6387 and 6382 are green and wait for train 6393 and then 6383; they train right after (land-queue.sh). 6377 had a time-budget red, fixed at a18171cc8ce, approved, full CI running.
+due_since: 2026-12-21T15:50:44.036977646Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-21T15:41:57.452538339Z
+  job: stalled-reviews
+  error: 'exit 1: '

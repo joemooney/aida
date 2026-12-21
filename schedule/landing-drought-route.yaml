@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Trip of 08:28, same evidence as before: 6412 rework lane running; 6413 test round running; 6410 and 6399 wait for Joe; 6380 behind 6399. No shared cause.'
+due_since: 2026-12-21T15:50:44.036977646Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-21T15:41:57.452538339Z
+  job: landing-drought
+  error: 'exit 1: '

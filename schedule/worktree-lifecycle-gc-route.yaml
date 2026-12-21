@@ -5,3 +5,9 @@ last_by:
   session: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   vendor: claude
 result: done
+due_since: 2026-12-21T15:50:44.036977646Z
+due_reason: on CronJobFailed:worktree-lifecycle-gc
+due_failure:
+  trip_id: worktree-lifecycle-gc@2026-12-21T15:41:57.452538339Z
+  job: worktree-lifecycle-gc
+  error: 'exit 1: '
