@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T21:49:50.828882273Z
+last_run: 2026-12-21T21:52:56.190813474Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'All stalled reviews have ruled rounds: 6423 r1, 6424 r1, 6427 r1 (ruling-6427-r1.txt), 6422 r1 in a lane.'
-due_since: 2026-12-21T21:52:44.638645951Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-21T21:47:27.651095362Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Same as before: 6423 (and 6424, 6427) have ruled rounds waiting for slots.'
