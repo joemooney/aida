@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T07:10:24.358235442Z
-modified_at: 2026-12-21T07:30:53.970283105Z
+modified_at: 2026-12-21T07:32:00.860331605Z
 req_type: Story
 tags:
 - architecture
@@ -1565,6 +1565,12 @@ comments:
   content: Implementer push 87736ac6fa47 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-21T07:30:53.970282372Z
   modified_at: 2026-12-21T07:30:53.970282372Z
+  session_id: 01a2973d3787
+- id: 01a29783-b4dc-7073-8200-c0c1e4092172
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3966-check-deadlines` at head `87736ac6fa47eb5f9e073ca8bfbacb9d9dfe7d57`.'
+  created_at: 2026-12-21T07:32:00.860326626Z
+  modified_at: 2026-12-21T07:32:00.860326626Z
   session_id: 01a2973d3787
 history:
 - id: 01a263f9-01d1-7660-99a3-7f7bd9b96895
