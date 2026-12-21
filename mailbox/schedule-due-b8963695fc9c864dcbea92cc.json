@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-b8963695fc9c864dcbea92cc",
+  "thread_id": "schedule-due-a30a0def206921b1846b5e16",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797893328095,
+  "body": "Route job: hub-drift-guard-route\nFailed job: hub-drift-guard\nTrip: hub-drift-guard@2026-12-21T22:30:53.414430651Z\nError: exit 1: \nLatest report of hub-drift-guard on imac: .aida/schedule-reports/hub-drift-guard.txt\n\nA tracked branch (main or aida-store) differs across hubs. Use the routed trip evidence and `aida remote status` to reconcile — never force-push a shared branch.\n\nWhen handled: aida schedule done hub-drift-guard-route\n",
+  "subject": "Scheduled check failed: hub-drift-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
