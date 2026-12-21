@@ -15,12 +15,12 @@ description: |
   1. A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.
   2. A project on `main`, or one with a valid entry, prints nothing new.
   3. Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T20:12:55.136355942Z
+modified_at: 2026-12-21T21:25:59.360583728Z
 req_type: Task
 comments:
 - id: 01a29a3c-57ec-7cd0-82b2-82b8bc651250
@@ -49,6 +49,13 @@ history:
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a29a7f-3bc0-7772-9076-c3d585f877dd
+  author: aida-session-start
+  timestamp: 2026-12-21T21:25:59.360581993Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
