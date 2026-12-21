@@ -16,12 +16,12 @@ description: |
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
   OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T23:01:54.244067733Z
+modified_at: 2026-12-21T23:02:13.057692921Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -135,6 +135,12 @@ comments:
   created_at: 2026-12-21T23:01:54.244063749Z
   modified_at: 2026-12-21T23:01:54.244063749Z
   session_id: 01a29ad2d084
+- id: 01a29ad7-5697-78e3-a51c-8fa7bd755599
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-21T23:02:13.399596369Z
+  modified_at: 2026-12-21T23:02:13.399596369Z
+  session_id: 01a29ad2d084
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
@@ -165,6 +171,14 @@ history:
   timestamp: 2026-12-21T22:55:32.762480329Z
   session_id: 01a29a99ca4b
   changes: []
+- id: 01a29ad7-5697-78e3-a51c-8f9f200ccaef
+  author: aida-orchestrator
+  timestamp: 2026-12-21T23:02:13.399593739Z
+  session_id: 01a29ad2d084
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
@@ -175,3 +189,22 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, BUG-2989 (origin BUG-b6b1278890774ef993d2ebc327862470-713) — PARTIAL. Reviewed the entire landed diff from protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 to tree 2e73b2784cd0a27442b86836a36cb9e580a59655 and attributed changes against merge base 49dcc33f2f21cc1bc5872045368045711fc360a8. This verdict covers original head a7b9580db634ede0e623ef967a8ec8f0340c8982. The head is two commits behind main. Those commits changed completion and criteria code and none of these findings depends on code changed by that base advance.
+
+    BUG-b6b1278890774ef993d2ebc327862470-713.A1 — unverified. The inline counter regression covers repeated claims under the same clone path, distinct clone paths with distinct directories, and a missing directory. Source inspection shows one physical sessions directory is still opened twice when reached through two recorded clone paths.
+    BUG-b6b1278890774ef993d2ebc327862470-713.A2 — verified by source comparison with pinned main and the implementer's reported pass of `cargo test -p aida-cli-lib bug_2989_partition_reads_each_clone_once_and_matches_fresh_checks`. The regression checks ordered live and stale lists and exact TTL reasons against fresh reads, including a dangling lease-file symlink and malformed TOML. The reader still skips unreadable and malformed lease files and the shared matcher uses the same scope, lease freshness and liveness rules.
+    BUG-b6b1278890774ef993d2ebc327862470-713.A3 — unverified. The PR reports 17.5 s before and 0.4 s after on 2,686 claims with byte-identical output. The benchmark report omits the session-file count and does not explicitly identify the original baseline machine. The advisor called for a manual timing. No matching workload result was available in the evidence reviewed.
+
+    BUG-2989 (bug protocol), the PR touches at least one test file — met. The protocol scanner credits added inline Rust tests, and coordination.rs adds a #[test] regression and updates the existing liveness fixtures.
+
+    The process scan precedes the snapshots, which are scoped to the call. The reporting callers are foreign lease listing, ps_remote, status_awaiting and team. Pruning and landing also consume the partition, and their existing action checks are intact. Direct single-claim acquisition still reads fresh leases. Fast gates and fast compile were pending at review time. No local tests were run.
+
+    Both the PR title and its one commit use the completing (BUG-2989) trailer. A1 remains unmet, so the completion marker blocks approval for the current head. AIDA reports BUG-2989 as done. If publishing a Refs-only slice, the advisor needs to return it to in-progress before landing so BUG-2696 does not apply completion from the previous Done state.
+  recovery_hint: address the review findings, move BUG-2989 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-21T23:02:13.057692921Z
