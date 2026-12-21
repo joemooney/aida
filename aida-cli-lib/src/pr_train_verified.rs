@@ -320,14 +320,22 @@ impl VerifiedTrainMerge<'_> {
             check_holds()?;
         }
         let now = Utc::now();
-        for (pr, cover, records) in accepted {
-            if judge_transport_cover(cover, &records, now) != TransportCover::Active {
-                return Err(ended(pr));
+        for (pr, cover, records) in &accepted {
+            if judge_transport_cover(cover, records, now) != TransportCover::Active {
+                return Err(ended(*pr));
             }
         }
         if automatic {
             self.recheck_local_seat_and_floor(floor_before_target)?;
             check_holds()?;
+            #[cfg(test)]
+            journal::run_checkpoint_hook("late hold reads done");
+            let now = Utc::now();
+            for (pr, cover, records) in accepted {
+                if judge_transport_cover(cover, &records, now) != TransportCover::Active {
+                    return Err(ended(pr));
+                }
+            }
         }
         Ok(())
     }
