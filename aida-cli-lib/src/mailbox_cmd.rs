@@ -1019,6 +1019,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 .map(|role| role.name)
                 .collect();
             let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, &merged);
+            // The other rows get their full reading time. trace:BUG-2986 | ai:claude
+            let evidence = mailbox_store::ReadEvidence::load(project_root)?;
             let summaries = aida_core::mailbox::agent_summaries_read_by(
                 &merged,
                 &evidence.watermarks,
