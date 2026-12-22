@@ -17,12 +17,12 @@ description: |-
      - Explicit `--delegate-seat <seat>` flags on `aida role enter` replace the default list (still failing closed if an explicitly requested seat is disallowed by the roster).
      - Add `--no-delegate` (mutually exclusive with `--delegate-seat`) to request an empty delegation set explicitly.
      - Remove the superseded interactive `advisor`-only delegation prompt on `aida role enter advisor` and echo the effective delegated seats on stderr alongside grant expiry.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T18:36:39.863943285Z
-modified_at: 2026-12-22T21:52:35.960239479Z
+modified_at: 2026-12-22T23:01:07.680274254Z
 req_type: Story
 tags:
 - authority
@@ -59,6 +59,19 @@ history:
   session_id: 01a29f2a-5413-7ad1-972a-692f917ec6d5
   harness_version: 2.1.356 (Claude Code)
   changes: []
+- id: 01a29ffc-b1da-71d2-b5ab-88b7ea43c4b8
+  author: aida-auto-bump
+  timestamp: 2026-12-22T23:01:07.674463809Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a29ffc-b1e0-7763-a97f-ce61b3dfc484
+  timestamp: 2026-12-22T23:01:07.680272989Z
+  agent: aida
+  commit_sha: fe370de9e0817ae36f48fbceccdc14f1af62292c
+  summary: Completed via merge fe370de9
 filed_at:
   code_sha: aa2b305bc945574145ea0fc690df9b21ada24563
   branch: main
@@ -66,3 +79,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: aa2b305bc94
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-22T23:01:07.674455876Z
+  completion_sha: fe370de9e0817ae36f48fbceccdc14f1af62292c
