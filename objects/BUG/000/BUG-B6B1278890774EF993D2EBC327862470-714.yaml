@@ -27,6 +27,7 @@ req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
 - deferred-comment:finding-hash:1aaf9ccb
+- deferred-comment:finding-hash:49cc072e
 - deferred-comment:finding-hash:7f76b2c4
 - deferred-comment:finding-hash:9da0598d
 - deferred-comment:finding-hash:a4cabd88
@@ -204,6 +205,18 @@ comments:
   modified_at: 2026-12-22T01:19:19.011737677Z
   session_id: 01a29b2f263b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b59-c7cc-77a2-a630-505695bbc41b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49cc072e
+
+    from-review:PR-6432
+    Reviewed sha: e5a290c770693b49e8c837876b57ed63cbe07e03
+
+    Deferred follow-up for A3, 'If the commits cannot be compared, the request is refused with the reason.' In the impl fixture, let local lane be one commit ahead of origin/main and make the exact origin/lane tracking ref malformed. Git can warn and omit it with a successful for-each-ref exit. dispatch.rs:2532 and :2545-2559 then treat the ref as absent and report the commit is in neither starting ref nor origin/lane, while the exact origin/lane ref could not be read. Pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 proceeded to reset in this case, so the new refusal improves safety. Distinguish missing from unreadable and assert the reason in the broken-ref fixture at story_1843_c2_refusal_tests.rs:293-298.
+  created_at: 2026-12-22T01:24:42.060863168Z
+  modified_at: 2026-12-22T01:24:42.060863168Z
+  session_id: 01a29b56e136
 - id: 01a29b5c-9fae-7620-9265-ff4369ebfc34
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2990-lane-branch-reset` at head `e5a290c770693b49e8c837876b57ed63cbe07e03`.'
