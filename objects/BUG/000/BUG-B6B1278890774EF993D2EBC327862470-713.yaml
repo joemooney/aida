@@ -16,12 +16,12 @@ description: |
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
   OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T03:51:22.427123498Z
+modified_at: 2026-12-22T04:14:28.611459993Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -345,6 +345,15 @@ comments:
   modified_at: 2026-12-22T03:47:10.463919753Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29bf5-3703-7a92-b952-e445a83f02b0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3949ff80e06 (reference patch verbatim, patch-id 23980f497c9f01f1). Acceptance: test bug_2989_partition_reads_each_recorded_path_once; must-fail (canonical key) red with 1 read vs 2. Probes: memo key is the exact clone_path string, so a symlink alias and its target are read separately (main's per-claim semantics kept); all pre-read checks unchanged; memo is per partition_claims call, so nothing is shared across runs; probe_session_liveness_with keeps its signature. Finding: make check-ci-fast fails at the ownership-liveness ratchet (the call site moved into a new fn name) and needs scripts/ownership-liveness-legacy.json, a third file. Punted as design-fork. No PR opened. Residual: a final targeted test run is still needed after the ruling.
+  created_at: 2026-12-22T04:14:28.611459993Z
+  modified_at: 2026-12-22T04:14:28.611459993Z
+  session_id: 01a29bdfc15d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
@@ -490,6 +499,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29bf5-14f9-7010-8fd8-196648ddc08d
+  author: dirtlab
+  timestamp: 2026-12-22T04:14:19.897949671Z
+  session_id: 01a29bdfc15d
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
@@ -500,3 +518,9 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'b1 reference patch (patch-id 23980f497c9f01f1, applied verbatim as 3949ff80e06 on bug-2989-b1-exact-path, pushed, NO PR opened) fails make check-ci-fast: tests/test_ownership_liveness_ratchet.py test_no_new_legacy_sites keys legacy lease readers by enclosing fn name; the lease_state_for call moves from probe_session_liveness_with into the new probe_session_liveness_memo, so the inventory reports ''coordination.rs:probe_session_liveness_memo:lease_state_for'': 1 as new (and the old key stale). The gate cannot pass within the brief''s two-file scope without gaming the ratchet. Must-fail verified: canonical key -> new test red (left 1, right 2). Other gates green: fmt, check-ratchets --only-set, structural guards (11 OK), cargo check -p aida-cli-lib (0 warnings), aida-ci-guards --lib 58 passed. Final targeted test run not yet done.'
+  lean: 'Allow a third file: rename the key in scripts/ownership-liveness-legacy.json line 23 from probe_session_liveness_with:lease_state_for to probe_session_liveness_memo:lease_state_for (count stays 1, no new reader; +1/-1 lines, total 55 within cap 60).'
+  raised_by: implementer
+  raised_at: 2026-12-22T04:14:19.897896396Z
