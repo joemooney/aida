@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Lanes: 1104 r1, 2988 r2b queued; 6428 r3 ruled; 6380 in review.'
+due_since: 2026-12-22T04:43:34.597221726Z
+due_reason: every 1h
