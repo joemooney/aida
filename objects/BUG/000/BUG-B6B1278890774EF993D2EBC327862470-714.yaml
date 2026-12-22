@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-21T23:12:29.443634360Z
+modified_at: 2026-12-22T00:12:56.051234976Z
 req_type: Bug
 comments:
 - id: 01a29ad5-e891-7e30-bdab-6f09f2deb2d8
@@ -35,6 +35,20 @@ comments:
   modified_at: 2026-12-21T23:00:39.459476802Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b18-1373-7132-a9d3-6c46939772c4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f833bb0c69d (git diff origin/main...HEAD: 2 files, +108/-0, patch-id cf0fa5a5c3a32400 = reference).
+    Acceptance evidence [behavioral-test]: a_lane_never_resets_a_branch_with_unpublished_commits covers reuse x take, a broken origin ref (could not be compared), and a tip that is only on origin (proceeds).
+    Must-fail, lane runs 2026-12-21: (c) let _ = &remote -> red at story_1843_c2_refusal_tests.rs:300 (origin-only case refused); (d) match Ok::<u64, anyhow::Error>(0) -> red at :281 (unwrap_err on Ok). Product's (a)/(b) were run by product on 3ca17a63b08 (ruling-mustfail-reuse.txt c3b0444621b8).
+    Probes: fail-closed on any git error or stderr (no fail-open path); for-each-ref prefix matching is narrowed by an exact name comparison; zero local branch -> Ok; no test weakened.
+    Fixes: none needed.
+    Residual risks: a check-then-reset gap (narrowed by the second check); refspecs fetching into refs/heads, stale tracking refs, a ref pointing at a blob and GIT_TRACE stderr are not handled separately.
+  created_at: 2026-12-22T00:12:56.051234976Z
+  modified_at: 2026-12-22T00:12:56.051234976Z
+  session_id: 01a29ae0550b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
