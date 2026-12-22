@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T05:59:26.793383029Z
+modified_at: 2026-12-22T06:06:56.146915939Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -450,6 +450,16 @@ comments:
   modified_at: 2026-12-22T05:59:26.793383029Z
   session_id: 01a29c37a7c6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29c5c-2e35-7493-b04f-25ea9ca42e10
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 23:1x MST), PR 6436 (BUG-2989 b1) at 0c88c484: blocking request-changes after the fix round -> CLOSE, as ruled (branch kept).
+    The blocker is the same race one level deeper: in the second pass, a lease that becomes readable between two set-aside claims with the same path is missed by the later claim, where main's per-claim read would see it. Any memo of a directory listing has this window. So A2 as written ("for the same claims the live and stale lists, and the stated reasons, are the same as before", read against concurrent lease writes) cannot be met by ANY caching design. Four rounds across two PRs (#6430, #6436) have shown that.
+    BUG-2989 stays open. Before any new slice, A2 must be restated (a product decision): for example, "the live and stale lists equal a fresh per-claim classification taken from one consistent snapshot per sessions directory; a lease written during the run is seen by the next run", and pruning acts on a stale verdict only when the claim is also stale at a fresh read just before the prune. That last point keeps the prune-a-live-reviewer risk closed. The measurements stay on record: main 23-35 s vs about 0.8 s for `aida team --json` on 2,696 claims.
+  created_at: 2026-12-22T06:06:56.146915939Z
+  modified_at: 2026-12-22T06:06:56.146915939Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
