@@ -17,12 +17,12 @@ description: |
   1. A test with a denied socket sees the plain cause and a command that parses with the real argument parser. Other socket errors keep their present text.
   2. The same denial with no dispatch mandate names the mandate.
   3. No limit, slot rule, sandbox rule or authority changes, and nothing is launched or queued automatically.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:53:10.394767541Z
+modified_at: 2026-12-22T06:53:14.138881074Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -264,6 +264,13 @@ comments:
   modified_at: 2026-12-22T06:53:10.394767541Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c86-901a-7c02-958a-3440e86882de
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4406 round 2: PARTIAL. The denied-bind explanation, mandate hint, preservation of other bind diagnostics, known-existing branch placeholder, drain brief propagation, non-UTF-8 brief guidance, advisor text and amended impl help pass source review. The new dispatch hint can present an unused Git branch that dispatch submission rejects, so the claimed runnable continuation is incomplete. Request changes because the title and implementation commits claim completion while that gap remains. The head is two commits behind the pinned base aa2b305bc945574145ea0fc690df9b21ada24563. Reviewed landed tree 951d5e097e3498731dd69388077ec1943958b7bd and found no dependency on code changed by those two base commits. FAST CI was pending. Independently, Product still owes a passing no-SKIP host run of bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording at the reviewed head before landing. The published lane run refused with ForeignNamespace and the posted passing host run covers 3ccddee79a76. Source review and published evidence only.. No triage reason was given.'
+  created_at: 2026-12-22T06:53:14.138869633Z
+  modified_at: 2026-12-22T06:53:14.138869633Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
@@ -361,6 +368,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a29c86-901a-7c02-958a-3434d5ba3c1d
+  author: joe
+  timestamp: 2026-12-22T06:53:14.138839287Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -374,11 +390,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 3ca17a63b08a179c5ad727a8395875d7be33ff44
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-4406 round 2: PARTIAL. The denied-bind explanation, mandate hint, preservation of other bind diagnostics, known-existing branch placeholder, drain brief propagation, non-UTF-8 brief guidance, advisor text and amended impl help pass source review. The new dispatch hint can present an unused Git branch that dispatch submission rejects, so the claimed runnable continuation is incomplete. Request changes because the title and implementation commits claim completion while that gap remains. The head is two commits behind the pinned base aa2b305bc945574145ea0fc690df9b21ada24563. Reviewed landed tree 951d5e097e3498731dd69388077ec1943958b7bd and found no dependency on code changed by those two base commits. FAST CI was pending. Independently, Product still owes a passing no-SKIP host run of bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording at the reviewed head before landing. The published lane run refused with ForeignNamespace and the posted passing host run covers 3ccddee79a76. Source review and published evidence only.'
-  recovery_hint: address the review findings, move TASK-4406 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-22T06:52:03.989931092Z
