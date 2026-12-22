@@ -2033,7 +2033,7 @@ fn claude_argv(original: &[String], port: u16, allowed: &[String]) -> Result<Vec
                 arg,
                 "--resume" | "-r" | "--continue" | "-c" | "--fork-session"
             ) && !arg.starts_with("--resume="),
-            "contained Claude resume waits for private-state lifecycle support"
+            crate::session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
         );
         if arg == "--settings" {
             let value = original

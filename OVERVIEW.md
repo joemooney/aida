@@ -1817,9 +1817,10 @@ Interactive wrapper launches query `claude --version` inside the lane after
 receipt acceptance, with private stdio, stripped seat selectors, a two-second
 deadline and bounded output. A failed query leaves provenance unknown; the
 launcher never runs an unconfined vendor query or lends its own version.
-Background and resume/fork launches still refuse under that opt-in; their migration and
-OpenCode integration remain later slices. The authenticated operator run is
-still required for acceptance.
+AIDA-supervised background launches also use the shared boundary. The wrapper
+refuses resume and fork launches. Remove `claude` from `[contained.vendors]`
+to use the Claude-native boundary. OpenCode integration remains a later slice.
+The authenticated operator run is still required for acceptance.
 <!-- trace:TASK-3219 | ai:codex -->
 
 Under `codex = "aida"` every other Codex surface fails closed. This covers

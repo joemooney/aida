@@ -6812,7 +6812,8 @@ fn completion_seam_withholds_and_audits_override() {
         assert!(stdout.contains("TASK-2092: completion withheld"));
         assert!(!stdout.contains("would flip"));
         let notice = "TASK-2092: completion withheld, 1 acceptance criterion is unchecked. Check them off, or run \"aida edit TASK-2092 --status completed\" yourself in a plain terminal outside any agent session, with no AIDA grant set, and type the spec ID when asked.";
-        assert_eq!(stderr.matches(notice).count(), 4, "{stderr}");
+        // The two refused edits say it in their one error instead. trace:TASK-4404 | ai:codex
+        assert_eq!(stderr.matches(notice).count(), 2, "{stderr}");
         return;
     }
     let (_tmp, root, store_path) = init_git_canonical_test_project();
