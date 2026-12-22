@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T00:10:49.931292347Z
+modified_at: 2026-12-22T00:11:51.731360086Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -207,6 +207,19 @@ comments:
   created_at: 2026-12-22T00:10:50.317974642Z
   modified_at: 2026-12-22T00:10:50.317974642Z
   session_id: 01a29b11a9e9
+- id: 01a29b17-1913-7352-abdc-e2fdfee6197d
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 17:1x MST), PR 6424 (BUG-2988) at 8f62e0c0: request-changes stands. The p1 regression comes from the advisor's round-1 ruling (use the object-ID parser), whose letters-only prefix rule refuses legacy IDs such as V2-1-050 that main accepts. FINAL ROUND, Claude (head author), same branch, one commit, one push; title keeps (BUG-2988). Another blocking request-changes after this round closes the PR and the work is re-sliced.
+    1. The prefix keeps main's rule exactly (whatever dispatch_authority.rs:843-859 accepts on 2e1aad532c4). The object-ID format check applies ONLY to the node part, so BUG-CLONE--050 is still refused and V2-1-050 is accepted as on main.
+    2. Tests: V2-1-050 with one ordinary record in a legacy requirements.yaml is accepted (impl and take); the existing BUG-CLONE--050, clone-2, twin and CLI parser cases stay as they are.
+    3. Remove the unused clap::Parser import (story_1917_dispatch_exec_tests.rs:365). PR body: replace the 17c3047548b description with the round-1 and round-2 rules, the must-fail results, the exact-tree targeted run, and the excluded alias and sequence limits.
+    MUST FAIL, run by the lane: apply the object-ID check to the whole ID again -> the V2-1-050 test is red.
+    CAP 40 changed lines. LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-22T00:11:51.731360086Z
+  modified_at: 2026-12-22T00:11:51.731360086Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
