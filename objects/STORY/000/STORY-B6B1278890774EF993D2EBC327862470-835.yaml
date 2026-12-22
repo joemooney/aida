@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-21T23:01:29.886085160Z
+modified_at: 2026-12-22T04:57:53.357204540Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3192,6 +3192,14 @@ comments:
     The activation gate stays: auto_train_supervised_under_mandate stays off until the recovery slice has landed. Product writes the b1 reference; Claude or codex by the head author's vendor (codex).
   created_at: 2026-12-21T23:01:25.029791836Z
   modified_at: 2026-12-21T23:01:25.029791836Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c1c-f77b-7fd1-94cc-f27a96f0090c
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 22:0x MST), STORY-3181 b1 split: YES to product's split. b1a (about 75 lines, no behaviour change on main): regular-file store readers (git_backend read_regular_metadata_only, the pr_lookup injectable readers), loader-level FIFO tests, must-fail plain read_to_string -> hangs past bound. b1b (about 220 lines, after b1a lands): the late covered-record policy check in pr_train_verified under the shared target-read deadline, refusal before the forge merge call, the cfg(test) stall hook, one store-writers row, three train tests expecting zero merge calls; the activation gate stays off. Codex (head author); if the cyber filter stops a lane, re-vendor to Claude. Landing machinery rule holds for both: a second request-changes -> close and re-slice. Not in scope (main also misses): a concurrent Drain->Guided edit during the scan and a duplicate UUID row, as STORY-3181 comments.
+  created_at: 2026-12-22T04:57:53.357204540Z
+  modified_at: 2026-12-22T04:57:53.357204540Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
