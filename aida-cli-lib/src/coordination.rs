@@ -479,7 +479,7 @@ pub(crate) fn probe_session_liveness(claim: &Claim, our_host: &str) -> bool {
         return false;
     }
     let live_sessions = crate::process_probe::probe_live_claude_sessions();
-    probe_session_liveness_with(claim, our_host, &live_sessions, Utc::now())
+    probe_session_liveness_with(claim, our_host, &live_sessions, Utc::now(), None)
 }
 
 /// Injectable-clock core of [`probe_session_liveness`]: the caller supplies
@@ -491,20 +491,17 @@ pub(crate) fn probe_session_liveness_with(
     our_host: &str,
     live_sessions: &[crate::process_probe::LiveSession],
     now: DateTime<Utc>,
+    lease_snapshot: Option<&[crate::leases::SessionLease]>,
 ) -> bool {
-    if claim.process_backed || claim.clone_path.is_empty() {
+    let Some(root) = session_clone(claim, our_host) else {
         return false;
-    }
-    if claim.host.is_empty() || claim.host != our_host {
-        return false;
-    }
-    let clone_root = Path::new(&claim.clone_path);
-    if !clone_root.is_dir() {
-        return false;
-    }
+    };
+    let leases = match lease_snapshot {
+        Some(leases) => std::borrow::Cow::Borrowed(leases),
+        None => std::borrow::Cow::Owned(crate::list_leases(root)),
+    };
     // Freshest lease matching the claim's scope, case-insensitive — the same
     // selection rule the intra-clone conflict guard uses.
-    let leases = crate::list_leases(clone_root);
     let Some(lease) = crate::find_scope_lease_conflict(&leases, &claim.scope) else {
         return false;
     };
@@ -516,6 +513,17 @@ pub(crate) fn probe_session_liveness_with(
     )
 }
 
+// trace:BUG-2989 | ai:codex
+fn session_clone<'a>(claim: &'a Claim, our_host: &str) -> Option<&'a Path> {
+    if claim.process_backed || claim.clone_path.is_empty() {
+        return None;
+    }
+    if claim.host.is_empty() || claim.host != our_host {
+        return None;
+    }
+    Some(Path::new(&claim.clone_path))
+}
+
 /// BUG-1764: partition claims into (presumed-live, stale-with-reason) using
 /// [`claim_staleness`] and the real strict probe. The single entry point for
 /// every reporting surface, so a new reader cannot forget the predicate.
@@ -525,6 +533,7 @@ pub(crate) fn probe_session_liveness_with(
 /// `team` inherit verified-live reporting at the cost of a single probe.
 // trace:BUG-1764 | ai:claude
 // trace:BUG-1765 | ai:claude
+// trace:BUG-2989 | ai:codex
 pub(crate) fn partition_claims(
     claims: Vec<Claim>,
     now: DateTime<Utc>,
@@ -532,19 +541,31 @@ pub(crate) fn partition_claims(
 ) -> (Vec<Claim>, Vec<(Claim, String)>) {
     // Scan the process table once, and only if some claim could need it
     // (a non-process-backed same-host claim with a clone path to probe).
-    let needs_probe = claims.iter().any(|c| {
-        !c.process_backed && !c.clone_path.is_empty() && !c.host.is_empty() && c.host == our_host
-    });
+    let needs_probe = claims.iter().any(|c| session_clone(c, our_host).is_some());
     let live_sessions = if needs_probe {
         crate::process_probe::probe_live_claude_sessions()
     } else {
         Vec::new()
     };
-    let session_live = |c: &Claim| probe_session_liveness_with(c, our_host, &live_sessions, now);
+    let mut snapshots = std::collections::HashMap::new();
     let mut live = Vec::new();
     let mut stale = Vec::new();
     for claim in claims {
-        match claim_staleness(&claim, now, our_host, strictly_alive, &session_live) {
+        let leases = session_clone(&claim, our_host).map(|root| {
+            let sessions = crate::leases::leases_dir(root);
+            let key = sessions.canonicalize().map_err(|_| root.to_path_buf());
+            // Where a lease file name may not fit under the canonical path, read it as recorded,
+            // as main does (BUG-2989); a too-long recorded path reads the canonical one.
+            let fits = |d: &PathBuf| d.as_os_str().len() + 256 <= libc::PATH_MAX as usize;
+            let dir = key.clone().ok().filter(fits).unwrap_or(sessions);
+            snapshots
+                .entry(key)
+                .or_insert_with(|| crate::leases::list_leases_in(&dir))
+                .as_slice()
+        });
+        let session_live =
+            |c: &Claim| probe_session_liveness_with(c, our_host, &live_sessions, now, leases);
+        match claim_staleness(&claim, now, our_host, strictly_alive, session_live) {
             Some(reason) => stale.push((claim, reason)),
             None => live.push(claim),
         }
@@ -6036,6 +6057,109 @@ ttl_secs = 1800
         );
     }
 
+    // trace:BUG-2989 | ai:codex
+    #[test]
+    fn bug_2989_partition_reads_each_clone_once_and_matches_fresh_checks() {
+        use crate::leases::{SessionLease, LEASE_TABLE_READS};
+        let clone = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let missing = tempfile::tempdir().unwrap();
+        let sessions = crate::leases::leases_dir(clone.path());
+        std::fs::create_dir_all(&sessions).unwrap();
+        std::fs::create_dir_all(crate::leases::leases_dir(other.path())).unwrap();
+        let lease: SessionLease = serde_json::from_value(serde_json::json!({
+            "id": "live", "scope": "LIVE", "slug": "live", "owner": "test",
+            "worktree_path": clone.path(), "branch": "main", "hostname": "local",
+            "started_at": "2026-10-01T22:00:00Z",
+            "pid_namespace": crate::agent_registry::current_pid_namespace(),
+            "active_pid": std::process::id()
+        }))
+        .unwrap();
+        std::fs::write(sessions.join("live.toml"), toml::to_string(&lease).unwrap()).unwrap();
+        std::os::unix::fs::symlink("absent", sessions.join("unreadable.toml")).unwrap();
+        std::fs::write(sessions.join("malformed.toml"), "scope = [").unwrap();
+
+        let now = at("2026-10-01T23:00:00Z");
+        let rows = [
+            ("live", clone.path(), "local", true),
+            ("ended", clone.path(), "local", false),
+            ("unreadable", clone.path(), "local", false),
+            ("malformed", clone.path(), "local", false),
+            ("live", clone.path(), "remote", false),
+            ("live", other.path(), "local", false),
+            ("live", missing.path(), "local", false),
+            ("ended", missing.path(), "local", false),
+        ];
+        let mut claims = Vec::new();
+        let (mut expected_live, mut expected_stale) = (Vec::new(), Vec::new());
+        for (scope, root, host, live) in rows {
+            let mut claim = lease_claim(host, 1, "2026-10-01T22:00:00Z");
+            claim.scope = scope.into();
+            claim.clone_path = root.display().to_string();
+            let verdict = claim_staleness(&claim, now, "local", strictly_alive, |c| {
+                probe_session_liveness_with(c, "local", &[], now, None)
+            });
+            assert_eq!(
+                verdict.as_deref(),
+                (!live).then_some("heartbeat 3600s old, past its 1800s TTL"),
+                "{claim:?}"
+            );
+            match verdict {
+                Some(reason) => expected_stale.push((claim.clone(), reason)),
+                None => expected_live.push(claim.clone()),
+            }
+            claims.push(claim);
+        }
+        LEASE_TABLE_READS.set(0);
+        let actual = partition_claims(claims, now, "local");
+        assert_eq!(LEASE_TABLE_READS.replace(0), 3, "one lookup per clone");
+        assert_eq!(actual, (expected_live, expected_stale), "snapshot parity");
+    }
+
+    // trace:BUG-2989 | ai:codex
+    #[test]
+    fn bug_2989_partition_reads_symlinked_session_directory_once() {
+        use crate::leases::LEASE_TABLE_READS;
+
+        let fixture = tempfile::tempdir().unwrap();
+        let clone = fixture.path().join("clone");
+        let symlink = fixture.path().join("alias");
+        std::fs::create_dir_all(crate::leases::leases_dir(&clone)).unwrap();
+        std::os::unix::fs::symlink(&clone, &symlink).unwrap();
+
+        let now = at("2026-10-01T23:00:00Z");
+        // Put the alias first so it supplies the only directory read.
+        let claims = [symlink, clone].map(|root| {
+            let mut claim = lease_claim("local", 1, "2026-10-01T22:00:00Z");
+            claim.clone_path = root.display().to_string();
+            claim
+        });
+        LEASE_TABLE_READS.set(0);
+        partition_claims(claims.into(), now, "local");
+        assert_eq!(LEASE_TABLE_READS.replace(0), 1);
+        let dir = crate::leases::LEASE_TABLE_DIR.take();
+        let want = fixture.path().join("clone/.aida/sessions");
+        assert_eq!(dir, want.canonicalize().unwrap());
+    }
+
+    // trace:BUG-2989 | ai:claude
+    #[test]
+    fn bug_2989_a_too_long_canonical_path_is_read_through_its_short_alias() {
+        let fixture = tempfile::tempdir().unwrap();
+        let mut deep = fixture.path().canonicalize().unwrap();
+        while deep.as_os_str().len() < 4070 {
+            deep.push("d".repeat((4070 - deep.as_os_str().len()).clamp(2, 200) - 1));
+        }
+        let alias = fixture.path().join("a");
+        std::fs::create_dir_all(crate::leases::leases_dir(&deep)).unwrap();
+        std::os::unix::fs::symlink(&deep, &alias).unwrap();
+        let mut claim = lease_claim("local", 1, "2026-10-01T22:00:00Z");
+        claim.clone_path = alias.display().to_string();
+        partition_claims(vec![claim], at("2026-10-01T23:00:00Z"), "local");
+        let read = crate::leases::LEASE_TABLE_DIR.take();
+        assert_eq!(read, crate::leases::leases_dir(&alias));
+    }
+
     /// `partition_claims` is the single entry point every reporting surface
     /// uses, so a new reader cannot forget the predicate. Asserts the split
     /// keeps the live claim and reports the reason for the dead one.
@@ -6203,36 +6327,36 @@ ttl_secs = 1800
         c.clone_path = clone_root.display().to_string();
         let now_t = Utc::now();
         assert!(
-            probe_session_liveness_with(&c, "imac", &[], now_t),
+            probe_session_liveness_with(&c, "imac", &[], now_t, None),
             "a standing lease for the scope must affirm the claim"
         );
         assert!(
-            !probe_session_liveness_with(&c, "otherhost", &[], now_t),
+            !probe_session_liveness_with(&c, "otherhost", &[], now_t, None),
             "a remote host is never affirmed"
         );
         let mut other_scope = c.clone();
         other_scope.scope = "BUG-0000".to_string();
         assert!(
-            !probe_session_liveness_with(&other_scope, "imac", &[], now_t),
+            !probe_session_liveness_with(&other_scope, "imac", &[], now_t, None),
             "a scope with no lease in the holder clone is not affirmed"
         );
         let mut gone_clone = c.clone();
         gone_clone.clone_path = clone_root.join("nope").display().to_string();
         assert!(
-            !probe_session_liveness_with(&gone_clone, "imac", &[], now_t),
+            !probe_session_liveness_with(&gone_clone, "imac", &[], now_t, None),
             "a deleted clone is not affirmed"
         );
         let mut locked = c.clone();
         locked.process_backed = true;
         assert!(
-            !probe_session_liveness_with(&locked, "imac", &[], now_t),
+            !probe_session_liveness_with(&locked, "imac", &[], now_t, None),
             "the probe never applies to a process-backed claim"
         );
         // Reap the worktree: the lease now classifies Stale → no affirmation,
         // so the TTL backstop reclaims a genuinely gone same-host holder.
         std::fs::remove_dir(&worktree).unwrap();
         assert!(
-            !probe_session_liveness_with(&c, "imac", &[], now_t),
+            !probe_session_liveness_with(&c, "imac", &[], now_t, None),
             "a deleted worktree must not be affirmed"
         );
     }

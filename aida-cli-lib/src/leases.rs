@@ -837,13 +837,24 @@ pub(crate) fn worktree_occupant<'a>(
         .find(|l| l.worktree_path == worktree && is_live(l))
 }
 
+// trace:BUG-2989 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LEASE_TABLE_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static LEASE_TABLE_DIR: std::cell::RefCell<std::path::PathBuf> = Default::default();
+}
+
 pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
-    let dir = leases_dir(project_root);
-    if !dir.exists() {
-        return Vec::new();
-    }
+    list_leases_in(&leases_dir(project_root))
+}
+
+pub(crate) fn list_leases_in(dir: &std::path::Path) -> Vec<SessionLease> {
     let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dir) {
+    #[cfg(test)]
+    LEASE_TABLE_READS.set(LEASE_TABLE_READS.get() + 1);
+    #[cfg(test)]
+    LEASE_TABLE_DIR.replace(dir.to_path_buf());
+    if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let p = entry.path();
             let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
