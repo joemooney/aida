@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-22T00:39:05.435910207Z
+modified_at: 2026-12-22T01:19:19.011737677Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -190,6 +190,20 @@ comments:
   modified_at: 2026-12-22T00:34:15.355417763Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b54-d9e3-7712-bce6-66c60dc0beda
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e5a290c7706 (PR 6432 round 1). It is the reference patch exactly (patch-id abbf706eec466338, 38 changed lines, 2 files).
+    Acceptance evidence: git_answer judges git by its exit status only. a_lane_never_resets_a_branch_with_unpublished_commits now runs under GIT_TRACE=1: unpublished commits and a broken ref are refused, pushed work goes ahead, and a lane at its start and a new lane go ahead. a_failed_comparison_names_the_exit_status gives exactly 'git rev-list failed (exit status: 1)'.
+    Must-fail: adding '|| !stderr.is_empty()' turns the test red at :284 (the GIT_TRACE output is taken as a failed for-each-ref). The tree was restored afterwards.
+    Final run: 84 passed, 0 failed, after the aida-cli build rc=0. All other gates were rc=0.
+    Probes: a signal exit reads 'failed (signal: N ...)'. Non-UTF-8 stdout fails through from_utf8 (known item). No refusal path was weakened; the broken-ref case is still refused.
+    Residual risks: the follow-up slice (a) to (d), the broken origin/<lane> ref with the lane at its start, and a non-UTF-8 ref name. BUG-2990 stays open.
+  created_at: 2026-12-22T01:19:19.011737677Z
+  modified_at: 2026-12-22T01:19:19.011737677Z
+  session_id: 01a29b2f263b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
