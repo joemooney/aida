@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T03:12:26.165903669Z
+modified_at: 2026-12-22T03:12:40.783379357Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -278,6 +278,13 @@ comments:
     ADVISOR SIGNED 2026-12-21 20:1x MST: brief-BUG-2988-r2b.md 4a1a5d8b824c (PR 6424 FINAL r2 revised, Claude, cap 40). Same fix line; the test calls validate_spec_in_store on a temp folder with only a legacy requirements.yaml (V2-1-050), so no store, roster or grant is involved. The seat -712 work is not reused.
   created_at: 2026-12-22T03:12:26.165903669Z
   modified_at: 2026-12-22T03:12:26.165903669Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bbc-a223-7080-b3db-728d5c6d7bd4
+  author: joe
+  content: 'Advisor ruling: 4a1a5d8b824c'
+  created_at: 2026-12-22T03:12:40.483189778Z
+  modified_at: 2026-12-22T03:12:40.483189778Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
