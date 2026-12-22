@@ -16,12 +16,12 @@ description: |
   - [ ] A3. The help line of "has no JSON projection" names a form that works.
 
   OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T07:15:40.527101558Z
+modified_at: 2026-12-22T21:09:53.819761792Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -462,6 +462,11 @@ comments:
   created_at: 2026-12-22T07:15:40.527096108Z
   modified_at: 2026-12-22T07:15:40.527096108Z
   session_id: 01a29c964be1
+- id: 01a29f96-dc1b-7d40-b454-4ed818e2d448
+  author: lane-recovery
+  content: Reference merge `1aeb0206b010e9441cbe8e3579f85abb4bed58d2` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-22T21:09:53.819719571Z
+  modified_at: 2026-12-22T21:09:53.819719571Z
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
@@ -553,6 +558,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29f96-dc1b-7d40-b454-4ee5a4f05b65
+  author: lane-recovery
+  timestamp: 2026-12-22T21:09:53.819761643Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
