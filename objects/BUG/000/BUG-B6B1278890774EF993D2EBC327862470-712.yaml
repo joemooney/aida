@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T01:13:13.374481376Z
+modified_at: 2026-12-22T01:13:26.621936849Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -263,6 +263,15 @@ comments:
   created_at: 2026-12-22T00:36:58.932334690Z
   modified_at: 2026-12-22T00:36:58.932334690Z
   session_id: 01a29ada657a
+- id: 01a29b4f-795d-72f3-94c5-99a112aa37e3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review (round r2, not published)
+    Reviewed HEAD: 8f62e0c07c1 + the uncommitted reference-BUG-2988-r2.patch (patch-id 75e2c553c7a7b7a4, exactly 40 lines). The code line is correct: the prefix rule is byte-identical to main 2e1aad532c4 (dispatch_authority.rs:844-851), and the object-ID rule judges only the node part. The new test cannot pass: removing .aida-store also deletes registry/team.toml, so the fixture's advisor grant is refused (RosterDenied) before validate_spec_in_store runs. Lane evidence: fixed tree, a_spec_with_a_node_id_starts_its_lane_from_the_default_branch ok and a_legacy_id_with_a_digit_in_its_prefix_is_accepted FAILED at test line 392 with the roster error. Must-fail tree (whole-ID check): same roster error, so it is red for the wrong reason. The two reviewer-cleanup tests also fail in this lane because of the sandbox process scan, as in rounds 0 and 1. No commit and no push, because a red test in the final round would close the PR. Punted as a design fork; the lean is on the punt.
+  created_at: 2026-12-22T01:13:26.621936849Z
+  modified_at: 2026-12-22T01:13:26.621936849Z
+  session_id: 01a29b3cf09c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
