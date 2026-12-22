@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T05:43:18.712054699Z
+modified_at: 2026-12-22T05:43:40.680555163Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -161,6 +161,25 @@ comments:
   content: 'Advisor ruling: 61a0aa83e435'
   created_at: 2026-12-22T05:43:18.462009630Z
   modified_at: 2026-12-22T05:43:18.462009630Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c46-b94b-7f03-bd7d-562d89a7ca4e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4406):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3ccddee79a76
+    Recorded: 2026-12-21T20:08:13.058760690+00:00
+    Findings:
+    1. Do not route an existing Claude branch through dispatch impl as a matching retry. A denied fresh queue pickup with an explicit or inferred idle branch carrying local-only commits reaches queue_cmd/work.rs:5839–5846. The new hint at lane_admission.rs:262–270 prints dispatch impl for that same branch. If the advisor submits it and the request runs, dispatch.rs:2852 takes the default branch as the start ref and :2566/:2589 use checkout/worktree add -B, resetting the existing branch and dropping its unpushed commits from the branch tip. The occupancy check admits an unoccupied branch. On pinned main 3ca17a63b08a179c5ad727a8395875d7be33ff44, the denied pickup stops at the slot error, and an admitted ordinary pickup reuses the existing branch at session_start.rs:3440–3450. This differs from the requested “matching aida dispatch request impl command” behavior. Show a continuation that preserves the existing branch tip, or withhold the ready-to-run impl command when a safe continuation is unavailable. Cover an existing idle branch with an unpushed commit in the production refusal test.
+    2. Preserve the supplied brief on the in-drain fresh headless route. The criterion asks for the command with “the spec, branch, vendor and brief already given.” A fresh single-spec implementer queue pickup inside a drain can accept --brief at queue_cmd/work.rs:5397–5406 but skips standalone reservation and reaches exec_vendor_headless at :7866. If the startup bind is denied there, session/headless.rs:2037–2039 hardcodes None for the brief and the command prints --brief='<FILE>'. The user supplied a real file. Pass its path through or give guidance that explicitly accounts for it, and cover the production call path.
+    3. The printed command loses an already supplied brief when its Linux filename contains a non-UTF-8 byte. The pickup accepts a Path and validates the file content as UTF-8 in brief.rs:1102 and :1154. With a valid UTF-8 brief body in such a file, a denied standalone reservation passes Some(path), but the new Path::to_str at lane_admission.rs:263 discards it and emits the same <FILE> placeholder as an omitted option. The spec asks for the brief already given. Preserve supported path bytes in the hint or explicitly tell the caller that this filename cannot be represented and how to supply it.
+    4. The completing scope includes “The help of take and impl says ‘the project’s default branch’.” The diff only updates impl at dispatch_args.rs:86. Take still describes a PR-branch takeover at :66, which agrees with dispatch.rs:2740 using origin/<PR branch>. Reconcile the spec with the two actual start refs, then verify both help entries against the agreed wording.
+    5. Keep TASK-4406 open if the PR leaves claimed behavior unmet. Both the PR title and head commit subject currently end in (TASK-4406). Fix the outstanding claimed behavior before completing the spec, or use (Refs TASK-4406) in both the title and commit subject for a partial slice.
+    6. Advisor follow-up for a partial slice: TASK-4406 is Done. Move it back to In Progress before a Refs-only version lands, since BUG-2696 can reconcile a Done spec to Completed from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-22T05:43:30.379820624Z
+  modified_at: 2026-12-22T05:43:30.379820624Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
