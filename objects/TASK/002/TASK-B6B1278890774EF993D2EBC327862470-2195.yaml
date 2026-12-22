@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-21T23:24:34.145354197Z
+modified_at: 2026-12-22T00:34:34.319538981Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -134,6 +134,14 @@ comments:
     ADVISOR NOTE (2026-12-21 16:3x MST), PR 6428 r1 (TASK-4405): product's revision accepted, still cap 60. (1) The text says "replace the whole gate_branches declaration (every line, or the whole table)", so a multiline inline value is covered. (4) The test keeps a [gate_branches] table followed by [mandate.human_gates], applies the instruction literally, and checks that both are still read. Known limits for the PR body: (2) 256 apostrophes in a value panic in toml_write (an operator-written config; not this round); (3) a config replaced between the two reads.
   created_at: 2026-12-21T23:24:34.145354197Z
   modified_at: 2026-12-21T23:24:34.145354197Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29b2b-e50f-7153-8845-4973d3d0f9de
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 17:4x MST: brief-TASK-4405-r1.md 6b99a7f0de15 (PR 6428 r1, codex, cap 60, lane runs the must-fail; known items AIDA_HOME, toml writer panic, config replaced between reads go in the PR body).
+  created_at: 2026-12-22T00:34:34.319538981Z
+  modified_at: 2026-12-22T00:34:34.319538981Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
