@@ -1325,6 +1325,40 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         branch,
         base,
     } = cmd.options();
+    // An explicit --role whose user config marks it uncontained launches as an
+    // explicit bypass would: Claude gets bypassPermissions, Codex and agy their
+    // bypass flag. Explicit posture flags and --no-default-flags win.
+    // trace:STORY-HOME-1113 | ai:claude
+    let is_claude = matches!(cmd, AgentNewCommand::Claude { .. });
+    let role_uncontained = !*no_default_flags
+        && !*sandbox
+        && permission_mode.is_none()
+        && !*bg
+        && match role.as_deref() {
+            Some(r) => {
+                let base = match cwd {
+                    Some(dir) => dir.clone(),
+                    None => std::env::current_dir()?,
+                };
+                let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+                crate::agent_config::load_role_uncontained(&root, r)?
+            }
+            None => false,
+        };
+    if role_uncontained {
+        eprintln!(
+            "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
+            role.as_deref().unwrap_or_default()
+        );
+    }
+    let role_permission_mode =
+        (role_uncontained && is_claude).then(|| "bypassPermissions".to_string());
+    let permission_mode = if role_permission_mode.is_some() {
+        &role_permission_mode
+    } else {
+        permission_mode
+    };
+    let bypass_sandbox = &(*bypass_sandbox || (role_uncontained && !is_claude));
     // trace:STORY-2215 STORY-2254 | ai:claude — detached launches never mint inline.
     GRANT_INLINE_OFFER.store(
         inline_offer_enabled(*grant_inline, *bg),
