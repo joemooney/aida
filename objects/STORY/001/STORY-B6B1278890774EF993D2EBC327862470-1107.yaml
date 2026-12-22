@@ -1,0 +1,37 @@
+id: 01a29b39-be6c-7cb2-b63d-25b041ce370f
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1107
+title: Sandboxed seats start in a named seat worktree, not the main checkout
+description: |
+  Reported by the operator on 2026-12-21: a project's main checkout fills with untracked empty files (.bashrc, .bash_profile, .profile, .zshrc, .zprofile, .gitconfig, .gitmodules, .mcp.json, .ripgreprc, .idea, .vscode, .claude/agents, .claude/launch.json, .claude/loop.md, .claude/output-styles, .claude/routines, .claude/workflows). They are the sandbox's stand-ins for protected names: while a sandboxed command runs, Claude Code creates them in the folder the session started in, and they stay when a command is cut off or a seat keeps running sandboxed commands there. Seats (advisor, product) start in the main checkout today; lanes already run in their own worktrees and do not leave this clutter.
+
+  WANTED
+  1. When `aida agent new` starts a seat whose vendor runs sandboxed and whose working folder would be the project's main checkout, it starts the seat in a seat worktree of its own instead, on the project's default branch, detached or on a seat branch, never touching the main checkout.
+  2. The worktree's name ties it to the seat and its process, so cleanup can find the owner: for example `<project>-seat-<role>-<handle>`, with a marker file inside naming the handle, lease, PID and start time. `aida ps` / session hygiene show it with its seat.
+  3. When the seat ends (or its lease is reaped), its seat worktree is removed if it holds no tracked change; stand-in files never count as changes. A dirty seat worktree is kept and reported, as today for lanes.
+  4. A seat that must work in the main checkout (an operator override) can still be started there with an explicit flag.
+
+  ## Acceptance
+  - [ ] A1. A sandboxed seat started with `aida agent new` runs in its named seat worktree; the main checkout gets no stand-in files.
+  - [ ] A2. The worktree name and its marker identify the seat handle, lease and PID; ending the seat removes a clean seat worktree and keeps a dirty one with a report.
+
+  OUT OF SCOPE: removing stand-in files already in a main checkout (the operator decides), and lanes (already isolated).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T00:49:42.508784648Z
+modified_at: 2026-12-22T00:49:42.508784648Z
+req_type: Story
+tags:
+- sandbox
+- seat
+- worktree
+filed_at:
+  code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2e1aad532c4
+  vendor: claude
+  session: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
