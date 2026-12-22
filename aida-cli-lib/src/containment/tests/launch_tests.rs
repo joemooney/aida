@@ -1178,6 +1178,8 @@ fn task_2708_claude_lane_settings_chain_the_relay() {
 /// refuses permission skips, resume, and a missing or duplicate --settings.
 #[test]
 fn task_2708_claude_argv_finishes_settings_and_refuses_escapes() {
+    use crate::session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED;
+
     let settings = r#"{"sandbox":{"enabled":true}}"#.to_string();
     let base = |extra: &[&str]| -> Vec<String> {
         let mut args: Vec<String> = ["-p", "--setting-sources", "project", "--settings"]
@@ -1211,9 +1213,9 @@ fn task_2708_claude_argv_finishes_settings_and_refuses_escapes() {
             &["--permission-mode=bypassPermissions"][..],
             "skip its permission",
         ),
-        (&["--resume", "abc"][..], "resume"),
-        (&["--resume=abc"][..], "resume"),
-        (&["-c"][..], "resume"),
+        (&["--resume", "abc"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
+        (&["--resume=abc"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
+        (&["-c"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
         (&["--settings", "{}"][..], "exactly one"),
         (&["--settings={}"][..], "one generated --settings"),
     ] {
@@ -3510,7 +3512,7 @@ fn task_3219_interactive_native_generation_and_early_refusals() {
             } else if flag == "--dangerously-skip-permissions" {
                 "permission"
             } else {
-                "resume"
+                crate::session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
             }),
             "{error:#}"
         );
@@ -4736,9 +4738,10 @@ fn task_3219_background_entry_refuses_before_setup_and_native_argv() {
         prompt_style: AgentPromptStyle::Positional,
         contained: true,
     };
+    let resume_refusal = session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED;
     for (rotate, resume, prompt, expected) in [
         (true, None, Some("work"), "--rotate"),
-        (false, Some("session"), Some("work"), "resume waits"),
+        (false, Some("session"), Some("work"), resume_refusal),
         (false, None, None, "need a prompt"),
     ] {
         let err = agent_new_bg_dispatch(
