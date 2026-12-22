@@ -275,6 +275,19 @@ comments:
   created_at: 2026-12-22T02:13:46.218776040Z
   modified_at: 2026-12-22T02:13:46.218776040Z
   session_id: 01a29b8441f3
+- id: 01a29b87-a100-7a83-adf8-2f1ba0a565c5
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 19:2x MST), PR 6430 (BUG-2989) at 217b7b48: request-changes after the FINAL round. As ruled, it now lands as a PARTIAL: one push, Claude (codex cyber filter stopped the last lane), same branch.
+    1. Title and the single commit subject end in "(Refs BUG-2989)": squash the branch's implementation commits into one with that subject, and force-push once with lease against 217b7b48. No completing (BUG-2989) subject remains.
+    2. In the same commit, so the partial carries no regression against main: if reading the canonical sessions directory fails (for example ENAMETOOLONG), read through the recorded path, as main does, before treating the leases as absent; and if the recorded path fails, try the canonical one. A lease readable on main is never lost. Test: a canonical path too long to open while the recorded alias is short -> the lease is read.
+    MUST FAIL, run by the lane: drop the fallback -> that test is red.
+    BUG-2989 stays open: the follow-up is the A3 workstation evidence at the landed head (product measures it), then the spec completes by hand.
+    CAP 30 changed lines over 217b7b48. LANDING: clean independent review at the new head, full CI. If this is refused again, the PR closes.
+  created_at: 2026-12-22T02:14:46.354670761Z
+  modified_at: 2026-12-22T02:14:46.354670761Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
