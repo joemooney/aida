@@ -38,12 +38,12 @@ description: |-
   - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T02:33:00.865260885Z
+modified_at: 2026-12-22T02:33:22.173123151Z
 req_type: Story
 tags:
 - agent
@@ -846,6 +846,15 @@ history:
   session_id: 01a29b78bd42
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a29b98-a5fd-7812-b95c-648432fac2be
+  author: dirtlab
+  timestamp: 2026-12-22T02:33:22.173190427Z
+  session_id: 01a29b78bd42
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -857,3 +866,9 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
+attention_reason:
+  category: design-fork
+  detail: 'Round 3 reference patch (applied as given, local commit fa1d98a9ebf, not pushed) turns the gate cargo test -p aida-ci-guards --lib red: story_2326_launch_ratchet_tests::launch_sites_outside_the_launcher_match_the_ledger counts 2 new launch markers in aida-cli-lib/src/host_hooks.rs (Command::new(format!("/proc/self/fd/{fd}")) is not a listed non-vendor spelling; .pre_exec( always counts). The ledger sums exactly to CEILING=131 (''may only fall''). The brief''s constraints conflict: FILES = host_hooks.rs + tests only, CAP 90 (reference is 88), ''take it as it is'', gates rc=0. Options: (A) ledger aida-cli-lib/src/host_hooks.rs: 2 ''not a vendor child: host hook exec through its verified descriptor; pre_exec clears FD_CLOEXEC'' and CEILING 131->133 in story_2326_launch_ratchet_tests.rs (third file, raises a may-only-fall ceiling, ~91 changed lines); (B) stay in the two files: bind the path to a listed spelling (let exe = ..; Command::new(exe)) and replace pre_exec by clearing FD_CLOEXEC in the parent around spawn (diverges from the signed reference; the read-only hook descriptor can leak into a child another thread spawns in that window); (C) operator options per the ruling. Everything else is green on fa1d98a9ebf: must-fail red as required (''swapped''), restored; host_hooks+story_1888 65 passed; check 0 warnings; build OK; fmt, ratchets --only-set, structural guards OK. make check-ci-fast not run.'
+  lean: 'A: the ledger header already names process-group pre_exec setup as a ''not a vendor child'' entry, and it keeps the advisor-signed exec mechanism unchanged; it needs advisor yes for the third file, the ceiling raise and a cap of ~91.'
+  raised_by: implementer
+  raised_at: 2026-12-22T02:33:22.173123151Z
