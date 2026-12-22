@@ -20,12 +20,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-21T23:05:51.674509591Z
+modified_at: 2026-12-22T00:10:32.339076890Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
 - deferred-comment:finding-hash:4d63ff9a
 - deferred-comment:finding-hash:69903129
+- deferred-comment:finding-hash:9c4547cb
+- deferred-comment:finding-hash:aefeb5c6
 relationships:
 - rel_type:
     custom: implemented-by
@@ -175,6 +177,30 @@ comments:
   modified_at: 2026-12-21T23:00:35.768494709Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b15-e17a-7323-b418-1c5af2304b49
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aefeb5c6
+
+    from-review:BUG-2988
+    Reviewed sha: 8f62e0c07c1a2371c11f34a236ab51364d348692
+
+    Deferred follow-up for publication evidence. The PR body still describes the 17c3047548b patch and its tests, including the superseded letters-or-digits-only rule. Add the signed brief's round-1 section with the actual node and duplicate rules, the four mutation results, the exact-tree targeted run, and the explicitly excluded alias and sequence limitations. Existing FAST CI at the reviewed head does not run the focused test.
+  created_at: 2026-12-22T00:10:32.186111080Z
+  modified_at: 2026-12-22T00:10:32.186111080Z
+  session_id: 01a29b11a9e9
+- id: 01a29b15-e213-7762-9f12-68fb4d674e99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c4547cb
+
+    from-review:BUG-2988
+    Reviewed sha: 8f62e0c07c1a2371c11f34a236ab51364d348692
+
+    Deferred follow-up at aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs:365. Remove the unused clap::Parser import. TEST_CLI.try_parse_from is an inherent CliSupport method in aida-cmdkit/src/cmdkit.rs:345.
+  created_at: 2026-12-22T00:10:32.339065489Z
+  modified_at: 2026-12-22T00:10:32.339065489Z
+  session_id: 01a29b11a9e9
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
