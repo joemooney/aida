@@ -25,8 +25,10 @@ fn quiet_inputs() -> SessionInputs {
         entry: None,
         lease_id: None,
         purpose: None,
+        grant: None,
         mandate: crate::gate::mandate::MandateState::None,
         user: "operator-under-test".into(),
+        aliases: aida_core::node_alias::NodeAliasMap::load,
     }
 }
 
@@ -423,6 +425,9 @@ fn idle_next_item_skips_finished_work_and_reaches_the_role_pool() {
             next: Some("TASK-1-012 Open work".into())
         }
     );
+    assert!(view.render_human().contains("\ngrant:    none\n"));
+    assert!(view.render_toon().contains("\ngrant: none\n"));
+    assert!(serde_json::to_value(view).unwrap().get("grant").is_none());
 }
 
 fn active_mandate() -> crate::gate::mandate::Mandate {
@@ -481,6 +486,20 @@ fn goal_line_gathers_the_mandate_and_the_purpose() {
     );
 }
 
+fn grant_fixture() -> GrantStatusGrant {
+    GrantStatusGrant {
+        id_prefix: "aabbccdd".into(),
+        seat: Some("product".into()),
+        expires_at: Some("2026-12-21T18:22:00Z".parse().unwrap()),
+        valid: true,
+        binding: vec!["proc:4242@12345".into()],
+        bound_to: "process 4242".into(),
+        binding_ok: Some(true),
+        via: Some("proc"),
+        rejection: None,
+    }
+}
+
 fn sample() -> WhoamiView {
     WhoamiView {
         handle: "claude-product-01".into(),
@@ -506,6 +525,12 @@ fn sample() -> WhoamiView {
             lease: Some("01a18d217056".into()),
             age_secs: Some(150),
         },
+        grant: Some(GrantLine::observed(
+            grant_fixture(),
+            "2026-12-21T00:00:00Z".parse().unwrap(),
+            || None,
+        )),
+        grant_unavailable: false,
         goal: Some(GoalLine {
             advisor_goal: None,
             mandate: Some("MANDATE ship-held · 5h50m left · by joe · gates: none".into()),
@@ -521,7 +546,7 @@ fn sample() -> WhoamiView {
 // The compact block carries every line, in order, with the node's label and
 // canonical id and its role as prose.
 #[test]
-fn human_block_renders_every_line() {
+fn valid_grant_and_mandate_render_on_separate_lines_in_order() {
     // Color is off when stdout is not a terminal, as under the test harness.
     let out = sample().render_human();
     let lines: Vec<&str> = out.lines().collect();
@@ -536,12 +561,42 @@ fn human_block_renders_every_line() {
     assert!(lines[2].starts_with("mail:     0 unread · 1 shared · 0 urgent"));
     assert!(lines[2].ends_with("→ aida mailbox inbox"));
     assert_eq!(lines[3], "working:  STORY-HOME-095 (lease 2m)");
-    assert_eq!(
-        lines[4],
-        "goal:     MANDATE ship-held · 5h50m left · by joe · gates: none · purpose: product intake"
-    );
-    assert_eq!(lines[5], "worktree: /home/joe/ai/aida (main)");
-    assert_eq!(lines.len(), 6);
+    assert_eq!(lines[4], "grant:    product · valid · 18h22m left");
+    let mandate = "ship-held · 5h50m left · by joe · gates: none";
+    assert_eq!(lines[5], format!("mandate:  {mandate}"));
+    assert_eq!(lines[6], "goal:     purpose: product intake");
+    assert_eq!(lines[7], "worktree: /home/joe/ai/aida (main)");
+    assert_eq!(lines.len(), 8);
+    let toon = sample().render_toon();
+    assert!(toon.contains(&format!(
+        "working: STORY-HOME-095 (lease 2m)\ngrant: product · valid · 18h22m left\nmandate: {mandate}\ngoal: purpose: product intake\n"
+    )));
+}
+
+#[test]
+fn grant_refusals_render_without_stale_or_unredacted_advice() {
+    let binding = format!("Session grant aabbccdd… (reviewer) was rejected: it is bound to process 4242, and this process does not run under it. {}", auth::rebind_recovery("reviewer"));
+    let child = r#"This session could not present its grant binding. From your operator terminal, run `eval "$(aida role enter advisor --delegate-seat reviewer)"`, then retry the original launch in that shell (use `aida agent new` for a managed session)"#;
+    let expired = "Session grant aabbccdd… (reviewer) was rejected: it expired. Re-enter it at a terminal: `aida role enter reviewer`";
+    for (seat, text, rejection) in [
+        ("reviewer", binding.as_str(), child),
+        ("unknown", expired, SEAT_RECOVERY),
+        ("unknown", "", SEAT_RECOVERY),
+    ] {
+        let mut grant = grant_fixture();
+        grant.valid = text.is_empty();
+        grant.seat = (seat != "unknown").then(|| seat.into());
+        let expected = format!("grant: {seat} · REFUSED: {rejection}\n");
+        grant.rejection = (!text.is_empty()).then(|| text.into());
+        let mut view = sample();
+        let parent = || Some("advisor".into());
+        view.grant = Some(GrantLine::observed(grant, Utc::now(), parent));
+        let out = view.render_toon();
+        assert!(out.contains(&expected), "{expected}\n{out}");
+        let human = view.render_human();
+        assert!(human.contains(&expected.replacen("grant: ", "grant:    ", 1)));
+        assert!(!serde_json::to_string(&view).unwrap().contains("aabbccdd"));
+    }
 }
 
 // An AIDA lease id is labelled `lease`, never `session`: `session` is kept
@@ -560,7 +615,8 @@ fn lease_id_is_labelled_lease_not_session() {
     assert!(toon.contains("lease: 01a18d217056\n"), "{toon}");
 }
 
-// A harness session id hides the lease id from the header.
+// A harness session id hides the lease id from the header. A slow alias load
+// leaves the grant wait less time, never a fresh budget (STORY-4456).
 #[test]
 fn harness_session_id_is_preferred_over_the_lease_id() {
     let (dir, _store) = project();
@@ -571,11 +627,23 @@ fn harness_session_id_is_preferred_over_the_lease_id() {
     let inputs = SessionInputs {
         entry: Some(entry),
         lease_id: Some("cccccccccccc".into()),
+        grant: Some(|_| {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            None
+        }),
+        aliases: |store| {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            aida_core::node_alias::NodeAliasMap::load(store)
+        },
         ..quiet_inputs()
     };
+    let start = Instant::now();
     let view = collect_with(dir.path(), dir.path(), &facts, inputs, Utc::now());
     assert_eq!(view.session_id.as_deref(), Some("019a2b3c"));
     assert_eq!(view.lease_id, None);
+    assert!(view.grant_unavailable && start.elapsed().as_millis() < 300);
+    assert_eq!(view.grant_text(), "unavailable (not read in time)");
+    assert!(serde_json::to_value(view).unwrap()["grant_unavailable"] == true);
 }
 
 // AC2: a partial mail view says so instead of reading as caught up.
@@ -600,11 +668,11 @@ fn idle_shows_the_next_queued_item() {
     assert!(v.render_toon().contains("working: idle\n"));
 }
 
-// AC4: the goal line is omitted when there is no mandate and no purpose.
 #[test]
-fn goal_line_omitted_when_absent() {
+fn mandate_and_goal_are_independently_optional() {
     let mut v = sample();
-    v.goal = None;
+    v.goal.as_mut().unwrap().purpose = None;
+    assert!(v.render_toon().contains("mandate:"));
     assert!(!v.render_toon().contains("goal:"));
     v.goal = Some(GoalLine {
         advisor_goal: None,
@@ -612,6 +680,7 @@ fn goal_line_omitted_when_absent() {
         purpose: Some("triage".into()),
     });
     assert!(v.render_toon().contains("goal: purpose: triage"));
+    assert!(!v.render_toon().contains("mandate:"));
 }
 
 // AC6: a terminal gets the human block; a pipe (no terminal, no pin) gets
@@ -638,6 +707,8 @@ fn output_mode_follows_the_terminal() {
             "node",
             "mail",
             "working",
+            "grant",
+            "mandate",
             "goal",
             "worktree"
         ]
@@ -655,6 +726,13 @@ fn json_projection_is_structured() {
     assert_eq!(value["working"]["age_secs"], 150);
     assert_eq!(value["node"]["label"], "HOME");
     assert_eq!(value["worktree"]["branch"], "main");
+    let mandate = sample().goal.unwrap().mandate.unwrap();
+    assert_eq!(value["goal"]["mandate"], mandate);
+    let grant = serde_json::json!({
+        "seat": "product", "valid": true, "expires_at": "2026-12-21T18:22:00Z", "rejection": null
+    });
+    assert_eq!(value["grant"], grant);
+    assert!(!value.to_string().contains("4242"));
 }
 
 // AC7: the caller-identity fields scripts read stay available.
