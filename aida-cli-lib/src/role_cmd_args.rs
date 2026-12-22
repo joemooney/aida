@@ -36,10 +36,19 @@ pub enum RoleCommand {
         no_title: bool,
 
         /// Explicitly allow this session to issue child grants for this seat.
-        /// May be repeated; omitted means this session cannot delegate seats.
+        /// May be repeated; replaces any `[seat.default_delegations]` default
+        /// for this seat (advisor defaults to advisor, implementer, integrator,
+        /// reviewer, intersected with your team roster).
         // trace:STORY-1473, TASK-1592 | ai:antigravity
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
         #[clap(long = "delegate-seat")]
         delegate_seats: Vec<String>,
+
+        /// Issue this grant with no delegated child seats, overriding any
+        /// `[seat.default_delegations]` default for this seat.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+        #[clap(long = "no-delegate", conflicts_with = "delegate_seats")]
+        no_delegate: bool,
 
         /// Grant time-to-live duration (e.g. 72h), capped by [seat] max_grant_hours (default 24, hard ceiling 168h).
         // trace:TASK-1787 | ai:antigravity

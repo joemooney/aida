@@ -633,6 +633,16 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             reason: "grant lifetime ceiling — edit ~/.aida/config.toml deliberately",
         },
     },
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+    KnobSpec {
+        section: "seat.default_delegations",
+        key: "*",
+        doc: "Default child seats delegated by `aida role enter <seat>` when neither `--delegate-seat` nor `--no-delegate` is passed (advisor defaults to advisor, implementer, integrator, reviewer; always intersected with your team roster). Global ~/.aida/config.toml sets or widens defaults; project .aida/config.toml may only narrow them.",
+        default: "advisor = [\"advisor\", \"implementer\", \"integrator\", \"reviewer\"]",
+        edit: EditSafety::ReadOnly {
+            reason: "seat delegation policy — edit ~/.aida/config.toml deliberately",
+        },
+    },
     // --- [mandate] — mandate lifetime cap (read-only: security-relevant). ---
     // trace:STORY-2828 | ai:claude
     KnobSpec {
@@ -3996,6 +4006,17 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             seat::MANDATE_MAX_TTL_KEY,
             crate::gate::mandate::MAX_TTL.num_hours() as u32,
         );
+        let advisor_delegations = seat::resolve_default_delegations(Some(project_root), "advisor");
+        let advisor_delegations_value = if advisor_delegations.seats.is_empty() {
+            "(none)".to_string()
+        } else {
+            advisor_delegations.seats.join(", ")
+        };
+        let advisor_delegations_source = match advisor_delegations.source {
+            CapSource::Default => PolicySource::Default,
+            CapSource::Global => PolicySource::GlobalConfig,
+            CapSource::Project => PolicySource::ProjectConfig,
+        };
         sections.push(PolicySection {
             section: "seat",
             header: "[seat] — seat authority grant policy".to_string(),
@@ -4011,6 +4032,17 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                     source: source(&inline),
                 },
             ],
+        });
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+        sections.push(PolicySection {
+            section: "seat.default_delegations",
+            header: "[seat.default_delegations] — default delegated seats on `aida role enter`"
+                .to_string(),
+            rows: vec![PolicyRow {
+                key: "advisor",
+                value: advisor_delegations_value,
+                source: advisor_delegations_source,
+            }],
         });
         sections.push(PolicySection {
             section: "mandate",

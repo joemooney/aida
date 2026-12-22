@@ -1326,8 +1326,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         base,
     } = cmd.options();
     // trace:STORY-2215 STORY-2254 | ai:claude — detached launches never mint inline.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity — rotating launches never mint inline.
     GRANT_INLINE_OFFER.store(
-        inline_offer_enabled(*grant_inline, *bg),
+        inline_offer_enabled(*grant_inline, *bg, *rotate),
         std::sync::atomic::Ordering::Relaxed,
     );
     match cmd {
@@ -3473,7 +3474,7 @@ pub(crate) fn agent_new_with_config_wake(
                 .and_then(|lease| lease.role.as_deref())
         })
         .or_else(|| spec.as_deref().map(agent_new_scope_role));
-    preflight_agent_new_delegation(&project_root, expected_role)?;
+    preflight_agent_new_delegation_with_rotate(&project_root, expected_role, rotate)?;
     crate::gate::seat_authority::validate_launch_delegable_seats(
         &project_root,
         expected_role,
@@ -4673,10 +4674,19 @@ pub(crate) fn preflight_agent_new_delegation(
     project_root: &std::path::Path,
     role: Option<&str>,
 ) -> Result<()> {
+    preflight_agent_new_delegation_with_rotate(project_root, role, false)
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn preflight_agent_new_delegation_with_rotate(
+    project_root: &std::path::Path,
+    role: Option<&str>,
+    rotate: bool,
+) -> Result<()> {
     if let Some(role) = role {
         let seat = canonical_role_name(role);
         // trace:STORY-2215 | ai:claude
-        offer_inline_parent_grant(project_root, &seat)?;
+        offer_inline_parent_grant(project_root, &seat, rotate)?;
         let parent = crate::gate::seat_authority::current_grant(project_root);
         crate::gate::seat_authority::validate_child_delegation(project_root, &seat).map_err(
             |cause| {
@@ -4699,13 +4709,18 @@ pub(crate) fn preflight_agent_new_delegation(
 static GRANT_INLINE_OFFER: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// Whether `aida agent new` turns the offer on. Never for `--bg`: a
-/// background child of a seat that needs a grant is refused anyway (its grant
-/// could not be bound to it), and one of a baseline seat runs ungranted, so a
-/// grant minted for either would be asked for and never used.
+/// Whether `aida agent new` turns the offer on. Never for `--bg` (a background
+/// child of a seat that needs a grant is refused anyway, and one of a baseline
+/// seat runs ungranted) and never for `--rotate` (a rotating relay must start
+/// under an explicit `aida role enter` parent grant).
 // trace:STORY-2215 | ai:claude
-pub(crate) fn inline_offer_enabled(mode: crate::agent_launch_args::GrantInline, bg: bool) -> bool {
-    mode == crate::agent_launch_args::GrantInline::Auto && !bg
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn inline_offer_enabled(
+    mode: crate::agent_launch_args::GrantInline,
+    bg: bool,
+    rotate: bool,
+) -> bool {
+    mode == crate::agent_launch_args::GrantInline::Auto && !bg && !rotate
 }
 
 /// Everything that decides whether `agent new` may offer the one-time grant.
@@ -4714,6 +4729,9 @@ pub(crate) fn inline_offer_enabled(mode: crate::agent_launch_args::GrantInline, 
 pub(crate) struct InlineGrantContext {
     /// `--grant-inline auto` on `aida agent new`.
     pub offer_enabled: bool,
+    /// Rotation is active (`--rotate` or `[agents.<vendor>] rotate = true` on a TTY).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+    pub rotate: bool,
     /// No grant at all is exported (an invalid or expired one does not count).
     pub grant_absent: bool,
     pub stdin_tty: bool,
@@ -4743,6 +4761,7 @@ fn inline_grant_blocking_env(name: &str) -> bool {
 // trace:STORY-2215 | ai:claude
 pub(crate) fn inline_grant_eligible(ctx: &InlineGrantContext) -> bool {
     ctx.offer_enabled
+        && !ctx.rotate
         && ctx.grant_absent
         && ctx.stdin_tty
         && ctx.stdout_tty
@@ -4762,13 +4781,17 @@ pub(crate) fn inline_grant_eligible(ctx: &InlineGrantContext) -> bool {
 /// from it exactly as today. On no, or when ineligible, nothing changes and
 /// the caller refuses as before.
 // trace:STORY-2215 | ai:claude
-fn offer_inline_parent_grant(project_root: &std::path::Path, seat: &str) -> Result<()> {
+fn offer_inline_parent_grant(
+    project_root: &std::path::Path,
+    seat: &str,
+    rotate: bool,
+) -> Result<()> {
     use crate::gate::kernel_deps as k;
     let offer_enabled = GRANT_INLINE_OFFER.load(std::sync::atomic::Ordering::Relaxed);
-    // Every launcher but an interactive `aida agent new` (and every `--bg` or
-    // `--grant-inline no` one) stops here, before any grant or roster read,
-    // so its preflight is exactly the pre-STORY-2215 refusal path.
-    if !offer_enabled {
+    // Every launcher but an interactive `aida agent new` (and every `--bg`,
+    // rotating, or `--grant-inline no` one) stops here, before any grant or
+    // roster read, so its preflight is exactly the pre-STORY-2215 refusal path.
+    if !offer_enabled || rotate {
         return Ok(());
     }
     let grant_absent = matches!(
@@ -4777,6 +4800,7 @@ fn offer_inline_parent_grant(project_root: &std::path::Path, seat: &str) -> Resu
     );
     let ctx = InlineGrantContext {
         offer_enabled,
+        rotate,
         grant_absent,
         // Read only when an offer is otherwise possible.
         roster_allows: grant_absent

@@ -134,6 +134,7 @@ fn run_agent_new(fx: &Fixture, answer: &str) -> (i32, String) {
         fx,
         "--role implementer",
         &[(PROMPT, &format!("{answer}\r"))],
+        false,
     )
 }
 
@@ -141,7 +142,12 @@ fn run_agent_new(fx: &Fixture, answer: &str) -> (i32, String) {
 /// step's answer once its prompt appears. With no step the offer must not
 /// appear: the run is awaited to its end and the caller asserts the prompt is
 /// absent from the terminal output.
-fn run_agent_new_with(fx: &Fixture, args: &str, steps: &[(&str, &str)]) -> (i32, String) {
+fn run_agent_new_with(
+    fx: &Fixture,
+    args: &str,
+    steps: &[(&str, &str)],
+    use_config_defaults: bool,
+) -> (i32, String) {
     let pair = native_pty_system()
         .openpty(PtySize {
             rows: 40,
@@ -163,9 +169,14 @@ fn run_agent_new_with(fx: &Fixture, args: &str, steps: &[(&str, &str)]) -> (i32,
     cmd.env("PATH", path_env(&fx.bin));
     cmd.cwd(&fx.repo);
     cmd.arg("-c");
+    let default_flags = if use_config_defaults {
+        ""
+    } else {
+        " --no-default-flags"
+    };
     cmd.arg(format!(
         "\"$0\" agent new claude {args} --no-resume --no-context --no-title \
-         --no-prompt --no-duplicate-check --no-default-flags; \
+         --no-prompt --no-duplicate-check{default_flags}; \
          code=$?; echo \"AGENT_NEW_EXIT=$code\"; echo \"SHELL_GRANT=[$AIDA_SESSION_GRANT]\""
     ));
     cmd.arg(env!("CARGO_BIN_EXE_aida"));
@@ -305,7 +316,7 @@ fn assert_inline_grant_refused(answer: &str) {
             .count()
     };
     let before = records();
-    let (code, text) = run_agent_new_with(&fx, "--role implementer", &[(PROMPT, answer)]);
+    let (code, text) = run_agent_new_with(&fx, "--role implementer", &[(PROMPT, answer)], false);
     assert_ne!(code, 0, "{answer:?}:\n{text}");
     assert_eq!(records(), before, "{answer:?} created a grant record");
     assert!(
@@ -321,7 +332,7 @@ fn assert_inline_grant_refused(answer: &str) {
 /// today's text without asking and without launching a child.
 fn assert_refused_without_prompting(args: &str) {
     let fx = fixture();
-    let (code, text) = run_agent_new_with(&fx, args, &[]);
+    let (code, text) = run_agent_new_with(&fx, args, &[], false);
     assert_ne!(code, 0, "{args}:\n{text}");
     assert!(!text.contains(PROMPT), "{args} must not prompt:\n{text}");
     assert!(
@@ -341,6 +352,39 @@ fn grant_inline_no_refuses_without_prompting() {
 #[test]
 fn bg_launch_refuses_without_prompting() {
     assert_refused_without_prompting("--role implementer --bg");
+}
+
+/// A `--rotate` launch must start under an explicit `aida role enter` parent
+/// grant: never offered a one-time inline grant.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+#[test]
+fn rotate_launch_refuses_without_prompting() {
+    assert_refused_without_prompting("--role implementer --rotate");
+}
+
+/// `[agents.claude] rotate = true` on a TTY also activates rotation and must
+/// refuse without offering a one-time inline grant.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+#[test]
+fn config_rotate_launch_refuses_without_prompting() {
+    let fx = fixture();
+    std::fs::write(
+        fx.repo.join(".aida/agents.toml"),
+        "[agents.claude]\nrotate = true\n",
+    )
+    .unwrap();
+    let (code, text) = run_agent_new_with(&fx, "--role implementer", &[], true);
+    assert_ne!(code, 0, "config rotate launch should fail:\n{text}");
+    assert!(
+        !text.contains(PROMPT),
+        "config rotate launch must not prompt:\n{text}"
+    );
+    assert!(
+        text.contains("no valid parent seat grant is active"),
+        "{text}"
+    );
+    assert!(!fx.calls.exists(), "no child may launch");
+    assert!(text.contains("SHELL_GRANT=[]"), "{text}");
 }
 
 /// The roster gives this user no `reviewer` seat to delegate: asking would
@@ -383,7 +427,7 @@ fn story_3801_open_interactive_launch_asks_for_the_reasoning_level() {
         (PROMPT, "y\r"),
         ("Which reasoning level?", "high\r"),
     ];
-    let (code, text) = run_agent_new_with(&fx, "--verbose", &steps);
+    let (code, text) = run_agent_new_with(&fx, "--verbose", &steps, false);
     assert_eq!(code, 0, "{text}");
     assert!(fx.calls.exists(), "the child never launched:\n{text}");
     assert!(

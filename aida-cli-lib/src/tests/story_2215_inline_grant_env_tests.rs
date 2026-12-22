@@ -9,6 +9,7 @@ use super::*;
 fn human_terminal() -> InlineGrantContext {
     InlineGrantContext {
         offer_enabled: true,
+        rotate: false,
         grant_absent: true,
         stdin_tty: true,
         stdout_tty: true,
@@ -32,6 +33,9 @@ fn each_missing_condition_withholds_the_offer() {
     type Edit = fn(&mut InlineGrantContext);
     let cases: &[(&str, Edit)] = &[
         ("--grant-inline=no", |c| c.offer_enabled = false),
+        ("rotating launch (--rotate or config rotate=true)", |c| {
+            c.rotate = true
+        }),
         ("a grant is present (valid, invalid or expired)", |c| {
             c.grant_absent = false
         }),
@@ -72,14 +76,20 @@ fn headless_and_agent_harness_env_withhold_the_offer() {
     assert!(inline_grant_eligible(&ctx));
 }
 
-/// `--bg` never offers: its child either cannot carry a grant or needs none.
+/// `--bg` and `--rotate` never offer: background children either cannot carry
+/// a grant or need none, and rotating relays must start under an explicit
+/// `aida role enter` grant so one-time grants stay single-session.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
 #[test]
 fn bg_launches_and_grant_inline_no_never_enable_the_offer() {
     use crate::agent_launch_args::GrantInline;
-    assert!(inline_offer_enabled(GrantInline::Auto, false));
-    assert!(!inline_offer_enabled(GrantInline::Auto, true));
-    assert!(!inline_offer_enabled(GrantInline::No, false));
-    assert!(!inline_offer_enabled(GrantInline::No, true));
+    assert!(inline_offer_enabled(GrantInline::Auto, false, false));
+    assert!(!inline_offer_enabled(GrantInline::Auto, true, false));
+    assert!(!inline_offer_enabled(GrantInline::Auto, false, true));
+    assert!(!inline_offer_enabled(GrantInline::Auto, true, true));
+    assert!(!inline_offer_enabled(GrantInline::No, false, false));
+    assert!(!inline_offer_enabled(GrantInline::No, true, false));
+    assert!(!inline_offer_enabled(GrantInline::No, false, true));
 }
 
 /// Without `aida agent new` turning it on, no launcher prompts: other paths
