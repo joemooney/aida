@@ -8767,11 +8767,7 @@ pub(crate) fn run_standalone_reviewer(
                 reviewer.own_handoff().as_ref(),
                 &checks,
             )?;
-            let labels = if pr_spec_ids.is_empty() {
-                vec![format!("PR-{pr}")]
-            } else {
-                pr_spec_ids.clone()
-            };
+            let labels = standalone_record_labels(project_root, pr, &pr_spec_ids);
             // Bounded same-launch retries of record + verify under this launch's
             // own grant; a terminal failure retains the validated draft for the
             // next launch. trace:BUG-2564 | ai:claude
@@ -9217,6 +9213,29 @@ pub(crate) fn reviewer_pickup_claim(
         .unwrap_or_default();
     Ok(crate::review_watch::claim_review_pickup(project_root, pr, &head)?.map(Some))
 }
+
+/// The labels a standalone reviewer's draft is recorded under: the change's
+/// own spec IDs, else the change itself named for the project's forge
+/// (`MR-n` on GitLab, `PR-n` otherwise), resolved as its head read is.
+// trace:BUG-2993 | ai:claude
+pub(crate) fn standalone_record_labels(
+    project_root: &std::path::Path,
+    pr: u64,
+    pr_spec_ids: &[String],
+) -> Vec<String> {
+    if !pr_spec_ids.is_empty() {
+        return pr_spec_ids.to_vec();
+    }
+    let forge = match crate::forge::resolve_open_change_forge_kind(project_root) {
+        crate::forge::ForgeKind::GitLab => crate::session_start::ReviewForge::GitLab,
+        _ => crate::session_start::ReviewForge::GitHub,
+    };
+    vec![crate::session_start::format_review_label(forge, pr)]
+}
+
+#[cfg(test)]
+#[path = "../tests/bug_2993_review_label_tests.rs"]
+mod bug_2993_review_label_tests;
 
 /// BUG-2149: PR-N's head commit at collection time, read from the pinned
 /// forge repo. `None` when it cannot be resolved — which refuses collection.
