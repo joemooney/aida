@@ -357,6 +357,130 @@ fn story_2326_tick_executes_only_take_and_impl_and_refuses_review_flow_train() {
     );
 }
 
+/// A legacy ID whose prefix holds a digit (`V2-1-050`) is accepted by both
+/// verbs, as before node IDs were split at their last dash.
+// trace:BUG-2988 | ai:claude
+#[test]
+fn a_legacy_id_with_a_digit_in_its_prefix_is_accepted() {
+    // A legacy requirements.yaml project: both dispatch verbs validate the ID here.
+    let td = tempfile::tempdir().unwrap();
+    let store = aida_core::RequirementsStore {
+        requirements: vec![plain_req("V2-1-050")],
+        ..Default::default()
+    };
+    crate::Storage::new(td.path().join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let got = super::validate_spec_in_store(td.path(), &td.path().join("m"), "V2-1-050", false);
+    assert_eq!(got.unwrap(), "V2-1-050");
+}
+
+/// A spec without an agreed ID carries its node's ID. Dispatch starts its lane
+/// from the project's own default branch.
+// trace:BUG-2988 | ai:claude
+#[test]
+fn a_spec_with_a_node_id_starts_its_lane_from_the_default_branch() {
+    const NODE: &str = "852d642cf5eb4855b7f4617cc61afd4e";
+    const SPEC: &str = "BUG-852d642cf5eb4855b7f4617cc61afd4e-050";
+    let f = ExecFixture::new(&["implementer"]);
+    f.start_mandate(&[Scope::Dispatch], false);
+    write_spec(&f.store, SPEC, &plain_req(SPEC));
+    let mut aliases = aida_core::node_alias::NodeAliasMap::default();
+    aliases.set("HOME", NODE).unwrap();
+    let _aliases = aida_core::node_alias::install_for_thread(aliases);
+    git(&f.root, &["checkout", "-q", "-b", "trunk"]);
+    git(&f.root, &["commit", "-q", "--allow-empty", "-m", "trunk"]);
+    let trunk = "refs/remotes/origin/trunk";
+    git(&f.root, &["update-ref", trunk, "HEAD"]);
+    git(
+        &f.root,
+        &["symbolic-ref", "refs/remotes/origin/HEAD", trunk],
+    );
+    let agent =
+        f.write_executable_script("agent.sh", "#!/bin/sh\necho 'claude logs deadbeef1234'\n");
+    let _bins = install_test_bins(None, Some(agent));
+    let now = Utc::now();
+    let brief = f.write_brief("node.md", "Fix it.\n");
+    // trace:BUG-2988 | ai:claude
+    let submit = |name: &str, spec: &str| {
+        let branch = format!("claude/{name}");
+        let args = ["aida", "dispatch", "request", "impl"];
+        let target = ["--name", name, "--branch", branch.as_str()];
+        let input = ["--spec", spec, "--brief", brief.to_str().unwrap()];
+        let cli = crate::TEST_CLI
+            .try_parse_from(
+                args.into_iter()
+                    .chain(target)
+                    .chain(input)
+                    .chain(["--vendor", "claude"]),
+            )
+            .unwrap();
+        let parsed = cli.command.registered::<crate::dispatch::DispatchArgs>();
+        let crate::cli::DispatchAction::Request { verb, .. } = parsed.action else {
+            panic!("expected a dispatch request");
+        };
+        if spec == "BUG-HOME-050" {
+            assert!(
+                matches!(&verb, DispatchRequestVerb::Impl { spec, .. } if spec == &SPEC.to_ascii_uppercase()),
+                "CLI must expand BUG-HOME-050 before submission: {verb:?}"
+            );
+        }
+        submit_request(&f.root, &f.mandate_dir, &f.principal, &verb, now)
+    };
+    let sent = submit("node-id", "BUG-HOME-050").unwrap();
+    let ran = execute_one_request(&f.root, &f.mandate_dir, &sent.request.id, false, now).unwrap();
+    assert_eq!(ran.status, DispatchStatus::Done, "{ran:?}");
+    let lane = worktrees_root(&f.root).join("node-id");
+    git(&lane, &["diff", "--quiet", trunk, "HEAD"]);
+    git(&lane, &["merge-base", "--is-ancestor", trunk, "HEAD"]);
+
+    for id in ["BUG-CLONE-2-050", "BUG-ALICE_DEV-050"] {
+        write_spec(&f.store, id, &plain_req(id));
+        let sent = submit(id, id);
+        assert!(sent.is_ok(), "{id}: {sent:?}");
+        let req = sent.unwrap().request;
+        let ran = execute_one_request(&f.root, &f.mandate_dir, &req.id, false, now).unwrap();
+        assert_eq!(ran.status, DispatchStatus::Done, "{id}: {ran:?}");
+    }
+
+    // The exclusion list knows only the agreed ID; the spec itself is ordinary again.
+    let listed = SPEC.replace("-050", "-051");
+    let mut req = plain_req(&listed);
+    req.agreed_id = Some("BUG-51".into());
+    write_spec(&f.store, &listed, &req);
+    req.execution_mode = Some(aida_core::ExecutionMode::Decide);
+    mandate::note_exclusions(&f.mandate_dir, "BUG-51", [&req]);
+    let why = submit("listed", &listed).unwrap_err().to_string();
+    assert!(
+        why.contains("(`BUG-51`) is recorded as `decide-mode`"),
+        "{why}"
+    );
+
+    // Two records answer to one ID: no authority check may pick either one.
+    let twin = "BUG-CLONE-3-050";
+    write_spec(&f.store, twin, &plain_req(twin));
+    let mut other = plain_req("BUG-12");
+    other.agreed_id = Some(twin.into());
+    write_spec(&f.store, "BUG-12", &other);
+    let why = submit("twin", twin).unwrap_err().to_string();
+    assert!(why.contains("matches more than one requirement"), "{why}");
+
+    let long = format!("BUG-{}-050", "A".repeat(33));
+    for bad in [
+        "BUG--050",
+        "BUG-A/B-050",
+        "BUG-A;B-050",
+        "BUG-A.B-050",
+        "BUG-CLONE--050",
+        "BUG-CLONE--2-050",
+        "BUG-HOME-",
+        &long,
+    ] {
+        let why = submit("bad-id", bad).unwrap_err().to_string();
+        assert!(why.contains("expected `<PREFIX>-<NUMBER>`"), "{bad}: {why}");
+    }
+}
+
 /// R6: the headless review launch is bounded. A `queue work` that hangs is
 /// killed when the bound runs out together with the vendor it started in a
 /// process group of its own, and the request fails, so neither can hold the
