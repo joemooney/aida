@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T02:16:03.595627089Z
+modified_at: 2026-12-22T02:31:17.576742877Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -286,6 +286,14 @@ comments:
     CAP 30 changed lines over 217b7b48. LANDING: clean independent review at the new head, full CI. If this is refused again, the PR closes.
   created_at: 2026-12-22T02:14:46.354670761Z
   modified_at: 2026-12-22T02:14:46.354670761Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29b96-c0a3-7011-9d8e-d2d0f796d946
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 19:3x MST: brief-BUG-2989-r3.md 1a4244362573 (PR 6430 r3 PARTIAL, Claude, cap 30). The length-based choice (canonical unless canonical + 256 bytes would pass PATH_MAX, then the recorded path) meets ruling point 2: both directions are covered, and both paths name the same directory, so other read errors cannot differ. A3 in the PR body: 23.2-27.6 s on main vs 0.64-0.99 s, 435 lease files, identical output; repeated at the landed head before the spec completes.
+  created_at: 2026-12-22T02:31:17.576742877Z
+  modified_at: 2026-12-22T02:31:17.576742877Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
