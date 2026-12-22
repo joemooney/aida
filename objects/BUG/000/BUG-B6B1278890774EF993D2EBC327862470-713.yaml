@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T20:10:18.479870086Z
+modified_at: 2026-12-22T20:11:01.479751604Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -528,6 +528,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2989-c1-recheck-before-prune` at head `c331e6846591fe1e37ab75e7a0a2387bf975ea6d`.'
   created_at: 2026-12-22T20:10:18.479866767Z
   modified_at: 2026-12-22T20:10:18.479866767Z
+  session_id: 01a29f329554
+- id: 01a29f60-f5e7-7c53-a154-5c3944e70ad4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2989-c1-recheck-before-prune` at head `unavailable`.'
+  created_at: 2026-12-22T20:11:01.479747782Z
+  modified_at: 2026-12-22T20:11:01.479747782Z
   session_id: 01a29f329554
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
