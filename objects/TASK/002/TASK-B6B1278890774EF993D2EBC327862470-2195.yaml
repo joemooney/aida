@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T01:35:02.659484525Z
+modified_at: 2026-12-22T02:13:39.086268691Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -206,6 +206,14 @@ comments:
     CAP 25 changed lines. No second reader (under 50). LANDING: clean independent review at the new head, full CI.
   created_at: 2026-12-22T01:34:58.862063797Z
   modified_at: 2026-12-22T01:34:58.862063797Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29b86-99c1-7a81-b629-043c03356b62
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 19:1x MST: brief-TASK-4405-r2.md 6975fcf1b71b (PR 6428 FINAL r2, codex, cap 25). Own basic-string escaping replaces the TOML writer for the replacement line. The panic is debug-build only (overflow checks are off in release/agent); the lane runs the must-fail with overflow checks on, and the PR body states that scope.
+  created_at: 2026-12-22T02:13:39.086268691Z
+  modified_at: 2026-12-22T02:13:39.086268691Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
