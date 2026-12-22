@@ -32,18 +32,18 @@ description: |-
 
   ## Acceptance
 
-  - [ ] Running foreground `aida agent new` invokes executable scripts in `<account home>/.config/aida/hooks/agent-launch.d/` in sorted order with `AIDA_HOOK_EVENT=agent-launch` and the documented `AIDA_PROJECT_*` / `AIDA_AGENT_*` env vars while preserving inherited host env.
-  - [ ] When the foreground agent exits (success or non-zero exit), executable scripts in `.../agent-exit.d/` are invoked with `AIDA_HOOK_EVENT=agent-exit` and `AIDA_AGENT_EXIT_CODE`.
-  - [ ] Hooks run on the host outside child sandboxing, with stdio suppressed (`Stdio::null()`), bounded by a short timeout, and failures/timeouts never fail or corrupt the launch.
-  - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
-  - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
-  - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
+  - [x] Running foreground `aida agent new` invokes executable scripts in `<account home>/.config/aida/hooks/agent-launch.d/` in sorted order with `AIDA_HOOK_EVENT=agent-launch` and the documented `AIDA_PROJECT_*` / `AIDA_AGENT_*` env vars while preserving inherited host env.
+  - [x] When the foreground agent exits (success or non-zero exit), executable scripts in `.../agent-exit.d/` are invoked with `AIDA_HOOK_EVENT=agent-exit` and `AIDA_AGENT_EXIT_CODE`.
+  - [x] Hooks run on the host outside child sandboxing, with stdio suppressed (`Stdio::null()`), bounded by a short timeout, and failures/timeouts never fail or corrupt the launch.
+  - [x] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
+  - [x] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
+  - [x] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T04:30:47.723077364Z
+modified_at: 2026-12-22T05:15:27.666404535Z
 req_type: Story
 tags:
 - agent
@@ -985,6 +985,85 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a29c2d-0c32-7e10-9c66-d1a1e2932c3f
+  author: joe
+  timestamp: 2026-12-22T05:15:27.666403049Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      Keep terminal/multiplexer integrations (such as Herdr pane renaming, notifications, or custom status hooks) out of core `aida` by providing a minimal, generic, host-side lifecycle hook runner around foreground `aida agent new` sessions.
+
+      ## Design
+
+      - **User-scoped discovery only** (never auto-execute repo-local `.aida/` hooks):
+        - Directory: `<account home>/.config/aida/hooks/<event>.d/*`
+        - Execute regular executable files only, owned by the user and not writable by group or others, skipping dotfiles and symbolic links, in lexicographical order. No variable changes the folder (advisor ruling 2026-12-20).
+        - Respect `AIDA_NO_HOOKS=1` to bypass hooks cleanly.
+      - **Events (foreground `aida agent new`):**
+        - `agent-launch` — fired on the host right alongside `apply_terminal_title` in `aida-cli-lib/src/agent_launch.rs`.
+        - `agent-exit` — fired on the host right alongside `restore_terminal_title` after the child exits (regardless of exit code).
+      - **Environment variables passed to hooks** (in addition to inherited host environment such as `HERDR_*`):
+        - `AIDA_HOOK_EVENT` (`agent-launch` | `agent-exit`)
+        - `AIDA_PROJECT_ROOT` (project root path)
+        - `AIDA_PROJECT_NAME` (project root basename / friendly name)
+        - `AIDA_AGENT_TYPE` (`claude` | `codex` | `antigravity` | ...)
+        - `AIDA_AGENT_NAME` (launcher agent handle/name)
+        - `AIDA_AGENT_ROLE` (role, when set)
+        - `AIDA_AGENT_SEAT` (named seat, when set)
+        - `AIDA_AGENT_SPEC` (spec ID, when set)
+        - `AIDA_AGENT_PID` (child PID)
+        - `AIDA_AGENT_EXIT_CODE` (child exit code on `agent-exit`, when available)
+      - **Isolation & best-effort execution:**
+        - Runs on the host launcher process (outside child sandbox/bwrap containment) so extensions can talk to host multiplexers like Herdr across all vendors (`claude`, `codex`, `antigravity`).
+        - Redirect `stdin`, `stdout`, and `stderr` to `/dev/null` so hooks cannot corrupt the interactive TUI.
+        - Enforce a short per-hook timeout (e.g. 2s) and ignore non-zero exit codes / timeouts so hooks never fail or block agent launch or exit.
+
+      ## Acceptance
+
+      - [ ] Running foreground `aida agent new` invokes executable scripts in `<account home>/.config/aida/hooks/agent-launch.d/` in sorted order with `AIDA_HOOK_EVENT=agent-launch` and the documented `AIDA_PROJECT_*` / `AIDA_AGENT_*` env vars while preserving inherited host env.
+      - [ ] When the foreground agent exits (success or non-zero exit), executable scripts in `.../agent-exit.d/` are invoked with `AIDA_HOOK_EVENT=agent-exit` and `AIDA_AGENT_EXIT_CODE`.
+      - [ ] Hooks run on the host outside child sandboxing, with stdio suppressed (`Stdio::null()`), bounded by a short timeout, and failures/timeouts never fail or corrupt the launch.
+      - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
+      - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
+      - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
+    new_value: |-
+      Keep terminal/multiplexer integrations (such as Herdr pane renaming, notifications, or custom status hooks) out of core `aida` by providing a minimal, generic, host-side lifecycle hook runner around foreground `aida agent new` sessions.
+
+      ## Design
+
+      - **User-scoped discovery only** (never auto-execute repo-local `.aida/` hooks):
+        - Directory: `<account home>/.config/aida/hooks/<event>.d/*`
+        - Execute regular executable files only, owned by the user and not writable by group or others, skipping dotfiles and symbolic links, in lexicographical order. No variable changes the folder (advisor ruling 2026-12-20).
+        - Respect `AIDA_NO_HOOKS=1` to bypass hooks cleanly.
+      - **Events (foreground `aida agent new`):**
+        - `agent-launch` — fired on the host right alongside `apply_terminal_title` in `aida-cli-lib/src/agent_launch.rs`.
+        - `agent-exit` — fired on the host right alongside `restore_terminal_title` after the child exits (regardless of exit code).
+      - **Environment variables passed to hooks** (in addition to inherited host environment such as `HERDR_*`):
+        - `AIDA_HOOK_EVENT` (`agent-launch` | `agent-exit`)
+        - `AIDA_PROJECT_ROOT` (project root path)
+        - `AIDA_PROJECT_NAME` (project root basename / friendly name)
+        - `AIDA_AGENT_TYPE` (`claude` | `codex` | `antigravity` | ...)
+        - `AIDA_AGENT_NAME` (launcher agent handle/name)
+        - `AIDA_AGENT_ROLE` (role, when set)
+        - `AIDA_AGENT_SEAT` (named seat, when set)
+        - `AIDA_AGENT_SPEC` (spec ID, when set)
+        - `AIDA_AGENT_PID` (child PID)
+        - `AIDA_AGENT_EXIT_CODE` (child exit code on `agent-exit`, when available)
+      - **Isolation & best-effort execution:**
+        - Runs on the host launcher process (outside child sandbox/bwrap containment) so extensions can talk to host multiplexers like Herdr across all vendors (`claude`, `codex`, `antigravity`).
+        - Redirect `stdin`, `stdout`, and `stderr` to `/dev/null` so hooks cannot corrupt the interactive TUI.
+        - Enforce a short per-hook timeout (e.g. 2s) and ignore non-zero exit codes / timeouts so hooks never fail or block agent launch or exit.
+
+      ## Acceptance
+
+      - [x] Running foreground `aida agent new` invokes executable scripts in `<account home>/.config/aida/hooks/agent-launch.d/` in sorted order with `AIDA_HOOK_EVENT=agent-launch` and the documented `AIDA_PROJECT_*` / `AIDA_AGENT_*` env vars while preserving inherited host env.
+      - [x] When the foreground agent exits (success or non-zero exit), executable scripts in `.../agent-exit.d/` are invoked with `AIDA_HOOK_EVENT=agent-exit` and `AIDA_AGENT_EXIT_CODE`.
+      - [x] Hooks run on the host outside child sandboxing, with stdio suppressed (`Stdio::null()`), bounded by a short timeout, and failures/timeouts never fail or corrupt the launch.
+      - [x] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
+      - [x] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
+      - [x] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
