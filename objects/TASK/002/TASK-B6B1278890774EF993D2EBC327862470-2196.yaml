@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T06:38:00.046583273Z
+modified_at: 2026-12-22T06:39:33.163002993Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -332,6 +332,19 @@ comments:
   created_at: 2026-12-22T06:38:00.046578502Z
   modified_at: 2026-12-22T06:38:00.046578502Z
   session_id: 01a29c742065
+- id: 01a29c7a-0a8f-7411-887c-ec2e0bfee55f
+  author: joe
+  content: |-
+    Deferred from #6441 (s1b, approved at c49f7fd9aca), for a later db status --json slice:
+    1) tracking_refs trims the symbolic-ref output and decodes it lossily, so a branch ending in U+00A0 or with non-UTF-8 bytes probes the wrong ref; strip only the trailing newline and keep the bytes.
+    2) is_git_repo is true for a YAML store directory inside a code checkout with no git repo of its own, so git{} reports the checkout's HEAD/origin; a standalone store outside git can fail in load_dispenser before the renderer. The fix is to require the store's own toplevel.
+    3) working_tree_clean = !has_changes().unwrap_or(false) masks a failed git status as clean; report null instead.
+    4) is_remote_reachable has no deadline outside a store write lock, so a stalled remote holds the report; it needs a bounded read probe.
+    Also still open: A3 (no refusal contains an argument value) and slice 2 A1 (deputy shell list --json).
+  created_at: 2026-12-22T06:39:33.163002993Z
+  modified_at: 2026-12-22T06:39:33.163002993Z
+  session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
+  harness_version: 2.1.354 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
