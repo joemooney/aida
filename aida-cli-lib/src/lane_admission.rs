@@ -205,7 +205,24 @@ fn reserve(settings: &Settings, prefix: &str) -> Result<Option<UnixDatagram>> {
     reserve_of(settings.max_concurrent_cold_starts, prefix)
 }
 
+// trace:TASK-HOME-2194 | ai:codex
+#[derive(Debug)]
+struct SlotBind(String);
+
+impl std::fmt::Display for SlotBind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "cannot reserve host slot {}", self.0)
+    }
+}
+
 fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
+    #[cfg(test)]
+    if DENY_NEXT_BIND.replace(false) {
+        return Err(slot_bind_error(
+            ErrorKind::PermissionDenied.into(),
+            prefix.into(),
+        ));
+    }
     for index in 0..slots {
         // Abstract sockets are scoped to the host launchers' network
         // namespace and released by the kernel even after a crash.
@@ -213,12 +230,71 @@ fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
         match UnixDatagram::bind_addr(&address) {
             Ok(slot) => return Ok(Some(slot)),
             Err(error) if error.kind() == ErrorKind::AddrInUse => {}
-            Err(error) => {
-                return Err(error).context(format!("cannot reserve host slot {prefix}.{index}"))
-            }
+            Err(error) => return Err(slot_bind_error(error, format!("{prefix}.{index}"))),
         }
     }
     Ok(None)
+}
+
+fn slot_bind_error(error: std::io::Error, slot: String) -> anyhow::Error {
+    anyhow::Error::new(error).context(SlotBind(slot))
+}
+
+// trace:TASK-HOME-2194 | ai:codex
+pub(crate) fn with_dispatch_hint(
+    error: anyhow::Error,
+    role: &str,
+    spec: Option<&str>,
+    branch: Option<(&Path, &str)>,
+    vendor: &str,
+    brief: Option<&Path>,
+    dispatch_active: impl FnOnce(chrono::DateTime<chrono::Utc>) -> bool,
+) -> anyhow::Error {
+    use crate::cast_recording::shell_quote;
+
+    let denied = error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|io| io.kind() == ErrorKind::PermissionDenied);
+    if !denied || error.downcast_ref::<SlotBind>().is_none() {
+        return error;
+    }
+    let cause =
+        "This shell runs in a sandbox that does not let it start a lane. Nothing was started.";
+    if crate::canonical_role_name(role) != "implementer" {
+        return anyhow::anyhow!("{cause}\nSee `aida dispatch request --help`.");
+    }
+    let spec = spec.unwrap_or("<SPEC>");
+    let mut name = crate::cast_recording::slugify_str(spec);
+    name.truncate(55);
+    let fresh = branch.filter(|(root, branch)| {
+        ["refs/heads", "refs/remotes/origin"].iter().all(|prefix| {
+            aida_core::git_ops::host_fetch_git_command(root)
+                .env("LC_ALL", "C")
+                .args(["show-ref", "--exists", &format!("{prefix}/{branch}")])
+                .output()
+                .is_ok_and(|out| {
+                    out.status.code() == Some(2)
+                        && out.stderr == b"error: reference does not exist\n"
+                })
+        })
+    });
+    let branch = shell_quote(fresh.map_or("<NEW-BRANCH>", |(_, name)| name));
+    let branch_note = fresh.is_none()
+        .then_some("\nThis command starts a new branch from the project's default branch, so choose a name that does not already exist.")
+        .unwrap_or_default();
+    let brief_name = brief.and_then(Path::to_str);
+    let brief_note = (brief.is_some() && brief_name.is_none())
+        .then_some("\nThe brief file name cannot be shown. Enter it by hand in place of <FILE>.")
+        .unwrap_or_default();
+    let brief = shell_quote(brief_name.unwrap_or("<FILE>"));
+    let mandate = (!dispatch_active(chrono::Utc::now()))
+        .then_some("\nThe operator must first start a mandate that covers dispatch.")
+        .unwrap_or_default();
+    anyhow::anyhow!(
+        "{cause}{mandate}{branch_note}{brief_note}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
+        shell_quote(spec),
+        shell_quote(vendor),
+    )
 }
 
 /// Take a cold-start slot, waiting (`on_wait`) while every slot is held, and
@@ -329,6 +405,8 @@ pub(crate) struct TestHost {
 
 #[cfg(test)]
 thread_local! {
+    // trace:TASK-HOME-2194 | ai:codex
+    pub(crate) static DENY_NEXT_BIND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub(crate) static TEST_HOST: std::cell::RefCell<Option<TestHost>> =
         const { std::cell::RefCell::new(None) };
 }
@@ -653,6 +731,59 @@ pub(crate) fn admit_lane_job(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-HOME-2194 | ai:codex
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn denied_bind_suggests_a_parseable_dispatch_request() {
+        use crate::cli::DispatchVendor;
+        use clap::CommandFactory;
+
+        let error = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
+        let brief = Path::new("-advisor's brief.md");
+        let repo = crate::test_git::submodule::repo();
+        let message = with_dispatch_hint(
+            error,
+            "implementer",
+            Some("TASK-123"),
+            Some((repo.path(), "fix/lane")),
+            "claude",
+            Some(brief),
+            |_| false,
+        )
+        .to_string();
+        assert!(message.starts_with(
+            "This shell runs in a sandbox that does not let it start a lane. Nothing was started."
+        ));
+        assert!(message.contains("The operator must first start a mandate that covers dispatch."));
+
+        let command = message.lines().last().unwrap();
+        let output = std::process::Command::new("/bin/sh")
+            .args(["-c", &format!("set -- {command}\nprintf '%s\\0' \"$@\"")])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let argv = std::str::from_utf8(&output.stdout).unwrap();
+        let parsed = crate::dispatch::DispatchArgs::command()
+            .try_get_matches_from(argv.split_terminator('\0').skip(1))
+            .unwrap();
+        let request = parsed.subcommand_matches("request").unwrap();
+        let args = request.subcommand_matches("impl").unwrap();
+        let vendor = args.get_one::<DispatchVendor>("vendor");
+        assert_eq!(args.get_one::<String>("name").unwrap(), "impl-task-123");
+        assert_eq!(args.get_one::<String>("spec").unwrap(), "TASK-123");
+        assert_eq!(args.get_one::<String>("branch").unwrap(), "fix/lane");
+        assert_eq!(vendor, Some(&DispatchVendor::Claude));
+        assert_eq!(args.get_one::<std::path::PathBuf>("brief").unwrap(), brief);
+    }
+
+    #[test]
+    fn other_bind_errors_keep_the_host_slot_message() {
+        let error = slot_bind_error(ErrorKind::Unsupported.into(), "test.0".into());
+        let error = with_dispatch_hint(error, "reviewer", None, None, "claude", None, |_| false);
+        let expected = "cannot reserve host slot test.0: unsupported";
+        assert_eq!(format!("{error:#}"), expected);
+    }
 
     fn compile_cap(slots: u16) -> Settings {
         Settings {

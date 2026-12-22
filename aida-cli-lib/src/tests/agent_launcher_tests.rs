@@ -3458,6 +3458,7 @@ fn task_home_2185_role_guidance_explains_advisor_implementation_routing_without_
     for sentence in [
         "Queue the spec for the implementer seat with `aida queue add <SPEC> --for implementer`.",
         "Launch it with `aida queue work <SPEC> --vendor <vendor>` to give the implementer its own worktree.",
+        "From a sandboxed session, use `aida dispatch request impl` instead.",
         "The advisor never implements work or merges its own code.",
     ] {
         assert!(advisor.contains(sentence), "{advisor}");
