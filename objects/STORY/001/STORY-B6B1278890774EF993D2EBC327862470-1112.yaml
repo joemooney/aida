@@ -1,0 +1,36 @@
+id: 01a29f0a-9237-7970-934e-d93a6c104beb
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1112
+title: Configurable default seat delegations and no inline grant for rotating launches
+description: |-
+  Two seat-grant ergonomics and boundary fixes:
+
+  1. No one-time inline grant for rotating launches:
+     - `aida agent new` must never offer the one-time inline grant when rotation is active (either via explicit `--rotate` or via `[agents.<vendor>] rotate = true` on an interactive TTY), matching `--bg`.
+     - Instead it refuses with the standard `aida role enter ...` recovery command so long-lived rotating relays always start under an explicit, renewable parent grant, and one-time inline grants stay genuinely single-session.
+     - Non-rotating `aida agent new` keeps the existing one-time inline grant narrowed to the single launched seat only.
+
+  2. Configurable default delegations on `aida role enter` plus `--no-delegate`:
+     - Add `[seat.default_delegations]` config mapping canonical seat names to arrays of child seats (built-in default: `advisor = ["advisor", "implementer", "reviewer", "integrator"]`, all other seats empty).
+     - Follow the `[seat]` config trust model: global `~/.aida/config.toml` sets/overrides the default list for a seat; worktree `.aida/config.toml` may only narrow (intersect) it and can never widen or add seats.
+     - Effective default delegations are always intersected with the invoking user's team roster so missing roster seats are cleanly omitted rather than causing an error.
+     - Explicit `--delegate-seat <seat>` flags on `aida role enter` replace the default list (still failing closed if an explicitly requested seat is disallowed by the roster).
+     - Add `--no-delegate` (mutually exclusive with `--delegate-seat`) to request an empty delegation set explicitly.
+     - Remove the superseded interactive `advisor`-only delegation prompt on `aida role enter advisor` and echo the effective delegated seats on stderr alongside grant expiry.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T18:36:39.863943285Z
+modified_at: 2026-12-22T18:36:39.863943285Z
+req_type: Story
+tags:
+- authority
+- seat-grant
+- ux
+filed_at:
+  code_sha: aa2b305bc945574145ea0fc690df9b21ada24563
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: aa2b305bc94
+  vendor: antigravity
