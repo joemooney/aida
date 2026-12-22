@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-21T23:47:33.980888393Z
+last_run: 2026-12-22T00:08:34.579982456Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Unchanged: every request-changes PR has a ruled round; 6429 and 6430 briefs signed.'
-due_since: 2026-12-22T00:08:05.400071626Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-22T00:05:09.878409690Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Unchanged: all 8 request-changes PRs have ruled rounds; 4 lanes running.'
