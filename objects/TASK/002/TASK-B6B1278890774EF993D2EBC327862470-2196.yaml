@@ -21,22 +21,31 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T06:39:33.163002993Z
+modified_at: 2026-12-22T07:15:40.527101558Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
+- deferred-comment:finding-hash:077a3dce
+- deferred-comment:finding-hash:07b53211
+- deferred-comment:finding-hash:13a89107
 - deferred-comment:finding-hash:248c8d8c
 - deferred-comment:finding-hash:262b2e4f
 - deferred-comment:finding-hash:2b50932a
 - deferred-comment:finding-hash:44a7233e
 - deferred-comment:finding-hash:638dde3c
+- deferred-comment:finding-hash:758ce19b
 - deferred-comment:finding-hash:778c6950
 - deferred-comment:finding-hash:9169e300
 - deferred-comment:finding-hash:92200bc4
+- deferred-comment:finding-hash:9f113c26
+- deferred-comment:finding-hash:a5e9d20a
 - deferred-comment:finding-hash:ac0179d5
 - deferred-comment:finding-hash:bcce8af8
 - deferred-comment:finding-hash:c56b9ed4
+- deferred-comment:finding-hash:c57009a6
 - deferred-comment:finding-hash:c6b1b2ea
+- deferred-comment:finding-hash:cf5cbac8
+- deferred-comment:finding-hash:d102810f
 - deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
 - deferred-comment:finding-hash:fefc4dd1
@@ -345,6 +354,114 @@ comments:
   modified_at: 2026-12-22T06:39:33.163002993Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29c9b-156f-7482-9ec4-70af1967592b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:077a3dce
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires valid JSON with the stated branch and ahead/behind fields, including when origin is unreachable. At db_cmd.rs:1166–1174 and 1209–1212, a checked-out branch ending in U+00A0 with a byte-identical cached tracking ref and 1/1 divergence can report null counts because trim() changes the lookup; a non-UTF-8 name is also changed by lossy decoding. Separately, current_branch uses Git's ambiguity-sensitive short form, so with branch and tag release, the correct counts can be paired with branch heads/release rather than release. Retain the full symbolic-ref bytes for lookup and derive the branch field from the same captured identity. Main aa2b305bc945 had the human abbreviation but no JSON or ahead/behind fields. Sources: https://git-scm.com/docs/git-check-ref-format and https://github.com/git/git/blob/master/builtin/rev-parse.c.
+  created_at: 2026-12-22T07:15:38.991621148Z
+  modified_at: 2026-12-22T07:15:38.991621148Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-1622-79d0-aa7f-7b923a85e3c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5e9d20a
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires a JSON report of the store's path and Git state. At db_cmd.rs:1165–1175, an explicit YAML store directory inside a code checkout with no Git repository of its own can report the enclosing code checkout's HEAD and origin, because is_git_repo accepts Git's ancestor discovery. A standalone YAML store outside Git can fail in git_backend_cmd.rs:1756–1760 before reaching the renderer because the dispenser requires clone-local Git identity. Require the store's own root for Git fields and provide a read-only YAML-only path with absent Git state. Main aa2b305bc945 uses the same discovery/opening for human status and has no JSON.
+  created_at: 2026-12-22T07:15:39.170316121Z
+  modified_at: 2026-12-22T07:15:39.170316121Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-16f8-7222-904a-48b86ad6ef4f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07b53211
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires the working-tree state. At db_cmd.rs:1171, a failed git status with empty stdout, such as with an unreadable or corrupt index, can produce working_tree_clean=true. A store with only an untracked object and status.showUntrackedFiles=no can also report clean because the helper does not request untracked entries explicitly. Require a successful hardened status result and explicitly include untracked files; return unknown or an error when the scan fails. Main aa2b305bc945 shares the tolerant human probe and has no JSON field.
+  created_at: 2026-12-22T07:15:39.384190501Z
+  modified_at: 2026-12-22T07:15:39.384190501Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-17ad-7b20-a7e1-d325603fa1d5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cf5cbac8
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires valid JSON also when origin is unreachable. At db_cmd.rs:1172, an origin that opens the connection but never answers keeps stdout empty while is_remote_reachable waits. git_ops.rs:96–104 applies a deadline only under a store write lock. Bound the status-specific read probe and preserve local ahead/behind when it times out. Main aa2b305bc945 already waits in the human view and has no JSON report.
+  created_at: 2026-12-22T07:15:39.565724181Z
+  modified_at: 2026-12-22T07:15:39.565724181Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-1865-7f80-9ddc-f79cd9c0325d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f113c26
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires reporting whether the remote is reachable. At db_cmd.rs:1172, a correctly configured empty bare origin responds successfully but the JSON says remote_reachable=false because is_remote_reachable interprets ls-remote --exit-code status 2 for no matching refs as a connection failure. Distinguish a successful empty advertisement from a failed connection and cover it in the fixture. Main aa2b305bc945 uses the same helper for human status. Source: https://git-scm.com/docs/git-ls-remote#Documentation/git-ls-remote.txt---exit-code.
+  created_at: 2026-12-22T07:15:39.749619487Z
+  modified_at: 2026-12-22T07:15:39.749619487Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-192f-7ea0-b430-7d54b219cacc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c57009a6
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    The read-only setup probe can change local state. At db_cmd.rs:1177–1179, dispenser state on an unbound registered legacy WORK checkout can bootstrap the binding and counter via CloneDispenser::inner, and an authoritative legacy dispenser can initialize a missing counter when opened, including at backend dispatch. At line 1171 the ordinary Git status can also take an optional index lock and write a stat-cache refresh. Read allocation state through a provider that does not initialize it, and disable Git's optional index writes for the report. Main aa2b305bc945 human status already takes these paths, so this is follow-up hardening for reporting. Source: https://git-scm.com/docs/git-status#_background_refresh.
+  created_at: 2026-12-22T07:15:39.951663269Z
+  modified_at: 2026-12-22T07:15:39.951663269Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-19f0-7770-8485-beca0bd136f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13a89107
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    A2 requires valid JSON with ID counts. At db_cmd.rs:1195, the u32 sum can overflow even when each legal per-type u32 sequence fits, for example TASK at 4294967294 and BUG at 3. The expected total is 4294967297; the sum wraps with overflow checks disabled or panics when enabled. Widen each sequence before summing. Main aa2b305bc945 human status shares the u32 sum and has no JSON counter.
+  created_at: 2026-12-22T07:15:40.144467345Z
+  modified_at: 2026-12-22T07:15:40.144467345Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-1aa9-70f2-b48c-e8023a98b628
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d102810f
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    At db_cmd.rs:1166–1174, divergence is computed before branch and HEAD are read separately. A concurrent commit between the divergence calculation and HEAD lookup can pair an older ahead count with a newer SHA; a checkout can pair a different branch with the counts. Resolve the local and tracking tips to immutable IDs, derive the fields together, and retry or mark unknown if HEAD changes during collection. Main aa2b305bc945 has no divergence alongside the human branch and HEAD; a coherent concurrent snapshot is reporting follow-up scope.
+  created_at: 2026-12-22T07:15:40.329090089Z
+  modified_at: 2026-12-22T07:15:40.329090089Z
+  session_id: 01a29c964be1
+- id: 01a29c9b-1b6f-7532-93da-4fa5a40ece6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:758ce19b
+
+    from-review:PR-6443
+    Reviewed sha: bbe30bb0831ddffa874ded6f8de7e8e9330caa80
+
+    The A2 fixture at output_format_json.rs:117–157 omits known requirement totals, the HEAD value and the clean/dirty field, never checks both explicit nulls for an attached branch without tracking, and checks only ahead on detach with an index operation that also returns null for missing keys. Require the global command's successful exit explicitly, assert the projected fixture values, and assert that both keys are present with null in both no-tracking cases. This is a reporting fixture added by the PR.
+  created_at: 2026-12-22T07:15:40.527096108Z
+  modified_at: 2026-12-22T07:15:40.527096108Z
+  session_id: 01a29c964be1
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
