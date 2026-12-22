@@ -310,18 +310,9 @@ pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
         return Some(format!("{hint}\n[gate_branches]\n{entry}"));
     };
     branches.extend(toml::from_str::<BTreeMap<String, String>>(entry).ok()?);
-    // Our own one-line basic-string escaping: the TOML writer panics on some values.
-    let quote = |text: String| -> String {
-        let esc = |c: char| match c {
-            '"' | '\\' => format!("\\{c}"),
-            c if c.is_control() => format!("\\u{:04X}", c as u32),
-            c => c.to_string(),
-        };
-        format!("\"{}\"", text.chars().map(esc).collect::<String>())
-    };
     let entries = branches
         .into_iter()
-        .map(|(path, branch)| format!("{} = {}", quote(path), quote(branch)))
+        .map(|(path, branch)| format!("{} = {}", toml_basic(&path), toml_basic(&branch)))
         .collect::<Vec<_>>()
         .join(", ");
     Some(format!("{reason}. In ~/.aida/config.toml, remove the entire gate_branches declaration (every line of an inline assignment, the whole [gate_branches] table, or all gate_branches dotted keys). Paste the following before the first table header, or at the end if there are no tables:\ngate_branches = {{ {entries} }}"))
@@ -330,8 +321,19 @@ pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
 /// One `[gate_branches]` line. The path is written as a TOML key, which can't
 /// use every form a TOML value can.
 fn branch_entry(git_dir: &str, branch: &str) -> Result<String> {
-    let line = toml::to_string(&BTreeMap::from([(git_dir, branch)]))?;
-    Ok(line.trim_end().to_owned())
+    Ok(format!("{} = {}", toml_basic(git_dir), toml_basic(branch)))
+}
+
+/// Our own one-line TOML basic string: the TOML writer panics on some values
+/// (with overflow checks), so no advisory line is passed to it.
+// trace:TASK-4405 | ai:claude
+fn toml_basic(text: &str) -> String {
+    let esc = |c: char| match c {
+        '"' | '\\' => format!("\\{c}"),
+        c if c.is_control() => format!("\\u{:04X}", c as u32),
+        c => c.to_string(),
+    };
+    format!("\"{}\"", text.chars().map(esc).collect::<String>())
 }
 
 fn git_stderr_suffix(stderr: &[u8]) -> String {

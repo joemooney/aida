@@ -201,4 +201,19 @@ fn gate_branch_note_replaces_existing_operator_tables() {
         let previous = parsed["gate_branches"].get("/existing.git");
         assert_eq!(previous.and_then(toml::Value::as_str), expected);
     }
+    // A trailing-slash alias of the Git directory is refused with its line, never a panic.
+    let alias = format!("{}/", root.join(".git").canonicalize().unwrap().display());
+    std::fs::write(
+        &config,
+        format!("[gate_branches]\n\"{alias}\" = \"\\{value}\"\n"),
+    )
+    .unwrap();
+    let err = format!(
+        "{:#}",
+        crate::gate::mandate_gates::load_human_gates(&root).unwrap_err()
+    );
+    assert!(
+        err.contains("must use the path of the Git directory"),
+        "{err}"
+    );
 }
