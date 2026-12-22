@@ -1683,9 +1683,6 @@ pub(crate) struct SessionStartCleanup {
     scope: String,
     claim: Option<coordination::Claim>,
     tree: Option<std::path::PathBuf>,
-    /// `tree` is the requested path, not the private staging allocation.
-    // trace:BUG-2992 | ai:claude
-    tree_published: bool,
     branch: Option<String>,
     branch_sha: Option<String>,
     gitdir: Option<std::path::PathBuf>,
@@ -1710,7 +1707,6 @@ impl SessionStartCleanup {
             scope: scope.into(),
             claim: None,
             tree: None,
-            tree_published: false,
             branch: None,
             branch_sha: None,
             gitdir: None,
@@ -1725,7 +1721,6 @@ impl SessionStartCleanup {
     }
     fn own_tree(&mut self, path: &std::path::Path, branch: Option<String>) {
         self.tree = Some(path.into());
-        self.tree_published = true;
         self.gitdir = worktree_pointer(path);
         self.branch_sha = branch
             .as_deref()
@@ -1763,20 +1758,6 @@ impl SessionStartCleanup {
                 && (self.gitdir.is_none() || worktree_pointer(path) != self.gitdir)
             {
                 eprintln!("launch cleanup refused changed worktree identity at {}; inspect `git -C '{}' worktree list --porcelain` and `aida session leases --all`", path.display(), self.root.display());
-                return false;
-            }
-            // The removal below forces; keep a tree with changes of its own.
-            // trace:BUG-2992 | ai:claude
-            if self.clone.is_none()
-                && self.tree_published
-                && !aida_core::worktree_pool::is_pool_worktree(&self.root, path)
-                && !worktree_is_clean(path)
-            {
-                eprintln!(
-                    "launch cleanup kept {}: it has changes; inspect `git -C '{}' status`, then `git worktree remove` it",
-                    path.display(),
-                    path.display()
-                );
                 return false;
             }
             if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(path) {
@@ -2085,16 +2066,6 @@ fn worktree_pointer(path: &std::path::Path) -> Option<std::path::PathBuf> {
     resolved.canonicalize().ok()
 }
 
-/// True only when `git status` runs in `path` and reports nothing.
-// trace:BUG-2992 | ai:claude
-fn worktree_is_clean(path: &std::path::Path) -> bool {
-    std::process::Command::new("git")
-        .current_dir(path)
-        .args(["status", "--porcelain", "--ignore-submodules=none"])
-        .output()
-        .is_ok_and(|out| out.status.success() && out.stdout.is_empty())
-}
-
 /// Git can materialize a worktree even when post-checkout exits nonzero.
 /// Allocate at an invocation-private path, recording absent pre-state and the
 /// exact admin directory before Git runs. Publish to the requested absent path
@@ -2178,7 +2149,6 @@ fn transactional_worktree_add(
     // Atomic rename may succeed even if the subsequent admin repair fails.
     if worktree_pointer(requested) == cleanup.gitdir {
         cleanup.tree = Some(requested.into());
-        cleanup.tree_published = true;
     }
     published?;
     anyhow::ensure!(
@@ -2222,6 +2192,12 @@ pub(crate) fn session_start(
     // `[contained] seat_tree = "clone"` it gets a private clone, not a worktree.
     contained_seat: bool,
 ) -> Result<()> {
+    // A setup that fails after creating the worktree removes nothing; the
+    // refusal names the tree and how to clean it up by hand.
+    // trace:BUG-2992.A2 | ai:claude
+    let requested = explicit_path.map(std::path::absolute).transpose()?;
+    let created = |p: &std::path::PathBuf| !p.exists();
+    let fresh = requested.filter(created);
     session_start_with_receipt(
         owns,
         branch,
@@ -2242,16 +2218,27 @@ pub(crate) fn session_start(
         self_claim,
         review_coexistence,
         contained_seat,
-        // BUG-2992: a failed setup removes what this run created (the
-        // worktree, its branch, the lease) instead of leaving it half-made.
-        // trace:BUG-2992 | ai:claude
-        /* rollback_failed_setup */
-        true,
+        false,
         PathReentry::None,
         None,
         false,
     )
     .map(|mut receipt| receipt.disarm())
+    .map_err(|err| match fresh.filter(|p| p.exists()) {
+        Some(p) => err.context(kept_worktree_recovery(&p)),
+        None => err,
+    })
+}
+
+/// How to clean up a worktree a failed start created and kept.
+// trace:BUG-2992.A2 | ai:claude
+fn kept_worktree_recovery(path: &std::path::Path) -> String {
+    let p = path.display();
+    format!(
+        "session start failed after creating the worktree {p}; nothing was removed. \
+         From the primary checkout, check for work you want to keep: `git -C {p} status --ignored`; \
+         then `git worktree remove {p}`, `git branch -D <its branch>` and `aida session leases --all`"
+    )
 }
 
 // trace:BUG-2673 | ai:codex
@@ -2458,10 +2445,9 @@ pub(crate) fn session_start_with_receipt(
     // STORY-714: `mut` because the warm-pool flow reassigns this to an
     // acquired pool tree (../aida-pool-<slug>-N) in the default creation path.
     // trace:BUG-1628 | ai:claude — the shared pickup resolver.
-    // BUG-2992: resolve a relative --path once, against the current
-    // directory. `git worktree add` runs from the primary checkout while later
-    // steps run here, so the raw relative path named two different folders.
-    // trace:BUG-2992 | ai:claude
+    // A relative --path is resolved once, against the cwd: `git worktree
+    // add` runs from the primary checkout, later steps from here.
+    // trace:BUG-2992.A1 | ai:claude
     let mut worktree_path = match explicit_path {
         Some(p) => std::path::absolute(p).with_context(|| format!("resolve worktree path {p}"))?,
         None => pickup_worktree_path(&project_root, &slug)?,
