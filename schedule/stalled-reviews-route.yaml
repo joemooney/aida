@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6428/6380 pushed, reviews pending; others ruled.
+due_since: 2026-12-22T03:59:38.490034265Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T03:44:18.448857057Z
+  job: stalled-reviews
+  error: 'exit 1: '
