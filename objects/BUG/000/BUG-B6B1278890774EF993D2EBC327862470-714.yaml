@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-22T01:36:12.092424613Z
+modified_at: 2026-12-22T02:15:51.434454819Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -244,6 +244,19 @@ comments:
   modified_at: 2026-12-22T01:28:35.037010894Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b88-9d8a-77b2-a42e-c38d0cd52860
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4a119685ecc (PR 6432 round 2, one Refs commit on merge base 2e1aad532c4; old heads f833bb0c69d, e5a290c7706).
+    Acceptance evidence: [behavioral-test] a_lane_never_resets_a_branch_with_unpublished_commits now writes refs/remotes/origin/new/<0xff> before the fresh lane starts and the lane starts; must-fail (decode the whole for-each-ref output) is red at story_1843_c2_refusal_tests.rs:314 with 'invalid utf-8 sequence'. Final run on the pushed tree: 40 passed, 0 failed (both BUG-2990 tests ok). Gates rc=0: build aida-cli, check (no warning), fmt, ratchets --only-set, structural guards, make check-ci-fast (51), aida-ci-guards (58).
+    Probes: (1) exact byte compare on both local and remote names, same rule both sides; (2) git ref names may hold any byte except a few; only the exact ref's own name, ASCII from a UTF-8 branch, is compared; the trailing empty split element never equals a ref name; (3) 0/1/2 matching refs handled; descendants under the prefix ignored; (4) a non-UTF-8 rev-list count would still refuse (fail-closed). Authority: refusal paths unchanged and still tested (unpublished commits, broken ref).
+    Fixes: none beyond the reference patch (patch-id 2e94e60a83f58f49).
+    Residual risks: the doc comment for refuse_unpublished_reset sits above git_answer (pre-existing placement, outside the cap); A3 malformed exact ref deferred with (a)-(d).
+  created_at: 2026-12-22T02:15:51.434454819Z
+  modified_at: 2026-12-22T02:15:51.434454819Z
+  session_id: 01a29b63ff6c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
