@@ -17,12 +17,12 @@ description: |
   1. A test with a denied socket sees the plain cause and a command that parses with the real argument parser. Other socket errors keep their present text.
   2. The same denial with no dispatch mandate names the mandate.
   3. No limit, slot rule, sandbox rule or authority changes, and nothing is launched or queued automatically.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:51:45.419274766Z
+modified_at: 2026-12-22T06:52:03.989931092Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -247,6 +247,12 @@ comments:
   created_at: 2026-12-22T06:51:45.419270747Z
   modified_at: 2026-12-22T06:51:45.419270747Z
   session_id: 01a29c81cab3
+- id: 01a29c85-7fc4-7262-931f-9a326b14adf4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-22T06:52:04.420601072Z
+  modified_at: 2026-12-22T06:52:04.420601072Z
+  session_id: 01a29c81cab3
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
@@ -336,6 +342,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a29c85-7fc4-7262-931f-9a209704e9b5
+  author: aida-orchestrator
+  timestamp: 2026-12-22T06:52:04.420591958Z
+  session_id: 01a29c81cab3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -353,22 +367,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    Round 1 full-sweep review of TASK-4406. Reviewed all 10 files in the diff from protected main 3ca17a63b08a179c5ad727a8395875d7be33ff44 to landed tree 5a65adaf9e6c52e9fd583b7e036f070aaabe2951. The merge-base diff attributes the findings to this PR's changed diagnostic and claimed scope. The head is four commits behind main. No finding depends on a stale-base-only difference. The headless finding is present at the same call site in both the original head and landed tree.
-
-    Acceptance worksheet
-    1. Denied socket shows a plain cause and a command that parses, and other socket errors retain their text — verified by the exact-head implementer run of denied_bind_suggests_a_parseable_dispatch_request and other_bind_errors_keep_the_host_slot_message, with reported mutations for broadening the filter and splitting the brief option. This verifies the stated parser and error-text checks for the tested inputs. The matching-command requirement is unverified for the production inputs below.
-    2. The same denial without a dispatch mandate names the mandate — verified by the exact-head denied-bind test's false mandate predicate and source inspection confirming both call sites use the existing dispatch-record predicate.
-    3. No limit, slot, sandbox or authority rule changes, and nothing is launched or queued automatically — verified by source inspection of both error-return paths and unchanged admission and dispatch authority checks. The potentially destructive retry requires someone to submit the newly suggested command.
-
-    Requested behavior in the description
-    - Matching dispatch command with supplied spec, branch, vendor and brief — unverified. The Claude continuation recommendation can reset the requested branch, and the headless route drops a supplied brief.
-    - Sandboxed advisor guidance — verified by matching Rust and shell-hook strings and the added assertions.
-    - Default-branch help for take and impl — unverified. The impl text and golden match. The take path actually starts on the PR branch and still describes that behavior, so the spec wording needs reconciliation.
-
-    Both the forge title and sole PR commit subject declare TASK-4406 complete. AIDA reports Done. If this lands as a partial Refs slice, the advisor needs to move it back to In Progress before landing because the BUG-2696 reconciliation rule can complete a Done spec from Refs.
-
-    CI pending at review time with no reported failure. The implementer's targeted run used the exact head tree 0ec7a5d497f72076253edbbfdfb800f09da5285a. It reported 777 passed, 3 ignored and 3 failures attributed in the PR body to native sandbox namespace and host process-read restrictions. The two new tests passed. This review used source and existing evidence without local tests or a real sandbox launch.
+  detail: 'TASK-4406 round 2: PARTIAL. The denied-bind explanation, mandate hint, preservation of other bind diagnostics, known-existing branch placeholder, drain brief propagation, non-UTF-8 brief guidance, advisor text and amended impl help pass source review. The new dispatch hint can present an unused Git branch that dispatch submission rejects, so the claimed runnable continuation is incomplete. Request changes because the title and implementation commits claim completion while that gap remains. The head is two commits behind the pinned base aa2b305bc945574145ea0fc690df9b21ada24563. Reviewed landed tree 951d5e097e3498731dd69388077ec1943958b7bd and found no dependency on code changed by those two base commits. FAST CI was pending. Independently, Product still owes a passing no-SKIP host run of bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording at the reviewed head before landing. The published lane run refused with ForeignNamespace and the posted passing host run covers 3ccddee79a76. Source review and published evidence only.'
   recovery_hint: address the review findings, move TASK-4406 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-21T20:08:39.886777739Z
+  shelved_at: 2026-12-22T06:52:03.989931092Z
