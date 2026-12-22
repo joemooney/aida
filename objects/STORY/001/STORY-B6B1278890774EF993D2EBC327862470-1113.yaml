@@ -1,5 +1,6 @@
 id: 01a29f5c-cf40-7e32-b3e0-d79b552dea1c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1113
+agreed_id: STORY-4477
 title: 'Containment follows the role: implementer and reviewer launches stay contained when bypass is on, other seats do not'
 description: 'Joe 2026-12-22. Today ~/.aida/agents.toml has one fleet-wide [agents] bypass knob. With bypass on, a Claude launch runs with AIDA_CONTAINMENT_POSTURE=none whatever its role. With bypass off, every Claude seat, the advisor and product included, is AIDA-contained: .git is read-only, ssh keys are hidden, it asks before each command, peer messages are held, and image paste is probably blocked. That last state cost hours today: the aida-extensions advisor could build but not commit, push, install or file a spec. Containment guards against unread code running unattended, so it belongs to the roles that run such code. Design: an [agents.roles.<role>] contained = true|false table in agents.toml. Built-in defaults: implementer = true and reviewer = true; advisor, product, integrator and operator = false. bypass (the prompt posture) stays independent of contained (the sandbox), so one launch can be bypassed and contained. Trust model as for [seat]: user-global config sets the table; project config may only turn containment ON, never off. An explicit --uncontained / --contained on aida agent new beats the table for that one launch. Acceptance: (1) with bypass = true, aida agent new claude --role implementer and the reviewer launch path both report AIDA_CONTAINMENT_POSTURE=aida, and --role advisor and --role product report none. (2) A project .aida/config.toml that sets a role to contained = false is ignored, with one warning line. (3) aida queue work claude lanes follow the implementer row. (4) The launch banner prints the effective posture in one line, for example ''containment: on (implementer default)''. (5) Codex keeps its native sandbox, so the table changes nothing for codex = native. Tests: one per acceptance item plus a must-fail that drops the role lookup. Size: at most 300 changed lines; land with aida rapid land --full and review it first in the next rapid review, since this is a trust boundary.'
 status: Approved
@@ -21,6 +22,13 @@ comments:
   modified_at: 2026-12-22T20:08:06.390780797Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+history:
+- id: 01a29f63-589e-7652-a8f8-5266302b9fe5
+  author: joe
+  timestamp: 2026-12-22T20:13:37.822865076Z
+  session_id: 01a29f2a-5413-7ad1-972a-692f917ec6d5
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aa2b305bc945574145ea0fc690df9b21ada24563
   branch: main

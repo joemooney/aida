@@ -1,5 +1,6 @@
 id: 01a29c93-150c-7310-83a4-cbb5e505b7a8
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1111
+agreed_id: STORY-4478
 title: 'Review PR-6443: [AI:claude] promote(integration): 194, db status --json (Refs TASK-4407)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-194`.
@@ -37,6 +38,12 @@ history:
   timestamp: 2026-12-22T07:08:01.372553348Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+  changes: []
+- id: 01a29f63-593c-7551-a5ac-684e86006b4b
+  author: joe
+  timestamp: 2026-12-22T20:13:37.980810191Z
+  session_id: 01a29f2a-5413-7ad1-972a-692f917ec6d5
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2dc4edf30f305fcff0fd3127b648435d995af39f
