@@ -357,13 +357,29 @@ fn story_2326_tick_executes_only_take_and_impl_and_refuses_review_flow_train() {
     );
 }
 
+/// A legacy ID whose prefix holds a digit (`V2-1-050`) is accepted by both
+/// verbs, as before node IDs were split at their last dash.
+// trace:BUG-2988 | ai:claude
+#[test]
+fn a_legacy_id_with_a_digit_in_its_prefix_is_accepted() {
+    // A legacy requirements.yaml project: both dispatch verbs validate the ID here.
+    let td = tempfile::tempdir().unwrap();
+    let store = aida_core::RequirementsStore {
+        requirements: vec![plain_req("V2-1-050")],
+        ..Default::default()
+    };
+    crate::Storage::new(td.path().join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let got = super::validate_spec_in_store(td.path(), &td.path().join("m"), "V2-1-050", false);
+    assert_eq!(got.unwrap(), "V2-1-050");
+}
+
 /// A spec without an agreed ID carries its node's ID. Dispatch starts its lane
 /// from the project's own default branch.
 // trace:BUG-2988 | ai:claude
 #[test]
 fn a_spec_with_a_node_id_starts_its_lane_from_the_default_branch() {
-    use clap::Parser;
-
     const NODE: &str = "852d642cf5eb4855b7f4617cc61afd4e";
     const SPEC: &str = "BUG-852d642cf5eb4855b7f4617cc61afd4e-050";
     let f = ExecFixture::new(&["implementer"]);

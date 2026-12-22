@@ -854,7 +854,8 @@ pub(crate) fn validate_spec_in_store(
         Some((node, seq)) => {
             // trace:BUG-2988 | ai:claude
             aida_core::node::validate_node_id(node).is_ok()
-                && aida_core::object_store::valid_spec_id_format(&spec)
+                // The object-ID rule judges only the node part; the prefix keeps its own rule.
+                && aida_core::object_store::valid_spec_id_format(&format!("X-{node}-0"))
                 && !seq.is_empty()
                 && seq.len() <= 6
                 && seq.chars().all(|c| c.is_ascii_digit())
