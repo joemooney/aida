@@ -22,13 +22,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:48:24.101868560Z
+modified_at: 2026-12-22T06:51:45.419274766Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
 - deferred-comment:finding-hash:1879dc51
 - deferred-comment:finding-hash:7b4e6c4c
 - deferred-comment:finding-hash:a7ea22d4
+- deferred-comment:finding-hash:b3085024
+- deferred-comment:finding-hash:f6a51515
 relationships:
 - rel_type:
     custom: implemented-by
@@ -221,6 +223,30 @@ comments:
   created_at: 2026-12-22T06:48:24.101864725Z
   modified_at: 2026-12-22T06:48:24.101864725Z
   session_id: 01a29c4b6463
+- id: 01a29c85-34f4-7643-8c09-3ded78917bda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b3085024
+
+    from-review:TASK-4406
+    Reviewed sha: 6667728ad9b60387a019552a4bf725405b2425d1
+
+    TASK-4406 asks for a matching dispatch command with “the spec, branch, vendor and brief already given,” and the round-2 ruling calls it runnable. In a fresh single-spec implementer pickup with a regular brief, a covering mandate and an unused Git-valid branch such as fix/widget+docs, the denied slot at queue_cmd/work.rs:5839 reaches lane_admission.rs:269–294. Both exact refs are absent, so the hint prints that branch as ready to use. Dispatch submission then rejects the plus character at gate/dispatch_authority.rs:794–798. The parser fixture at lane_admission.rs:736 exercises Clap with fix/lane and never reaches this submission validation. For a supplied branch dispatch cannot accept, print the new-branch placeholder and explain how to choose an accepted name. The pinned base aa2b305bc945574145ea0fc690df9b21ada24563 has the same dispatch validator and exits at the bare slot error. The unusable continuation comes from the PR’s new hint.
+  created_at: 2026-12-22T06:51:45.268212274Z
+  modified_at: 2026-12-22T06:51:45.268212274Z
+  session_id: 01a29c81cab3
+- id: 01a29c85-358b-7fe0-92d7-3719953ce5b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6a51515
+
+    from-review:TASK-4406
+    Reviewed sha: 6667728ad9b60387a019552a4bf725405b2425d1
+
+    Advisor follow-up for a Refs-only landing. TASK-4406 is Done. Move it back to In Progress before landing a partial version, since BUG-2696 can reconcile a Done spec to Completed from a Refs commit.
+  created_at: 2026-12-22T06:51:45.419270747Z
+  modified_at: 2026-12-22T06:51:45.419270747Z
+  session_id: 01a29c81cab3
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
