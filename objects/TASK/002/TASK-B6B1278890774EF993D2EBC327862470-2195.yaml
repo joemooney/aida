@@ -15,12 +15,12 @@ description: |
   1. A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.
   2. A project on `main`, or one with a valid entry, prints nothing new.
   3. Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T04:44:51.207611011Z
+modified_at: 2026-12-22T04:52:18.357418243Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -314,6 +314,12 @@ comments:
   modified_at: 2026-12-22T04:44:51.207611011Z
   session_id: 01a29befacf8
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29c17-d935-7b31-8068-7141e51eff63
+  author: aida-publication-done
+  content: Implementer push 26edfb78d87a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T04:52:18.357417763Z
+  modified_at: 2026-12-22T04:52:18.357417763Z
+  session_id: 01a29befacf8
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
@@ -452,6 +458,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29c17-d935-7b31-8068-71326595ef0e
+  author: aida-publication-done
+  timestamp: 2026-12-22T04:52:18.357416180Z
+  session_id: 01a29befacf8
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
