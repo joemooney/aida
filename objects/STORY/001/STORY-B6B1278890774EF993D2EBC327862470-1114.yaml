@@ -1,0 +1,24 @@
+id: 01a2a018-e06b-7980-9e6c-6f6956887fe0
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1114
+title: Type-to-confirm prompts highlight the text to type, and doctor heal with no category lists what it can heal
+description: 'Joe''s feedback 2026-12-22, relayed by the aida-extensions advisor. The prompt of ''aida doctor heal repair-reservations --attest'' prints ''Type <long id> to release:'' as plain text, under several lines that contain the same id, and what to type ''was not obvious at first glance''. Acceptance: (1) at a terminal, every type-to-confirm prompt shows the exact text to type on its own line, in bold or color, honoring --color and NO_COLOR, and plain when not a terminal; find them all by grepping for the shared confirm helper or ''Type ''. (2) ''aida doctor heal'' with no category lists the categories, and the open findings with their full commands, instead of an error. (3) Tests: a forced-color snapshot of one prompt, and the no-category listing.'
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T23:31:54.603358683Z
+modified_at: 2026-12-22T23:31:54.603358683Z
+req_type: Story
+tags:
+- cli
+- confirm
+- ux
+filed_at:
+  code_sha: 153c1173422a855f584c08fdab3800e1679b253e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fe370de9e08
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
