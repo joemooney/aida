@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-22T04:17:21.612424865Z
+last_run: 2026-12-22T04:56:37.385148119Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: All ruled; 6434 closed + re-sliced.
+note: All ruled.
