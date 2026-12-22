@@ -1,0 +1,18 @@
+{
+  "id": "c3b1e90f-a516-4e90-ada3-2e2871d398ba",
+  "thread_id": "c3b1e90f-a516-4e90-ada3-2e2871d398ba",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797907634107,
+  "body": "TASK-4407 was refused before its lane started: `TASK-4407` is genuinely unqueued (no user's queue holds it), but status is In Progress.\n  The lease may have been lost. Inspect with `aida queue list --all` or `aida queue list --all-users`.\n  To re-queue: `aida queue add TASK-4407 --for <role>`. Later refusals of TASK-4407 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

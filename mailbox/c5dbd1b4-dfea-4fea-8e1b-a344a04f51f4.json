@@ -1,0 +1,18 @@
+{
+  "id": "c5dbd1b4-dfea-4fea-8e1b-a344a04f51f4",
+  "thread_id": "c5dbd1b4-dfea-4fea-8e1b-a344a04f51f4",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797907837954,
+  "body": "This run did not read every open change.\n\nCut short: skipped PRs 6428, 6427, 6424, 6423.\n\n- [STUCK-MERGE] #6432 is approved at 4a119685 and has not landed for 28 min (approved at 4a119685eccb)\n  -> land #6432 (the reconciler shows READY: add to next train)\n- [STUCK-REWORK] #6430 has changes requested at 217b7b48 (round 3) and no lane or session on it for 37 min\n  -> route rework of #6430 to a lane\n\n2 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 2 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
