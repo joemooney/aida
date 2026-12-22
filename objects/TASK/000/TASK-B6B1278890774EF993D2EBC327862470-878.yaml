@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-21T23:24:13.099006371Z
+modified_at: 2026-12-22T00:57:53.712942111Z
 req_type: Task
 tags:
 - architecture
@@ -723,6 +723,21 @@ comments:
   modified_at: 2026-12-21T23:24:13.099006371Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b41-3d9b-7243-bdd2-ec77bdd0653a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 90529fd8f4fe99d7b681d1d54edabf6a117b5b6c, with the Round 1 patch pending in native tree `7de07120b6a519032683457e4987b3c61eb7b67b`. Reviewed the merge-base diff from `origin/main` and the pending worktree diff. The round matches the supplied reference patch and changes 19 lines across three files.
+
+    - AC1: [evidence: behavioral-test] The direct background resume check at `agent_launch.rs:3808` and the wrapper argv check at `launch/contained.rs:2036` use the constant in `session/containment.rs:308`. The three isolated legacy-message mutations each exited 101 at the full-diagnostic assertion. All three passed after restoration.
+    - AC3: [evidence: behavioral-test] The native generation and background argv cases passed. The patch keeps the wrapper-selection predicate, flag matching and traversal, and refusal order. No parser, input normalization rule, grant, launch authority, or error handling changed. The refusal tests were strengthened.
+    - The CLI build and required gates passed. Final targeted job `j20261222T004929824-2-0-564b4cc7cced` exited 101. `test result: FAILED. 151 passed; 1 failed; 0 ignored; 0 measured; 16667 filtered out; finished in 7.25s`
+    - On original PR head `3611dcab050`, the background-supervisor test returned `ok` and the interactive-grant test failed before the helper receipt because the launcher did not possess the child grant key. A background extra resume flag still reaches the wrapper check after the supervisor starts. Full CI and independent containment review remain pending.
+  created_at: 2026-12-22T00:57:53.712942111Z
+  modified_at: 2026-12-22T00:57:53.712942111Z
+  session_id: 01a29aee1043
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
   author: joe
