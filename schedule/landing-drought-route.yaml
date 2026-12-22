@@ -9,6 +9,6 @@ note: The guard ran (exit 1 = findings, not a timeout). Its one finding, PR-6428
 due_since: 2026-12-22T07:45:45.872963949Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-22T12:23:44.785446122Z
+  trip_id: landing-drought@2026-12-22T12:37:25.282472577Z
   job: landing-drought
   error: 'exit 1: '
