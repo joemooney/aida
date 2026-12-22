@@ -1,0 +1,34 @@
+id: 01a29fc3-fb0f-77f0-bd4f-5abe06f7de65
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-702
+title: 'Review PR-6452: [AI:codex] fix(advisor-loops): a verified wait is not a loop failure (Refs BUG-2991)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29f87`) for branch `bug-2991-s1-verified-wait`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6452>
+  - Branch: `bug-2991-s1-verified-wait` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2991
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6452` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T21:59:10.863264800Z
+modified_at: 2026-12-22T21:59:10.863264800Z
+req_type: Story
+filed_at:
+  code_sha: d73beb07745cfd8fe915ec5e687c1923956bc262
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d73beb07745
+  session: 01a29f8757d8
