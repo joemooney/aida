@@ -15,12 +15,12 @@ description: |
   1. A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.
   2. A project on `main`, or one with a valid entry, prints nothing new.
   3. Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780Z
-modified_at: 2026-12-22T04:53:08.665914Z
+modified_at: 2026-12-22T06:09:49.888970301Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -490,6 +490,24 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a29c5e-d2f1-7e03-9a50-9d9a8a62b73a
+  author: aida-auto-bump
+  timestamp: 2026-12-22T06:09:49.809247925Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a29c5e-d340-7371-8433-f920aba1dea1
+  timestamp: 2026-12-22T06:09:49.888965619Z
+  agent: aida
+  commit_sha: dac8eed47eeafd32b84be6442f9d55b052672169
+  summary: TASK-4405 (origin TASK-HOME-2195), round 4. Reviewed PR head 26edfb78d87a7f0b12fdfeec3bd5a92fa6fb9724 as landed on protected main f59b25466e7717d091886631d0b22317dcd75e51 (tree cfd61a128bb5727105afc2a80d0d275558c5888a). The PR title and completing commit subjects match the accepted scope. PASS AC1. Both successful regular init routes print to stderr, and plain doctor emits the finding on stdout. The note reuses the missing-origin/main refusal. It prints a table for an absent declaration or an inline replacement that preserves the existing mappings. The regression applies the printed replacement, retains the separate human-gates table, and reads origin/trunk. PASS AC2. An available origin/main or a valid operator-selected ref suppresses the note. The two quiet fixtures exercise both output surfaces. PASS AC3. The new paths only render advice and the doctor finding is ineligible for automatic healing. Gate ref selection and the operator trust checks remain intact. The fixtures check that the operator file remains unchanged or absent. Previous head e1787e73c4dd3202d019c8a6e20d8857a51217a9 had the overflow failure in the alias diagnostic. The pinned main's setup commands did not call that path. At the reviewed head, branch_entry and the replacement formatter share toml_basic. With the trailing-slash alias and quote-heavy value, the diagnostic still refuses the alias and no longer calls the general TOML serializer. The round-4 patch has the same stable patch ID as the signed reference. The signed product brief reports overflow-checked green tests and a failing mutation with the old writer. The publication lane reported 62 targeted tests passed and could not enable overflow checks in its own mutation run. No reviewer tests were run. No blocking findings. The previously deferred direct-refusal wording for inline gate maps and the displayed config path under AIDA_HOME remain follow-ups. CI pending at review time.
+  punted:
+  - 'punted: Request changes on TASK-4405. The paste instructions fail for a valid inline gate_branches map, and the PR title and commit still claim completion. The spec is Done, so if the implementer publishes a Refs slice the advisor should return it to In Progress before landing. AC1 — A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable. — unverified. The reported focused test covers an absent operator file, and its companion fixture loads the printed lines successfully in a fresh file. A valid existing inline gate_branches map fails the paste workflow (finding 1). AC2 — A project on main, or one with a valid entry, prints nothing new. — verified by the reported passing init_and_doctor_keep_quiet_with_origin_main and init_and_doctor_keep_quiet_with_operator_entry cases from publication job j20261221T214314417-2-0-1eee1984bd65, and source inspection of committed_tip and missing_gate_branch_note. AC3 — Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change. — verified by the read-only call paths on the landing tree, unchanged committed_tip and gate selection against the pinned base, fixture assertions that the operator file remains absent or byte-identical, and the reported passing bug_2841_only_the_operators_entry_selects_the_gate_branch test on the reference patch. Reviewed the full four-file landing diff from protected main 49dcc33f2f21cc1bc5872045368045711fc360a8 to tree f46db25018768e2e136b3456778479bc923dd0fd and attested original head d6060f8834b7819562d1b3314b29ca95aff9761a. Checked the forge title, head and sole commit subject. CI was pending at review time. The implementer reported all three new tests passing on the publication tree and three existing fixture failures under the read-only lane (two no-Git-metadata diagnostics and one fixture directory creation failure). No local Cargo or other test commands were run.'
+  - 'punted: TASK-4405 review round 2 against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 and landed tree a8425230cf68b457c08429176c78279a5f230a7e. AC1 PARTIAL: the ordinary missing declaration, empty inline map, and populated table have pasteable setup guidance. The author reports 67 passing focused tests and a must-fail run against the previous append guidance. An accepted unrelated operator entry with a long quote run makes the new formatter panic in overflow-checked builds, so both setup commands can fail before printing guidance. The PR body acknowledges the TOML writer defect. Its reachability from init and doctor is new versus pinned main. AC2 PASS: origin/main and a valid mapping take the successful committed_tip path and suppress the note, with both cases covered by existing author evidence. AC3 PASS: the new diagnostic reads and prints, doctor marks the finding non-healable, and the diff preserves ref selection and gate refusal conditions. The PR title and both authored commit subjects claim completion. A partial publication needs (Refs TASK-4405). The spec read returned Approved, so no Done-status correction is needed. Deferred follow-ups cover the direct mandate refusal wording and AIDA_HOME. The PR also documents concurrent replacement between operator config reads. FAST and FULL CI were still running at the reviewed head. Findings are based on source and existing evidence. The requested review claim replaced the launch''s live pickup claim with a 30-minute manual claim on the same head.'
+  - 'punted: Request changes on TASK-4405. Round 3 reviewed the landed tree bd6226aacf5a797d941e3b0b72025c40b68d9e6c on protected main f59b25466e7717d091886631d0b22317dcd75e51 and attests PR head e1787e73c4dd3202d019c8a6e20d8857a51217a9. AC1 passes for the scoped missing-entry cases, including the previous round''s unrelated long-quote value in an existing map. AC2''s ordinary main and valid exact-entry fixtures still suppress the note, but the new setup probe can panic on a noncanonical operator key even with origin/main present. AC3 passes by source inspection. The note only displays advice and branch authority still comes from the operator''s existing config reader. The blocking regression already occurs at previous reviewed head c5ee34a6d73f59c221440b87870703107e378cf3 (yes). Its helper calls committed_tip before the new formatter, and the alias branch still calls branch_entry. The pinned base does not run this lookup from init. The intervening protected-base commit does not affect this path. Deferred follow-ups remain for the direct mandate refusal with inline maps and the displayed path under AIDA_HOME. Full CI was pending at review time. Review used source and existing evidence without running local builds or tests.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -502,12 +520,6 @@ filed_at:
   harness_version: 2.1.353 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-22T06:09:49.809236379Z
+  completion_sha: dac8eed47eeafd32b84be6442f9d55b052672169
   reopened_at_sha: f59b25466e7717d091886631d0b22317dcd75e51
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-4405 review round 2 against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 and landed tree a8425230cf68b457c08429176c78279a5f230a7e. AC1 PARTIAL: the ordinary missing declaration, empty inline map, and populated table have pasteable setup guidance. The author reports 67 passing focused tests and a must-fail run against the previous append guidance. An accepted unrelated operator entry with a long quote run makes the new formatter panic in overflow-checked builds, so both setup commands can fail before printing guidance. The PR body acknowledges the TOML writer defect. Its reachability from init and doctor is new versus pinned main. AC2 PASS: origin/main and a valid mapping take the successful committed_tip path and suppress the note, with both cases covered by existing author evidence. AC3 PASS: the new diagnostic reads and prints, doctor marks the finding non-healable, and the diff preserves ref selection and gate refusal conditions. The PR title and both authored commit subjects claim completion. A partial publication needs (Refs TASK-4405). The spec read returned Approved, so no Done-status correction is needed. Deferred follow-ups cover the direct mandate refusal wording and AIDA_HOME. The PR also documents concurrent replacement between operator config reads. FAST and FULL CI were still running at the reviewed head. Findings are based on source and existing evidence. The requested review claim replaced the launch''s live pickup claim with a 30-minute manual claim on the same head.'
-  recovery_hint: address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-22T01:33:53.500146Z
