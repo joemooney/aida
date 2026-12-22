@@ -23,6 +23,7 @@ tags:
 - deferred-comment:finding-hash:0b0f823d
 - deferred-comment:finding-hash:1043c9df
 - deferred-comment:finding-hash:145abe20
+- deferred-comment:finding-hash:1713150c
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:29149990
@@ -65,6 +66,7 @@ tags:
 - deferred-comment:finding-hash:e0867509
 - deferred-comment:finding-hash:e4222caa
 - deferred-comment:finding-hash:f235ddac
+- deferred-comment:finding-hash:f7287a06
 - deferred-comment:finding-hash:f8decabe
 - deferred-comment:finding-hash:fd1252a8
 - deferred-comment:finding-hash:fdaa267c
@@ -3253,6 +3255,30 @@ comments:
   created_at: 2026-12-22T06:59:05.477754854Z
   modified_at: 2026-12-22T06:59:05.477754854Z
   session_id: 01a29c5d51c5
+- id: 01a29c8e-47e8-72b3-a43d-fb23a8d6b852
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7287a06
+
+    from-review:PR-6442
+    Reviewed sha: 530d19e1a046130737c2c2090dc9fe26634235c1
+
+    aida-core/src/object_store.rs:321–323 promises immediate refusal for devices. The helper classifies the handle after open, and a device open can wait despite O_NONBLOCK, as the PR's known limits acknowledge. Narrow the API comment to FIFO behavior and say the type check rejects non-regular handles once opened.
+  created_at: 2026-12-22T07:01:39.944658013Z
+  modified_at: 2026-12-22T07:01:39.944658013Z
+  session_id: 01a29c8baa7f
+- id: 01a29c8e-4898-7120-baa7-24b6ca7906e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1713150c
+
+    from-review:PR-6442
+    Reviewed sha: 530d19e1a046130737c2c2090dc9fe26634235c1
+
+    aida-core/src/object_store.rs:921 exercises refusal only. For example, an accidental zero-byte ceiling in either wrapper would preserve the FIFO result. Add loader-level fixtures for valid object and metadata YAML with assertions on decoded fields, and exercise the 64 MiB cap with an oversized regular file.
+  created_at: 2026-12-22T07:01:40.120883802Z
+  modified_at: 2026-12-22T07:01:40.120883802Z
+  session_id: 01a29c8baa7f
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
