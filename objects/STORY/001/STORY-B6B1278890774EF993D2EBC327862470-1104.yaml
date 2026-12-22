@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-21T23:02:43.957357222Z
+modified_at: 2026-12-22T03:02:45.333918513Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -163,6 +163,14 @@ comments:
     NOTE ONLY (same on main): (1) a stalled alias file blocks the view before the grant worker starts; goes into the PR body as a known limit.
   created_at: 2026-12-21T23:02:43.957357222Z
   modified_at: 2026-12-21T23:02:43.957357222Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bb3-8ef1-7a71-8c8a-79fb7f25ec4b
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 20:0x MST: brief-STORY-HOME-1104-r1.md 5053ca96f1ce (PR 6427 r1, Claude, cap 95, Refs STORY-4456). Follow-ups for the PR body: an expired (not refused) managed reviewer still gets direct-seat advice; a parent delegation removed from the roster can leave a stale option in the re-entry command.
+  created_at: 2026-12-22T03:02:45.333918513Z
+  modified_at: 2026-12-22T03:02:45.333918513Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
