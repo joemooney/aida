@@ -302,6 +302,43 @@ mod tests {
     fn bug2991_missing_active_heartbeat_counts_as_failure() {
         assert_corrupt_controller_failure("missing heartbeat");
     }
+    #[test]
+    fn bug2991_missing_inactive_heartbeat_counts_as_failure() {
+        assert_corrupt_controller_failure("inactive heartbeat");
+    }
+    #[test]
+    fn bug2991_ended_grant_of_another_process_counts_as_failure() {
+        assert_corrupt_controller_failure("presenter");
+    }
+    #[test]
+    fn bug2991_stale_heartbeat_is_a_wait() {
+        assert_controller_wait("heartbeat is stale", |state, _| {
+            state.checked_at = Some(Utc::now() - chrono::Duration::hours(1));
+        });
+    }
+    #[test]
+    fn bug2991_ended_binding_is_a_wait() {
+        assert_controller_wait("blocked-authority", |_, parent| {
+            parent.expires_at = Utc::now();
+            seat_authority::test_support::put_grant(parent);
+        });
+    }
+    fn assert_controller_wait(reason: &str, end: impl FnOnce(&mut Service, &mut SeatGrant)) {
+        let (temp, mut guard, mut parent) = fixture();
+        let root = temp.path();
+        let _scope = controller(root, &mut guard, &parent);
+        check_controller(root).expect("the controller is valid before it ends");
+        record_failure(root, Some("earlier failure")).unwrap();
+        let dir = directory(root, false).unwrap().unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        end(&mut state, &mut parent);
+        write(&dir, &state).unwrap();
+        let result = check_controller(root).map(|()| None);
+        assert!(result.is_err(), "no protected work");
+        settle(root, result, Ok(()), &mut None, &mut None);
+        assert_eq!(failure_state(root).unwrap().count, 1);
+        assert!(last_wait(root).unwrap().unwrap().contains(reason));
+    }
     fn assert_corrupt_controller_failure(evidence: &str) {
         let (temp, mut guard, parent) = fixture();
         let root = temp.path();
@@ -312,12 +349,16 @@ mod tests {
             "identity" => state.host.as_mut().unwrap().start.clear(),
             "heartbeat" => state.checked_at = Some(Utc::now() + chrono::Duration::hours(1)),
             "missing heartbeat" => state.checked_at = None,
+            "inactive heartbeat" => (state.host_active, state.checked_at) = (false, None),
             "receipt" => state.child_grant = Some("wrong-child".into()),
             _ => {
                 let mut child =
                     seat_authority::read_grant(state.child_grant.as_ref().unwrap()).unwrap();
                 child.revoked_at = Some(Utc::now());
-                child.subject.clear();
+                match evidence {
+                    "presenter" => child.binding = vec!["key:another-process".into()],
+                    _ => child.subject.clear(),
+                }
                 seat_authority::test_support::put_grant(&child);
             }
         }

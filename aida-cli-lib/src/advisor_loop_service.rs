@@ -888,7 +888,7 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
             }
             let fresh = host_fresh(&state);
             use aida_core::proc_identity::Verdict::{Alive, Dead};
-            anyhow::ensure!(fresh || state.checked_at.map_or(!state.host_active, |at| at <= Utc::now())
+            anyhow::ensure!(fresh || state.checked_at.is_some_and(|at| at <= Utc::now())
                     && matches!(state.host.as_ref().map(Identity::verdict), Some(Alive | Dead(_))),
                     "advisor loop deputy identity or heartbeat is invalid");
             const ENDED: &str = "advisor loop controller authority ended";
@@ -897,6 +897,9 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
                 && child.seat == "advisor" && child.principal == state.binding.principal
                 && child.subject == crate::gate::kernel_deps::current_user_id(None),
                 "advisor loop controller grant changed");
+            // An ended grant skips the key check, so repeat it before this counts as a wait.
+            anyhow::ensure!(!ended || seat_authority::presenter_rejection(&child, &seat_authority::presenter_tokens()).is_none(),
+                "advisor loop controller grant is not bound to this process");
             check_binding(root, &state, &child)?;
             anyhow::ensure!(!ended, LoopWait(ENDED));
             anyhow::ensure!(fresh, LoopWait("advisor loop deputy authority ended or its heartbeat is stale"));
