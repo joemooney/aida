@@ -1,14 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-22T01:24:08.789638584Z
+last_run: 2026-12-22T02:20:51.207390687Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Old trip (00:57Z). No shared CI cause. 6429 approved and in full CI for the train.
-due_since: 2026-12-22T01:33:08.018465326Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-22T01:38:41.885650718Z
-  job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 210 minutes; 10 open PRs; #6433: awaiting review; #6432: merge hold; #6431: merge hold; #6430: merge hold; #6429: awaiting review; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold'
+note: 'Old trip; #6429 landed 19:05; 6432 approved and queued.'
