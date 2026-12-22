@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Unchanged: all 8 request-changes PRs have ruled rounds; 4 lanes running.'
+due_since: 2026-12-22T00:40:00.751742887Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T00:32:38.179838256Z
+  job: stalled-reviews
+  error: 'exit 1: '
