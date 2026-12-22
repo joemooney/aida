@@ -21,15 +21,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T06:29:20.241264961Z
+modified_at: 2026-12-22T06:38:00.046583273Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
+- deferred-comment:finding-hash:248c8d8c
 - deferred-comment:finding-hash:262b2e4f
 - deferred-comment:finding-hash:2b50932a
+- deferred-comment:finding-hash:44a7233e
 - deferred-comment:finding-hash:638dde3c
+- deferred-comment:finding-hash:778c6950
 - deferred-comment:finding-hash:9169e300
 - deferred-comment:finding-hash:92200bc4
+- deferred-comment:finding-hash:ac0179d5
+- deferred-comment:finding-hash:bcce8af8
+- deferred-comment:finding-hash:c56b9ed4
 - deferred-comment:finding-hash:c6b1b2ea
 - deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
@@ -254,6 +260,78 @@ comments:
   modified_at: 2026-12-22T06:29:20.241257745Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29c78-993a-7953-aa19-e6873d28eae2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:44a7233e
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli-lib/src/db_cmd.rs:1209–1212 — A2 requires valid JSON with the fields above, including commits ahead and behind even when the remote is unreachable. With a checked-out branch ending in U+00A0 and an existing byte-identical origin tracking ref that is 1 ahead / 1 behind, trim() removes U+00A0 and show-ref checks a different ref, yielding null counts when the shortened ref is absent. Lossy decoding also changes non-UTF-8 ref bytes. Preserve the symbolic-ref bytes and remove only Git's terminating newline before resolving both sides. Git ref-name rules: https://git-scm.com/docs/git-check-ref-format#_description.
+  created_at: 2026-12-22T06:37:58.970356219Z
+  modified_at: 2026-12-22T06:37:58.970356219Z
+  session_id: 01a29c742065
+- id: 01a29c78-9a25-7cd1-b37d-0ae1d6845f14
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac0179d5
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli-lib/src/db_cmd.rs:1165–1175 — The PR claims git is null when the store is not a Git repository. An explicit YAML store directory beneath a code checkout with no Git identity of its own inherits the parent checkout in is_git_repo (git rev-parse --git-dir). The new object can then report the code checkout's HEAD and origin as the store's. An explicit standalone YAML store outside Git can also fail before the JSON renderer because git_backend_cmd.rs opens load_dispenser before dispatch. Test both placements and derive Git status from the store's own repository boundary, keeping read-only YAML status reachable.
+  created_at: 2026-12-22T06:37:59.205438920Z
+  modified_at: 2026-12-22T06:37:59.205438920Z
+  session_id: 01a29c742065
+- id: 01a29c78-9af8-78f1-933f-03f9b1ecd6a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bcce8af8
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli-lib/src/db_cmd.rs:1171 — The JSON renderer can report working_tree_clean=true when Git cannot read an index. has_changes treats empty stdout as no changes even on a failed git status, and unwrap_or(false) also masks command errors. Preserve unknown or propagate the scan error and cover that case.
+  created_at: 2026-12-22T06:37:59.416904212Z
+  modified_at: 2026-12-22T06:37:59.416904212Z
+  session_id: 01a29c742065
+- id: 01a29c78-9ba3-79e0-8b27-4fbcbe39f9d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:778c6950
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli-lib/src/db_cmd.rs:1172 — The JSON renderer waits synchronously for is_remote_reachable. A remote that connects but never responds can hold the report without output because remote_git applies its deadline only under a store write lock. Add a bounded read probe so a stalled remote can yield remote_reachable=false and the locally computed counts.
+  created_at: 2026-12-22T06:37:59.587218910Z
+  modified_at: 2026-12-22T06:37:59.587218910Z
+  session_id: 01a29c742065
+- id: 01a29c78-9ca8-7f92-9310-80a45efcf321
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c56b9ed4
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli-lib/src/db_cmd.rs:1177–1179 — The ID-state read calls the lifecycle dispenser. On an unbound legacy WORK checkout with a registered node, state() can bootstrap and publish a binding and counter, and an authoritative legacy provider can initialize the on-disk counter when opened. Use a read-only snapshot for status so a setup probe does not initialize allocation state.
+  created_at: 2026-12-22T06:37:59.848434473Z
+  modified_at: 2026-12-22T06:37:59.848434473Z
+  session_id: 01a29c742065
+- id: 01a29c78-9d6e-7143-8837-4c1a758b452d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:248c8d8c
+
+    from-review:PR-6441
+    Reviewed sha: c49f7fd9acae0b16c9f0d64f1ec4ed4bea74fbe1
+
+    aida-cli/tests/output_format_json.rs:123–157 — Strengthen the A2 CLI fixture. It reads the initial path and branch but leaves the requirement counts, HEAD and clean/dirty value unchecked. It never asserts the attached no-tracking case, and the detached assertion checks only ahead and treats a missing key as null. Assert both explicit nulls in both cases and check the projected state fields against known fixture values.
+  created_at: 2026-12-22T06:38:00.046578502Z
+  modified_at: 2026-12-22T06:38:00.046578502Z
+  session_id: 01a29c742065
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
