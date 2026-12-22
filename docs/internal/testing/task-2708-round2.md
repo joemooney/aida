@@ -424,5 +424,5 @@ for every vendor, on the condition that an older kernel fails closed;
 (3) non-SCM_RIGHTS ancillary data returns EACCES, and SO_PASSCRED receivers see
 broker credentials; (4) sendmmsg and named sendmsg return EACCES. The
 "acceptance pending" notes in the earlier rounds above are superseded by this
-ruling and kept only as history. Interactive, --bg, coordinator and resume
-launches are the follow-up TASK-3219.
+ruling and kept only as history. The shared wrapper supports interactive,
+`--bg` and coordinator launches. TASK-3219 retains the refusal for resume.
