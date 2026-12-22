@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T00:46:56.908092558Z
+modified_at: 2026-12-22T00:49:35.495364630Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -247,6 +247,14 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, BUG-2989. A1 PASS for stable directory identities: the call scans processes first, takes one per-call snapshot for the real clone path and its symlink, and the reported recorded-path mutation changed the count from one to two. A2 FAIL: the canonical cache key and original-path read can disagree, so a long alias can transfer its unreadable-file outcome to a readable path, and retargeting an alias between the two operations can transfer one directory''s leases to another. Each changes another claim''s verdict relative to pinned main. The malformed-file and dangling-symlink fixture covers ordinary parity but misses both new paths. A3 PARTIAL: the PR supplies the earlier 17.5 s to 0.4 s comparison for 2,686 claims, but the operator''s exact-head measurement, session-file count and machine confirmation are absent. The title and both implementation commit subjects claim completion. BUG-2989 is Done and can complete under BUG-2696 even if a later publication uses Refs, so the advisor should restore In Progress if this lands as partial. Reviewed the complete diff from protected and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5 to landed tree 278815b40d8fc3f9619efc7a3344a9547ed4ed56 and attest original head c55c44f88fa6b71179b20b463b4cb235f807cbe1. The four reporting callers and the pruning and landing callers match the PR inventory. The existing release and landing checks remain in place. CI pending at review time (FAST gates and compile plus merge-hold status). Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-22T00:46:56.908086444Z
   modified_at: 2026-12-22T00:46:56.908086444Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29b39-a440-7110-9625-373284aed04b
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 17:5x MST: brief-BUG-2989-r2.md 09b25457b465 (PR 6430 FINAL r2, codex). CAP RAISED from 15 to 22 changed lines: 7 are the test-only LEASE_TABLE_DIR hook and its assertion, which the ruling asks for.
+  created_at: 2026-12-22T00:49:35.495364630Z
+  modified_at: 2026-12-22T00:49:35.495364630Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
