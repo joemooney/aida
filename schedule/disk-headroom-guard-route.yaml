@@ -9,6 +9,6 @@ note: 108 GiB/day during trains and builds; free still far above the floor.
 due_since: 2026-12-22T08:10:43.537293312Z
 due_reason: on CronJobFailed:disk-headroom-guard
 due_failure:
-  trip_id: disk-headroom-guard@2026-12-22T10:32:45.816505932Z
+  trip_id: disk-headroom-guard@2026-12-22T11:09:32.276357255Z
   job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 86.2 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+  error: 'exit 1: 24h disk growth is 79.1 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
