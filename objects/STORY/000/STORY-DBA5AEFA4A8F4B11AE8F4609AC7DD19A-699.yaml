@@ -1,0 +1,32 @@
+id: 01a29b21-f836-7e52-b826-47ff663bf57a
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-699
+title: 'Review PR-6432: [AI:claude] fix(dispatch): a lane never resets a branch with unpublished commits (BUG-2990)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a29ae0`) for branch `bug-2990-lane-branch-reset`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6432>
+  - Branch: `bug-2990-lane-branch-reset` → `main`
+
+  ## Covers
+
+  - BUG-2990
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6432` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T00:23:44.438445443Z
+modified_at: 2026-12-22T00:23:44.438445443Z
+req_type: Story
+filed_at:
+  code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2e1aad532c4
+  session: 01a29ae0550b
