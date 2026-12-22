@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T04:08:44.845813455Z
+modified_at: 2026-12-22T04:44:51.207611011Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -301,6 +301,19 @@ comments:
   modified_at: 2026-12-22T04:04:39.624339229Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c11-0687-7182-9081-c6f9079869cb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 26edfb78d87 (PR 6428, round 3). Diff over e1787e73: 41 lines in two files, patch-id 0ee7cebb7264aaae (the reference). branch_entry and missing_gate_branch_note both use toml_basic; no toml::to_string is left in gate/mandate_gates.rs, and toml::Value is used only by the parsers.
+    Evidence: the final targeted run passed 62/0, including gate_branch_note_replaces_existing_operator_tables, which has the trailing-slash alias case (job j20261222T043748423-11-0-e75ade1551d8). cargo check had no warnings; fmt, ratchets, structural guards, check-ci-fast and aida-ci-guards (58) passed.
+    Must-fail: the lane job runner does not forward CARGO_PROFILE_AGENT_OVERFLOW_CHECKS and refuses --config, so this lane could not run the overflow-checked must-fail. With overflow checks off the old writer passes, as expected. A standalone debug crate on toml 0.8.23 / toml_write 0.1.2 reproduces the panic (string.rs:327, add with overflow), and toml_basic round-trips the same value.
+    Probes: is_control covers only Cc characters (all below U+0100), so \uXXXX is always valid. DEL is escaped. The escaper's output round-trips through toml::from_str on line 312.
+    Residual risks (deferred by the ruling): the wording of the inline-map direct refusal, and the AIDA_HOME path in the guidance.
+  created_at: 2026-12-22T04:44:51.207611011Z
+  modified_at: 2026-12-22T04:44:51.207611011Z
+  session_id: 01a29befacf8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
