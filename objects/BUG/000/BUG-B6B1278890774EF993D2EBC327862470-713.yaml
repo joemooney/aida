@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T00:45:49.664840688Z
+modified_at: 2026-12-22T00:46:53.025345673Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -230,6 +230,18 @@ comments:
   created_at: 2026-12-22T00:45:49.961649903Z
   modified_at: 2026-12-22T00:45:49.961649903Z
   session_id: 01a29b329d3b
+- id: 01a29b37-2944-7181-88ca-1067e6f256d3
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 17:5x MST), PR 6430 (BUG-2989) at c55c44f8: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (BUG-2989). Another blocking request-changes after this lands the PR as (Refs BUG-2989) or closes it.
+    Both p1 findings have one cause: the cache key is the canonical sessions directory, but list_leases reads through the first claim's original path. Fix: when canonicalize succeeds, list_leases reads THAT canonical path (the key), so a long alias and a retargeted alias both read the directory the key names. When canonicalize fails, the recorded path is key and read path, as now.
+    Test: a claim whose path is a symlink that is retargeted after the snapshot key is taken still reads the keyed directory (or, if a retarget test is impractical, assert that the read path equals the key for both the symlink and the plain case).
+    MUST FAIL, run by the lane: read through the original path again -> the test is red.
+    CAP 15 changed lines. A3 evidence: product's workstation measurement at the new head, as already ruled. LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-22T00:46:53.025345673Z
+  modified_at: 2026-12-22T00:46:53.025345673Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
