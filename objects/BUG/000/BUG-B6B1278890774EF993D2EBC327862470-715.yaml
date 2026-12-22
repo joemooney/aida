@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T20:53:18.912547184Z
+modified_at: 2026-12-22T21:37:51.341367789Z
 req_type: Bug
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -91,6 +91,24 @@ comments:
   modified_at: 2026-12-22T07:23:50.107097634Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29fb0-757a-79a1-a515-ca61eae87be8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d73beb07745cfd8fe915ec5e687c1923956bc262 (`origin/main` merge base). This native seat's pending diff has patch ID `642ca3b65fe2a28992a947cc959e5c05757aeb06`, 205 changed lines across the five files named in the brief.
+
+    - A1 [evidence: behavioral-test] — `bug2991_train_wait_preserves_full_failure_ledger` exercises refusal by a live cooperative manual train, the full ledger, and a failed wait write. `story2691_alert_once_per_failure_episode_survives_restart` exercises three waits without a notice. `bug2991_status_survives_empty_train_failure_ledger` checks the wait text and status fields. These fixtures exercise the boundaries separately.
+    - A2 — Slice 2.
+    - A3 [evidence: behavioral-test] — `story2691_alert_once_per_failure_episode_survives_restart` checks that the three-failure threshold sends a notice and subsequent failures reuse its ID. The BUG-2991 controller evidence tests cover rejection of unknown identity, missing active or future heartbeat, and mismatched grant evidence. The rotation test checks that a verified successor stops the pass without incrementing the dispatch counter.
+
+    Reviewed admission holder matching, grant and receipt binding checks, duplicate and unknown process evidence, and status behavior for missing, empty, oversized, or malformed files. The wait path exits or yields before the work protected by admission or seat authority. The pinned patch retains two limits found by inspection: a review-watch wait write error can enter failure accounting (`advisor_loop_service.rs:1046`, `advisor_loop_service.rs:1691`), and an inactive deputy with a known identity can be classified as waiting without a heartbeat (`advisor_loop_service.rs:891`). The four disposition notes in the pickup brief are already recorded on BUG-2991.
+
+    All six enumerated mutations failed at their expected test assertions (cargo exit 101 each). The restored worktree matches the reference patch. The pre-mutation BUG-2991 filter ran seven passing tests. The ratchet manifest, Python guards, and FAST gate passed, including formatting. The exact-tree CLI build and final combined test run are separate publication gates.
+  created_at: 2026-12-22T21:37:51.341367789Z
+  modified_at: 2026-12-22T21:37:51.341367789Z
+  session_id: 01a29f8757d8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
