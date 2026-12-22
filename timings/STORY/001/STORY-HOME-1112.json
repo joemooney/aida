@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-HOME-1112",
+  "publishes": [
+    {
+      "at": "2026-12-22T23:01:14.418292564Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-22T23:01:14.284500638Z",
+      "spec": "STORY-HOME-1112",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "fe370de9e0817ae36f48fbceccdc14f1af62292c",
+        "pr": 6449,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
