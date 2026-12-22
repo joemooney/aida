@@ -324,6 +324,12 @@ comments:
   modified_at: 2026-12-22T04:09:56.439027040Z
   session_id: 01a29bcef28b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29bf8-2db9-7c43-bb84-27a7f56ecc60
+  author: aida-publication-done
+  content: Implementer push 8bcf0025870e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T04:17:42.841022519Z
+  modified_at: 2026-12-22T04:17:42.841022519Z
+  session_id: 01a29bcef28b
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
@@ -490,6 +496,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a29bf8-2db9-7c43-bb84-2799edcfcea0
+  author: aida-publication-done
+  timestamp: 2026-12-22T04:17:42.841019966Z
+  session_id: 01a29bcef28b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
