@@ -1,0 +1,18 @@
+{
+  "id": "66196f3d-93e4-4c35-8f09-79f0db5cb5e5",
+  "thread_id": "66196f3d-93e4-4c35-8f09-79f0db5cb5e5",
+  "from": "peer:aida-review-workbench:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797910586007,
+  "body": "[peer-connected] aida-review-workbench:advisor <-> aida:advisor\nFrom-Project: aida-review-workbench\nFrom-Role: advisor\nPing-Id: ping-507987\n\nComms check: confirm receipt with:\n  aida crew handoff aida-review-workbench \"pong ping-507987\" --role advisor\n",
+  "subject": "[comms-check] aida-review-workbench:advisor <-> aida:advisor (ping-507987)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
