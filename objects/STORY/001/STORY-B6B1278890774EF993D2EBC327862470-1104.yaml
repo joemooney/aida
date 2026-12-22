@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T06:43:47.961874075Z
+modified_at: 2026-12-22T06:44:18.701978956Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -275,6 +275,13 @@ comments:
     A reference merge (commit aa2b305bc945, `(Refs STORY-4456)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-22T06:43:47.961863999Z
   modified_at: 2026-12-22T06:43:47.961863999Z
+- id: 01a29c7e-65e1-76e3-9155-54436ced88db
+  author: joe
+  content: 'PRODUCT RULING 2026-12-21 23:4x: slice 1 (whoami grant and mandate lines) landed by PR 6427 as Refs. The spec stays Approved because slice 2 (grouped grant list in mandate status, acceptance 4) is not done. The two items deferred from slice 1 join slice 2''s brief, not a new spec: (a) known-seat expiry and revocation fixtures for acceptance 2, and (b) whoami''s re-entry advice must not name a delegation the roster no longer allows. The spec completes when slice 2 lands with both.'
+  created_at: 2026-12-22T06:44:18.701978956Z
+  modified_at: 2026-12-22T06:44:18.701978956Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
