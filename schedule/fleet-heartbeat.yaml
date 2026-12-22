@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: Lanes being refilled; 6432 approved and queued; 6430/6428/6380 rounds signed.
+due_since: 2026-12-22T03:22:22.059119618Z
+due_reason: every 1h
