@@ -1,5 +1,6 @@
 id: 01a29c6f-a108-7c10-bb09-64b581fe44e8
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1110
+agreed_id: STORY-4475
 title: 'Review PR-6441: [AI:claude] feat(db): db status --json reports the store''s state and its ahead/behind counts (Refs TASK-4407)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `int/task-4407-s1b-db-status-json`.
@@ -37,6 +38,10 @@ history:
   timestamp: 2026-12-22T06:28:38.628671255Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+  changes: []
+- id: 01a29c7d-a582-7bd0-851d-71d84b90d2a7
+  author: joe
+  timestamp: 2026-12-22T06:43:29.794686388Z
   changes: []
 filed_at:
   code_sha: 705813e8691367851db112f030cf4dd7033a8ec4
