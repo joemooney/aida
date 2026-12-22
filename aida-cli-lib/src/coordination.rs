@@ -492,6 +492,21 @@ pub(crate) fn probe_session_liveness_with(
     live_sessions: &[crate::process_probe::LiveSession],
     now: DateTime<Utc>,
 ) -> bool {
+    probe_session_liveness_memo(claim, our_host, live_sessions, now, &LeaseMemo::default())
+}
+
+/// One lease-table read per recorded clone path string, read as main reads it (BUG-2989).
+type LeaseMemo = std::cell::RefCell<
+    std::collections::HashMap<String, std::rc::Rc<Vec<crate::leases::SessionLease>>>,
+>;
+
+fn probe_session_liveness_memo(
+    claim: &Claim,
+    our_host: &str,
+    live_sessions: &[crate::process_probe::LiveSession],
+    now: DateTime<Utc>,
+    memo: &LeaseMemo,
+) -> bool {
     if claim.process_backed || claim.clone_path.is_empty() {
         return false;
     }
@@ -504,7 +519,11 @@ pub(crate) fn probe_session_liveness_with(
     }
     // Freshest lease matching the claim's scope, case-insensitive — the same
     // selection rule the intra-clone conflict guard uses.
-    let leases = crate::list_leases(clone_root);
+    let leases = std::rc::Rc::clone(
+        memo.borrow_mut()
+            .entry(claim.clone_path.clone())
+            .or_insert_with(|| crate::list_leases(clone_root).into()),
+    );
     let Some(lease) = crate::find_scope_lease_conflict(&leases, &claim.scope) else {
         return false;
     };
@@ -540,7 +559,9 @@ pub(crate) fn partition_claims(
     } else {
         Vec::new()
     };
-    let session_live = |c: &Claim| probe_session_liveness_with(c, our_host, &live_sessions, now);
+    let memo = LeaseMemo::default();
+    let session_live =
+        |c: &Claim| probe_session_liveness_memo(c, our_host, &live_sessions, now, &memo);
     let mut live = Vec::new();
     let mut stale = Vec::new();
     for claim in claims {
@@ -6034,6 +6055,26 @@ ttl_secs = 1800
             None,
             "a session lease must survive the death of its launching shell"
         );
+    }
+
+    /// Each distinct recorded clone path string is read once, an alias apart from
+    /// its target, so every claim sees what main's per-claim read sees.
+    // trace:BUG-2989 | ai:claude
+    #[test]
+    fn bug_2989_partition_reads_each_recorded_path_once() {
+        let fixture = tempfile::tempdir().unwrap();
+        let clone = fixture.path().join("clone");
+        let alias = fixture.path().join("alias");
+        std::fs::create_dir_all(crate::leases::leases_dir(&clone)).unwrap();
+        std::os::unix::fs::symlink(&clone, &alias).unwrap();
+        let claims = [&clone, &alias, &clone].map(|root| {
+            let mut claim = lease_claim("local", 1, "2026-10-01T22:00:00Z");
+            claim.clone_path = root.display().to_string();
+            claim
+        });
+        crate::leases::LEASE_TABLE_READS.set(0);
+        partition_claims(claims.into(), at("2026-10-01T23:00:00Z"), "local");
+        assert_eq!(crate::leases::LEASE_TABLE_READS.replace(0), 2);
     }
 
     /// `partition_claims` is the single entry point every reporting surface
