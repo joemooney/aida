@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-22T05:20:34.121042285Z
+modified_at: 2026-12-22T05:20:38.739258822Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3207,6 +3207,13 @@ comments:
   content: 'Deferred from the b1a reader (advisor 2026-12-21 22:2x; main has all three): (1) a device node at a store file can wait inside open() before the regular-file type check, even with O_NONBLOCK (fix: pin with O_PATH|O_NOFOLLOW, check, then reopen only a regular inode); (2) O_NOFOLLOW covers only the last component, so a symlinked parent folder is followed (fix on Linux: openat2 with RESOLVE_NO_SYMLINKS from a trusted directory handle); (3) see the b1b sketch note on the allocation dispenser.'
   created_at: 2026-12-22T05:20:34.121042285Z
   modified_at: 2026-12-22T05:20:34.121042285Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-cd4b-7d21-97b7-6d9c9693c767
+  author: joe
+  content: 'b1b SKETCH NOTE (advisor 2026-12-21 22:2x): b1b assembles its metadata view WITHOUT the allocation dispenser. Reason: with valid regular metadata and a writerless FIFO at the store worktree''s git commondir, assemble_store calls the allocation resolver, which opens commondir with a plain read_to_string and hangs (main has the same hang). The late policy check must not reach that read.'
+  created_at: 2026-12-22T05:20:38.739258822Z
+  modified_at: 2026-12-22T05:20:38.739258822Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
