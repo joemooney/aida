@@ -9,16 +9,16 @@ note: One aida show over the 5 s ceiling while trains and lanes load the store (
 due_since: 2026-12-22T10:45:25.534156159Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-22T10:32:45.816505932Z
+  trip_id: performance-guard@2026-12-22T22:36:25.874481621Z
   performance:
   - command: show
     budget_ms: 2000
-    over_budget: 14
-    denominator: 595
-    proportion_millipercent: 2353
+    over_budget: 21
+    denominator: 735
+    proportion_millipercent: 2857
     tolerated_millipercent: 10000
     window_hours: 24
-    worst_ms: 8526
+    worst_ms: 5150
     excluded_samples: 0
     lineage_scoped: true
     ceiling_ms: 5000
