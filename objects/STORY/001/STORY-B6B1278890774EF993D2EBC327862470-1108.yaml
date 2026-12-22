@@ -1,0 +1,34 @@
+id: 01a29b81-e5eb-7973-bae5-c4937e0e330c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1108
+title: 'Review PR-6434: [AI:claude] feat(db): db status has JSON output; the no-JSON refusal names a working form (TASK-4407)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a29b5e`) for branch `int/task-4407-db-status-json`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6434>
+  - Branch: `int/task-4407-db-status-json` → `integration`
+
+  ## Covers
+
+  - TASK-4407
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6434` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T02:08:31.211142179Z
+modified_at: 2026-12-22T02:08:31.211142179Z
+req_type: Story
+filed_at:
+  code_sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+  branch: int/task-4407-db-status-json
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2e1aad532c4
+  vendor: claude
+  session: 01a29b5b-4384-7c12-b56b-22537edce7bc
+  harness_version: 2.1.354 (Claude Code)
