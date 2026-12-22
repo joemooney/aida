@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-22T05:15:44.249344393Z
+last_run: 2026-12-22T05:42:21.519932561Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: All ruled; 6428 + 6427 approved, in full CI for the train.
-due_since: 2026-12-22T05:32:08.831608481Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-22T05:20:32.420065706Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6438 verdict in; ruling now.
