@@ -2,76 +2,67 @@ id: 01a273b6-093d-7662-8b7b-f76cb2914db7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-461
 agreed_id: STORY-4181
 title: 'Review PR-6016: [AI:claude] fix(review): the posted comment reserves its byte budget for the new-waiver audit first, so findings and skip details can never crowd it out (BUG-2960)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a27387`) for branch `bug-2960-s2b-audit-budget`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a27387`) for branch `bug-2960-s2b-audit-budget`.
 
   - PR: <https://github.com/joemooney/aida/pull/6016>
-
   - Branch: `bug-2960-s2b-audit-budget` → `integration`
-
 
   ## Covers
 
-
   - BUG-2960
-
 
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 6016` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 6016` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
 status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-14 08:40:39.485446+00:00
-modified_at: 2026-12-14 10:34:00.342506+00:00
+created_at: 2026-12-14T08:40:39.485446Z
+modified_at: 2026-12-14T10:34:00.342506Z
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a27038-cc05-7000-9fb9-8c10716f1f30
-  created_at: 2026-12-14 08:41:24.462017+00:00
+  created_at: 2026-12-14T08:41:24.462017Z
   created_by: dirtlab
 comments:
 - id: 01a2741d-c303-7d30-a419-52da556dad0e
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6016 closed on the forge without merging.'
-  created_at: 2026-12-14 10:33:57.251157+00:00
-  modified_at: 2026-12-14 10:33:57.251157+00:00
+  created_at: 2026-12-14T10:33:57.251157Z
+  modified_at: 2026-12-14T10:33:57.251157Z
 - id: 01a2741d-cf16-7740-9009-2450c1ce57e5
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6016 closed on the forge without merging.'
-  created_at: 2026-12-14 10:34:00.342651+00:00
-  modified_at: 2026-12-14 10:34:00.342651+00:00
+  created_at: 2026-12-14T10:34:00.342651Z
+  modified_at: 2026-12-14T10:34:00.342651Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
 history:
 - id: 01a273b6-e014-7bd3-8eb1-1c5a47e16c92
   author: dirtlab
-  timestamp: 2026-12-14 08:41:34.484406+00:00
+  timestamp: 2026-12-14T08:41:34.484406Z
   session_id: 01a27387ec10
   changes: []
 - id: 01a273bb-f8c7-79e2-9bbf-0034ba885a31
   author: joe
-  timestamp: 2026-12-14 08:47:08.487152+00:00
+  timestamp: 2026-12-14T08:47:08.487152Z
   changes: []
 - id: 01a2741d-c303-7d30-a419-52e39b023e02
   author: aida-auto-bump
-  timestamp: 2026-12-14 10:33:57.251162+00:00
+  timestamp: 2026-12-14T10:33:57.251162Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Rejected
 - id: 01a2741d-cf16-7740-9009-246468097398
   author: aida-auto-bump
-  timestamp: 2026-12-14 10:34:00.342657+00:00
+  timestamp: 2026-12-14T10:34:00.342657Z
   session_id: 01a273cc-c6ec-7802-a20f-3d8a41104ed2
   harness_version: 2.1.346 (Claude Code)
   changes:

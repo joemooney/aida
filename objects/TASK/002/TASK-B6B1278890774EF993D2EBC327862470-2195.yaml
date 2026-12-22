@@ -2,34 +2,25 @@ id: 01a2999a-6ad1-7af0-b27b-ed6ccb076ccc
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2195
 agreed_id: TASK-4405
 title: init and doctor name the missing gate branch entry when the default branch is not main
-description: 'Reported by the operator on 2026-12-21, from another project that uses AIDA and whose default branch is not `main`.
-
+description: |
+  Reported by the operator on 2026-12-21, from another project that uses AIDA and whose default branch is not `main`.
 
   PROBLEM
-
-  AIDA reads a project''s human gates from `origin/main` unless the operator names another branch in `[gate_branches]` in their own `~/.aida/config.toml`. In a project with another default branch every action under a mandate is refused, and the operator learns it only at the first refused dispatch or landing, relayed by an agent. Setup says nothing.
-
+  AIDA reads a project's human gates from `origin/main` unless the operator names another branch in `[gate_branches]` in their own `~/.aida/config.toml`. In a project with another default branch every action under a mandate is refused, and the operator learns it only at the first refused dispatch or landing, relayed by an agent. Setup says nothing.
 
   WANTED
-
   `aida init` and `aida doctor` name the missing entry when `origin/HEAD` is not `main`, `origin/main` does not exist and no entry covers the repository, and print the exact lines to add. They reuse the text of the existing refusal.
 
-
   ACCEPTANCE
-
   1. A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.
-
   2. A project on `main`, or one with a valid entry, prints nothing new.
-
   3. Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change.
-
-  '
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-21 17:16:03.665780+00:00
-modified_at: 2026-12-22 04:53:08.665914+00:00
+created_at: 2026-12-21T17:16:03.665780Z
+modified_at: 2026-12-22T04:53:08.665914Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -41,365 +32,304 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a29aa4-1a73-7b91-b105-68168e6db96e
-  created_at: 2026-12-21 22:06:32.220084+00:00
+  created_at: 2026-12-21T22:06:32.220084Z
   created_by: dirtlab
 comments:
 - id: 01a29a3c-57ec-7cd0-82b2-82b8bc651250
   author: joe
-  content: 'ADVISOR SIGN-OFF (2026-12-21 13:2x MST), TASK-HOME-2195 (TASK-4405): brief-TASK-HOME-2195.md, sha a84eb359eda2 (codex, cap 125, reference patch-id 3cead5234e422090, 111 lines, read by the advisor).
-
-    SIGNED EXCEPTION under gate/, exactly: gate/mandate_gates.rs, (1) branch_proposal also prints the [gate_branches] line; (2) the new read-only missing_gate_branch_note. Which branch the gates read, and what they refuse, does not change. The product seat''s mutation runs may be quoted. The second reader''s four points are the same on main and stay out.
-
+  content: |
+    ADVISOR SIGN-OFF (2026-12-21 13:2x MST), TASK-HOME-2195 (TASK-4405): brief-TASK-HOME-2195.md, sha a84eb359eda2 (codex, cap 125, reference patch-id 3cead5234e422090, 111 lines, read by the advisor).
+    SIGNED EXCEPTION under gate/, exactly: gate/mandate_gates.rs, (1) branch_proposal also prints the [gate_branches] line; (2) the new read-only missing_gate_branch_note. Which branch the gates read, and what they refuse, does not change. The product seat's mutation runs may be quoted. The second reader's four points are the same on main and stay out.
     LANDING: clean independent review and full CI to the end.
-
-    '
-  created_at: 2026-12-21 20:12:55.136355+00:00
-  modified_at: 2026-12-21 20:12:55.136355+00:00
+  created_at: 2026-12-21T20:12:55.136355Z
+  modified_at: 2026-12-21T20:12:55.136355Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29a83-6073-7f91-bcc5-7e22eddc64dc
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 49dcc33f2f21cc1bc5872045368045711fc360a8 (origin/main and seat base). Reviewed origin/main...HEAD and the complete pending git diff HEAD for native publication. The pending diff matches reference patch ID 3cead5234e422090, with 107 additions and 4 deletions across the four permitted files. No untracked additions or review fixes.
 
-
     - AC1: [evidence: behavioral-test] `init_and_doctor_propose_missing_gate_branch` captures the TOML guidance on init stderr and doctor stdout. The operator-entry fixture uses the actual refusal text as the config and loads the gates successfully. Both successful init paths call the same note printer at init_cmd.rs:5517 and init_cmd.rs:5862. Plain doctor builds a finding at doctor_cmd.rs:1196.
-
     - AC2: [evidence: behavioral-test] `init_and_doctor_keep_quiet_with_origin_main` and `init_and_doctor_keep_quiet_with_operator_entry` exercise suppression on both output channels. The existing origin/main tracking ref wins even when origin/HEAD points elsewhere.
-
-    - AC3: [evidence: behavioral-test] All three new fixtures check that the operator file remains byte-identical or absent. `bug_2841_only_the_operators_entry_selects_the_gate_branch` covers operator authority and refusal for unavailable gate refs in product''s run. `bug_2841_missing_origin_main_reports_git_error` covers the existing missing-ref refusal in product''s run.
-
+    - AC3: [evidence: behavioral-test] All three new fixtures check that the operator file remains byte-identical or absent. `bug_2841_only_the_operators_entry_selects_the_gate_branch` covers operator authority and refusal for unavailable gate refs in product's run. `bug_2841_missing_origin_main_reports_git_error` covers the existing missing-ref refusal in product's run.
 
     The production reader and proposal use the same existing canonical Git-directory and tracking-ref logic. The proposal uses TOML serialization for spaces, quotes, and Unicode in paths. With zero matching operator entries the existing default lookup applies, with a match it uses the operator branch, and unrelated entries confer no selection authority. Malformed operator input still follows the existing refusal paths. Both CLI call sites only display guidance and the doctor finding has safe_heal=false. No production path in the diff grants or bypasses authority. Existing tests retain their assertions.
 
-
     Residual risks reviewed against the brief are invalid config on the proposed branch, the near-1 MiB operator file, a default-branch change between reads, and doctor stopping earlier on a broken store.
-
-    '
-  created_at: 2026-12-21 21:30:30.776538+00:00
-  modified_at: 2026-12-21 21:30:30.776538+00:00
+  created_at: 2026-12-21T21:30:30.776538Z
+  modified_at: 2026-12-21T21:30:30.776538Z
   session_id: 01a29a7effb9
   harness_version: codex-cli 0.167.0
 - id: 01a29aa3-62f4-7bd2-a595-aa66f332694c
   author: aida-publication-done
   content: Implementer push d6060f8834b7 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-21 22:05:28.692363+00:00
-  modified_at: 2026-12-21 22:05:28.692363+00:00
+  created_at: 2026-12-21T22:05:28.692363Z
+  modified_at: 2026-12-21T22:05:28.692363Z
   session_id: 01a29a7effb9
 - id: 01a29aa5-904a-7391-9a33-65f5e51b8692
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `d6060f8834b7819562d1b3314b29ca95aff9761a`.'
-  created_at: 2026-12-21 22:07:51.370264+00:00
-  modified_at: 2026-12-21 22:07:51.370264+00:00
+  created_at: 2026-12-21T22:07:51.370264Z
+  modified_at: 2026-12-21T22:07:51.370264Z
   session_id: 01a29a7effb9
 - id: 01a29aa5-fdb1-7653-a2f3-3748aac2bc6f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `unavailable`.'
-  created_at: 2026-12-21 22:08:19.377542+00:00
-  modified_at: 2026-12-21 22:08:19.377542+00:00
+  created_at: 2026-12-21T22:08:19.377542Z
+  modified_at: 2026-12-21T22:08:19.377542Z
   session_id: 01a29a7effb9
 - id: 01a29aaa-a52b-74f3-af75-d463508becea
   author: joe
-  content: '## Deferred review finding — finding-hash:b0f17368
-
+  content: |-
+    ## Deferred review finding — finding-hash:b0f17368
 
     from-review:TASK-4405
-
     Reviewed sha: d6060f8834b7819562d1b3314b29ca95aff9761a
 
-
-    TASK-4405 AC1: “A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.” For origin/HEAD -> origin/trunk with an available commit, no origin/main and an operator config containing gate_branches = {}, operator_layer_at and parse_gate_branches accept the empty inline table. The changed branch_proposal at aida-cli-lib/src/gate/mandate_gates.rs:296 tells the operator to add a [gate_branches] header and entry, or only the entry if the table already exists. Appending both redefines gate_branches and fails TOML parsing. Appending only the entry creates a top-level key outside gate_branches, so origin/main stays selected and the gate read still refuses. The same table-redefinition problem applies to a map declared with dotted keys. Explain how to extend the existing representation or convert it to a standard table, and cover a valid operator file with no matching entry. The pinned base had no setup guidance. The existing gate
-    rules are unchanged.'
-  created_at: 2026-12-21 22:13:24.395063+00:00
-  modified_at: 2026-12-21 22:13:24.395063+00:00
+    TASK-4405 AC1: “A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable.” For origin/HEAD -> origin/trunk with an available commit, no origin/main and an operator config containing gate_branches = {}, operator_layer_at and parse_gate_branches accept the empty inline table. The changed branch_proposal at aida-cli-lib/src/gate/mandate_gates.rs:296 tells the operator to add a [gate_branches] header and entry, or only the entry if the table already exists. Appending both redefines gate_branches and fails TOML parsing. Appending only the entry creates a top-level key outside gate_branches, so origin/main stays selected and the gate read still refuses. The same table-redefinition problem applies to a map declared with dotted keys. Explain how to extend the existing representation or convert it to a standard table, and cover a valid operator file with no matching entry. The pinned base had no setup guidance. The existing gate rules are unchanged.
+  created_at: 2026-12-21T22:13:24.395063Z
+  modified_at: 2026-12-21T22:13:24.395063Z
   session_id: 01a29aa6b626
 - id: 01a29aaa-a727-7720-ad9e-15bff50f7f6b
   author: joe
-  content: '## Deferred review finding — finding-hash:4ce7cb8b
-
+  content: |-
+    ## Deferred review finding — finding-hash:4ce7cb8b
 
     from-review:TASK-4405
-
     Reviewed sha: d6060f8834b7819562d1b3314b29ca95aff9761a
 
-
-    Deferred follow-up for the advisor if this lands as a partial slice: TASK-4405 is currently Done. Return it to In Progress before a (Refs TASK-4405) landing so BUG-2696 reconciliation does not complete the still-partial spec.'
-  created_at: 2026-12-21 22:13:24.903659+00:00
-  modified_at: 2026-12-21 22:13:24.903659+00:00
+    Deferred follow-up for the advisor if this lands as a partial slice: TASK-4405 is currently Done. Return it to In Progress before a (Refs TASK-4405) landing so BUG-2696 reconciliation does not complete the still-partial spec.
+  created_at: 2026-12-21T22:13:24.903659Z
+  modified_at: 2026-12-21T22:13:24.903659Z
   session_id: 01a29aa6b626
 - id: 01a29aab-2109-7fc3-9da0-d1827a98b5ba
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-21 22:13:56.105621+00:00
-  modified_at: 2026-12-21 22:13:56.105621+00:00
+  created_at: 2026-12-21T22:13:56.105621Z
+  modified_at: 2026-12-21T22:13:56.105621Z
   session_id: 01a29aa6b626
 - id: 01a29aac-1a0d-7243-ace4-45c344844c45
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 15:2x MST), PR 6428 (TASK-4405) at d6060f88: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (TASK-4405) because this round finishes AC1.
-
+  content: |
+    ADVISOR RULING (2026-12-21 15:2x MST), PR 6428 (TASK-4405) at d6060f88: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (TASK-4405) because this round finishes AC1.
     1. BLOCKING (AC1): the printed lines must work as pasted for every shape the operator config can have. No gate_branches yet: print the [gate_branches] header and the entry. gate_branches present in any form (inline table such as `gate_branches = {}`, or a table): do not tell the operator to append; print one line that replaces it, naming the existing entries and the new one, e.g. `gate_branches = { main = "...", trunk = "..." }`, and say "replace your gate_branches line with".
-
     2. Test: for the inline `gate_branches = {}` case and the table case, apply the printed lines to the config, then parse it: the gate reads origin/trunk.
-
     MUST FAIL, run by the lane: the old append text makes the inline-table test red.
-
     CAP 60 changed lines, the files of this PR only. LANDING: clean independent review at the new head, full CI.
-
     The p3 note falls away with point 1 (completing PR).
-
-    '
-  created_at: 2026-12-21 22:14:59.404545+00:00
-  modified_at: 2026-12-21 22:14:59.404545+00:00
+  created_at: 2026-12-21T22:14:59.404545Z
+  modified_at: 2026-12-21T22:14:59.404545Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29aac-3107-7541-8903-7ee5e3e6b8e1
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Request changes on TASK-4405. The paste instructions fail for a valid inline gate_branches map, and the PR title and commit still claim completion. The spec is Done, so if the implementer publishes a Refs slice the advisor should return it to In Progress before landing.. No triage reason was given.'
-  created_at: 2026-12-21 22:15:05.735285+00:00
-  modified_at: 2026-12-21 22:15:05.735285+00:00
+  created_at: 2026-12-21T22:15:05.735285Z
+  modified_at: 2026-12-21T22:15:05.735285Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29aeb-cd27-7aa1-8ef3-bef90615fd58
   author: joe
-  content: 'ADVISOR NOTE (2026-12-21 16:3x MST), PR 6428 r1 (TASK-4405): product''s revision accepted, still cap 60. (1) The text says "replace the whole gate_branches declaration (every line, or the whole table)", so a multiline inline value is covered. (4) The test keeps a [gate_branches] table followed by [mandate.human_gates], applies the instruction literally, and checks that both are still read. Known limits for the PR body: (2) 256 apostrophes in a value panic in toml_write (an operator-written config; not this round); (3) a config replaced between the two reads.
-
-    '
-  created_at: 2026-12-21 23:24:34.145354+00:00
-  modified_at: 2026-12-21 23:24:34.145354+00:00
+  content: |
+    ADVISOR NOTE (2026-12-21 16:3x MST), PR 6428 r1 (TASK-4405): product's revision accepted, still cap 60. (1) The text says "replace the whole gate_branches declaration (every line, or the whole table)", so a multiline inline value is covered. (4) The test keeps a [gate_branches] table followed by [mandate.human_gates], applies the instruction literally, and checks that both are still read. Known limits for the PR body: (2) 256 apostrophes in a value panic in toml_write (an operator-written config; not this round); (3) a config replaced between the two reads.
+  created_at: 2026-12-21T23:24:34.145354Z
+  modified_at: 2026-12-21T23:24:34.145354Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b2b-e50f-7153-8845-4973d3d0f9de
   author: joe
-  content: 'ADVISOR SIGNED 2026-12-21 17:4x MST: brief-TASK-4405-r1.md 6b99a7f0de15 (PR 6428 r1, codex, cap 60, lane runs the must-fail; known items AIDA_HOME, toml writer panic, config replaced between reads go in the PR body).
-
-    '
-  created_at: 2026-12-22 00:34:34.319538+00:00
-  modified_at: 2026-12-22 00:34:34.319538+00:00
+  content: |
+    ADVISOR SIGNED 2026-12-21 17:4x MST: brief-TASK-4405-r1.md 6b99a7f0de15 (PR 6428 r1, codex, cap 60, lane runs the must-fail; known items AIDA_HOME, toml writer panic, config replaced between reads go in the PR body).
+  created_at: 2026-12-22T00:34:34.319538Z
+  modified_at: 2026-12-22T00:34:34.319538Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b53-421b-70c1-ae45-df8243ad55f8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |
+    ## Implementer self-review
 
     Reviewed HEAD: 21db986d7b23a6f2d7075a417a18cd4c63b7271c and the pending two-file patch (60 changed lines, patch ID 6444676c659f8192).
 
-
     AC1: [evidence: behavioral-test] The init/doctor guidance prints both lines for a missing declaration. The replacement regression pastes the printed assignment in the empty-inline and existing-table fixtures, reads origin/trunk, preserves the existing entry where present, and retains the following human-gates table. The old append message failed on the first fixture (exit 101). The final suite passed all 67 tests, including the replacement regression and gate-paths guard. The CLI build and all prerequisite checks passed.
 
-
     Reviewed the suffix match against the existing proposal, TOML key and value rendering, empty and populated declarations, and the two read boundaries. The changed production path formats the setup note. Existing branch selection and refusal logic are exercised by the gate tests and by the two quiet init/doctor cases. The Round 1 description lists the residual AIDA_HOME, TOML writer, and concurrent-read issues.
-
-    '
-  created_at: 2026-12-22 01:17:34.501558+00:00
-  modified_at: 2026-12-22 01:17:34.501558+00:00
+  created_at: 2026-12-22T01:17:34.501558Z
+  modified_at: 2026-12-22T01:17:34.501558Z
   session_id: 01a29b317a03
   harness_version: codex-cli 0.167.0
 - id: 01a29b5a-e189-7d32-9e03-50e993a84ff3
   author: aida-publication-done
   content: Implementer push c5ee34a6d73f declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-22 01:25:54.185516+00:00
-  modified_at: 2026-12-22 01:25:54.185516+00:00
+  created_at: 2026-12-22T01:25:54.185516Z
+  modified_at: 2026-12-22T01:25:54.185516Z
   session_id: 01a29b317a03
 - id: 01a29b5c-3e77-7ef3-9173-0fb26cf141a8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `c5ee34a6d73f59c221440b87870703107e378cf3`.'
-  created_at: 2026-12-22 01:27:23.511100+00:00
-  modified_at: 2026-12-22 01:27:23.511100+00:00
+  created_at: 2026-12-22T01:27:23.511100Z
+  modified_at: 2026-12-22T01:27:23.511100Z
   session_id: 01a29b317a03
 - id: 01a29b61-dc82-7541-a688-0f191738aa60
   author: joe
-  content: '## Deferred review finding — finding-hash:a5b47256
-
+  content: |-
+    ## Deferred review finding — finding-hash:a5b47256
 
     from-review:TASK-4405
-
     Reviewed sha: c5ee34a6d73f59c221440b87870703107e378cf3
 
-
-    Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal''s wording with the existing-map case.'
-  created_at: 2026-12-22 01:33:31.650642+00:00
-  modified_at: 2026-12-22 01:33:31.650642+00:00
+    Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal's wording with the existing-map case.
+  created_at: 2026-12-22T01:33:31.650642Z
+  modified_at: 2026-12-22T01:33:31.650642Z
   session_id: 01a29b5ec008
 - id: 01a29b61-dd38-7db1-90ba-b43639b29968
   author: joe
-  content: '## Deferred review finding — finding-hash:b7dba7d9
-
+  content: |-
+    ## Deferred review finding — finding-hash:b7dba7d9
 
     from-review:TASK-4405
-
     Reviewed sha: c5ee34a6d73f59c221440b87870703107e378cf3
 
-
-    Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :326 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base''s mandate refusal also hardcodes the home-relative path.'
-  created_at: 2026-12-22 01:33:31.832584+00:00
-  modified_at: 2026-12-22 01:33:31.832584+00:00
+    Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :326 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base's mandate refusal also hardcodes the home-relative path.
+  created_at: 2026-12-22T01:33:31.832584Z
+  modified_at: 2026-12-22T01:33:31.832584Z
   session_id: 01a29b5ec008
 - id: 01a29b63-3295-7a23-8a91-5e3f1aaa3173
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 18:4x MST), PR 6428 (TASK-4405) at c5ee34a6: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (TASK-4405) because this round closes the last AC1 case. Another blocking request-changes after this lands it as (Refs TASK-4405) or closes it.
-
-    1. The replacement-line formatter never panics: an existing gate_branches value that the TOML writer cannot format (such as a run of 256 apostrophes) is not passed to it; either it is written with the project''s own safe basic-string escaping, or init/doctor print "edit your gate_branches declaration by hand and add: <the entry line>" instead. Test with a 256-apostrophe unrelated entry: no panic, exit 0, and the printed guidance, applied, makes the gate read origin/trunk (or the hand-edit text is printed).
-
+  content: |
+    ADVISOR RULING (2026-12-21 18:4x MST), PR 6428 (TASK-4405) at c5ee34a6: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (TASK-4405) because this round closes the last AC1 case. Another blocking request-changes after this lands it as (Refs TASK-4405) or closes it.
+    1. The replacement-line formatter never panics: an existing gate_branches value that the TOML writer cannot format (such as a run of 256 apostrophes) is not passed to it; either it is written with the project's own safe basic-string escaping, or init/doctor print "edit your gate_branches declaration by hand and add: <the entry line>" instead. Test with a 256-apostrophe unrelated entry: no panic, exit 0, and the printed guidance, applied, makes the gate read origin/trunk (or the hand-edit text is printed).
     MUST FAIL, run by the lane: the old formatter call -> the test panics (red).
-
-    NOT IN THIS ROUND (deferred, in the PR body): the direct mandate refusal''s wording for an existing inline map; the AIDA_HOME path in the guidance.
-
+    NOT IN THIS ROUND (deferred, in the PR body): the direct mandate refusal's wording for an existing inline map; the AIDA_HOME path in the guidance.
     CAP 25 changed lines. No second reader (under 50). LANDING: clean independent review at the new head, full CI.
-
-    '
-  created_at: 2026-12-22 01:34:58.862063+00:00
-  modified_at: 2026-12-22 01:34:58.862063+00:00
+  created_at: 2026-12-22T01:34:58.862063Z
+  modified_at: 2026-12-22T01:34:58.862063Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b86-99c1-7a81-b629-043c03356b62
   author: joe
-  content: 'ADVISOR SIGNED 2026-12-21 19:1x MST: brief-TASK-4405-r2.md 6975fcf1b71b (PR 6428 FINAL r2, codex, cap 25). Own basic-string escaping replaces the TOML writer for the replacement line. The panic is debug-build only (overflow checks are off in release/agent); the lane runs the must-fail with overflow checks on, and the PR body states that scope.
-
-    '
-  created_at: 2026-12-22 02:13:39.086268+00:00
-  modified_at: 2026-12-22 02:13:39.086268+00:00
+  content: |
+    ADVISOR SIGNED 2026-12-21 19:1x MST: brief-TASK-4405-r2.md 6975fcf1b71b (PR 6428 FINAL r2, codex, cap 25). Own basic-string escaping replaces the TOML writer for the replacement line. The panic is debug-build only (overflow checks are off in release/agent); the lane runs the must-fail with overflow checks on, and the PR body states that scope.
+  created_at: 2026-12-22T02:13:39.086268Z
+  modified_at: 2026-12-22T02:13:39.086268Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b99-230c-7471-a395-01eef46ce8e0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `fc68ec084b998b900ea8f1e971091e53e75f8c22`.'
-  created_at: 2026-12-22 02:33:54.188613+00:00
-  modified_at: 2026-12-22 02:33:54.188613+00:00
+  created_at: 2026-12-22T02:33:54.188613Z
+  modified_at: 2026-12-22T02:33:54.188613Z
   session_id: 01a29b8b94ae
 - id: 01a29bab-02c3-7591-a7cd-1e8d193cf909
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 20:0x MST), PR 6428 r2 (TASK-4405): the codex lane was stopped by codex''s cyber filter after writing the change. The seat (-2195) has 2 uncommitted files the lane says match the reference exactly (gate/mandate_gates.rs + init_cmd_bug_2513 tests). Salvage: verify the patch-id equals 3c71168bcede99ee; run the brief''s must-fail (old writer panics, overflow checks on) and the green set; hand-publish ONE commit on top of the launcher''s main merge (bundle, ff push, end lease). This is gate/ scope that the ruling asked for: say so in the "pushed" message and the PR body. If it is not equal: relaunch on Claude (cyber filter rule).
-
-    '
-  created_at: 2026-12-22 02:53:25.249116+00:00
-  modified_at: 2026-12-22 02:53:25.249116+00:00
+  content: |
+    ADVISOR RULING (2026-12-21 20:0x MST), PR 6428 r2 (TASK-4405): the codex lane was stopped by codex's cyber filter after writing the change. The seat (-2195) has 2 uncommitted files the lane says match the reference exactly (gate/mandate_gates.rs + init_cmd_bug_2513 tests). Salvage: verify the patch-id equals 3c71168bcede99ee; run the brief's must-fail (old writer panics, overflow checks on) and the green set; hand-publish ONE commit on top of the launcher's main merge (bundle, ff push, end lease). This is gate/ scope that the ruling asked for: say so in the "pushed" message and the PR body. If it is not equal: relaunch on Claude (cyber filter rule).
+  created_at: 2026-12-22T02:53:25.249116Z
+  modified_at: 2026-12-22T02:53:25.249116Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29bd2-0683-7c10-b07f-9f76ddcf88db
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `e1787e73c4dd3202d019c8a6e20d8857a51217a9`.'
-  created_at: 2026-12-22 03:36:02.435921+00:00
-  modified_at: 2026-12-22 03:36:02.435921+00:00
+  created_at: 2026-12-22T03:36:02.435921Z
+  modified_at: 2026-12-22T03:36:02.435921Z
 - id: 01a29bd6-98dc-7ad1-ba6b-0f33320bab45
   author: joe
-  content: '## Deferred review finding — finding-hash:4ee620a7
-
+  content: |-
+    ## Deferred review finding — finding-hash:4ee620a7
 
     from-review:TASK-4405
-
     Reviewed sha: e1787e73c4dd3202d019c8a6e20d8857a51217a9
 
-
-    Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :327 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base''s mandate refusal also hardcodes the home-relative path.'
-  created_at: 2026-12-22 03:41:02.044845+00:00
-  modified_at: 2026-12-22 03:41:02.044845+00:00
+    Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :327 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base's mandate refusal also hardcodes the home-relative path.
+  created_at: 2026-12-22T03:41:02.044845Z
+  modified_at: 2026-12-22T03:41:02.044845Z
   session_id: 01a29bd0f971
 - id: 01a29bd7-d89f-7031-b186-870e53acb56f
   author: joe
-  content: 'ADVISOR RULING (2026-12-21 20:4x MST), PR 6428 (TASK-4405) at e1787e73: request-changes after the final round. The blocker is the same debug-only overflow panic through the second writer call: choose_gate_ref''s alias diagnostic -> branch_entry -> toml::to_string (mandate_gates.rs:332-334), reached when the operator map spells the git dir with a trailing slash. Release builds do not crash.
-
+  content: |
+    ADVISOR RULING (2026-12-21 20:4x MST), PR 6428 (TASK-4405) at e1787e73: request-changes after the final round. The blocker is the same debug-only overflow panic through the second writer call: choose_gate_ref's alias diagnostic -> branch_entry -> toml::to_string (mandate_gates.rs:332-334), reached when the operator map spells the git dir with a trailing slash. Release builds do not crash.
     ONE TINY ROUND (shrink), Claude (codex cyber filter), one push on the same branch: branch_entry uses the round-2 basic-string escaper; no toml::to_string / toml::Value remains on any advisory path in mandate_gates.rs. Test: the trailing-slash alias with a 256-apostrophe old value, built with overflow checks on -> no panic, exit 0. MUST FAIL: restore toml::to_string in branch_entry -> panics. CAP 15 changed lines over e1787e73.
-
-    Deferred (TASK-4405 comments): the direct refusal''s wording for an inline gate_branches map, and the AIDA_HOME path in guidance.
-
+    Deferred (TASK-4405 comments): the direct refusal's wording for an inline gate_branches map, and the AIDA_HOME path in guidance.
     Another blocking request-changes -> close.
-
-    '
-  created_at: 2026-12-22 03:42:23.674796+00:00
-  modified_at: 2026-12-22 03:42:23.674796+00:00
+  created_at: 2026-12-22T03:42:23.674796Z
+  modified_at: 2026-12-22T03:42:23.674796Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29bda-7ec0-76d0-a1b9-0bef3328b04b
   author: joe
-  content: 'ADVISOR NOTE (2026-12-21 20:4x MST), PR 6428 r3: CAP raised 15 -> 45 for option A (the r2 escaper moves to one module-level fn toml_basic shared by branch_entry; a move counts twice). No duplicate escaper.
-
-    '
-  created_at: 2026-12-22 03:45:17.130006+00:00
-  modified_at: 2026-12-22 03:45:17.130006+00:00
+  content: |
+    ADVISOR NOTE (2026-12-21 20:4x MST), PR 6428 r3: CAP raised 15 -> 45 for option A (the r2 escaper moves to one module-level fn toml_basic shared by branch_entry; a move counts twice). No duplicate escaper.
+  created_at: 2026-12-22T03:45:17.130006Z
+  modified_at: 2026-12-22T03:45:17.130006Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29beb-bcd6-7ea0-af65-d028a562213b
   author: joe
-  content: 'ADVISOR SIGNED 2026-12-21 21:0x MST: brief-TASK-4405-r3.md c1976e5105b7 (PR 6428 r3 FINAL tiny round, Claude, cap 45, option A shared toml_basic). Another blocking request-changes -> close.
-
-    '
-  created_at: 2026-12-22 04:04:07.086135+00:00
-  modified_at: 2026-12-22 04:04:07.086135+00:00
+  content: |
+    ADVISOR SIGNED 2026-12-21 21:0x MST: brief-TASK-4405-r3.md c1976e5105b7 (PR 6428 r3 FINAL tiny round, Claude, cap 45, option A shared toml_basic). Another blocking request-changes -> close.
+  created_at: 2026-12-22T04:04:07.086135Z
+  modified_at: 2026-12-22T04:04:07.086135Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29beb-ffaf-7270-86e8-709dde3d73d4
   author: joe
   content: 'Advisor ruling: c1976e5105b7'
-  created_at: 2026-12-22 04:04:24.623099+00:00
-  modified_at: 2026-12-22 04:04:24.623099+00:00
+  created_at: 2026-12-22T04:04:24.623099Z
+  modified_at: 2026-12-22T04:04:24.623099Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29bec-3a48-7452-b7f5-393ab1652f04
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (TASK-4405):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4405):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: e1787e73c4dd
-
     Recorded: 2026-12-22T03:40:51.498537519+00:00
-
     Findings:
-
-    1. Init''s new advisory can panic in builds with overflow checks enabled. With origin/main present, an otherwise well-formed operator map can spell the current Git directory with a trailing slash and have an old value containing 256 consecutive apostrophes. The trailing slash misses the exact string match but canonicalizes to the same Git directory. The new call from init_cmd.rs:5862 and :5868 reaches committed_tip at mandate_gates.rs:304, then choose_gate_ref''s alias diagnostic at :387–393, which still calls branch_entry and toml::to_string at :332–334. The dependency counts consecutive quotes in a u8, so this panics before the replacement formatter runs. On pinned main f59b25466e7717d091886631d0b22317dcd75e51, init completes without reading this advisory path. Previous reviewed head c5ee34a6d73f59c221440b87870703107e378cf3 also fails by the same call path (yes). Keep optional setup advice safe on this path by applying the safe formatter to branch_entry too or by avoiding the alias
-    diagnostic when probing for setup guidance. Cover the init result with overflow checks enabled.
-
-    2. Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal''s wording with the existing-map case.
-
-    3. Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :327 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base''s mandate refusal also hardcodes the home-relative path.
-
+    1. Init's new advisory can panic in builds with overflow checks enabled. With origin/main present, an otherwise well-formed operator map can spell the current Git directory with a trailing slash and have an old value containing 256 consecutive apostrophes. The trailing slash misses the exact string match but canonicalizes to the same Git directory. The new call from init_cmd.rs:5862 and :5868 reaches committed_tip at mandate_gates.rs:304, then choose_gate_ref's alias diagnostic at :387–393, which still calls branch_entry and toml::to_string at :332–334. The dependency counts consecutive quotes in a u8, so this panics before the replacement formatter runs. On pinned main f59b25466e7717d091886631d0b22317dcd75e51, init completes without reading this advisory path. Previous reviewed head c5ee34a6d73f59c221440b87870703107e378cf3 also fails by the same call path (yes). Keep optional setup advice safe on this path by applying the safe formatter to branch_entry too or by avoiding the alias diagnostic when probing for setup guidance. Cover the init result with overflow checks enabled.
+    2. Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal's wording with the existing-map case.
+    3. Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :327 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base's mandate refusal also hardcodes the home-relative path.
     Survived the previous round:
-
-    - Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal''s wording with the existing-map case.
-
+    - Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal's wording with the existing-map case.
     These were raised before and are unchanged. Restating them more firmly will not help: establish whether each can be done AS WRITTEN. Supply the missing mechanism (a constant, a helper, a terminating definition), split the finding into parts that can be done, or say explicitly that it is blocked and why.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-22 04:04:39.624339+00:00
-  modified_at: 2026-12-22 04:04:39.624339+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-22T04:04:39.624339Z
+  modified_at: 2026-12-22T04:04:39.624339Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29c11-0687-7182-9081-c6f9079869cb
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 26edfb78d87 (PR 6428, round 3). Diff over e1787e73: 41 lines in two files, patch-id 0ee7cebb7264aaae (the reference). branch_entry and missing_gate_branch_note both use toml_basic; no toml::to_string is left in gate/mandate_gates.rs, and toml::Value is used only by the parsers.
-
     Evidence: the final targeted run passed 62/0, including gate_branch_note_replaces_existing_operator_tables, which has the trailing-slash alias case (job j20261222T043748423-11-0-e75ade1551d8). cargo check had no warnings; fmt, ratchets, structural guards, check-ci-fast and aida-ci-guards (58) passed.
-
     Must-fail: the lane job runner does not forward CARGO_PROFILE_AGENT_OVERFLOW_CHECKS and refuses --config, so this lane could not run the overflow-checked must-fail. With overflow checks off the old writer passes, as expected. A standalone debug crate on toml 0.8.23 / toml_write 0.1.2 reproduces the panic (string.rs:327, add with overflow), and toml_basic round-trips the same value.
-
-    Probes: is_control covers only Cc characters (all below U+0100), so \uXXXX is always valid. DEL is escaped. The escaper''s output round-trips through toml::from_str on line 312.
-
-    Residual risks (deferred by the ruling): the wording of the inline-map direct refusal, and the AIDA_HOME path in the guidance.'
-  created_at: 2026-12-22 04:44:51.207611+00:00
-  modified_at: 2026-12-22 04:44:51.207611+00:00
+    Probes: is_control covers only Cc characters (all below U+0100), so \uXXXX is always valid. DEL is escaped. The escaper's output round-trips through toml::from_str on line 312.
+    Residual risks (deferred by the ruling): the wording of the inline-map direct refusal, and the AIDA_HOME path in the guidance.
+  created_at: 2026-12-22T04:44:51.207611Z
+  modified_at: 2026-12-22T04:44:51.207611Z
   session_id: 01a29befacf8
   harness_version: 2.1.337 (Claude Code)
 - id: 01a29c17-d935-7b31-8068-7141e51eff63
   author: aida-publication-done
   content: Implementer push 26edfb78d87a declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-22 04:52:18.357417+00:00
-  modified_at: 2026-12-22 04:52:18.357417+00:00
+  created_at: 2026-12-22T04:52:18.357417Z
+  modified_at: 2026-12-22T04:52:18.357417Z
   session_id: 01a29befacf8
 - id: 01a29c18-cf4f-7e42-ba71-57b376ee3e8b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `26edfb78d87a7f0b12fdfeec3bd5a92fa6fb9724`.'
-  created_at: 2026-12-22 04:53:21.359314+00:00
-  modified_at: 2026-12-22 04:53:21.359314+00:00
+  created_at: 2026-12-22T04:53:21.359314Z
+  modified_at: 2026-12-22T04:53:21.359314Z
   session_id: 01a29befacf8
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
-  timestamp: 2026-12-21 17:40:07.443525+00:00
+  timestamp: 2026-12-21T17:40:07.443525Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -408,20 +338,20 @@ history:
     new_value: Approved
 - id: 01a299b4-00ae-7d20-b5e6-0635622a4f46
   author: joe
-  timestamp: 2026-12-21 17:44:00.430813+00:00
+  timestamp: 2026-12-21T17:44:00.430813Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29a7f-3bc0-7772-9076-c3d585f877dd
   author: aida-session-start
-  timestamp: 2026-12-21 21:25:59.360581+00:00
+  timestamp: 2026-12-21T21:25:59.360581Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29aa3-62f4-7bd2-a595-aa5e32c8846a
   author: aida-publication-done
-  timestamp: 2026-12-21 22:05:28.692360+00:00
+  timestamp: 2026-12-21T22:05:28.692360Z
   session_id: 01a29a7effb9
   changes:
   - field_name: status
@@ -429,12 +359,12 @@ history:
     new_value: Done
 - id: 01a29aa4-6750-7b92-98c2-b601cfa5e70b
   author: dirtlab
-  timestamp: 2026-12-21 22:06:35.344288+00:00
+  timestamp: 2026-12-21T22:06:35.344288Z
   session_id: 01a29a7effb9
   changes: []
 - id: 01a29aab-2109-7fc3-9da0-d1702a359a60
   author: aida-orchestrator
-  timestamp: 2026-12-21 22:13:56.105620+00:00
+  timestamp: 2026-12-21T22:13:56.105620Z
   session_id: 01a29aa6b626
   changes:
   - field_name: status
@@ -442,7 +372,7 @@ history:
     new_value: NeedsAttention
 - id: 01a29aac-3107-7541-8903-7edc1f66b9ea
   author: joe
-  timestamp: 2026-12-21 22:15:05.735277+00:00
+  timestamp: 2026-12-21T22:15:05.735277Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -451,14 +381,14 @@ history:
     new_value: Approved
 - id: 01a29b31-f86a-7633-aef7-a96e5e22bb5e
   author: aida-session-start
-  timestamp: 2026-12-22 00:41:13.066186+00:00
+  timestamp: 2026-12-22T00:41:13.066186Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29b5a-e189-7d32-9e03-50d89254015e
   author: aida-publication-done
-  timestamp: 2026-12-22 01:25:54.185513+00:00
+  timestamp: 2026-12-22T01:25:54.185513Z
   session_id: 01a29b317a03
   changes:
   - field_name: status
@@ -466,7 +396,7 @@ history:
     new_value: Done
 - id: 01a29b5f-176a-7031-a322-c2860d16560b
   author: joe
-  timestamp: 2026-12-22 01:30:30.122128+00:00
+  timestamp: 2026-12-22T01:30:30.122128Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -475,25 +405,25 @@ history:
     new_value: Approved
 - id: 01a29b62-3418-72d0-8a63-94073e5d9590
   author: joe
-  timestamp: 2026-12-22 01:33:54.072148+00:00
+  timestamp: 2026-12-22T01:33:54.072148Z
   session_id: 01a29b5ec008
   changes: []
 - id: 01a29b63-4172-74c1-85cc-50e3d34987b8
   author: joe
-  timestamp: 2026-12-22 01:35:03.026069+00:00
+  timestamp: 2026-12-22T01:35:03.026069Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29b8b-f7fd-7570-b412-0533e3a496de
   author: aida-session-start
-  timestamp: 2026-12-22 02:19:31.197037+00:00
+  timestamp: 2026-12-22T02:19:31.197037Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29bab-37b8-79b0-a9be-02ea34906aa9
   author: joe
-  timestamp: 2026-12-22 02:53:39.128409+00:00
+  timestamp: 2026-12-22T02:53:39.128409Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -502,25 +432,25 @@ history:
     new_value: Approved
 - id: 01a29bd2-87c3-7ff1-92c4-1d3d45431759
   author: aida-pr-open
-  timestamp: 2026-12-22 03:36:35.523643+00:00
+  timestamp: 2026-12-22T03:36:35.523643Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29bd6-ef90-76d3-88b9-905829da300a
   author: joe
-  timestamp: 2026-12-22 03:41:24.240978+00:00
+  timestamp: 2026-12-22T03:41:24.240978Z
   session_id: 01a29bd0f971
   changes: []
 - id: 01a29bd7-e3ac-7ac0-9f50-dbd7ff0c70e4
   author: joe
-  timestamp: 2026-12-22 03:42:26.732021+00:00
+  timestamp: 2026-12-22T03:42:26.732021Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29bec-2a92-7ad2-8329-dce648eab092
   author: joe
-  timestamp: 2026-12-22 04:04:35.602222+00:00
+  timestamp: 2026-12-22T04:04:35.602222Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -529,14 +459,14 @@ history:
     new_value: Approved
 - id: 01a29bef-f82d-77d0-a8b9-fb805649b4ee
   author: aida-session-start
-  timestamp: 2026-12-22 04:08:44.845810+00:00
+  timestamp: 2026-12-22T04:08:44.845810Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29c17-d935-7b31-8068-71326595ef0e
   author: aida-publication-done
-  timestamp: 2026-12-22 04:52:18.357416+00:00
+  timestamp: 2026-12-22T04:52:18.357416Z
   session_id: 01a29befacf8
   changes:
   - field_name: status
@@ -544,7 +474,7 @@ history:
     new_value: Done
 - id: 01a29c17-ecfa-7ac0-9746-5f01434a05e8
   author: joe
-  timestamp: 2026-12-22 04:52:23.418897+00:00
+  timestamp: 2026-12-22T04:52:23.418897Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -553,7 +483,7 @@ history:
     new_value: Approved
 - id: 01a29c18-9db9-7690-9f28-13668fe116b3
   author: joe
-  timestamp: 2026-12-22 04:53:08.665906+00:00
+  timestamp: 2026-12-22T04:53:08.665906Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -577,8 +507,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: 'TASK-4405 review round 2 against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 and landed tree a8425230cf68b457c08429176c78279a5f230a7e. AC1 PARTIAL: the ordinary missing declaration, empty inline map, and populated table have pasteable setup guidance. The author reports 67 passing focused tests and a must-fail run against the previous append guidance. An accepted unrelated operator entry with a long quote run makes the new formatter panic in overflow-checked builds, so both setup commands can fail before printing guidance. The PR body acknowledges the TOML writer defect. Its reachability from init and doctor is new versus pinned main. AC2 PASS: origin/main and a valid mapping take the successful committed_tip path and suppress the note, with both cases covered by existing author evidence. AC3 PASS: the new diagnostic reads and prints, doctor marks the finding non-healable, and the diff preserves ref selection and gate refusal conditions. The PR title and both authored
-    commit subjects claim completion. A partial publication needs (Refs TASK-4405). The spec read returned Approved, so no Done-status correction is needed. Deferred follow-ups cover the direct mandate refusal wording and AIDA_HOME. The PR also documents concurrent replacement between operator config reads. FAST and FULL CI were still running at the reviewed head. Findings are based on source and existing evidence. The requested review claim replaced the launch''s live pickup claim with a 30-minute manual claim on the same head.'
+  detail: 'TASK-4405 review round 2 against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 and landed tree a8425230cf68b457c08429176c78279a5f230a7e. AC1 PARTIAL: the ordinary missing declaration, empty inline map, and populated table have pasteable setup guidance. The author reports 67 passing focused tests and a must-fail run against the previous append guidance. An accepted unrelated operator entry with a long quote run makes the new formatter panic in overflow-checked builds, so both setup commands can fail before printing guidance. The PR body acknowledges the TOML writer defect. Its reachability from init and doctor is new versus pinned main. AC2 PASS: origin/main and a valid mapping take the successful committed_tip path and suppress the note, with both cases covered by existing author evidence. AC3 PASS: the new diagnostic reads and prints, doctor marks the finding non-healable, and the diff preserves ref selection and gate refusal conditions. The PR title and both authored commit subjects claim completion. A partial publication needs (Refs TASK-4405). The spec read returned Approved, so no Done-status correction is needed. Deferred follow-ups cover the direct mandate refusal wording and AIDA_HOME. The PR also documents concurrent replacement between operator config reads. FAST and FULL CI were still running at the reviewed head. Findings are based on source and existing evidence. The requested review claim replaced the launch''s live pickup claim with a 30-minute manual claim on the same head.'
   recovery_hint: address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-22 01:33:53.500146+00:00
+  shelved_at: 2026-12-22T01:33:53.500146Z

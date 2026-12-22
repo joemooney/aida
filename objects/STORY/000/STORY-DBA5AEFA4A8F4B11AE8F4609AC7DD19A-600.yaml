@@ -2,74 +2,64 @@ id: 01a2870a-71f2-7260-a24b-a2514d16fd32
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-600
 agreed_id: STORY-4351
 title: 'Review PR-6262: [AI:claude] feat(launch): image paste checks run in order and say why paste is off, and the branch lookup stays local (Refs STORY-3597)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a286db`) for branch `story-3597-s1b-probe`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a286db`) for branch `story-3597-s1b-probe`.
 
   - PR: <https://github.com/joemooney/aida/pull/6262>
-
   - Branch: `story-3597-s1b-probe` → `main`
-
 
   ## Slice of (Refs only — not completed by this PR)
 
-
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
-
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
 
   - STORY-3597
 
-
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 6262` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 6262` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
 status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-18 02:45:38.418332+00:00
-modified_at: 2026-12-18 05:27:40.876178+00:00
+created_at: 2026-12-18T02:45:38.418332Z
+modified_at: 2026-12-18T05:27:40.876178Z
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a24ec6-66f0-7c91-b2b3-0e2ad6598a47
-  created_at: 2026-12-18 02:45:54.173551+00:00
+  created_at: 2026-12-18T02:45:54.173551Z
   created_by: dirtlab
 comments:
 - id: 01a2879e-cc4c-75e3-80da-c9f5a6c810ee
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6262 closed on the forge without merging.'
-  created_at: 2026-12-18 05:27:40.876327+00:00
-  modified_at: 2026-12-18 05:27:40.876327+00:00
+  created_at: 2026-12-18T05:27:40.876327Z
+  modified_at: 2026-12-18T05:27:40.876327Z
   session_id: 01a28769-715a-73b3-b329-c564f61d8936
   harness_version: 2.1.352 (Claude Code)
 - id: 01a2879f-24cd-7763-acc0-0687979c15dd
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6262 closed on the forge without merging.'
-  created_at: 2026-12-18 05:28:03.533774+00:00
-  modified_at: 2026-12-18 05:28:03.533774+00:00
+  created_at: 2026-12-18T05:28:03.533774Z
+  modified_at: 2026-12-18T05:28:03.533774Z
 history:
 - id: 01a2870a-bb43-7493-83aa-d3502d88819b
   author: dirtlab
-  timestamp: 2026-12-18 02:45:57.187392+00:00
+  timestamp: 2026-12-18T02:45:57.187392Z
   session_id: 01a286db173f
   changes: []
 - id: 01a2870c-21be-7d12-b47e-17c97125951f
   author: joe
-  timestamp: 2026-12-18 02:47:28.958600+00:00
+  timestamp: 2026-12-18T02:47:28.958600Z
   session_id: 01a286aa-690d-7d71-9e4f-9d44c00ed11c
   harness_version: 2.1.352 (Claude Code)
   changes: []
 - id: 01a2879e-cc4c-75e3-80da-ca0e7589d369
   author: aida-auto-bump
-  timestamp: 2026-12-18 05:27:40.876332+00:00
+  timestamp: 2026-12-18T05:27:40.876332Z
   session_id: 01a28769-715a-73b3-b329-c564f61d8936
   harness_version: 2.1.352 (Claude Code)
   changes:
@@ -78,7 +68,7 @@ history:
     new_value: Rejected
 - id: 01a2879f-24cd-7763-acc0-069300c63188
   author: aida-auto-bump
-  timestamp: 2026-12-18 05:28:03.533778+00:00
+  timestamp: 2026-12-18T05:28:03.533778Z
   changes:
   - field_name: status
     old_value: Draft
