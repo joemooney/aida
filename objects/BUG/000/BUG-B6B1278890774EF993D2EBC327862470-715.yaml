@@ -20,12 +20,12 @@ description: |
   - [ ] A3. Three real failures in a row still send one notice.
 
   OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T23:52:03.843658775Z
+modified_at: 2026-12-22T23:54:14.926131442Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:fd16431e
@@ -173,6 +173,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a02d-540e-7530-b1be-536780915a56
+  author: joe
+  timestamp: 2026-12-22T23:54:14.926124875Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
