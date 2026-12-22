@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T03:17:00.493443877Z
+modified_at: 2026-12-22T03:18:17.911320267Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -178,6 +178,20 @@ comments:
   created_at: 2026-12-22T03:17:00.493438897Z
   modified_at: 2026-12-22T03:17:00.493438897Z
   session_id: 01a29bbc774b
+- id: 01a29bc1-c995-79c1-a453-0b28ce1a0b9b
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 20:2x MST), PR 6434 (TASK-4407 slice 1, into integration) at 713a04b7: second request-changes -> SHRINK, final round, integration seat, one push, --reuse-branch.
+    Blocking (security, p1): the "has no JSON projection" refusal copies every argument, so `--token <PAT>` (tracker github/gitlab config) ends up in the error and the suggested command. This came from MY r1 point 6 (rebuild the suggestion from argv); that point is withdrawn.
+    1. The refusal never contains an argument VALUE. The help line names the command path only (the subcommand words, no option values or positionals) plus `--format toon`, e.g. "aida tracker github config --format toon (add your other options)". Drop the argv rebuild and its quoting code.
+    2. Test: `aida tracker github config --token SECRET-123 --format json` and the same with AIDA_OUTPUT_FORMAT=json -> nonzero exit, stderr and stdout never contain SECRET-123, and the help line names the command path. MUST FAIL: restore the argv copy -> red.
+    3. Keep A2 (db status --json, legacy refusal, upstream counts) as is.
+    Deferred to TASK-4407 comments, not this PR: the branch/tag same-name upstream count (release vs a tag "release": use the full refs/heads/ name), the backtick in an --output path, and export --export-format guidance with an inherited JSON format.
+    CAP 80 changed lines over 713a04b7. It needs an independent review. Another blocking request-changes -> close; re-slice A2 alone.
+  created_at: 2026-12-22T03:18:17.911320267Z
+  modified_at: 2026-12-22T03:18:17.911320267Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
