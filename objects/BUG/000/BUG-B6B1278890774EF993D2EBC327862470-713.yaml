@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T06:07:44.862468826Z
+modified_at: 2026-12-22T06:08:02.997191951Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -460,6 +460,13 @@ comments:
   created_at: 2026-12-22T06:06:56.146915939Z
   modified_at: 2026-12-22T06:06:56.146915939Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c5d-3329-7bd1-9160-3ae73dde8316
+  author: joe
+  content: 'PRODUCT: A2 restated 2026-12-21 23:1x after PR 6436 closed. Four review rounds over PRs 6430 and 6436 showed that ''the same answer as a fresh read for every claim, under concurrent lease writes'' cannot be met by any cache: each fix moved the race one level. The criterion is now one consistent read per recorded sessions directory per call (A2), and a fresh re-check right before any removal (A2b), so a live holder is never pruned. The measurements stay on record: aida team --json, main 23-35 s vs 0.5-0.9 s with one read per recorded path (PRs 6430/6436 bodies). The exact-path memo of PR 6436 at 82e22792862 meets A2 as restated; A2b is new code in the prune path.'
+  created_at: 2026-12-22T06:08:02.997191951Z
+  modified_at: 2026-12-22T06:08:02.997191951Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
