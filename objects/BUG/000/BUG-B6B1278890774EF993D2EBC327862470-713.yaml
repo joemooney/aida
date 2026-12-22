@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T05:19:57.299692701Z
+modified_at: 2026-12-22T05:20:15.231817739Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -424,6 +424,21 @@ comments:
   content: 'Advisor ruling: 4cc2ec8e809d'
   created_at: 2026-12-22T05:19:56.970635231Z
   modified_at: 2026-12-22T05:19:56.970635231Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-6d93-7af2-a2e9-19425abaa563
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6436):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 82e227928628
+    Recorded: 2026-12-22T04:46:01.657321685+00:00
+    Findings:
+    1. An earlier claim's cached lease table can make a later active reviewer claim eligible for pruning. BUG-2989 A2 requires that “for the same claims the live and stale lists, and the stated reasons, are the same as before.” When a matching live or dormant reviewer lease becomes readable between evaluation of two claims with the same recorded clone path, pinned main f59b25466e7717d091886631d0b22317dcd75e51 rereads at coordination.rs:507, affirms the later reviewer claim and keeps it live past its claim TTL. At this head, coordination.rs:522–528 and :562–564 reuse the earlier table and send the later claim through the TTL-expired branch. leases.rs:3030–3033 admits stale reviewer claims to pruning without implementer death proof, and coordination.rs:2016–2060 rechecks shared claim equality but does not check the reviewer's local lease. The record can therefore be released even though the later lease read on main would have kept it. land.rs:1844 and :1237–1242 also lose that active foreign-reviewer signal. Conversely, a cached record can keep a later claim live after its lease disappears if its remaining liveness inputs still affirm it. Keep the reporting speedup while preserving main's per-claim lease evidence for callers that act on the result, and exercise that boundary in a regression test.
+    2. The new ownership-path test at coordination.rs:6064–6077 creates an empty sessions directory and discards both claim partitions. It proves the count and detects the canonical-key mutation, but a memo that reads twice and drops every parsed lease would also pass. The existing BUG-1765 fixture exercises the one-claim entry point with a fresh memo and cannot detect loss of valid leases on a cache hit. Pinned main f59b25466e7717d091886631d0b22317dcd75e51 has no cache-hit path. Extend the exact-path regression with a real standing lease under the target and alias, malformed and unreadable records, and assertions over live/stale membership and reason strings against fresh per-claim classification. This covers the b1 ruling's outcome-parity test and the new path used by prune and landing decisions.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-22T05:20:14.739720698Z
+  modified_at: 2026-12-22T05:20:14.739720698Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
