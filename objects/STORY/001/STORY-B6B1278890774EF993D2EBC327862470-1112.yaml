@@ -21,12 +21,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T18:36:39.863943285Z
-modified_at: 2026-12-22T19:35:42.884128080Z
+modified_at: 2026-12-22T19:36:13.398039416Z
 req_type: Story
 tags:
 - authority
 - seat-grant
 - ux
+comments:
+- id: 01a29f41-1fff-7c51-89c8-f19a0ee241ba
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-22 (Joe agreed to the design in his session). Approved as written. This amends ADR-66: advisor''s built-in default delegation becomes advisor, implementer, reviewer and integrator. Record that as an ADR-66 amendment line in the same change. Ship as two slices of at most 300 lines each. S1: rotation (explicit --rotate or config rotate=true) never offers the inline grant and refuses with the role-enter recovery command, like --bg. S2: [seat.default_delegations], where global config widens and project config only narrows, intersected with the roster; an explicit --delegate-seat replaces the default; --no-delegate; drop the TASK-1597 prompt; echo the effective set on stderr. Tests a reviewer will look for: a project config that tries to add a seat is ignored, the set is intersected with the roster, --no-delegate gives an empty set, and --rotate with no parent grant is refused with no prompt. Landing: Joe''s call is rapid mode (aida rapid land --full) and a review afterwards. Because this is grant machinery, it goes first in the next aida rapid review. If role enter breaks after the live binary is promoted, run aida dev rollback.'
+  created_at: 2026-12-22T19:36:13.398039416Z
+  modified_at: 2026-12-22T19:36:13.398039416Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29f40-a224-79c3-9cab-8b412484de33
   author: joe
