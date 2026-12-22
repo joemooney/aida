@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-22T06:08:29.029015884Z
+modified_at: 2026-12-22T06:45:39.948849450Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3224,6 +3224,23 @@ comments:
   modified_at: 2026-12-22T06:02:43.888993734Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c7f-a269-7ca1-8325-bf6a79d03f08
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c94496bb8d3fcfc2d7dc2db83e28719bece46ecd (origin/main). Reviewed the pending tree at patch ID fe22cef5fa7ecb6ba745604bd463ccfd0fda7e9b. The host will assign the commit SHA. The diff contains only the three specified files, with 88 insertions and 7 deletions and no untracked additions.
+
+    - Slice b1a readers [evidence: behavioral-test]. The FIFO test in aida-core/src/object_store.rs:921 exercises both public readers at their loader entry points and checks the filename and regular-file diagnostic. Substituting read_atomic for the object read and read_to_string for the metadata read each failed the test separately at its five-second watchdog. Both substitutions were restored.
+    - Slice b1a compatibility [evidence: manual-inspection]. aida-core/src/db/git_backend.rs:1321 preserves the existence check, default metadata, UTF-8 read and YAML parser for existing callers. aida-cli-lib/src/pr_lookup.rs:1891 supplies the same readers, retains the same strict enumeration and error propagation for zero, one or many objects, and leaves legacy fallback intact. The new readers keep the same YAML types and do not add normalization.
+    - Remaining STORY-3181 criteria are outside b1a. The train admission and merge paths are unchanged. The activation gate stays off.
+    - Residual risks from the path and timing probes. A device can stall before handle inspection, a symlinked parent is followed, and regular metadata assembly still resolves the allocation dispenser. Slice b1b needs the shared deadline and a metadata view without that resolution. Neither new reader grants authority. Existing tests were preserved.
+
+    Final-tree evidence. The required CLI build finished before the tests. Cargo check had zero warnings. Formatting, the ratchet inventory, 11 structural tests, 51 fast gates and 58 CI guard tests passed. The aida-core run passed all 36 tests including the FIFO test. The CLI-library run passed 423 of 424 tests. The sole failure was the existing STORY-1350 review-prompt fixture, which calls find_project_root from the frozen test source with no .git directory. The required inventory tests passed. No source edits followed the final build.
+  created_at: 2026-12-22T06:45:39.948849450Z
+  modified_at: 2026-12-22T06:45:39.948849450Z
+  session_id: 01a29c5d51c5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
