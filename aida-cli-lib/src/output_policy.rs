@@ -89,9 +89,12 @@ pub(crate) fn json_capability_gate(argv: &mut Vec<String>) -> Result<()> {
                 return Err(error);
             }
         }
+        // The first quoted command becomes the agent error's `help:` line. It
+        // names the command path only: an argument value may be a secret.
+        // trace:TASK-4407 | ai:claude
+        let command = path.join(" ");
         anyhow::bail!(
-            "`{} --format json` is unsupported: this command has no JSON projection; use `--format human` or `--format toon`",
-            path.join(" ")
+            "{command} has no JSON projection, so --format json is unsupported; run `{command} --format toon` (add your other options) or use --format human"
         );
     }
 

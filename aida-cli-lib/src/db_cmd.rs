@@ -311,7 +311,12 @@ pub(crate) fn handle_db_command(
                 "!".yellow()
             );
         }
-        DbCommand::Status => {
+        DbCommand::Status { json } => {
+            // trace:TASK-4407 | ai:claude
+            anyhow::ensure!(
+                !*json,
+                "db status has no JSON output for a legacy store; run `aida --file <dir> db status` on a git-backed store"
+            );
             println!(
                 "{} Status is only available for git-backed stores. Use: aida --file <dir> db status",
                 "!".yellow()
@@ -851,71 +856,14 @@ fn run_db(
                 }
                 // Status
                 DbArgs {
-                    inner: DbCommand::Status,
+                    inner: DbCommand::Status { json },
                 } => {
                     let store = backend.load()?;
-
-                    let total = store.requirements.len();
-                    let with_agreed = store
-                        .requirements
-                        .iter()
-                        .filter(|r| r.agreed_id.is_some())
-                        .count();
-                    let without_agreed = total - with_agreed;
-
-                    println!("{}", "Distributed Store Status".bold());
-                    println!("{}", "─".repeat(45));
-                    println!("{:<20} {}", "Path:", store_path.display());
-                    println!("{:<20} {}", "Requirements:", total);
-                    println!("{:<20} {}", "With agreed ID:", with_agreed);
-                    println!("{:<20} {}", "Pending merge-gate:", without_agreed);
-
-                    if aida_core::git_ops::is_git_repo(store_path) {
-                        let has_changes =
-                            aida_core::git_ops::has_changes(store_path).unwrap_or(false);
-                        let head =
-                            aida_core::git_ops::head_sha(store_path).unwrap_or_else(|_| "?".into());
-                        let branch = aida_core::git_ops::current_branch(store_path)
-                            .unwrap_or_else(|_| "?".into());
-
-                        println!("{:<20} {}", "Branch:", branch);
-                        println!("{:<20} {}", "HEAD:", head);
-                        println!(
-                            "{:<20} {}",
-                            "Working tree:",
-                            if has_changes {
-                                "uncommitted changes"
-                            } else {
-                                "clean"
-                            }
-                        );
-
-                        let remote_ok =
-                            aida_core::git_ops::is_remote_reachable(store_path, "origin");
-                        println!(
-                            "{:<20} {}",
-                            "Remote:",
-                            if remote_ok {
-                                "reachable"
-                            } else {
-                                "not configured or unreachable"
-                            }
-                        );
-                    }
-
-                    // Show dispenser state
-                    if let Ok(disp) = load_dispenser(store_path) {
-                        if let Ok(state) = disp.state() {
-                            let mode_str = match &state.mode {
-                                aida_core::IdMode::Centralized => "centralized".to_string(),
-                                aida_core::IdMode::Distributed { node_id } => {
-                                    format!("distributed (node {})", node_id)
-                                }
-                            };
-                            println!("{:<20} {}", "ID mode:", mode_str);
-                            let total_dispensed: u32 = state.sequences.values().sum();
-                            println!("{:<20} {}", "IDs dispensed:", total_dispensed);
-                        }
+                    let report = DbStatusReport::collect(&store, store_path);
+                    if *json {
+                        println!("{}", serde_json::to_string_pretty(&report)?);
+                    } else {
+                        report.print_human();
                     }
                 }
                 // Merge gate: assign agreed IDs
@@ -1094,7 +1042,7 @@ fn db_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                 DbCommand::BackfillCompletedAt { dry_run: true }
                 | DbCommand::Path
                 | DbCommand::Info
-                | DbCommand::Status
+                | DbCommand::Status { .. }
                 | DbCommand::AuditIds(_)
                 | DbCommand::Block {
                     subcommand: BlockCommand::List | BlockCommand::Status | BlockCommand::Verify,
@@ -1137,6 +1085,137 @@ fn backfill_completed_at<B: DatabaseBackend>(backend: &B, dry_run: bool) -> Resu
         report.unresolved.len()
     );
     Ok(())
+}
+
+/// What `aida db status` reports, shared by its human and JSON renderings.
+// trace:TASK-4407 | ai:claude
+#[derive(Debug, serde::Serialize)]
+struct DbStatusReport {
+    path: String,
+    requirements: usize,
+    with_agreed_id: usize,
+    pending_merge_gate: usize,
+    /// Present only when the store is a git repository.
+    git: Option<DbStatusGit>,
+    /// `centralized` or `distributed`; absent when the dispenser is unreadable.
+    id_mode: Option<&'static str>,
+    node_id: Option<String>,
+    ids_dispensed: Option<u32>,
+}
+
+// trace:TASK-4407 | ai:claude
+#[derive(Debug, serde::Serialize)]
+struct DbStatusGit {
+    branch: String,
+    head: String,
+    working_tree_clean: bool,
+    remote_reachable: bool,
+    /// Commits the branch has that `origin/<branch>` lacks, and the reverse;
+    /// absent when there is no such remote-tracking ref.
+    ahead: Option<u32>,
+    behind: Option<u32>,
+}
+
+/// `refs/remotes/origin/<branch>` for the checked-out local branch, when
+/// both exist; `None` on a detached HEAD or without that tracking ref.
+// trace:TASK-4407 | ai:claude
+fn tracking_ref(store_path: &std::path::Path) -> Option<String> {
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(store_path)
+            .args(args)
+            .output();
+        out.ok().filter(|out| out.status.success())
+    };
+    let branch = git(&["symbolic-ref", "--quiet", "--short", "HEAD"])?.stdout;
+    let tracking = format!(
+        "refs/remotes/origin/{}",
+        String::from_utf8_lossy(&branch).trim()
+    );
+    git(&["show-ref", "--verify", "--quiet", &tracking]).map(|_| tracking)
+}
+
+impl DbStatusReport {
+    fn collect(store: &aida_core::RequirementsStore, store_path: &std::path::Path) -> Self {
+        let requirements = store.requirements.len();
+        let with_agreed_id = store
+            .requirements
+            .iter()
+            .filter(|r| r.agreed_id.is_some())
+            .count();
+        let git = aida_core::git_ops::is_git_repo(store_path).then(|| {
+            let branch =
+                aida_core::git_ops::current_branch(store_path).unwrap_or_else(|_| "?".into());
+            let ahead_behind = tracking_ref(store_path).and_then(|tracking| {
+                aida_core::git_ops::ahead_behind(store_path, "HEAD", &tracking)
+            });
+            DbStatusGit {
+                head: aida_core::git_ops::head_sha(store_path).unwrap_or_else(|_| "?".into()),
+                working_tree_clean: !aida_core::git_ops::has_changes(store_path).unwrap_or(false),
+                remote_reachable: aida_core::git_ops::is_remote_reachable(store_path, "origin"),
+                ahead: ahead_behind.map(|(ahead, _)| ahead),
+                behind: ahead_behind.map(|(_, behind)| behind),
+                branch,
+            }
+        });
+        let state = crate::rel_cards::load_dispenser(store_path)
+            .ok()
+            .and_then(|disp| disp.state().ok());
+        let (id_mode, node_id) = match state.as_ref().map(|state| &state.mode) {
+            Some(aida_core::IdMode::Centralized) => (Some("centralized"), None),
+            Some(aida_core::IdMode::Distributed { node_id }) => {
+                (Some("distributed"), Some(node_id.to_string()))
+            }
+            None => (None, None),
+        };
+        Self {
+            path: store_path.display().to_string(),
+            requirements,
+            with_agreed_id,
+            pending_merge_gate: requirements - with_agreed_id,
+            git,
+            id_mode,
+            node_id,
+            ids_dispensed: state.map(|state| state.sequences.values().sum()),
+        }
+    }
+
+    fn print_human(&self) {
+        println!("{}", "Distributed Store Status".bold());
+        println!("{}", "─".repeat(45));
+        println!("{:<20} {}", "Path:", self.path);
+        println!("{:<20} {}", "Requirements:", self.requirements);
+        println!("{:<20} {}", "With agreed ID:", self.with_agreed_id);
+        println!("{:<20} {}", "Pending merge-gate:", self.pending_merge_gate);
+        if let Some(git) = &self.git {
+            let tree = if git.working_tree_clean {
+                "clean"
+            } else {
+                "uncommitted changes"
+            };
+            let remote = if git.remote_reachable {
+                "reachable"
+            } else {
+                "not configured or unreachable"
+            };
+            println!("{:<20} {}", "Branch:", git.branch);
+            println!("{:<20} {}", "HEAD:", git.head);
+            println!("{:<20} {}", "Working tree:", tree);
+            println!("{:<20} {}", "Remote:", remote);
+            if let (Some(ahead), Some(behind)) = (git.ahead, git.behind) {
+                println!("{:<20} {ahead} ahead, {behind} behind", "Upstream:");
+            }
+        }
+        match (self.id_mode, &self.node_id) {
+            (Some(mode), Some(node)) => println!("{:<20} {mode} (node {node})", "ID mode:"),
+            (Some(mode), None) => println!("{:<20} {mode}", "ID mode:"),
+            _ => {}
+        }
+        if let Some(dispensed) = self.ids_dispensed {
+            println!("{:<20} {}", "IDs dispensed:", dispensed);
+        }
+    }
 }
 
 #[cfg(test)]

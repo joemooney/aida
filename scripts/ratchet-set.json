@@ -730,6 +730,9 @@
       "source": "aida-cli/tests/output_format_json.rs",
       "tests": [
         "bug_2808_review_prepare_write_format",
+        "task_4407_db_status_format_json_with_unreachable_remote",
+        "task_4407_legacy_store_db_status_format_json_fails_closed",
+        "task_4407_no_json_projection_format_help_names_a_working_form",
         "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
       ]
     },
