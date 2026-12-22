@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T04:30:23.737007634Z
+modified_at: 2026-12-22T04:30:25.331303093Z
 req_type: Story
 tags:
 - agent
@@ -658,6 +658,13 @@ comments:
   content: 'Deferred from the PR 6380 review at 8beda0462de (p3): a hook that hits the busy-file (ETXTBSY) retry can start after the 4 s event budget; the retry should use the event deadline (already advisor-deferred).'
   created_at: 2026-12-22T04:30:23.737007634Z
   modified_at: 2026-12-22T04:30:23.737007634Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c03-d10d-7563-904a-3fad8afaf609
+  author: joe
+  content: 'Deferred from the PR 6380 review at 8beda0462de (p3, hardening): discovery lists hook names by path (each file is then opened against the checked folder, so this is safe), and the verified read-only descriptor stays open in each hook process and its children. Follow-up: execute straight from the descriptor (execveat), which also removes the procfs-remount and FUSE-statfs windows that need mount privileges.'
+  created_at: 2026-12-22T04:30:25.331303093Z
+  modified_at: 2026-12-22T04:30:25.331303093Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
