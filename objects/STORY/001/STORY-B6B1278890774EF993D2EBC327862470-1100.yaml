@@ -38,12 +38,12 @@ description: |-
   - [ ] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [ ] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [ ] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: Approved
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:13:48.326683751Z
+modified_at: 2026-12-22T01:22:02.010028985Z
 req_type: Story
 tags:
 - agent
@@ -520,6 +520,12 @@ comments:
   modified_at: 2026-12-22T01:13:48.326683751Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b57-569a-72b1-820a-b561eeaadfb1
+  author: aida-publication-done
+  content: Implementer push ed1c6a530309 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T01:22:02.010028490Z
+  modified_at: 2026-12-22T01:22:02.010028490Z
+  session_id: 01a29b24cf4f
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
@@ -774,6 +780,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a29b57-569a-72b1-820a-b55d6366b34f
+  author: aida-publication-done
+  timestamp: 2026-12-22T01:22:02.010026577Z
+  session_id: 01a29b24cf4f
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
