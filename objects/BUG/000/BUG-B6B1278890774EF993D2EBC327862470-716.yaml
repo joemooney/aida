@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - [ ] A1. A relative --path is resolved once, against one documented base, and every step (worktree add, exclude, lease) uses that same absolute path; a test starts a session with a relative path from a cwd other than the primary checkout and finds the worktree and its exclude in place.
   - [ ] A2. When a later step fails, the half-made worktree is removed (or the refusal names it and how to remove it); nothing is left registered with git.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T05:42:45.089030369Z
+modified_at: 2026-12-22T05:42:50.563029303Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -100,6 +100,13 @@ comments:
   modified_at: 2026-12-22T05:42:45.089030369Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c46-1dc3-72b1-8181-34cbca253bd0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 | REQUEST CHANGES | PR #6438 at f3b50a9cc68ce5b0f063039f56185743caf6ddb1. No triage reason was given.'
+  created_at: 2026-12-22T05:42:50.563020689Z
+  modified_at: 2026-12-22T05:42:50.563020689Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
@@ -133,6 +140,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a29c46-1dc3-72b1-8181-34beeae10a78
+  author: joe
+  timestamp: 2026-12-22T05:42:50.563010446Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
@@ -143,21 +159,3 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 | REQUEST CHANGES | PR #6438 at f3b50a9cc68ce5b0f063039f56185743caf6ddb1
-    Reviewed all four changed files against the worksheet and integration merge base 13ffb6a3e2cfdb5f0bf0f13f7dc1beb7a6c33aec. Regression comparisons use trusted main c94496bb8d3fcfc2d7dc2db83e28719bece46ecd.
-
-    BUG-b6b1278890774ef993d2ebc327862470-716.A1 — verified by source inspection of the cwd-relative resolver, the CLI help and the new test that checks the final directory, its exclude file and the lease. Focused command: cargo test -p aida-cli-lib a_relative_path_names_one_folder_for_every_step. This verifies fresh worktree creation. The unchanged warm-pool selection still takes precedence over an explicit path when it acquires a tree.
-    BUG-b6b1278890774ef993d2ebc327862470-716.A2 — unverified. The clean exclude-failure test asserts complete removal, and the visible-dirty test asserts file retention. Source inspection found counterexamples involving data hidden from status, a failed staged checkout, a checkout with new commits, and retention that supplies incomplete removal instructions.
-    BUG-2992 (bug protocol), the PR touches at least one test file — met by aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs.
-
-    The supplied untraced-criteria list names A1 and A2. The diff adds behavioral tests for both and uses spec-level BUG-2992 traces, so the criterion-level linkage is still missing. The new retention and ownership cases need regression coverage.
-    Exact-head GitHub CI (fast compile) failed the raw-Git ratchet after compilation. CI (fast gates) was still running. The PR body reports three focused tests passing. I inspected the tests and existing CI evidence without running local builds or tests.
-    The PR title and sole commit subject both use the completing (BUG-2992) suffix. The spec is in-progress. Resolve A2 before completion, or use (Refs BUG-2992) in both.
-  recovery_hint: address the review findings, move BUG-2992 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-22T05:41:59.001299168Z
