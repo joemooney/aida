@@ -1,5 +1,6 @@
 id: 01a29c3c-d4d1-7d93-a205-33a8c03ede0e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1109
+agreed_id: STORY-4474
 title: 'Review PR-6438: [AI:claude] fix(session): a relative --path names one folder, and a failed start removes its half-made worktree (BUG-2992)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `int/bug-2992-relative-path`.
@@ -35,6 +36,12 @@ history:
   timestamp: 2026-12-22T05:33:18.125925052Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+  changes: []
+- id: 01a29c47-6ce5-7e63-97f0-42552cdf28a6
+  author: joe
+  timestamp: 2026-12-22T05:44:16.357810291Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 13ffb6a3e2cfdb5f0bf0f13f7dc1beb7a6c33aec
