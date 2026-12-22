@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-93679435dc5da7f8f5a88261",
+  "thread_id": "schedule-due-04ebfc24814de5f572a9cd1d",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797936435628,
+  "body": "Route job: performance-guard-route\nFailed job: performance-guard\nTrip: performance-guard@2026-12-22T10:32:45.816505932Z\nError: exit 1: \nLatest report of performance-guard on imac: .aida/schedule-reports/performance-guard.txt\n\nA performance budget was breached. Use the routed trip evidence and its matching entry at .aida-store/schedule/performance-guard.yaml to confirm the budget in force, then decide: real regression, or a budget that needs changing deliberately.\n\nWhen handled: aida schedule done performance-guard-route\n",
+  "subject": "Scheduled check failed: performance-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

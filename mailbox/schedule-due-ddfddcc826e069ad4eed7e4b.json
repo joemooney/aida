@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-ddfddcc826e069ad4eed7e4b",
+  "thread_id": "schedule-due-3f95e0066659e2a71f51f326",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797926442766,
+  "body": "Route job: controller-health-guard-route\nFailed job: controller-health-guard\nTrip: controller-health-guard@2026-12-22T07:45:45.872963949Z\nError: exit 1: \nLatest report of controller-health-guard on imac: .aida/schedule-reports/controller-health-guard.txt\n\nA review-watch or auto-train service is stopped, stale or unreadable. Run `aida doctor check controller-health`, `aida advisor loops status` (review-watch) and `aida advisor loops train-status` (auto-train). Start or rebind the service as they say and finish with `aida schedule done controller-health-guard-route`.\n\nWhen handled: aida schedule done controller-health-guard-route\n",
+  "subject": "Scheduled check failed: controller-health-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
