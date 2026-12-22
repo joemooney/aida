@@ -9,6 +9,6 @@ note: Old trip (00:57Z). No shared CI cause. 6429 approved and in full CI for th
 due_since: 2026-12-22T01:33:08.018465326Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-22T01:21:18.997501709Z
+  trip_id: landing-health-guard@2026-12-22T01:38:41.885650718Z
   job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 195 minutes; 9 open PRs; #6432: merge hold; #6431: merge hold; #6430: merge hold; #6429: awaiting review; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold'
+  error: 'exit 1: landing-health: main tip age 210 minutes; 10 open PRs; #6433: awaiting review; #6432: merge hold; #6431: merge hold; #6430: merge hold; #6429: awaiting review; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold'
