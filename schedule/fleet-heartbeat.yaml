@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Same as 2 min ago: 5 lanes busy, no stalled lane, no unshipped approval.'
+due_since: 2026-12-22T02:06:01.194601416Z
+due_reason: every 1h
