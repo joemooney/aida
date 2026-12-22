@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T03:33:27.738347492Z
+modified_at: 2026-12-22T04:28:24.776390100Z
 req_type: Story
 tags:
 - agent
@@ -51,12 +51,16 @@ tags:
 - deferred-comment:finding-hash:0878c808
 - deferred-comment:finding-hash:10554b87
 - deferred-comment:finding-hash:12069d1f
+- deferred-comment:finding-hash:2c05d877
 - deferred-comment:finding-hash:417aae1b
 - deferred-comment:finding-hash:4dc23de7
+- deferred-comment:finding-hash:52be9509
 - deferred-comment:finding-hash:6523cbba
 - deferred-comment:finding-hash:68a6571c
+- deferred-comment:finding-hash:699e9b62
 - deferred-comment:finding-hash:6da64403
 - deferred-comment:finding-hash:7fa77a10
+- deferred-comment:finding-hash:8b36f208
 - deferred-comment:finding-hash:9e95793a
 - deferred-comment:finding-hash:a0325044
 - deferred-comment:finding-hash:b4a15f8d
@@ -590,6 +594,58 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4419-host-hooks-v2` at head `8beda0462dee825d11d7e23f85778990f2e152f1`.'
   created_at: 2026-12-22T03:33:05.705659900Z
   modified_at: 2026-12-22T03:33:05.705659900Z
+- id: 01a29c01-f748-7de0-b5f0-6fce84de1bb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b36f208
+
+    from-review:STORY-4419
+    Reviewed sha: 8beda0462dee825d11d7e23f85778990f2e152f1
+
+    Deferred follow-up (test gap, already advisor-deferred; same as finding-hash 417aae1b). The production exit-code handoff at agent_launch.rs:8585-8588 (record_exit_code before run.vendor_exit) is not exercised when vendor_exit returns an error after a known status; host_hooks_tests.rs host_hooks_drop_sends_recorded_exit_code sets the code directly. Add a contained-path test that observes AIDA_AGENT_EXIT_CODE when vendor_exit errors.
+  created_at: 2026-12-22T04:28:24.264604196Z
+  modified_at: 2026-12-22T04:28:24.264604196Z
+  session_id: 01a29bff9b9d
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c01-f7fc-7ae3-8e43-952d1216f370
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52be9509
+
+    from-review:STORY-4419
+    Reviewed sha: 8beda0462dee825d11d7e23f85778990f2e152f1
+
+    Deferred follow-up (already advisor-deferred; same as finding-hash 68a6571c). host_hooks.rs run_in checks the event deadline before command setup, but spawn_retrying_etxtbsy uses its own retry clock, so a busy hook reached near the deadline can start after the 4 s event budget. Make retry admission honor the event deadline.
+  created_at: 2026-12-22T04:28:24.444837583Z
+  modified_at: 2026-12-22T04:28:24.444837583Z
+  session_id: 01a29bff9b9d
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c01-f8a8-7f12-afe6-8a5cb17f951b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:699e9b62
+
+    from-review:STORY-4419
+    Reviewed sha: 8beda0462dee825d11d7e23f85778990f2e152f1
+
+    Deferred follow-up (hardening, no exploit found). discover_hooks_strict (host_hooks.rs, after the O_NOFOLLOW walk) lists entry names with std::fs::read_dir(&dir_path) by pathname, while files are opened with openat on the verified directory descriptor. A swapped ancestor can only change which names are tried (each is still opened, owner/mode-checked and executed from the verified directory fd), so this is safe; list through the verified fd (fdopendir/dup) for consistency. Separately, the hook's own descriptor stays open (FD_CLOEXEC cleared) in the hook process and its descendants; harmless read-only, worth noting in the module comment.
+  created_at: 2026-12-22T04:28:24.616869562Z
+  modified_at: 2026-12-22T04:28:24.616869562Z
+  session_id: 01a29bff9b9d
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c01-f948-73a0-92f2-09a2250db676
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c05d877
+
+    from-review:STORY-4419
+    Reviewed sha: 8beda0462dee825d11d7e23f85778990f2e152f1
+
+    Deferred follow-up (documentation; same as finding-hash 6da64403). The PR body still says 'Files are checked first and then started by path' and has no Round 3 section. Update it to describe execution through the verified descriptor (/proc/self/fd/N after the PROC_SUPER_MAGIC check, non-Linux refuses), the STORY-2326 ledger +2 / CEILING 133, and separate the lane's local evidence from exact-head CI.
+  created_at: 2026-12-22T04:28:24.776386353Z
+  modified_at: 2026-12-22T04:28:24.776386353Z
+  session_id: 01a29bff9b9d
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
