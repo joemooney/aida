@@ -771,7 +771,7 @@ When the operator is at the keyboard and wants a change on main now, `aida rapid
 
 ```bash
 git switch -c my-fix            # commit on a branch, not on main
-aida rapid land --spec BUG-123  # push, PR, wait for CI, merge, comment on the spec
+aida rapid land --spec <spec-id>  # push, PR, wait for CI, merge, comment on the spec
 aida rapid status               # open rapid PRs and landings not yet reviewed
 aida rapid review --mark        # the unreviewed range for one reviewer, then mark it
 ```
