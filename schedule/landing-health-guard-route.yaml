@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'No shared CI failure: no failing checks on 6427-6431. All 8 PRs are merge-held at request-changes with ruled rounds; main age is the rounds, not infrastructure.'
+due_since: 2026-12-22T00:25:03.039161624Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-22T00:18:03.378484253Z
+  job: landing-health-guard
+  error: 'exit 1: landing-health: main tip age 131 minutes; 9 open PRs; #6432: merge hold; #6431: merge hold; #6430: merge hold; #6429: merge hold; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold'
