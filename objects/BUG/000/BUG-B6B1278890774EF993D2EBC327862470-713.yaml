@@ -21,13 +21,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T01:54:01.375494005Z
+modified_at: 2026-12-22T02:13:46.218780508Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
 - deferred-comment:finding-hash:07303c01
 - deferred-comment:finding-hash:1ffe33e9
 - deferred-comment:finding-hash:2200a3cc
+- deferred-comment:finding-hash:72e5dfed
 - deferred-comment:finding-hash:caf43264
 relationships:
 - rel_type:
@@ -257,6 +258,18 @@ comments:
   modified_at: 2026-12-22T00:49:35.495364630Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b86-b46a-71b2-81ee-0b697118752a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72e5dfed
+
+    from-review:BUG-2989
+    Reviewed sha: 217b7b489e699b0aaf2b2415a50bfea9f7d6eea0
+
+    Deferred follow-up for BUG-2989 A3 evidence. Product reported 17.5 s before and 0.4 s after for 2,686 claims with byte-identical output. The PR and spec comments do not provide a session-file count, confirmation of the original workstation, or a repeat at 217b7b489e699b0aaf2b2415a50bfea9f7d6eea0. Attach the operator's comparable exact-head measurement for the stated 2,500-claim and 150-session-file workload. The existing result shows a speedup and leaves that workload's acceptance unverified.
+  created_at: 2026-12-22T02:13:46.218776040Z
+  modified_at: 2026-12-22T02:13:46.218776040Z
+  session_id: 01a29b8441f3
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
