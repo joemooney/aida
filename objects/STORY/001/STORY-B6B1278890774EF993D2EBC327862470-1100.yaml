@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T00:27:11.349491516Z
+modified_at: 2026-12-22T01:02:40.032271924Z
 req_type: Story
 tags:
 - agent
@@ -51,8 +51,11 @@ tags:
 - deferred-comment:finding-hash:0878c808
 - deferred-comment:finding-hash:10554b87
 - deferred-comment:finding-hash:12069d1f
+- deferred-comment:finding-hash:417aae1b
 - deferred-comment:finding-hash:4dc23de7
 - deferred-comment:finding-hash:6523cbba
+- deferred-comment:finding-hash:68a6571c
+- deferred-comment:finding-hash:6da64403
 - deferred-comment:finding-hash:7fa77a10
 - deferred-comment:finding-hash:9e95793a
 - deferred-comment:finding-hash:a0325044
@@ -435,6 +438,42 @@ comments:
   created_at: 2026-12-22T00:13:27.371812521Z
   modified_at: 2026-12-22T00:13:27.371812521Z
   session_id: 01a29b163331
+- id: 01a29b45-9a5d-75f1-a79b-e59a6fb51330
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:417aae1b
+
+    from-review:STORY-4419
+    Reviewed sha: ed1c6a5303095389825afeac9739a3ea615d1b63
+
+    Deferred follow-up. The native CLI fixture checks exits 0 and 42, and host_hooks_tests.rs:147–168 checks guard Drop after setting an exit code directly. Neither observes the production handoff in agent_launch.rs:8585–8590 when vendor_exit reports an error after a known status. The source retains the code on that path. The advisor already deferred this lifecycle-output coverage.
+  created_at: 2026-12-22T01:02:39.709910319Z
+  modified_at: 2026-12-22T01:02:39.709910319Z
+  session_id: 01a29b42dc06
+- id: 01a29b45-9afb-75b3-b715-3d4837337f0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68a6571c
+
+    from-review:STORY-4419
+    Reviewed sha: ed1c6a5303095389825afeac9739a3ea615d1b63
+
+    Deferred follow-up. host_hooks.rs:213–218 checks the event budget before command setup; the ETXTBSY retry at :254 uses its own clock. A retry may start a hook after the event budget expires. Use the event deadline for retry admission. The advisor permitted synchronous discovery and post-kill reaping.
+  created_at: 2026-12-22T01:02:39.867447886Z
+  modified_at: 2026-12-22T01:02:39.867447886Z
+  session_id: 01a29b42dc06
+- id: 01a29b45-9ba0-7663-9f64-9818e113ce10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6da64403
+
+    from-review:STORY-4419
+    Reviewed sha: ed1c6a5303095389825afeac9739a3ea615d1b63
+
+    Deferred follow-up. The PR body still says HOME may be reached through a symlink. Update it to describe the new linked-home behavior and distinguish the earlier focused test evidence from exact-head CI.
+  created_at: 2026-12-22T01:02:40.032267971Z
+  modified_at: 2026-12-22T01:02:40.032267971Z
+  session_id: 01a29b42dc06
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
