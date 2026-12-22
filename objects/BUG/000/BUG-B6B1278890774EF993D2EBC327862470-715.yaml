@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T06:52:22.028861099Z
+modified_at: 2026-12-22T07:23:50.107097634Z
 req_type: Bug
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -82,6 +82,14 @@ comments:
   created_at: 2026-12-22T06:52:22.028861099Z
   modified_at: 2026-12-22T06:52:22.028861099Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29ca2-9528-70b1-9f09-b768867b661d
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-22 00:2x MST), BUG-2991 s1: my last cap was 190; revision 3 is 205 lines because it fixes the reader's two regressions (wait-file write errors are not failures; a malformed wait file gets its own status field). CAP raised to 205 for this revision only; no further growth.
+  created_at: 2026-12-22T07:23:50.107097634Z
+  modified_at: 2026-12-22T07:23:50.107097634Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 execution_mode: drive
 filed_at:
