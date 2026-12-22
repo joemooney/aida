@@ -104,7 +104,12 @@ pub enum DbCommand {
     },
 
     /// Show status of the git-backed store (changes, sync state, conflicts)
-    Status,
+    Status {
+        /// Emit the status as JSON.
+        // trace:TASK-4407 | ai:claude
+        #[clap(long)]
+        json: bool,
+    },
 
     /// Manage pre-allocated agreed ID blocks for offline-safe trace comments
     // trace:FR-2-005 | ai:claude
