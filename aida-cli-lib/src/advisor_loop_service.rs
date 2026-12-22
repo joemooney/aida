@@ -2,7 +2,7 @@
 // trace:STORY-2691 | ai:codex
 use super::*;
 use crate::advisor_cmd_root::AdvisorLoopsCommand;
-use crate::gate::seat_authority::{self, SeatGrant};
+use crate::gate::seat_authority::{self, GrantCheck, SeatGrant};
 use chrono::{DateTime, Utc};
 use std::sync::atomic::Ordering;
 
@@ -59,12 +59,11 @@ impl Binding {
         }
     }
     fn validate(&self, root: &Path) -> Result<SeatGrant> {
-        let grant = seat_authority::validated_grant(root, &self.grant, &self.subject, Utc::now())
-            .context(
-            "advisor loop is blocked-authority; rebind from the current advisor session",
-        )?;
+        const REBIND: &str = "advisor loop is blocked-authority; rebind from the current advisor session";
+        let (grant, ended) = checked_record(seat_authority::grant_check_for(root, &self.grant, &self.subject), REBIND)?;
         anyhow::ensure!(
             grant.seat == "advisor"
+                && grant.subject == self.subject
                 && grant.principal == self.principal
                 && grant.issued_at == self.issued_at
                 && grant.delegable_seats == self.delegations,
@@ -75,6 +74,7 @@ impl Binding {
                 && grant.delegable_seats.iter().any(|s| s == "reviewer"),
             "advisor loop needs advisor and reviewer child delegation"
         );
+        anyhow::ensure!(!ended, LoopWait(REBIND));
         Ok(grant)
     }
     fn succeeds(&self, old: &Self) -> Result<()> {
@@ -517,6 +517,7 @@ fn status_value(
     degraded: &[String],
 ) -> Result<serde_json::Value> {
     let failure = failure_state(root)?;
+    let wait = last_wait(root);
     let live = crate::dev_build::default_live_dir()?.join("aida");
     let binary = binary_status(state, &live, crate::dev_build::binary_sha_label);
     let mut value = serde_json::json!({
@@ -525,6 +526,8 @@ fn status_value(
         "live_binary_sha": binary["live_binary_sha"],
         "binary_stale": binary["binary_stale"],
         "consecutive_failures": failure.count, "alert": failure.alert,
+        (format!("{}_wait_error", NAME.replace('-', "_"))): wait.as_ref().err().map(|e| format!("{e:#}")),
+        "last_wait": wait.ok().flatten(),
         "deputy": state.map(|s| &s.deputy),
         "binding_issued_at": state.map(|s| s.binding.issued_at),
         "controller": state.and_then(|s| s.worker.as_ref().map(|w| w.pid)),
@@ -548,6 +551,12 @@ fn status_value(
         // A manual train the auto-train yields its next train to. trace:BUG-2771 | ai:claude
         // Every queued waiter, first in line first. trace:TASK-3924 | ai:claude
         value["manual_waiters"] = serde_json::json!(crate::admission_owner::waiter_lines(root));
+    } else {
+        let sibling = (|| {
+            value["auto_train_last_wait"] = serde_json::json!(super::train_service::last_wait(root)?);
+            super::train_service::failure_state(root).context("failures.json")
+        })();
+        value["auto_train_status_error"] = serde_json::json!(sibling.err().map(|e| format!("{e:#}")));
     }
     // trace:BUG-2703 | ai:claude
     let admission = admission_status(root, state, Utc::now());
@@ -573,6 +582,10 @@ fn status_lines(
     }
     if let Some(line) = value["standing_down"].as_str() {
         lines.push(format!("{NAME}: {line}"));
+    }
+    let wait_error_key = format!("{}_wait_error", NAME.replace('-', "_"));
+    for (key, prefix) in [("last_wait", format!("{NAME}: last wait")), (wait_error_key.as_str(), format!("{NAME}: wait")), ("auto_train_last_wait", "auto-train: last wait".into()), ("auto_train_status_error", "auto-train".into())] {
+        lines.extend(value[key].as_str().map(|line| format!("{prefix}: {line}")));
     }
     lines.push(format!("{NAME}: {}", admission_line(value))); // trace:BUG-2703 | ai:claude
     if let Some(line) = value["admission_hold"].as_str() {
@@ -797,6 +810,16 @@ impl std::fmt::Display for ImageSuperseded {
 }
 impl std::error::Error for ImageSuperseded {}
 
+// trace:BUG-2991 | ai:Codex
+fn checked_record(check: GrantCheck, reason: &str) -> Result<(SeatGrant, bool)> {
+    use seat_authority::GrantRejection::*;
+    match check {
+        GrantCheck::Valid(grant) => Ok((grant, false)),
+        GrantCheck::Rejected { id, reason: Expired { .. } | Revoked { .. }, .. } => Ok((seat_authority::read_grant(&id)?, true)),
+        GrantCheck::Rejected { id, reason: Parent(parent), .. } if matches!(*parent, Expired { .. } | Revoked { .. }) => Ok((seat_authority::read_grant(&id)?, true)),
+        _ => anyhow::bail!("{reason}"),
+    }
+}
 thread_local! { static LIVE_IMAGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
 thread_local! { static CONTROLLER: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) }; }
@@ -863,15 +886,20 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
                 }
                 return Err(ImageSuperseded.into());
             }
-            anyhow::ensure!(
-                host_fresh(&state),
-                "advisor loop deputy authority ended or its heartbeat is stale"
-            );
-            let child = seat_authority::grant_check(root)
-                .into_valid()
-                .context("advisor loop controller authority ended")?;
-            anyhow::ensure!(child.id == *id, "advisor loop controller grant changed");
+            let fresh = host_fresh(&state);
+            use aida_core::proc_identity::Verdict::{Alive, Dead};
+            anyhow::ensure!(fresh || state.checked_at.map_or(!state.host_active, |at| at <= Utc::now())
+                    && matches!(state.host.as_ref().map(Identity::verdict), Some(Alive | Dead(_))),
+                    "advisor loop deputy identity or heartbeat is invalid");
+            const ENDED: &str = "advisor loop controller authority ended";
+            let (child, ended) = checked_record(seat_authority::grant_check(root), ENDED)?;
+            anyhow::ensure!(child.id == *id
+                && child.seat == "advisor" && child.principal == state.binding.principal
+                && child.subject == crate::gate::kernel_deps::current_user_id(None),
+                "advisor loop controller grant changed");
             check_binding(root, &state, &child)?;
+            anyhow::ensure!(!ended, LoopWait(ENDED));
+            anyhow::ensure!(fresh, LoopWait("advisor loop deputy authority ended or its heartbeat is stale"));
             Ok(())
         })
         .context(GlobalState)
@@ -879,6 +907,13 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
 
 // trace:STORY-2571 | ai:codex
 fn check_binding(root: &Path, state: &Service, child: &SeatGrant) -> Result<()> {
+    if let Some(old) = child.parent_grant_id.as_deref().filter(|old| {
+        *old != state.binding.grant && state.child_grant.as_ref() == Some(&child.id)
+    }) {
+        state.binding.succeeds(&Binding::from_grant(&seat_authority::read_grant(old)?))?;
+        state.binding.validate(root)?;
+        return Err(LoopWait("advisor loop controller binding superseded").into());
+    }
     anyhow::ensure!(
         state.child_grant.as_ref() == Some(&child.id)
             && child.parent_grant_id.as_ref() == Some(&state.binding.grant),
@@ -926,6 +961,7 @@ fn worker(root: &Path) -> Result<()> {
     CONTROLLER.with(|id| *id.borrow_mut() = None);
     match result {
         Err(error) if error.is::<ImageSuperseded>() => Ok(()),
+        Err(error) => error.downcast::<LoopWait>().and_then(|wait| record_wait(root, wait.0)),
         result => result,
     }
 }
@@ -1007,6 +1043,9 @@ fn settle(
     skipped: &mut Option<u32>,
     reported: &mut Option<String>,
 ) {
+    let outcome = outcome.or_else(|error| {
+        error.downcast::<LoopWait>().and_then(|wait| record_wait(root, wait.0).map(|()| None))
+    });
     let outcome = outcome.map(|holder| {
         if let Some(pid) = holder.filter(|_| *skipped != holder) {
             eprintln!("skipped: {NAME} tick already running (pid {pid})");
@@ -1603,7 +1642,7 @@ fn rebind_after_launch_with(
 // restarts. Success starts a new episode; backoff ticks never clear failures.
 // trace:STORY-2691 | ai:codex
 #[derive(Default, Serialize, Deserialize)]
-struct Failures {
+pub(super) struct Failures {
     #[serde(default)]
     dispatch_pending: bool,
     count: u32,
@@ -1620,7 +1659,7 @@ struct Failures {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     carried: Vec<Notice>,
 }
-fn failure_state(root: &Path) -> Result<Failures> {
+pub(super) fn failure_state(root: &Path) -> Result<Failures> {
     let Some(dir) = directory(root, false)? else {
         return Ok(Failures::default());
     };
@@ -1647,6 +1686,16 @@ fn record_outcome(root: &Path, reason: Option<&str>, dispatched: Option<bool>) -
     })
 }
 
+pub(super) fn record_wait(root: &Path, reason: &str) -> Result<()> {
+    let write = || directory(root, true)?.context("service directory missing")?.write("wait", bounded_diagnostic(reason).as_bytes());
+    let error = match write() { Err(error) if TRAIN => error, result => return result };
+    eprintln!("{NAME}: wait: {error:#}");
+    Ok(())
+}
+pub(super) fn last_wait(root: &Path) -> Result<Option<String>> {
+    let Some(dir) = directory(root, false)? else { return Ok(None) };
+    dir.read("wait")?.map(String::from_utf8).transpose().context("invalid wait file")
+}
 // trace:BUG-2640 | ai:codex
 fn record_outcome_with_push(
     root: &Path,
@@ -3462,14 +3511,59 @@ mod loop_tests {
         CONTROLLER.with(|id| *id.borrow_mut() = None);
     }
 
+    #[test]
+    fn bug2991_train_wait_preserves_full_failure_ledger() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let mut failure = Failures { count: 2, ..Failures::default() };
+        failure.episode = "x".repeat(LIMIT as usize - serde_json::to_vec_pretty(&failure).unwrap().len());
+        let ledger = serde_json::to_vec_pretty(&failure).unwrap();
+        dir.write("failures.json", &ledger).unwrap();
+        record_wait(temp.path(), "cooperative manual train").expect("record the verified wait");
+        if TRAIN {
+            let root = temp.path();
+            let _manual = crate::admission_owner::manual_train_admission(root, false, &[]).unwrap().unwrap();
+            std::fs::remove_file(dir.path().join("wait")).unwrap();
+            std::fs::create_dir(dir.path().join("wait")).unwrap();
+            let refusal = super::super::train::hold_admission(root, &Ok(None), &mut None).unwrap_err();
+            record_wait(root, refusal.downcast_ref::<LoopWait>().unwrap().0).expect("keep waiting after a failed write");
+            assert!(!root.join(".aida/mailbox").exists());
+        }
+        assert_eq!(dir.read("failures.json").unwrap().unwrap(), ledger);
+    }
+    #[test]
+    fn bug2991_status_survives_empty_train_failure_ledger() {
+        if TRAIN { return; }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        record_wait(root, "authority expired").unwrap();
+        let train = Directory::open(&root.join(".aida/auto-train")).unwrap();
+        train.write("failures.json", b"").unwrap();
+        train.write("wait", b"manual train").unwrap();
+        let project = || status_value(root, "running", None, &[], None, &[]).expect("status survives bad wait evidence");
+        let status = project();
+        assert_eq!(status["last_wait"], "authority expired");
+        assert!(status["auto_train_status_error"].is_string());
+        let output = status_lines("running", &status, None, &[]).join("\n");
+        assert!(output.contains("last wait: authority expired"));
+        assert!(output.contains("auto-train: failures.json:"));
+        directory(root, false).unwrap().unwrap().write("wait", b"\xff").unwrap();
+        let corrupt = project();
+        assert_eq!(corrupt["auto_train_last_wait"], "manual train");
+        assert!(corrupt["review_watch_wait_error"].is_string());
+        assert!(status_lines("running", &corrupt, None, &[]).join("\n").contains("wait: invalid wait file"));
+    }
     // Both fixed services exercise the same durable alert state machine.
     // trace:STORY-2691 | ai:codex
     #[test]
     fn story2691_alert_once_per_failure_episode_survives_restart() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
+        (0..3).try_for_each(|_| record_wait(root, "heartbeat is stale")).unwrap();
+        assert!(!root.join(".aida/mailbox").exists(), "waits must send no notice");
         for n in 1..=5 {
             record_failure(root, Some("dispatch authority refused")).unwrap();
+            record_wait(root, "heartbeat is stale").unwrap();
             assert_eq!(failure_state(root).unwrap().count, n);
         }
         let first = failure_state(root).unwrap().alert.unwrap();

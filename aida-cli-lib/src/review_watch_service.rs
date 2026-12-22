@@ -291,6 +291,58 @@ mod tests {
         assert_eq!(report.stopped.as_deref(), Some(stop.as_str()));
     }
 
+    // trace:BUG-2991 | ai:Codex
+    #[test]
+    fn bug2991_corrupt_controller_evidence_counts_as_failure() {
+        for evidence in ["identity", "heartbeat", "receipt", "subject"] {
+            assert_corrupt_controller_failure(evidence);
+        }
+    }
+    #[test]
+    fn bug2991_missing_active_heartbeat_counts_as_failure() {
+        assert_corrupt_controller_failure("missing heartbeat");
+    }
+    fn assert_corrupt_controller_failure(evidence: &str) {
+        let (temp, mut guard, parent) = fixture();
+        let root = temp.path();
+        let _scope = controller(root, &mut guard, &parent);
+        let dir = directory(root, false).unwrap().unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        match evidence {
+            "identity" => state.host.as_mut().unwrap().start.clear(),
+            "heartbeat" => state.checked_at = Some(Utc::now() + chrono::Duration::hours(1)),
+            "missing heartbeat" => state.checked_at = None,
+            "receipt" => state.child_grant = Some("wrong-child".into()),
+            _ => {
+                let mut child =
+                    seat_authority::read_grant(state.child_grant.as_ref().unwrap()).unwrap();
+                child.revoked_at = Some(Utc::now());
+                child.subject.clear();
+                seat_authority::test_support::put_grant(&child);
+            }
+        }
+        write(&dir, &state).unwrap();
+        let result = check_controller(root).map(|()| None);
+        settle(root, result, Ok(()), &mut None, &mut None);
+        assert_eq!(failure_state(root).unwrap().count, 1, "{evidence}");
+    }
+
+    #[test]
+    fn bug2991_corrupt_binding_with_expired_grant_counts_as_failure() {
+        let (temp, _guard, mut parent) = fixture();
+        let root = temp.path();
+        rebind(root, "default", &parent).unwrap();
+        parent.expires_at = Utc::now();
+        seat_authority::test_support::put_grant(&parent);
+        let dir = directory(root, false).unwrap().unwrap();
+        let mut state = read(&dir).unwrap().unwrap();
+        state.binding.principal.clear();
+        write(&dir, &state).unwrap();
+        let result = tick(root, "default", true, &mut None);
+        settle(root, result, Ok(()), &mut None, &mut None);
+        assert_eq!(failure_state(root).unwrap().count, 1);
+    }
+
     // Foreign process coordinates are uncertainty, never deputy death evidence.
     // trace:STORY-2571 | ai:codex
     #[test]
@@ -1237,10 +1289,11 @@ mod tests {
         let mut visited = Vec::new();
         let error = watch_changes(&store, vec![change(2), change(3)], |c| {
             visited.push(c.id);
-            select(&store, &c, None, 2).map(|_| ())
+            observe_dispatch_result(root, select(&store, &c, None, 2).map(|_| ()))
         })
         .unwrap_err();
         assert!(stops_watcher(&error), "{error:#}");
+        assert_eq!(failure_state(root).unwrap().count, 0);
         assert!(format!("{error:#}").contains("superseded"));
         assert_eq!(visited, [2]);
         assert!(stops_watcher(&check_controller(root).unwrap_err()));
