@@ -180,7 +180,11 @@ fn gate_branch_note_replaces_existing_operator_tables() {
     std::fs::create_dir_all(config.parent().unwrap()).unwrap();
     let table = "[gate_branches]\n'/existing.git' = 'main'\n";
     let human_gates = "[mandate.human_gates]\nops = ['ship']\n";
-    for (declaration, expected) in [("gate_branches = {}\n", None), (table, Some("main"))] {
+    // A quote, then 256 apostrophes: the TOML writer's quote counter overflows on it.
+    let value = format!("\"{}", "'".repeat(256));
+    let odd = format!("[gate_branches]\n'/existing.git' = \"\\{value}\"\n");
+    let odd = (odd.as_str(), Some(value.as_str()));
+    for (declaration, expected) in [("gate_branches = {}\n", None), (table, Some("main")), odd] {
         let original = format!("{declaration}{human_gates}");
         std::fs::write(&config, &original).unwrap();
         let note = crate::gate::mandate_gates::missing_gate_branch_note(&root).unwrap();

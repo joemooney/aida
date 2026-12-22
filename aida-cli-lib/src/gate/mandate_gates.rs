@@ -310,17 +310,18 @@ pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
         return Some(format!("{hint}\n[gate_branches]\n{entry}"));
     };
     branches.extend(toml::from_str::<BTreeMap<String, String>>(entry).ok()?);
+    // Our own one-line basic-string escaping: the TOML writer panics on some values.
+    let quote = |text: String| -> String {
+        let esc = |c: char| match c {
+            '"' | '\\' => format!("\\{c}"),
+            c if c.is_control() => format!("\\u{:04X}", c as u32),
+            c => c.to_string(),
+        };
+        format!("\"{}\"", text.chars().map(esc).collect::<String>())
+    };
     let entries = branches
         .into_iter()
-        .map(|(path, branch)| {
-            // A quoted key uses one physical line even when the string contains a newline.
-            let value = if branch.contains('\n') {
-                toml_edit::Key::new(branch).to_string()
-            } else {
-                toml::Value::String(branch).to_string()
-            };
-            format!("{} = {value}", toml_edit::Key::new(path))
-        })
+        .map(|(path, branch)| format!("{} = {}", quote(path), quote(branch)))
         .collect::<Vec<_>>()
         .join(", ");
     Some(format!("{reason}. In ~/.aida/config.toml, remove the entire gate_branches declaration (every line of an inline assignment, the whole [gate_branches] table, or all gate_branches dotted keys). Paste the following before the first table header, or at the end if there are no tables:\ngate_branches = {{ {entries} }}"))
