@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6441 approved; others ruled.
+due_since: 2026-12-22T06:43:05.969348820Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T06:38:22.936383167Z
+  job: stalled-reviews
+  error: 'exit 1: '
