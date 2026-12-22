@@ -314,6 +314,22 @@ pub fn read_object_from_path(path: &Path) -> Result<Requirement> {
     Ok(req)
 }
 
+/// Upper bound for one store file read by the regular readers: a larger
+/// file is a refusal, not an unbounded read.
+pub const STORE_FILE_READ_LIMIT: u64 = 64 * 1024 * 1024;
+
+/// [`read_object_from_path`] through one no-follow, nonblocking open and a
+/// regular-file check on that handle: a FIFO or a device is a refusal at
+/// once, never a wait.
+// trace:STORY-3181 | ai:claude
+#[cfg(feature = "native")]
+pub fn read_regular_object_from_path(path: &Path) -> Result<Requirement> {
+    let yaml =
+        crate::seat_clone_detect::read_regular_file_result_with_limit(path, STORE_FILE_READ_LIMIT)
+            .with_context(|| format!("Failed to read {}", path.display()))?;
+    serde_yaml::from_str(&yaml).with_context(|| format!("Failed to parse {}", path.display()))
+}
+
 /// Delete a requirement file from the object store.
 /// Returns true if the file existed and was removed.
 #[cfg(feature = "native")]
@@ -896,6 +912,39 @@ pub fn find_by_uuid(objects_root: &Path, uuid: &Uuid) -> Result<Option<Requireme
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A FIFO where a store file should be: both regular readers refuse it at
+    /// once, naming the path and the reason, instead of blocking.
+    // trace:STORY-3181 | ai:claude
+    #[cfg(all(unix, feature = "native"))]
+    #[test]
+    fn story_3181_regular_readers_refuse_a_fifo_within_the_watchdog() {
+        let dir = tempfile::tempdir().unwrap();
+        let (object, metadata) = (
+            dir.path().join("STORY-1.yaml"),
+            dir.path().join("metadata.yaml"),
+        );
+        for fifo in [&object, &metadata] {
+            let name = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
+            // SAFETY: a NUL-terminated path inside this test's own folder.
+            assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let object = read_regular_object_from_path(&object).map(|_| ());
+            let metadata = crate::GitBackend::read_regular_metadata_only(dir.path()).map(|_| ());
+            tx.send([object, metadata].map(|r| format!("{:#}", r.unwrap_err())))
+        });
+        let errors = rx
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("a reader blocked");
+        for (error, name) in errors.iter().zip(["STORY-1.yaml", "metadata.yaml"]) {
+            assert!(
+                error.contains(name) && error.contains("regular file"),
+                "{error}"
+            );
+        }
+    }
 
     #[test]
     fn test_shard_number() {

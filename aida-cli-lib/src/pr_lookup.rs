@@ -1885,18 +1885,31 @@ mod task_192_fail_closed_fact_tests {
     }
 }
 
-/// Complete inventory for the review-story creation gate only. Bulk readers
+/// Complete inventory for policy gates. Bulk readers
 /// intentionally tolerate bad objects; absence here must not use that contract.
 // trace:BUG-1807 | ai:codex
 pub(crate) fn load_review_story_inventory(
     project_root: &std::path::Path,
 ) -> Result<RequirementsStore> {
+    load_review_story_inventory_with(
+        project_root,
+        aida_core::GitBackend::read_metadata_only,
+        aida_core::object_store::read_object_from_path,
+    )
+}
+
+// trace:STORY-3181 | ai:codex
+pub(crate) fn load_review_story_inventory_with(
+    project_root: &std::path::Path,
+    read_metadata: impl FnOnce(&std::path::Path) -> Result<RequirementsStore>,
+    read_object: impl Fn(&std::path::Path) -> Result<aida_core::Requirement>,
+) -> Result<RequirementsStore> {
     if let Some(store_path) = detect_distributed_store_from(project_root) {
         let objects = store_path.join("objects");
-        let mut store = aida_core::GitBackend::read_metadata_only(&store_path)?;
+        let mut store = read_metadata(&store_path)?;
         store.requirements = aida_core::object_store::list_objects_strict(&objects)?
             .into_iter()
-            .map(|(_, path)| aida_core::object_store::read_object_from_path(&path))
+            .map(|(_, path)| read_object(&path))
             .collect::<Result<Vec<_>>>()?;
         return Ok(store);
     }
