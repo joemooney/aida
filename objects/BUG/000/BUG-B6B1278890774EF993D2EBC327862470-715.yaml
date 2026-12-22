@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T05:19:59.398237676Z
+modified_at: 2026-12-22T05:20:19.982271929Z
 req_type: Bug
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -57,6 +57,13 @@ comments:
   content: 'Deferred from the slice 1 reader (advisor ruling 2026-12-21 22:2x): an expired advisor binding hides a broken grant chain. A healthy deputy with no worker, an expired saved grant whose fields match the binding, and that grant''s parent record missing: the lifetime check returns Expired before the parent read, so the tick records a wait and three ticks leave the failure count unchanged; main counts the refusals and sends a notice. Fix: check the rest of the grant chain before classifying a lifetime refusal as a wait.'
   created_at: 2026-12-22T05:19:59.398237676Z
   modified_at: 2026-12-22T05:19:59.398237676Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-8370-7ae0-a087-1155eeaae358
+  author: joe
+  content: 'Deferred from the slice 1 reader (advisor ruling 2026-12-21 22:2x): a worker wait can drop an already-failed dispatcher. With two review-watch failures recorded, a third dispatcher exits nonzero, then the worker''s child grant is revoked before the next poll: authority is checked before reaping, the wait exits the worker successfully, and neither exit advances the count. Fix: reap and account for already-exited dispatchers before returning an authority wait, while still refusing new dispatches.'
+  created_at: 2026-12-22T05:20:19.982271929Z
+  modified_at: 2026-12-22T05:20:19.982271929Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 execution_mode: drive
