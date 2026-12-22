@@ -149,7 +149,8 @@ fn host_hooks_drop_sends_recorded_exit_code() {
         return;
     }
     let td = tempfile::tempdir().unwrap();
-    let home = td.path().to_str().unwrap();
+    let real = td.path().canonicalize().unwrap();
+    let home = real.to_str().unwrap();
     let _env =
         crate::test_env::EnvVarsGuard::apply(&[("HOME", Some(home)), ("AIDA_NO_HOOKS", None)]);
     let dir = mk_dir(td.path(), HostHookEvent::AgentExit);
@@ -166,6 +167,29 @@ fn host_hooks_drop_sends_recorded_exit_code() {
     guard.record_exit_code(Some(7));
     drop(guard);
     assert_eq!(std::fs::read_to_string(log).unwrap(), "7");
+}
+
+// trace:STORY-4419 | ai:claude
+#[test]
+fn host_hooks_never_run_through_a_linked_home() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let td = tempfile::tempdir().unwrap();
+    let b = td.path().canonicalize().unwrap();
+    let (real, via, log) = (b.join("h"), b.join("v"), b.join("l"));
+    for ev in [HostHookEvent::AgentLaunch, HostHookEvent::AgentExit] {
+        let sh = format!("#!/bin/sh\necho $AIDA_HOOK_EVENT >> '{}'\n", log.display());
+        script(&mk_dir(&real, ev).join("10-rec"), &sh, 0o755);
+    }
+    std::os::unix::fs::symlink(&real, &via).unwrap();
+    for (home, want) in [(&via, ""), (&real, "agent-launch\nagent-exit\n")] {
+        let h = Some(home.to_str().unwrap());
+        let _env = crate::test_env::EnvVarsGuard::apply(&[("HOME", h), ("AIDA_NO_HOOKS", None)]);
+        AgentHookGuard::enter(&real, "fixture", "fixture", None, None, None, 99).finish(Some(0));
+        let got = std::fs::read_to_string(&log).unwrap_or_default();
+        assert_eq!(got, want, "{home:?}");
+    }
 }
 
 #[test]

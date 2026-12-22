@@ -2,6 +2,7 @@
 //! Fixed path `<home>/.config/aida/hooks/<event>.d/`; every component from
 //! `<home>` down is owner- and mode-checked, with `O_NOFOLLOW` below home. Null stdio,
 //! scrubbed credentials, ETXTBSY retry, process-group kills, 4s event clock.
+//! Home must be its own real path: a link in a folder a contained agent can write could point the hooks elsewhere.
 // trace:STORY-4419 | ai:antigravity
 
 use crate::RetryEtxtbsy;
@@ -189,7 +190,9 @@ pub(crate) fn fire(event: HostHookEvent, ctx: &AgentHookContext) {
     if hooks_disabled_in(&env) {
         return;
     }
-    if let Some(home) = crate::home_dir() {
+    // trace:STORY-4419 | ai:claude
+    let real = |h: &PathBuf| std::fs::canonicalize(h).is_ok_and(|c| c == *h);
+    if let Some(home) = crate::home_dir().filter(real) {
         run_in(
             &home,
             event,
