@@ -39,6 +39,8 @@ modified_at: 2026-12-22T04:09:53.873351485Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
+- deferred-comment:finding-hash:74cfe739
+- deferred-comment:finding-hash:dbb3c6b3
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
   author: joe
@@ -192,6 +194,30 @@ comments:
   created_at: 2026-12-22T04:09:53.873348149Z
   modified_at: 2026-12-22T04:09:53.873348149Z
   session_id: 01a29bb7bdfb
+- id: 01a29bf1-ee04-7930-914b-e82b1dd855b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dbb3c6b3
+
+    from-review:PR-6427
+    Reviewed sha: a20132ed62d08e5b4ab2fc3bce1aa4dffc2b7a55
+
+    Deferred follow-up from the advisor’s signed scope. A retained child and parent record can name a delegation that the operator’s current roster no longer allows. For that input aida-cli-lib/src/whoami_view.rs:145–163 and :231–236 still print the old parent/child re-entry command, which the roster check in gate/seat_authority.rs:2450–2482 refuses. Preserve the refusal reason and direct the operator to recovery that is valid for a changed roster.
+  created_at: 2026-12-22T04:10:53.316648583Z
+  modified_at: 2026-12-22T04:10:53.316648583Z
+  session_id: 01a29bec8bf4
+- id: 01a29bf1-eebd-7091-97b8-1f18f5fbae54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74cfe739
+
+    from-review:PR-6427
+    Reviewed sha: a20132ed62d08e5b4ab2fc3bce1aa4dffc2b7a55
+
+    Deferred test follow-up. Add a known-seat direct expiry and revocation fixture for acceptance item 2. At aida-cli-lib/src/tests/story_b6b_098_whoami_tests.rs:575–598 expiry is paired with an absent seat and revocation has no row. These assertions can pass even if known-seat expiry or revocation loses its reason or terminal re-entry command. Also exercise the missing-parent lookup rather than supplying an always-present parent callback for the fallback rows.
+  created_at: 2026-12-22T04:10:53.501687941Z
+  modified_at: 2026-12-22T04:10:53.501687941Z
+  session_id: 01a29bec8bf4
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
