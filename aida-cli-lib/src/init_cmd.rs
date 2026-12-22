@@ -5501,7 +5501,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         if *sibling || store_path.is_some() {
             refuse_init_mode_in_adopted_clone(&init_root, "--sibling/--store-path")?;
         }
-        return self::handle_init_distributed_worktree(
+        self::handle_init_distributed_worktree(
             *force,
             *no_skills,
             agent.as_deref(),
@@ -5513,8 +5513,9 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             *commit_scaffold,
             node_name.as_deref(),
             *footprint,
-        )
-        .map(|_| ());
+        )?;
+        print_gate_branch_note(&init_root);
+        return Ok(());
     }
     let init_footprint = self::resolve_init_footprint(&init_root, *footprint)?;
     let init_selection = if init_footprint == cli::InitFootprint::Full {
@@ -5858,7 +5859,15 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             eprintln!("  {} post-init hooks skipped: {}", "Note:".dimmed(), e);
         }
     }
+    print_gate_branch_note(&init_root);
     return Ok(());
+}
+
+// trace:TASK-HOME-2195 | ai:codex
+fn print_gate_branch_note(root: &std::path::Path) {
+    if let Some(note) = crate::gate::mandate_gates::missing_gate_branch_note(root) {
+        eprintln!("  {} {note}", "Note:".dimmed());
+    }
 }
 
 // trace:STORY-1728 | ai:claude
