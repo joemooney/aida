@@ -1,5 +1,6 @@
 id: 01a29b21-f836-7e52-b826-47ff663bf57a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-699
+agreed_id: STORY-4472
 title: 'Review PR-6432: [AI:claude] fix(dispatch): a lane never resets a branch with unpublished commits (BUG-2990)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a29ae0`) for branch `bug-2990-lane-branch-reset`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-22T00:24:04.300888207Z
   session_id: 01a29ae0550b
+  changes: []
+- id: 01a29b3a-9eba-7591-9b57-6aa4fa2c09a6
+  author: joe
+  timestamp: 2026-12-22T00:50:39.930774244Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5

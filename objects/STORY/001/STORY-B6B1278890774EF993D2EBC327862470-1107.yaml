@@ -1,5 +1,6 @@
 id: 01a29b39-be6c-7cb2-b63d-25b041ce370f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1107
+agreed_id: STORY-4471
 title: Sandboxed seats start in a named seat worktree, not the main checkout
 description: |
   Reported by the operator on 2026-12-21: a project's main checkout fills with untracked empty files (.bashrc, .bash_profile, .profile, .zshrc, .zprofile, .gitconfig, .gitmodules, .mcp.json, .ripgreprc, .idea, .vscode, .claude/agents, .claude/launch.json, .claude/loop.md, .claude/output-styles, .claude/routines, .claude/workflows). They are the sandbox's stand-ins for protected names: while a sandboxed command runs, Claude Code creates them in the folder the session started in, and they stay when a command is cut off or a seat keeps running sandboxed commands there. Seats (advisor, product) start in the main checkout today; lanes already run in their own worktrees and do not leave this clutter.
@@ -26,6 +27,13 @@ tags:
 - sandbox
 - seat
 - worktree
+history:
+- id: 01a29b3a-9ce7-7003-b289-2cfa80b7995d
+  author: joe
+  timestamp: 2026-12-22T00:50:39.463766504Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
   branch: main
