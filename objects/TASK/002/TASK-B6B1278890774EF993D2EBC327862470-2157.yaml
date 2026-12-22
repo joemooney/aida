@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-21T23:52:52.354043355Z
+modified_at: 2026-12-22T05:14:22.792339774Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105236a4
@@ -864,6 +864,14 @@ comments:
     CAP 90 changed lines. The activation gate of ruling-4359-s4 stays. LANDING: clean independent review at the new head, full CI.
   created_at: 2026-12-21T23:52:49.362238915Z
   modified_at: 2026-12-21T23:52:49.362238915Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c2c-1054-7622-bbe4-d2faea78673f
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 22:2x MST), PR 6431 r1 (TASK-4359 s3), on revision 2 before any brief: fix (5) now: a writerless FIFO turn-clock leaf must not hang the launcher, so use a regular-file, nonblocking, bounded read, and a refused clock counts as missing evidence (the join cannot outlive the child). Fix (4) now: order by mtime, not ctime, so a chmod cannot refuse a valid same-turn Stop. If the base-vs-patch run shows the seven bug_2385_vendor_routing failures are ours, they are fixed in the same round; if they also fail on main at the same lane host, publish and flag them. (1)-(3) are the generation-token design (request and Stop bound to one turn), a sketch-level change: name it as the activation-gate follow-up on TASK-4359 (the gate stays off). CAP 125 over the revision base. Codex (head author).
+  created_at: 2026-12-22T05:14:22.792339774Z
+  modified_at: 2026-12-22T05:14:22.792339774Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
