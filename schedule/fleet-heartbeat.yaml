@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-22T03:42:28.151618256Z
+last_run: 2026-12-22T04:47:08.367773961Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Lanes: 1104 r1, 2988 r2b queued; 6428 r3 ruled; 6380 in review.'
-due_since: 2026-12-22T04:43:34.597221726Z
-due_reason: every 1h
+note: Train 6424+6380 in CI; 6436 r1 ruled; lanes 4405 r3, 1104 r2.
