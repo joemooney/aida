@@ -2,26 +2,35 @@ id: 01a29a0d-3441-7be0-bf69-fb2759820aa9
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-713
 agreed_id: BUG-2989
 title: Listing claims reads every session file again for each claim, so aida team takes 16 seconds
-description: |
-  Reported by the operator on 2026-12-21, from work on a setup check outside core: `aida team --json` takes 16 seconds in a large project, every time, for an answer of 4 KB.
+description: 'Reported by the operator on 2026-12-21, from work on a setup check outside core: `aida team --json` takes 16 seconds in a large project, every time, for an answer of 4 KB.
+
 
   CAUSE (measured on 2026-12-21, 2,686 claim files): `coordination::partition_claims` scans the process table once, but the check it runs per claim reads the whole `.aida/sessions` directory again. A traced run opened session files more than 110,000 times in its first 25 seconds, about 650 times each. The same function serves `aida status`, `aida session leases`, `aida ps` and landing.
 
+
   WANTED
+
   The session files are read at most once per command, as the process table already is, and the verdict for each claim stays the same.
 
+
   ## Acceptance
+
   - [ ] A1. One `partition_claims` call reads the sessions directory at most once, whatever the number of claims.
+
   - [ ] A2. For the same claims the live and stale lists, and the stated reasons, are the same as before, also for an unreadable or malformed session file.
+
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
+
   OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
+
+  '
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T03:20:20.487795097Z
+created_at: 2026-12-21 19:21:26.337447+00:00
+modified_at: 2026-12-22 03:20:20.487795+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -35,296 +44,358 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a29ad0-f0a8-77a2-a8ae-1b8b526f9174
-  created_at: 2026-12-21T22:55:29.743499813Z
+  created_at: 2026-12-21 22:55:29.743499+00:00
   created_by: dirtlab
 comments:
 - id: 01a29a10-457b-7350-b835-1531dd611ced
   author: joe
-  content: |
-    ADVISOR DISPOSITION (2026-12-21 12:3x MST), BUG-2989: APPROVED, drive, codex. Place: directly after the four herdr specs.
+  content: 'ADVISOR DISPOSITION (2026-12-21 12:3x MST), BUG-2989: APPROVED, drive, codex. Place: directly after the four herdr specs.
+
     CONDITION: the single read is a snapshot for listing and reporting. Any path that ENDS, prunes or takes over a claim, or lands work on the strength of one, checks that one claim against freshly read session files right before it acts, as it does today. The brief names every caller of partition_claims and says for each: only reports, or acts.
-    An unreadable or malformed session file keeps today's effect on each claim. A1 is tested by counting reads, not by time; A3 is measured by hand and quoted.
-  created_at: 2026-12-21T19:24:47.125878555Z
-  modified_at: 2026-12-21T19:24:47.125878555Z
+
+    An unreadable or malformed session file keeps today''s effect on each claim. A1 is tested by counting reads, not by time; A3 is measured by hand and quoted.
+
+    '
+  created_at: 2026-12-21 19:24:47.125878+00:00
+  modified_at: 2026-12-21 19:24:47.125878+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29a25-ecf6-76c0-b9e7-afb59b227b41
   author: joe
-  content: |
-    ADVISOR RULING (2026-12-21 12:5x MST), BUG-2989, replaces the CONDITION in my disposition: no new fresh check right before an act. I read partition_claims and the release path on main: verdicts are computed once and then acted on, so there is no such check today, and one quick snapshot makes a verdict fresher, not older.
+  content: 'ADVISOR RULING (2026-12-21 12:5x MST), BUG-2989, replaces the CONDITION in my disposition: no new fresh check right before an act. I read partition_claims and the release path on main: verdicts are computed once and then acted on, so there is no such check today, and one quick snapshot makes a verdict fresher, not older.
+
     KEEP: (1) the session files are read AFTER the process scan, inside the same partition_claims call, as today; no snapshot is handed from one call to another; (2) every check that the release path and landing make today; (3) an unreadable or malformed session file has the same effect on each claim as today, with a test.
+
     The brief lists the callers as "reports" or "acts". Reads are counted for A1.
-  created_at: 2026-12-21T19:48:26.256448991Z
-  modified_at: 2026-12-21T19:48:26.256448991Z
+
+    '
+  created_at: 2026-12-21 19:48:26.256448+00:00
+  modified_at: 2026-12-21 19:48:26.256448+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29a83-ca62-7e13-93e4-bc93c3ce3317
   author: joe
-  content: |
-    ADVISOR SIGN-OFF (2026-12-21 14:3x MST), BUG-2989: brief-BUG-2989.md, sha 2047d64856f6 (codex, cap 130, coordination.rs and leases.rs only; reference patch-id 3d11224c12f52cbf, read by the advisor). The process scan stays first; the session files of each clone are read once per partition_claims call; missing, unreadable and malformed files keep today's verdict. The callers are listed as reports or acts. The one unrelated red (bug_2902_..., "getcwd() failed") passed alone 3 of 3 and may be named as such.
+  content: 'ADVISOR SIGN-OFF (2026-12-21 14:3x MST), BUG-2989: brief-BUG-2989.md, sha 2047d64856f6 (codex, cap 130, coordination.rs and leases.rs only; reference patch-id 3d11224c12f52cbf, read by the advisor). The process scan stays first; the session files of each clone are read once per partition_claims call; missing, unreadable and malformed files keep today''s verdict. The callers are listed as reports or acts. The one unrelated red (bug_2902_..., "getcwd() failed") passed alone 3 of 3 and may be named as such.
+
     LANDING: clean independent review and full CI to the end.
-  created_at: 2026-12-21T21:30:57.680795649Z
-  modified_at: 2026-12-21T21:30:57.680795649Z
+
+    '
+  created_at: 2026-12-21 21:30:57.680795+00:00
+  modified_at: 2026-12-21 21:30:57.680795+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29abc-1122-7601-b127-4bd7846fd172
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 49dcc33f2f21cc1bc5872045368045711fc360a8 (origin/main base). Reviewed the pending native-seat diff and checked for untracked additions. Reference patch ID: 3d11224c12f52cbf129a2caf34a4a62eac17916f. The final 129-line diff keeps the legacy lease-state observation in its existing function to satisfy the ownership ratchet.
 
+
     - A1 [evidence: behavioral-test] — `coordination.rs:537` scans processes before populating the call-local lease map. The regression at `coordination.rs:6056` counts three lookups across seven eligible claims. Mutation A failed with seven lookups.
+
     - A2 [evidence: behavioral-test] — The same regression compares ordered verdicts and reason strings across fresh and batched probes, including the dangling lease symlink and malformed TOML. Mutation B failed at snapshot parity. Both paths use the common scope and liveness matcher at `coordination.rs:489`.
+
     - A3 [evidence: manual-inspection] — Product measured `aida team --json` at 17.5 s before and 0.4 s after with 2,686 claims, with byte-identical output.
+
 
     Deep pass: scope comparison stays ASCII case-insensitive and picks the freshest matching lease. The existing TOML reader skips unreadable or malformed records. Empty, missing, repeated, remote, and distinct clone inputs follow the original gates and TTL fallback. The clone key is the recorded path. A session write after capture can affect a later call. Pruning retains its confirmation, exact shared claim comparison, and holder-death checks. Landing retains its lane and merge checks. Existing tests were kept. The reference failed the exact-site ownership ratchet. The adjustment keeps the existing observation site and passes the snapshot into that reader. The focused ratchet passes on the adjusted tree.
 
-    The restored regression passed in isolation on the adjusted tree. The mutation tests ran on the original reference.
-  created_at: 2026-12-21T22:32:26.045505936Z
-  modified_at: 2026-12-21T22:32:26.045505936Z
+
+    The restored regression passed in isolation on the adjusted tree. The mutation tests ran on the original reference.'
+  created_at: 2026-12-21 22:32:26.045505+00:00
+  modified_at: 2026-12-21 22:32:26.045505+00:00
   session_id: 01a29a99ca4b
   harness_version: codex-cli 0.167.0
 - id: 01a29ad0-7799-77f2-ad01-9263f0442d3b
   author: aida-publication-done
   content: Implementer push a7b9580db634 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-21T22:54:43.097128910Z
-  modified_at: 2026-12-21T22:54:43.097128910Z
+  created_at: 2026-12-21 22:54:43.097128+00:00
+  modified_at: 2026-12-21 22:54:43.097128+00:00
   session_id: 01a29a99ca4b
 - id: 01a29ad2-4c63-7f92-b3ec-d90e639d1dc1
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2989-claims-snapshot` at head `a7b9580db634ede0e623ef967a8ec8f0340c8982`.'
-  created_at: 2026-12-21T22:56:43.107565774Z
-  modified_at: 2026-12-21T22:56:43.107565774Z
+  created_at: 2026-12-21 22:56:43.107565+00:00
+  modified_at: 2026-12-21 22:56:43.107565+00:00
   session_id: 01a29a99ca4b
 - id: 01a29ad2-abd8-7633-87c9-46b0213d0cd0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2989-claims-snapshot` at head `unavailable`.'
-  created_at: 2026-12-21T22:57:07.544543104Z
-  modified_at: 2026-12-21T22:57:07.544543104Z
+  created_at: 2026-12-21 22:57:07.544543+00:00
+  modified_at: 2026-12-21 22:57:07.544543+00:00
   session_id: 01a29a99ca4b
 - id: 01a29ad7-0a94-7e93-80cb-4ebd223c491e
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:07303c01
+  content: '## Deferred review finding — finding-hash:07303c01
+
 
     from-review:BUG-2989
+
     Reviewed sha: a7b9580db634ede0e623ef967a8ec8f0340c8982
 
-    BUG-2989 A1 requires that one partition_claims call reads the sessions directory at most once. In aida-cli-lib/src/coordination.rs:550–558 the key is the recorded clone path. If a same-host clone moves from /old/clone to /new/clone and /old/clone remains a symlink, an existing claim can still record the old path while a later claim records the new canonical path. Both resolve to the same sessions directory, but the map calls list_leases twice. The pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 also reads twice, so this is missed acceptance rather than a regression. Key the snapshot by resolved sessions-directory identity where available, preserve the existing missing/unreadable behavior, and add a read-count regression for two paths sharing one directory.
-  created_at: 2026-12-21T23:01:53.940447006Z
-  modified_at: 2026-12-21T23:01:53.940447006Z
+
+    BUG-2989 A1 requires that one partition_claims call reads the sessions directory at most once. In aida-cli-lib/src/coordination.rs:550–558 the key is the recorded clone path. If a same-host clone moves from /old/clone to /new/clone and /old/clone remains a symlink, an existing claim can still record the old path while a later claim records the new canonical path. Both resolve to the same sessions directory, but the map calls list_leases twice. The pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 also reads twice, so this is missed acceptance rather than a regression. Key the snapshot by resolved sessions-directory identity where available, preserve the existing missing/unreadable behavior, and add a read-count regression for two paths sharing one directory.'
+  created_at: 2026-12-21 23:01:53.940447+00:00
+  modified_at: 2026-12-21 23:01:53.940447+00:00
   session_id: 01a29ad2d084
 - id: 01a29ad7-0b2c-7830-8dce-8120a2b1bafc
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:caf43264
+  content: '## Deferred review finding — finding-hash:caf43264
+
 
     from-review:BUG-2989
+
     Reviewed sha: a7b9580db634ede0e623ef967a8ec8f0340c8982
 
-    If the change is republished as (Refs BUG-2989), ask the advisor to reset BUG-2989 from done to in-progress before landing. The BUG-2696 reconciliation can otherwise move a Done spec to Completed on a Refs publication.
-  created_at: 2026-12-21T23:01:54.092886043Z
-  modified_at: 2026-12-21T23:01:54.092886043Z
+
+    If the change is republished as (Refs BUG-2989), ask the advisor to reset BUG-2989 from done to in-progress before landing. The BUG-2696 reconciliation can otherwise move a Done spec to Completed on a Refs publication.'
+  created_at: 2026-12-21 23:01:54.092886+00:00
+  modified_at: 2026-12-21 23:01:54.092886+00:00
   session_id: 01a29ad2d084
 - id: 01a29ad7-0bc4-7412-b131-21fcc991c364
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:06af08ea
+  content: '## Deferred review finding — finding-hash:06af08ea
+
 
     from-review:BUG-2989
+
     Reviewed sha: a7b9580db634ede0e623ef967a8ec8f0340c8982
 
-    BUG-2989 A3 timing evidence reports 2,686 claims and 17.5 s before versus 0.4 s after, but omits the session-file count and original-machine identity. Attach the session-file count, machine confirmation, and exact-head timing for the stated workload so the under-three-second criterion can be verified.
-  created_at: 2026-12-21T23:01:54.244063749Z
-  modified_at: 2026-12-21T23:01:54.244063749Z
+
+    BUG-2989 A3 timing evidence reports 2,686 claims and 17.5 s before versus 0.4 s after, but omits the session-file count and original-machine identity. Attach the session-file count, machine confirmation, and exact-head timing for the stated workload so the under-three-second criterion can be verified.'
+  created_at: 2026-12-21 23:01:54.244063+00:00
+  modified_at: 2026-12-21 23:01:54.244063+00:00
   session_id: 01a29ad2d084
 - id: 01a29ad7-5697-78e3-a51c-8fa7bd755599
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-21T23:02:13.399596369Z
-  modified_at: 2026-12-21T23:02:13.399596369Z
+  created_at: 2026-12-21 23:02:13.399596+00:00
+  modified_at: 2026-12-21 23:02:13.399596+00:00
   session_id: 01a29ad2d084
 - id: 01a29ad8-6953-77e2-80d8-101cb6bc9213
   author: joe
-  content: |
-    ADVISOR RULING (2026-12-21 16:2x MST), PR 6430 (BUG-2989) at a7b9580d: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (BUG-2989).
-    1. A1: the per-call snapshot in coordination.rs:550-558 is keyed by the sessions directory's resolved identity (canonicalize; fall back to the recorded path only if that fails), so two clone paths that reach one sessions directory read it once. Test: a claim recorded under a symlink path and one under the real path -> list_leases runs once (count it in the test).
+  content: 'ADVISOR RULING (2026-12-21 16:2x MST), PR 6430 (BUG-2989) at a7b9580d: request-changes stands. ONE FIX ROUND, codex, same branch, one commit, one push; the title keeps (BUG-2989).
+
+    1. A1: the per-call snapshot in coordination.rs:550-558 is keyed by the sessions directory''s resolved identity (canonicalize; fall back to the recorded path only if that fails), so two clone paths that reach one sessions directory read it once. Test: a claim recorded under a symlink path and one under the real path -> list_leases runs once (count it in the test).
+
     2. A3 evidence in the PR body: the number of session files and claims, the machine, and the before/after time at the new head, measured the same way.
+
     MUST FAIL, run by the lane: key by the recorded path again -> the symlink test is red.
+
     CAP 30 changed lines. No other change. LANDING: clean independent review at the new head, full CI.
-  created_at: 2026-12-21T23:03:23.467473203Z
-  modified_at: 2026-12-21T23:03:23.467473203Z
+
+    '
+  created_at: 2026-12-21 23:03:23.467473+00:00
+  modified_at: 2026-12-21 23:03:23.467473+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29ad8-7eb7-7ca0-b185-27e4a9c63eba
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-2989 (origin BUG-b6b1278890774ef993d2ebc327862470-713) — PARTIAL. Reviewed the entire landed diff from protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 to tree 2e73b2784cd0a27442b86836a36cb9e580a59655 and attributed changes against merge base 49dcc33f2f21cc1bc5872045368045711fc360a8. This verdict covers original head a7b9580db634ede0e623ef967a8ec8f0340c8982. The head is two commits behind main. Those commits changed completion and criteria code and none of these findings depends on code changed by that base advance.. No triage reason was given.'
-  created_at: 2026-12-21T23:03:29.207883720Z
-  modified_at: 2026-12-21T23:03:29.207883720Z
+  created_at: 2026-12-21 23:03:29.207883+00:00
+  modified_at: 2026-12-21 23:03:29.207883+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29aef-6f45-7f63-870e-598c7d0e2f23
   author: joe
-  content: |
-    ADVISOR SIGNED 2026-12-21 16:3x MST: brief-BUG-2989-r1.md 9100196b4906 (PR 6430 r1, codex, cap 30, coordination.rs only, lane runs the must-fail). A3 evidence: product measures it on the operator workstation at the new head and adds it to the PR body; the PR goes into the landing queue only after that. Known items in the PR body: a sessions path of 4,096+ bytes that fails to read shares its empty result with a short alias; a symlink retargeted between canonicalize and the read.
-  created_at: 2026-12-21T23:28:31.996611049Z
-  modified_at: 2026-12-21T23:28:31.996611049Z
+  content: 'ADVISOR SIGNED 2026-12-21 16:3x MST: brief-BUG-2989-r1.md 9100196b4906 (PR 6430 r1, codex, cap 30, coordination.rs only, lane runs the must-fail). A3 evidence: product measures it on the operator workstation at the new head and adds it to the PR body; the PR goes into the landing queue only after that. Known items in the PR body: a sessions path of 4,096+ bytes that fails to read shares its empty result with a short alias; a symlink retargeted between canonicalize and the read.
+
+    '
+  created_at: 2026-12-21 23:28:31.996611+00:00
+  modified_at: 2026-12-21 23:28:31.996611+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b28-1019-7fb0-b00e-cac5c7382e10
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
 
-    Reviewed HEAD: `8034f618b34958f850bc88e8d831d7dcb1275335` and the native seat's pending publication diff. The round patch is confined to `aida-cli-lib/src/coordination.rs` with 24 additions, one deletion, and patch ID `5d60000e0d9cf3ea9d53a3b16368b789f8340b96`. The reviewed file blob is `182ad1904f84d26af73cdc999d20b03afc5094b7`.
+
+    Reviewed HEAD: `8034f618b34958f850bc88e8d831d7dcb1275335` and the native seat''s pending publication diff. The round patch is confined to `aida-cli-lib/src/coordination.rs` with 24 additions, one deletion, and patch ID `5d60000e0d9cf3ea9d53a3b16368b789f8340b96`. The reviewed file blob is `182ad1904f84d26af73cdc999d20b03afc5094b7`.
+
 
     A1: [evidence: behavioral-test]. `coordination.rs:555` resolves the sessions directory and retains the recorded clone path on resolution failure. The separate success and failure variants preserve the distinction between resolved identities and fallback keys. The tests at `coordination.rs:6057` and `coordination.rs:6116` check snapshot parity for multiple claims and directories, including a missing directory, and one read across a real path and its symlink. The recorded-path mutation failed at two reads versus one.
 
+
     The same-host eligibility, case-insensitive lease matching, process checks, and TTL backstop still govern the verdict. Remote claims and process-backed claims do not load a snapshot. Existing tests were retained. The two known residual cases are a 4,096-byte-or-longer sessions path whose read fails after canonicalization and a symlink retargeted between resolution and read. Both are listed on PR 6430.
+
 
     A3: [evidence: manual-inspection]. Product will measure `aida team --json` before and after on the operator workstation at the published head, record the session-file and claim counts, and add the result to the PR body.
 
+
     The final CLI build exited 0 before the final targeted run, which passed 183 tests with both BUG-2989 regressions named. The package check passed without warnings. Formatting, the ratchet manifest, the structural guards, all 51 fast gates, and all 58 CI guard tests passed.
-  created_at: 2026-12-22T00:30:23.665518417Z
-  modified_at: 2026-12-22T00:30:23.665518417Z
+
+    '
+  created_at: 2026-12-22 00:30:23.665518+00:00
+  modified_at: 2026-12-22 00:30:23.665518+00:00
   session_id: 01a29b0325de
   harness_version: codex-cli 0.167.0
 - id: 01a29b2f-fe1a-7793-967e-ebeb554eb44d
   author: aida-publication-done
   content: Implementer push c55c44f88fa6 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-22T00:39:03.450184340Z
-  modified_at: 2026-12-22T00:39:03.450184340Z
+  created_at: 2026-12-22 00:39:03.450184+00:00
+  modified_at: 2026-12-22 00:39:03.450184+00:00
   session_id: 01a29b0325de
 - id: 01a29b31-a4da-7542-986d-45e2f25f3c45
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2989-claims-snapshot` at head `c55c44f88fa6b71179b20b463b4cb235f807cbe1`.'
-  created_at: 2026-12-22T00:40:51.674960552Z
-  modified_at: 2026-12-22T00:40:51.674960552Z
+  created_at: 2026-12-22 00:40:51.674960+00:00
+  modified_at: 2026-12-22 00:40:51.674960+00:00
   session_id: 01a29b0325de
 - id: 01a29b35-e46b-7021-ae39-9dd67cf7d31c
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:1ffe33e9
+  content: '## Deferred review finding — finding-hash:1ffe33e9
+
 
     from-review:BUG-2989
+
     Reviewed sha: c55c44f88fa6b71179b20b463b4cb235f807cbe1
 
-    Deferred follow-up for A3 evidence. The PR body reports 17.5 s before and 0.4 s after for 2,686 claims, but it lacks the session-file count, confirmation of the original machine and a repeat at c55c44f88fa6. Attach the operator's comparable exact-head measurement for the 2,500-claim and 150-session-file workload. This is an evidence gap, with no measured timing failure.
-  created_at: 2026-12-22T00:45:30.091134249Z
-  modified_at: 2026-12-22T00:45:30.091134249Z
+
+    Deferred follow-up for A3 evidence. The PR body reports 17.5 s before and 0.4 s after for 2,686 claims, but it lacks the session-file count, confirmation of the original machine and a repeat at c55c44f88fa6. Attach the operator''s comparable exact-head measurement for the 2,500-claim and 150-session-file workload. This is an evidence gap, with no measured timing failure.'
+  created_at: 2026-12-22 00:45:30.091134+00:00
+  modified_at: 2026-12-22 00:45:30.091134+00:00
   session_id: 01a29b329d3b
 - id: 01a29b35-e50f-7232-a6c8-8b2035d127b6
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:2200a3cc
+  content: '## Deferred review finding — finding-hash:2200a3cc
+
 
     from-review:BUG-2989
+
     Reviewed sha: c55c44f88fa6b71179b20b463b4cb235f807cbe1
 
-    Deferred follow-up for the advisor if the PR is republished with partial scope. BUG-2989 is Done. Return it to In Progress before a Refs-only landing, since BUG-2696 allows a `(Refs BUG-2989)` landing to complete a Done spec.
-  created_at: 2026-12-22T00:45:30.255523276Z
-  modified_at: 2026-12-22T00:45:30.255523276Z
+
+    Deferred follow-up for the advisor if the PR is republished with partial scope. BUG-2989 is Done. Return it to In Progress before a Refs-only landing, since BUG-2696 allows a `(Refs BUG-2989)` landing to complete a Done spec.'
+  created_at: 2026-12-22 00:45:30.255523+00:00
+  modified_at: 2026-12-22 00:45:30.255523+00:00
   session_id: 01a29b329d3b
 - id: 01a29b36-3209-7a50-acbe-599e8cfbe7ee
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-22T00:45:49.961649903Z
-  modified_at: 2026-12-22T00:45:49.961649903Z
+  created_at: 2026-12-22 00:45:49.961649+00:00
+  modified_at: 2026-12-22 00:45:49.961649+00:00
   session_id: 01a29b329d3b
 - id: 01a29b37-2944-7181-88ca-1067e6f256d3
   author: joe
-  content: |
-    ADVISOR RULING (2026-12-21 17:5x MST), PR 6430 (BUG-2989) at c55c44f8: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (BUG-2989). Another blocking request-changes after this lands the PR as (Refs BUG-2989) or closes it.
-    Both p1 findings have one cause: the cache key is the canonical sessions directory, but list_leases reads through the first claim's original path. Fix: when canonicalize succeeds, list_leases reads THAT canonical path (the key), so a long alias and a retargeted alias both read the directory the key names. When canonicalize fails, the recorded path is key and read path, as now.
+  content: 'ADVISOR RULING (2026-12-21 17:5x MST), PR 6430 (BUG-2989) at c55c44f8: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (BUG-2989). Another blocking request-changes after this lands the PR as (Refs BUG-2989) or closes it.
+
+    Both p1 findings have one cause: the cache key is the canonical sessions directory, but list_leases reads through the first claim''s original path. Fix: when canonicalize succeeds, list_leases reads THAT canonical path (the key), so a long alias and a retargeted alias both read the directory the key names. When canonicalize fails, the recorded path is key and read path, as now.
+
     Test: a claim whose path is a symlink that is retargeted after the snapshot key is taken still reads the keyed directory (or, if a retarget test is impractical, assert that the read path equals the key for both the symlink and the plain case).
+
     MUST FAIL, run by the lane: read through the original path again -> the test is red.
-    CAP 15 changed lines. A3 evidence: product's workstation measurement at the new head, as already ruled. LANDING: clean independent review at the new head, full CI.
-  created_at: 2026-12-22T00:46:53.025345673Z
-  modified_at: 2026-12-22T00:46:53.025345673Z
+
+    CAP 15 changed lines. A3 evidence: product''s workstation measurement at the new head, as already ruled. LANDING: clean independent review at the new head, full CI.
+
+    '
+  created_at: 2026-12-22 00:46:53.025345+00:00
+  modified_at: 2026-12-22 00:46:53.025345+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b37-378c-7a22-a508-c73328a4d1e8
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, BUG-2989. A1 PASS for stable directory identities: the call scans processes first, takes one per-call snapshot for the real clone path and its symlink, and the reported recorded-path mutation changed the count from one to two. A2 FAIL: the canonical cache key and original-path read can disagree, so a long alias can transfer its unreadable-file outcome to a readable path, and retargeting an alias between the two operations can transfer one directory''s leases to another. Each changes another claim''s verdict relative to pinned main. The malformed-file and dangling-symlink fixture covers ordinary parity but misses both new paths. A3 PARTIAL: the PR supplies the earlier 17.5 s to 0.4 s comparison for 2,686 claims, but the operator''s exact-head measurement, session-file count and machine confirmation are absent. The title and both implementation commit subjects claim completion. BUG-2989 is Done and can complete under BUG-2696 even if a later publication uses Refs, so the advisor should restore In Progress if this lands as partial. Reviewed the complete diff from protected and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5 to landed tree 278815b40d8fc3f9619efc7a3344a9547ed4ed56 and attest original head c55c44f88fa6b71179b20b463b4cb235f807cbe1. The four reporting callers and the pruning and landing callers match the PR inventory. The existing release and landing checks remain in place. CI pending at review time (FAST gates and compile plus merge-hold status). Source review and existing evidence only.. No triage reason was given.'
-  created_at: 2026-12-22T00:46:56.908086444Z
-  modified_at: 2026-12-22T00:46:56.908086444Z
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, BUG-2989. A1 PASS for stable directory identities: the call scans processes first, takes one per-call snapshot for the real clone path and its symlink, and the reported recorded-path mutation changed the count from one to two. A2 FAIL: the canonical cache key and original-path read can disagree, so a long alias can transfer its unreadable-file outcome to a readable path, and retargeting an alias between the two operations can transfer one directory''s leases to another. Each changes another claim''s verdict relative to pinned main. The malformed-file and dangling-symlink fixture covers ordinary parity but misses both new paths. A3 PARTIAL: the PR supplies the earlier 17.5 s to 0.4 s comparison for 2,686 claims, but the operator''s exact-head measurement, session-file count and machine confirmation are absent. The title and both implementation commit
+    subjects claim completion. BUG-2989 is Done and can complete under BUG-2696 even if a later publication uses Refs, so the advisor should restore In Progress if this lands as partial. Reviewed the complete diff from protected and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5 to landed tree 278815b40d8fc3f9619efc7a3344a9547ed4ed56 and attest original head c55c44f88fa6b71179b20b463b4cb235f807cbe1. The four reporting callers and the pruning and landing callers match the PR inventory. The existing release and landing checks remain in place. CI pending at review time (FAST gates and compile plus merge-hold status). Source review and existing evidence only.. No triage reason was given.'
+  created_at: 2026-12-22 00:46:56.908086+00:00
+  modified_at: 2026-12-22 00:46:56.908086+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b39-a440-7110-9625-373284aed04b
   author: joe
-  content: |
-    ADVISOR SIGNED 2026-12-21 17:5x MST: brief-BUG-2989-r2.md 09b25457b465 (PR 6430 FINAL r2, codex). CAP RAISED from 15 to 22 changed lines: 7 are the test-only LEASE_TABLE_DIR hook and its assertion, which the ruling asks for.
-  created_at: 2026-12-22T00:49:35.495364630Z
-  modified_at: 2026-12-22T00:49:35.495364630Z
+  content: 'ADVISOR SIGNED 2026-12-21 17:5x MST: brief-BUG-2989-r2.md 09b25457b465 (PR 6430 FINAL r2, codex). CAP RAISED from 15 to 22 changed lines: 7 are the test-only LEASE_TABLE_DIR hook and its assertion, which the ruling asks for.
+
+    '
+  created_at: 2026-12-22 00:49:35.495364+00:00
+  modified_at: 2026-12-22 00:49:35.495364+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b82-8666-7c12-a127-1b53950d98fd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2989-claims-snapshot` at head `217b7b489e699b0aaf2b2415a50bfea9f7d6eea0`.'
-  created_at: 2026-12-22T02:09:12.294343589Z
-  modified_at: 2026-12-22T02:09:12.294343589Z
+  created_at: 2026-12-22 02:09:12.294343+00:00
+  modified_at: 2026-12-22 02:09:12.294343+00:00
 - id: 01a29b86-b46a-71b2-81ee-0b697118752a
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:72e5dfed
+  content: '## Deferred review finding — finding-hash:72e5dfed
+
 
     from-review:BUG-2989
+
     Reviewed sha: 217b7b489e699b0aaf2b2415a50bfea9f7d6eea0
 
-    Deferred follow-up for BUG-2989 A3 evidence. Product reported 17.5 s before and 0.4 s after for 2,686 claims with byte-identical output. The PR and spec comments do not provide a session-file count, confirmation of the original workstation, or a repeat at 217b7b489e699b0aaf2b2415a50bfea9f7d6eea0. Attach the operator's comparable exact-head measurement for the stated 2,500-claim and 150-session-file workload. The existing result shows a speedup and leaves that workload's acceptance unverified.
-  created_at: 2026-12-22T02:13:46.218776040Z
-  modified_at: 2026-12-22T02:13:46.218776040Z
+
+    Deferred follow-up for BUG-2989 A3 evidence. Product reported 17.5 s before and 0.4 s after for 2,686 claims with byte-identical output. The PR and spec comments do not provide a session-file count, confirmation of the original workstation, or a repeat at 217b7b489e699b0aaf2b2415a50bfea9f7d6eea0. Attach the operator''s comparable exact-head measurement for the stated 2,500-claim and 150-session-file workload. The existing result shows a speedup and leaves that workload''s acceptance unverified.'
+  created_at: 2026-12-22 02:13:46.218776+00:00
+  modified_at: 2026-12-22 02:13:46.218776+00:00
   session_id: 01a29b8441f3
 - id: 01a29b87-a100-7a83-adf8-2f1ba0a565c5
   author: joe
-  content: |
-    ADVISOR RULING (2026-12-21 19:2x MST), PR 6430 (BUG-2989) at 217b7b48: request-changes after the FINAL round. As ruled, it now lands as a PARTIAL: one push, Claude (codex cyber filter stopped the last lane), same branch.
-    1. Title and the single commit subject end in "(Refs BUG-2989)": squash the branch's implementation commits into one with that subject, and force-push once with lease against 217b7b48. No completing (BUG-2989) subject remains.
+  content: 'ADVISOR RULING (2026-12-21 19:2x MST), PR 6430 (BUG-2989) at 217b7b48: request-changes after the FINAL round. As ruled, it now lands as a PARTIAL: one push, Claude (codex cyber filter stopped the last lane), same branch.
+
+    1. Title and the single commit subject end in "(Refs BUG-2989)": squash the branch''s implementation commits into one with that subject, and force-push once with lease against 217b7b48. No completing (BUG-2989) subject remains.
+
     2. In the same commit, so the partial carries no regression against main: if reading the canonical sessions directory fails (for example ENAMETOOLONG), read through the recorded path, as main does, before treating the leases as absent; and if the recorded path fails, try the canonical one. A lease readable on main is never lost. Test: a canonical path too long to open while the recorded alias is short -> the lease is read.
+
     MUST FAIL, run by the lane: drop the fallback -> that test is red.
+
     BUG-2989 stays open: the follow-up is the A3 workstation evidence at the landed head (product measures it), then the spec completes by hand.
+
     CAP 30 changed lines over 217b7b48. LANDING: clean independent review at the new head, full CI. If this is refused again, the PR closes.
-  created_at: 2026-12-22T02:14:46.354670761Z
-  modified_at: 2026-12-22T02:14:46.354670761Z
+
+    '
+  created_at: 2026-12-22 02:14:46.354670+00:00
+  modified_at: 2026-12-22 02:14:46.354670+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29b96-c0a3-7011-9d8e-d2d0f796d946
   author: joe
-  content: |
-    ADVISOR SIGNED 2026-12-21 19:3x MST: brief-BUG-2989-r3.md 1a4244362573 (PR 6430 r3 PARTIAL, Claude, cap 30). The length-based choice (canonical unless canonical + 256 bytes would pass PATH_MAX, then the recorded path) meets ruling point 2: both directions are covered, and both paths name the same directory, so other read errors cannot differ. A3 in the PR body: 23.2-27.6 s on main vs 0.64-0.99 s, 435 lease files, identical output; repeated at the landed head before the spec completes.
-  created_at: 2026-12-22T02:31:17.576742877Z
-  modified_at: 2026-12-22T02:31:17.576742877Z
+  content: 'ADVISOR SIGNED 2026-12-21 19:3x MST: brief-BUG-2989-r3.md 1a4244362573 (PR 6430 r3 PARTIAL, Claude, cap 30). The length-based choice (canonical unless canonical + 256 bytes would pass PATH_MAX, then the recorded path) meets ruling point 2: both directions are covered, and both paths name the same directory, so other read errors cannot differ. A3 in the PR body: 23.2-27.6 s on main vs 0.64-0.99 s, 435 lease files, identical output; repeated at the landed head before the spec completes.
+
+    '
+  created_at: 2026-12-22 02:31:17.576742+00:00
+  modified_at: 2026-12-22 02:31:17.576742+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a29bbb-b916-7c30-b9d6-f2cb6d2c0f92
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: da0c62dd2ec (PR 6430 round 3, a PARTIAL slice that Refs the spec; one squashed commit on merge base f2e5a67d368).
-    Acceptance evidence: the ruling's point 2 is covered by bug_2989_a_too_long_canonical_path_is_read_through_its_short_alias (coordination.rs, partition_claims fits/filter fallback). Must-fail: without the fallback the test reads the ~4,070-byte canonical path and fails (exit 101). Final run: 507 passed, 0 failed, all three bug_2989 tests included. Gates rc=0: check with no warnings, fmt, ratchets --only-set, structural guards, check-ci-fast, aida-ci-guards lib.
+
+    Acceptance evidence: the ruling''s point 2 is covered by bug_2989_a_too_long_canonical_path_is_read_through_its_short_alias (coordination.rs, partition_claims fits/filter fallback). Must-fail: without the fallback the test reads the ~4,070-byte canonical path and fails (exit 101). Final run: 507 passed, 0 failed, all three bug_2989 tests included. Gates rc=0: check with no warnings, fmt, ratchets --only-set, structural guards, check-ci-fast, aida-ci-guards lib.
+
     Probe findings: removing the is_dir() guard changes nothing (an absent directory lists no leases). Two aliases of one too-long canonical path share a cache entry that reads the same directory. An uncanonicalizable root keys on the recorded root, as before. libc::PATH_MAX is unix-only, but leases.rs already uses libc and std::os::unix without guards, so no new platform break.
-    Residual risks: a path where both the canonical and the recorded form are too long still reads empty, as on main. The symlink retarget race noted in round 1 remains. BUG-2989 stays open for the A3 measurement at the landed head.
-  created_at: 2026-12-22T03:11:40.822509903Z
-  modified_at: 2026-12-22T03:11:40.822509903Z
+
+    Residual risks: a path where both the canonical and the recorded form are too long still reads empty, as on main. The symlink retarget race noted in round 1 remains. BUG-2989 stays open for the A3 measurement at the landed head.'
+  created_at: 2026-12-22 03:11:40.822509+00:00
+  modified_at: 2026-12-22 03:11:40.822509+00:00
   session_id: 01a29b9acb69
   harness_version: 2.1.337 (Claude Code)
 - id: 01a29bc3-a707-71e0-8b24-84f4432954ad
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:6581f2fe
+  content: '## Deferred review finding — finding-hash:6581f2fe
+
 
     from-review:PR-6430
+
     Reviewed sha: da0c62dd2ec951c56177de74d38eedda18eb3d11
 
-    Deferred follow-up for BUG-2989 A3. Keep the spec open for the operator's landed-head timing repeat for the stated workload. The 435-session-file workstation comparison is for 217b7b489e6, and the PR supplies no matching run for the reviewed change.
-  created_at: 2026-12-22T03:20:20.487789482Z
-  modified_at: 2026-12-22T03:20:20.487789482Z
+
+    Deferred follow-up for BUG-2989 A3. Keep the spec open for the operator''s landed-head timing repeat for the stated workload. The 435-session-file workstation comparison is for 217b7b489e6, and the PR supplies no matching run for the reviewed change.'
+  created_at: 2026-12-22 03:20:20.487789+00:00
+  modified_at: 2026-12-22 03:20:20.487789+00:00
   session_id: 01a29bbe660b
+- id: 01a29bc3-cdda-7e81-991a-d770533c4fa0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2989-claims-snapshot` at head `da0c62dd2ec951c56177de74d38eedda18eb3d11`.'
+  created_at: 2026-12-22 03:20:30.426167+00:00
+  modified_at: 2026-12-22 03:20:30.426167+00:00
+  session_id: 01a29b9acb69
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
-  timestamp: 2026-12-21T19:24:40.248590980Z
+  timestamp: 2026-12-21 19:24:40.248590+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -333,14 +404,14 @@ history:
     new_value: Approved
 - id: 01a29a9a-11cc-7001-b899-04ec033508ba
   author: aida-session-start
-  timestamp: 2026-12-21T21:55:18.092258979Z
+  timestamp: 2026-12-21 21:55:18.092258+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29ad0-7799-77f2-ad01-9252d9179454
   author: aida-publication-done
-  timestamp: 2026-12-21T22:54:43.097126995Z
+  timestamp: 2026-12-21 22:54:43.097126+00:00
   session_id: 01a29a99ca4b
   changes:
   - field_name: status
@@ -348,12 +419,12 @@ history:
     new_value: Done
 - id: 01a29ad1-399a-7240-b386-277c88daea6c
   author: dirtlab
-  timestamp: 2026-12-21T22:55:32.762480329Z
+  timestamp: 2026-12-21 22:55:32.762480+00:00
   session_id: 01a29a99ca4b
   changes: []
 - id: 01a29ad7-5697-78e3-a51c-8f9f200ccaef
   author: aida-orchestrator
-  timestamp: 2026-12-21T23:02:13.399593739Z
+  timestamp: 2026-12-21 23:02:13.399593+00:00
   session_id: 01a29ad2d084
   changes:
   - field_name: status
@@ -361,7 +432,7 @@ history:
     new_value: NeedsAttention
 - id: 01a29ad8-7eb7-7ca0-b185-27de83ffa3f8
   author: joe
-  timestamp: 2026-12-21T23:03:29.207866651Z
+  timestamp: 2026-12-21 23:03:29.207866+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -370,14 +441,14 @@ history:
     new_value: Approved
 - id: 01a29b03-81ea-7660-8537-6f96e3185d0f
   author: aida-session-start
-  timestamp: 2026-12-21T23:50:28.074820145Z
+  timestamp: 2026-12-21 23:50:28.074820+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29b2f-fe1a-7793-967e-ebdb2733b273
   author: aida-publication-done
-  timestamp: 2026-12-22T00:39:03.450182328Z
+  timestamp: 2026-12-22 00:39:03.450182+00:00
   session_id: 01a29b0325de
   changes:
   - field_name: status
@@ -385,7 +456,7 @@ history:
     new_value: Done
 - id: 01a29b36-3209-7a50-acbe-598c04991f12
   author: aida-orchestrator
-  timestamp: 2026-12-22T00:45:49.961648115Z
+  timestamp: 2026-12-22 00:45:49.961648+00:00
   session_id: 01a29b329d3b
   changes:
   - field_name: status
@@ -393,7 +464,7 @@ history:
     new_value: NeedsAttention
 - id: 01a29b37-378c-7a22-a508-c72dcce537ed
   author: joe
-  timestamp: 2026-12-22T00:46:56.908058900Z
+  timestamp: 2026-12-22 00:46:56.908058+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -402,14 +473,14 @@ history:
     new_value: Approved
 - id: 01a29b49-637f-7622-96db-6ecad28cde03
   author: aida-session-start
-  timestamp: 2026-12-22T01:06:47.807231554Z
+  timestamp: 2026-12-22 01:06:47.807231+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29b74-a01f-7aa1-9e87-cb64e5bbb2d6
   author: joe
-  timestamp: 2026-12-22T01:54:01.375487787Z
+  timestamp: 2026-12-22 01:54:01.375487+00:00
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -418,25 +489,25 @@ history:
     new_value: Approved
 - id: 01a29b82-d39c-7b41-a18d-e4640d78fade
   author: aida-pr-open
-  timestamp: 2026-12-22T02:09:32.060093915Z
+  timestamp: 2026-12-22 02:09:32.060093+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a29b87-401e-7b50-89df-01f9506358bd
   author: joe
-  timestamp: 2026-12-22T02:14:21.982889479Z
+  timestamp: 2026-12-22 02:14:21.982889+00:00
   session_id: 01a29b8441f3
   changes: []
 - id: 01a29b87-e21f-71b0-bb87-2c7c8f4e1dc7
   author: joe
-  timestamp: 2026-12-22T02:15:03.455568987Z
+  timestamp: 2026-12-22 02:15:03.455568+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a29b88-cd0b-78e1-a0f4-62359ae34fd5
   author: joe
-  timestamp: 2026-12-22T02:16:03.595617920Z
+  timestamp: 2026-12-22 02:16:03.595617+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -445,7 +516,7 @@ history:
     new_value: Approved
 - id: 01a29b9b-0d45-7c31-a022-55a559af0437
   author: aida-session-start
-  timestamp: 2026-12-22T02:35:59.685375967Z
+  timestamp: 2026-12-22 02:35:59.685375+00:00
   changes:
   - field_name: status
     old_value: Approved
