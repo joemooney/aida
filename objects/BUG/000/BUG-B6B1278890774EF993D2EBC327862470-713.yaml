@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T05:27:19.862733865Z
+modified_at: 2026-12-22T05:59:26.793383029Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -441,6 +441,15 @@ comments:
   modified_at: 2026-12-22T05:20:14.739720698Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c55-5149-7d11-a172-4a9d8dc00dab
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0c88c484f3b (PR 6436 round 1). Applied product's reference patch (patch-id 45c3eeb00b812faf) with one deviation: the fresh-classification test's oracle is probe_session_liveness rather than a direct probe_live_claude_sessions call, which would fail the ownership-liveness ratchet. Probes: stale verdicts only come from set-aside claims, which are re-read after the memo path is dropped; at most 2 reads per path; live keeps input order; stale keeps input order (it was only ever filled from set-aside claims); process-backed claims are classified by claim_staleness as before; the test hook is a thread-local and runs once. Must-fail: dropping the memo removal turns the race test red ((0,2) vs (2,0)) and the read count to 2. Final: 507 passed (coordination::, leases::, story_1888_gate_paths_tests) after building aida-cli; check, fmt, ratchets, unittests, check-ci-fast and ci-guards are all green. A3 numbers are product's (0.81 to 0.90 s vs main's 29 to 35 s). I did not re-measure on the live project from this lane. Residual risk: a lease removed between the two reads gives stale, which the ruling accepts.
+  created_at: 2026-12-22T05:59:26.793383029Z
+  modified_at: 2026-12-22T05:59:26.793383029Z
+  session_id: 01a29c37a7c6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
