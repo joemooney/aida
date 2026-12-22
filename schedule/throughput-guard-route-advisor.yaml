@@ -1,26 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-22T01:55:38.643263907Z
+last_run: 2026-12-22T02:53:50.833947999Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6428, 6427, 6424, 6423.
-
-  land #6432 (the reconciler shows READY: add to next train) (#6432 is approved at 4a119685 and has not landed for 28 min (approved at 4a119685eccb))
-  route rework of #6430 to a lane (#6430 has changes requested at 217b7b48 (round 3) and no lane or session on it for 37 min)
-due_since: 2026-12-22T02:50:37.954855516Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-22T02:50:37Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6428, 6427, 6424, 6423.
-
-    land #6432 (the reconciler shows READY: add to next train) (#6432 is approved at 4a119685 and has not landed for 28 min (approved at 4a119685eccb))
-    route rework of #6430 to a lane (#6430 has changes requested at 217b7b48 (round 3) and no lane or session on it for 37 min)
+note: Two lanes ended without publishing; salvage ruled; 6432 train in CI.
