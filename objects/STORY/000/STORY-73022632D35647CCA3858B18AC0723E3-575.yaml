@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T16:50:05.490855175Z
-modified_at: 2026-12-01T17:46:32.304747702Z
+modified_at: 2026-12-22T20:07:31.131615774Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,13 @@ comments:
   content: 'Auto-completed: PR #5050 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-01T17:46:32.304938882Z
   modified_at: 2026-12-01T17:46:32.304938882Z
+- id: 01a29f5d-c110-77e3-922b-1b3f59dfc3ab
+  author: joe
+  content: 'AMENDMENT (Joe 2026-12-22: codex is first-class and must work as well as Claude). This replaces acceptance item (5). The role table drives both vendors through one posture decision. Contained roles: Claude gets AIDA containment, Codex gets --sandbox workspace-write limited to the seat''s worktree. Uncontained roles (advisor, product, integrator, operator): Claude gets posture none, Codex gets full access with --ask-for-approval never, so it can commit, push over ssh, run gh and file specs, the same as an uncontained Claude seat. Added acceptance: (5) a codex --role advisor seat can git commit and push in the primary checkout and run aida add. (6) A codex --role implementer lane cannot write outside its worktree. (7) The launch banner names the effective posture for both vendors in the same words. Note the overlap: STORY-3099 (codex advisor seat, host-executor route, delegated .git writes). If STORY-3099''s route is what codex uses for uncontained roles, build on it and don''t add a second path.'
+  created_at: 2026-12-22T20:07:31.131615774Z
+  modified_at: 2026-12-22T20:07:31.131615774Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a23283-bba6-77e1-999b-4938afdee937
   author: dirtlab
