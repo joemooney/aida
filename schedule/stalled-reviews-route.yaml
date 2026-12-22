@@ -9,6 +9,6 @@ note: 6427 landed; others ruled.
 due_since: 2026-12-22T08:37:25.035041556Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-22T17:14:28.034593461Z
+  trip_id: stalled-reviews@2026-12-22T17:39:25.066419753Z
   job: stalled-reviews
   error: 'exit 1: '
