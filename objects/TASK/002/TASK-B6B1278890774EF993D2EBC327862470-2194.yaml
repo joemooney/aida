@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:53:14.138881074Z
+modified_at: 2026-12-22T06:53:54.187376827Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -270,6 +270,13 @@ comments:
   created_at: 2026-12-22T06:53:14.138869633Z
   modified_at: 2026-12-22T06:53:14.138869633Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c87-2db7-7f70-bbd4-6094446f6040
+  author: joe
+  content: 'FOLLOW-UP (from the PR 6423 review, ruled not blocking by the advisor, ruling-6423-refs): a branch name that Git accepts but dispatch refuses, such as one containing ''+'', is offered as free by the launch refusal text and then refused at dispatch. The refusal should use the same branch-name rule as dispatch before it names a branch as ready.'
+  created_at: 2026-12-22T06:53:54.187376827Z
+  modified_at: 2026-12-22T06:53:54.187376827Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
