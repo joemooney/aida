@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T02:15:48.221274736Z
+modified_at: 2026-12-22T02:18:52.658306173Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -117,6 +117,14 @@ comments:
   created_at: 2026-12-22T02:15:48.599607765Z
   modified_at: 2026-12-22T02:15:48.599607765Z
   session_id: 01a29b8458fe
+- id: 01a29b8b-6386-72c1-ad7a-0ca0918e6457
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 19:2x MST), PR 6434 (TASK-4407 slice 1, into integration) at fb2659d31e0: ONE FIX ROUND by the integration seat, --reuse-branch on int/task-4407-db-status-json, its plan points 1-6 as sent: (Refs TASK-4407), the legacy store refuses JSON with a nonzero exit, the help snapshot regenerated, upstream counts only from a real local branch and an existing origin/<branch> (otherwise null), the A2 divergence test, and the A3 suggestion built from the refused argv. CAP 200 changed lines. It touches store-writers.toml, so it needs an independent review, not self-approval. Another blocking request-changes: shrink or close.
+  created_at: 2026-12-22T02:18:52.658306173Z
+  modified_at: 2026-12-22T02:18:52.658306173Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
