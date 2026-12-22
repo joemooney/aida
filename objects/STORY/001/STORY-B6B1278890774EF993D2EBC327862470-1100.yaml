@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T02:34:43.976094912Z
+modified_at: 2026-12-22T02:53:22.133574150Z
 req_type: Story
 tags:
 - agent
@@ -568,6 +568,16 @@ comments:
   created_at: 2026-12-22T02:34:43.976091645Z
   modified_at: 2026-12-22T02:34:43.976091645Z
   session_id: 01a29b78bd42
+- id: 01a29baa-f66a-7803-a526-ce294111614b
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 20:0x MST), PR 6380 r3 (STORY-4419): the lane committed fa1d98a9ebf (the reference r3, patch-id 578055171294e885, must-fail red, 65 passed) and punted on one red guard: launch_sites_outside_the_launcher_match_the_ledger. host_hooks.rs now counts 2 launch sites (the exec through /proc/self/fd and pre_exec), and the ledger sum is at CEILING 131.
+    Ruling: these are real launch sites that this story exists to add (host hooks run a host file), so record them; do not hide them by spelling. In the same single commit (amend fa1d98a9ebf): add host_hooks.rs with count 2 to the STORY-2326 launch ledger, raise CEILING 131 -> 133, and add one comment line naming STORY-4419 (a host hook execs its verified descriptor; pre_exec only clears FD_CLOEXEC in the child). Nothing else changes. CAP 95 (was 90).
+    Then rerun cargo test -p aida-ci-guards --lib (all pass), the host_hooks + gate-paths set, the must-fail, and make check-ci-fast; hand-publish one "(Refs STORY-4419)" commit (bundle, ff/with-lease push, end lease). The independent review at the new head decides, with the ledger change in view. If it blocks, Joe gets the options.
+  created_at: 2026-12-22T02:53:22.133574150Z
+  modified_at: 2026-12-22T02:53:22.133574150Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
