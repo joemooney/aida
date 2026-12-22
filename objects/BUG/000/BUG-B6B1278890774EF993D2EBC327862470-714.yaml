@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-22T02:56:53.753653001Z
+modified_at: 2026-12-22T23:49:03.431336527Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -321,6 +321,33 @@ comments:
     A reference merge (commit f59b25466e77, `(Refs BUG-2990)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-22T02:56:53.753648444Z
   modified_at: 2026-12-22T02:56:53.753648444Z
+- id: 01a2a028-94fc-7d22-af3f-8d8d387ccbc7
+  author: joe
+  content: |-
+    SKETCH (integration seat, 2026-12-22 16:5x MST): BUG-2990 slice "no lost commits", for advisor OK before any code. Base integration, one lane, Refs only.
+
+    Scope: 7f76b2c4, ce2df562, a4cabd88. 1aaf9ccb is deferred to the next slice: fixing it means fetching the lane's remote ref on every impl request, which is a new network call.
+
+    1. Fetching never moves a local branch (7f76b2c4). fetch_origin_ref becomes `git fetch --refmap= origin +refs/heads/<ref>:refs/remotes/origin/<ref>` when <ref> is a plain branch name (git check-ref-format --branch), else `git fetch --refmap= origin <ref>` (FETCH_HEAD only). `--refmap=` (empty) stops git from applying any configured remote.origin.fetch mapping, including a +refs/heads/X:refs/heads/X one. The only destination is a remote-tracking ref, so the local branch tip is untouched before the guard runs.
+
+    2. The reset happens only if the branch is still at the compared tip (ce2df562). refuse_unpublished_reset also returns the tip it compared: the local branch's oid, or none for a new branch. A new helper, reset_branch_if_unchanged(at, branch, start_oid, tip), runs `git update-ref -m "aida lane" refs/heads/<branch> <start_oid> <tip | zero-oid>`. Git checks the old value under the ref lock, so a branch that moved after the comparison is refused ("`<branch>` moved since it was checked; nothing was reset") and keeps its new tip.
+     - New worktree: update-ref, then `git worktree add <wt> <branch>`. No -B; the branch is already at start.
+     - Reused worktree: `git checkout --detach <start_oid>` first, so the tree is off any branch. Then update-ref, then `git checkout <branch>` (same commit, no tree change). On a refusal the tree stays detached at start and the branch is unchanged: nothing is lost, and the error says so.
+     - The `checkout -B` and `worktree add -B` calls go; no unconditional branch move remains in prepare_lane_worktree.
+
+    3. Must-fail for the late check (a4cabd88). A #[cfg(test)] seam, named after the existing test hooks, runs inside the reuse closure after retirement and commits on the branch, so the branch moves between the first and the second check. Test: the request is refused, the branch keeps the new commit, the worktree's mail is intact. Must-fails: (a) drop the second refuse_unpublished_reset call, and (b) pass the zero-oid as the old value (CAS off). Each turns the test red. (a) is red because the second check is what supplies the tip.
+
+    Tests (new file tests/bug_2990_no_lost_commits_tests.rs, mounted beside story_1843_c2_refusal_tests):
+     - take with a real bare origin and remote.origin.fetch set to +refs/heads/lane:refs/heads/lane, local lane one commit ahead: refused, local tip unchanged. Must-fail: drop --refmap= -> red.
+     - impl and take, new and reused worktree: the branch moves between comparison and reset -> refused, new tip kept. Must-fail: drop the old value -> red.
+     - The existing story_1843 A1/A2/A3 tests stay green unchanged.
+
+    Files: aida-cli-lib/src/dispatch.rs, plus the new test file and its mount line. Estimate: about 70 lines of code and 100 of tests, roughly 170 in all. Cap 200.
+    No change to the mailbox retirement, the occupant check, or any gate/grant code.
+  created_at: 2026-12-22T23:49:03.431336527Z
+  modified_at: 2026-12-22T23:49:03.431336527Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
