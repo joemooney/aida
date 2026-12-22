@@ -217,6 +217,7 @@ pub(crate) struct SessionInputs {
     pub lease_id: Option<String>,
     pub purpose: Option<String>,
     pub grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>>,
+    pub aliases: fn(&Path) -> aida_core::node_alias::NodeAliasMap,
     pub mandate: crate::gate::mandate::MandateState,
     /// The queue identity (`current_user_id`).
     pub user: String,
@@ -238,6 +239,7 @@ impl SessionInputs {
             }),
             mandate: crate::gate::mandate::current_state(),
             user: crate::current_user_id(None),
+            aliases: aida_core::node_alias::NodeAliasMap::load,
         }
     }
 }
@@ -261,8 +263,11 @@ pub(crate) fn collect_with(
     inputs: SessionInputs,
     now: DateTime<Utc>,
 ) -> WhoamiView {
+    // One clock for the whole view: every read shares its budget (STORY-4456).
+    // trace:STORY-4456 | ai:claude
+    let start = Instant::now();
     let store = main_root.join(".aida-store");
-    let aliases = aida_core::node_alias::NodeAliasMap::load(&store);
+    let aliases = (inputs.aliases)(&store);
     let SessionInputs {
         entry,
         lease_id,
@@ -270,6 +275,7 @@ pub(crate) fn collect_with(
         grant,
         mandate,
         user,
+        ..
     } = inputs;
 
     let role = facts
@@ -290,9 +296,7 @@ pub(crate) fn collect_with(
     // harness id names the session.
     let shown_lease_id = session_id.is_none().then(|| lease_id.clone()).flatten();
 
-    let limits = aida_core::mailbox_logical::ReadLimits::with_deadline(
-        std::time::Instant::now() + MAIL_READ_BUDGET,
-    );
+    let limits = aida_core::mailbox_logical::ReadLimits::with_deadline(start + MAIL_READ_BUDGET);
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new().spawn(move || {
         let grant = grant.and_then(|read| read(now));
@@ -331,7 +335,10 @@ pub(crate) fn collect_with(
         crate::goal_cmd::goal_advisor::whoami_goal_text(&store, &role),
     );
 
-    let grant = rx.recv_timeout(limits.deadline - Instant::now());
+    let grant = match limits.deadline.checked_duration_since(Instant::now()) {
+        Some(left) => rx.recv_timeout(left),
+        None => Err(std::sync::mpsc::RecvTimeoutError::Timeout),
+    };
     WhoamiView {
         handle: resolved_handle(facts),
         role,

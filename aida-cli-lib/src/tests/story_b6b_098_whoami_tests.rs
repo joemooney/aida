@@ -28,6 +28,7 @@ fn quiet_inputs() -> SessionInputs {
         grant: None,
         mandate: crate::gate::mandate::MandateState::None,
         user: "operator-under-test".into(),
+        aliases: aida_core::node_alias::NodeAliasMap::load,
     }
 }
 
@@ -614,7 +615,8 @@ fn lease_id_is_labelled_lease_not_session() {
     assert!(toon.contains("lease: 01a18d217056\n"), "{toon}");
 }
 
-// A harness session id hides the lease id from the header.
+// A harness session id hides the lease id from the header. A slow alias load
+// leaves the grant wait less time, never a fresh budget (STORY-4456).
 #[test]
 fn harness_session_id_is_preferred_over_the_lease_id() {
     let (dir, _store) = project();
@@ -629,6 +631,10 @@ fn harness_session_id_is_preferred_over_the_lease_id() {
             std::thread::sleep(std::time::Duration::from_secs(1));
             None
         }),
+        aliases: |store| {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            aida_core::node_alias::NodeAliasMap::load(store)
+        },
         ..quiet_inputs()
     };
     let start = Instant::now();
