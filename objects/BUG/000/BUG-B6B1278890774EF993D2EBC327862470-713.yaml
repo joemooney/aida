@@ -21,13 +21,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T03:11:40.822509903Z
+modified_at: 2026-12-22T03:20:20.487795097Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
 - deferred-comment:finding-hash:07303c01
 - deferred-comment:finding-hash:1ffe33e9
 - deferred-comment:finding-hash:2200a3cc
+- deferred-comment:finding-hash:6581f2fe
 - deferred-comment:finding-hash:72e5dfed
 - deferred-comment:finding-hash:caf43264
 relationships:
@@ -308,6 +309,18 @@ comments:
   modified_at: 2026-12-22T03:11:40.822509903Z
   session_id: 01a29b9acb69
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29bc3-a707-71e0-8b24-84f4432954ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6581f2fe
+
+    from-review:PR-6430
+    Reviewed sha: da0c62dd2ec951c56177de74d38eedda18eb3d11
+
+    Deferred follow-up for BUG-2989 A3. Keep the spec open for the operator's landed-head timing repeat for the stated workload. The 435-session-file workstation comparison is for 217b7b489e6, and the PR supplies no matching run for the reviewed change.
+  created_at: 2026-12-22T03:20:20.487789482Z
+  modified_at: 2026-12-22T03:20:20.487789482Z
+  session_id: 01a29bbe660b
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
