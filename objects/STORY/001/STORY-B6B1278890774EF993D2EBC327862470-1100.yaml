@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:13:10.596757703Z
+modified_at: 2026-12-22T01:13:48.326683751Z
 req_type: Story
 tags:
 - agent
@@ -512,6 +512,14 @@ comments:
   modified_at: 2026-12-22T01:13:10.596757703Z
   session_id: 01a29b24cf4f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b4f-cf88-7331-912c-618ed2b15655
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21 18:1x MST), PR 6380 r3: cap raised from 70 to 90 for the procfs check (refuse the hook unless statfs("/proc") is PROC_SUPER_MAGIC, and on non-Linux). Notes for the PR body: HOME component race (same at the PR head), $0 of a script hook is /proc/self/fd/N, the fd limit with very many hooks, and the test calling hook_command directly.
+  created_at: 2026-12-22T01:13:48.326683751Z
+  modified_at: 2026-12-22T01:13:48.326683751Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
