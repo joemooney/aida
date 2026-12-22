@@ -13,10 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-22T23:06:05.992422721Z
+modified_at: 2026-12-22T23:08:23.504551798Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0cfad66d
 - deferred-comment:finding-hash:105236a4
+- deferred-comment:finding-hash:20c32019
 - deferred-comment:finding-hash:3785d18f
 - deferred-comment:finding-hash:39b7887a
 - deferred-comment:finding-hash:4704c242
@@ -921,6 +923,30 @@ comments:
   modified_at: 2026-12-22T23:01:24.684238280Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a003-5850-7ce0-aa4f-7f79311ad06d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0cfad66d
+
+    from-review:PR-6431
+    Reviewed sha: ab877fa53ef45d48e34d1b0a9da311492d9fe576
+
+    aida-cli-lib/src/agent_rotation.rs:1020 and aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:750–765. The revised overlap fixture expires the grant and deliberately makes the first report check ineligible. It exercises the hold-loop recheck, but no longer distinguishes deleting the immediate pre-Rotation recheck on the live-grant path. Retain both controls so ReportStop precedence over a simultaneously available rotation handoff is tested outside the hold.
+  created_at: 2026-12-22T23:08:23.504512004Z
+  modified_at: 2026-12-22T23:08:23.504512004Z
+  session_id: 01a29fff2d43
+- id: 01a2a003-5850-7ce0-aa4f-7f8137f5eda1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20c32019
+
+    from-review:PR-6431
+    Reviewed sha: ab877fa53ef45d48e34d1b0a9da311492d9fe576
+
+    aida-cli-lib/src/launch_sequence_creator_tests.rs:538–545. The cleanup fixture holds the .aida pathname stationary, so a drop implementation that reopens the pathname would pass. Rename the pinned parent and leave a replacement at the old path to exercise the ownership invariant. This is the advisor-deferred PR 6412 control already tracked under finding 975bdde4.
+  created_at: 2026-12-22T23:08:23.504550771Z
+  modified_at: 2026-12-22T23:08:23.504550771Z
+  session_id: 01a29fff2d43
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
