@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T23:49:29.467726019Z
+modified_at: 2026-12-22T23:52:03.843658775Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:fd16431e
@@ -142,26 +142,13 @@ comments:
   modified_at: 2026-12-22T22:22:01.861105823Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
-- id: 01a2a020-e50b-74b3-91e2-9afdeac8aebf
-  author: dirtlab
-  content: |
-    ## Implementer self-review
-
-    Reviewed HEAD: 2f9f2c6c57852a35139aae2ccca2ed232bd6ec9f, including the merge-base diff from origin/main and the pending Round 1 reference patch (patch-id 534e578705b6c27d).
-
-    - Findings 1 and 2 — [evidence: behavioral-test] `review_watch_service.rs:306` and `:310` verify that missing inactive-deputy heartbeat evidence and a revoked grant bound to another presenter increment the failure count. The stale-heartbeat and ended-binding tests at `:314` and `:320` verify refusal, the recorded wait reason, and preservation of an existing failure count. All four isolated mutations failed their intended tests. The final targeted run passed 464 tests.
-    - A3 — [evidence: behavioral-test] The final filter also exercises the existing `story2691_alert_once_per_failure_episode_survives_restart` alert coverage. A1's three passes through `run_passes` and the deferred wait-file finding remain slice 2. The round claims no A2 completion.
-    - Deep pass — The ended-grant classification reuses the live-grant presenter matcher. Missing and future timestamps and unverified process identities remain refusals. The presenter matcher requires an overlap with the process tokens, including when a grant has multiple tokens, and rejects an empty binding. Both confirmed wait fixtures still refuse protected work. All preexisting tests are retained, and the slice changes classification without granting authority.
-  created_at: 2026-12-22T23:40:39.981228379Z
-  modified_at: 2026-12-22T23:40:39.981228379Z
-  session_id: 01a29ffdf68f
-  harness_version: codex-cli 0.167.0
-- id: 01a2a028-f8fb-7152-95c6-9b54f3ad65f0
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `bug-2991-s1-verified-wait` at head `a4236603f63f67c89bb216ac4d78795f182170d3`.'
-  created_at: 2026-12-22T23:49:29.467722506Z
-  modified_at: 2026-12-22T23:49:29.467722506Z
-  session_id: 01a29ffdf68f
+- id: 01a2a02b-5671-7a53-b4bf-eda504d0c986
+  author: joe
+  content: 'REVIEW SCOPE for #6452 @a4236603f63f (advisor): confirm findings 1 and 2 of the previous review specifically. An inactive deputy with no heartbeat, or with a future one, and an ended controller grant with an invalid binding, must count as a FAILURE, as on main. Rerun the four must-fails. Finding 3 and the deferred wait-file finding are slice 2 and do not block.'
+  created_at: 2026-12-22T23:52:03.843658775Z
+  modified_at: 2026-12-22T23:52:03.843658775Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
