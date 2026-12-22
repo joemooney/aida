@@ -1,0 +1,25 @@
+id: 01a29fb3-e304-78d2-9f5c-0d44ec93e2d9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-717
+agreed_id: BUG-2993
+title: A reviewer's draft handoff calls gh on a GitLab project, so a finished review's verdict is lost
+description: 'Seen 2026-12-22 about 14:38 in aida-extensions ([forge] provider = "gitlab"), aida d73beb07745 or older. aida queue work STORY-33 --user role:reviewer --role reviewer --no-human --vendor codex: the reviewer''s draft (request-changes, 8 findings) was accepted, then the launcher printed ''reviewer draft handoff refused: gh pr view 3 -R gitlab.joemooney.com/ai/aida-extensions --json url,state,headRefOid,labels failed'' twice and ended ''no verdict collected'', rc=30. The same command for MR 1 a minute earlier recorded normally, so some path picks the GitHub forge client for a GitLab project, probably by head or URL shape. Acceptance: (1) the draft handoff reads the PR/MR through the project''s configured forge provider; (2) a forge read failure after an accepted draft keeps the draft and prints the exact command that records it, instead of losing it; (3) the suggested retry ''aida queue work PR-3 --role reviewer'' resolves the queued review story, which today says ''no queued review story for PR-3'' while the story ID works. Test: a GitLab-configured fixture where gh is a stub that fails if called.'
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-22T21:41:36.132670292Z
+modified_at: 2026-12-22T21:41:36.132670292Z
+req_type: Bug
+tags:
+- forge
+- gitlab
+- review
+filed_at:
+  code_sha: 0d5853c928c49302483bbcdb61e35bb2583eb2ea
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d73beb07745
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
