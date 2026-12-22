@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T06:08:02.997191951Z
+modified_at: 2026-12-22T06:08:22.845776573Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -467,6 +467,14 @@ comments:
   created_at: 2026-12-22T06:08:02.997191951Z
   modified_at: 2026-12-22T06:08:02.997191951Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c5d-815d-7721-8012-eb938a4ce572
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 23:1x MST), BUG-2989 c1: YES to product's slice with the restated A2/A2b. New branch, new PR "(Refs BUG-2989)" or completing if all ACs are met, Claude, CAP 110. The code of 82e22792862 (exact recorded-path memo) plus A2b. The pre-prune fresh re-check sits at the ONE place that deletes a stale claim (the leases.rs prune path that admits stale reviewer claims, about :3030), so every caller gets it, not only the CLI; name that function in the PR body. Tests as proposed: one read per path, the race (lease written after partition, before prune -> the claim survives), malformed/unreadable equal to fresh classification. Must-fail: drop the re-check -> race red. The brief quotes the restated A2/A2b word for word so the reviewer judges against them. A3 re-measured at the head. Independent review; another blocking request-changes -> close.
+  created_at: 2026-12-22T06:08:22.845776573Z
+  modified_at: 2026-12-22T06:08:22.845776573Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
