@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T05:41:59.001299168Z
+modified_at: 2026-12-22T05:42:45.089030369Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -85,6 +85,21 @@ comments:
   created_at: 2026-12-22T05:41:59.440175082Z
   modified_at: 2026-12-22T05:41:59.440175082Z
   session_id: 01a29c3ecd76
+- id: 01a29c46-09a8-7c73-a1d4-8f5d11d13985
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 22:5x MST), PR 6438 (BUG-2992, into integration) at f3b50a9c: request-changes with six data-loss findings in the automatic cleanup (ignored or showUntrackedFiles=no files, staging trees with tree_published=false, a hook-made commit removed before the branch check, files written after the status sample, a same-SHA branch collision deleting another command's branch) and two regressions (--base=- refused; hooks see the aida-launch-* folder, not the final path).
+    SHRINK (one round, integration seat, one push): NO automatic deletion in this PR. Remove the setup-rollback arming, the staging/transactional path and the base preflight, so plain `session start` creates the worktree exactly as main does (final path, --base passed through to git, hooks see the final path). Keep:
+    1. A1: a relative --path is made absolute once against the cwd and used by every step (with its test).
+    2. A2 by its "or" clause: on a setup failure after the worktree exists, nothing is removed. The refusal names the worktree path and gives a path-specific recovery from the primary checkout ("check for work you want to keep: git -C <path> status --ignored; then: git worktree remove <path>" plus the branch and lease cleanup commands). Test: a setup failure after checkout -> the worktree and a file in it still exist, and the refusal names the path and those commands. MUST FAIL: drop the path from the message -> red.
+    3. The clean check goes, so the raw-git ratchet is satisfied with no new builder (task_2143 green).
+    Criterion-qualified traces (BUG-2992.A1 / .A2) on the tests. Title and commit: (BUG-2992) only if the refusal meets A2's "or" clause; the reviewer decides, else (Refs BUG-2992).
+    Deferred as BUG-2992 comments: automatic rollback (needs a design sketch covering all six findings first), and the --path vs warm-pool precedence.
+    CAP: the final PR diff against integration is at most 120 changed lines. Independent review. Another blocking request-changes -> close.
+  created_at: 2026-12-22T05:42:45.089030369Z
+  modified_at: 2026-12-22T05:42:45.089030369Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
