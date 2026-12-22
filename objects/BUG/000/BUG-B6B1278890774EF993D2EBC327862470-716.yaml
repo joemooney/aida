@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T06:54:46.883976617Z
+modified_at: 2026-12-22T06:56:10.572768418Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -160,6 +160,17 @@ comments:
   created_at: 2026-12-22T06:54:46.883971845Z
   modified_at: 2026-12-22T06:54:46.883971845Z
   session_id: 01a29c845287
+- id: 01a29c89-4266-7491-a4b8-0b63786e3cd8
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-22 00:0x MST), PR 6438 (BUG-2992, into integration) at 1a114186: blocking request-changes after the shrink round -> CLOSE, as ruled (branch kept).
+    The blockers are now in the recovery ADVICE: it recommends force-deleting a branch (git branch -D) that may be a pre-existing topic branch with unmerged commits, and it can call another invocation's worktree at the same path "ours" and direct its removal. Advice to delete is the same data-loss risk as automatic deletion.
+    RE-SLICE A1 alone (BUG-2992 s1b, integration seat, new branch from integration, one commit "(Refs BUG-2992)" with no completing trailer anywhere in the PR): a relative --path is resolved ONCE against the invoking cwd, and that one resolved path is passed to every step (no second resolution). No change to failure handling or messages: on a setup failure, start behaves exactly as main. Test: a start from a cwd at another depth with --path ../rel-tree creates the worktree, the exclude and the lease at the same absolute path; a must-fail resolving twice from a changed cwd is red. Canonical criterion trace (the stored A1 criterion ID, check `aida criteria BUG-2992`). CAP 60. Independent review.
+    A2 (removal or recovery advice) needs a design sketch on BUG-2992 first, covering: pre-existing branches, a concurrent creator at the same path, ignored files, hook-made commits, and shell quoting. No lane until the sketch is signed.
+  created_at: 2026-12-22T06:56:10.572768418Z
+  modified_at: 2026-12-22T06:56:10.572768418Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
