@@ -364,6 +364,12 @@ fn check_report(
         train_policy_read,
     )?;
     print!("{output}");
+    // The JSON report already names each refused PR and why; a second
+    // `error:` document after it on stdout makes the output unparseable.
+    // trace:STORY-27 | ai:claude
+    if opts.json {
+        return result.map_err(|_| crate::TypedPayloadEmitted.into());
+    }
     result
 }
 
