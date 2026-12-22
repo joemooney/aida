@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Cut short again; every open PR has a ruled round; 5 lanes busy.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6427, 6423.
+
+  land #6429 (the reconciler shows READY: add to next train) (#6429 is approved at 877cf49b and has not landed for 36 min (approved at 877cf49b6f13))
+due_since: 2026-12-22T01:53:28.118630529Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-22T01:53:28Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6427, 6423.
+
+    land #6429 (the reconciler shows READY: add to next train) (#6429 is approved at 877cf49b and has not landed for 36 min (approved at 877cf49b6f13))
