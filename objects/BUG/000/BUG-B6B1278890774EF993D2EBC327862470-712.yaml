@@ -240,6 +240,17 @@ comments:
   modified_at: 2026-12-22T00:27:59.279549431Z
   session_id: 01a29ada657a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b2b-8627-7482-bfe7-c96246a9aeea
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 17:3x MST
+    - brief-BUG-2988-r2.md 5723f1216f19 (PR 6424 FINAL round r2, Claude, cap 40, lane runs green + must-fail, push once after the final run)
+    - brief-BUG-2990-r1.md 54d95866a3db (PR 6432 r1, Claude, cap 45, (Refs BUG-2990), lane runs green + must-fail)
+    Reader notes stay notes (same on main, or fail-safe).
+  created_at: 2026-12-22T00:34:09.878892534Z
+  modified_at: 2026-12-22T00:34:09.878892534Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
