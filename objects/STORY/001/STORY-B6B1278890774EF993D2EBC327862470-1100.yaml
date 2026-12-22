@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T05:15:27.666404535Z
+modified_at: 2026-12-22T05:16:00.973284326Z
 req_type: Story
 tags:
 - agent
@@ -665,6 +665,13 @@ comments:
   content: 'Deferred from the PR 6380 review at 8beda0462de (p3, hardening): discovery lists hook names by path (each file is then opened against the checked folder, so this is safe), and the verified read-only descriptor stays open in each hook process and its children. Follow-up: execute straight from the descriptor (execveat), which also removes the procfs-remount and FUSE-statfs windows that need mount privileges.'
   created_at: 2026-12-22T04:30:25.331303093Z
   modified_at: 2026-12-22T04:30:25.331303093Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c2d-8ff3-7420-a7e3-cc4e5cdb34e8
+  author: joe
+  content: 'Acceptance criteria ticked by the product seat on the advisor''s request after PR 6380 landed (main c94496bb8d3). Evidence: the independent review of PR 6380 at its landed head 8beda0462de, gate ledger PR-6380 verdicts seq 23-26, records all six criteria as verified: acf48350, aca1a653, ac6b4351, acdf2615, acbe24b4, aca573e3. The three deferred p3 findings are comments on this spec and do not block.'
+  created_at: 2026-12-22T05:16:00.973284326Z
+  modified_at: 2026-12-22T05:16:00.973284326Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
