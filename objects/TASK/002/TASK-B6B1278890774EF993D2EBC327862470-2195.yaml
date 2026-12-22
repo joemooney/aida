@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T03:36:35.523645729Z
+modified_at: 2026-12-22T03:45:17.130006380Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -257,6 +257,14 @@ comments:
     Another blocking request-changes -> close.
   created_at: 2026-12-22T03:42:23.674796197Z
   modified_at: 2026-12-22T03:42:23.674796197Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bda-7ec0-76d0-a1b9-0bef3328b04b
+  author: joe
+  content: |
+    ADVISOR NOTE (2026-12-21 20:4x MST), PR 6428 r3: CAP raised 15 -> 45 for option A (the r2 escaper moves to one module-level fn toml_basic shared by branch_entry; a move counts twice). No duplicate escaper.
+  created_at: 2026-12-22T03:45:17.130006380Z
+  modified_at: 2026-12-22T03:45:17.130006380Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
