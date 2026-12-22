@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 5 dell1 lanes busy (3219 r1, 4419 r2c, 2990 r1, 4405 r1, 2988 r2); all open PRs at request-changes with ruled rounds; no approved PR unshipped; old relays are October records.
+due_since: 2026-12-22T00:57:20.396401429Z
+due_reason: every 1h
