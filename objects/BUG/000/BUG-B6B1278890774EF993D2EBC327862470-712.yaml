@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T03:12:50.949465705Z
+modified_at: 2026-12-22T03:12:57.038965525Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -292,6 +292,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Round r2 (PR 6424 at 8f62e0c07c1): the signed reference reference-BUG-2988-r2.patch (patch-id 75e2c553c7a7b7a4, applied exactly) cannot go green. Its new test a_legacy_id_with_a_digit_in_its_prefix_is_accepted runs remove_dir_all(&f.store) to switch to a legacy requirements.yaml, but the store dir also holds registry/team.toml, the roster the fixture''s advisor grant is checked against (seat_authority::roster_store resolves the same .aida/config.toml store). submit_request then fails on the grant BEFORE validate_spec_in_store runs: ''advisor seat grant ... was rejected: the team roster no longer allows bug-1618-hermetic-test-user the advisor seat'' (test line 392). Lane runs: fixed tree = 1 passed (BUG-CLONE--050 test ok), 1 FAILED (the V2-1-050 test, roster error); must-fail tree (whole-ID object check) = the same roster error, so the must-fail is red for the wrong reason and proves nothing. Root cause: the distributed lookup (dispatch_deps::load_store_uncounted) and the roster read the same store, so a legacy-yaml project has no roster and dispatch cannot run there at all. The V2-1-050 case is only reachable in a distributed store, and relative_object_path refuses a digit prefix. Any working test is a different fixture design and the reference is already exactly at the 40-line cap. Nothing committed or pushed; worktree holds the uncommitted reference patch.. No triage reason was given.'
   created_at: 2026-12-22T03:12:50.949461487Z
   modified_at: 2026-12-22T03:12:50.949461487Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bbc-e166-7232-b281-4ca3eb638f3d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2988):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8f62e0c07c1a
+    Recorded: 2026-12-22T00:10:24.691969504+00:00
+    Findings:
+    1. AC1 says “dispatch request impl and take accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.” The signed brief also preserves the prefix rule. An authorized impl or take request for V2-1-050, with one ordinary matching record in a legacy requirements.yaml and no exclusion, reaches the store lookup and passes spec validation on protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 at dispatch_authority.rs:843–859 and :883–894. dispatch_deps.rs:159–184 supports those legacy rows and storage.rs:283–296 preserves existing IDs. At dispatch_authority.rs:857 this PR invokes the whole object-ID parser, whose letters-only prefix rule at aida-core/src/object_store.rs:132–137 makes the same request fail as an invalid spec ID before lookup. The same change refuses revalidation of an already queued request. Preserve dispatch's existing prefix grammar while still rejecting empty node segments, and cover a stored alphanumeric-prefix numeric-node ID.
+    2. The PR title and both implementation commit subjects use the completing (BUG-2988) trailer. Restore AC1 before landing with a completion trailer. If the regression is intentionally left open in a partial delivery, the PR title and relevant commit subjects must use (Refs BUG-2988) so it remains open.
+    3. Deferred follow-up for publication evidence. The PR body still describes the 17c3047548b patch and its tests, including the superseded letters-or-digits-only rule. Add the signed brief's round-1 section with the actual node and duplicate rules, the four mutation results, the exact-tree targeted run, and the explicitly excluded alias and sequence limitations. Existing FAST CI at the reviewed head does not run the focused test.
+    4. Deferred follow-up at aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs:365. Remove the unused clap::Parser import. TEST_CLI.try_parse_from is an inherent CliSupport method in aida-cmdkit/src/cmdkit.rs:345.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-22T03:12:56.678476804Z
+  modified_at: 2026-12-22T03:12:56.678476804Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
