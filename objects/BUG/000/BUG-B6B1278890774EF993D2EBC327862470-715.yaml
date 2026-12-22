@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T05:14:28.246592765Z
+modified_at: 2026-12-22T05:19:59.398237676Z
 req_type: Bug
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -51,6 +51,13 @@ comments:
   created_at: 2026-12-22T05:14:28.246592765Z
   modified_at: 2026-12-22T05:14:28.246592765Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-334a-76b0-81ed-9052ff289008
+  author: joe
+  content: 'Deferred from the slice 1 reader (advisor ruling 2026-12-21 22:2x): an expired advisor binding hides a broken grant chain. A healthy deputy with no worker, an expired saved grant whose fields match the binding, and that grant''s parent record missing: the lifetime check returns Expired before the parent read, so the tick records a wait and three ticks leave the failure count unchanged; main counts the refusals and sends a notice. Fix: check the rest of the grant chain before classifying a lifetime refusal as a wait.'
+  created_at: 2026-12-22T05:19:59.398237676Z
+  modified_at: 2026-12-22T05:19:59.398237676Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 execution_mode: drive
 filed_at:
