@@ -25,8 +25,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T22:04:25.483436593Z
+modified_at: 2026-12-22T22:11:16.967717460Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:fd16431e
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
   author: joe
@@ -121,6 +123,18 @@ comments:
   created_at: 2026-12-22T22:00:45.787957491Z
   modified_at: 2026-12-22T22:00:45.787957491Z
   session_id: 01a29f8757d8
+- id: 01a29fcf-0f67-7a70-beba-f32d06fb010c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd16431e
+
+    from-review:PR-6452
+    Reviewed sha: 12dfe18d007d272005ae7295a31320d044febe9a
+
+    Review-watch still counts a verified wait when writing its diagnostic fails (aida-cli-lib/src/advisor_loop_service.rs:962–966, 1046–1058, 1689–1693). With a verified expired binding or stale heartbeat and an unavailable wait-file destination, record_wait suppresses the write error only in auto-train. Review-watch sends its I/O error to supervisor failure accounting or exits nonzero for the reaper. The PR claims recognized authority expiry as a wait. Main fe370de9e0817ae36f48fbceccdc14f1af62292c already counts the original authority refusal, so this is a follow-up under the calibrated policy. Keep the typed wait outcome and surface the diagnostic-write failure independently for review-watch as well.
+  created_at: 2026-12-22T22:11:16.967713324Z
+  modified_at: 2026-12-22T22:11:16.967713324Z
+  session_id: 01a29fcb0511
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
