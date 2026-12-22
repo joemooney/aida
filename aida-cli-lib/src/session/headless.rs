@@ -3053,6 +3053,7 @@ pub fn claude_headless_resume_args_with_posture(
         // BUG-1971: only when `worktree` is itself a git root; otherwise no
         // write roots. trace:BUG-1971 | ai:claude
         Some(worktree) => {
+            refuse_hook_overlap_at(worktree)?; // trace:BUG-2985 | ai:claude
             claude_contained_flags_for_roots(host_main, &contained_resume_write_roots(worktree))?
         }
         None => Vec::new(),

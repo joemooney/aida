@@ -3797,7 +3797,7 @@ pub(crate) fn agent_new_bg_dispatch(
         && session::claude_uses_contained_wrapper(&project_root)?;
     if wrapper {
         // S3 starts fresh only. In particular an interactive background
-        // dispatcher must not offer the still-unwired resume picker.
+        // dispatcher must not offer the resume picker.
         resume.prompt_enabled = false;
         anyhow::ensure!(
             !flag_options.rotate,
@@ -3805,7 +3805,7 @@ pub(crate) fn agent_new_bg_dispatch(
         );
         anyhow::ensure!(
             resume.direct_target.is_none(),
-            "contained Claude resume waits for private-state lifecycle support"
+            session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
         );
         anyhow::ensure!(
             prompt.auto_prompt || prompt.explicit_prompt.is_some(),
@@ -7853,6 +7853,10 @@ fn run_rotating_agent(
             }
         };
         let status = exit.status;
+        if exit.report_stop {
+            run.end(TerminalReason::Exit);
+            return Ok(RotationOutcome::Exited(status));
+        }
         let exited_at = chrono::Utc::now();
         // Codex's thread id is known only once its SessionStart hook has
         // recorded it on the generation's row; until then (or if it never
@@ -7939,6 +7943,7 @@ fn run_rotating_agent(
 // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
 pub(crate) struct GenerationExit {
     pub(crate) status: std::process::ExitStatus,
+    pub(crate) report_stop: bool,
     native_session_id: Option<String>,
 }
 
@@ -8351,6 +8356,8 @@ pub(crate) fn run_agent_generation_with_io(
         && vendor.launch_name == crate::vendors::codex_profile().launch_name)
         .then(|| crate::launch_sequence::report_stop(&plan.launch_cwd))
         .flatten();
+    #[cfg(target_os = "linux")]
+    let mut request = None;
     let mut native = if wrapper {
         None
     } else {
@@ -8358,6 +8365,8 @@ pub(crate) fn run_agent_generation_with_io(
             crate::process_retry::retrying_etxtbsy(|| {
                 #[cfg(target_os = "linux")]
                 if let Some(report) = report.as_mut() {
+                    request =
+                        crate::next_spec_request::RequestPresence::before_spawn(report.parent());
                     report.project(&mut command);
                 }
                 command.spawn()
@@ -8503,28 +8512,63 @@ pub(crate) fn run_agent_generation_with_io(
         None
     };
     // trace:STORY-2653 | ai:codex
-    let mut turn_monitor = rotation.map(|rotation| {
+    #[cfg(target_os = "linux")]
+    let report = report.map(std::sync::Arc::new);
+    #[cfg(target_os = "linux")]
+    let report_turn = report.clone().zip(request).filter(|_| rotation.is_none());
+    let monitor = rotation.is_some();
+    #[cfg(target_os = "linux")]
+    let monitor = monitor || report_turn.is_some();
+    let mut turn_monitor = monitor.then(|| {
         crate::agent_rotation::TurnMonitor::start(
             plan.project_root.clone(),
-            rotation.seat.to_owned(),
+            rotation.map(|rotation| (rotation.seat.to_owned(), rotation.generation)),
             plan.name.clone(),
-            rotation.generation,
             generation_started_at,
             child_pid,
             plan.native_session_id.clone(),
             // trace:BUG-2585 | ai:claude
-            plan.role.as_deref().map(canonical_role_name),
+            rotation.and(plan.role.as_deref()).map(canonical_role_name),
+            #[cfg(target_os = "linux")]
+            report_turn.map(|(stop, request)| crate::agent_rotation::ReportTurn {
+                stop,
+                request,
+                checkout: plan.launch_cwd.clone(),
+            }),
         )
     });
+    // trace:STORY-4419 | ai:antigravity
+    let registered_ok = std::cell::Cell::new(false);
+    let mut host_hook_guard: Option<crate::host_hooks::AgentHookGuard> = None;
+    let mut shutdown = None;
     let status = supervise_spawned_child(
         config.agent_type,
         child_pid,
         deferred_warnings,
-        || match registered {
-            Some(id) => Ok(id),
-            None => register.take().expect("registry callback")(),
+        || {
+            let res = match registered {
+                Some(id) => Ok(id),
+                None => register.take().expect("registry callback")(),
+            };
+            if res.is_ok() {
+                registered_ok.set(true);
+            }
+            res
         },
         || {
+            // Fire host agent-launch hooks only after the registry row was written.
+            // trace:STORY-4419 | ai:antigravity
+            if !background && registered_ok.get() {
+                host_hook_guard = Some(crate::host_hooks::AgentHookGuard::enter(
+                    &plan.project_root,
+                    config.agent_type,
+                    &plan.name,
+                    plan.role.as_deref(),
+                    child_seat.as_deref(),
+                    plan.current_spec.as_deref(),
+                    child_pid,
+                ));
+            }
             let pending = mail_wake == Some(agent_registry::MailWake::Pending);
             let root = &plan.project_root;
             let _wake_stop = (pending && !background).then(|| {
@@ -8538,6 +8582,10 @@ pub(crate) fn run_agent_generation_with_io(
                     pty.expect("private PTY")
                         .wait(&mut run.child, input, output)
                 };
+                // trace:STORY-4419 | ai:codex
+                if let (Some(guard), Ok(status)) = (&mut host_hook_guard, &status) {
+                    guard.record_exit_code(status.code());
+                }
                 status
                     .and_then(|status| run.vendor_exit(status))
                     .map_err(std::io::Error::other)
@@ -8554,7 +8602,7 @@ pub(crate) fn run_agent_generation_with_io(
                     _ => child.wait(),
                 };
                 // trace:TASK-4359 | ai:codex
-                let shutdown = turn_monitor
+                shutdown = turn_monitor
                     .take()
                     .and_then(crate::agent_rotation::TurnMonitor::finish);
                 if let (Some(terminal), Ok(status)) = (terminal_restore, &status) {
@@ -8591,6 +8639,10 @@ pub(crate) fn run_agent_generation_with_io(
     if let Some(restore) = title_restore {
         agent_registry::restore_terminal_title(restore);
     }
+    // trace:STORY-4419 | ai:antigravity
+    if let Some(guard) = host_hook_guard {
+        guard.finish(status.code());
+    }
     let native_session_id =
         match agent_registry::mark_agent_ended(&plan.project_root, config.agent_type, child_pid) {
             // The ended row keeps the session id the child's hook recorded.
@@ -8626,6 +8678,7 @@ pub(crate) fn run_agent_generation_with_io(
     }
     Ok(GenerationExit {
         status,
+        report_stop: shutdown == Some(crate::agent_rotation::Shutdown::ReportStop),
         native_session_id,
     })
 }

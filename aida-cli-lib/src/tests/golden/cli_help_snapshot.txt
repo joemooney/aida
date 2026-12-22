@@ -21765,32 +21765,9 @@ Freeze requirements into a deterministic regeneration corpus
 Usage: aida regen [OPTIONS] <COMMAND>
 
 Commands:
-  report  Report the latest discriminating oracle score and diagnostic gap trends
   score   Run the declared installer and oracle, then record a raw R1 trial
   corpus  Export committed store content as corpus.json and manifest.json
   help    Print this message or the help of the given subcommand(s)
-
-Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida regen report
-Report the latest discriminating oracle score and diagnostic gap trends
-
-Usage: aida regen report [OPTIONS]
 
 Options:
       --format <FORMAT>
@@ -21831,7 +21808,7 @@ Options:
           
 
       --model-family <MODEL_FAMILY>
-          Explicit family identity for cross-family oracle audits (no inferred mapping)
+          Record an explicit model family (no inferred mapping)
 
       --vendor <VENDOR>
           
@@ -21841,9 +21818,6 @@ Options:
 
       --consensus <CONSENSUS> <CONSENSUS> <CONSENSUS>...
           Compare at least three committed scored ordinary trials; never executes tools
-
-      --file
-          File draft amendment tasks for consensus gaps (report-only by default)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -21855,12 +21829,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --unconfined
+          Explicitly bypass bubblewrap; the recorded trial is never clean
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-      --unconfined
-          Explicitly bypass bubblewrap; the recorded trial is never clean
 
   -h, --help
           Print help (see a summary with '-h')
@@ -56154,32 +56128,6 @@ Working on aida itself
     "path": [
       "aida",
       "regen",
-      "report"
-    ],
-    "about": "Report the latest discriminating oracle score and diagnostic gap trends",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "regen",
       "score"
     ],
     "about": "Run the declared installer and oracle, then record a raw R1 trial",
@@ -56205,11 +56153,6 @@ Working on aida itself
         "help": "Corpus directory containing corpus.json and manifest.json"
       },
       {
-        "name": "file",
-        "takes_value": false,
-        "help": "File draft amendment tasks for consensus gaps (report-only by default)"
-      },
-      {
         "name": "format",
         "takes_value": true,
         "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
@@ -56232,7 +56175,7 @@ Working on aida itself
       {
         "name": "model-family",
         "takes_value": true,
-        "help": "Explicit family identity for cross-family oracle audits (no inferred mapping)"
+        "help": "Record an explicit model family (no inferred mapping)"
       },
       {
         "name": "unconfined",

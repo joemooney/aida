@@ -51,6 +51,7 @@ const LEDGER: &[(&str, usize, &str)] = &[
     ("aida-cli-lib/src/external_cmd.rs", 1, "not a vendor child: exec of an external aida-* subcommand"),
     ("aida-cli-lib/src/forge.rs", 1, "not a vendor child: forge CLI (gh/glab)"),
     ("aida-cli-lib/src/gate/rework_hold_release.rs", 1, "not a vendor child: forge CLI"),
+    ("aida-cli-lib/src/host_hooks.rs", 2, "not a vendor child: a host hook file; exec + pre_exec"),
     ("aida-cli-lib/src/human.rs", 1, "not a vendor child: terminal send-keys"),
     ("aida-cli-lib/src/implementer_preflight.rs", 2, "not a vendor child: version probe; pre_exec process group"),
     ("aida-cli-lib/src/init_bootstrap.rs", 1, "generic helper: init runs git/forge tools"),
@@ -111,7 +112,8 @@ const LEDGER: &[(&str, usize, &str)] = &[
 // scanner (TASK-3787); this records evidence, not a new launch site.
 // BUG-2654 advisor ruling (2026-11-17): allow the non-vendor live AIDA runner restart.
 // trace:BUG-2654 | ai:codex
-const CEILING: usize = 131;
+// STORY-4419: a host hook execs its verified descriptor; pre_exec only clears FD_CLOEXEC in the child (+2).
+const CEILING: usize = 133;
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {

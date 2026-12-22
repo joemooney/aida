@@ -281,8 +281,8 @@ thread_local! {
 /// argv: the contained Claude flags are permitted, and the legacy os_wrap is
 /// not applied (the wrapper owns the boundary). Outside it, a Claude AIDA
 /// composition under `claude = "aida"` refuses by name
-/// ([`CLAUDE_WRAPPER_UNWIRED`]): every surface not yet wired to the wrapper
-/// fails closed rather than run the Claude-native boundary instead.
+/// ([`CLAUDE_WRAPPER_RESUME_UNSUPPORTED`]). Only wrapper-owned launches may
+/// compose, and the wrapper does not support resume.
 // trace:TASK-2708 | ai:claude
 pub(crate) struct ClaudeWrapperComposition(bool);
 
@@ -302,10 +302,10 @@ pub(crate) fn composing_for_claude_wrapper() -> bool {
     CLAUDE_WRAPPER_COMPOSITION.with(std::cell::Cell::get)
 }
 
-/// The named refusal for a Claude AIDA launch surface the wrapper does not
-/// own yet, under `[contained.vendors] claude = "aida"`.
+/// The refusal for launches outside the wrapper's ownership, including resume.
 // trace:TASK-2708 | ai:claude
-pub(crate) const CLAUDE_WRAPPER_UNWIRED: &str = "[contained.vendors] claude = \"aida\" selects AIDA's shared contained wrapper, which supports foreground headless Claude launches, coordinators, private-PTY agent-new and AIDA-supervised background launches so far; this launch surface (resume) refuses rather than fall back. Remove `claude` from [contained.vendors] to use the Claude-native boundary.";
+// trace:TASK-3219 | ai:codex
+pub(crate) const CLAUDE_WRAPPER_RESUME_UNSUPPORTED: &str = "[contained.vendors] claude = \"aida\" selects AIDA's shared contained wrapper. The wrapper refuses launches it does not own and does not support resume. Remove `claude` from [contained.vendors] to use the Claude-native boundary.";
 
 /// Effective launch boundary. Native never grants AIDA containment authority.
 // trace:TASK-2631 | ai:codex
@@ -747,7 +747,10 @@ pub fn claude_contained_flags(host_main: Option<&Path>) -> Result<Vec<String>> {
     // pool may have replaced. trace:BUG-1928 | ai:claude
     // BUG-1971: no git root means no write roots (fail closed), never a cwd
     // fallback. trace:BUG-1971 | ai:claude
-    claude_contained_flags_for_roots(host_main, &contained_session_write_roots())
+    let cwd = contained_session_cwd(); // BUG-2985: Claude writes it, also outside Git.
+    crate::contained_boundary::refuse_hook_overlap(cwd.as_deref())?; // trace:BUG-2985 | ai:claude
+    let roots = cwd.as_deref().map(contained_session_write_roots_from);
+    claude_contained_flags_for_roots(host_main, &roots.unwrap_or_default())
 }
 
 /// BUG-1928: the contained launch flags with the write boundary scoped to
@@ -757,10 +760,18 @@ pub fn claude_contained_flags_for(
     host_main: Option<&Path>,
     worktree: &Path,
 ) -> Result<Vec<String>> {
+    refuse_hook_overlap_at(worktree)?;
     claude_contained_flags_for_roots(
         host_main,
         &crate::contained_boundary::contained_write_roots(worktree),
     )
+}
+
+/// BUG-2985: check the folder the child starts in (relative to this process's
+/// folder); an unresolvable one is checked as given, so it still refuses.
+fn refuse_hook_overlap_at(worktree: &Path) -> Result<()> {
+    let start = std::fs::canonicalize(worktree).unwrap_or_else(|_| worktree.to_path_buf());
+    crate::contained_boundary::refuse_hook_overlap([start.as_path()]) // trace:BUG-2985 | ai:claude
 }
 
 /// The contained launch flags for an explicit list of write roots. Errors when
@@ -776,7 +787,7 @@ pub(crate) fn claude_contained_flags_for_roots(
     anyhow::ensure!(
         composing_for_claude_wrapper()
             || !claude_uses_contained_wrapper(&headless_worktree_root())?,
-        CLAUDE_WRAPPER_UNWIRED
+        CLAUDE_WRAPPER_RESUME_UNSUPPORTED
     );
     Ok(vec![
         "--setting-sources".to_string(),

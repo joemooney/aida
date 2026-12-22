@@ -1391,7 +1391,6 @@ record prune --older-than 1	Write	false	false	false
 record prune --spec TASK-1	Write	false	false	false
 regen corpus --allow-dirty TASK-1	Write	false	false	false
 regen corpus TASK-1	Write	false	false	false
-regen report	Write	false	false	false
 rel add --from TASK-1 --type TASK-1	Relationship	true	false	false
 rel add --to TASK-1 --type TASK-1	Relationship	true	false	false
 rel add --type TASK-1	Relationship	true	false	false
