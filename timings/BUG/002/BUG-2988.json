@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2988",
+  "publishes": [
+    {
+      "at": "2026-12-22T05:12:59.376573827Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T20:15:48.265136881Z",
+      "spec": "BUG-2988",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6424,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "17c3047548bda4c47c925c33913cd9002c101080"
+      }
+    },
+    {
+      "ts": "2026-12-21T20:16:10.730631750Z",
+      "spec": "BUG-2988",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request-changes for PR #6424 at 17c3047548bda4c47c925c33913cd9002c101080. Reviewed the entire landed diff against protected main 3ca17a63b08a179c5ad727a8395875d7be33ff44 (landed tree ab0102a25bd8a7bf8a5f57f3496807a6eb56ef4d) and attributed it with merge base da6d1ed13c8a379b363be28b03793987a232fd5c. The PR is one commit behind. The intervening base commit changes regen and related plumbing. The findings apply equally to the PR head and the landed diff.\n\nBUG-2988 acceptance (three numbered criteria under ACCEPTANCE in aida show BUG-2988 --full, which the generated worksheet did not extract):\n1. Impl and take accept node names and full node IDs and find the spec at execution — unverified. The existing argv parser test covers alias expansion for both verbs, both share submit-time and execution-time validation, and the author reports a passing saved-impl run with a full UUID. A stored BUG-CLONE-2-050 or BUG-ALICE_DEV-050 is still rejected at the changed validator, despite AIDA accepting and minting those node IDs.\n2. Malformed/path/shell IDs and missing, operator-only and Decide specs still refuse — verified by source inspection of the shared syntax, store lookup and exclusion gates, existing missing/operator-only request cases, and the new malformed-ID and sticky Decide-by-agreed-ID assertions. The test's BUG-A-B-050 case describes a valid node format and is part of finding 1.\n3. One test takes a CLI request through validation to lane start on a non-main default branch — unverified. The new trunk fixture starts at an already-constructed DispatchRequestVerb::Impl. The separate CLI parser test stops at the parsed verb. The reported passing trunk regression is cargo test -p aida-cli-lib --lib a_spec_with_a_node_id_starts_its_lane_from_the_default_branch.\n\nBUG-2988 (bug protocol): met. The landed diff adds a test in aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs. Both changed files carry BUG-2988 traces.\n\nThe completing trailer in both the PR title and the sole commit subject triggers the partial-completion blocker. BUG-2988 is in-progress. The syntax and CLI-test findings are unmet-claimed-ac. The configurable sequence-width limit is an existing issue for follow-up because the signed exception preserves sequence validation. The author reports three killed mutations and a passing focused regression, plus two reviewer-cleanup sandbox failures in the wider local run. At the reviewed SHA, FAST gates and FAST compile were pending and no forge check had failed. Review used source, author-reported test results and existing forge evidence.",
+        "recovery_hint": "address the review findings, move BUG-2988 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T00:10:35.879437124Z",
+      "spec": "BUG-2988",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6424,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8f62e0c07c1a2371c11f34a236ab51364d348692"
+      }
+    },
+    {
+      "ts": "2026-12-22T00:10:51.628610193Z",
+      "spec": "BUG-2988",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 request changes for BUG-2988. Reviewed head 8f62e0c07c1a2371c11f34a236ab51364d348692 as landed tree 04933588eb608bedd24559f0644db0fe28ba0903 on protected main and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5. AC1 PARTIAL. Impl and take share the corrected submission and execution validator, and the new fixture covers a HOME alias, CLONE-2 and ALICE_DEV. The new whole-ID format check regresses numeric-node IDs with alphanumeric prefixes in supported legacy stores. AC2 PASS by source review. Malformed nodes and duplicate records are refused, with existence and operator-only, decide, supervised and agreed-ID exclusion checks preserved. AC3 PASS by source review. The trunk fixture uses the registered CLI parser and asserts alias expansion, successful dispatch, and origin/trunk ancestry. The round-1 commit matches the signed reference patch ID and changes 80 lines. The PR description still reports testing at 17c3047548b and lacks the signed brief's round-1 evidence. FAST CI was pending at review time. Reviewed source and existing evidence without running local tests. The advisor already scoped sequence widths and CLI alias-store resolution out of this round. BUG-2988 is in progress.",
+        "recovery_hint": "address the review findings, move BUG-2988 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T03:12:52.431752358Z",
+      "spec": "BUG-2988",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-22T04:14:48.987581908Z",
+      "spec": "BUG-2988",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6424,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8bcf0025870eb2f31f3f6354641bac38982c2d5b"
+      }
+    },
+    {
+      "ts": "2026-12-22T05:11:41.746166265Z",
+      "spec": "BUG-2988",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6424
+      }
+    },
+    {
+      "ts": "2026-12-22T05:12:58.922753516Z",
+      "spec": "BUG-2988",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9524d535cde768e1c4f8bf81ccd74f902c2565a4",
+        "pr": 6424,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
