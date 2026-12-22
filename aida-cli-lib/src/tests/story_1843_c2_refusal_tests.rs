@@ -248,6 +248,85 @@ fn a_lane_reuse_keeps_a_refused_tree_and_reopens_after_a_failed_checkout() {
     assert!(mail_in(&wt).is_empty());
 }
 
+/// A lane never resets a branch that holds commits kept nowhere else: `impl`
+/// starts from the default branch, `take` from the pull request's own.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn a_lane_never_resets_a_branch_with_unpublished_commits() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    // Git's trace output on stderr is no reason to refuse.
+    let _trace = crate::test_env::EnvVarsGuard::apply(&[("GIT_TRACE", Some("1"))]);
+    for (reuse, take) in [(false, false), (false, true), (true, false), (true, true)] {
+        let case = format!("reuse={reuse} take={take}");
+        let repo = repo();
+        let root = repo.path();
+        git(root, &["branch", "lane"]);
+        git(root, &["update-ref", "refs/remotes/origin/lane", "main"]);
+        let work = worktree(root, "work");
+        let commit = |name: &str| {
+            git(&work, &["commit", "-qm", name, "--allow-empty"]);
+            git(&work, &["rev-parse", "HEAD"])
+        };
+        let tip = commit("only here");
+        git(root, &["branch", "-f", "lane", &tip]);
+        let wt = if reuse {
+            let wt = worktree(root, "lane-old");
+            put_mail(&wt, "m.json");
+            crate::mail_retention::preserve_fixture_mail(root, &wt);
+            wt
+        } else {
+            root.join("wt-lane")
+        };
+        let start = if take { "origin/lane" } else { "origin/main" };
+        let prepare = || crate::dispatch::prepare_lane_worktree(root, &wt, "lane", "main", start);
+
+        let err = format!("{:#}", prepare().unwrap_err());
+        assert!(err.contains("`lane`: 1 commit(s)"), "{case}: {err}");
+        assert_eq!(git(root, &["rev-parse", "lane"]), tip, "{case}");
+        if reuse {
+            assert_eq!(git(&wt, &["branch", "--show-current"]), "lane-old");
+            assert_eq!(mail_in(&wt), ["m.json"], "{case}");
+        } else {
+            assert!(!wt.exists(), "{case}");
+        }
+
+        // A ref git cannot read is a refusal too, and nothing moves.
+        let broken = root.join(".git/refs/remotes/origin/lane");
+        std::fs::write(&broken, "not a commit\n").unwrap();
+        let err = format!("{:#}", prepare().unwrap_err());
+        assert!(err.contains("refusing to reset"), "{case}: {err}");
+        assert_eq!(git(root, &["rev-parse", "lane"]), tip, "{case}");
+
+        // Pushed work is no obstacle.
+        std::fs::write(&broken, format!("{tip}\n")).unwrap();
+        prepare().unwrap();
+        assert_eq!(
+            git(&wt, &["rev-parse", "lane"]),
+            git(root, &["rev-parse", start])
+        );
+        // A new lane (beside a non-UTF-8 ref under its name) and a lane at the start go ahead.
+        prepare().unwrap();
+        let odd = root.join(".git/refs/remotes/origin/new");
+        std::fs::create_dir_all(&odd).unwrap();
+        let name = <std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(b"\xff");
+        std::fs::write(odd.join(name), format!("{tip}\n")).unwrap();
+        let fresh = root.join("wt-fresh");
+        crate::dispatch::prepare_lane_worktree(root, &fresh, "new", "main", start).unwrap();
+    }
+}
+
+#[test]
+fn a_failed_comparison_names_the_exit_status() {
+    use std::os::unix::process::ExitStatusExt;
+    let out = std::process::Output {
+        status: std::process::ExitStatus::from_raw(1 << 8),
+        stdout: Vec::new(),
+        stderr: Vec::new(),
+    };
+    let err = crate::dispatch::git_answer("rev-list", out).unwrap_err();
+    assert_eq!(format!("{err:#}"), "git rev-list failed (exit status: 1)");
+}
+
 #[test]
 fn an_integrator_reuse_keeps_a_refused_tree_and_reopens_after_a_failed_reset() {
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
