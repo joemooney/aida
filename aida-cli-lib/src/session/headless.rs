@@ -1944,6 +1944,9 @@ fn build_coordinator_headless_command_inner(
     Ok(child_cmd)
 }
 
+// trace:TASK-HOME-2194 | ai:codex
+pub(crate) type HeadlessDelivery<'a> = (Option<&'a dyn Fn()>, Option<&'a Path>);
+
 // trace:BUG-2139 | ai:claude
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn exec_vendor_headless(
@@ -1960,6 +1963,7 @@ pub(crate) fn exec_vendor_headless(
     lane_tree: Option<(&Path, &str)>,
     record_no_change: bool,
     on_delivery: Option<&dyn Fn()>,
+    brief: Option<&Path>,
 ) -> Result<()> {
     let status = run_vendor_headless_to_exit(
         host_main,
@@ -1974,7 +1978,7 @@ pub(crate) fn exec_vendor_headless(
         child_grant,
         lane_tree,
         record_no_change,
-        on_delivery,
+        Some((on_delivery, brief)),
     )?;
     std::process::exit(status.code().unwrap_or(1));
 }
@@ -1996,8 +2000,9 @@ pub(crate) fn run_vendor_headless_to_exit(
     child_grant: &crate::gate::seat_authority::HeadlessChildGrant,
     lane_tree: Option<(&Path, &str)>,
     record_no_change: bool,
-    on_delivery: Option<&dyn Fn()>,
+    delivery: Option<HeadlessDelivery<'_>>,
 ) -> Result<std::process::ExitStatus> {
+    let (on_delivery, brief) = delivery.unwrap_or_default();
     // Revoke even when publication preparation or gate reservation fails.
     // trace:STORY-2640 trace:BUG-2139 | ai:codex
     let child_grant_guard = crate::standalone_implementer::ChildGrantGuard(child_grant);
@@ -2035,7 +2040,7 @@ pub(crate) fn run_vendor_headless_to_exit(
             )
             // trace:TASK-HOME-2194 | ai:codex
             .map_err(|error| crate::lane_admission::with_dispatch_hint(
-                error, seat, spec.as_deref(), Some(branch), vendor.as_str(), None,
+                error, seat, spec.as_deref(), Some((&record_root, branch)), vendor.as_str(), brief,
                 crate::dispatch::dispatch_record_active,
             ))?;
             if vendor == HeadlessVendor::Codex {
@@ -2243,6 +2248,37 @@ pub(crate) fn implementer_job_lane<'a>(
     lease_id
         .zip(lane_tree)
         .filter(|_| crate::canonical_role_name(seat) == "implementer")
+}
+
+// trace:TASK-HOME-2194 | ai:codex
+#[test]
+fn drain_bind_refusal_keeps_the_brief_and_requires_a_new_branch() {
+    use crate::test_git::submodule::{git, repo};
+    use std::os::unix::ffi::OsStrExt;
+
+    let repo = repo();
+    let root = repo.path();
+    git(root, &["switch", "-qc", "idle"]);
+    git(root, &["commit", "-qm", "unpushed", "--allow-empty"]);
+    git(root, &["switch", "-q", "main"]);
+    let _cwd = contained_cwd_seam::pin(root);
+    let _space = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
+    let grant = crate::gate::seat_authority::HeadlessChildGrant::Baseline { cause: String::new() };
+    let refuse = |brief| {
+        crate::lane_admission::DENY_NEXT_BIND.set(true);
+        let error = exec_vendor_headless(
+            Some(root), HeadlessVendor::Claude, "go", "test", &root.join("log"),
+            &Default::default(), false, Some("test-lease"), "implementer", &grant,
+            Some((root, "idle")), false, None, Some(brief),
+        ).unwrap_err();
+        assert!(crate::lane_admission::is_refused_before_spawn(&error));
+        format!("{error:#}")
+    };
+    let message = refuse(Path::new("drain-brief.md"));
+    assert!(message.contains("--branch '<NEW-BRANCH>' --spec"), "{message}");
+    assert!(message.contains("--brief=drain-brief.md"), "{message}");
+    let invalid = refuse(Path::new(std::ffi::OsStr::from_bytes(b"brief-\xff")));
+    assert!(invalid.contains("The brief file name cannot be shown. Enter it by hand"), "{invalid}");
 }
 
 /// The actual drain launch boundary: prompt/env, runner lifetime and result

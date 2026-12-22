@@ -216,6 +216,13 @@ impl std::fmt::Display for SlotBind {
 }
 
 fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
+    #[cfg(test)]
+    if DENY_NEXT_BIND.replace(false) {
+        return Err(slot_bind_error(
+            ErrorKind::PermissionDenied.into(),
+            prefix.into(),
+        ));
+    }
     for index in 0..slots {
         // Abstract sockets are scoped to the host launchers' network
         // namespace and released by the kernel even after a crash.
@@ -238,7 +245,7 @@ pub(crate) fn with_dispatch_hint(
     error: anyhow::Error,
     role: &str,
     spec: Option<&str>,
-    branch: Option<&str>,
+    branch: Option<(&Path, &str)>,
     vendor: &str,
     brief: Option<&Path>,
     dispatch_active: impl FnOnce(chrono::DateTime<chrono::Utc>) -> bool,
@@ -259,13 +266,32 @@ pub(crate) fn with_dispatch_hint(
     let spec = spec.unwrap_or("<SPEC>");
     let mut name = crate::cast_recording::slugify_str(spec);
     name.truncate(55);
-    let branch = shell_quote(branch.unwrap_or("<BRANCH>"));
-    let brief = shell_quote(brief.and_then(Path::to_str).unwrap_or("<FILE>"));
+    let fresh = branch.filter(|(root, branch)| {
+        ["refs/heads", "refs/remotes/origin"].iter().all(|prefix| {
+            aida_core::git_ops::host_fetch_git_command(root)
+                .env("LC_ALL", "C")
+                .args(["show-ref", "--exists", &format!("{prefix}/{branch}")])
+                .output()
+                .is_ok_and(|out| {
+                    out.status.code() == Some(2)
+                        && out.stderr == b"error: reference does not exist\n"
+                })
+        })
+    });
+    let branch = shell_quote(fresh.map_or("<NEW-BRANCH>", |(_, name)| name));
+    let branch_note = fresh.is_none()
+        .then_some("\nThis command starts a new branch from the project's default branch, so choose a name that does not already exist.")
+        .unwrap_or_default();
+    let brief_name = brief.and_then(Path::to_str);
+    let brief_note = (brief.is_some() && brief_name.is_none())
+        .then_some("\nThe brief file name cannot be shown. Enter it by hand in place of <FILE>.")
+        .unwrap_or_default();
+    let brief = shell_quote(brief_name.unwrap_or("<FILE>"));
     let mandate = (!dispatch_active(chrono::Utc::now()))
         .then_some("\nThe operator must first start a mandate that covers dispatch.")
         .unwrap_or_default();
     anyhow::anyhow!(
-        "{cause}{mandate}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
+        "{cause}{mandate}{branch_note}{brief_note}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
         shell_quote(spec),
         shell_quote(vendor),
     )
@@ -379,6 +405,8 @@ pub(crate) struct TestHost {
 
 #[cfg(test)]
 thread_local! {
+    // trace:TASK-HOME-2194 | ai:codex
+    pub(crate) static DENY_NEXT_BIND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub(crate) static TEST_HOST: std::cell::RefCell<Option<TestHost>> =
         const { std::cell::RefCell::new(None) };
 }
@@ -713,11 +741,12 @@ mod tests {
 
         let error = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
         let brief = Path::new("-advisor's brief.md");
+        let repo = crate::test_git::submodule::repo();
         let message = with_dispatch_hint(
             error,
             "implementer",
             Some("TASK-123"),
-            Some("fix/lane"),
+            Some((repo.path(), "fix/lane")),
             "claude",
             Some(brief),
             |_| false,

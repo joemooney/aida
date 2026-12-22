@@ -5841,7 +5841,8 @@ pub(crate) fn handle_queue_work(
                                         error,
                                         &role,
                                         Some(&plan.anchor_display),
-                                        session_branch_override,
+                                        session_branch_override
+                                            .map(|branch| (project_root.as_path(), branch)),
                                         launch_vendor.as_str(),
                                         brief_file,
                                         crate::dispatch::dispatch_record_active,
@@ -7879,6 +7880,7 @@ pub(crate) fn handle_queue_work(
                             Some((&lease.worktree_path, &lease.branch)),
                             preclaim_orchestrator_corroborated,
                             on_brief_delivery,
+                            brief_file, // trace:TASK-HOME-2194 | ai:codex
                         );
                     }
                     eprintln!(
