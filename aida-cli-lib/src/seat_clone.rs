@@ -7252,6 +7252,11 @@ mod task_3870_fold_list_tests;
 #[path = "tests/task_2823_lane_worktree_reentry_tests.rs"]
 mod lane_worktree_reentry_tests;
 
+// trace:BUG-2992 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2992_relative_path_tests.rs"]
+mod bug_2992_relative_path_tests;
+
 // The queue-work launch rollback against a real setup; mounted here for the
 // git fixture. trace:TASK-2807 | ai:claude
 #[cfg(test)]
