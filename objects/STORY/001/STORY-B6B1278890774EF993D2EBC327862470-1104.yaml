@@ -30,12 +30,12 @@ description: |
   Display only: no grant is created, extended, read by another rule or removed, and no permission changes. Grant ids stay shortened or absent in `whoami`. Slice 2 touches the text form in `gate/seat_authority.rs`, so its brief needs the advisor's signed exception for that path.
 
   NOT HERE: the number of old grant records kept on disk.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T04:27:57.261093056Z
+modified_at: 2026-12-22T04:31:52.740473055Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -319,6 +319,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a29c05-25a4-7ec0-a4ce-1965058b24e9
+  author: aida-session-start
+  timestamp: 2026-12-22T04:31:52.740470871Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
