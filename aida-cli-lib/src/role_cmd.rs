@@ -44,6 +44,7 @@ pub(crate) fn handle_role_command(cmd: &RoleCommand) -> Result<()> {
             no_resume,
             no_title,
             delegate_seats,
+            no_delegate,
             ttl,
             bind_pid,
         } => handle_role_enter(
@@ -53,6 +54,7 @@ pub(crate) fn handle_role_command(cmd: &RoleCommand) -> Result<()> {
             *no_resume,
             *no_title,
             delegate_seats,
+            *no_delegate,
             ttl.as_deref(),
             *bind_pid,
         ),
@@ -224,6 +226,60 @@ fn print_role_scope(state: &RoleState) {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DelegationOrigin {
+    Explicit,
+    ExplicitNone,
+    Default(crate::gate::seat_authority::CapSource),
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+fn resolve_role_enter_delegations(
+    project_root: &std::path::Path,
+    seat: &str,
+    explicit_seats: &[String],
+    no_delegate: bool,
+) -> (Vec<String>, DelegationOrigin) {
+    if no_delegate {
+        return (Vec::new(), DelegationOrigin::ExplicitNone);
+    }
+    if !explicit_seats.is_empty() {
+        return (explicit_seats.to_vec(), DelegationOrigin::Explicit);
+    }
+    let resolved =
+        crate::gate::seat_authority::resolve_default_delegations_for_user(project_root, seat);
+    (resolved.seats, DelegationOrigin::Default(resolved.source))
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+fn format_grant_summary(
+    grant: &crate::gate::seat_authority::SeatGrant,
+    origin: DelegationOrigin,
+) -> String {
+    let dur_str = crate::gate::seat_authority::format_ttl(grant.expires_at - grant.issued_at);
+    let expires = grant.expires_at.format("%Y-%m-%d %H:%M UTC");
+    let delegating = if grant.delegable_seats.is_empty() {
+        "none".to_string()
+    } else {
+        let joined = grant.delegable_seats.join(", ");
+        match origin {
+            DelegationOrigin::Explicit => joined,
+            DelegationOrigin::ExplicitNone => "none".to_string(),
+            DelegationOrigin::Default(crate::gate::seat_authority::CapSource::Default) => {
+                format!("{joined} (default)")
+            }
+            DelegationOrigin::Default(crate::gate::seat_authority::CapSource::Global) => {
+                format!("{joined} (global config)")
+            }
+            DelegationOrigin::Default(crate::gate::seat_authority::CapSource::Project) => {
+                format!("{joined} (project config)")
+            }
+        }
+    };
+    format!("grant expires {expires} ({dur_str}) · delegating: {delegating}")
+}
+
+#[allow(clippy::too_many_arguments)]
 fn handle_role_enter(
     project_root: &std::path::Path,
     name: Option<&str>,
@@ -231,6 +287,7 @@ fn handle_role_enter(
     no_resume: bool,
     no_title: bool,
     delegate_seats: &[String],
+    no_delegate: bool,
     ttl: Option<&str>,
     bind_pid: Option<u32>,
 ) -> Result<()> {
@@ -242,19 +299,16 @@ fn handle_role_enter(
     // it has the same outcome as choosing that tagged row in the picker.
     // trace:BUG-1196 | ai:codex
     if let Some(persona) = name.and_then(stakeholder_persona_name) {
+        let (final_delegate_seats, delegation_origin) =
+            resolve_role_enter_delegations(project_root, persona, delegate_seats, no_delegate);
         let grant = crate::gate::seat_authority::issue_direct(
             project_root,
             persona,
-            delegate_seats.to_vec(),
+            final_delegate_seats,
             requested_ttl,
             bind_pid,
         )?;
-        let dur_str = crate::gate::seat_authority::format_ttl(grant.expires_at - grant.issued_at);
-        eprintln!(
-            "grant expires {} ({})",
-            grant.expires_at.format("%Y-%m-%d %H:%M UTC"),
-            dur_str
-        );
+        eprintln!("{}", format_grant_summary(&grant, delegation_origin));
         if bind_pid.is_some() {
             emit_bound_grant_eval(&grant);
             return Ok(());
@@ -281,21 +335,21 @@ fn handle_role_enter(
                 match pick_role_interactively(project_root, explicit)? {
                     Some(chosen) => {
                         if let Some(persona) = stakeholder_persona_name(&chosen) {
+                            let (final_delegate_seats, delegation_origin) =
+                                resolve_role_enter_delegations(
+                                    project_root,
+                                    persona,
+                                    delegate_seats,
+                                    no_delegate,
+                                );
                             let grant = crate::gate::seat_authority::issue_direct(
                                 project_root,
                                 persona,
-                                delegate_seats.to_vec(),
+                                final_delegate_seats,
                                 requested_ttl,
                                 bind_pid,
                             )?;
-                            let dur_str = crate::gate::seat_authority::format_ttl(
-                                grant.expires_at - grant.issued_at,
-                            );
-                            eprintln!(
-                                "grant expires {} ({})",
-                                grant.expires_at.format("%Y-%m-%d %H:%M UTC"),
-                                dur_str
-                            );
+                            eprintln!("{}", format_grant_summary(&grant, delegation_origin));
                             if bind_pid.is_some() {
                                 emit_bound_grant_eval(&grant);
                                 return Ok(());
@@ -346,43 +400,9 @@ fn handle_role_enter(
         )
     })?;
 
-    let mut final_delegate_seats = delegate_seats.to_vec();
     let seat_name = canonical_role_name(&resolved);
-
-    use std::io::IsTerminal;
-    let is_direct_tty = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
-    let is_managed_agent = ["AIDA_AGENT_NAME", "AIDA_AGENT_TYPE"].iter().any(|key| {
-        std::env::var(key)
-            .ok()
-            .is_some_and(|value| !value.trim().is_empty())
-    });
-
-    if seat_name == "advisor"
-        && final_delegate_seats.is_empty()
-        && is_direct_tty
-        && !is_managed_agent
-    {
-        // trace:TASK-1597 | ai:claude
-
-        if crate::gate::seat_authority::roster_allows(
-            project_root,
-            &crate::current_user_id(None),
-            "advisor",
-        ) {
-            let prompt = "The advisor role spawns headless sub-launches (questions_clarify, intake, harvest) which require the `advisor` seat.
-Include it in the TTY-issued delegation set?";
-            // inquire writes to stderr and reads from /dev/tty properly.
-            // ?-exempt: cannot use confirm_with_context because it writes to stdout, breaking shell eval
-            let include = if std::io::stdin().is_terminal() {
-                inquire::Confirm::new(prompt).with_default(false).prompt()?
-            } else {
-                false
-            }; // Returns Err on Ctrl-C / interrupt, which is the desired abort behavior
-            if include {
-                final_delegate_seats.push("advisor".to_string());
-            }
-        }
-    }
+    let (final_delegate_seats, delegation_origin) =
+        resolve_role_enter_delegations(project_root, &seat_name, delegate_seats, no_delegate);
 
     let grant = crate::gate::seat_authority::issue_direct(
         project_root,
@@ -391,12 +411,7 @@ Include it in the TTY-issued delegation set?";
         requested_ttl,
         bind_pid,
     )?;
-    let dur_str = crate::gate::seat_authority::format_ttl(grant.expires_at - grant.issued_at);
-    eprintln!(
-        "grant expires {} ({})",
-        grant.expires_at.format("%Y-%m-%d %H:%M UTC"),
-        dur_str
-    );
+    eprintln!("{}", format_grant_summary(&grant, delegation_origin));
     // BUG-1934: a grant bound to another session leaves this shell's role
     // and grant untouched. trace:BUG-1934 | ai:claude
     if bind_pid.is_some() {
@@ -1841,6 +1856,43 @@ mod tests {
         );
     }
 
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+    #[test]
+    fn parses_role_enter_no_delegate_and_rejects_conflict() {
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "role", "enter", "advisor", "--no-delegate"])
+            .expect("parse role enter --no-delegate");
+        let crate::role_cmd::RoleArgs {
+            inner:
+                RoleCommand::Enter {
+                    name,
+                    no_delegate,
+                    delegate_seats,
+                    ..
+                },
+        } = cli.command.registered::<crate::role_cmd::RoleArgs>()
+        else {
+            panic!("expected role enter command");
+        };
+        assert_eq!(name.as_deref(), Some("advisor"));
+        assert!(no_delegate);
+        assert!(delegate_seats.is_empty());
+
+        let conflict = crate::TEST_CLI.try_parse_from([
+            "aida",
+            "role",
+            "enter",
+            "advisor",
+            "--no-delegate",
+            "--delegate-seat",
+            "reviewer",
+        ]);
+        assert!(
+            conflict.is_err(),
+            "--no-delegate must conflict with --delegate-seat"
+        );
+    }
+
     // trace:TASK-1787 | ai:antigravity
     #[test]
     fn parses_role_enter_ttl() {
@@ -1921,6 +1973,7 @@ mod tests {
             /* no_resume */ true,
             /* no_title */ true,
             &[],
+            /* no_delegate */ false,
             None,
             None,
         )

@@ -14352,7 +14352,12 @@ Options:
 
       --delegate-seat <DELEGATE_SEATS>
           Explicitly allow this session to issue child grants for this seat. May be repeated;
-          omitted means this session cannot delegate seats
+          replaces any `[seat.default_delegations]` default for this seat (advisor defaults to
+          advisor, implementer, integrator, reviewer, intersected with your team roster)
+
+      --no-delegate
+          Issue this grant with no delegated child seats, overriding any
+          `[seat.default_delegations]` default for this seat
 
       --ttl <TTL>
           Grant time-to-live duration (e.g. 72h), capped by [seat] max_grant_hours (default 24, hard
@@ -18826,9 +18831,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -18996,9 +19002,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -19159,9 +19166,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -48458,7 +48466,7 @@ Working on aida itself
       {
         "name": "delegate-seat",
         "takes_value": true,
-        "help": "Explicitly allow this session to issue child grants for this seat. May be repeated; omitted means this session cannot delegate seats"
+        "help": "Explicitly allow this session to issue child grants for this seat. May be repeated; replaces any `[seat.default_delegations]` default for this seat (advisor defaults to advisor, implementer, integrator, reviewer, intersected with your team roster)"
       },
       {
         "name": "format",
@@ -48469,6 +48477,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "no-delegate",
+        "takes_value": false,
+        "help": "Issue this grant with no delegated child seats, overriding any `[seat.default_delegations]` default for this seat"
       },
       {
         "name": "no-resume",
@@ -52860,7 +52873,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
@@ -53062,7 +53075,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
@@ -53264,7 +53277,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
