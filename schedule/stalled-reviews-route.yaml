@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Same trip; all ruled (6380 r3 18:06).
+due_since: 2026-12-22T01:33:08.018465326Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T01:21:18.997501709Z
+  job: stalled-reviews
+  error: 'exit 1: '
