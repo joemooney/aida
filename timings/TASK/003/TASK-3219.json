@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3219",
+  "publishes": [
+    {
+      "at": "2026-12-22T02:09:06.783380430Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-07T02:28:58.797923350Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-07T07:59:37.565045764Z",
+      "spec": "TASK-3219",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3219",
+        "branch": "origin/task-3219-r1548",
+        "first_seen": "2026-11-07T07:59:37.564991782+00:00"
+      }
+    },
+    {
+      "ts": "2026-11-07T21:34:24.124038567Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-07T22:46:11.975746588Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-08T01:21:16.337487521Z",
+      "spec": "TASK-3219",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-3219",
+        "branch": "origin/task-3219-s3-d1410",
+        "first_seen": "2026-11-08T01:21:16.337438604+00:00"
+      }
+    },
+    {
+      "ts": "2026-11-08T02:45:05.013602921Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-08T11:28:44.652046215Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-08T12:39:28.263698021Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-19T01:45:58.141704226Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:20:06.791597891Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6429,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3611dcab05014add319913ebfb6255038736585e"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:20:25.879835375Z",
+      "spec": "TASK-3219",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for TASK-3219 at 3611dcab05014add319913ebfb6255038736585e. Reviewed all five files in the landed diff from protected main 2e1aad532c47d1026f52f59170dcff94479cfec5 to tree a8b1b58cd2f4278f5936c7130010d9d0995f1b4c. The two intervening main commits change criteria scanning and completion diagnostics. Neither changes the launch paths behind these findings.\n\nThe generated worksheet points to the task description. The Dec 21 Scope A ruling and sign-off in the task comments replace its older inline acceptance. The 53 changed lines meet the 60-line cap, and prerequisite PR 6399 is already on the pinned base.\n\n- AC1 (name and explain the permanent resume refusal, remove unfinished wording from message, comments, tests and live docs) — unverified. The common refusal and edited docs meet the new wording, but the supervised background dispatcher and wrapper argv validator still report that resume waits for private-state lifecycle support. The background comment still calls the picker unwired.\n- AC2 (preserve launch decisions and refuse the same cases before launch) — verified by comparing the guard predicate and call order against pinned main and inspecting the unchanged background and wrapper argv guards. The diff only changes refusal wording and test or documentation code. The exact-head PR evidence reports 80 containment tests passed, including native argv and early-refusal controls.\n- AC3 (update existing tests to the new name and text and retain refusal mutation coverage) — unverified. The renamed test asserts the new message and the PR reports that removing the guard or exempting the resume builder kills the test. The existing background entry test still requires “resume waits,” and the wrapper argv and interactive early-refusal tests only require “resume.”\n\nThe PR title and sole commit both claim completion while AC1 and AC3 remain unmet. Finish the signed scope before keeping the completing trailers, or use (Refs TASK-3219) on both for a partial landing. TASK-3219 is currently Done, so under BUG-2696 the advisor must move it to In Progress before any Refs-only landing to keep the task open. Pending FAST CI at review time. The advisor's sign-off calls for FULL CI before landing. Review used source and existing evidence.",
+        "recovery_hint": "address the review findings, move TASK-3219 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T01:12:21.507715161Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6429,
+        "verdict": "APPROVED",
+        "reviewed_sha": "877cf49b6f13f8e6f8ef6caa630a87e9390a5b33"
+      }
+    },
+    {
+      "ts": "2026-12-22T02:07:37.624940538Z",
+      "spec": "TASK-3219",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6429
+      }
+    },
+    {
+      "ts": "2026-12-22T02:08:35.954827412Z",
+      "spec": "TASK-3219",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d8f101110c536dbb645e8688d32615e98445dc32",
+        "pr": 6429,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
