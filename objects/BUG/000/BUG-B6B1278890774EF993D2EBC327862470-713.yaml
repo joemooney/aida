@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T04:23:23.085717651Z
+modified_at: 2026-12-22T04:47:01.242185005Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -381,6 +381,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: b1 reference patch (patch-id 23980f497c9f01f1, applied verbatim as 3949ff80e06 on bug-2989-b1-exact-path, pushed, NO PR opened) fails make check-ci-fast: tests/test_ownership_liveness_ratchet.py test_no_new_legacy_sites keys legacy lease readers by enclosing fn name; the lease_state_for call moves from probe_session_liveness_with into the new probe_session_liveness_memo, so the inventory reports ''coordination.rs:probe_session_liveness_memo:lease_state_for'': 1 as new (and the old key stale). The gate cannot pass within the brief''s two-file scope without gaming the ratchet. Must-fail verified: canonical key -> new test red (left 1, right 2). Other gates green: fmt, check-ratchets --only-set, structural guards (11 OK), cargo check -p aida-cli-lib (0 warnings), aida-ci-guards --lib 58 passed. Final targeted test run not yet done.. No triage reason was given.'
   created_at: 2026-12-22T04:23:23.085705544Z
   modified_at: 2026-12-22T04:23:23.085705544Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c13-03cb-7d83-8bfb-2bb0d5d27486
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 21:5x MST), PR 6436 (BUG-2989 b1) at 82e22792: request-changes -> ONE fix round, Claude, one push on the same branch, "(Refs BUG-2989)".
+    1. Blocking (p1): a cached table can send a later claim down the TTL-expired/stale branch when main's fresh re-read would affirm it (a lease that became readable between two claims with the same recorded path). Fix: the memo may only CONFIRM. A claim the cached table shows live stays live. Before any claim is classified stale, dormant-expired or prunable from a cached table, re-read that path fresh exactly as main does (coordination.rs:507), classify from the fresh read, and refresh the memo with it. So every stale verdict rests on a fresh read, as on main; the speedup stays because most claims are live.
+    2. Blocking (test gap): extend the exact-path regression with a real standing lease under the target and under the alias, a malformed record and an unreadable record. Assert live/stale membership and the reason strings equal a fresh per-claim classification (main's path), and add the race shape: the first claim reads an empty table, a matching lease is then written, and the later claim must come out live. MUST FAIL: drop the fresh re-read before a stale verdict -> the race test is red.
+    Re-measure A3 at the new head (it must stay well under 1 s on the live project) and put it in the PR body.
+    CAP 70 changed lines over 82e22792. Independent review. Another blocking request-changes -> close; BUG-2989 then stays open with the measurements on record.
+  created_at: 2026-12-22T04:47:01.242185005Z
+  modified_at: 2026-12-22T04:47:01.242185005Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
