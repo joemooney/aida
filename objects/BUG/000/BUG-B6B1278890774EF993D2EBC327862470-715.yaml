@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-21T23:54:58.344557339Z
+modified_at: 2026-12-22T05:14:28.246592765Z
 req_type: Bug
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -42,6 +42,14 @@ comments:
     ADVISOR NOTE (2026-12-21 17:0x MST), BUG-2991 slice 1: cap raised from 150 to 160 for the expired-grant / corrupt-binding test (the principal is compared, so a real failure is not counted as a wait). Four items that are the same on main go into the PR body as notes.
   created_at: 2026-12-21T23:54:58.344557339Z
   modified_at: 2026-12-21T23:54:58.344557339Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c2c-261e-7d33-ace8-c622b7437f0c
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 22:2x MST), BUG-2991 s1 revision: fix (5) (an empty auto-train failures.json must not blank `advisor loops status`; report the sibling error in its own field), (4) (last_wait in its own small file, so a large failures.json cannot turn a verified train wait into a failure) and (2) (require a present checked_at heartbeat; missing is not stale). CAP 190. Defer (1) an expired binding with a missing parent grant and (3) the reap order on a revoked child grant as BUG-2991 comments. Back to codex.
+  created_at: 2026-12-22T05:14:28.246592765Z
+  modified_at: 2026-12-22T05:14:28.246592765Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 execution_mode: drive
