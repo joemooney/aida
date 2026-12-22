@@ -21,8 +21,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T02:11:02.966676911Z
+modified_at: 2026-12-22T02:14:57.679588756Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:05c9e092
+- deferred-comment:finding-hash:2b50932a
+- deferred-comment:finding-hash:638dde3c
+- deferred-comment:finding-hash:f59a334c
+- deferred-comment:finding-hash:fefc4dd1
 relationships:
 - rel_type:
     custom: implemented-by
@@ -45,6 +51,66 @@ comments:
   modified_at: 2026-12-22T02:11:02.966671359Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29b87-c8f5-7d60-b2a0-c810b2e69c2b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fefc4dd1
+
+    from-review:TASK-4407
+    Reviewed sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+
+    A1 requires valid, secret-free deputy shell list JSON for a running, stopped, and missing runner. At this completing head, the merge-base diff includes no deputy command changes or test for any of those states. Implement and test A1 before claiming completion, or explicitly defer it in a Refs-only slice.
+  created_at: 2026-12-22T02:14:57.013832769Z
+  modified_at: 2026-12-22T02:14:57.013832769Z
+  session_id: 01a29b8458fe
+- id: 01a29b87-c99f-79e3-aad6-027c70f37301
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f59a334c
+
+    from-review:TASK-4407
+    Reviewed sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+
+    db_cmd.rs:1124–1134 derives its upstream from rev-parse --abbrev-ref HEAD, which yields HEAD when detached. In an ordinary clone with the symbolic origin/HEAD ref, status then reports non-null counts against the remote default branch and the human view labels them Upstream, despite there being no current branch. Resolve an actual local branch and a fully qualified refs/remotes/origin/<branch> before computing counts. Report unknown counts when that tracking ref is absent, including detached HEAD.
+  created_at: 2026-12-22T02:14:57.183525354Z
+  modified_at: 2026-12-22T02:14:57.183525354Z
+  session_id: 01a29b8458fe
+- id: 01a29b87-ca44-7712-acfc-acea2110d4d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b50932a
+
+    from-review:TASK-4407
+    Reviewed sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+
+    A2 evidence is incomplete in aida-cli/tests/output_format_json.rs:114–162. The fixture installs a missing remote without a tracking ref, checks only the existence of the ahead/behind keys, omits with_agreed_id and ids_dispensed entirely, and accepts null id_mode. Keep the unreachable-remote case and pin local tracking history with known divergence and a known dispenser state. Assert the actual counts, ID mode, and equivalence of both JSON spellings.
+  created_at: 2026-12-22T02:14:57.348403426Z
+  modified_at: 2026-12-22T02:14:57.348403426Z
+  session_id: 01a29b8458fe
+- id: 01a29b87-caec-7853-a153-13e29659e397
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:638dde3c
+
+    from-review:TASK-4407
+    Reviewed sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+
+    A3 says the help line of 'has no JSON projection' names a form that works. output_policy.rs:97 quotes the bare path before its TOON suggestion, and agent_errors.rs:90–98 selects the first quoted aida command. The focus fixture therefore gets help: aida focus show, with the explicit format only in the error body. Running that help under AIDA_OUTPUT_FORMAT=json repeats the refusal. For a command with a required argument, such as db export-git --output <dir>, the bare help command also fails clap parsing. Put an explicit supported format in the actual help and provide a runnable form that retains required inputs or opens command help.
+  created_at: 2026-12-22T02:14:57.516637849Z
+  modified_at: 2026-12-22T02:14:57.516637849Z
+  session_id: 01a29b8458fe
+- id: 01a29b87-cb8f-75a2-b754-3bf23f986364
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:05c9e092
+
+    from-review:TASK-4407
+    Reviewed sha: fb2659d31e0ebc0f466e03bbba22d6034393f7bc
+
+    A3's test at aida-cli/tests/output_format_json.rs:175–190 accepts a TOON suggestion only in the error body and does not require any help line. It also passes when a help line contains only the bare command. Require the actual help field and check that the suggested form works with JSON selected via the environment or with a command that has required arguments.
+  created_at: 2026-12-22T02:14:57.679584047Z
+  modified_at: 2026-12-22T02:14:57.679584047Z
+  session_id: 01a29b8458fe
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
