@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T00:11:55.200572583Z
+modified_at: 2026-12-22T00:27:59.279549431Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -227,6 +227,19 @@ comments:
   modified_at: 2026-12-22T00:11:55.200563908Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b25-dbaf-74a0-aa5d-ac8dba8be0e1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8f62e0c07c1 (PR 6424 round 1). Diff is exactly the signed reference reference-BUG-2988-r1.patch (patch-id df5d58735f2d5c36, +64/-16), touching only dispatch_authority.rs (validate_spec_in_store) and tests/story_1917_dispatch_exec_tests.rs.
+    Acceptance evidence: a_spec_with_a_node_id_starts_its_lane_from_the_default_branch passes. It drives BUG-HOME-050 through the real CLI parser with the alias installed, to a lane on origin/trunk. It also accepts BUG-CLONE-2-050 and BUG-ALICE_DEV-050 and runs both, refuses invalid nodes (BUG--050, BUG-A.B-050, BUG-CLONE--050, ...) and refuses an ID that two records answer to.
+    Must-fails, all red in this lane: (a) dropping valid_spec_id_format: line 464; (b) disabling the twin refusal: line 449; (c) first-dash split: line 424 (clone-2 row); (d) plain String parser for Impl::spec: line 407.
+    Probes: multiplicity is now handled (more than one match is refused before the ledger, operator-only, decide and supervised checks); case comparison stays eq_ignore_ascii_case against the uppercased ID; no refusal path weakened, no test removed or ignored.
+    Residual risks (out of round, listed in the PR body): the alias is resolved from AIDA_STORE's project, not dispatch's store; seven-digit or zero-padded sequences are shortened before the width check; with node_seq_width 4 the printed ID is not found. Final run: 152 passed, 2 failed (the reviewer-cleanup writer-scan tests, failing because of the lane sandbox, same as round 0).
+  created_at: 2026-12-22T00:27:59.279549431Z
+  modified_at: 2026-12-22T00:27:59.279549431Z
+  session_id: 01a29ada657a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
