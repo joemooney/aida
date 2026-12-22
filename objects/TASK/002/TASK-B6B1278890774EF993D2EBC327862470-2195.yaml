@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T01:33:53.500146161Z
+modified_at: 2026-12-22T01:34:58.862063797Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -196,6 +196,18 @@ comments:
   created_at: 2026-12-22T01:33:31.832584862Z
   modified_at: 2026-12-22T01:33:31.832584862Z
   session_id: 01a29b5ec008
+- id: 01a29b63-3295-7a23-8a91-5e3f1aaa3173
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 18:4x MST), PR 6428 (TASK-4405) at c5ee34a6: request-changes stands. FINAL ROUND (shrink), codex, same branch, one commit, one push; title keeps (TASK-4405) because this round closes the last AC1 case. Another blocking request-changes after this lands it as (Refs TASK-4405) or closes it.
+    1. The replacement-line formatter never panics: an existing gate_branches value that the TOML writer cannot format (such as a run of 256 apostrophes) is not passed to it; either it is written with the project's own safe basic-string escaping, or init/doctor print "edit your gate_branches declaration by hand and add: <the entry line>" instead. Test with a 256-apostrophe unrelated entry: no panic, exit 0, and the printed guidance, applied, makes the gate read origin/trunk (or the hand-edit text is printed).
+    MUST FAIL, run by the lane: the old formatter call -> the test panics (red).
+    NOT IN THIS ROUND (deferred, in the PR body): the direct mandate refusal's wording for an existing inline map; the AIDA_HOME path in the guidance.
+    CAP 25 changed lines. No second reader (under 50). LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-22T01:34:58.862063797Z
+  modified_at: 2026-12-22T01:34:58.862063797Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
