@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T05:19:40.811084170Z
+modified_at: 2026-12-22T05:19:57.299692701Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -417,6 +417,13 @@ comments:
     ADVISOR SIGNED 2026-12-21 22:2x MST: brief-BUG-2989-r1.md 4cc2ec8e809d (PR 6436 r1 FINAL, Claude, cap 125). Set-aside walk; the race and reads tests are red under the must-fail. A3: main 29-35 s vs 0.81-0.90 s, 2,696 claims, identical output.
   created_at: 2026-12-22T05:19:40.811084170Z
   modified_at: 2026-12-22T05:19:40.811084170Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-282a-7a72-8bfc-f506acd597ad
+  author: joe
+  content: 'Advisor ruling: 4cc2ec8e809d'
+  created_at: 2026-12-22T05:19:56.970635231Z
+  modified_at: 2026-12-22T05:19:56.970635231Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
