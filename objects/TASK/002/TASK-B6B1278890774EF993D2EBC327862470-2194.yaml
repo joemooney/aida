@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:53:54.187376827Z
+modified_at: 2026-12-22T06:59:22.436692120Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -30,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:7b4e6c4c
 - deferred-comment:finding-hash:a7ea22d4
 - deferred-comment:finding-hash:b3085024
+- deferred-comment:finding-hash:c4b7f3b5
 - deferred-comment:finding-hash:f6a51515
 relationships:
 - rel_type:
@@ -278,6 +279,18 @@ comments:
   modified_at: 2026-12-22T06:53:54.187376827Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c8c-2ec4-7653-b352-567ab99b82c4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4b7f3b5
+
+    from-review:PR-6423
+    Reviewed sha: 03064cc047667d8c5a49f7bb4c580d77d5f3e1d6
+
+    Deferred TASK-4406 follow-up, already acknowledged by the advisor. The requested “matching aida dispatch request impl command” should be runnable with the supplied branch. After a denied implementer slot, lane_admission.rs:269–294 can print an unused Git-valid branch such as fix/widget+docs as ready to use because both exact refs are absent. Dispatch submission rejects the plus character at gate/dispatch_authority.rs:794–798. Share the dispatch branch-name rule before printing the supplied branch as ready, and use the new-branch placeholder for a name dispatch refuses. On pinned main aa2b305bc945574145ea0fc690df9b21ada24563 the same validator is present and queue pickup returns the bare slot error at queue_cmd/work.rs:5838. Previous reviewed head 6667728ad9b60387a019552a4bf725405b2425d1: yes, the same scenario fails because the implementation tree and validator are identical.
+  created_at: 2026-12-22T06:59:22.436687640Z
+  modified_at: 2026-12-22T06:59:22.436687640Z
+  session_id: 01a29c892bf3
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
