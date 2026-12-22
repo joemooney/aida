@@ -196,6 +196,13 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_ADVISOR_SESSION_UUID",
     "AIDA_AGENT_",
     "AIDA_AGENT_EFFORT",
+    // Host lifecycle hook env vars; never inherited by vendor children.
+    // trace:STORY-4419 | ai:antigravity
+    "AIDA_AGENT_EXIT_CODE",
+    "AIDA_AGENT_PID",
+    "AIDA_AGENT_ROLE",
+    "AIDA_AGENT_SEAT",
+    "AIDA_AGENT_SPEC",
     "AIDA_AGENT_GATE_",
     "AIDA_AGENT_GATE_APPLIES_TO",
     "AIDA_AGENT_GATE_NAME",
@@ -318,6 +325,8 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_LOW_ENTROPY_BITS",
     "AIDA_MCP_PROFILE",
     "AIDA_MIRROR_SYNC_ATTEST",
+    // trace:STORY-4419 | ai:antigravity
+    "AIDA_NO_HOOKS",
     "AIDA_NO_HUMAN",
     "AIDA_NO_HUMAN_ACKNOWLEDGED",
     "AIDA_NO_HUMAN_MODE",
@@ -334,6 +343,8 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_PROBE_IN",
     "AIDA_PROBE_OUT",
     "AIDA_PROGRESS_ACTIVITY_SECS",
+    // trace:STORY-4419 | ai:antigravity
+    "AIDA_PROJECT_NAME",
     "AIDA_PR_SHIP_ALLOW_IN_DRIVE",
     "AIDA_PR_SHIP_NO_CI_WAIT",
     // Pull diagnostics are local to the invocation, not forwarded to children.
