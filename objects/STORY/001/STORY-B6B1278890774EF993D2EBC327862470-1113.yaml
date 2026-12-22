@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T20:06:29.440875246Z
-modified_at: 2026-12-22T20:08:06.390780797Z
+modified_at: 2026-12-22T21:13:18.489171364Z
 req_type: Story
 tags:
 - containment
@@ -20,6 +20,13 @@ comments:
   content: 'AMENDMENT (Joe 2026-12-22: codex is first-class and must work as well as Claude). This replaces acceptance item (5). The role table drives both vendors through one posture decision. Contained roles: Claude gets AIDA containment, Codex gets --sandbox workspace-write limited to the seat''s worktree. Uncontained roles (advisor, product, integrator, operator): Claude gets posture none, Codex gets full access with --ask-for-approval never, so it can commit, push over ssh, run gh and file specs, the same as an uncontained Claude seat. Added acceptance: (5) a codex --role advisor seat can git commit and push in the primary checkout and run aida add. (6) A codex --role implementer lane cannot write outside its worktree. (7) The launch banner names the effective posture for both vendors in the same words. Note the overlap: STORY-3099 (codex advisor seat, host-executor route, delegated .git writes). If STORY-3099''s route is what codex uses for uncontained roles, build on it and don''t add a second path.'
   created_at: 2026-12-22T20:08:06.390780797Z
   modified_at: 2026-12-22T20:08:06.390780797Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a29f99-fe6f-7cf3-96b5-7f530950e35e
+  author: joe
+  content: 'Landed through aida rapid as #6447 (5a0371cb9b3); CI green, review pending.'
+  created_at: 2026-12-22T21:13:18.489171364Z
+  modified_at: 2026-12-22T21:13:18.489171364Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
