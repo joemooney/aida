@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T20:36:02.301679917Z
+modified_at: 2026-12-22T20:49:30.393247640Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -561,6 +561,13 @@ comments:
   created_at: 2026-12-22T20:36:02.301679002Z
   modified_at: 2026-12-22T20:36:02.301679002Z
   session_id: 01a29f74cae2
+- id: 01a29f84-321d-7d52-9c95-7d14c158780b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 13:50 on #6445 @c331e6846591: LAND. The codex review requested changes on two findings, 89ab64f1 (the clone-folder existence re-check) and f0965e25 (a lease that appears during the store-lock wait). Both are recorded deferred findings on this spec. Neither regresses main: main has no fresh check, so this PR narrows the risk. That''s within Joe''s fast landing rule (only serious findings block) and Joe''s 13:48 goal of at least one merge per hour. The follow-ups stay as findings on BUG-2989. Full CI is green, and A3 went from 17 s to 0.35 s on the live project.'
+  created_at: 2026-12-22T20:49:30.393247640Z
+  modified_at: 2026-12-22T20:49:30.393247640Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
