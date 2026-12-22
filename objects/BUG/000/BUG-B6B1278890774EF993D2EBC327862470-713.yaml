@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T20:14:31.988507104Z
+modified_at: 2026-12-22T20:36:02.301679917Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -31,7 +31,9 @@ tags:
 - deferred-comment:finding-hash:2200a3cc
 - deferred-comment:finding-hash:6581f2fe
 - deferred-comment:finding-hash:72e5dfed
+- deferred-comment:finding-hash:89ab64f1
 - deferred-comment:finding-hash:caf43264
+- deferred-comment:finding-hash:f0965e25
 relationships:
 - rel_type:
     custom: implemented-by
@@ -535,6 +537,30 @@ comments:
   created_at: 2026-12-22T20:11:01.479747782Z
   modified_at: 2026-12-22T20:11:01.479747782Z
   session_id: 01a29f329554
+- id: 01a29f77-dc7d-7272-a4d3-66d7d908e600
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89ab64f1
+
+    from-review:PR-6445
+    Reviewed sha: c331e6846591fe1e37ab75e7a0a2387bf975ea6d
+
+    BUG-2989 A2 requires each claim to classify against “ONE consistent read of its recorded clone path's sessions directory”. At aida-cli-lib/src/coordination.rs:516–525 the clone-root is_dir check runs again before each memo lookup. For two expired claims at the same recorded path, with affirmative matching leases and worktrees that remain accessible independently, if the clone root becomes temporarily inaccessible after the first read, the first uses the captured table and the second bypasses it and falls through to TTL. Both should use the captured table. If the root lookup fails first, that absence likewise is not captured. Pinned main d73beb07745cfd8fe915ec5e687c1923956bc262 can also change answers across those two observations. Include the root availability decision in the per-path snapshot and cover a change in availability between classifications.
+  created_at: 2026-12-22T20:36:02.301645027Z
+  modified_at: 2026-12-22T20:36:02.301645027Z
+  session_id: 01a29f74cae2
+- id: 01a29f77-dc7d-7272-a4d3-66e256cce18c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0965e25
+
+    from-review:PR-6445
+    Reviewed sha: c331e6846591fe1e37ab75e7a0a2387bf975ea6d
+
+    BUG-2989 A2b requires a fresh read “taken just before the removal” and says a live holder “is never pruned”. At aida-cli-lib/src/coordination.rs:2022–2031 the read happens before selecting the removal path. For an expired unpublished reviewer claim, a live matching lease can become readable while the removal waits for the store lock at :2118. The claim remains byte-identical, so the checks under the lock pass and :2130 deletes it without seeing the now-live lease. The shared branch similarly runs claim checks and creates a deletion commit before push at :2047–2053, with no later reviewer-liveness check. Pinned main d73beb07745cfd8fe915ec5e687c1923956bc262 already prunes in the late-lease scenario. Put the fresh reads at the actual local and shared mutation boundaries and cover a lease appearing after the current early probe. The reported mutation test at :6127–6137 only installs a lease before that probe.
+  created_at: 2026-12-22T20:36:02.301679002Z
+  modified_at: 2026-12-22T20:36:02.301679002Z
+  session_id: 01a29f74cae2
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
