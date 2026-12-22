@@ -837,7 +837,15 @@ pub(crate) fn worktree_occupant<'a>(
         .find(|l| l.worktree_path == worktree && is_live(l))
 }
 
+// trace:BUG-2989 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LEASE_TABLE_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
+    #[cfg(test)]
+    LEASE_TABLE_READS.set(LEASE_TABLE_READS.get() + 1);
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Vec::new();

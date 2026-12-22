@@ -418,9 +418,11 @@ channels = ["worktree"]
 sites = 1
 
 # Resolves the lifetime caps ([seat] max_grant_hours, [seat]
-# inline_grant_max_hours, [mandate] max_ttl_hours) through ONE loader, at one
-# site: the global copy (~/.aida) sets a cap, the worktree copy (.aida) may
-# only lower it. trace:TASK-1787 | ai:antigravity trace:STORY-2828 | ai:claude
+# inline_grant_max_hours, [mandate] max_ttl_hours) and default delegations
+# ([seat.default_delegations]) through ONE config reader, at one site: the
+# global copy (~/.aida) sets caps/defaults, the worktree copy (.aida) may only
+# lower/narrow them. trace:TASK-1787 | ai:antigravity trace:STORY-2828 | ai:claude
+# trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
 [readers."aida-cli-lib/src/gate/seat_authority.rs"]
 channels = ["home", "worktree"]
 sites = 1
@@ -915,6 +917,13 @@ glyphs = "policy"
 [keys.worktree.seat]
 max_grant_hours = "policy"
 inline_grant_max_hours = "policy"
+
+# Default delegated child seats per seat on `aida role enter`. Global
+# ~/.aida/config.toml sets/widens defaults; worktree .aida/config.toml may
+# only narrow (intersect) them, never widen.
+# trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+[keys.worktree."seat.default_delegations"]
+"*" = "policy"
 
 [keys.worktree.mandate]
 max_ttl_hours = "policy"
