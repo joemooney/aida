@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T05:48:52.810317606Z
+modified_at: 2026-12-22T06:34:25.403213819Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -182,6 +182,33 @@ comments:
   modified_at: 2026-12-22T05:43:30.379820624Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c75-58b6-72a3-b76b-62f4530dd967
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: e5f1309a6a58941efc3a8f6f40c3c31ef00a4f3e plus native pending patch 2002249db6af9de9. Reviewed the merge-base diff against origin/main, the working-tree diff, and the untracked-file inventory. The host creates the publication commit on exit.
+
+    - AC1: [evidence: behavioral-test] `lane_admission.rs:738` exercises the shell command with the dispatch argument parser and checks the original brief and a free branch. `lane_admission.rs:781` checks the prior diagnostic for an unsupported bind. The production drain test at `session/headless.rs:2255` exercises a denied slot and checks that the existing idle branch is replaced by the new-branch placeholder and the brief survives. It checks the instruction for a non-UTF-8 name. Each mutation failed separately at the intended assertion.
+    - AC2: [evidence: behavioral-test] `lane_admission.rs:738` asserts the operator mandate sentence when dispatch has no covering mandate.
+    - AC3: [evidence: manual-inspection] `queue_cmd/work.rs:5840` and `session/headless.rs:2042` format the same refusal after reservation has failed. The Git lookup reads fully qualified local and origin tracking refs, and anything other than two explicit misses produces the placeholder. The role, slot, and authority checks remain in their existing paths. The advice path performs no submission.
+    - WANTED 2 and amended WANTED 3: [evidence: manual-inspection] The Rust role guidance and shell hook both name `aida dispatch request impl`. `dispatch_args.rs:86` names the project’s default branch for `impl`. The `take` help still describes the PR branch, in accord with the amended criterion.
+
+    Cross-reference and format probes checked role normalization, literal ref prefixes, and shell quoting. Cases with one or both refs present, ambiguous Git diagnostics, and a missing branch input produce the placeholder. A UTF-8 brief uses the existing quoting path. A non-UTF-8 brief adds manual-entry guidance. The probe is a point-in-time view of local and origin tracking refs. The new bind denial seam is test-only and consumed once.
+
+    The CLI build ran before the final targeted suite. The warning-free Cargo check, formatting, 440-test ratchet manifest, 11 structural tests, 51 FAST gates, and 58 CI guard tests all passed.
+
+    Final publish-evidence job `j20261222T062206206-2-0-8a9143485d17` tested frozen tree `9a636c1aa481b0c176f996f99d0a0cc94bf90e1a` and exited 0. All 30 tests passed, including `session::drain_bind_refusal_keeps_the_brief_and_requires_a_new_branch`.
+
+    ```text
+    test codex_tool_env::tests::bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording ... FAILED
+    ```
+
+    The real test emitted no SKIP line. Job `j20261222T061311786-2-0-22a83631315e` exited 101 at Codex requested-seat preflight with `ForeignNamespace`, the same lane failure recorded above at the prior head. A passing run outside the lane at the new head is still required before landing.
+  created_at: 2026-12-22T06:34:25.403213819Z
+  modified_at: 2026-12-22T06:34:25.403213819Z
+  session_id: 01a29c4b6463
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
