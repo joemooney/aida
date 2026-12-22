@@ -125,7 +125,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida db merge-gate` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida db retire-legacy-ids` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida db workspace-init` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida db status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida db status` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida db block` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida db block claim` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida db block list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
