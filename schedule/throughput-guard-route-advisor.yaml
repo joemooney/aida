@@ -5,4 +5,20 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6428+6427 train due ~22:34; lanes waiting on dell1 load.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6423.
+
+  land #6427 (the reconciler shows STALE-CI-BASE: update branch from base) (#6427 is approved at 7f2e0ced and has not landed for 67 min (approved at 7f2e0ced6929))
+due_since: 2026-12-22T06:16:56.367918753Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-22T06:16:56Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6423.
+
+    land #6427 (the reconciler shows STALE-CI-BASE: update branch from base) (#6427 is approved at 7f2e0ced and has not landed for 67 min (approved at 7f2e0ced6929))
