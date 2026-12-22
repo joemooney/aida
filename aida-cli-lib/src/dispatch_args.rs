@@ -83,8 +83,8 @@ pub enum DispatchRequestVerb {
         #[clap(long, value_enum)]
         vendor: Option<DispatchVendor>,
     },
-    /// Create/reuse a fresh worktree off `origin/main` and launch a background
-    /// implementer lane with a frozen brief.
+    /// Create/reuse a fresh worktree off the project's default branch and
+    /// launch a background implementer lane with a frozen brief.
     #[clap(alias = "lane")]
     Impl {
         /// Short worktree/session name (`^[A-Za-z0-9._-]{1,60}$`).
