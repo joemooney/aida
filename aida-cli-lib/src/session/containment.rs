@@ -281,8 +281,8 @@ thread_local! {
 /// argv: the contained Claude flags are permitted, and the legacy os_wrap is
 /// not applied (the wrapper owns the boundary). Outside it, a Claude AIDA
 /// composition under `claude = "aida"` refuses by name
-/// ([`CLAUDE_WRAPPER_UNWIRED`]): every surface not yet wired to the wrapper
-/// fails closed rather than run the Claude-native boundary instead.
+/// ([`CLAUDE_WRAPPER_RESUME_UNSUPPORTED`]). Only wrapper-owned launches may
+/// compose, and the wrapper does not support resume.
 // trace:TASK-2708 | ai:claude
 pub(crate) struct ClaudeWrapperComposition(bool);
 
@@ -302,10 +302,10 @@ pub(crate) fn composing_for_claude_wrapper() -> bool {
     CLAUDE_WRAPPER_COMPOSITION.with(std::cell::Cell::get)
 }
 
-/// The named refusal for a Claude AIDA launch surface the wrapper does not
-/// own yet, under `[contained.vendors] claude = "aida"`.
+/// The refusal for launches outside the wrapper's ownership, including resume.
 // trace:TASK-2708 | ai:claude
-pub(crate) const CLAUDE_WRAPPER_UNWIRED: &str = "[contained.vendors] claude = \"aida\" selects AIDA's shared contained wrapper, which supports foreground headless Claude launches, coordinators, private-PTY agent-new and AIDA-supervised background launches so far; this launch surface (resume) refuses rather than fall back. Remove `claude` from [contained.vendors] to use the Claude-native boundary.";
+// trace:TASK-3219 | ai:codex
+pub(crate) const CLAUDE_WRAPPER_RESUME_UNSUPPORTED: &str = "[contained.vendors] claude = \"aida\" selects AIDA's shared contained wrapper. The wrapper refuses launches it does not own and does not support resume. Remove `claude` from [contained.vendors] to use the Claude-native boundary.";
 
 /// Effective launch boundary. Native never grants AIDA containment authority.
 // trace:TASK-2631 | ai:codex
@@ -787,7 +787,7 @@ pub(crate) fn claude_contained_flags_for_roots(
     anyhow::ensure!(
         composing_for_claude_wrapper()
             || !claude_uses_contained_wrapper(&headless_worktree_root())?,
-        CLAUDE_WRAPPER_UNWIRED
+        CLAUDE_WRAPPER_RESUME_UNSUPPORTED
     );
     Ok(vec![
         "--setting-sources".to_string(),

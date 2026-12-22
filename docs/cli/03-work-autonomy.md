@@ -561,6 +561,7 @@ These three support the autonomy machinery rather than driving work directly.
 - `aida goal advisor history` lists every goal, newest first (`--json` for JSON).
 
 The goal appears in the advisor's launch context (`## Goal`), in `aida session handoff --seat advisor --show` (after the mandate), and on the `goal:` line of `aida whoami` in the advisor seat, where the seat purpose moves to its own `purpose:` line. Other seats never see it: implementers already have their spec as their goal. Each record carries a `scope` key (today the default branch).
+In `aida whoami`, `working:` is followed by the session's `grant:` (or `grant: none`) and, when active, a separate `mandate:` line.
 
 ### `aida schedule` (alias `aida cron`)
 
@@ -763,6 +764,19 @@ read_allowlist = ["/data/shared", "/home/me/.config/some-tool"]
 ```
 
 When `read_allowlist` is **non-empty**, the wrapper replaces the broad `--ro-bind / /` with an enumerated set: the essential system/toolchain paths (`/usr`, `/lib*`, `/etc`, `/nix`, `/opt`, `/run`, `/var`, …) needed for `claude`/`node`/`cargo` to run, **plus** your allowlist, **plus** the worktree (still read-write). Everything else — including host credential dirs — is simply **not present** in the sandbox. **Strictly opt-in:** with the key absent (the default), behavior is byte-for-byte unchanged. Listed paths use a try-bind, so a listed-but-absent path is skipped rather than aborting the launch. **Stronger but more fragile** — if a toolchain needs a path you didn't enumerate it will break, so tune it live on your deploy distro. Requires `os_wrap = true`.
+
+### Rapid mode — `aida rapid land`
+
+When the operator is at the keyboard and wants a change on main now, `aida rapid land` (an aida-extensions command) skips the seat process: no brief, lane, reviewer seat, merge hold, train, mandate, or deputy. From a branch with committed work it checks formatting, pushes, opens a PR labelled `aida:rapid`, waits for CI, and squash-merges on green. If CI is red it stops and leaves the PR open.
+
+```bash
+git switch -c my-fix            # commit on a branch, not on main
+aida rapid land --spec <spec-id>  # push, PR, wait for CI, merge, comment on the spec
+aida rapid status               # open rapid PRs and landings not yet reviewed
+aida rapid review --mark        # the unreviewed range for one reviewer, then mark it
+```
+
+Review comes after the landing and never blocks it. Each landing is recorded in `~/.aida/rapid/ledger.jsonl`, and `aida rapid review` prints the unreviewed commit range so one reviewer can read it in a single pass. Findings become fix-forward specs. CI is the only gate, so add `--full` when the change needs CI's full tier.
 
 ---
 

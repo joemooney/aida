@@ -1322,11 +1322,17 @@ impl GitBackend {
         if !self.metadata_path.exists() {
             return Ok(StoreMetadata::default());
         }
-        let content = std::fs::read_to_string(&self.metadata_path)
+        self.load_metadata_with(|path| std::fs::read_to_string(path))
+    }
+
+    fn load_metadata_with(
+        &self,
+        read: impl FnOnce(&Path) -> std::io::Result<String>,
+    ) -> Result<StoreMetadata> {
+        let content = read(&self.metadata_path)
             .with_context(|| format!("Failed to read {}", self.metadata_path.display()))?;
-        let meta: StoreMetadata = serde_yaml::from_str(&content)
-            .with_context(|| format!("Failed to parse {}", self.metadata_path.display()))?;
-        Ok(meta)
+        serde_yaml::from_str(&content)
+            .with_context(|| format!("Failed to parse {}", self.metadata_path.display()))
     }
 
     /// The current `metadata.yaml`, or `None` when there is none yet.
@@ -1355,6 +1361,19 @@ impl GitBackend {
     // trace:BUG-1629 | ai:claude
     pub fn read_metadata_only(root: &Path) -> Result<RequirementsStore> {
         Self::without_initialization(root).load_metadata_only()
+    }
+
+    /// Read the canonical metadata through a checked regular-file handle.
+    // trace:STORY-3181 | ai:codex
+    pub fn read_regular_metadata_only(root: &Path) -> Result<RequirementsStore> {
+        let backend = Self::without_initialization(root);
+        let meta = backend.load_metadata_with(|path| {
+            crate::seat_clone_detect::read_regular_file_result_with_limit(
+                path,
+                crate::object_store::STORE_FILE_READ_LIMIT,
+            )
+        })?;
+        Ok(backend.assemble_store(meta, Vec::new()))
     }
 
     /// Access an existing store without creating directories during observation.

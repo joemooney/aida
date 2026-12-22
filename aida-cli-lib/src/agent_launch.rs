@@ -1325,6 +1325,39 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         branch,
         base,
     } = cmd.options();
+    // An explicit --role whose user config marks it uncontained launches as an
+    // explicit bypass would. Both posture inputs are set: each vendor's arm
+    // reads only its own (Claude --permission-mode, Codex and agy
+    // --bypass-sandbox). Explicit posture flags and --no-default-flags win.
+    // trace:STORY-HOME-1113 | ai:claude
+    let role_uncontained = !*no_default_flags
+        && !*sandbox
+        && permission_mode.is_none()
+        && !*bg
+        && match role.as_deref() {
+            Some(r) => {
+                let base = match cwd {
+                    Some(dir) => dir.clone(),
+                    None => std::env::current_dir()?,
+                };
+                let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+                crate::agent_config::load_role_uncontained(&root, r)?
+            }
+            None => false,
+        };
+    if role_uncontained {
+        eprintln!(
+            "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
+            role.as_deref().unwrap_or_default()
+        );
+    }
+    let role_permission_mode = role_uncontained.then(|| "bypassPermissions".to_string());
+    let permission_mode = if role_permission_mode.is_some() {
+        &role_permission_mode
+    } else {
+        permission_mode
+    };
+    let bypass_sandbox = &(*bypass_sandbox || role_uncontained);
     // trace:STORY-2215 STORY-2254 | ai:claude — detached launches never mint inline.
     GRANT_INLINE_OFFER.store(
         inline_offer_enabled(*grant_inline, *bg),
@@ -3797,7 +3830,7 @@ pub(crate) fn agent_new_bg_dispatch(
         && session::claude_uses_contained_wrapper(&project_root)?;
     if wrapper {
         // S3 starts fresh only. In particular an interactive background
-        // dispatcher must not offer the still-unwired resume picker.
+        // dispatcher must not offer the resume picker.
         resume.prompt_enabled = false;
         anyhow::ensure!(
             !flag_options.rotate,
@@ -3805,7 +3838,7 @@ pub(crate) fn agent_new_bg_dispatch(
         );
         anyhow::ensure!(
             resume.direct_target.is_none(),
-            "contained Claude resume waits for private-state lifecycle support"
+            session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
         );
         anyhow::ensure!(
             prompt.auto_prompt || prompt.explicit_prompt.is_some(),
@@ -8548,16 +8581,38 @@ pub(crate) fn run_agent_generation_with_io(
             }),
         )
     });
+    // trace:STORY-4419 | ai:antigravity
+    let registered_ok = std::cell::Cell::new(false);
+    let mut host_hook_guard: Option<crate::host_hooks::AgentHookGuard> = None;
     let mut shutdown = None;
     let status = supervise_spawned_child(
         config.agent_type,
         child_pid,
         deferred_warnings,
-        || match registered {
-            Some(id) => Ok(id),
-            None => register.take().expect("registry callback")(),
+        || {
+            let res = match registered {
+                Some(id) => Ok(id),
+                None => register.take().expect("registry callback")(),
+            };
+            if res.is_ok() {
+                registered_ok.set(true);
+            }
+            res
         },
         || {
+            // Fire host agent-launch hooks only after the registry row was written.
+            // trace:STORY-4419 | ai:antigravity
+            if !background && registered_ok.get() {
+                host_hook_guard = Some(crate::host_hooks::AgentHookGuard::enter(
+                    &plan.project_root,
+                    config.agent_type,
+                    &plan.name,
+                    plan.role.as_deref(),
+                    child_seat.as_deref(),
+                    plan.current_spec.as_deref(),
+                    child_pid,
+                ));
+            }
             let pending = mail_wake == Some(agent_registry::MailWake::Pending);
             let root = &plan.project_root;
             let _wake_stop = (pending && !background).then(|| {
@@ -8571,6 +8626,10 @@ pub(crate) fn run_agent_generation_with_io(
                     pty.expect("private PTY")
                         .wait(&mut run.child, input, output)
                 };
+                // trace:STORY-4419 | ai:codex
+                if let (Some(guard), Ok(status)) = (&mut host_hook_guard, &status) {
+                    guard.record_exit_code(status.code());
+                }
                 status
                     .and_then(|status| run.vendor_exit(status))
                     .map_err(std::io::Error::other)
@@ -8623,6 +8682,10 @@ pub(crate) fn run_agent_generation_with_io(
     }
     if let Some(restore) = title_restore {
         agent_registry::restore_terminal_title(restore);
+    }
+    // trace:STORY-4419 | ai:antigravity
+    if let Some(guard) = host_hook_guard {
+        guard.finish(status.code());
     }
     let native_session_id =
         match agent_registry::mark_agent_ended(&plan.project_root, config.agent_type, child_pid) {
