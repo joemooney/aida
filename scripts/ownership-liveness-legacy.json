@@ -20,7 +20,7 @@
   "aida-cli-lib/src/coordination.rs:bug_1764_absent_pid_start_time_is_unverifiable_not_live:process_identity_is_alive": 1,
   "aida-cli-lib/src/coordination.rs:partition_claims:probe_live_claude_sessions": 1,
   "aida-cli-lib/src/coordination.rs:probe_session_liveness:probe_live_claude_sessions": 1,
-  "aida-cli-lib/src/coordination.rs:probe_session_liveness_with:lease_state_for": 1,
+  "aida-cli-lib/src/coordination.rs:probe_session_liveness_memo:lease_state_for": 1,
   "aida-cli-lib/src/coordination.rs:strictly_alive:pid_is_alive": 1,
   "aida-cli-lib/src/dev_autopromote.rs:pid_alive:pid_is_alive": 1,
   "aida-cli-lib/src/disk_emergency.rs:live_holders:lease_owner_process_gone": 1,
