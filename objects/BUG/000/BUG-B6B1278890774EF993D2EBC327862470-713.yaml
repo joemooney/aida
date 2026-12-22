@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-21T23:50:28.074823263Z
+modified_at: 2026-12-22T00:30:23.665518417Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -168,6 +168,24 @@ comments:
   modified_at: 2026-12-21T23:28:31.996611049Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b28-1019-7fb0-b00e-cac5c7382e10
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `8034f618b34958f850bc88e8d831d7dcb1275335` and the native seat's pending publication diff. The round patch is confined to `aida-cli-lib/src/coordination.rs` with 24 additions, one deletion, and patch ID `5d60000e0d9cf3ea9d53a3b16368b789f8340b96`. The reviewed file blob is `182ad1904f84d26af73cdc999d20b03afc5094b7`.
+
+    A1: [evidence: behavioral-test]. `coordination.rs:555` resolves the sessions directory and retains the recorded clone path on resolution failure. The separate success and failure variants preserve the distinction between resolved identities and fallback keys. The tests at `coordination.rs:6057` and `coordination.rs:6116` check snapshot parity for multiple claims and directories, including a missing directory, and one read across a real path and its symlink. The recorded-path mutation failed at two reads versus one.
+
+    The same-host eligibility, case-insensitive lease matching, process checks, and TTL backstop still govern the verdict. Remote claims and process-backed claims do not load a snapshot. Existing tests were retained. The two known residual cases are a 4,096-byte-or-longer sessions path whose read fails after canonicalization and a symlink retargeted between resolution and read. Both are listed on PR 6430.
+
+    A3: [evidence: manual-inspection]. Product will measure `aida team --json` before and after on the operator workstation at the published head, record the session-file and claim counts, and add the result to the PR body.
+
+    The final CLI build exited 0 before the final targeted run, which passed 183 tests with both BUG-2989 regressions named. The package check passed without warnings. Formatting, the ratchet manifest, the structural guards, all 51 fast gates, and all 58 CI guard tests passed.
+  created_at: 2026-12-22T00:30:23.665518417Z
+  modified_at: 2026-12-22T00:30:23.665518417Z
+  session_id: 01a29b0325de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
