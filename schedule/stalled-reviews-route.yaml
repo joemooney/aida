@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-22T00:40:36.294768545Z
+last_run: 2026-12-22T01:04:02.008215669Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'Unchanged: every request-changes PR has a ruled round; 6424 r2, 6432 r1, 6428 r1 signed 17:3x.'
+note: All open PRs have ruled rounds; lane cap 6 at 18:04.
