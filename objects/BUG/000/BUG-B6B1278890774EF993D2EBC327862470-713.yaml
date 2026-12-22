@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T06:13:09.771507699Z
+modified_at: 2026-12-22T06:13:27.979918551Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -493,6 +493,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2989-b1-exact-path` at head `unavailable`.'
   created_at: 2026-12-22T06:13:09.771504159Z
   modified_at: 2026-12-22T06:13:09.771504159Z
+  session_id: 01a29c37a7c6
+- id: 01a29c62-272b-7c01-8b30-e01ccbb80783
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2989-b1-exact-path` at head `unavailable`.'
+  created_at: 2026-12-22T06:13:27.979914365Z
+  modified_at: 2026-12-22T06:13:27.979914365Z
   session_id: 01a29c37a7c6
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
