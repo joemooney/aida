@@ -148,6 +148,13 @@ comments:
   modified_at: 2026-12-22T00:21:00.697515098Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b1f-8584-7de3-8f5d-1b6d92619319
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR 6432 at f833bb0c69d5c7a55363bbf5373140ef4c763af8, using the generated worksheet. Reviewed all of the landed diff against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5. Landed tree 8d9c2abe5d6579a0e47db791bd6d0c31715b9f14 equals the original PR head''s tree. Git diff --check passed. BUG-2990 (bug protocol), the PR touches at least one test file — met (aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs).. No triage reason was given.'
+  created_at: 2026-12-22T00:21:04.004142305Z
+  modified_at: 2026-12-22T00:21:04.004142305Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29b20-ac50-7470-902b-e0f1bbba983f
   author: aida-publication-done
   content: Implementer push f833bb0c69d5 declared this spec complete for its scope; Done until it lands.
@@ -170,6 +177,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a29b1f-8584-7de3-8f5d-1b5c14c1e44c
+  author: joe
+  timestamp: 2026-12-22T00:21:04.004117405Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 - id: 01a29b20-ac50-7470-902b-e0e98e5c0c0c
   author: aida-publication-done
   timestamp: 2026-12-22T00:22:19.472432824Z
