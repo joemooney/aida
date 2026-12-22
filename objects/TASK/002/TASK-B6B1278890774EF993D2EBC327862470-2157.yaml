@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-22T22:52:57.308161723Z
+modified_at: 2026-12-22T23:01:24.684238280Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105236a4
@@ -914,6 +914,13 @@ comments:
   created_at: 2026-12-22T22:52:57.308153400Z
   modified_at: 2026-12-22T22:52:57.308153400Z
   session_id: 01a29fa89336
+- id: 01a29ffc-f5d5-7f11-8e43-284093bfefe9
+  author: joe
+  content: 'REVIEW SCOPE for #6431 @ab877fa53ef4 (advisor): read the WHOLE diff over 69d7f208813, about 125 changed lines including about 47 production lines, not only the last fix-round delta. The chmod test case now uses mode 0o400 instead of the reference''s 0o700: confirm the case still proves a mode change is detected.'
+  created_at: 2026-12-22T23:01:24.684238280Z
+  modified_at: 2026-12-22T23:01:24.684238280Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
