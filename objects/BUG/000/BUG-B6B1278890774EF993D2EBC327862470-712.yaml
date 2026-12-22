@@ -15,12 +15,12 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T00:53:31.813952831Z
+modified_at: 2026-12-22T01:13:13.374481376Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -373,6 +373,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29b4f-459e-7a00-9a16-99b3fd2e73ab
+  author: dirtlab
+  timestamp: 2026-12-22T01:13:13.374546953Z
+  session_id: 01a29b3cf09c
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -386,3 +395,9 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
+attention_reason:
+  category: design-fork
+  detail: 'Round r2 (PR 6424 at 8f62e0c07c1): the signed reference reference-BUG-2988-r2.patch (patch-id 75e2c553c7a7b7a4, applied exactly) cannot go green. Its new test a_legacy_id_with_a_digit_in_its_prefix_is_accepted runs remove_dir_all(&f.store) to switch to a legacy requirements.yaml, but the store dir also holds registry/team.toml, the roster the fixture''s advisor grant is checked against (seat_authority::roster_store resolves the same .aida/config.toml store). submit_request then fails on the grant BEFORE validate_spec_in_store runs: ''advisor seat grant ... was rejected: the team roster no longer allows bug-1618-hermetic-test-user the advisor seat'' (test line 392). Lane runs: fixed tree = 1 passed (BUG-CLONE--050 test ok), 1 FAILED (the V2-1-050 test, roster error); must-fail tree (whole-ID object check) = the same roster error, so the must-fail is red for the wrong reason and proves nothing. Root cause: the distributed lookup (dispatch_deps::load_store_uncounted) and the roster read the same store, so a legacy-yaml project has no roster and dispatch cannot run there at all. The V2-1-050 case is only reachable in a distributed store, and relative_object_path refuses a digit prefix. Any working test is a different fixture design and the reference is already exactly at the 40-line cap. Nothing committed or pushed; worktree holds the uncommitted reference patch.'
+  lean: 'Keep the code line from the reference (prefix as on main, object-ID rule on the node part only). Rewrite the test so the store dir and roster stay: e.g. keep .aida-store and write the V2-1-050 record as an object file under a valid object path (record spec_id V2-1-050), if the object loader accepts it; otherwise test validate_spec_in_store directly with a legacy store in a project that does not go through the grant check. Needs a new cap of about 50.'
+  raised_by: implementer
+  raised_at: 2026-12-22T01:13:13.374481376Z

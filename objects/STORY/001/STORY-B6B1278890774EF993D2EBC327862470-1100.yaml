@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:04:00.433071946Z
+modified_at: 2026-12-22T01:13:10.596757703Z
 req_type: Story
 tags:
 - agent
@@ -500,6 +500,18 @@ comments:
   modified_at: 2026-12-22T01:04:00.433065296Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b4f-3ac4-7120-a965-11c6b7cb0075
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed1c6a53030 (round 2, PR 6380). Diff vs origin/main...HEAD reviewed; round-2 commit is 31 changed lines, 5 production (host_hooks.rs fire: canonicalize crate::home_dir() once, run no hook unless equal; module comment gives the reason).
+    Acceptance evidence: host_hooks_never_run_through_a_linked_home (linked home runs neither launch nor exit hook; real path runs both). Must-fail: with .filter(real) removed, host_hooks_tests.rs:191 left "agent-launch\nagent-exit\n" right "". Final runs: aida-ci-guards 58 ok, aida-cli-lib host_hooks 6 ok, story_4419_host_hooks 1 ok; make check-ci-fast rc=0.
+    Probe findings: no fail-open (canonicalize error means no hooks). No existing test weakened; one test moved to the real tempdir path.
+    Residual risks: the home is checked by path and then opened by path, so a link swapped in between is not caught (needs a writer on home's parent; BUG-2985 covers contained seats). A HOME with a trailing slash or '..' runs no hooks (strict reading of the ruling). Contained exit-code test stays deferred.
+  created_at: 2026-12-22T01:13:10.596757703Z
+  modified_at: 2026-12-22T01:13:10.596757703Z
+  session_id: 01a29b24cf4f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
