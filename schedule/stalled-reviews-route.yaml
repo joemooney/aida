@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6438 verdict in; ruling now.
+due_since: 2026-12-22T05:59:24.742048984Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T05:44:31.032195147Z
+  job: stalled-reviews
+  error: 'exit 1: '
