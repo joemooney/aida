@@ -299,10 +299,31 @@ fn branch_proposal(project_root: &Path) -> Option<String> {
 /// The refusal every mandate gets in this repository when only the operator's
 /// missing `[gate_branches]` line causes it. Setup shows it before the first one.
 // trace:TASK-HOME-2195 | ai:codex
+// trace:TASK-4405 | ai:codex
 pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
     let refusal = committed_tip(project_root).err()?.to_string();
     let proposal = branch_proposal(project_root)?;
-    refusal.ends_with(&proposal).then_some(refusal)
+    let reason = refusal.strip_suffix(&proposal)?;
+    let (_, entry) = proposal.split_once("\n[gate_branches]\n")?;
+    let Some(mut branches) = operator_layer().ok()?.gate_branches.transpose().ok()? else {
+        let hint = format!("{reason}. Add these lines to ~/.aida/config.toml:");
+        return Some(format!("{hint}\n[gate_branches]\n{entry}"));
+    };
+    branches.extend(toml::from_str::<BTreeMap<String, String>>(entry).ok()?);
+    let entries = branches
+        .into_iter()
+        .map(|(path, branch)| {
+            // A quoted key uses one physical line even when the string contains a newline.
+            let value = if branch.contains('\n') {
+                toml_edit::Key::new(branch).to_string()
+            } else {
+                toml::Value::String(branch).to_string()
+            };
+            format!("{} = {value}", toml_edit::Key::new(path))
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!("{reason}. In ~/.aida/config.toml, remove the entire gate_branches declaration (every line of an inline assignment, the whole [gate_branches] table, or all gate_branches dotted keys). Paste the following before the first table header, or at the end if there are no tables:\ngate_branches = {{ {entries} }}"))
 }
 
 /// One `[gate_branches]` line. The path is written as a TOML key, which can't

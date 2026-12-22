@@ -94,7 +94,7 @@ fn run_init_nested_repo_ignores_parent_choices() {
 
 // trace:TASK-HOME-2195 | ai:codex
 fn check_gate_branch_notes(has_main: bool, operator_entry: bool) {
-    const GUIDANCE: &str = "add these lines to ~/.aida/config.toml, only the second if [gate_branches] is there already:\n[gate_branches]\n\"";
+    const GUIDANCE: &str = "Add these lines to ~/.aida/config.toml:\n[gate_branches]\n\"";
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         let init = String::from_utf8_lossy(&output.stderr);
         let doctor = String::from_utf8_lossy(&output.stdout);
@@ -162,4 +162,39 @@ fn init_and_doctor_keep_quiet_with_origin_main() {
 #[test]
 fn init_and_doctor_keep_quiet_with_operator_entry() {
     check_gate_branch_notes(false, true);
+}
+
+// trace:TASK-4405 | ai:codex
+#[test]
+fn gate_branch_note_replaces_existing_operator_tables() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let origin = tmp.path().join("origin");
+    git(tmp.path(), &["init", "-b", "trunk", "origin"]);
+    git(&origin, &["commit", "--allow-empty", "-m", "product"]);
+    git(tmp.path(), &["clone", "origin", "project"]);
+    let root = tmp.path().join("project");
+    let config = crate::aida_home_dir().unwrap().join(".aida/config.toml");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    let table = "[gate_branches]\n'/existing.git' = 'main'\n";
+    let human_gates = "[mandate.human_gates]\nops = ['ship']\n";
+    for (declaration, expected) in [("gate_branches = {}\n", None), (table, Some("main"))] {
+        let original = format!("{declaration}{human_gates}");
+        std::fs::write(&config, &original).unwrap();
+        let note = crate::gate::mandate_gates::missing_gate_branch_note(&root).unwrap();
+        let (guidance, paste) = note.split_once('\n').unwrap();
+        let removes_declaration = guidance.contains("remove the entire gate_branches declaration");
+        let before_first_table = guidance.contains("before the first table header");
+        assert!(removes_declaration && before_first_table, "{note}");
+        let remaining = original.strip_prefix(declaration).unwrap();
+        let updated = format!("{paste}\n{remaining}");
+        std::fs::write(&config, &updated).unwrap();
+        let gates = crate::gate::mandate_gates::load_human_gates(&root).unwrap();
+        assert_eq!(gates.describe(), "ship (committed gates from origin/trunk)");
+        let parsed: toml::Table = toml::from_str(&updated).unwrap();
+        let previous = parsed["gate_branches"].get("/existing.git");
+        assert_eq!(previous.and_then(toml::Value::as_str), expected);
+    }
 }
