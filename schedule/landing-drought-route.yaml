@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6415 is next after train 6417 (last CI part running); waits only for that train.
+due_since: 2026-12-22T05:32:08.831608481Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-22T05:20:32.420065706Z
+  job: landing-drought
+  error: 'exit 1: '
