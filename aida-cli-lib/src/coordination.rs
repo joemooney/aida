@@ -500,6 +500,11 @@ type LeaseMemo = std::cell::RefCell<
     std::collections::HashMap<String, std::rc::Rc<Vec<crate::leases::SessionLease>>>,
 >;
 
+#[cfg(test)]
+thread_local! {
+    static AFTER_LEASE_READ: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
 fn probe_session_liveness_memo(
     claim: &Claim,
     our_host: &str,
@@ -522,7 +527,14 @@ fn probe_session_liveness_memo(
     let leases = std::rc::Rc::clone(
         memo.borrow_mut()
             .entry(claim.clone_path.clone())
-            .or_insert_with(|| crate::list_leases(clone_root).into()),
+            .or_insert_with(|| {
+                let leases = crate::list_leases(clone_root);
+                #[cfg(test)]
+                if let Some(after) = AFTER_LEASE_READ.take() {
+                    after();
+                }
+                leases.into()
+            }),
     );
     let Some(lease) = crate::find_scope_lease_conflict(&leases, &claim.scope) else {
         return false;
@@ -562,15 +574,26 @@ pub(crate) fn partition_claims(
     let memo = LeaseMemo::default();
     let session_live =
         |c: &Claim| probe_session_liveness_memo(c, our_host, &live_sessions, now, &memo);
-    let mut live = Vec::new();
-    let mut stale = Vec::new();
-    for claim in claims {
-        match claim_staleness(&claim, now, our_host, strictly_alive, &session_live) {
-            Some(reason) => stale.push((claim, reason)),
-            None => live.push(claim),
+    // The memo only confirms live. Every other claim is judged after the walk,
+    // from one fresh read of its path (BUG-2989).
+    let (mut live, mut stale, mut set_aside) = (Vec::new(), Vec::new(), Vec::new());
+    for (i, claim) in claims.into_iter().enumerate() {
+        match !claim.process_backed && session_live(&claim) {
+            true => live.push((i, claim)),
+            false => set_aside.push((i, claim)),
         }
     }
-    (live, stale)
+    set_aside
+        .iter()
+        .for_each(|(_, c)| drop(memo.borrow_mut().remove(&c.clone_path)));
+    for (i, claim) in set_aside {
+        match claim_staleness(&claim, now, our_host, strictly_alive, &session_live) {
+            Some(reason) => stale.push((claim, reason)),
+            None => live.push((i, claim)),
+        }
+    }
+    live.sort_by_key(|(i, _)| *i);
+    (live.into_iter().map(|(_, c)| c).collect(), stale)
 }
 /// Sanitize a scope into a safe, collision-resistant filename stem. Lowercases,
 /// keeps `[a-z0-9._-]`, maps every other byte to `_`. A trailing FNV-1a hash of
@@ -6074,7 +6097,82 @@ ttl_secs = 1800
         });
         crate::leases::LEASE_TABLE_READS.set(0);
         partition_claims(claims.into(), at("2026-10-01T23:00:00Z"), "local");
-        assert_eq!(crate::leases::LEASE_TABLE_READS.replace(0), 2);
+        assert_eq!(crate::leases::LEASE_TABLE_READS.replace(0), 4);
+    }
+
+    fn bug_2989_lease(root: &Path, scope: &str) {
+        let (dir, wt) = (crate::leases::leases_dir(root), root.join("wt"));
+        std::fs::create_dir_all(&wt)
+            .and(std::fs::create_dir_all(&dir))
+            .unwrap();
+        let lease: crate::SessionLease = serde_json::from_value(serde_json::json!({
+            "id": "feedbeef0002", "scope": scope, "slug": "s", "owner": "t", "branch": "b", "hostname": "h",
+            "worktree_path": wt, "started_at": Utc::now().to_rfc3339(),
+            "pid_namespace": crate::agent_registry::current_pid_namespace() }))
+        .unwrap();
+        std::fs::write(
+            dir.join("feedbeef0002.toml"),
+            toml::to_string(&lease).unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn bug_2989_claim(root: &Path, scope: &str) -> Claim {
+        let (clone_path, scope) = (root.display().to_string(), scope.to_string());
+        Claim {
+            clone_path,
+            scope,
+            ..lease_claim("local", 1, "2026-10-01T22:00:00Z")
+        }
+    }
+
+    /// Membership and reasons equal a fresh read per claim: a real lease under
+    /// the target and an alias, beside malformed and unreadable records.
+    #[test]
+    fn bug_2989_partition_matches_a_fresh_read_per_claim() {
+        let fixture = tempfile::tempdir().unwrap();
+        let (clone, alias) = (fixture.path().join("clone"), fixture.path().join("alias"));
+        bug_2989_lease(&clone, "BUG-9999");
+        let dir = crate::leases::leases_dir(&clone);
+        std::fs::write(dir.join("bad.toml"), "scope = [").unwrap();
+        std::fs::write(dir.join("locked.toml"), "").unwrap();
+        let locked = std::os::unix::fs::PermissionsExt::from_mode(0);
+        std::fs::set_permissions(dir.join("locked.toml"), locked).unwrap();
+        std::os::unix::fs::symlink(&clone, &alias).unwrap();
+        let claims: Vec<Claim> = [
+            (&clone, "BUG-9999"),
+            (&alias, "BUG-9999"),
+            (&clone, "X-1"),
+            (&alias, "X-1"),
+        ]
+        .map(|(root, scope)| bug_2989_claim(root, scope))
+        .into();
+        let now = Utc::now();
+        let probe = |c: &Claim| probe_session_liveness(c, "local");
+        let fresh = |c: &Claim| claim_staleness(c, now, "local", strictly_alive, probe);
+        let want: Vec<_> = claims.iter().map(|c| (c.scope.clone(), fresh(c))).collect();
+        let (live, stale) = partition_claims(claims, now, "local");
+        let mut got: Vec<_> = stale.into_iter().map(|(c, r)| (c.scope, Some(r))).collect();
+        got.extend(live.into_iter().map(|c| (c.scope, None)));
+        assert_eq!(got.iter().filter(|g| g.1.is_none()).count(), 2, "{got:?}");
+        assert!(
+            got.len() == 4 && want.iter().all(|w| got.contains(w)),
+            "{got:?} {want:?}"
+        );
+    }
+
+    /// The race shape: the first read is empty, a lease is written, and a
+    /// later claim for it is live.
+    #[test]
+    fn bug_2989_a_lease_written_after_the_first_read_is_seen() {
+        let fixture = tempfile::tempdir().unwrap();
+        let clone = fixture.path().join("clone");
+        std::fs::create_dir_all(crate::leases::leases_dir(&clone)).unwrap();
+        let root = clone.clone();
+        AFTER_LEASE_READ.set(Some(Box::new(move || bug_2989_lease(&root, "BUG-9999"))));
+        let claims = vec![bug_2989_claim(&clone, "BUG-9999"); 2];
+        let (live, stale) = partition_claims(claims, Utc::now(), "local");
+        assert_eq!((live.len(), stale.len()), (2, 0));
     }
 
     /// `partition_claims` is the single entry point every reporting surface
