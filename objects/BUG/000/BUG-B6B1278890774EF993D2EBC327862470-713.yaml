@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T03:22:11.701000482Z
+modified_at: 2026-12-22T03:47:10.463919753Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -335,6 +335,14 @@ comments:
     The closed branch is kept.
   created_at: 2026-12-22T03:22:03.243659041Z
   modified_at: 2026-12-22T03:22:03.243659041Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bdc-39aa-7090-bfe3-3d2ddc2458c4
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 20:5x MST: brief-BUG-2989-b1.md 1ca47a114169 (re-slice b1, Claude, new branch bug-2989-b1-exact-path, new PR, cap 60). The memo is keyed by the exact clone_path string, with no canonicalize and no fallback. A3 re-measured with this build: main about 23 s vs about 0.6 s, 434 lease files, identical output.
+  created_at: 2026-12-22T03:47:10.463919753Z
+  modified_at: 2026-12-22T03:47:10.463919753Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
