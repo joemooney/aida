@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T06:46:31.734824999Z
+modified_at: 2026-12-22T06:47:10.660101097Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -112,6 +112,13 @@ comments:
   content: 'Deferred from #6438 r0 (ruling-6438-r1): (1) automatic rollback of a failed session start needs a design sketch first, covering r0''s six data-loss findings: ignored or showUntrackedFiles=no files, staging trees with tree_published=false, a hook-made commit removed before the branch check, files written after the status sample, and a same-SHA branch collision deleting another command''s branch. (2) Precedence of --path vs the warm pool. (3) r1 names the kept worktree only when --path was given; a default-path start keeps the tree without naming it.'
   created_at: 2026-12-22T06:46:31.734824999Z
   modified_at: 2026-12-22T06:46:31.734824999Z
+  session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
+  harness_version: 2.1.354 (Claude Code)
+- id: 01a29c81-0444-7aa3-92d6-1b241f3f5a88
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `int/bug-2992-relative-path` at head `1a11418686dd9400088761fd8979509dc9020237`.'
+  created_at: 2026-12-22T06:47:10.660095790Z
+  modified_at: 2026-12-22T06:47:10.660095790Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
 history:
