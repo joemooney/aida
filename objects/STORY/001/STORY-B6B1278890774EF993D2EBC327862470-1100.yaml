@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:23:33.657458432Z
+modified_at: 2026-12-22T01:55:03.685528187Z
 req_type: Story
 tags:
 - agent
@@ -538,6 +538,15 @@ comments:
   created_at: 2026-12-22T01:23:33.657454973Z
   modified_at: 2026-12-22T01:23:33.657454973Z
   session_id: 01a29b24cf4f
+- id: 01a29b75-94a6-7053-bac9-5d33bedfad53
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 18:5x MST: brief-STORY-4419-r3.md df7462c1ed3b (PR 6380 LAST round r3, Claude, cap 90). The two reader points left, /proc remounted between the statfs check and exec, and a FUSE /proc stalling statfs past the 4 s event limit, both need mount privileges in the launcher's namespace, which already control what runs there. They are notes, with the follow-up named: exec straight from the descriptor (execveat AT_EMPTY_PATH with a hand-built envp). Non-Linux refuses hooks. The independent review at the new head decides; if it blocks, the operator gets the options (no fifth round).
+    PR 6430 r2: hand-publish from seat -713 is fine (the only difference from the reference is the symlink-first test order, a stronger must-fail); the independent review follows as usual. Any relaunch of BUG-2989 goes to Claude (codex cyber filter).
+  created_at: 2026-12-22T01:55:03.685528187Z
+  modified_at: 2026-12-22T01:55:03.685528187Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
