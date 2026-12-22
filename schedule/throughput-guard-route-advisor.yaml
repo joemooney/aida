@@ -5,4 +5,22 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 6424 approved, queued; 4 lanes running.
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6423.
+
+  land #6380 (the reconciler shows READY: add to next train) (#6380 is approved at 8beda046 and has not landed for 29 min (approved at 8beda0462dee))
+  land #6424 (the reconciler shows READY: add to next train) (#6424 is approved at 8bcf0025 and has not landed for 42 min (approved at 8bcf0025870e))
+due_since: 2026-12-22T04:58:37.779092170Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-22T04:58:37Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6423.
+
+    land #6380 (the reconciler shows READY: add to next train) (#6380 is approved at 8beda046 and has not landed for 29 min (approved at 8beda0462dee))
+    land #6424 (the reconciler shows READY: add to next train) (#6424 is approved at 8bcf0025 and has not landed for 42 min (approved at 8bcf0025870e))
