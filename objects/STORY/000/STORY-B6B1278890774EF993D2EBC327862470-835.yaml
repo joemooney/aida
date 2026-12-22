@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-22T04:57:53.357204540Z
+modified_at: 2026-12-22T05:20:34.121042285Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3201,6 +3201,13 @@ comments:
   created_at: 2026-12-22T04:57:53.357204540Z
   modified_at: 2026-12-22T04:57:53.357204540Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c31-baea-7e12-97da-a3e538ec6420
+  author: joe
+  content: 'Deferred from the b1a reader (advisor 2026-12-21 22:2x; main has all three): (1) a device node at a store file can wait inside open() before the regular-file type check, even with O_NONBLOCK (fix: pin with O_PATH|O_NOFOLLOW, check, then reopen only a regular inode); (2) O_NOFOLLOW covers only the last component, so a symlinked parent folder is followed (fix on Linux: openat2 with RESOLVE_NO_SYMLINKS from a trusted directory handle); (3) see the b1b sketch note on the allocation dispenser.'
+  created_at: 2026-12-22T05:20:34.121042285Z
+  modified_at: 2026-12-22T05:20:34.121042285Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
