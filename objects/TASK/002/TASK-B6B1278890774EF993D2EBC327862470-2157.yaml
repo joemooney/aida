@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-22T05:27:16.186647862Z
+modified_at: 2026-12-22T06:52:47.515175553Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105236a4
@@ -879,6 +879,13 @@ comments:
   content: 'ACTIVATION-GATE FOLLOW-UP (advisor ruling 2026-12-21 22:2x, from the PR 6431 revision-2 reader; main has none of these because it never ends a rotating child on a report Stop): (1) a request published between the launcher''s snapshot and the child''s start reads as fresh, so a later matching Stop can end the child; (2) an empty or malformed prompt-hook payload leaves the previous turn''s stamp, so A''s request and Stop can end B; (3) one poll can combine the stale inode''s timestamps with the replacement''s freshness. All three need the generation-token design: the request and its Stop are bound to one turn issued by the started child, checked on one pinned request snapshot. Not in slice 3.'
   created_at: 2026-12-22T05:27:16.186647862Z
   modified_at: 2026-12-22T05:27:16.186647862Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c86-2960-7232-893a-3705bfd1b68d
+  author: joe
+  content: 'ACTIVATION-GATE FOLLOW-UPS (product, from the PR 6431 revision-3 reader, 2026-12-21; added to the earlier list of the generation token, prompt binding and pinned snapshot): (a) a new turn can start after the monitor reads the previous turn''s clock, and the cached clock then accepts the old pair and sends TERM during the new turn; turn advancement must be serialized with the final turn check and TERM dispatch. (b) a request written to its temp file before the prompt and renamed in during the turn keeps its earlier mtime, so a valid Stop is refused (the child keeps running, as on main); bind the request to the active turn when it is published. (c) two session IDs that sanitize to the same clock key read each other''s clock and refuse a valid pair (the child keeps running); key the shutdown clock by launch ID and check the full session ID in the record.'
+  created_at: 2026-12-22T06:52:47.515175553Z
+  modified_at: 2026-12-22T06:52:47.515175553Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
 history:
