@@ -21,12 +21,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T00:49:42.508784648Z
-modified_at: 2026-12-22T00:49:42.508784648Z
+modified_at: 2026-12-22T00:52:02.746905213Z
 req_type: Story
 tags:
 - sandbox
 - seat
 - worktree
+comments:
+- id: 01a29b3b-e37f-71c3-99ca-ce22ac80eacb
+  author: joe
+  content: |
+    ADVISOR DISPOSITION (2026-12-21 17:5x MST): APPROVED, operator's request. Architecture change to seat launch: the FIRST lane is a SKETCH on this spec (no code), and implementation starts only after advisor sign-off on that sketch.
+    The sketch must answer:
+    1. Which seat work needs the main checkout today, and how it works from a seat worktree: `aida dev build` promotion (primary, clean main only); seat scratch files in .aida/tmp (land queue, rulings, briefs); deputy scripts and runners that cd into the primary; schedule reports; the store worktree (.aida-store) and its writer lock.
+    2. How the seat worktree tracks main without drifting (detached at origin/main, refreshed when; who may commit there; what happens to a dirty seat worktree).
+    3. Naming and the marker (handle, lease, PID, vendor), and how hygiene and `aida agent gc` find and remove an ended seat's worktree without touching a live one or uncommitted work.
+    4. Which vendors and modes it applies to (sandboxed Claude only, or every seat), and the opt-out.
+    5. Slices of 300 lines or less, each with its test plan.
+  created_at: 2026-12-22T00:52:02.746905213Z
+  modified_at: 2026-12-22T00:52:02.746905213Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29b3a-9ce7-7003-b289-2cfa80b7995d
   author: joe
