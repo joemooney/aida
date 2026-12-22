@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T02:33:54.188617374Z
+modified_at: 2026-12-22T02:53:25.249116865Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -222,6 +222,14 @@ comments:
   created_at: 2026-12-22T02:33:54.188613931Z
   modified_at: 2026-12-22T02:33:54.188613931Z
   session_id: 01a29b8b94ae
+- id: 01a29bab-02c3-7591-a7cd-1e8d193cf909
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 20:0x MST), PR 6428 r2 (TASK-4405): the codex lane was stopped by codex's cyber filter after writing the change. The seat (-2195) has 2 uncommitted files the lane says match the reference exactly (gate/mandate_gates.rs + init_cmd_bug_2513 tests). Salvage: verify the patch-id equals 3c71168bcede99ee; run the brief's must-fail (old writer panics, overflow checks on) and the green set; hand-publish ONE commit on top of the launcher's main merge (bundle, ff push, end lease). This is gate/ scope that the ruling asked for: say so in the "pushed" message and the PR body. If it is not equal: relaunch on Claude (cyber filter rule).
+  created_at: 2026-12-22T02:53:25.249116865Z
+  modified_at: 2026-12-22T02:53:25.249116865Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
   author: joe
