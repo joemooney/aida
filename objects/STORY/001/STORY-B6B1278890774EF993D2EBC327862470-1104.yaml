@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T04:31:52.740473055Z
+modified_at: 2026-12-22T05:06:57.660093983Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -246,6 +246,15 @@ comments:
   modified_at: 2026-12-22T04:27:56.077638350Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29c25-43fc-7872-8f1d-18b1b00e7b5f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7f2e0ced692 (PR 6427 round 2). Change: collect_with takes one Instant at view start; mail+grant deadline = start + MAIL_READ_BUDGET; grant wait uses checked_duration_since, an already-passed deadline takes the existing timeout path (grant shown unavailable). SessionInputs gains an aliases loader (NodeAliasMap::load in observed() and both test constructors). Reference patch applied as-is (patch-id a1476aaf24568109, 26 lines). Acceptance evidence [behavioral-test]: harness_session_id_is_preferred_over_the_lease_id (150 ms alias load, 1 s grant reader) passes under 300 ms; must-fail with a fresh Instant::now()+180 ms deadline: red (0.33s). Final run: 82 passed. Gates rc=0: check (0 warnings), fmt, ratchets --only-set, structural guards, check-ci-fast, aida-ci-guards (58), build aida-cli. Probes: display-only path; a timeout yields unavailable, never a grant (no fail-open); no test weakened. Residual (deferred by ruling): stale re-entry advice for a delegation removed from the roster; expiry/revocation fixtures; missing-parent lookup test.
+  created_at: 2026-12-22T05:06:57.660093983Z
+  modified_at: 2026-12-22T05:06:57.660093983Z
+  session_id: 01a29c04e0da
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
