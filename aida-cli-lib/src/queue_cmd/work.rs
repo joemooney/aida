@@ -5835,7 +5835,19 @@ pub(crate) fn handle_queue_work(
                             }
                             Err(error) => return Err(error),
                             Ok(()) => {
-                                let slot = Startup::reserve_pickup()?;
+                                // trace:TASK-HOME-2194 | ai:codex
+                                let slot = Startup::reserve_pickup().map_err(|error| {
+                                    crate::lane_admission::with_dispatch_hint(
+                                        error,
+                                        &role,
+                                        Some(&plan.anchor_display),
+                                        session_branch_override
+                                            .map(|branch| (project_root.as_path(), branch)),
+                                        launch_vendor.as_str(),
+                                        brief_file,
+                                        crate::dispatch::dispatch_record_active,
+                                    )
+                                })?;
                                 *admitted = Some((plan.scope.clone(), id.clone(), slot));
                                 return Ok(());
                             }
@@ -7868,6 +7880,7 @@ pub(crate) fn handle_queue_work(
                             Some((&lease.worktree_path, &lease.branch)),
                             preclaim_orchestrator_corroborated,
                             on_brief_delivery,
+                            brief_file, // trace:TASK-HOME-2194 | ai:codex
                         );
                     }
                     eprintln!(
