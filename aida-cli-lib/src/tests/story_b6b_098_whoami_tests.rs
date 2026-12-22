@@ -527,7 +527,9 @@ fn sample() -> WhoamiView {
         grant: Some(GrantLine::observed(
             grant_fixture(),
             "2026-12-21T00:00:00Z".parse().unwrap(),
+            || None,
         )),
+        grant_unavailable: false,
         goal: Some(GoalLine {
             advisor_goal: None,
             mandate: Some("MANDATE ship-held · 5h50m left · by joe · gates: none".into()),
@@ -571,17 +573,23 @@ fn valid_grant_and_mandate_render_on_separate_lines_in_order() {
 }
 
 #[test]
-fn expired_revoked_and_unreadable_grants_render_refusals() {
-    for why in ["expired", "revoked", "unreadable"] {
+fn grant_refusals_render_without_stale_or_unredacted_advice() {
+    let binding = format!("Session grant aabbccdd… (reviewer) was rejected: it is bound to process 4242, and this process does not run under it. {}", auth::rebind_recovery("reviewer"));
+    let child = r#"This session could not present its grant binding. From your operator terminal, run `eval "$(aida role enter advisor --delegate-seat reviewer)"`, then retry the original launch in that shell (use `aida agent new` for a managed session)"#;
+    let expired = "Session grant aabbccdd… (reviewer) was rejected: it expired. Re-enter it at a terminal: `aida role enter reviewer`";
+    for (seat, text, rejection) in [
+        ("reviewer", binding.as_str(), child),
+        ("unknown", expired, SEAT_RECOVERY),
+        ("unknown", "", SEAT_RECOVERY),
+    ] {
         let mut grant = grant_fixture();
-        grant.valid = false;
-        grant.seat = (why != "unreadable").then(|| "product".into());
-        let seat = grant.seat.as_deref().unwrap_or("unknown");
-        let rejection = format!("was rejected: {why}. → aida role status");
-        let expected = format!("grant: {seat} · REFUSED: Session grant {rejection}");
-        grant.rejection = Some(format!("Session grant aabbccdd… was rejected: {why}."));
+        grant.valid = text.is_empty();
+        grant.seat = (seat != "unknown").then(|| seat.into());
+        let expected = format!("grant: {seat} · REFUSED: {rejection}\n");
+        grant.rejection = (!text.is_empty()).then(|| text.into());
         let mut view = sample();
-        view.grant = Some(GrantLine::observed(grant, Utc::now()));
+        let parent = || Some("advisor".into());
+        view.grant = Some(GrantLine::observed(grant, Utc::now(), parent));
         let out = view.render_toon();
         assert!(out.contains(&expected), "{expected}\n{out}");
         let human = view.render_human();
@@ -617,13 +625,19 @@ fn harness_session_id_is_preferred_over_the_lease_id() {
     let inputs = SessionInputs {
         entry: Some(entry),
         lease_id: Some("cccccccccccc".into()),
-        grant: Some(grant_fixture()),
+        grant: Some(|_| {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            None
+        }),
         ..quiet_inputs()
     };
+    let start = Instant::now();
     let view = collect_with(dir.path(), dir.path(), &facts, inputs, Utc::now());
     assert_eq!(view.session_id.as_deref(), Some("019a2b3c"));
     assert_eq!(view.lease_id, None);
-    assert!(view.grant.unwrap().valid);
+    assert!(view.grant_unavailable && start.elapsed().as_millis() < 300);
+    assert_eq!(view.grant_text(), "unavailable (not read in time)");
+    assert!(serde_json::to_value(view).unwrap()["grant_unavailable"] == true);
 }
 
 // AC2: a partial mail view says so instead of reading as caught up.

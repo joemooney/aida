@@ -10,11 +10,13 @@
 // trace:STORY-B6B1278890774EF993D2EBC327862470-098 | ai:claude
 
 use std::path::Path;
+use std::time::Instant;
 
 use chrono::{DateTime, Utc};
 use colored::Colorize;
 use serde::Serialize;
 
+use crate::gate::seat_authority as auth;
 use crate::gate::seat_authority::{format_remaining, grant_status, GrantStatusGrant};
 use crate::MailIdentityFacts;
 
@@ -45,6 +47,8 @@ pub(crate) struct WhoamiView {
     pub working: Working,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grant: Option<GrantLine>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub grant_unavailable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub goal: Option<GoalLine>,
     pub worktree: WorktreeLine,
@@ -130,22 +134,39 @@ pub(crate) struct GrantLine {
     now: DateTime<Utc>,
 }
 
+type ReadParent = fn() -> Option<String>;
+const SEAT_RECOVERY: &str = "run `aida role status` and re-enter your seat";
 // trace:STORY-HOME-1104 | ai:codex
 impl GrantLine {
-    fn observed(grant: GrantStatusGrant, now: DateTime<Utc>) -> Self {
+    fn observed(mut grant: GrantStatusGrant, now: DateTime<Utc>, parent: ReadParent) -> Self {
+        use aida_core::work_binding::shell_quote;
+        grant.valid &= grant.seat.is_some();
         // Role status includes the grant prefix and can embed PIDs in binding refusals.
         let rejection = grant.rejection.map(|text| {
-            if text.contains(" --bind-pid <harness pid>") {
-                "This session could not present its grant binding.".into()
+            let (label, detail) = text.split_once(") was rejected: ").unwrap_or_default();
+            let cause = detail.split(". Re-enter ").next().unwrap_or_default();
+            let seat = match grant.seat.as_deref() {
+                Some(seat) => shell_quote(seat),
+                None if label.ends_with(" (unknown seat") => return format!("{cause}. {SEAT_RECOVERY}"),
+                None => return SEAT_RECOVERY.into(),
+            };
+            let cause = if text.contains(" --bind-pid <harness pid>") {
+                "This session could not present its grant binding"
             } else {
-                text.replacen(&format!(" {}…", grant.id_prefix), "", 1)
-            }
+                cause
+            };
+            let command = match parent() {
+                Some(parent) => auth::widen_delegation_command(&shell_quote(&parent), &[], &seat),
+                None if auth::require_non_agent_session().is_ok() => format!("aida role enter {seat}"),
+                _ => return format!("{cause}. {SEAT_RECOVERY}"),
+            };
+            format!("{cause}. From your operator terminal, run `eval \"$({command})\"`, then retry the original launch in that shell (use `aida agent new` for a managed session)")
         });
         Self {
             seat: grant.seat.unwrap_or_else(|| "unknown".into()),
             valid: grant.valid,
             expires_at: grant.expires_at,
-            rejection,
+            rejection: rejection.or_else(|| (!grant.valid).then(|| SEAT_RECOVERY.into())),
             now,
         }
     }
@@ -195,7 +216,7 @@ pub(crate) struct SessionInputs {
     pub entry: Option<crate::agent_registry::AgentRegistryEntry>,
     pub lease_id: Option<String>,
     pub purpose: Option<String>,
-    pub grant: Option<GrantStatusGrant>,
+    pub grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>>,
     pub mandate: crate::gate::mandate::MandateState,
     /// The queue identity (`current_user_id`).
     pub user: String,
@@ -207,7 +228,14 @@ impl SessionInputs {
             entry: crate::agent_handle::current_session_entry_for_cwd(),
             lease_id: env_nonempty("AIDA_SESSION_ID"),
             purpose: env_nonempty("AIDA_SESSION_PURPOSE"),
-            grant: grant_status(&crate::statusline_project_root()).grant,
+            grant: Some(|now| {
+                let grant = grant_status(&crate::statusline_project_root()).grant?;
+                Some(GrantLine::observed(grant, now, || {
+                    let child = auth::read_grant(&auth::current_grant_id()?).ok()?;
+                    let parent = auth::read_grant(child.parent_grant_id.as_deref()?).ok()?;
+                    Some(parent.seat)
+                }))
+            }),
             mandate: crate::gate::mandate::current_state(),
             user: crate::current_user_id(None),
         }
@@ -265,6 +293,11 @@ pub(crate) fn collect_with(
     let limits = aida_core::mailbox_logical::ReadLimits::with_deadline(
         std::time::Instant::now() + MAIL_READ_BUDGET,
     );
+    let (tx, rx) = std::sync::mpsc::channel();
+    let _ = std::thread::Builder::new().spawn(move || {
+        let grant = grant.and_then(|read| read(now));
+        (Instant::now() <= limits.deadline).then(|| tx.send(grant))
+    });
     let mail = crate::collect_mail_channel(main_root, None, facts, &limits, None).into();
 
     let canonical = aida_core::node_alias::canonical_ids();
@@ -298,6 +331,7 @@ pub(crate) fn collect_with(
         crate::goal_cmd::goal_advisor::whoami_goal_text(&store, &role),
     );
 
+    let grant = rx.recv_timeout(limits.deadline - Instant::now());
     WhoamiView {
         handle: resolved_handle(facts),
         role,
@@ -307,7 +341,8 @@ pub(crate) fn collect_with(
         node: this_node(&store, &aliases),
         mail,
         working,
-        grant: grant.map(|grant| GrantLine::observed(grant, now)),
+        grant_unavailable: grant.is_err(),
+        grant: grant.ok().flatten(),
         goal,
         worktree: WorktreeLine {
             path: worktree.display().to_string(),
@@ -563,13 +598,16 @@ impl WhoamiView {
 
     fn grant_text(&self) -> String {
         let Some(grant) = &self.grant else {
+            if self.grant_unavailable {
+                return "unavailable (not read in time)".into();
+            }
             return "none".into();
         };
         let why = grant.rejection.as_deref().unwrap_or("unknown reason");
         let status = match (grant.valid, grant.expires_at) {
             (true, Some(at)) => format!("valid · {} left", format_remaining(at - grant.now)),
             (true, None) => "valid".into(),
-            _ => format!("REFUSED: {why} → aida role status"),
+            _ => format!("REFUSED: {why}"),
         };
         format!("{} · {status}", grant.seat)
     }

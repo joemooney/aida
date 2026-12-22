@@ -278,6 +278,7 @@ fn view(role: &str, goal: Option<crate::whoami_view::GoalLine>) -> crate::whoami
         mail: MailLine::default(),
         working: Working::Idle { next: None },
         grant: None,
+        grant_unavailable: false,
         goal,
         worktree: WorktreeLine {
             path: "/w".into(),
