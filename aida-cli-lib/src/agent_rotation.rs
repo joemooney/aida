@@ -799,6 +799,7 @@ fn send_pinned_signal(pidfd: &OwnedFd, signal: libc::c_int) -> bool {
 
 #[cfg(test)]
 thread_local! {
+    pub(crate) static REPORT_BEFORE_SPAWN: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
     pub(crate) static PINNED_SENDS: std::cell::RefCell<Vec<(libc::c_int, Instant)>> =
         const { std::cell::RefCell::new(Vec::new()) };
 }
@@ -880,7 +881,6 @@ impl TurnMonitor {
                 use crate::agent_registry::{agent_id, registry_path, AgentRegistryEntry};
                 let report = report.as_ref()?;
                 let identity = identity.as_ref()?;
-                report.request.fresh(report.stop.parent()).then_some(())?;
                 let vendor = crate::vendors::codex_profile().launch_name;
                 let id = agent_id(vendor, child_pid);
                 let text = bounded_rotation_file(&registry_path(&root, &id), 64 * 1024).ok()?;
@@ -891,9 +891,41 @@ impl TurnMonitor {
                     && row.ended_at.is_none()
                     && row.process_identity().as_ref() == Some(identity))
                 .then_some(())?;
-                let session = row.native_session_id.or(row.claude_session_id);
-                report.stop.observe(session.as_deref(), Utc::now())?;
-                Some(Shutdown::ReportStop)
+                let session = row.native_session_id.or(row.claude_session_id)?;
+                let evidence = report.stop.observe(Some(&session), Utc::now())?;
+                let parent = report.stop.parent();
+                let leaf = format!("/proc/self/fd/{}/next-spec.json", parent.as_raw_fd());
+                let request = std::fs::symlink_metadata(&leaf).ok()?;
+                let fallback = (row.last_active_at != row.started_at)
+                    .then_some(row.last_active_at)
+                    .unwrap_or(spawned_at);
+                let turn = if let Some(dir) = crate::presence::turn_clock_dir() {
+                    let key = session.replace(
+                        |c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '-'),
+                        "_",
+                    );
+                    let key = key.trim_matches('.');
+                    let key = if key.is_empty() { "unknown" } else { key };
+                    let path = dir.join(format!("{key}.toml"));
+                    match bounded_rotation_file(&path, 64 * 1024) {
+                        Ok(text) => {
+                            let clock: crate::presence::TurnClock = toml::from_str(&text).ok()?;
+                            clock.last_seen.parse().ok()?
+                        }
+                        Err(e) => match e.raw_os_error() {
+                            Some(libc::ENOENT | libc::ENAMETOOLONG) => fallback,
+                            _ => return None,
+                        },
+                    }
+                } else {
+                    fallback
+                };
+                report.request.fresh(parent).then_some(())?;
+                // trace:TASK-4359 | ai:codex — the request must precede Stop reception in the active turn.
+                let written = DateTime::<Utc>::from(request.modified().ok()?);
+                (turn..=evidence.received)
+                    .contains(&written)
+                    .then_some(Shutdown::ReportStop)
             };
             #[cfg(not(target_os = "linux"))]
             let check_report = || None;
@@ -977,6 +1009,8 @@ impl TurnMonitor {
                                             break 'poll report;
                                         }
                                         std::thread::sleep(std::time::Duration::from_millis(50));
+                                        #[cfg(test)]
+                                        let _ = checkpoint.as_mut().map(|poll| poll(Some(&pidfd)));
                                     }
                                     continue;
                                 }

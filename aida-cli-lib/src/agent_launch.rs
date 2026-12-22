@@ -8409,9 +8409,12 @@ pub(crate) fn run_agent_generation_with_io(
             crate::process_retry::retrying_etxtbsy(|| {
                 #[cfg(target_os = "linux")]
                 if let Some(report) = report.as_mut() {
+                    report.project(&mut command); // trace:TASK-4359 | ai:codex
+                    #[cfg(test)]
+                    #[rustfmt::skip]
+                    let _ = crate::agent_rotation::REPORT_BEFORE_SPAWN.take().map(|publish| publish());
                     request =
                         crate::next_spec_request::RequestPresence::before_spawn(report.parent());
-                    report.project(&mut command);
                 }
                 command.spawn()
             })
