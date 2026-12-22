@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4405",
+  "publishes": [
+    {
+      "at": "2026-12-22T06:10:26.893247347Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T22:13:31.201751694Z",
+      "spec": "TASK-4405",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6428,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d6060f8834b7819562d1b3314b29ca95aff9761a"
+      }
+    },
+    {
+      "ts": "2026-12-21T22:13:58.028705316Z",
+      "spec": "TASK-4405",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on TASK-4405. The paste instructions fail for a valid inline gate_branches map, and the PR title and commit still claim completion. The spec is Done, so if the implementer publishes a Refs slice the advisor should return it to In Progress before landing.\n\nAC1 — A project with another default branch and no entry: init and doctor print the lines; pasted, they make the gates readable. — unverified. The reported focused test covers an absent operator file, and its companion fixture loads the printed lines successfully in a fresh file. A valid existing inline gate_branches map fails the paste workflow (finding 1).\nAC2 — A project on main, or one with a valid entry, prints nothing new. — verified by the reported passing init_and_doctor_keep_quiet_with_origin_main and init_and_doctor_keep_quiet_with_operator_entry cases from publication job j20261221T214314417-2-0-1eee1984bd65, and source inspection of committed_tip and missing_gate_branch_note.\nAC3 — Nobody but the operator writes the entry: AIDA only prints it, and which rules apply does not change. — verified by the read-only call paths on the landing tree, unchanged committed_tip and gate selection against the pinned base, fixture assertions that the operator file remains absent or byte-identical, and the reported passing bug_2841_only_the_operators_entry_selects_the_gate_branch test on the reference patch.\n\nReviewed the full four-file landing diff from protected main 49dcc33f2f21cc1bc5872045368045711fc360a8 to tree f46db25018768e2e136b3456778479bc923dd0fd and attested original head d6060f8834b7819562d1b3314b29ca95aff9761a. Checked the forge title, head and sole commit subject. CI was pending at review time. The implementer reported all three new tests passing on the publication tree and three existing fixture failures under the read-only lane (two no-Git-metadata diagnostics and one fixture directory creation failure). No local Cargo or other test commands were run.",
+        "recovery_hint": "address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T01:33:36.171265541Z",
+      "spec": "TASK-4405",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6428,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c5ee34a6d73f59c221440b87870703107e378cf3"
+      }
+    },
+    {
+      "ts": "2026-12-22T01:33:55.480772503Z",
+      "spec": "TASK-4405",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-4405 review round 2 against pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 and landed tree a8425230cf68b457c08429176c78279a5f230a7e. AC1 PARTIAL: the ordinary missing declaration, empty inline map, and populated table have pasteable setup guidance. The author reports 67 passing focused tests and a must-fail run against the previous append guidance. An accepted unrelated operator entry with a long quote run makes the new formatter panic in overflow-checked builds, so both setup commands can fail before printing guidance. The PR body acknowledges the TOML writer defect. Its reachability from init and doctor is new versus pinned main. AC2 PASS: origin/main and a valid mapping take the successful committed_tip path and suppress the note, with both cases covered by existing author evidence. AC3 PASS: the new diagnostic reads and prints, doctor marks the finding non-healable, and the diff preserves ref selection and gate refusal conditions. The PR title and both authored commit subjects claim completion. A partial publication needs (Refs TASK-4405). The spec read returned Approved, so no Done-status correction is needed. Deferred follow-ups cover the direct mandate refusal wording and AIDA_HOME. The PR also documents concurrent replacement between operator config reads. FAST and FULL CI were still running at the reviewed head. Findings are based on source and existing evidence. The requested review claim replaced the launch's live pickup claim with a 30-minute manual claim on the same head.",
+        "recovery_hint": "address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T03:41:06.673564813Z",
+      "spec": "TASK-4405",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6428,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e1787e73c4dd3202d019c8a6e20d8857a51217a9"
+      }
+    },
+    {
+      "ts": "2026-12-22T03:41:25.806653317Z",
+      "spec": "TASK-4405",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes on TASK-4405. Round 3 reviewed the landed tree bd6226aacf5a797d941e3b0b72025c40b68d9e6c on protected main f59b25466e7717d091886631d0b22317dcd75e51 and attests PR head e1787e73c4dd3202d019c8a6e20d8857a51217a9. AC1 passes for the scoped missing-entry cases, including the previous round's unrelated long-quote value in an existing map. AC2's ordinary main and valid exact-entry fixtures still suppress the note, but the new setup probe can panic on a noncanonical operator key even with origin/main present. AC3 passes by source inspection. The note only displays advice and branch authority still comes from the operator's existing config reader. The blocking regression already occurs at previous reviewed head c5ee34a6d73f59c221440b87870703107e378cf3 (yes). Its helper calls committed_tip before the new formatter, and the alias branch still calls branch_entry. The pinned base does not run this lookup from init. The intervening protected-base commit does not affect this path. Deferred follow-ups remain for the direct mandate refusal with inline maps and the displayed path under AIDA_HOME. Full CI was pending at review time. Review used source and existing evidence without running local builds or tests.",
+        "recovery_hint": "address the review findings, move TASK-4405 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-22T04:50:44.381379676Z",
+      "spec": "TASK-4405",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6428,
+        "verdict": "APPROVED",
+        "reviewed_sha": "26edfb78d87a7f0b12fdfeec3bd5a92fa6fb9724"
+      }
+    },
+    {
+      "ts": "2026-12-22T06:09:16.210373072Z",
+      "spec": "TASK-4405",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 6428
+      }
+    },
+    {
+      "ts": "2026-12-22T06:10:12.840882970Z",
+      "spec": "TASK-4405",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "dac8eed47eeafd32b84be6442f9d55b052672169",
+        "pr": 6428,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
