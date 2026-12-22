@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T22:11:16.967717460Z
+modified_at: 2026-12-22T22:22:01.861105823Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:fd16431e
@@ -135,6 +135,13 @@ comments:
   created_at: 2026-12-22T22:11:16.967713324Z
   modified_at: 2026-12-22T22:11:16.967713324Z
   session_id: 01a29fcb0511
+- id: 01a29fd8-e754-7f21-ae58-d53877b14cd9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 15:23 on #6452 @12dfe18d007d: ONE FIX ROUND, do not land as is. Findings 1 and 2 (an inactive deputy with no heartbeat, and an ended controller grant with an invalid binding, both recorded as a wait where main counts a failure) are the absent-evidence-reads-as-good class, in controller-health alerting. That is today''s exact failure: a dead deputy and an expired grant left main without a landing for 13 hours, and the guard is what has to say so. A regression against main there blocks, even under the fast landing rule. Round scope: fix 1 and 2 so both count as a failure, as on main, with one test each that uses a real stale heartbeat and a real ended binding. That also covers most of 4. Finding 3 (a three-pass run_passes test) and the deferred finding go to slice 2. Cap: the round adds at most 60 lines. Codex, following the head''s vendor. It lands once the round is green and the reviewer confirms 1 and 2.'
+  created_at: 2026-12-22T22:22:01.861105823Z
+  modified_at: 2026-12-22T22:22:01.861105823Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
