@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-5663da25b7404095d5c176dc1b6dc29fbf55fd5786bdcf3adc288576e103b3dd",
+  "thread_id": "review-watch-5663da25b7404095d5c176dc1b6dc29fbf55fd5786bdcf3adc288576e103b3dd",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797901438213,
+  "body": "PR-6380 reached the 4-round review cap: the reviews of `32f79c9fbf55fbc6b8964d6e7be1145e35959e56`, `b6a0bcf6d5a0e3425b0b6fb8373a788aa4037802`, `ed1c6a5303095389825afeac9739a3ea615d1b63`, `f10319a6f01b284f6ad479df8378bc3337871158` each blocked done. The current head ed1c6a5303095389825afeac9739a3ea615d1b63 is blocked. Decide whether to authorize another rework round, re-scope, or close the change. Verdict sources: `.aida/gate-ledger/PR-6380.jsonl`.",
+  "subject": "PR-6380: 4-round review cap reached",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
