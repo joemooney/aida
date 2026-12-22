@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T04:16:10.728880821Z
+modified_at: 2026-12-22T04:17:14.009834155Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -237,6 +237,16 @@ comments:
   created_at: 2026-12-22T04:16:10.728876712Z
   modified_at: 2026-12-22T04:16:10.728876712Z
   session_id: 01a29bf3dccd
+- id: 01a29bf7-beb3-7aa2-8fff-226bfa2d0fc5
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 21:2x MST), PR 6434 (TASK-4407 slice 1, into integration) at b6d8189e: blocking request-changes after the shrink round -> CLOSE, as ruled (branch kept).
+    Blocker (security): db_cmd.rs:1122-1136 runs raw Command::new("git").arg("-C").arg(store_path) for the tracking-ref probes, which skips the store git launcher's PATH filtering and hardening (aida-core git_ops.rs:285-310, store_hooks.rs:40-54); main has no raw store git in db_cmd.rs, and bug_1929_store_git_guard covers this.
+    RE-SLICE A2 alone (TASK-4407 s1b, integration seat, new branch from integration): db status --json with the human fields; ahead/behind ONLY through the shared store git helper (no Command::new("git") in db_cmd.rs), from the full refs/heads/<branch> name (which also fixes the branch/tag same-name case), null when there is no tracking ref or HEAD is detached. The legacy store refuses JSON with a nonzero exit. No refusal or help-line changes in this slice: A3 waits for a later slice, with the r2 rule that a refusal never contains an argument value. Tests: the bare-remote divergence (ahead 1 / behind 1, unreachable URL), detached-HEAD nulls, branch+tag same name, and bug_1929_store_git_guard passing. MUST FAIL: a raw git probe -> the guard is red. CAP 150. Independent review.
+  created_at: 2026-12-22T04:17:14.009834155Z
+  modified_at: 2026-12-22T04:17:14.009834155Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
