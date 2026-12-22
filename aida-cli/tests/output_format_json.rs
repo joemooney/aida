@@ -106,3 +106,53 @@ fn unsupported_format_json_on_focus_errors_instead_of_silent_fallback() {
         "--format json must explain the unsupported projection:\nstdout={stdout}\nstderr={stderr}"
     );
 }
+
+// A2: `aida db status --json` holds the human fields and the commits ahead of
+// and behind origin/<branch> (null when detached); a legacy store refuses JSON.
+// trace:TASK-4407 | ai:claude
+#[test]
+fn task_4407_db_status_format_json_counts_and_refusals() {
+    let (base, repo, home) = init_repo();
+    let run = |args: &[&str]| aida(&repo, &home).args(args).output().unwrap();
+    let status = || {
+        let local = run(&["db", "status", "--json"]);
+        let global = run(&["--format", "json", "db", "status"]);
+        assert!(local.status.success() && local.stdout == global.stdout);
+        serde_json::from_slice::<serde_json::Value>(&local.stdout).unwrap()
+    };
+    let first = status();
+    let store = repo.join(first["path"].as_str().unwrap());
+    let branch = first["git"]["branch"].as_str().unwrap().to_string();
+    let sh = |dir: &Path, cmd: &str| git(dir, &cmd.split(' ').collect::<Vec<_>>());
+    let commit = "-c user.name=t -c user.email=t@t.t commit -q --allow-empty -m";
+    let (b, other) = (base.path(), base.path().join("other"));
+    sh(b, "init -q --bare remote.git");
+    sh(&store, "remote add origin ../../remote.git");
+    sh(&store, "push -q origin HEAD");
+    sh(b, &format!("clone -q -b {branch} remote.git other"));
+    sh(&other, &format!("{commit} remote"));
+    sh(&other, "push -q origin HEAD");
+    sh(&store, "fetch -q origin");
+    sh(&store, &format!("{commit} local"));
+    sh(&store, &format!("tag {branch} HEAD~1"));
+    sh(&store, "remote set-url origin ../../missing.git");
+    let json = status();
+    assert_eq!(json["git"]["ahead"], 1, "{json}");
+    assert_eq!(json["git"]["behind"], 1, "{json}");
+    assert_eq!(json["git"]["remote_reachable"], false, "{json}");
+    assert_eq!(json["id_mode"], "distributed", "{json}");
+    assert_eq!(
+        (&json["node_id"], &json["ids_dispensed"]),
+        (&"1".into(), &0.into())
+    );
+    sh(&store, "checkout -q --detach");
+    assert!(status()["git"]["ahead"].is_null());
+    let legacy = repo.join("legacy.db");
+    let ok = |args: &[&str]| {
+        run(&[&["--file", legacy.to_str().unwrap()][..], args].concat())
+            .status
+            .success()
+    };
+    assert!(ok(&["add", "x", "--type", "task"]) && !ok(&["db", "status", "--json"]));
+    assert!(!ok(&["--format", "json", "db", "status"]));
+}
