@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T19:20:54.713440472Z
+modified_at: 2026-12-22T19:59:42.310621231Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -508,6 +508,21 @@ comments:
   modified_at: 2026-12-22T06:17:34.024052121Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29f56-98e6-7090-9b4c-0b1814a35853
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c331e684659 (slice c1, Refs). Diff is 115 changed lines in the 3 permitted files, so it is under the cap of 120.
+    Acceptance evidence: A2 is covered by bug_2989_partition_reads_each_recorded_path_once (2 reads for clone, alias, clone) and bug_2989_partition_matches_a_fresh_read_per_claim (verdicts and reasons equal claim_staleness with probe_session_liveness per claim, next to a malformed and an unreadable record). A2b is covered by bug_2989_a_live_reviewer_is_not_pruned, where a lease written after the store refresh leaves StaleClaim::Changed and the claim file in place.
+    Must-fail: I removed the re-check in coordination::release_stale_foreign_claim and the race test went red (2 passed, 1 failed). I then put it back.
+    One change from the reference patch: the fresh-read test called probe_live_claude_sessions directly, and tests/test_ownership_liveness_ratchet.py flagged that as a new legacy site. The test now uses probe_session_liveness, which is the fresh per-claim read itself, so no new ratchet row is needed.
+    Probes: the memo key is the exact recorded clone_path string, so an alias is read separately, which matches main. The re-check only adds liveness, for same-host and non-process-backed claims. A remote-host claim behaves as before.
+    Residual risk: there is still a small window between the re-check and the commit or push. The claim-at-tip comparison and exited_holder_is_dead still guard that window.
+    Gates: cargo check 0 warnings; fmt OK; ratchets --only-set OK; python guards OK; make check-ci-fast rc=0; aida-ci-guards 58 passed; cargo build -p aida-cli rc=0; final targeted run 463 passed and 0 failed.
+  created_at: 2026-12-22T19:59:42.310621231Z
+  modified_at: 2026-12-22T19:59:42.310621231Z
+  session_id: 01a29f329554
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
