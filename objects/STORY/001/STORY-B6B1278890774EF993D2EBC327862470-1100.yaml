@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:59:23.114315657Z
+modified_at: 2026-12-22T02:33:00.865260885Z
 req_type: Story
 tags:
 - agent
@@ -547,6 +547,21 @@ comments:
   modified_at: 2026-12-22T01:55:03.685528187Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29b98-52c1-7a40-96b2-1b98db45a6ec
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fa1d98a9ebf (local commit, NOT pushed; PR 6380 still at ed1c6a53030).
+    - Change: the reference patch r3 applied as given (patch-id 578055171294e885 matches): discover_hooks_strict returns (path, File); hook_command execs /proc/self/fd/N after a statfs PROC_SUPER_MAGIC check, pre_exec clears FD_CLOEXEC in the child only; non-Linux refuses.
+    - Must-fail: Command::new(hook) -> a_hook_runs_the_verified_file_after_an_ancestor_swap FAILED at host_hooks_tests.rs:216, left "swapped\n" right "verified\n". Restored; patch-id identical again.
+    - Green on fa1d98a9ebf: cargo check --profile agent -p aida-cli-lib 0 warnings; rustfmt --check on both files; check-ratchets --only-set (440); test_ci_structural_guards 11 OK; cargo build -p aida-cli OK; host_hooks + story_1888_gate_paths_tests 65 passed 0 failed (swap test ok).
+    - BLOCKER (gate red): cargo test -p aida-ci-guards --lib -> 57 passed, 1 FAILED: story_2326_launch_ratchet_tests::launch_sites_outside_the_launcher_match_the_ledger. The scanner now counts aida-cli-lib/src/host_hooks.rs: 2 (Command::new(format!(..)) is not a NON_VENDOR spelling; .pre_exec( is always a marker). Ledger sum == CEILING 131, no slack. Caused by this commit (round 2 head passed 58/58).
+    - Not run: make check-ci-fast (stopped at the fork).
+    See the punt for the options.
+  created_at: 2026-12-22T02:33:00.865260885Z
+  modified_at: 2026-12-22T02:33:00.865260885Z
+  session_id: 01a29b78bd42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
