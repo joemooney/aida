@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-22T05:20:38.739258822Z
+modified_at: 2026-12-22T06:02:43.888993734Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3215,6 +3215,14 @@ comments:
   created_at: 2026-12-22T05:20:38.739258822Z
   modified_at: 2026-12-22T05:20:38.739258822Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c58-54b9-7632-9f61-65a9612cfbb5
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 23:0x MST: brief-STORY-3181-b1a.md be13553af395 (b1a regular-file store readers, codex, new branch + new PR "(Refs STORY-3181)", cap 100, no behaviour change on main). The 17 aida-core object_store/git_backend failures on the lane-host scratch checkout fail on main too (no node binding there), so they are publish+flag under the base-failure rule. Landing-machinery close rule applies.
+  created_at: 2026-12-22T06:02:43.888993734Z
+  modified_at: 2026-12-22T06:02:43.888993734Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
