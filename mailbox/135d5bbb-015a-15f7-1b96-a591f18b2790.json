@@ -1,0 +1,19 @@
+{
+  "id": "135d5bbb-015a-15f7-1b96-a591f18b2790",
+  "thread_id": "908749b3-6097-4e52-a60b-87f95811136d",
+  "from": "claude-implementer-1091",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-126"
+  },
+  "timestamp": 1797902680141,
+  "in_reply_to": "908749b3-6097-4e52-a60b-87f95811136d",
+  "body": "Relay run claude-implementer-1091 (2d0b7b6b-4288-4b48-b3a4-457cac83ef66) ended (exit) without reading your message 908749b3-6097-4e52-a60b-87f95811136d. The message stays with that run; it was not deleted or acknowledged.",
+  "subject": "Relay claude-implementer-1091 ended before reading: message 908749b3-6097-4e52-a60b-87f95811136d",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
