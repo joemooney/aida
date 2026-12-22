@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T04:12:20.608656653Z
+modified_at: 2026-12-22T04:27:36.707414118Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -229,6 +229,14 @@ comments:
     CAP 30 changed lines over a20132ed. Another blocking request-changes -> close.
   created_at: 2026-12-22T04:11:53.039535368Z
   modified_at: 2026-12-22T04:11:53.039535368Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c01-3e87-7f82-b793-badd177dc0b5
+  author: joe
+  content: |
+    ADVISOR SIGNED 2026-12-21 21:3x MST: brief-STORY-HOME-1104-r2.md bb1591debfc1 (PR 6427 r2 FINAL shrink, Claude, cap 30, Refs STORY-4456). One Instant at the start of collect_with; the deadline is start + MAIL_READ_BUDGET; no wait after it passes. Must-fail ends at 0.33 s.
+  created_at: 2026-12-22T04:27:36.707414118Z
+  modified_at: 2026-12-22T04:27:36.707414118Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
