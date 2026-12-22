@@ -596,6 +596,57 @@ pub(crate) fn read_agents_bypass_from_file(path: &std::path::Path) -> Result<Opt
     read_agents_bool_from_file(path, "bypass")
 }
 
+/// `[agents.roles.<role>] contained = false` in the user's `~/.aida/agents.toml`
+/// marks a seat role as uncontained: `aida agent new --role <role>` then
+/// launches it as an explicit bypass would, for every vendor. A project
+/// `.aida/agents.toml` may set the key to `true` to keep a role contained; a
+/// project `false` is ignored, so an untrusted checkout cannot drop the sandbox.
+// trace:STORY-HOME-1113 | ai:claude
+pub(crate) fn load_role_uncontained(project_root: &std::path::Path, role: &str) -> Result<bool> {
+    let user = match aida_home_dir() {
+        Some(home) => role_contained_in(&home.join(".aida/agents.toml"), role)?,
+        None => None,
+    };
+    let project_path = project_root.join(".aida/agents.toml");
+    let project = role_contained_in(&project_path, role)?;
+    if project == Some(false) {
+        eprintln!(
+            "note: ignoring `[agents.roles.{role}] contained = false` in {}: only ~/.aida/agents.toml can turn containment off",
+            project_path.display()
+        );
+    }
+    Ok(role_uncontained_from(user, project))
+}
+
+/// The user turns a role uncontained; the project can only keep it contained.
+// trace:STORY-HOME-1113 | ai:claude
+pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -> bool {
+    user == Some(false) && project != Some(true)
+}
+
+// trace:STORY-HOME-1113 | ai:claude
+fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
+    let Some(value) = parse_agents_toml(path)? else {
+        return Ok(None);
+    };
+    let Some(found) = value
+        .get("agents")
+        .and_then(|agents| agents.get("roles"))
+        .and_then(|roles| roles.get(role))
+        .and_then(|entry| entry.get("contained"))
+    else {
+        return Ok(None);
+    };
+    match found.as_bool() {
+        Some(b) => Ok(Some(b)),
+        None => anyhow::bail!(
+            "`[agents.roles.{role}] contained` in {} must be a boolean (true or false), but is {}",
+            path.display(),
+            agents_toml_type_name(found)
+        ),
+    }
+}
+
 pub(crate) fn read_agents_bool_from_file(
     path: &std::path::Path,
     key: &str,
@@ -819,5 +870,37 @@ mod env_passthrough_tests {
         )
         .unwrap();
         assert!(super::parse_agents_toml(&path).unwrap().is_some());
+    }
+}
+
+#[cfg(test)]
+mod role_containment_tests {
+    // trace:STORY-HOME-1113 | ai:claude
+    use super::{role_contained_in, role_uncontained_from};
+
+    #[test]
+    fn only_the_user_turns_a_role_uncontained() {
+        assert!(role_uncontained_from(Some(false), None));
+        assert!(role_uncontained_from(Some(false), Some(false)));
+        assert!(!role_uncontained_from(Some(false), Some(true)));
+        assert!(!role_uncontained_from(None, Some(false)));
+        assert!(!role_uncontained_from(Some(true), None));
+        assert!(!role_uncontained_from(None, None));
+    }
+
+    #[test]
+    fn reads_the_role_table_and_refuses_a_non_boolean() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.toml");
+        std::fs::write(
+            &path,
+            "[agents]\ncontained = true\n[agents.roles.advisor]\ncontained = false\n[agents.roles.implementer]\ncontained = true\n",
+        )
+        .unwrap();
+        assert_eq!(role_contained_in(&path, "advisor").unwrap(), Some(false));
+        assert_eq!(role_contained_in(&path, "implementer").unwrap(), Some(true));
+        assert_eq!(role_contained_in(&path, "product").unwrap(), None);
+        std::fs::write(&path, "[agents.roles.advisor]\ncontained = \"no\"\n").unwrap();
+        assert!(role_contained_in(&path, "advisor").is_err());
     }
 }

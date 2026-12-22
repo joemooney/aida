@@ -1316,11 +1316,14 @@ pub struct AgentNewOptions {
     #[clap(long, allow_hyphen_values = true)]
     pub(crate) description: Option<String>,
 
-    /// At a human terminal with no seat grant, `auto` offers to launch the
-    /// seat under a one-time grant from you (your keystroke is the proof;
-    /// nothing is exported to your shell). `no` refuses instead, as scripts
+    /// At a human terminal with no seat grant, `auto` offers to launch a
+    /// single non-rotating foreground seat under a one-time grant from you
+    /// (your keystroke is the proof; nothing is exported to your shell).
+    /// Never offered with `--bg` or when rotation is active (`--rotate` or
+    /// `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts
     /// expect.
     // trace:STORY-2215 | ai:claude
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
     #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
     pub(crate) grant_inline: GrantInline,
 

@@ -2168,6 +2168,15 @@ pub(crate) fn resolve_hour_cap(
     )
 }
 
+/// Read `<dir>/.aida/config.toml` if present. Shared across `[seat]` and
+/// `[mandate]` policy loaders so this module keeps a single config-read site
+/// under BUG-1723.
+// trace:STORY-2828 | ai:claude
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+fn read_config_toml(dir: &Path) -> Option<String> {
+    std::fs::read_to_string(dir.join(".aida").join("config.toml")).ok()
+}
+
 /// [`resolve_hour_cap`] with the user's home named by the caller.
 // trace:STORY-2828 | ai:claude
 pub(crate) fn resolve_hour_cap_from(
@@ -2177,7 +2186,7 @@ pub(crate) fn resolve_hour_cap_from(
     default: u32,
 ) -> HourCap {
     let read = |dir: &Path| {
-        let body = std::fs::read_to_string(dir.join(".aida").join("config.toml")).ok()?;
+        let body = read_config_toml(dir)?;
         parse_hours_key_from_str(&body, key)
     };
     let global_val = home.and_then(read);
@@ -2192,6 +2201,173 @@ pub(crate) fn resolve_hour_cap_from(
         hours: std::cmp::min(hours, HARD_CEILING_GRANT_HOURS),
         source,
     }
+}
+
+/// Effective default delegated seats for `aida role enter <seat>` when neither
+/// `--delegate-seat` nor `--no-delegate` is passed, along with the config
+/// layer that determined it.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DefaultDelegations {
+    pub seats: Vec<String>,
+    pub source: CapSource,
+}
+
+/// Built-in default delegated seats for a canonical seat when global config
+/// does not override `[seat.default_delegations]`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn builtin_default_delegations(seat: &str) -> Vec<String> {
+    match aida_core::team::canonical_role(seat).as_str() {
+        "advisor" => vec![
+            "advisor".to_string(),
+            "implementer".to_string(),
+            "integrator".to_string(),
+            "reviewer".to_string(),
+        ],
+        _ => Vec::new(),
+    }
+}
+
+/// Parse `[seat.default_delegations]` for `seat` from a config TOML string.
+/// Returns `Some(vec)` when an entry for `seat` (matched canonically) is
+/// present and valid (an empty array `[]` is a valid explicit override), or
+/// `None` when absent or malformed.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+fn parse_default_delegations_from_str(body: &str, seat: &str) -> Option<Vec<String>> {
+    let value: toml::Value = match toml::from_str(body) {
+        Ok(v) => v,
+        Err(_) => {
+            static WARNED: std::sync::atomic::AtomicBool =
+                std::sync::atomic::AtomicBool::new(false);
+            if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("Warning: failed to parse config TOML");
+            }
+            return None;
+        }
+    };
+    let table = value.get("seat")?.get("default_delegations")?.as_table()?;
+    let target = aida_core::team::canonical_role(seat);
+    let (_, entry) = table
+        .iter()
+        .find(|(k, _)| aida_core::team::canonical_role(k) == target)?;
+    let Some(arr) = entry.as_array() else {
+        eprintln!(
+            "Warning: [seat.default_delegations] {target} must be an array of seat names, got `{entry}`"
+        );
+        return None;
+    };
+    let mut seats = Vec::with_capacity(arr.len());
+    for item in arr {
+        let Some(raw) = item.as_str() else {
+            eprintln!(
+                "Warning: [seat.default_delegations] {target} entries must be strings, got `{item}`"
+            );
+            return None;
+        };
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        seats.push(aida_core::team::canonical_role(trimmed));
+    }
+    seats.sort();
+    seats.dedup();
+    Some(seats)
+}
+
+/// Resolve `[seat.default_delegations]` for `seat`:
+/// - Global `~/.aida/config.toml` overrides the built-in default (may widen or narrow, including `[]`).
+/// - Project `.aida/config.toml` may ONLY narrow (intersect) the global/built-in set; extra seats are ignored.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn resolve_default_delegations(
+    project_root: Option<&Path>,
+    seat: &str,
+) -> DefaultDelegations {
+    resolve_default_delegations_from(
+        crate::gate::kernel_deps::aida_home_dir().as_deref(),
+        project_root,
+        seat,
+    )
+}
+
+/// [`resolve_default_delegations`] with the user's home named by the caller.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn resolve_default_delegations_from(
+    home: Option<&Path>,
+    project_root: Option<&Path>,
+    seat: &str,
+) -> DefaultDelegations {
+    let read = |dir: &Path| {
+        let body = read_config_toml(dir)?;
+        parse_default_delegations_from_str(&body, seat)
+    };
+    let (base, base_source) = match home.and_then(read) {
+        Some(global_seats) => (global_seats, CapSource::Global),
+        None => (builtin_default_delegations(seat), CapSource::Default),
+    };
+    if let Some(project_seats) = project_root.and_then(read) {
+        let project_set: std::collections::BTreeSet<&str> =
+            project_seats.iter().map(String::as_str).collect();
+        let narrowed: Vec<String> = base
+            .iter()
+            .filter(|s| project_set.contains(s.as_str()))
+            .cloned()
+            .collect();
+        if narrowed != base {
+            return DefaultDelegations {
+                seats: narrowed,
+                source: CapSource::Project,
+            };
+        }
+    }
+    DefaultDelegations {
+        seats: base,
+        source: base_source,
+    }
+}
+
+/// Resolve default delegations for `seat` and intersect them with the invoking
+/// user's team roster so seats absent from the roster are cleanly omitted
+/// rather than causing `role enter` to fail.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn resolve_default_delegations_for_user(
+    project_root: &Path,
+    seat: &str,
+) -> DefaultDelegations {
+    let principal = crate::gate::kernel_deps::current_user_id(None);
+    resolve_default_delegations_for_user_from(
+        crate::gate::kernel_deps::aida_home_dir().as_deref(),
+        project_root,
+        &principal,
+        seat,
+    )
+}
+
+/// [`resolve_default_delegations_for_user`] with explicit home and principal.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+pub(crate) fn resolve_default_delegations_for_user_from(
+    home: Option<&Path>,
+    project_root: &Path,
+    principal: &str,
+    seat: &str,
+) -> DefaultDelegations {
+    let mut resolved = resolve_default_delegations_from(home, Some(project_root), seat);
+    if resolved.seats.is_empty() {
+        return resolved;
+    }
+    let Ok(store) = roster_store(project_root) else {
+        // Leave empty so `issue_direct` surfaces the canonical roster error for `seat`.
+        resolved.seats.clear();
+        return resolved;
+    };
+    let allowed: std::collections::BTreeSet<String> = aida_core::team::TeamRoster::load(&store)
+        .seats_for(principal)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|value| aida_core::team::canonical_role(&value))
+        .collect();
+    resolved.seats.retain(|s| allowed.contains(s));
+    resolved
 }
 
 /// [`resolve_hour_cap`] for a caller with no project in hand (a mandate is
@@ -3978,6 +4154,11 @@ mod task_1787_grant_ttl_tests;
 #[cfg(test)]
 #[path = "tests/story_2828_hour_cap_tests.rs"]
 mod story_2828_hour_cap_tests;
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-1112 | ai:antigravity
+#[cfg(test)]
+#[path = "tests/story_home_1112_default_delegations_tests.rs"]
+mod story_home_1112_default_delegations_tests;
 
 // trace:TASK-1752 | ai:claude
 #[cfg(test)]

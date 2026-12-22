@@ -288,3 +288,24 @@ fn json_gate_names_the_renamed_option_for_the_old_spelling() {
         assert!(gate(argv).contains("has no JSON projection"), "{argv:?}");
     }
 }
+
+/// TASK-4407 A3: the help line of a refused `--format json` names a form
+/// that works, never the refused command again.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2196.A3 | ai:claude
+#[test]
+fn json_gate_help_names_a_form_that_works() {
+    let mut argv: Vec<String> = ["aida", "schedule", "tick", "--format", "json"]
+        .iter()
+        .map(|arg| arg.to_string())
+        .collect();
+    let error = crate::json_capability_gate(&mut argv)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("has no JSON projection"), "{error}");
+    let help = crate::agent_errors::extract_aida_suggestion(&error);
+    assert_eq!(
+        help.as_deref(),
+        Some("aida schedule tick --format toon"),
+        "{error}"
+    );
+}

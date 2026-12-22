@@ -4601,6 +4601,9 @@ Show status of the git-backed store (changes, sync state, conflicts)
 Usage: aida db status [OPTIONS]
 
 Options:
+      --json
+          Emit the status as JSON
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -14349,7 +14352,12 @@ Options:
 
       --delegate-seat <DELEGATE_SEATS>
           Explicitly allow this session to issue child grants for this seat. May be repeated;
-          omitted means this session cannot delegate seats
+          replaces any `[seat.default_delegations]` default for this seat (advisor defaults to
+          advisor, implementer, integrator, reviewer, intersected with your team roster)
+
+      --no-delegate
+          Issue this grant with no delegated child seats, overriding any
+          `[seat.default_delegations]` default for this seat
 
       --ttl <TTL>
           Grant time-to-live duration (e.g. 72h), capped by [seat] max_grant_hours (default 24, hard
@@ -18823,9 +18831,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -18993,9 +19002,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -19156,9 +19166,10 @@ Options:
           Optional human-readable description of this agent session
 
       --grant-inline <MODE>
-          At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time
-          grant from you (your keystroke is the proof; nothing is exported to your shell). `no`
-          refuses instead, as scripts expect
+          At a human terminal with no seat grant, `auto` offers to launch a single non-rotating
+          foreground seat under a one-time grant from you (your keystroke is the proof; nothing is
+          exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate`
+          or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect
 
           Possible values:
           - auto: Offer the one-time grant when a human is at the terminal
@@ -33654,8 +33665,8 @@ Commands:
   review  Run a standalone headless reviewer on `PR-<N>`
   take    Create/reuse a takeover worktree on a PR's branch and launch a background implementer with
           a frozen brief
-  impl    Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane
-          with a frozen brief
+  impl    Create/reuse a fresh worktree off the project's default branch and launch a background
+          implementer lane with a frozen brief
   train   Ship a serialized queue of PRs (`aida pr ship` -> `update-branch` -> `train`)
   help    Print this message or the help of the given subcommand(s)
 
@@ -33795,8 +33806,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida dispatch request impl
-Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane with a
-frozen brief
+Create/reuse a fresh worktree off the project's default branch and launch a background implementer
+lane with a frozen brief
 
 Usage: aida dispatch request impl [OPTIONS] --name <NAME> --branch <BRANCH> --spec <SPEC> --brief <BRIEF>
 
@@ -38581,6 +38592,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit the status as JSON"
       }
     ],
     "hidden": true
@@ -48450,7 +48466,7 @@ Working on aida itself
       {
         "name": "delegate-seat",
         "takes_value": true,
-        "help": "Explicitly allow this session to issue child grants for this seat. May be repeated; omitted means this session cannot delegate seats"
+        "help": "Explicitly allow this session to issue child grants for this seat. May be repeated; replaces any `[seat.default_delegations]` default for this seat (advisor defaults to advisor, implementer, integrator, reviewer, intersected with your team roster)"
       },
       {
         "name": "format",
@@ -48461,6 +48477,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "no-delegate",
+        "takes_value": false,
+        "help": "Issue this grant with no delegated child seats, overriding any `[seat.default_delegations]` default for this seat"
       },
       {
         "name": "no-resume",
@@ -52852,7 +52873,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
@@ -53054,7 +53075,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
@@ -53256,7 +53277,7 @@ Working on aida itself
       {
         "name": "grant-inline",
         "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+        "help": "At a human terminal with no seat grant, `auto` offers to launch a single non-rotating foreground seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). Never offered with `--bg` or when rotation is active (`--rotate` or `[agents.<vendor>] rotate = true`). `no` refuses instead, as scripts expect"
       },
       {
         "name": "help",
@@ -68168,7 +68189,7 @@ Working on aida itself
       "request",
       "impl"
     ],
-    "about": "Create/reuse a fresh worktree off `origin/main` and launch a background implementer lane with a frozen brief",
+    "about": "Create/reuse a fresh worktree off the project's default branch and launch a background implementer lane with a frozen brief",
     "flags": [
       {
         "name": "branch",
