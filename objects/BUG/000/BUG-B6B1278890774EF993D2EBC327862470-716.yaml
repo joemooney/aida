@@ -13,9 +13,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T05:34:03.326453768Z
+modified_at: 2026-12-22T05:41:35.530922806Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:44f28d55
+- deferred-comment:finding-hash:80b0e8a9
+- deferred-comment:finding-hash:ccf05a5d
 - session
 - worktree
 relationships:
@@ -40,6 +43,42 @@ comments:
   modified_at: 2026-12-22T05:34:03.326448393Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29c44-f6fb-7693-9cce-43a05a7bd6ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ccf05a5d
+
+    from-review:BUG-2992
+    Reviewed sha: f3b50a9cc68ce5b0f063039f56185743caf6ddb1
+
+    A2 says a refusal must name the worktree and “how to remove it.” For the deliberately dirty checkout in the new test, session_start.rs:1776 prints a status command and a bare git worktree remove, missing both the target argument and the need to preserve the local files before removal. Give a usable path-specific procedure from the primary checkout and assert the diagnostic. The change improves main c94496bb8d3f by naming the retained tree, but its recovery instruction is incomplete.
+  created_at: 2026-12-22T05:41:35.099349769Z
+  modified_at: 2026-12-22T05:41:35.099349769Z
+  session_id: 01a29c3ecd76
+- id: 01a29c44-f7b2-7463-b084-4e144faeb799
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80b0e8a9
+
+    from-review:BUG-2992
+    Reviewed sha: f3b50a9cc68ce5b0f063039f56185743caf6ddb1
+
+    Deferred follow-up. The launch’s supplied untraced list still applies to machine linkage for both BUG-2992.A1 and BUG-2992.A2. The new tests exercise both criteria but use only the BUG-2992 spec trace. Put criterion-qualified traces on the corresponding tests so aida criteria can find them.
+  created_at: 2026-12-22T05:41:35.282249760Z
+  modified_at: 2026-12-22T05:41:35.282249760Z
+  session_id: 01a29c3ecd76
+- id: 01a29c44-f8aa-76c1-a534-30f8f76ff038
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:44f28d55
+
+    from-review:BUG-2992
+    Reviewed sha: f3b50a9cc68ce5b0f063039f56185743caf6ddb1
+
+    Deferred follow-up. With a warm pool available and no explicit base, :3566 and :3599 still replace the explicit cwd-relative path with the acquired pool path. This predates the PR and lies outside the fresh worktree-add test. Track which option wins when session start combines --path with pool configuration.
+  created_at: 2026-12-22T05:41:35.530908511Z
+  modified_at: 2026-12-22T05:41:35.530908511Z
+  session_id: 01a29c3ecd76
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
