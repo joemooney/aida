@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T04:15:12.645173178Z
+modified_at: 2026-12-22T04:23:19.303008397Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -366,6 +366,16 @@ comments:
   created_at: 2026-12-22T04:15:12.645169368Z
   modified_at: 2026-12-22T04:15:12.645169368Z
   session_id: 01a29bdfc15d
+- id: 01a29bfd-50f8-7513-ba2d-88096fb45729
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 21:3x MST), BUG-2989 b1 at 3949ff80e06 (branch bug-2989-b1-exact-path, no PR yet): the lane punted correctly on test_ownership_liveness_ratchet test_no_new_legacy_sites. The existing legacy lease read moved into the new memo fn, and the baseline keys sites by enclosing fn name.
+    Ruling: this is a MOVE, not growth. In the same single commit (amend 3949ff80e06), edit scripts/ownership-liveness-legacy.json: rename the old "<file>:<old fn>:<reader>" key to the new enclosing fn with the SAME count; the total count of legacy sites must not change (state old and new totals in the PR body). No other change. CAP 66 (60 + the JSON move).
+    Then run test_ownership_liveness_ratchet, the brief's targeted tests, the must-fail, and make check-ci-fast; push with lease against 3949ff80e06; open the PR with the brief's title "(Refs BUG-2989)" and the A3 numbers in the body. Product may hand-publish it from the kept seat (the lane already did the code). Independent review.
+  created_at: 2026-12-22T04:23:19.303008397Z
+  modified_at: 2026-12-22T04:23:19.303008397Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
