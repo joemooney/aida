@@ -17,12 +17,12 @@ description: |
   - [ ] A3. If the commits cannot be compared, the request is refused with the reason.
 
   OUT OF SCOPE: continuing a lane on an existing branch, and any change to who may request a lane.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-22T00:12:56.051234976Z
+modified_at: 2026-12-22T00:22:19.472435478Z
 req_type: Bug
 comments:
 - id: 01a29ad5-e891-7e30-bdab-6f09f2deb2d8
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-22T00:12:56.051234976Z
   session_id: 01a29ae0550b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b20-ac50-7470-902b-e0f1bbba983f
+  author: aida-publication-done
+  content: Implementer push f833bb0c69d5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T00:22:19.472434964Z
+  modified_at: 2026-12-22T00:22:19.472434964Z
+  session_id: 01a29ae0550b
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
@@ -57,6 +63,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29b20-ac50-7470-902b-e0e98e5c0c0c
+  author: aida-publication-done
+  timestamp: 2026-12-22T00:22:19.472432824Z
+  session_id: 01a29ae0550b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 3ca17a63b08a179c5ad727a8395875d7be33ff44
