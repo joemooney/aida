@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T04:47:06.146972393Z
+modified_at: 2026-12-22T04:48:17.479891802Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -393,6 +393,14 @@ comments:
     CAP 70 changed lines over 82e22792. Independent review. Another blocking request-changes -> close; BUG-2989 then stays open with the measurements on record.
   created_at: 2026-12-22T04:47:01.242185005Z
   modified_at: 2026-12-22T04:47:01.242185005Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29c14-2d90-7b52-a71e-92a3cac49c91
+  author: joe
+  content: |
+    ADVISOR RULING AMENDMENT (2026-12-21 21:5x MST), PR 6436 r1: rule 1 is replaced by product's shape (a literal per-claim re-read brings back main's cost: 2,669 of 2,673 probed claims are past TTL). The memo only confirms live. A claim the cached table does not affirm is set aside. After the walk, each distinct path with set-aside claims is re-read fresh ONCE, the memo is refreshed, and every set-aside claim is classified from that fresh read. No stale, dormant-expired or prunable verdict comes from the first read; each comes from a read taken after the cached one, never older than the read main would have used. At most 2 reads per path. A lease removed between reads gives stale, which is correct for an ended session. Tests, must-fail and CAP 70 unchanged.
+  created_at: 2026-12-22T04:48:17.479891802Z
+  modified_at: 2026-12-22T04:48:17.479891802Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
