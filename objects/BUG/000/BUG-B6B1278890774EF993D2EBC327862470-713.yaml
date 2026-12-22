@@ -16,7 +16,7 @@ description: |
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
   OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -370,6 +370,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a29b82-d39c-7b41-a18d-e4640d78fade
+  author: aida-pr-open
+  timestamp: 2026-12-22T02:09:32.060093915Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
