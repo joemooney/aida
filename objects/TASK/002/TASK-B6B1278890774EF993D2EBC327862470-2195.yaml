@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T04:04:35.210971010Z
+modified_at: 2026-12-22T04:04:39.965785116Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -280,6 +280,25 @@ comments:
   content: 'Advisor ruling: c1976e5105b7'
   created_at: 2026-12-22T04:04:24.623099959Z
   modified_at: 2026-12-22T04:04:24.623099959Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
+- id: 01a29bec-3a48-7452-b7f5-393ab1652f04
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4405):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e1787e73c4dd
+    Recorded: 2026-12-22T03:40:51.498537519+00:00
+    Findings:
+    1. Init's new advisory can panic in builds with overflow checks enabled. With origin/main present, an otherwise well-formed operator map can spell the current Git directory with a trailing slash and have an old value containing 256 consecutive apostrophes. The trailing slash misses the exact string match but canonicalizes to the same Git directory. The new call from init_cmd.rs:5862 and :5868 reaches committed_tip at mandate_gates.rs:304, then choose_gate_ref's alias diagnostic at :387–393, which still calls branch_entry and toml::to_string at :332–334. The dependency counts consecutive quotes in a u8, so this panics before the replacement formatter runs. On pinned main f59b25466e7717d091886631d0b22317dcd75e51, init completes without reading this advisory path. Previous reviewed head c5ee34a6d73f59c221440b87870703107e378cf3 also fails by the same call path (yes). Keep optional setup advice safe on this path by applying the safe formatter to branch_entry too or by avoiding the alias diagnostic when probing for setup guidance. Cover the init result with overflow checks enabled.
+    2. Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal's wording with the existing-map case.
+    3. Deferred follow-up. With AIDA_HOME set, operator_layer reads its .aida/config.toml beneath the override, but the new setup guidance at aida-cli-lib/src/gate/mandate_gates.rs:309 and :327 still names ~/.aida/config.toml. Show the path the gate reader actually uses. The pinned base's mandate refusal also hardcodes the home-relative path.
+    Survived the previous round:
+    - Deferred follow-up. The direct mandate refusal at aida-cli-lib/src/gate/mandate_gates.rs:296 still tells an operator with an existing inline gate_branches declaration to use the entry line alone. For gate_branches = {}, that line appended at top level is ignored as a branch map entry and the gate read still refuses. The separate init and doctor note handles this shape. Align the direct refusal's wording with the existing-map case.
+    These were raised before and are unchanged. Restating them more firmly will not help: establish whether each can be done AS WRITTEN. Supply the missing mechanism (a constant, a helper, a terminating definition), split the finding into parts that can be done, or say explicitly that it is blocked and why.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-22T04:04:39.624339229Z
+  modified_at: 2026-12-22T04:04:39.624339229Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 history:
