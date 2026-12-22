@@ -1,0 +1,18 @@
+{
+  "id": "68131bc7-4186-4686-ae44-8470cf648014",
+  "thread_id": "68131bc7-4186-4686-ae44-8470cf648014",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1797918496506,
+  "body": "BUG-2992 was refused before its lane started: `BUG-2992` is genuinely unqueued (no user's queue holds it), but status is In Progress.\n  The lease may have been lost. Inspect with `aida queue list --all` or `aida queue list --all-users`.\n  To re-queue: `aida queue add BUG-2992 --for <role>`. Later refusals of BUG-2992 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
