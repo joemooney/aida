@@ -730,6 +730,7 @@
       "source": "aida-cli/tests/output_format_json.rs",
       "tests": [
         "bug_2808_review_prepare_write_format",
+        "task_4407_db_status_format_json_counts_and_refusals",
         "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
       ]
     },
