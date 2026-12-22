@@ -17,12 +17,12 @@ description: |
   1. A test with a denied socket sees the plain cause and a command that parses with the real argument parser. Other socket errors keep their present text.
   2. The same denial with no dispatch mandate names the mandate.
   3. No limit, slot rule, sandbox rule or authority changes, and nothing is launched or queued automatically.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-22T06:34:25.403213819Z
+modified_at: 2026-12-22T06:45:39.598959856Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -209,6 +209,12 @@ comments:
   modified_at: 2026-12-22T06:34:25.403213819Z
   session_id: 01a29c4b6463
   harness_version: codex-cli 0.167.0
+- id: 01a29c7f-a08e-77c1-a3e1-5bb3249fbd22
+  author: aida-publication-done
+  content: Implementer push 6667728ad9b6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T06:45:39.598958642Z
+  modified_at: 2026-12-22T06:45:39.598958642Z
+  session_id: 01a29c4b6463
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
@@ -290,6 +296,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29c7f-a08e-77c1-a3e1-5bad3b6c7943
+  author: aida-publication-done
+  timestamp: 2026-12-22T06:45:39.598952069Z
+  session_id: 01a29c4b6463
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
