@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: All ruled; 6432 in full CI for the train.
+due_since: 2026-12-22T02:53:27.822754465Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-22T02:48:32.063203589Z
+  job: stalled-reviews
+  error: 'exit 1: '
