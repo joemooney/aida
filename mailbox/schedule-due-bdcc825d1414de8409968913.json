@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-bdcc825d1414de8409968913",
+  "thread_id": "schedule-due-0942a4cd1637cefa0e616a74",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797903718803,
+  "body": "Route job: landing-health-guard-route\nFailed job: landing-health-guard\nTrip: landing-health-guard@2026-12-22T01:21:18.997501709Z\nError: exit 1: landing-health: main tip age 195 minutes; 9 open PRs; #6432: merge hold; #6431: merge hold; #6430: merge hold; #6429: awaiting review; #6428: merge hold; #6427: merge hold; #6424: merge hold; #6423: merge hold; #6380: merge hold\nLatest report of landing-health-guard on imac: .aida/schedule-reports/landing-health-guard.txt\n\nDiagnose the shared CI cause first (finding 2): several PRs failing the same check and step probably share infrastructure or base breakage. Run `aida doctor check landing-health` to re-run the checks and read the routed trip evidence. Repair or route that shared cause before treating PRs individually, then address the landing gap and step timeout headroom. Escalate human-only blockers to the operator. Finish with `aida schedule done landing-health-guard-route`.\n\nWhen handled: aida schedule done landing-health-guard-route\n",
+  "subject": "Scheduled check failed: landing-health-guard",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
