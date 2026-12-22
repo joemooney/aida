@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-22T21:29:33.250045126Z
+modified_at: 2026-12-22T22:43:06.325920558Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105236a4
@@ -888,6 +888,26 @@ comments:
   modified_at: 2026-12-22T06:52:47.515175553Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29fec-3245-77d2-86a5-da2ea1144e56
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: `78791d94606` with the four-file working-tree patch against `origin/main`. The native seat leaves Git publication to the host. This round is a Refs-only slice.
+
+    - AC1 [evidence: behavioral-test] The generated relay and evidence matching cases are in `aida-cli-lib/src/launch_sequence_creator_tests.rs:377` and `:495`. The active-turn request and clock refusals are in `aida-cli-lib/src/agent_rotation.rs:896` and the PTY checks in `aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:478` and `:503`.
+    - AC2 [evidence: behavioral-test] `task_4359_report_stop_launch_pty` covers one TERM, delayed escalation, terminal restoration, no-pipe launch and late Stop. `task_4359_late_stop_attempts_no_signal` separately covers the exited child.
+    - AC3 [evidence: behavioral-test] `task_4359_report_stop_wins_rotation` enters the role-grant hold and checks for one shutdown and one generation. Removing the hold-loop report check reaches the unexpected relaunch-wait assertion.
+
+    I compared the reader and writer's session-key sanitation, checked parse and non-regular-file refusals, checked missing and replaced request behavior, and traced the one-shutdown path to the pinned pidfd. The report context, registry identity and Stop launch/session checks still precede signaling. The role grant in the diff belongs to the overlap fixture. The read-only chmod fixture mode meets the executable fixture ratchet and preserves the ctime control.
+
+    Residual coverage: the signed fixture writes before the relocated final request snapshot. It verifies snapshot-baseline rejection and leaves the window from the relocated snapshot to the OS spawn call untested. Keep activation off pending the request generation token, prompt binding and one pinned snapshot on TASK-4359. The renamed-parent control for PR 6412 remains deferred.
+
+    Verification job `j20261222T223912013-2-0-395791ea770a` returned 0 with 6 passed. All five negative controls failed at their intended checks, the mandatory gates passed, and vendor routing passed 25 tests on both trees. The final working-tree patch ID is `f55dc0dda14bbb0f3c4ba81acca9732723d2613c`.
+  created_at: 2026-12-22T22:43:06.325920558Z
+  modified_at: 2026-12-22T22:43:06.325920558Z
+  session_id: 01a29fa89336
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
