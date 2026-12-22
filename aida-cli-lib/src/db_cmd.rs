@@ -311,7 +311,9 @@ pub(crate) fn handle_db_command(
                 "!".yellow()
             );
         }
-        DbCommand::Status => {
+        DbCommand::Status { json } => {
+            // trace:TASK-4407 | ai:claude
+            anyhow::ensure!(!*json, "db status has no JSON output for a legacy store");
             println!(
                 "{} Status is only available for git-backed stores. Use: aida --file <dir> db status",
                 "!".yellow()
@@ -850,8 +852,16 @@ fn run_db(
                     refreshed?;
                 }
                 // Status
+                // trace:TASK-4407 | ai:claude
                 DbArgs {
-                    inner: DbCommand::Status,
+                    inner: DbCommand::Status { json: true },
+                } => {
+                    let store = backend.load()?;
+                    let report = db_status_json(&store, store_path);
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+                DbArgs {
+                    inner: DbCommand::Status { json: false },
                 } => {
                     let store = backend.load()?;
 
@@ -1094,7 +1104,7 @@ fn db_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                 DbCommand::BackfillCompletedAt { dry_run: true }
                 | DbCommand::Path
                 | DbCommand::Info
-                | DbCommand::Status
+                | DbCommand::Status { .. }
                 | DbCommand::AuditIds(_)
                 | DbCommand::Block {
                     subcommand: BlockCommand::List | BlockCommand::Status | BlockCommand::Verify,
@@ -1137,6 +1147,70 @@ fn backfill_completed_at<B: DatabaseBackend>(backend: &B, dry_run: bool) -> Resu
         report.unresolved.len()
     );
     Ok(())
+}
+
+/// `aida db status --json`: the human fields, plus ahead/behind origin.
+// trace:TASK-4407 | ai:claude
+fn db_status_json(
+    store: &aida_core::RequirementsStore,
+    store_path: &std::path::Path,
+) -> serde_json::Value {
+    use aida_core::git_ops as g;
+    let total = store.requirements.len();
+    let agreed = store
+        .requirements
+        .iter()
+        .filter(|r| r.agreed_id.is_some())
+        .count();
+    let git = g::is_git_repo(store_path).then(|| {
+        let counts = tracking_refs(store_path)
+            .and_then(|(local, tracking)| g::ahead_behind(store_path, &local, &tracking));
+        serde_json::json!({
+            "branch": g::current_branch(store_path).ok(),
+            "head": g::head_sha(store_path).ok(),
+            "working_tree_clean": !g::has_changes(store_path).unwrap_or(false),
+            "remote_reachable": g::is_remote_reachable(store_path, "origin"),
+            "ahead": counts.map(|(ahead, _)| ahead),
+            "behind": counts.map(|(_, behind)| behind),
+        })
+    });
+    let state = crate::rel_cards::load_dispenser(store_path)
+        .ok()
+        .and_then(|d| d.state().ok());
+    let (id_mode, node_id) = match state.as_ref().map(|state| &state.mode) {
+        Some(aida_core::IdMode::Centralized) => (Some("centralized"), None),
+        Some(aida_core::IdMode::Distributed { node_id }) => {
+            (Some("distributed"), Some(node_id.to_string()))
+        }
+        None => (None, None),
+    };
+    serde_json::json!({
+        "path": store_path.display().to_string(),
+        "requirements": total,
+        "with_agreed_id": agreed,
+        "pending_merge_gate": total - agreed,
+        "git": git,
+        "id_mode": id_mode,
+        "node_id": node_id,
+        "ids_dispensed": state.map(|state| state.sequences.values().sum::<u32>()),
+    })
+}
+
+/// Full `refs/heads/<b>` and `refs/remotes/origin/<b>` names (a same-named
+/// tag is never read); `None` when detached or untracked. BUG-1929 launcher.
+// trace:TASK-4407 | ai:claude
+fn tracking_refs(store_path: &std::path::Path) -> Option<(String, String)> {
+    let git = |args: &[&str]| {
+        let out = aida_core::git_ops::host_fetch_git_command(store_path)
+            .args(args)
+            .output();
+        out.ok().filter(|out| out.status.success())
+    };
+    let head = git(&["symbolic-ref", "--quiet", "HEAD"])?.stdout;
+    let local = String::from_utf8_lossy(&head).trim().to_string();
+    let tracking = format!("refs/remotes/origin/{}", local.strip_prefix("refs/heads/")?);
+    git(&["show-ref", "--verify", "--quiet", &tracking])?;
+    Some((local, tracking))
 }
 
 #[cfg(test)]
