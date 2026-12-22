@@ -21,14 +21,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T04:11:43.069411420Z
+modified_at: 2026-12-22T04:16:10.728880821Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
+- deferred-comment:finding-hash:262b2e4f
 - deferred-comment:finding-hash:2b50932a
 - deferred-comment:finding-hash:638dde3c
 - deferred-comment:finding-hash:9169e300
 - deferred-comment:finding-hash:92200bc4
+- deferred-comment:finding-hash:c6b1b2ea
 - deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
 - deferred-comment:finding-hash:fefc4dd1
@@ -211,6 +213,30 @@ comments:
   modified_at: 2026-12-22T04:11:43.069402347Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29bf6-c528-7ea0-b5ca-6220fe5fe36c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:262b2e4f
+
+    from-review:PR-6434
+    Reviewed sha: b6d8189e910e97d14942d87562ffa248e389e89c
+
+    Deferred follow-up already tracked under TASK-4407. A2 requires that db status --json "gives valid JSON with the fields above, also when the remote is unreachable." At aida-cli-lib/src/db_cmd.rs:1131–1136, a local branch release plus a same-named tag can shorten the branch to heads/release. With refs/remotes/origin/release present, the lookup then yields null ahead/behind instead of the local divergence. Trusted main f59b25466e7717d091886631d0b22317dcd75e51 has no JSON divergence output. Use the full local branch ref and strip the exact refs/heads/ prefix.
+  created_at: 2026-12-22T04:16:10.536893853Z
+  modified_at: 2026-12-22T04:16:10.536893853Z
+  session_id: 01a29bf3dccd
+- id: 01a29bf6-c5e8-7b32-8eec-12f3b5453e53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6b1b2ea
+
+    from-review:PR-6434
+    Reviewed sha: b6d8189e910e97d14942d87562ffa248e389e89c
+
+    Deferred follow-up already tracked under TASK-4407. A3 says the help line "names a form that works." With AIDA_OUTPUT_FORMAT=json and export --export-format json, aida-cli-lib/src/output_policy.rs:83–98 now suggests aida export --format toon, which still fails after the caller restores --export-format json because the export handler refuses explicit global formats at aida-cli-lib/src/import_export_cmd.rs:196–202. Trusted main f59b25466e7717d091886631d0b22317dcd75e51 also gives an unusable retry with the inherited JSON pin. Give renamed-format commands guidance that works with an environment-selected refusal.
+  created_at: 2026-12-22T04:16:10.728876712Z
+  modified_at: 2026-12-22T04:16:10.728876712Z
+  session_id: 01a29bf3dccd
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
