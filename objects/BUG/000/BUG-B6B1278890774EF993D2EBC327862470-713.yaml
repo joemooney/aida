@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T21:51:24.252691442Z
+modified_at: 2026-12-22T21:52:24.996826476Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -575,6 +575,13 @@ comments:
     A reference merge (commit cc3291f48e24, `(Refs BUG-2989)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-22T21:51:24.252685830Z
   modified_at: 2026-12-22T21:51:24.252685830Z
+- id: 01a29fbd-c9a4-7121-bb5a-9fb4c1d56ea6
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] a20fdf1a571b
+    A reference merge (commit a20fdf1a571b, `(Refs BUG-2989)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-22T21:52:24.996820922Z
+  modified_at: 2026-12-22T21:52:24.996820922Z
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
