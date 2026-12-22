@@ -217,6 +217,19 @@ comments:
   created_at: 2026-12-22T01:24:42.060863168Z
   modified_at: 2026-12-22T01:24:42.060863168Z
   session_id: 01a29b56e136
+- id: 01a29b5a-a775-70f2-8f89-50c943c90de2
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 18:3x MST), PR 6432 (BUG-2990) at e5a290c7: request-changes stands. FINAL ROUND (shrink), Claude, same branch. Another blocking request-changes after this closes the PR and the work is re-sliced.
+    1. The for-each-ref output is filtered for the exact ref name on the raw bytes BEFORE any UTF-8 decoding (dispatch.rs:2532-2550): an unrelated descendant ref such as refs/remotes/origin/lane/topic<0xff> is ignored; only the exact ref's own name is decoded. Test: that descendant ref present, the lane at origin/main -> the lane starts as today.
+    2. The branch ends as ONE commit with subject "[AI:claude] fix(dispatch): a lane never resets a branch with unpublished commits (Refs BUG-2990)": squash f833bb0c and e5a290c7 plus this round into it and force-push the PR branch once (with lease). No completing (BUG-2990) subject remains in the PR.
+    MUST FAIL, run by the lane: decode the whole output again -> the descendant-ref test is red.
+    NOT IN THIS ROUND: the A3 malformed exact ref case (deferred follow-up, recorded with a-d).
+    CAP 20 changed lines over the current head. LANDING: clean independent review at the new head, full CI.
+  created_at: 2026-12-22T01:25:39.001853412Z
+  modified_at: 2026-12-22T01:25:39.001853412Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 - id: 01a29b5c-9fae-7620-9265-ff4369ebfc34
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2990-lane-branch-reset` at head `e5a290c770693b49e8c837876b57ed63cbe07e03`.'
