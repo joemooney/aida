@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T03:33:21.240652581Z
+modified_at: 2026-12-22T04:09:56.439027040Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -311,6 +311,19 @@ comments:
   modified_at: 2026-12-22T03:12:56.678476804Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29bf1-0fd7-7ff2-bf17-c562b790d0f7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8bcf0025870 (round 2 of PR 6424). Diff = signed reference r2b exactly (patch-id da9f3b2184d45dac, +20/-3, two gate/ files only).
+    Acceptance evidence: [evidence: behavioral-test] a_legacy_id_with_a_digit_in_its_prefix_is_accepted (V2-1-050, legacy requirements.yaml) ok; a_spec_with_a_node_id_starts_its_lane_from_the_default_branch ok (BUG-CLONE--050 still refused, clone-2/twin/CLI parser cases unchanged). Final exact-tree run: 153 passed, 2 failed (the reviewer-cleanup tests that fail only in the sandbox, as in rounds 0 and 1).
+    Must-fail: whole-ID valid_spec_id_format -> legacy test red at line 375 (V2-1-050 refused); trunk test stayed green.
+    Probes: prefix lines byte-identical to main 2e1aad532c4; X-{node}-0 refuses empty dash parts (X-CLONE--0) and accepts multi-dash nodes (X-CLONE-2-0); node is already uppercased. No authority path is added and no test was weakened.
+    Residual risks (unchanged on main): a legacy yaml repairs a duplicate spec_id on load before the one-record count; a queued request stores only the ID string. The alias and sequence limits from r1b are excluded.
+  created_at: 2026-12-22T04:09:56.439027040Z
+  modified_at: 2026-12-22T04:09:56.439027040Z
+  session_id: 01a29bcef28b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
