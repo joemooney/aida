@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-13T04:42:39.304844861Z
+last_run: 2026-12-22T04:21:24.446044931Z
 last_by:
   seat: advisor
-  session: 01a26d7e-20fe-7c53-9256-02b04eddddb9
+  session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'advisor: unread [request] from peer:aida-review-workbench:advisor, 44m old: [comms-check] aida-review-workbench:advisor <-> aida:advisor (ping-507987)'
-due_since: 2026-12-22T04:20:29.708376930Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-22T04:20:29Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from peer:aida-review-workbench:advisor, 44m old: [comms-check] aida-review-workbench:advisor <-> aida:advisor (ping-507987)'
+note: Comms check answered 20:40 (pong ping-507987); marked read and archived.
