@@ -824,7 +824,8 @@ pub(crate) fn validate_lane_name(name: &str) -> Result<String> {
     Ok(n.to_string())
 }
 
-/// Validate a spec ID syntax (`^[A-Z][A-Z0-9]*-(?:[A-Z0-9]{1,32}-)?[0-9]{1,6}$`),
+/// Validate `<PREFIX>-<NUMBER>` or `<PREFIX>-<NODE>-<NUMBER>` syntax using
+/// the shared node ID rules and a one- to six-digit number,
 /// confirm it exists in the project's store, and verify it is not
 /// `operator-only` or `ExecutionMode::Decide` (in the current store or sticky
 /// exclusion ledger). Also checks `include_supervised` when the active mandate
@@ -848,14 +849,12 @@ pub(crate) fn validate_spec_in_store(
     {
         bail!("invalid spec ID `{raw_spec}`: invalid prefix `{prefix}`");
     }
-    let valid_number = match rest.split_once('-') {
+    let valid_number = match rest.rsplit_once('-') {
         None => !rest.is_empty() && rest.len() <= 6 && rest.chars().all(|c| c.is_ascii_digit()),
         Some((node, seq)) => {
-            // The node is a number, a node name or a full node ID.
             // trace:BUG-2988 | ai:claude
-            !node.is_empty()
-                && node.len() <= 32
-                && node.chars().all(|c| c.is_ascii_alphanumeric())
+            aida_core::node::validate_node_id(node).is_ok()
+                && aida_core::object_store::valid_spec_id_format(&spec)
                 && !seq.is_empty()
                 && seq.len() <= 6
                 && seq.chars().all(|c| c.is_ascii_digit())
@@ -884,16 +883,22 @@ pub(crate) fn validate_spec_in_store(
 
     let store = crate::gate::dispatch_deps::load_store_for_lookup(main_worktree)
         .with_context(|| format!("cannot load requirement store to validate `{spec}`"))?;
-    let Some(req) = store.requirements.iter().find(|r| {
+    let mut matches = store.requirements.iter().filter(|r| {
         r.spec_id
             .as_deref()
             .is_some_and(|s| s.eq_ignore_ascii_case(&spec))
             || r.agreed_id
                 .as_deref()
                 .is_some_and(|s| s.eq_ignore_ascii_case(&spec))
-    }) else {
+    });
+    let Some(req) = matches.next() else {
         bail!("spec `{spec}` was not found in the requirement store");
     };
+    // The authority checks below must run on the one record this ID names.
+    // trace:BUG-2988 | ai:claude
+    if matches.next().is_some() {
+        bail!("spec `{spec}` matches more than one requirement; name it by a unique ID");
+    }
 
     // Record any exclusions seen on this requirement into the sticky ledger.
     crate::gate::mandate::note_exclusions(mandate_dir, &spec, std::iter::once(req));
