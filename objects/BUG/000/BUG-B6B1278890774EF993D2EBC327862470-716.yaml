@@ -13,11 +13,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T01:32:47.437436215Z
+modified_at: 2026-12-22T01:33:22.210955866Z
 req_type: Bug
 tags:
 - session
 - worktree
+comments:
+- id: 01a29b61-b97b-7941-83ef-ad493c26d50d
+  author: joe
+  content: |
+    ADVISOR DISPOSITION (2026-12-21 18:3x MST): APPROVED, mode drive, small. A relative --path is resolved once, and that one absolute path is used for every step. The cleanup on failure removes only the worktree this command itself created in this run (check it is registered by this run and has no commits or changes of its own before removing it); it never touches an existing folder. Code that deletes files: it needs a clean independent review, so it is not integration self-approve. Integration may write it after TASK-4407.
+  created_at: 2026-12-22T01:33:22.210955866Z
+  modified_at: 2026-12-22T01:33:22.210955866Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
   branch: main
