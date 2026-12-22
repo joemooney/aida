@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-878
 agreed_id: TASK-3219
 title: Claude interactive, --bg, coordinator and resume launches on the shared contained wrapper
 description: 'Follow-up slice of TASK-2708 AC(1), after PR #3449. Under [contained.vendors] claude = "aida", interactive agent new, claude --bg, coordinators and resume currently refuse with CLAUDE_WRAPPER_UNWIRED (session.rs claude_contained_flags_for_roots). Acceptance: (1) each of those launch paths runs through the signed common wrapper with the same grants, CLI/MCP surfaces and floors as the headless path. (2) CLAUDE_WRAPPER_UNWIRED is removed. (3) With the opt-in unset, Claude stays native byte-for-byte. (4) The TASK-2708 accepted deltas (WAIT_KILLABLE_RECV signal deferral, a fail-closed 5.19+ floor, refusal of ancillary credentials and sendmmsg) apply unchanged. No new deviations without an advisor ruling. Tests: one targeted test per launch path plus the required-live bwrap count.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-06T13:28:15.158321Z
-modified_at: 2026-12-22T00:57:53.712942111Z
+modified_at: 2026-12-22T01:07:30.044148551Z
 req_type: Task
 tags:
 - architecture
@@ -738,6 +738,12 @@ comments:
   modified_at: 2026-12-22T00:57:53.712942111Z
   session_id: 01a29aee1043
   harness_version: codex-cli 0.167.0
+- id: 01a29b4a-087c-7390-9c9b-6ae152b08716
+  author: aida-publication-done
+  content: Implementer push 877cf49b6f13 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-22T01:07:30.044148030Z
+  modified_at: 2026-12-22T01:07:30.044148030Z
+  session_id: 01a29aee1043
 history:
 - id: 01a1b10b-ebd9-7db3-bc79-b89eb0de54f2
   author: joe
@@ -1147,6 +1153,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29b4a-087c-7390-9c9b-6ad2a7f280f2
+  author: aida-publication-done
+  timestamp: 2026-12-22T01:07:30.044144660Z
+  session_id: 01a29aee1043
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 50ce509da3f7edbd12ff6636fe996c9c3a65c68f
