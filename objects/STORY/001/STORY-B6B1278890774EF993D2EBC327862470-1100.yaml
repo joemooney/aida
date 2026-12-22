@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T01:02:55.453444490Z
+modified_at: 2026-12-22T01:03:58.521641427Z
 req_type: Story
 tags:
 - agent
@@ -480,6 +480,19 @@ comments:
   created_at: 2026-12-22T01:02:55.748233968Z
   modified_at: 2026-12-22T01:02:55.748233968Z
   session_id: 01a29b42dc06
+- id: 01a29b46-cf36-7ff3-bc87-4ac6518a7e78
+  author: joe
+  content: |
+    ADVISOR RULING (2026-12-21 18:0x MST), PR 6380 (STORY-4419) at ed1c6a53: request-changes stands. Security (code that runs files on the host): it blocks. LAST ROUND, Claude (cyber filter on codex), same branch, one commit, one push. Another blocking request-changes after this goes to the operator with the options (close / land without host hooks enabled / re-slice); the advisor does not rule a fifth round.
+    1. A hook runs from the descriptor that discovery verified, never from its pathname again: keep the verified file descriptor open from verification to spawn and execute through it (fexecve, or execve of /proc/self/fd/N with that descriptor not close-on-exec until the exec), or refuse the hook. No pathname lookup between verification and exec.
+    2. Test: after discovery, swap an ancestor directory entry so the path names a different file; the run executes the verified file or refuses, never the swapped one. Must-fail, run by the lane: spawn by pathname again -> the test is red.
+    3. Title: keep (STORY-4419) only if every criterion holds after this round; otherwise "(Refs STORY-4419)". PR body: describe the linked-home rule as it is now and separate local evidence from exact-head CI.
+    NOT IN THIS ROUND (deferred, as before): the lifecycle-output handoff test, and the ETXTBSY retry using the event deadline.
+    CAP 70 changed lines. LANDING: clean independent review at the new head (security), full CI.
+  created_at: 2026-12-22T01:03:58.521641427Z
+  modified_at: 2026-12-22T01:03:58.521641427Z
+  session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
+  harness_version: 2.1.353 (Claude Code)
 history:
 - id: 01a28fd2-57a9-7cc1-84f8-1d59984c5a50
   author: joe
