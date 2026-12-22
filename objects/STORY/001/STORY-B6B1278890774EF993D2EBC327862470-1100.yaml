@@ -38,12 +38,12 @@ description: |-
   - [x] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
   - [x] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
   - [x] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-19T19:38:51.499937701Z
-modified_at: 2026-12-22T05:16:00.973284326Z
+modified_at: 2026-12-22T05:16:17.228259886Z
 req_type: Story
 tags:
 - agent
@@ -1071,6 +1071,15 @@ history:
       - [x] Repo-local files inside `.aida/` are never executed as hooks; `AIDA_NO_HOOKS=1` skips hook execution.
       - [x] Zero Herdr-specific or multiplexer-specific code is added to core `aida`.
       - [x] Unit/integration tests cover discovery ordering, env propagation, exit-hook firing on non-zero child exit, failure/timeout isolation, and `AIDA_NO_HOOKS=1`.
+- id: 01a29c2d-cdcc-7ab2-98bd-f1c151b74921
+  author: joe
+  timestamp: 2026-12-22T05:16:17.228250501Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
@@ -1081,4 +1090,5 @@ filed_at:
   vendor: antigravity
 implementation_info:
   implemented: false
+  completed_at: 2026-12-22T05:16:17.033169014Z
   reopened_at_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
