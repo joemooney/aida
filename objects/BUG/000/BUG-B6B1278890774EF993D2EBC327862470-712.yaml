@@ -15,12 +15,12 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T00:10:32.339076890Z
+modified_at: 2026-12-22T00:10:49.931292347Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -201,6 +201,12 @@ comments:
   created_at: 2026-12-22T00:10:32.339065489Z
   modified_at: 2026-12-22T00:10:32.339065489Z
   session_id: 01a29b11a9e9
+- id: 01a29b16-284d-7883-9365-7df29b6d7d92
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-22T00:10:50.317974642Z
+  modified_at: 2026-12-22T00:10:50.317974642Z
+  session_id: 01a29b11a9e9
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
@@ -270,6 +276,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29b16-284d-7883-9365-7def48362103
+  author: aida-orchestrator
+  timestamp: 2026-12-22T00:10:50.317969621Z
+  session_id: 01a29b11a9e9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -283,3 +297,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 2 request changes for BUG-2988. Reviewed head 8f62e0c07c1a2371c11f34a236ab51364d348692 as landed tree 04933588eb608bedd24559f0644db0fe28ba0903 on protected main and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5. AC1 PARTIAL. Impl and take share the corrected submission and execution validator, and the new fixture covers a HOME alias, CLONE-2 and ALICE_DEV. The new whole-ID format check regresses numeric-node IDs with alphanumeric prefixes in supported legacy stores. AC2 PASS by source review. Malformed nodes and duplicate records are refused, with existence and operator-only, decide, supervised and agreed-ID exclusion checks preserved. AC3 PASS by source review. The trunk fixture uses the registered CLI parser and asserts alias expansion, successful dispatch, and origin/trunk ancestry. The round-1 commit matches the signed reference patch ID and changes 80 lines. The PR description still reports testing at 17c3047548b and lacks the signed brief's round-1 evidence. FAST CI was pending at review time. Reviewed source and existing evidence without running local tests. The advisor already scoped sequence widths and CLI alias-store resolution out of this round. BUG-2988 is in progress.
+  recovery_hint: address the review findings, move BUG-2988 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-22T00:10:49.931292347Z
