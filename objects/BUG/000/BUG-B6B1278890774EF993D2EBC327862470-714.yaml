@@ -24,6 +24,13 @@ feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
 modified_at: 2026-12-22T00:22:19.472435478Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0cc7ede3
+- deferred-comment:finding-hash:1aaf9ccb
+- deferred-comment:finding-hash:7f76b2c4
+- deferred-comment:finding-hash:9da0598d
+- deferred-comment:finding-hash:a4cabd88
+- deferred-comment:finding-hash:ce2df562
 comments:
 - id: 01a29ad5-e891-7e30-bdab-6f09f2deb2d8
   author: joe
@@ -49,6 +56,78 @@ comments:
   modified_at: 2026-12-22T00:12:56.051234976Z
   session_id: 01a29ae0550b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b1e-6f5e-70e2-bd70-1feb7ee874f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f76b2c4
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    A1 requires 'the branch tip and the worktree are unchanged.' Fetch at aida-cli-lib/src/dispatch.rs:2583-2584 and :3158-3159 runs before the new guard at :2600. For take, let an unoccupied and unchecked-out local lane be one commit ahead of origin/lane and let remote.origin.fetch contain +refs/heads/lane:refs/heads/lane. Git uses that mapping even with an explicit fetch source. Fetch force-moves the local branch to the published tip before the guard reads it, and fallback to the local lane then compares the reset tip against itself. The same input already loses the tip on pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5. Ensure preflight fetching cannot update the target local branch and add coverage with a real origin.
+  created_at: 2026-12-22T00:19:52.798847417Z
+  modified_at: 2026-12-22T00:19:52.798847417Z
+  session_id: 01a29b1b249f
+- id: 01a29b1e-6ffb-75b0-8755-58b74d998135
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0cc7ede3
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    The A1/A2/A3 regression fixture at aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs:258-304 has no configured origin and supplies main as fetch_ref in both modes. It exercises both reset commands and two start refs, while real take fetches the lane ref. It also changes origin/lane before the successful retry and never exercises the new-worktree/new-branch combination. Add an actual take fetch fixture, a successful new branch in a new worktree, and an A3 assertion that checks the underlying reason as well as the refusal prefix.
+  created_at: 2026-12-22T00:19:52.955600977Z
+  modified_at: 2026-12-22T00:19:52.955600977Z
+  session_id: 01a29b1b249f
+- id: 01a29b1e-7097-7893-9a74-d8e406f6572e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4cabd88
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    The second guard at aida-cli-lib/src/dispatch.rs:2615 has no must-fail coverage. The unpublished and broken-ref fixtures both fail at :2600, and the successful fixture passes both guards, so deleting the second check keeps those cases green. Add a fixture where the target branch changes after the first check during retirement and the late refusal leaves the tip and reopened mailbox intact.
+  created_at: 2026-12-22T00:19:53.111648544Z
+  modified_at: 2026-12-22T00:19:53.111648544Z
+  session_id: 01a29b1b249f
+- id: 01a29b1e-7133-7b23-8f1c-58e886e3c57d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce2df562
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    The late check at aida-cli-lib/src/dispatch.rs:2615 and the two destructive Git commands at :2617 and :2640 do not bind the reset to the compared tip. A separate process can advance an unchecked-out branch after the comparison and lose the new tip to the reset. Pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 resets unconditionally in the same scenario. Follow up with a reset that rejects a changed tip.
+  created_at: 2026-12-22T00:19:53.267793590Z
+  modified_at: 2026-12-22T00:19:53.267793590Z
+  session_id: 01a29b1b249f
+- id: 01a29b1e-71d0-74f0-9a03-bf46debf9402
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1aaf9ccb
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    For impl, aida-cli-lib/src/dispatch.rs:2537-2544 and :2583-2584 treat the cached lane tracking ref as publication evidence while fetching only the default branch. If origin force-rewinds the lane after the last lane fetch, the stale tracking tip can exempt a commit the current origin lane no longer contains. Pinned main 2e1aad532c47d1026f52f59170dcff94479cfec5 unconditionally resets in this scenario. Follow up on freshness of the publication evidence.
+  created_at: 2026-12-22T00:19:53.424329530Z
+  modified_at: 2026-12-22T00:19:53.424329530Z
+  session_id: 01a29b1b249f
+- id: 01a29b1e-726d-7b62-b0e8-8671922c4a87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9da0598d
+
+    from-review:BUG-2990
+    Reviewed sha: f833bb0c69d5c7a55363bbf5373140ef4c763af8
+
+    A3 requires refusal 'with the reason.' If the Git comparison subprocess exits unsuccessfully with empty stderr, for example if that subprocess is killed, aida-cli-lib/src/dispatch.rs:2528-2532 discards the exit status and emits an empty explanation after 'did not answer cleanly'. Include the exit status or signal and retain stderr when available.
+  created_at: 2026-12-22T00:19:53.581035708Z
+  modified_at: 2026-12-22T00:19:53.581035708Z
+  session_id: 01a29b1b249f
 - id: 01a29b20-ac50-7470-902b-e0f1bbba983f
   author: aida-publication-done
   content: Implementer push f833bb0c69d5 declared this spec complete for its scope; Done until it lands.
