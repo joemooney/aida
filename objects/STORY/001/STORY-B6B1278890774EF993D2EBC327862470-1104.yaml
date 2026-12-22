@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T03:07:37.452373516Z
+modified_at: 2026-12-22T04:00:40.486722663Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -173,6 +173,19 @@ comments:
   modified_at: 2026-12-22T03:02:45.333918513Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29be8-9426-7a12-8010-e9ce884ccc9c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a20132ed62d (PR 6427 round 1, reference patch a8cc06d949405aed applied unchanged).
+    Acceptance evidence: [behavioral-test] grant_refusals_render_without_stale_or_unredacted_advice (managed reviewer binding refusal -> parent re-entry via widen_delegation_command; vanished record / expired-without-seat -> 'run `aida role status` and re-enter your seat'; no grant id or PID). [behavioral-test] harness_session_id_is_preferred_over_the_lease_id (1 s delayed grant read -> view renders < 300 ms, text 'unavailable (not read in time)', JSON grant_unavailable=true). Final run 82 passed, 0 failed.
+    Must-fail: brief mutation (direct-seat advice for a managed child), ruling (a) recv without deadline and (b) guidance dropped: each red, then restored.
+    Probes: display-only; nothing under gate/ changes, so no authority path is added or bypassed. Timeout, a failed spawn and a dropped sender all map to unavailable, never to 'none'. The PID-bearing binding cause is replaced whenever --bind-pid is present. No test weakened.
+    Residual risks: unrecognized refusal format for a known seat yields an empty cause before the command (no leak); an expired managed reviewer still gets direct-seat advice; a removed parent delegation can leave a stale option; a stalled alias file blocks the view before the grant worker (same on main).
+  created_at: 2026-12-22T04:00:40.486722663Z
+  modified_at: 2026-12-22T04:00:40.486722663Z
+  session_id: 01a29bb7bdfb
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
