@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: gitlab aida-store 1 commit behind (fast-forward, 55 s old); the hourly bridge syncs it.
+due_since: 2026-12-22T10:45:25.534156159Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-22T10:32:45.816505932Z
+  job: hub-drift-guard
+  error: 'exit 1: '
