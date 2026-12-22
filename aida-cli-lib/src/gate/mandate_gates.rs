@@ -293,14 +293,47 @@ fn branch_proposal(project_root: &Path) -> Option<String> {
     }
     tracking_commit(project_root, &format!("origin/{branch}"), false).ok()?;
     let entry = branch_entry(git_dir.to_str()?, branch).ok()?;
-    Some(format!(". The operator can name the branch in [gate_branches] in ~/.aida/config.toml (create the table if missing):\n{entry}"))
+    Some(format!(". The operator can name the branch: add these lines to ~/.aida/config.toml, only the second if [gate_branches] is there already:\n[gate_branches]\n{entry}"))
+}
+
+/// The refusal every mandate gets in this repository when only the operator's
+/// missing `[gate_branches]` line causes it. Setup shows it before the first one.
+// trace:TASK-HOME-2195 | ai:codex
+// trace:TASK-4405 | ai:codex
+pub(crate) fn missing_gate_branch_note(project_root: &Path) -> Option<String> {
+    let refusal = committed_tip(project_root).err()?.to_string();
+    let proposal = branch_proposal(project_root)?;
+    let reason = refusal.strip_suffix(&proposal)?;
+    let (_, entry) = proposal.split_once("\n[gate_branches]\n")?;
+    let Some(mut branches) = operator_layer().ok()?.gate_branches.transpose().ok()? else {
+        let hint = format!("{reason}. Add these lines to ~/.aida/config.toml:");
+        return Some(format!("{hint}\n[gate_branches]\n{entry}"));
+    };
+    branches.extend(toml::from_str::<BTreeMap<String, String>>(entry).ok()?);
+    let entries = branches
+        .into_iter()
+        .map(|(path, branch)| format!("{} = {}", toml_basic(&path), toml_basic(&branch)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!("{reason}. In ~/.aida/config.toml, remove the entire gate_branches declaration (every line of an inline assignment, the whole [gate_branches] table, or all gate_branches dotted keys). Paste the following before the first table header, or at the end if there are no tables:\ngate_branches = {{ {entries} }}"))
 }
 
 /// One `[gate_branches]` line. The path is written as a TOML key, which can't
 /// use every form a TOML value can.
 fn branch_entry(git_dir: &str, branch: &str) -> Result<String> {
-    let line = toml::to_string(&BTreeMap::from([(git_dir, branch)]))?;
-    Ok(line.trim_end().to_owned())
+    Ok(format!("{} = {}", toml_basic(git_dir), toml_basic(branch)))
+}
+
+/// Our own one-line TOML basic string: the TOML writer panics on some values
+/// (with overflow checks), so no advisory line is passed to it.
+// trace:TASK-4405 | ai:claude
+fn toml_basic(text: &str) -> String {
+    let esc = |c: char| match c {
+        '"' | '\\' => format!("\\{c}"),
+        c if c.is_control() => format!("\\u{:04X}", c as u32),
+        c => c.to_string(),
+    };
+    format!("\"{}\"", text.chars().map(esc).collect::<String>())
 }
 
 fn git_stderr_suffix(stderr: &[u8]) -> String {
