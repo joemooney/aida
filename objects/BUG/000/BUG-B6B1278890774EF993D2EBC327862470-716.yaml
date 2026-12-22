@@ -13,12 +13,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-22T06:47:10.660101097Z
+modified_at: 2026-12-22T06:54:46.883976617Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
 - deferred-comment:finding-hash:80b0e8a9
+- deferred-comment:finding-hash:861d1331
+- deferred-comment:finding-hash:8bcb5f1a
 - deferred-comment:finding-hash:ccf05a5d
+- deferred-comment:finding-hash:f8a41891
 - session
 - worktree
 relationships:
@@ -121,6 +124,42 @@ comments:
   modified_at: 2026-12-22T06:47:10.660095790Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29c87-f8c7-7aa2-923e-aaf3d3dad97e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8a41891
+
+    from-review:PR-6438
+    Reviewed sha: 1a11418686dd9400088761fd8979509dc9020237
+
+    A1 says a relative --path is “resolved once.” For an ordinary direct start with --path ../rel-tree, the wrapper resolves it at session_start.rs:2198, then passes the original relative string and resolves it again at :2452. The non-pooled checkout, exclude and lease use the intended location, but the recovery wrapper computes a second path. Resolve against the invoking cwd once and share that result.
+  created_at: 2026-12-22T06:54:46.471543193Z
+  modified_at: 2026-12-22T06:54:46.471543193Z
+  session_id: 01a29c845287
+- id: 01a29c87-f98b-7140-88e0-7eefc44e34f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:861d1331
+
+    from-review:PR-6438
+    Reviewed sha: 1a11418686dd9400088761fd8979509dc9020237
+
+    A2 requires the refusal to name the retained worktree and “how to remove it.” With an explicit path such as ../kept tree and a failure after checkout, session_start.rs:2235–2240 interpolates the raw path into both shell commands, so each receives two arguments in place of the one pathname. The rendered inspection and removal commands should pass the full path as one shell argument.
+  created_at: 2026-12-22T06:54:46.667944605Z
+  modified_at: 2026-12-22T06:54:46.667944605Z
+  session_id: 01a29c845287
+- id: 01a29c87-fa63-7be3-b6a5-83e4ab53b1b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8bcb5f1a
+
+    from-review:PR-6438
+    Reviewed sha: 1a11418686dd9400088761fd8979509dc9020237
+
+    Deferred follow-up. The tests now have criterion suffixes, but aida criteria BUG-2992 reports both canonical criteria untraced. The new test markers use BUG-2992.A1 and BUG-2992.A2 while the stored criterion IDs use BUG-b6b1278890774ef993d2ebc327862470. The scanner can compare the spec portion numerically, but the criteria report keys the full marker by exact ID. Use canonical criterion traces and verify the report.
+  created_at: 2026-12-22T06:54:46.883971845Z
+  modified_at: 2026-12-22T06:54:46.883971845Z
+  session_id: 01a29c845287
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
