@@ -15,12 +15,12 @@ description: |
   1. `dispatch request impl` and `take` accept a spec whose ID carries a node ID, given as node name or in full, and the stored request finds that spec again when it runs.
   2. Malformed IDs, path characters and shell characters are refused as before; specs that do not exist, operator-only specs and specs in decide mode are refused as before.
   3. A test takes such a request from the command line through validation to the start of the lane, in a project whose default branch is not `main`.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:38:53.120482744Z
-modified_at: 2026-12-22T04:19:00.261665438Z
+modified_at: 2026-12-22T05:12:18.751440882Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4b40cb6b
@@ -336,6 +336,11 @@ comments:
   created_at: 2026-12-22T04:18:45.735056410Z
   modified_at: 2026-12-22T04:18:45.735056410Z
   session_id: 01a29bcef28b
+- id: 01a29c2a-29f0-7aa1-bca5-3a550b46a7a2
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2988 was In Progress when merge 9524d535cde768e1c4f8bf81ccd74f902c2565a4 completed it; verify that no active round remains.'
+  created_at: 2026-12-22T05:12:18.672946525Z
+  modified_at: 2026-12-22T05:12:18.672946525Z
 history:
 - id: 01a299b9-2d50-72c3-bd93-6109ef13bade
   author: joe
@@ -518,6 +523,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29c2a-29f0-7aa1-bca5-3a6eb98334b0
+  author: aida-auto-bump
+  timestamp: 2026-12-22T05:12:18.672958715Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a29c2a-2a3f-7e53-a34f-b64f08887d9b
+  timestamp: 2026-12-22T05:12:18.751436958Z
+  agent: aida
+  commit_sha: 9524d535cde768e1c4f8bf81ccd74f902c2565a4
+  summary: Round 3 approval for BUG-2988. Reviewed the entire landed diff against protected main f59b25466e7717d091886631d0b22317dcd75e51, which is also the merge base. The landed tree 9c46f3d67fb43521cd9d8064134fff5c269363dd equals the tree of the attested PR head. AC1 PASS. The take and impl command definitions share the spec parser, and both submit and execution paths call validate_spec_in_store. The last-dash split recognizes full node IDs, including CLONE-2 and ALICE_DEV, and keeps the existing prefix and sequence rules. The previous reviewed head 8f62e0c07c1a2371c11f34a236ab51364d348692 rejected a matching legacy V2-1-050 record because it passed the entire ID into the letters-only object parser. Pinned main accepts that record. This head validates the node part independently and restores acceptance. The exact-head implementer evidence reports the legacy regression test passing and failing when the whole-ID check is restored. AC2 PASS. The combined validators reject malformed node segments, path and shell characters. A missing record or an ambiguous match refuses, and current and sticky operator-only, decide and supervised restrictions still apply. The trunk fixture exercises malformed inputs, duplicate matches and a sticky exclusion under the matched record's agreed ID. The PR reports that the malformed-node and duplicate cases fail under their corresponding mutations. AC3 PASS. The trunk fixture uses registered CLI parsing with the HOME alias, asserts its expansion, submits and executes the stored request, and verifies lane contents and ancestry against origin/trunk. The implementer reports the exact-head test passed. The PR title and implementation commit subjects carry the intended BUG-2988 completion trailer. The final correction touches the two signed files and its 23 changed lines match the reported reference patch ID. CI pending at review time. The exact-head FAST gates and compile jobs were running. The implementer reports 153 targeted tests passed, including both BUG-2988 tests, and two reviewer-cleanup tests failed in the lane's host-process visibility check. The landed diff leaves that cleanup code untouched. This review used source and existing evidence. The advisor already documented the separate alias-store and sequence-width limits on BUG-2988. Full CI remains part of the advisor's landing requirement.
+  punted:
+  - 'punted: Round 1 request-changes for PR #6424 at 17c3047548bda4c47c925c33913cd9002c101080. Reviewed the entire landed diff against protected main 3ca17a63b08a179c5ad727a8395875d7be33ff44 (landed tree ab0102a25bd8a7bf8a5f57f3496807a6eb56ef4d) and attributed it with merge base da6d1ed13c8a379b363be28b03793987a232fd5c. The PR is one commit behind. The intervening base commit changes regen and related plumbing. The findings apply equally to the PR head and the landed diff. BUG-2988 acceptance (three numbered criteria under ACCEPTANCE in aida show BUG-2988 --full, which the generated worksheet did not extract): 1. Impl and take accept node names and full node IDs and find the spec at execution — unverified. The existing argv parser test covers alias expansion for both verbs, both share submit-time and execution-time validation, and the author reports a passing saved-impl run with a full UUID. A stored BUG-CLONE-2-050 or BUG-ALICE_DEV-050 is still rejected at the changed validator, despite AIDA accepting and minting those node IDs. 2. Malformed/path/shell IDs and missing, operator-only and Decide specs still refuse — verified by source inspection of the shared syntax, store lookup and exclusion gates, existing missing/operator-only request cases, and the new malformed-ID and sticky Decide-by-agreed-ID assertions. The test''s BUG-A-B-050 case describes a valid node format and is part of finding 1. 3. One test takes a CLI request through validation to lane start on a non-main default branch — unverified. The new trunk fixture starts at an already-constructed DispatchRequestVerb::Impl. The separate CLI parser test stops at the parsed verb. The reported passing trunk regression is cargo test -p aida-cli-lib --lib a_spec_with_a_node_id_starts_its_lane_from_the_default_branch. BUG-2988 (bug protocol): met. The landed diff adds a test in aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs. Both changed files carry BUG-2988 traces. The completing trailer in both the PR title and the sole commit subject triggers the partial-completion blocker. BUG-2988 is in-progress. The syntax and CLI-test findings are unmet-claimed-ac. The configurable sequence-width limit is an existing issue for follow-up because the signed exception preserves sequence validation. The author reports three killed mutations and a passing focused regression, plus two reviewer-cleanup sandbox failures in the wider local run. At the reviewed SHA, FAST gates and FAST compile were pending and no forge check had failed. Review used source, author-reported test results and existing forge evidence.'
+  - 'punted: Round 2 request changes for BUG-2988. Reviewed head 8f62e0c07c1a2371c11f34a236ab51364d348692 as landed tree 04933588eb608bedd24559f0644db0fe28ba0903 on protected main and merge base 2e1aad532c47d1026f52f59170dcff94479cfec5. AC1 PARTIAL. Impl and take share the corrected submission and execution validator, and the new fixture covers a HOME alias, CLONE-2 and ALICE_DEV. The new whole-ID format check regresses numeric-node IDs with alphanumeric prefixes in supported legacy stores. AC2 PASS by source review. Malformed nodes and duplicate records are refused, with existence and operator-only, decide, supervised and agreed-ID exclusion checks preserved. AC3 PASS by source review. The trunk fixture uses the registered CLI parser and asserts alias expansion, successful dispatch, and origin/trunk ancestry. The round-1 commit matches the signed reference patch ID and changes 80 lines. The PR description still reports testing at 17c3047548b and lacks the signed brief''s round-1 evidence. FAST CI was pending at review time. Reviewed source and existing evidence without running local tests. The advisor already scoped sequence widths and CLI alias-store resolution out of this round. BUG-2988 is in progress.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
@@ -530,4 +552,6 @@ filed_at:
   harness_version: 2.1.353 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-22T05:12:18.672928709Z
+  completion_sha: 9524d535cde768e1c4f8bf81ccd74f902c2565a4
   reopened_at_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
