@@ -12,16 +12,17 @@ description: |
 
   ## Acceptance
   - [ ] A1. One `partition_claims` call reads the sessions directory at most once, whatever the number of claims.
-  - [ ] A2. For the same claims the live and stale lists, and the stated reasons, are the same as before, also for an unreadable or malformed session file.
+  - [ ] A2. (Restated by product 2026-12-21 after PRs 6430 and 6436: a per-claim-fresh answer under concurrent lease writes cannot be met by any cache.) Each claim's live/stale verdict and stated reason equal a fresh per-claim classification against ONE consistent read of its recorded clone path's sessions directory, taken once per `partition_claims` call; also for an unreadable or malformed session file. A session file written while a call runs is seen by the next call.
+  - [ ] A2b. A claim is removed (`aida session leases --prune-stale`, or any other caller that deletes from the stale list) only if a fresh read of its sessions directory, taken just before the removal, still classifies it as stale. A live holder, for example a running reviewer, is never pruned.
   - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
 
-  OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
+  OUT OF SCOPE: new pruning rules (only the fresh re-check before a removal, A2b, is in scope), and any change to when a claim counts as stale.
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-22T06:06:56.146915939Z
+modified_at: 2026-12-22T06:07:44.862468826Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -636,6 +637,42 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a29c5c-eade-7861-a323-fc1c4b078fe5
+  author: joe
+  timestamp: 2026-12-22T06:07:44.862447546Z
+  session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
+  harness_version: 2.1.353 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Reported by the operator on 2026-12-21, from work on a setup check outside core: `aida team --json` takes 16 seconds in a large project, every time, for an answer of 4 KB.
+
+      CAUSE (measured on 2026-12-21, 2,686 claim files): `coordination::partition_claims` scans the process table once, but the check it runs per claim reads the whole `.aida/sessions` directory again. A traced run opened session files more than 110,000 times in its first 25 seconds, about 650 times each. The same function serves `aida status`, `aida session leases`, `aida ps` and landing.
+
+      WANTED
+      The session files are read at most once per command, as the process table already is, and the verdict for each claim stays the same.
+
+      ## Acceptance
+      - [ ] A1. One `partition_claims` call reads the sessions directory at most once, whatever the number of claims.
+      - [ ] A2. For the same claims the live and stale lists, and the stated reasons, are the same as before, also for an unreadable or malformed session file.
+      - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
+
+      OUT OF SCOPE: pruning old claims, and any change to when a claim counts as stale.
+    new_value: |
+      Reported by the operator on 2026-12-21, from work on a setup check outside core: `aida team --json` takes 16 seconds in a large project, every time, for an answer of 4 KB.
+
+      CAUSE (measured on 2026-12-21, 2,686 claim files): `coordination::partition_claims` scans the process table once, but the check it runs per claim reads the whole `.aida/sessions` directory again. A traced run opened session files more than 110,000 times in its first 25 seconds, about 650 times each. The same function serves `aida status`, `aida session leases`, `aida ps` and landing.
+
+      WANTED
+      The session files are read at most once per command, as the process table already is, and the verdict for each claim stays the same.
+
+      ## Acceptance
+      - [ ] A1. One `partition_claims` call reads the sessions directory at most once, whatever the number of claims.
+      - [ ] A2. (Restated by product 2026-12-21 after PRs 6430 and 6436: a per-claim-fresh answer under concurrent lease writes cannot be met by any cache.) Each claim's live/stale verdict and stated reason equal a fresh per-claim classification against ONE consistent read of its recorded clone path's sessions directory, taken once per `partition_claims` call; also for an unreadable or malformed session file. A session file written while a call runs is seen by the next call.
+      - [ ] A2b. A claim is removed (`aida session leases --prune-stale`, or any other caller that deletes from the stale list) only if a fresh read of its sessions directory, taken just before the removal, still classifies it as stale. A live holder, for example a running reviewer, is never pruned.
+      - [ ] A3. `aida team --json` in a project with 2,500 claims and 150 session files answers in under 3 seconds on the machine where it took 16.
+
+      OUT OF SCOPE: new pruning rules (only the fresh re-check before a removal, A2b, is in scope), and any change to when a claim counts as stale.
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
