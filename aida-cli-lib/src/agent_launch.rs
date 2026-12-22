@@ -3797,7 +3797,7 @@ pub(crate) fn agent_new_bg_dispatch(
         && session::claude_uses_contained_wrapper(&project_root)?;
     if wrapper {
         // S3 starts fresh only. In particular an interactive background
-        // dispatcher must not offer the still-unwired resume picker.
+        // dispatcher must not offer the resume picker.
         resume.prompt_enabled = false;
         anyhow::ensure!(
             !flag_options.rotate,
@@ -3805,7 +3805,7 @@ pub(crate) fn agent_new_bg_dispatch(
         );
         anyhow::ensure!(
             resume.direct_target.is_none(),
-            "contained Claude resume waits for private-state lifecycle support"
+            session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
         );
         anyhow::ensure!(
             prompt.auto_prompt || prompt.explicit_prompt.is_some(),
