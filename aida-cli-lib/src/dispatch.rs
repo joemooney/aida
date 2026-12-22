@@ -2516,6 +2516,57 @@ pub(crate) fn reuse_refusal_is_transient(gate: &aida_core::mailbox_lifecycle::gu
     matches!(gate, Err(refusal) if refusal.transient_admission)
 }
 
+/// Refuse a branch reset that would drop commits held only by the local
+/// `branch`: reachable neither from `start` nor from `origin/<branch>`. A new
+/// branch passes; an answer git cannot give refuses. `at` is the checkout the
+/// reset runs in, so that `start` names the same commit there.
+// trace:BUG-2990 | ai:claude
+/// Judged by exit status, never by stderr (GIT_TRACE writes there).
+// trace:BUG-2990 | ai:claude
+pub(crate) fn git_answer(cmd: &str, out: std::process::Output) -> Result<Vec<u8>> {
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    let sep = if stderr.is_empty() { "" } else { ": " };
+    if !out.status.success() {
+        bail!("git {cmd} failed ({}){sep}{stderr}", out.status);
+    }
+    Ok(out.stdout)
+}
+
+fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> {
+    let git = |args: &[&str]| -> Result<Vec<u8>> {
+        let out = aida_core::git_ops::host_git_command(at)
+            .args(args)
+            .output()?;
+        git_answer(args[0], out)
+    };
+    let local = format!("refs/heads/{branch}");
+    let remote = format!("refs/remotes/origin/{branch}");
+    let count = || -> Result<u64> {
+        // Matched on raw bytes: a non-UTF-8 ref below the branch name is no reason to refuse.
+        let refs = git(&["for-each-ref", "--format=%(refname)", &local, &remote])?;
+        let has = |name: &str| refs.split(|b| *b == b'\n').any(|r| r == name.as_bytes());
+        if !has(&local) {
+            return Ok(0);
+        }
+        let mut args = vec!["rev-list", "--count", &local, "--not", start];
+        args.extend(has(&remote).then_some(remote.as_str()));
+        args.push("--");
+        Ok(String::from_utf8(git(&args)?)?.trim().parse()?)
+    };
+    match count() {
+        Ok(0) => Ok(()),
+        Ok(n) => bail!(
+            "refusing to reset the existing local branch `{branch}`: {n} commit(s) on it are \
+             neither in {start} nor in origin/{branch}. Push them or rename the branch \
+             (`git branch -m`), or request the lane with another branch name"
+        ),
+        Err(why) => bail!(
+            "refusing to reset the local branch `{branch}`: its commits could not be compared \
+             with {start} and origin/{branch}: {why:#}"
+        ),
+    }
+}
+
 /// Prepare or reuse a worktree at `wt_path` on `branch` tracking `start_ref`
 /// (e.g. `origin/<branch>` for `take`, or `origin/main` for `impl`) without
 /// ever force-pushing. Refuses if `wt_path` or `branch` is currently occupied
@@ -2549,6 +2600,12 @@ pub(crate) fn prepare_lane_worktree(
     } else {
         "HEAD".to_string()
     };
+    let reset_at = if wt_path.exists() {
+        wt_path
+    } else {
+        main_worktree
+    };
+    refuse_unpublished_reset(reset_at, branch, &resolved_start)?;
 
     if wt_path.exists() {
         // Reuse: retire the previous occupant's mail so the next one never
@@ -2562,6 +2619,8 @@ pub(crate) fn prepare_lane_worktree(
         // The quiet re-check runs right before the checkout. trace:STORY-1843 | ai:claude
         // Keep branch resets from writing inferred upstream config. trace:BUG-2211 | ai:codex
         let checkout = || {
+            // Retiring the mail can wait; look again right before the reset. trace:BUG-2990 | ai:claude
+            refuse_unpublished_reset(wt_path, branch, &resolved_start)?;
             aida_core::git_ops::host_git_command(wt_path)
                 .args(["checkout", "--no-track", "-B", branch, &resolved_start])
                 .output()

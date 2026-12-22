@@ -1178,6 +1178,8 @@ fn task_2708_claude_lane_settings_chain_the_relay() {
 /// refuses permission skips, resume, and a missing or duplicate --settings.
 #[test]
 fn task_2708_claude_argv_finishes_settings_and_refuses_escapes() {
+    use crate::session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED;
+
     let settings = r#"{"sandbox":{"enabled":true}}"#.to_string();
     let base = |extra: &[&str]| -> Vec<String> {
         let mut args: Vec<String> = ["-p", "--setting-sources", "project", "--settings"]
@@ -1211,9 +1213,9 @@ fn task_2708_claude_argv_finishes_settings_and_refuses_escapes() {
             &["--permission-mode=bypassPermissions"][..],
             "skip its permission",
         ),
-        (&["--resume", "abc"][..], "resume"),
-        (&["--resume=abc"][..], "resume"),
-        (&["-c"][..], "resume"),
+        (&["--resume", "abc"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
+        (&["--resume=abc"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
+        (&["-c"][..], CLAUDE_WRAPPER_RESUME_UNSUPPORTED),
         (&["--settings", "{}"][..], "exactly one"),
         (&["--settings={}"][..], "one generated --settings"),
     ] {
@@ -1360,12 +1362,12 @@ fn trusted_policy(root: &Path, vendors: &str) {
 }
 
 /// Only an explicit trusted `claude = "aida"` selects the wrapper; then
-/// every Claude AIDA composition outside a wrapper-owned headless launch
-/// outside owned composition scopes refuses by name, and inside one
+/// every Claude AIDA composition outside a wrapper-owned scope refuses by
+/// name, including resume. Inside a wrapper-owned composition scope,
 /// the legacy os_wrap is not applied. Applied credit for Claude with a
 /// receipt is the receipt's acceptance, never the Claude-native credit.
 #[test]
-fn task_2708_claude_wrapper_selection_and_unwired_surfaces_refuse() {
+fn task_2708_claude_wrapper_selection_and_resume_refusal() {
     use crate::session::{self, HeadlessVendor};
     let root = tempfile::tempdir().unwrap();
     let _cwd = session::contained_cwd_seam::pin(root.path());
@@ -1383,8 +1385,20 @@ fn task_2708_claude_wrapper_selection_and_unwired_surfaces_refuse() {
     assert!(session::claude_uses_contained_wrapper(root.path()).unwrap());
     assert!(session::contained_wrapper_launch(HeadlessVendor::Claude, true).unwrap());
     assert!(!session::contained_wrapper_launch(HeadlessVendor::Claude, false).unwrap());
+    let resume_error =
+        session::build_claude_resume_exec_command(None, "session-id", None, true, None)
+            .unwrap_err()
+            .to_string();
+    assert_eq!(resume_error, session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED);
+    assert!(
+        resume_error.contains("does not support resume"),
+        "{resume_error}"
+    );
     let error = session::claude_contained_flags_for(None, root.path()).unwrap_err();
-    assert_eq!(error.to_string(), session::CLAUDE_WRAPPER_UNWIRED);
+    assert_eq!(
+        error.to_string(),
+        session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
+    );
     {
         let _scope = session::ClaudeWrapperComposition::enter();
         if let Err(error) = session::claude_contained_flags_for(None, root.path()) {
@@ -1405,7 +1419,7 @@ fn task_2708_claude_wrapper_selection_and_unwired_surfaces_refuse() {
         session::claude_contained_flags_for(None, root.path())
             .unwrap_err()
             .to_string(),
-        session::CLAUDE_WRAPPER_UNWIRED
+        session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
     );
 
     trusted_policy(root.path(), "claude = \"bogus\"");
@@ -2881,8 +2895,8 @@ sys.exit(7)
     assert!(!root.path().join("model-ran").exists());
 }
 
-/// The opt-in affects only coordinator-owned composition; unwired entry
-/// points still refuse, and the unset policy keeps the old command exactly.
+/// Coordinator-owned composition is allowed under the opt-in. Composition
+/// outside a wrapper-owned scope refuses, and the unset policy keeps the old command exactly.
 // trace:TASK-3219 | ai:codex
 #[test]
 fn task_3219_coordinator_composition_scope_and_native_argv() {
@@ -2993,7 +3007,7 @@ fn task_3219_coordinator_composition_scope_and_native_argv() {
             session::claude_contained_flags_for(None, root.path())
                 .unwrap_err()
                 .to_string(),
-            session::CLAUDE_WRAPPER_UNWIRED
+            session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
         );
     }
 }
@@ -3498,7 +3512,7 @@ fn task_3219_interactive_native_generation_and_early_refusals() {
             } else if flag == "--dangerously-skip-permissions" {
                 "permission"
             } else {
-                "resume"
+                crate::session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED
             }),
             "{error:#}"
         );
@@ -4724,9 +4738,10 @@ fn task_3219_background_entry_refuses_before_setup_and_native_argv() {
         prompt_style: AgentPromptStyle::Positional,
         contained: true,
     };
+    let resume_refusal = session::CLAUDE_WRAPPER_RESUME_UNSUPPORTED;
     for (rotate, resume, prompt, expected) in [
         (true, None, Some("work"), "--rotate"),
-        (false, Some("session"), Some("work"), "resume waits"),
+        (false, Some("session"), Some("work"), resume_refusal),
         (false, None, None, "need a prompt"),
     ] {
         let err = agent_new_bg_dispatch(
