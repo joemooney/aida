@@ -89,9 +89,12 @@ pub(crate) fn json_capability_gate(argv: &mut Vec<String>) -> Result<()> {
                 return Err(error);
             }
         }
+        // The first `aida …` command in the text becomes the error's help
+        // line, so it names a form that works, not the refused one.
+        // trace:TASK-4407 | ai:claude
+        let command = path.join(" ");
         anyhow::bail!(
-            "`{} --format json` is unsupported: this command has no JSON projection; use `--format human` or `--format toon`",
-            path.join(" ")
+            "{command} has no JSON projection, so --format json is unsupported; use `{command} --format toon` or `{command} --format human`"
         );
     }
 
