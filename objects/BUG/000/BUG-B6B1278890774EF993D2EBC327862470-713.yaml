@@ -21,11 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T00:40:51.674973183Z
+modified_at: 2026-12-22T00:45:30.255527452Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
 - deferred-comment:finding-hash:07303c01
+- deferred-comment:finding-hash:1ffe33e9
+- deferred-comment:finding-hash:2200a3cc
 - deferred-comment:finding-hash:caf43264
 relationships:
 - rel_type:
@@ -198,6 +200,30 @@ comments:
   created_at: 2026-12-22T00:40:51.674960552Z
   modified_at: 2026-12-22T00:40:51.674960552Z
   session_id: 01a29b0325de
+- id: 01a29b35-e46b-7021-ae39-9dd67cf7d31c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ffe33e9
+
+    from-review:BUG-2989
+    Reviewed sha: c55c44f88fa6b71179b20b463b4cb235f807cbe1
+
+    Deferred follow-up for A3 evidence. The PR body reports 17.5 s before and 0.4 s after for 2,686 claims, but it lacks the session-file count, confirmation of the original machine and a repeat at c55c44f88fa6. Attach the operator's comparable exact-head measurement for the 2,500-claim and 150-session-file workload. This is an evidence gap, with no measured timing failure.
+  created_at: 2026-12-22T00:45:30.091134249Z
+  modified_at: 2026-12-22T00:45:30.091134249Z
+  session_id: 01a29b329d3b
+- id: 01a29b35-e50f-7232-a6c8-8b2035d127b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2200a3cc
+
+    from-review:BUG-2989
+    Reviewed sha: c55c44f88fa6b71179b20b463b4cb235f807cbe1
+
+    Deferred follow-up for the advisor if the PR is republished with partial scope. BUG-2989 is Done. Return it to In Progress before a Refs-only landing, since BUG-2696 allows a `(Refs BUG-2989)` landing to complete a Done spec.
+  created_at: 2026-12-22T00:45:30.255523276Z
+  modified_at: 2026-12-22T00:45:30.255523276Z
+  session_id: 01a29b329d3b
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
