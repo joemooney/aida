@@ -277,6 +277,8 @@ fn view(role: &str, goal: Option<crate::whoami_view::GoalLine>) -> crate::whoami
         node: None,
         mail: MailLine::default(),
         working: Working::Idle { next: None },
+        grant: None,
+        grant_unavailable: false,
         goal,
         worktree: WorktreeLine {
             path: "/w".into(),
@@ -416,8 +418,10 @@ fn a_codex_advisor_seat_gets_the_goal_without_claude() {
             entry: Some(entry),
             lease_id: None,
             purpose: None,
+            grant: None,
             mandate: crate::gate::mandate::MandateState::None,
             user: "operator-under-test".into(),
+            aliases: aida_core::node_alias::NodeAliasMap::load,
         };
         let view = crate::whoami_view::collect_with(
             project.path(),
