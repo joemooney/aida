@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:16:03.665780489Z
-modified_at: 2026-12-22T01:25:54.185516894Z
+modified_at: 2026-12-22T01:27:23.511104123Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ce7cb8b
@@ -163,6 +163,12 @@ comments:
   content: Implementer push c5ee34a6d73f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-22T01:25:54.185516399Z
   modified_at: 2026-12-22T01:25:54.185516399Z
+  session_id: 01a29b317a03
+- id: 01a29b5c-3e77-7ef3-9173-0fb26cf141a8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2195-gate-branch-note` at head `c5ee34a6d73f59c221440b87870703107e378cf3`.'
+  created_at: 2026-12-22T01:27:23.511100287Z
+  modified_at: 2026-12-22T01:27:23.511100287Z
   session_id: 01a29b317a03
 history:
 - id: 01a299b0-7293-7312-8fe3-de5921478f7b
