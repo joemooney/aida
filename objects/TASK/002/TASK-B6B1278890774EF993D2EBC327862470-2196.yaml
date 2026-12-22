@@ -21,12 +21,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-22T03:11:04.924324686Z
+modified_at: 2026-12-22T03:17:00.493443877Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
 - deferred-comment:finding-hash:2b50932a
 - deferred-comment:finding-hash:638dde3c
+- deferred-comment:finding-hash:9169e300
+- deferred-comment:finding-hash:92200bc4
+- deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
 - deferred-comment:finding-hash:fefc4dd1
 relationships:
@@ -139,6 +142,42 @@ comments:
   modified_at: 2026-12-22T03:11:04.924319015Z
   session_id: 01a29b5b-4384-7c12-b56b-22537edce7bc
   harness_version: 2.1.354 (Claude Code)
+- id: 01a29bc0-9798-79d2-a7f0-2166ebedd729
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9169e300
+
+    from-review:PR-6434
+    Reviewed sha: 713a04b7236078f529931d76fce5ea43c43b6df3
+
+    A2 requires that db status --json 'gives valid JSON with the fields above, also when the remote is unreachable,' including commits ahead and behind. In aida-cli-lib/src/db_cmd.rs:1131–1136, a store checked out on a branch named release with a same-named tag and an existing refs/remotes/origin/release can report null counts instead of the local divergence. Git's symbolic-ref --short shortens refs/heads/release to heads/release when the earlier tag resolution rule matches release. The code therefore looks up refs/remotes/origin/heads/release. Read the full symbolic ref and strip the exact refs/heads/ prefix before constructing the tracking ref. Trusted main f59b25466e7717d091886631d0b22317dcd75e51 has no JSON or divergence fields, so this is a gap in the new contract. Git source: https://github.com/git/git/blob/master/builtin/symbolic-ref.c#L31-L38 and https://github.com/git/git/blob/master/refs.c#L605-L611.
+  created_at: 2026-12-22T03:16:59.928836609Z
+  modified_at: 2026-12-22T03:16:59.928836609Z
+  session_id: 01a29bbc774b
+- id: 01a29bc0-98e4-71c0-9241-0ee1bc4aea91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92200bc4
+
+    from-review:PR-6434
+    Reviewed sha: 713a04b7236078f529931d76fce5ea43c43b6df3
+
+    A3 requires that 'The help line of "has no JSON projection" names a form that works.' For db export-git with JSON selected and an --output path containing a literal backtick, aida-cli-lib/src/output_policy.rs:95–99 and :146–154 wrap the shell-quoted argument inside the error's backtick delimiters. aida-cli-lib/src/agent_errors.rs:90–99 treats the backtick in the path as the closing delimiter. The resulting help ends mid-argument with an unterminated shell quote, instead of retaining the output path or offering runnable command help. Trusted main f59b25466e7717d091886631d0b22317dcd75e51 already emits unusable help for this required-argument command, so this is an unmet claim. Pass help separately from the error message or use a safe command-help form.
+  created_at: 2026-12-22T03:17:00.260874648Z
+  modified_at: 2026-12-22T03:17:00.260874648Z
+  session_id: 01a29bbc774b
+- id: 01a29bc0-99cd-7ab3-98d9-5a2d12e505c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4123303
+
+    from-review:PR-6434
+    Reviewed sha: 713a04b7236078f529931d76fce5ea43c43b6df3
+
+    A3 requires that 'The help line of "has no JSON projection" names a form that works.' With AIDA_OUTPUT_FORMAT=json and an invocation of export using --export-format json, aida-cli-lib/src/output_policy.rs:83–99 skips renamed-format guidance because there is no explicit format flag and suggests an explicit --format toon. The export handler at aida-cli-lib/src/import_export_cmd.rs:196–202 refuses every explicit global format via aida-cmdkit/src/cmdkit.rs:172–184. The suggested command therefore fails again instead of offering a usable export or command help. Trusted main f59b25466e7717d091886631d0b22317dcd75e51 also gives a non-working retry under the inherited JSON pin. Cover commands that reject explicit global formats when building help for an environment-selected refusal.
+  created_at: 2026-12-22T03:17:00.493438897Z
+  modified_at: 2026-12-22T03:17:00.493438897Z
+  session_id: 01a29bbc774b
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
