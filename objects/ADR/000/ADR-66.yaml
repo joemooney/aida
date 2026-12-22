@@ -68,7 +68,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-04T06:21:23.132987925Z
-modified_at: 2026-10-05T02:22:26.008756038Z
+modified_at: 2026-12-22T20:46:35.641014275Z
 req_type: Decision
 tags:
 - authority
@@ -112,6 +112,13 @@ comments:
   created_at: 2026-10-05T02:22:26.008756038Z
   modified_at: 2026-10-05T02:22:26.008756038Z
   session_id: bfd19354-cbdf-496f-9fae-64fb73c21959
+- id: 01a29f81-87cc-7013-b2f7-f126dfb0b604
+  author: joe
+  content: 'AMENDMENT 2026-12-22 (Joe, STORY-HOME-1112): the built-in default delegation for the advisor seat is now advisor, implementer, integrator and reviewer, no longer empty. This changes ADR-66''s ''delegate nothing unless the operator opts in'' default for that one seat. Every other seat still defaults to no delegations. ~/.aida/config.toml [seat.default_delegations] can widen or narrow the set; a project config can only narrow it, and the set is always intersected with the team roster. --no-delegate gives an empty set. The effective set is printed when the role is entered.'
+  created_at: 2026-12-22T20:46:35.641014275Z
+  modified_at: 2026-12-22T20:46:35.641014275Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a109da-80e3-75cc-a22f-9517b8a880f5
   author: joe
