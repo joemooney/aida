@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-22T02:15:51.434454819Z
+modified_at: 2026-12-22T02:19:54.586878008Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -31,7 +31,10 @@ tags:
 - deferred-comment:finding-hash:7f76b2c4
 - deferred-comment:finding-hash:9da0598d
 - deferred-comment:finding-hash:a4cabd88
+- deferred-comment:finding-hash:c27a4921
 - deferred-comment:finding-hash:ce2df562
+- deferred-comment:finding-hash:d916a5ab
+- deferred-comment:finding-hash:e66cebf9
 relationships:
 - rel_type:
     custom: implemented-by
@@ -257,6 +260,42 @@ comments:
   modified_at: 2026-12-22T02:15:51.434454819Z
   session_id: 01a29b63ff6c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a29b8c-517b-77c0-a59d-f0178a2eb2be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c27a4921
+
+    from-review:PR-6432
+    Reviewed sha: 4a119685eccbf06f88d24dfb109741d459ce4c3b
+
+    Deferred follow-up for A3, 'If the commits cannot be compared, the request is refused with the reason.' In the impl fixture, let local lane be one commit ahead of origin/main and make the exact origin/lane tracking ref malformed. Git can warn and omit it with a successful for-each-ref exit. dispatch.rs:2546-2565 then treats the ref as absent and reports the commit is in neither starting ref nor origin/lane, while the exact origin/lane ref could not be read. Pinned main f2e5a67d36893a88eaab7acff495161ed2aabd06 proceeded to reset in this case. Distinguish missing from unreadable and assert the reason in the broken-ref fixture at story_1843_c2_refusal_tests.rs:293-298.
+  created_at: 2026-12-22T02:19:54.107785173Z
+  modified_at: 2026-12-22T02:19:54.107785173Z
+  session_id: 01a29b89bdcc
+- id: 01a29b8c-5251-7bd3-9735-c665f87519bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d916a5ab
+
+    from-review:PR-6432
+    Reviewed sha: 4a119685eccbf06f88d24dfb109741d459ce4c3b
+
+    Deferred follow-up for A2 coverage. At story_1843_c2_refusal_tests.rs:305-314, the existing lane at the start is prepared before the non-UTF-8 descendant is created. The descendant case exercises the early return in dispatch.rs:2548 because local branch new is absent. Also cover an existing lane at its start with a non-UTF-8 descendant of its remote-tracking ref, as the advisor specified, so the fixture exercises the commit count with that descendant present.
+  created_at: 2026-12-22T02:19:54.321637968Z
+  modified_at: 2026-12-22T02:19:54.321637968Z
+  session_id: 01a29b89bdcc
+- id: 01a29b8c-535a-7842-957e-3a140cc4f61b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e66cebf9
+
+    from-review:PR-6432
+    Reviewed sha: 4a119685eccbf06f88d24dfb109741d459ce4c3b
+
+    Deferred documentation follow-up. At dispatch.rs:2519-2526 the reset guard's rustdoc describes branch, start, and at but is attached to git_answer, which has none of those parameters. Move those four lines to refuse_unpublished_reset and keep the exit-status description on git_answer.
+  created_at: 2026-12-22T02:19:54.586873685Z
+  modified_at: 2026-12-22T02:19:54.586873685Z
+  session_id: 01a29b89bdcc
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
