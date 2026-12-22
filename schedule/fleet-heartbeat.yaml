@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-22T05:48:52.065073523Z
+last_run: 2026-12-22T06:53:51.817231667Z
 last_by:
   seat: advisor
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: Train 6428 in CI; 6427 CI; lanes 2989 r1, 4406 r1 queued; integration 6438 shrink.
-due_since: 2026-12-22T06:50:57.775986735Z
-due_reason: every 1h
+note: 6441 merged into integration (promotion next); 6423 reword to Refs; 6438 r1 review; 3181 b1a lane.
