@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447375Z
-modified_at: 2026-12-22T02:35:59.685378629Z
+modified_at: 2026-12-22T03:11:40.822509903Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -296,6 +296,18 @@ comments:
   modified_at: 2026-12-22T02:31:17.576742877Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a29bbb-b916-7c30-b9d6-f2cb6d2c0f92
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: da0c62dd2ec (PR 6430 round 3, a PARTIAL slice that Refs the spec; one squashed commit on merge base f2e5a67d368).
+    Acceptance evidence: the ruling's point 2 is covered by bug_2989_a_too_long_canonical_path_is_read_through_its_short_alias (coordination.rs, partition_claims fits/filter fallback). Must-fail: without the fallback the test reads the ~4,070-byte canonical path and fails (exit 101). Final run: 507 passed, 0 failed, all three bug_2989 tests included. Gates rc=0: check with no warnings, fmt, ratchets --only-set, structural guards, check-ci-fast, aida-ci-guards lib.
+    Probe findings: removing the is_dir() guard changes nothing (an absent directory lists no leases). Two aliases of one too-long canonical path share a cache entry that reads the same directory. An uncanonicalizable root keys on the recorded root, as before. libc::PATH_MAX is unix-only, but leases.rs already uses libc and std::os::unix without guards, so no new platform break.
+    Residual risks: a path where both the canonical and the recorded form are too long still reads empty, as on main. The symlink retarget race noted in round 1 remains. BUG-2989 stays open for the A3 measurement at the landed head.
+  created_at: 2026-12-22T03:11:40.822509903Z
+  modified_at: 2026-12-22T03:11:40.822509903Z
+  session_id: 01a29b9acb69
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
