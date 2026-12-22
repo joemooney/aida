@@ -114,7 +114,7 @@ pub(crate) fn should_scrub_hook_env_key(key: &OsStr) -> bool {
 }
 
 #[cfg(unix)]
-fn discover_hooks_strict(home: &Path, event: HostHookEvent) -> Vec<PathBuf> {
+fn discover_hooks_strict(home: &Path, event: HostHookEvent) -> Vec<(PathBuf, std::fs::File)> {
     use std::ffi::CString;
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
     use std::os::unix::ffi::OsStrExt;
@@ -170,19 +170,47 @@ fn discover_hooks_strict(home: &Path, event: HostHookEvent) -> Vec<PathBuf> {
         .collect();
     names.sort();
     let ff = libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK;
-    let keep = |n: &OsString| {
-        open_at(cur.as_raw_fd(), n.as_bytes(), ff).is_some_and(|f| ok(f.as_raw_fd(), false))
+    let keep = |n: OsString| {
+        let f = open_at(cur.as_raw_fd(), n.as_bytes(), ff).filter(|f| ok(f.as_raw_fd(), false))?;
+        Some((dir_path.join(n), std::fs::File::from(f)))
     };
-    names
-        .into_iter()
-        .filter(keep)
-        .map(|n| dir_path.join(n))
-        .collect()
+    names.into_iter().filter_map(keep).collect()
 }
 
 #[cfg(not(unix))]
-fn discover_hooks_strict(_home: &Path, _event: HostHookEvent) -> Vec<PathBuf> {
+fn discover_hooks_strict(_home: &Path, _event: HostHookEvent) -> Vec<(PathBuf, std::fs::File)> {
     Vec::new()
+}
+
+/// Runs a discovered hook through its verified descriptor; its pathname is never looked up again.
+/// Without a real procfs the descriptor cannot be named, so the hook is refused.
+// trace:STORY-4419 | ai:claude
+#[cfg(target_os = "linux")]
+fn hook_command(hook: &Path, file: &std::fs::File) -> Option<Command> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::process::CommandExt;
+    let mut sf: libc::statfs = unsafe { std::mem::zeroed() };
+    let procfs = unsafe { libc::statfs(c"/proc".as_ptr(), &mut sf) } == 0
+        && sf.f_type as i64 == libc::PROC_SUPER_MAGIC as i64;
+    if !procfs {
+        return None;
+    }
+    let fd = file.as_raw_fd();
+    let mut cmd = Command::new(format!("/proc/self/fd/{fd}"));
+    cmd.arg0(hook).process_group(0);
+    // The child keeps the descriptor across exec, so a script's interpreter can open it.
+    unsafe {
+        cmd.pre_exec(move || match libc::fcntl(fd, libc::F_SETFD, 0) {
+            0 => Ok(()),
+            _ => Err(std::io::Error::last_os_error()),
+        })
+    };
+    Some(cmd)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn hook_command(_hook: &Path, _file: &std::fs::File) -> Option<Command> {
+    None
 }
 
 pub(crate) fn fire(event: HostHookEvent, ctx: &AgentHookContext) {
@@ -211,21 +239,18 @@ fn run_in(
     (per, total): (Duration, Duration),
 ) {
     let deadline = Instant::now() + total;
-    for hook in discover_hooks_strict(home, ev) {
+    for (hook, file) in discover_hooks_strict(home, ev) {
         let rem = deadline.saturating_duration_since(Instant::now());
         if rem.is_zero() {
             break;
         }
-        let mut cmd = Command::new(&hook);
+        let Some(mut cmd) = hook_command(&hook, &file) else {
+            continue;
+        };
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .env_clear();
-        #[cfg(unix)]
-        {
-            use std::os::unix::process::CommandExt;
-            cmd.process_group(0);
-        }
         for (k, v) in env.to_pairs() {
             if !should_scrub_hook_env_key(&k) {
                 cmd.env(k, v);

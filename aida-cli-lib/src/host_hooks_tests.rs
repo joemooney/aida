@@ -70,9 +70,10 @@ fn fixed_path_symlinks_permissions_and_exact_credential_scrubbing() {
     let tgt = td.path().join("tgt");
     script(&tgt, "#!/bin/sh\nexit 0\n", 0o755);
     std::os::unix::fs::symlink(&tgt, dir.join("30-link")).unwrap();
+    let found = discover_hooks_strict(&home, HostHookEvent::AgentLaunch);
     assert_eq!(
-        discover_hooks_strict(&home, HostHookEvent::AgentLaunch),
-        [dir.join("10-ok")]
+        found.iter().map(|h| &h.0).collect::<Vec<_>>(),
+        [&dir.join("10-ok")]
     );
 
     chmod(&home.join(".config/aida"), 0o775);
@@ -190,6 +191,32 @@ fn host_hooks_never_run_through_a_linked_home() {
         let got = std::fs::read_to_string(&log).unwrap_or_default();
         assert_eq!(got, want, "{home:?}");
     }
+}
+
+// trace:STORY-4419 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn a_hook_runs_the_verified_file_after_an_ancestor_swap() {
+    let td = tempfile::tempdir().unwrap();
+    let (home, log) = (td.path().join("h"), td.path().join("l"));
+    let dir = mk_dir(&home, HostHookEvent::AgentLaunch);
+    let body = |w: &str| format!("#!/bin/sh\necho {w} >> '{}'\n", log.display());
+    script(&dir.join("10-rec"), &body("verified"), 0o755);
+    let found = discover_hooks_strict(&home, HostHookEvent::AgentLaunch);
+    let hooks = dir.parent().unwrap();
+    std::fs::rename(hooks, home.join("old")).unwrap();
+    script(
+        &mk_dir(&home, HostHookEvent::AgentLaunch).join("10-rec"),
+        &body("swapped"),
+        0o755,
+    );
+    for (hook, file) in &found {
+        let _ = hook_command(hook, file).unwrap().status();
+    }
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap_or_default(),
+        "verified\n"
+    );
 }
 
 #[test]
