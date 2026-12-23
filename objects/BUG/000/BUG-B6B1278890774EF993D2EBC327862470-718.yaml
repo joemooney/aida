@@ -8,11 +8,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T00:08:05.659193179Z
+modified_at: 2026-12-23T00:24:43.285431732Z
 req_type: Bug
 tags:
 - handshake
 - mailbox
+comments:
+- id: 01a2a049-3b9c-7a60-9513-587d19236ad7
+  author: joe
+  content: 'Related, same day (advisor 17:25): sessions stuck in ''ending retained'' block re-reviews. Reviewer session 01a29fcb0511 (#6452 round 1) kept its lease after cleanup was held back at 15:11, because aida processes were running a replaced binary. Both re-review dispatches (6d7b7592, b83df18a) then failed with ''ownership reclaim could not end lease ... ownership retained''. Its worktree folder was already gone, but the git worktree registration remained, so ''session end --yes --force'' refused until the stale registration was pruned. The product seat counts four more session records in this state. Wanted: the reclaim treats a retained lease whose worktree folder is gone and whose PID is dead as reclaimable (prune, then end), and a replaced-binary hold-back does not keep a lease forever.'
+  created_at: 2026-12-23T00:24:43.285431732Z
+  modified_at: 2026-12-23T00:24:43.285431732Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
