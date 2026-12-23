@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Advisor seat, 5 compactions in 24h. Hand off and restart planned right after 6412 lands (~10:30).
+due_since: 2026-12-23T07:43:49.834168697Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-23T07:32:07.885267090Z
+  job: watchdog
+  error: 'exit 1: '
