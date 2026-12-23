@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T21:00:28.535120312Z
+modified_at: 2026-12-23T21:22:32.222113379Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -32,6 +32,7 @@ tags:
 - deferred-comment:finding-hash:5a565fb3
 - deferred-comment:finding-hash:5de14cd6
 - deferred-comment:finding-hash:664fde7a
+- deferred-comment:finding-hash:71f85534
 - deferred-comment:finding-hash:720a2f56
 - deferred-comment:finding-hash:82a9d580
 - deferred-comment:finding-hash:82e53ab3
@@ -40,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:96696caa
 - deferred-comment:finding-hash:a456a1f4
 - deferred-comment:finding-hash:a5c8c886
+- deferred-comment:finding-hash:a77da73a
 - deferred-comment:finding-hash:b222dc1d
 - deferred-comment:finding-hash:b7ecf525
 - deferred-comment:finding-hash:b8b9f8c5
@@ -643,6 +645,30 @@ comments:
     A reference merge (commit 507e16139efe, `(Refs BUG-2996)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T21:00:28.535115731Z
   modified_at: 2026-12-23T21:00:28.535115731Z
+- id: 01a2a4c8-ca9e-7860-9a65-442a285af324
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71f85534
+
+    from-review:PR-6508
+    Reviewed sha: 48047fd074a068ded7ca6b86b968e0e59a79994e
+
+    AC1's covered case, 'it relaunches with the new ones,' fails for an initially native rotating Claude seat in a repository whose trusted policy selects the shared Claude AIDA wrapper. The initial native launch has no wrapper composition owner (agent_launch.rs:3386 and 3751). A valid late contained=true edit calls apply_agent_default_flags and rescope_contained_settings from rotation_settings.rs:47-60 without entering ClaudeWrapperComposition. session/containment.rs:781 rejects composition outside that owner on this repository, so the old posture is retained. Main at 5d054f0ce65e4c4f0ab180d9acdb1e661aa45477 already kept its old posture on rotation, but a fresh contained launch there enters the required composition scope. Exercise the native-to-wrapper transition with the trusted policy enabled.
+  created_at: 2026-12-23T21:22:32.222077704Z
+  modified_at: 2026-12-23T21:22:32.222077704Z
+  session_id: 01a2a4c57a5d
+- id: 01a2a4c8-ca9e-7860-9a65-443eb96eb8a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a77da73a
+
+    from-review:PR-6508
+    Reviewed sha: 48047fd074a068ded7ca6b86b968e0e59a79994e
+
+    The PR claims a looser or mixed change keeps the old posture and prints a notice. rotation_settings.rs:141-150 checks for that notice only before the countdown, whereas lines 161-182 reread at the actual relaunch and report only errors or accepted tightening. A non-lane Claude seat whose operator first loosens a setting during the grant-renewal hold silently keeps the old posture. Main at 5d054f0ce65e4c4f0ab180d9acdb1e661aa45477 also misses late valid edits, so this is a claimed behavior gap and not a base regression. Emit the keep-old notice from the final read when its result differs from the pre-countdown notice.
+  created_at: 2026-12-23T21:22:32.222112386Z
+  modified_at: 2026-12-23T21:22:32.222112386Z
+  session_id: 01a2a4c57a5d
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
