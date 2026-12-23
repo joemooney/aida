@@ -149,7 +149,7 @@ mod tests {
         assert!(findings[0].summary.contains(unit));
         assert_eq!(
             findings[0].action,
-            format!("systemctl --user restart '{unit}'")
+            format!("systemctl --user reset-failed '{unit}'; systemctl --user restart '{unit}'")
         );
         assert!(!findings[0].safe_heal);
         assert_eq!(check(true, "42", Some("/old/aida"), Some(live)).len(), 1);
