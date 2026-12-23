@@ -57,7 +57,7 @@ thread_local! {
 pub(crate) struct AgentsSnapshot {
     outermost: bool,
     /// What the last child that started went by.
-    used: std::cell::RefCell<AgentsFiles>,
+    used: std::cell::RefCell<Option<AgentsFiles>>,
 }
 
 impl AgentsSnapshot {
@@ -77,7 +77,7 @@ impl AgentsSnapshot {
     /// A child started with the kept files.
     pub(crate) fn mark_used(&self) {
         let kept = AGENTS_SNAPSHOT.with_borrow(|kept| kept.clone());
-        self.used.replace(kept.unwrap_or_default());
+        self.used.replace(kept);
     }
 
     /// Read the kept files again, and `check` them. If one cannot be read or
@@ -85,10 +85,9 @@ impl AgentsSnapshot {
     pub(crate) fn refresh<T>(&self, check: impl FnOnce() -> Result<T>) -> Result<T> {
         let checked = self.read_again().and_then(|()| check());
         if checked.is_err() {
-            AGENTS_SNAPSHOT.with_borrow_mut(|kept| {
-                let kept = kept.get_or_insert_default();
-                kept.extend(self.used.borrow().clone());
-            });
+            if let Some(used) = self.used.borrow().clone() {
+                AGENTS_SNAPSHOT.set(Some(used));
+            }
         }
         checked
     }
@@ -803,7 +802,7 @@ pub(crate) fn containment_notice(
     let (old, new) = match (started, now) {
         (Ok(old), Ok(new)) if old == new => return None,
         (Ok(old), Ok(new)) => (old, new),
-        (Err(error), _) | (_, Err(error)) => {
+        (_, Err(error)) | (Err(error), _) => {
             return Some(format!(
                 "containment: cannot tell whether the settings changed, so this seat keeps the \
                  ones it has: {error:#}"
@@ -1107,6 +1106,17 @@ mod read_agents_toml_tests {
         assert!(refused.is_err());
         assert_eq!(read().unwrap(), Some(Some(2)));
 
+        // Nor on a file that only the refused ones needed.
+        let extra = dir.path().join("extra");
+        std::fs::write(&extra, "a = 1").unwrap();
+        let refused = snapshot.refresh(|| {
+            parse_agents_toml(&extra)?;
+            Err::<(), _>(anyhow::anyhow!("wrong type"))
+        });
+        assert!(refused.is_err());
+        std::fs::remove_file(&extra).unwrap();
+        assert!(parse_agents_toml(&extra).unwrap().is_none());
+
         // One invalid file keeps all of them.
         std::fs::write(&other, "[").unwrap();
         assert!(snapshot.refresh(|| Ok(())).is_err());
@@ -1118,6 +1128,13 @@ mod read_agents_toml_tests {
         let _launch = AgentsSnapshot::start();
         assert!(parse_agents_toml(&other).is_err());
         assert!(parse_agents_toml(&other).is_err());
+    }
+
+    #[test]
+    fn bug_2996_the_notice_names_the_error_that_is_there_now() {
+        let [old, now] = ["old", "now"].map(|error| Err(anyhow::anyhow!("{error} error")));
+        let notice = super::containment_notice(&old, &now, None).unwrap();
+        assert!(notice.ends_with(": now error"), "{notice}");
     }
 
     #[test]
