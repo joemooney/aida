@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T12:22:32.670835222Z
+modified_at: 2026-12-23T12:38:16.017216741Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -349,6 +349,13 @@ comments:
   created_at: 2026-12-23T12:22:32.670828686Z
   modified_at: 2026-12-23T12:22:32.670828686Z
   session_id: 01a2a2d89d07
+- id: 01a2a2e8-cfc0-7723-b480-466d332eecdb
+  author: joe
+  content: 'Slice 2 (fresh): PR #6491 @18498f0182b into integration replaces #6488. Fixture: a refused grant now expires before both valid ones, plus must-fail G4 (min over all rows), red. holders_text deleted (no caller). InventoryHolder Display kept: mandate renew''s text report uses it. Docs updated. 4/4 tests; G1-G4 red; check-ci-fast rc 0.'
+  created_at: 2026-12-23T12:38:16.017216741Z
+  modified_at: 2026-12-23T12:38:16.017216741Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
