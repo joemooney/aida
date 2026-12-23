@@ -1363,7 +1363,7 @@ impl GitBackend {
         Self::without_initialization(root).load_metadata_only()
     }
 
-    /// Read the canonical metadata through a checked regular-file handle.
+    /// Read canonical metadata from a checked regular file without resolving allocation state.
     // trace:STORY-3181 | ai:codex
     pub fn read_regular_metadata_only(root: &Path) -> Result<RequirementsStore> {
         let backend = Self::without_initialization(root);
@@ -1373,7 +1373,7 @@ impl GitBackend {
                 crate::object_store::STORE_FILE_READ_LIMIT,
             )
         })?;
-        Ok(backend.assemble_store(meta, Vec::new()))
+        Ok(Self::assemble_store_with_dispenser(meta, Vec::new(), None))
     }
 
     /// Access an existing store without creating directories during observation.
@@ -1415,6 +1415,16 @@ impl GitBackend {
         meta: StoreMetadata,
         requirements: Vec<Requirement>,
     ) -> RequirementsStore {
+        // trace:BUG-2017 | ai:codex
+        let dispenser = crate::allocation_authority::dispenser(&self.root, self.dispenser.clone());
+        Self::assemble_store_with_dispenser(meta, requirements, dispenser)
+    }
+
+    fn assemble_store_with_dispenser(
+        meta: StoreMetadata,
+        requirements: Vec<Requirement>,
+        dispenser: Option<crate::models::DispenserHandle>,
+    ) -> RequirementsStore {
         RequirementsStore {
             name: meta.name,
             title: meta.title,
@@ -1437,8 +1447,7 @@ impl GitBackend {
             baselines: meta.baselines,
             store_version: 0,
             migrated_to: None,
-            // trace:BUG-2017 | ai:codex
-            dispenser: crate::allocation_authority::dispenser(&self.root, self.dispenser.clone()),
+            dispenser,
             loaded_objects: None,
             id_counters_reset: crate::models::CounterResetFlag::default(),
         }

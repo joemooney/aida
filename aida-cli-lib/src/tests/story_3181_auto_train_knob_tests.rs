@@ -1499,3 +1499,81 @@ fn story_3181_live_gate_judges_captured_records() {
         assert!(calls(root).is_empty());
     });
 }
+
+// trace:STORY-3181 | ai:codex
+fn late_policy_refusal(f: &Fixture, reason: &str) {
+    let result = late_cover_merge(f, None, |_| {});
+    assert!(calls(f.root()).is_empty(), "{result:?}");
+    let error = result.expect_err("expected late spec-policy refusal");
+    let why = format!("{error:#}");
+    assert!(
+        why.contains("before the merge call") && why.contains(reason),
+        "{why}"
+    );
+}
+
+fn watch_late_policy_read(reason: &'static str, edit: impl FnOnce(&Path) + Send + 'static) {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use std::time::Duration;
+    let (send, receive) = std::sync::mpsc::channel();
+    let worker = std::thread::Builder::new()
+        .name(std::thread::current().name().unwrap().into())
+        .spawn(move || {
+            drive_case(true, true, |f, _| {
+                let (root, ready) = (f.root().to_owned(), send.clone());
+                let _hook = MergeCheckpoint::during_attempt("GitHub merge call", move || {
+                    edit(&root);
+                    ready.send(()).unwrap();
+                });
+                verified::TRANSPORT_BUDGET.set(Some(Duration::from_secs(5)));
+                late_policy_refusal(f, reason);
+                send.send(()).unwrap();
+            });
+        })
+        .unwrap();
+    receive
+        .recv_timeout(Duration::from_secs(30))
+        .expect("fixture edit was not installed");
+    receive
+        .recv_timeout(Duration::from_secs(8))
+        .expect("late policy check stalled or failed an assertion");
+    worker.join().unwrap();
+}
+
+#[test]
+fn story_3181_late_policy_refuses_stalled_object_within_watchdog() {
+    let (_release, blocked) = std::sync::mpsc::channel();
+    watch_late_policy_read("exceeded the target-read deadline", |_| {
+        *verified::STALLED_POLICY_READ.lock().unwrap() = Some(blocked);
+    });
+    assert!(verified::STALLED_POLICY_READ.lock().unwrap().is_none());
+}
+
+#[test]
+fn story_3181_late_policy_refuses_fifo_object_within_watchdog() {
+    watch_late_policy_read("unsafe or oversized regular file", |root| {
+        let store = root.join(".aida-store/objects");
+        let id = "BUG-b6b1278890774ef993d2ebc327862470-173";
+        let path = aida_core::object_store::object_path(&store, id).unwrap();
+        fs::remove_file(&path).unwrap();
+        let name = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+        // SAFETY: name is a NUL-terminated path in the private fixture.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_lost_coverage() {
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        claim_fixture(f);
+        coverage_claim(&root, "STORY-2220");
+        let _hook = MergeCheckpoint::during_attempt("GitHub merge call", move || {
+            coverage_claim(&root, "BUG-2400");
+        });
+        late_policy_refusal(f, "STORY-2220 was covered at build");
+    });
+}
