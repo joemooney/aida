@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:13:58.426271256Z
-modified_at: 2026-12-23T03:46:39.499559146Z
+modified_at: 2026-12-23T04:06:08.344061952Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:000c960a
@@ -35,6 +35,13 @@ comments:
   created_at: 2026-12-23T03:46:39.499554394Z
   modified_at: 2026-12-23T03:46:39.499554394Z
   session_id: 01a2a0ff6c38
+- id: 01a2a113-f582-7080-bcb3-a70822f09875
+  author: joe
+  content: '#6463 was branch-updated onto main af05ba1cf38 (#6462 landed; both touch seat_authority.rs) and is now at 8144bf521a79, a merge commit. RE-REVIEW SCOPE: check that the merge''s first parent is efc1b3f22aaa (approved at seq 5), that the change against the new main is still only the self-delegation arm plus tests, and that #6462''s grant_chain_at code is untouched. Full CI is rerunning.'
+  created_at: 2026-12-23T04:06:08.344061952Z
+  modified_at: 2026-12-23T04:06:08.344061952Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a08c-ea5c-78a0-9593-1061c33fc8e5
   author: joe
