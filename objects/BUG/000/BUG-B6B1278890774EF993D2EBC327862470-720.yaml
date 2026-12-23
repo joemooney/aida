@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T21:22:32.222113379Z
+modified_at: 2026-12-23T21:23:20.118586058Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -669,6 +669,13 @@ comments:
   created_at: 2026-12-23T21:22:32.222112386Z
   modified_at: 2026-12-23T21:22:32.222112386Z
   session_id: 01a2a4c57a5d
+- id: 01a2a4c9-88cc-7122-891d-91c9a0afe538
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 14:24 on #6508 @48047fd074a (tightening slice), codex r1 REQUEST-CHANGES: ALL findings are BINDING, because they are containment and security defects; this is the one fix round. (1) tightened() must use the shared bypass classifier on the final argv, and admit only AIDA-generated boundary flags (no new --settings or --setting-sources from a re-read file). (2) The supervisor-side handoff append must walk the directory with no-follow handles and write only to a singly-linked regular file; or drop the supervisor append. (3) The native-to-wrapper transition must enter ClaudeWrapperComposition, tested with the trusted policy on. (4) An unreadable relaunch must not keep a never-started child''s settings. Also fix the notice that can miss a late edit during a hold. Codex fix round, at most 150 added lines beyond the current diff. A second request-changes = close and re-slice smaller (S2c1 classifier+flags only). The landing is not auto-submitted; it needs a fresh approval at the new head.'
+  created_at: 2026-12-23T21:23:20.118586058Z
+  modified_at: 2026-12-23T21:23:20.118586058Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
