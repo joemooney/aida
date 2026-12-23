@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T13:00:35.085210974Z
+modified_at: 2026-12-23T13:18:29.504464451Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -384,6 +384,25 @@ comments:
   modified_at: 2026-12-23T12:59:15.421074956Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a30d-a2e6-7bd1-85a6-f89f13129518
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a95c5bea1b4dd5a1effd0d309b8d4381ccbfd86b against origin/main, plus the uncommitted fixture diff and untracked-file listing. This is the test-only follow-up to PR #6491.
+
+    - AC4: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:264–296 uses conflicting role and holder sort keys and presents the second reviewer holder first. The full text assertion also covers a group whose only grant is omitted, and preserves the valid-only earliest expiry, refusal counts and JSON row-shape assertions.
+    - AC4: [evidence: behavioral-test] The all-omitted fixture at lines 299–307 requires the omission summary and its single JSON pointer, and confirms that the omitted grant is still present in JSON.
+
+    Deep pass: The renderer keys the same raw role and subject fields that JSON serializes. The tests use fixed UTC timestamps, literal group keys and full output comparisons. They exercise zero visible groups, multiple groups, repeated grants within a group and mixed omitted and visible rows. The follow-up adds no authority decision or write path and retains existing grant assertions.
+
+    Validation: all four tests in task_3816_grant_inventory_tests passed. All 51 checks in make check-ci-fast passed. Formatting and diff checks passed.
+
+    Remaining CI blocker on the earlier PR head 18498f0182b67464081bb2be33cbf8debe2a49bb: https://github.com/joemooney/aida/actions/runs/51334171216/job/158588807013 failed in task_3119_replacement_clamps_audits_and_revokes_descendants. The test at aida-cli-lib/src/gate/relay_parent.rs:936–943 still expects a text line per grant ID with a status suffix. The current brief names only the sort-order and omitted-only fixture cases, so the relay-parent expectation was outside this patch.
+  created_at: 2026-12-23T13:18:29.504464451Z
+  modified_at: 2026-12-23T13:18:29.504464451Z
+  session_id: 01a2a2fce746
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
