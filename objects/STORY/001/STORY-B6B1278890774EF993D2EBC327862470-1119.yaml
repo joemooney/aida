@@ -8,9 +8,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-23T17:41:02.049666961Z
+modified_at: 2026-12-23T17:45:18.401086202Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:cd255d71
 - seat-grant
 - ux
 - whoami
@@ -29,6 +30,18 @@ comments:
   modified_at: 2026-12-23T17:41:02.049666961Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a401-e941-7fa1-a863-d61935a86faa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd255d71
+
+    from-review:PR-6501
+    Reviewed sha: 046f52dbf7dec54c5901da20c9c2b64e1e566a62
+
+    STORY-4484 slice 1, aida-cli-lib/src/tests/story_b6b_098_whoami_tests.rs:830. The new test injects seats through with_delegates, bypassing SessionInputs::observed. All three reported mutations target rendering or serialization. Removing the new production read entirely or sourcing the list from the wrong record would leave those assertions green. Add focused observed-path coverage with distinct child and parent seat lists and verify that the child list reaches the output.
+  created_at: 2026-12-23T17:45:18.401082130Z
+  modified_at: 2026-12-23T17:45:18.401082130Z
+  session_id: 01a2a3ff85d1
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
