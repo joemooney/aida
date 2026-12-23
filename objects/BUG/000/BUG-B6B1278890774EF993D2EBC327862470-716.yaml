@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T04:43:43.292888243Z
+modified_at: 2026-12-23T07:02:00.238717123Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -274,6 +274,13 @@ comments:
   modified_at: 2026-12-23T04:43:43.292888243Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1b4-f438-7853-89ae-bae60bed55e4
+  author: joe
+  content: 'A1 fresh slice (after #6464): PR #6474 into integration @2e3139d2b2f. resolve_session_path canonicalizes the existing parent and joins the leaf; a missing parent passes through; only a non-UTF-8 result refuses. Lane host: 104 passed; must-fails (a) and (b) red. The symlink case is a regression check only: the product seat''s mutation (c) stays green. check-ci-fast rc 0. Awaiting codex review (route A, no fix round).'
+  created_at: 2026-12-23T07:02:00.238717123Z
+  modified_at: 2026-12-23T07:02:00.238717123Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
