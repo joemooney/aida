@@ -281,7 +281,7 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
     let mut run = RotationRun::bind(&root, handle).unwrap();
     let first = load_reservation(&root, handle).unwrap();
     assert_eq!(first.recipient_id, run.run_id);
-    run.bind_child(Some("gen-1")).unwrap();
+    run.bind_child(Some("gen-1"), "native").unwrap();
     let gen1 = load_reservation(&root, handle).unwrap();
     assert_eq!(gen1.native_session_id.as_deref(), Some("gen-1"));
     // The gap: no child is bound, and another launch cannot take the label.
@@ -289,6 +289,8 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         crate::relay_mail::run_holding(&root, &gen1).as_deref(),
         Some(run.run_id.as_str())
     );
+    let note = || ls_rotation_note(rotation_census(&root).get(handle), false, Utc::now());
+    assert_eq!(note(), "  containment:native");
     let other = reserve_handle(
         &root,
         &HandleRequest {
@@ -299,7 +301,16 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         },
     );
     assert!(other.is_err(), "the label must be held between generations");
-    run.bind_child(Some("gen-2")).unwrap();
+    run.bind_child(Some("gen-2"), "none").unwrap();
+    // The list shows the current generation, not the first. trace:BUG-2996 | ai:claude
+    assert!(
+        note().starts_with("  containment:not by AIDA  rotated "),
+        "{}",
+        note()
+    );
+    // The last child's row while the relay waits: ended, still rotated.
+    let ended = ls_rotation_note(rotation_census(&root).get(handle), true, Utc::now());
+    assert!(ended.starts_with("  rotated "), "{ended}");
     let gen2 = load_reservation(&root, handle).unwrap();
     assert_eq!(gen2.recipient_id, gen1.recipient_id);
     assert_eq!(gen2.native_session_id.as_deref(), Some("gen-2"));
@@ -315,6 +326,7 @@ fn ls_shows_the_generation_and_the_last_rotation() {
         generation,
         native_session_id: None,
         bound_at: at(secs),
+        containment: None,
     };
     // Run generation 2 is the first child: no rotation yet.
     let first = rotation_status(&[child(2, 0)]).unwrap();
@@ -323,14 +335,14 @@ fn ls_shows_the_generation_and_the_last_rotation() {
         ls_handle_label("claude-advisor-08", Some(&first)),
         "claude-advisor-08"
     );
-    assert_eq!(ls_rotation_note(Some(&first), at(100)), "");
+    assert_eq!(ls_rotation_note(Some(&first), false, at(100)), "");
     let third = rotation_status(&[child(2, 0), child(3, 100), child(4, 200)]).unwrap();
     assert_eq!(third.generation, 3);
     assert_eq!(
         ls_handle_label("claude-advisor-08", Some(&third)),
         "claude-advisor-08 #3"
     );
-    assert!(ls_rotation_note(Some(&third), at(320)).starts_with("  rotated 2m"));
+    assert!(ls_rotation_note(Some(&third), false, at(320)).starts_with("  rotated 2m"));
     assert_eq!(rotation_status(&[]), None);
 }
 
@@ -959,7 +971,7 @@ fn bug_2639_rotation_fault_survives_exit_and_maintenance_until_relaunch() {
     let root = tmp.path().canonicalize().unwrap();
     let handle = "claude-advisor-08";
     let mut run = RotationRun::bind(&root, handle).unwrap();
-    run.bind_child(Some("fault-generation")).unwrap();
+    run.bind_child(Some("fault-generation"), "aida").unwrap();
     run.block(&anyhow::anyhow!("allocation retry failed: test diagnostic"))
         .unwrap();
     let run_id = run.run_id.clone();
