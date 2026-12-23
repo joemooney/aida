@@ -1625,31 +1625,37 @@ fn story_3181_late_policy_refuses_an_unreadable_objects_folder() {
     });
 }
 
-/// A spec claimed after the build is judged as it is now: a drain spec lands,
-/// a guided one needs mandate coverage.
-#[test]
-fn story_3181_late_policy_judges_a_spec_claimed_after_the_build() {
-    for guided in [false, true] {
-        drive_case(true, false, |f, _| {
-            let root = f.root().to_owned();
-            set_mode(&root, ExecutionMode::Drain);
-            claim_fixture(f);
-            let _hook = at_policy_check(1, move || {
-                coverage_claim(&root, "STORY-2220");
-                if guided {
-                    edit_policy_spec(&root, "STORY-2220", |spec| {
-                        spec.execution_mode = Some(ExecutionMode::Guided)
-                    });
-                }
-            });
+/// A spec claimed after the build is judged as it is now.
+fn late_claimed_spec(guided: bool) {
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        claim_fixture(f);
+        let _hook = at_policy_check(1, move || {
+            coverage_claim(&root, "STORY-2220");
             if guided {
-                let why = r#"supervision requires mandate coverage: [("STORY-2220", "guided")]"#;
-                late_policy_refusal(f, why);
-            } else {
-                late_landing(f, late_cover_merge(f, None, |_| {}));
+                edit_policy_spec(&root, "STORY-2220", |spec| {
+                    spec.execution_mode = Some(ExecutionMode::Guided)
+                });
             }
         });
-    }
+        if guided {
+            let why = r#"supervision requires mandate coverage: [("STORY-2220", "guided")]"#;
+            late_policy_refusal(f, why);
+        } else {
+            late_landing(f, late_cover_merge(f, None, |_| {}));
+        }
+    });
+}
+
+#[test]
+fn story_3181_late_policy_lands_a_drain_spec_claimed_after_the_build() {
+    late_claimed_spec(false);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_guided_spec_claimed_after_the_build() {
+    late_claimed_spec(true);
 }
 
 fn late_unset_default(path: &str, unreadable: bool, reason: Option<&str>) {
@@ -1691,33 +1697,31 @@ fn story_3181_late_policy_refuses_unreadable_changed_paths() {
     late_unset_default("car11", true, Some("changed paths could not be read"));
 }
 
-#[test]
-fn story_3181_late_policy_refuses_a_draft_only_or_human_spec() {
-    for (mode, tag, reason) in [
-        (
-            ExecutionMode::Drain,
-            "review:draft-only",
-            r#"review:draft-only: ["BUG-2400"]"#,
-        ),
-        (
-            ExecutionMode::Drive,
-            "operator-only",
-            "BUG-2400 requires a human (operator-only)",
-        ),
-    ] {
-        drive_case(true, true, |f, _| {
-            let root = f.root().to_owned();
-            if mode == ExecutionMode::Drain {
-                set_mode(&root, mode); // The fixture starts as drive.
-            }
-            let _hook = at_policy_check(1, move || {
-                edit_policy_spec(&root, "BUG-2400", |spec| {
-                    assert!(spec.tags.insert(tag.into()))
-                });
+fn late_human_tag(mode: ExecutionMode, tag: &'static str, reason: &str) {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        if mode == ExecutionMode::Drain {
+            set_mode(&root, mode); // The fixture starts as drive.
+        }
+        let _hook = at_policy_check(1, move || {
+            edit_policy_spec(&root, "BUG-2400", |spec| {
+                assert!(spec.tags.insert(tag.into()))
             });
-            late_policy_refusal(f, reason);
         });
-    }
+        late_policy_refusal(f, reason);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_draft_only_spec() {
+    let reason = r#"review:draft-only: ["BUG-2400"]"#;
+    late_human_tag(ExecutionMode::Drain, "review:draft-only", reason);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_an_operator_only_spec() {
+    let reason = "BUG-2400 requires a human (operator-only)";
+    late_human_tag(ExecutionMode::Drive, "operator-only", reason);
 }
 
 #[test]
