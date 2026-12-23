@@ -8,11 +8,15 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T06:41:53.707883253Z
+modified_at: 2026-12-23T06:47:51.771538079Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1bd539a4
 - deferred-comment:finding-hash:36104ca4
 - deferred-comment:finding-hash:4e09bf72
+- deferred-comment:finding-hash:944b7508
+- deferred-comment:finding-hash:9be5305c
+- deferred-comment:finding-hash:e008a96e
 - handshake
 - mailbox
 comments:
@@ -150,6 +154,54 @@ comments:
   modified_at: 2026-12-23T06:41:53.707883253Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1a8-00db-7ef2-9b07-b8bb3c1f6d03
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9be5305c
+
+    from-review:PR-6471
+    Reviewed sha: 2430aa67ad204488791fb0a47f984fc5286c4426
+
+    2. The named heal can immediately stop working in the exact topology it claims to repair. AC1 says doctor heal “re-establishes it without dropping mail.” Use the existing two-mailbox fixture and leave its healthy subfolder mailbox present. A subsequent normal resolution of that existing mailbox recreates the shared marker through source_nonce and mark_nonce_era (mod.rs:566–571, 753–759). The next target receipt is blocked again, despite a reported successful heal at lines 634–637. Restoring target receipts must survive ordinary use of the existing sibling. Pinned main already refuses the target in this topology, so this is a claimed recovery gap.
+  created_at: 2026-12-23T06:47:51.771455966Z
+  modified_at: 2026-12-23T06:47:51.771455966Z
+  session_id: 01a2a1a460cf
+- id: 01a2a1a8-00db-7ef2-9b07-b8cb625abb87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e008a96e
+
+    from-review:PR-6471
+    Reviewed sha: 2430aa67ad204488791fb0a47f984fc5286c4426
+
+    3. The new recovery instruction can heal an unrelated mailbox. source_nonce at aida-core/src/mailbox_lifecycle/mod.rs:574–579 prints the same command for any source, but doctor_cmd.rs:605–606, 673–674 and 1257 route it to the primary worktree. With a refused linked-worktree mailbox and a separately repairable primary mailbox, following the instruction from the linked worktree removes the primary marker and leaves the diagnosed source blocked. The prior pinned-main diagnostic identifies the affected mailbox path for recovery. Bind the command to the diagnosed source or scope the new advice explicitly to the primary mailbox.
+  created_at: 2026-12-23T06:47:51.771487567Z
+  modified_at: 2026-12-23T06:47:51.771487567Z
+  session_id: 01a2a1a460cf
+- id: 01a2a1a8-00db-7ef2-9b07-b8dfea0bb17d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bd539a4
+
+    from-review:PR-6471
+    Reviewed sha: 2430aa67ad204488791fb0a47f984fc5286c4426
+
+    5. The named heal does not propagate failed proof as a failed command. For a marker with no legacy source record, doctor_cmd.rs:2311 turns the proof error into an unsafe finding, and the normal named invocation skips it at 2416–2429. Exit status at 1273–1279 counts only failed results. The deputy can receive exit zero and generic destructive branch cleanup guidance for a mailbox that is still blocked. Report a failed named mailbox heal with the specific proof error while leaving ordinary Doctor inspection read-only.
+  created_at: 2026-12-23T06:47:51.771515078Z
+  modified_at: 2026-12-23T06:47:51.771515078Z
+  session_id: 01a2a1a460cf
+- id: 01a2a1a8-00db-7ef2-9b07-b8e9609ea653
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:944b7508
+
+    from-review:PR-6471
+    Reviewed sha: 2430aa67ad204488791fb0a47f984fc5286c4426
+
+    6. The test fixtures do not enforce the advisor's “never under .aida/tmp” requirement. The new CLI test at aida-cli-lib/src/tests/doctor_cmd_bug_2994_mailbox_marker_tests.rs:33 and the new core cases through repo_with_worktree and tests.rs:17 use tempfile::tempdir(), which follows TMPDIR. If TMPDIR points inside the checkout, both fixtures create mailboxes there. Select a verified external temporary parent. The nested test repositories otherwise isolate fixture Git anchors from the surrounding project.
+  created_at: 2026-12-23T06:47:51.771535319Z
+  modified_at: 2026-12-23T06:47:51.771535319Z
+  session_id: 01a2a1a460cf
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
