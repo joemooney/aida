@@ -8,14 +8,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T08:23:29.969984810Z
+modified_at: 2026-12-23T08:38:50.692604568Z
 req_type: Story
 tags:
 - cli
 - confirm
 - deferred-comment:finding-hash:036f633f
 - deferred-comment:finding-hash:15ae30b3
+- deferred-comment:finding-hash:1786ea40
+- deferred-comment:finding-hash:30e7bb49
 - deferred-comment:finding-hash:38b60882
+- deferred-comment:finding-hash:4109d036
 - deferred-comment:finding-hash:573652e3
 - deferred-comment:finding-hash:83ef1888
 - deferred-comment:finding-hash:b5d6c534
@@ -184,6 +187,42 @@ comments:
   created_at: 2026-12-23T08:23:29.969983748Z
   modified_at: 2026-12-23T08:23:29.969983748Z
   session_id: 01a2a1fca298
+- id: 01a2a20d-9c44-7991-b64b-89e9441d19a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:30e7bb49
+
+    from-review:PR-6480
+    Reviewed sha: a06cdb0d9dc597009725966a129875ce3213d4c8
+
+    The interactive queue done prompt at aida-cli-lib/src/queue_cmd/done.rs:657 has no CLI test that asserts the new stderr layout. The shared helper test and non-interactive queue test would pass if this call site reverted to the old inline prompt from a3242c602484c7ee038173f9e99793c6487a923f. Add a terminal fixture that checks the standalone y line and cancellation before mutation.
+  created_at: 2026-12-23T08:38:50.692545945Z
+  modified_at: 2026-12-23T08:38:50.692545945Z
+  session_id: 01a2a20b5918
+- id: 01a2a20d-9c44-7991-b64b-89f1d7a5eac6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4109d036
+
+    from-review:PR-6480
+    Reviewed sha: a06cdb0d9dc597009725966a129875ce3213d4c8
+
+    The interactive role delete prompt at aida-cli-lib/src/role_cmd.rs:1577 has no CLI test that asserts the new stderr layout. The shared helper test and existing non-interactive refusal test would pass if this call site reverted to the old inline prompt from a3242c602484c7ee038173f9e99793c6487a923f. Add a terminal fixture that checks the standalone y line and confirms cancellation leaves the role file intact.
+  created_at: 2026-12-23T08:38:50.692578850Z
+  modified_at: 2026-12-23T08:38:50.692578850Z
+  session_id: 01a2a20b5918
+- id: 01a2a20d-9c44-7991-b64b-8a07b7d6a085
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1786ea40
+
+    from-review:PR-6480
+    Reviewed sha: a06cdb0d9dc597009725966a129875ce3213d4c8
+
+    The new ask_to_type calls at aida-cli-lib/src/doctor/worktrees.rs:1534 and aida-cli-lib/src/repair_journal.rs:427 borrow id even though both parameters already have type &str. Pass id directly to avoid the needless borrow.
+  created_at: 2026-12-23T08:38:50.692603668Z
+  modified_at: 2026-12-23T08:38:50.692603668Z
+  session_id: 01a2a20b5918
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
