@@ -8,13 +8,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T07:17:37.278923523Z
+modified_at: 2026-12-23T07:22:03.991733979Z
 req_type: Story
 tags:
 - cli
 - confirm
 - deferred-comment:finding-hash:15ae30b3
 - deferred-comment:finding-hash:38b60882
+- deferred-comment:finding-hash:83ef1888
 - deferred-comment:finding-hash:b5d6c534
 - deferred-comment:finding-hash:c89e996d
 - ux
@@ -102,6 +103,18 @@ comments:
   modified_at: 2026-12-23T07:17:37.278923523Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1c7-5157-7901-bc6e-778f78fae0bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:83ef1888
+
+    from-review:PR-6477
+    Reviewed sha: cb24d6e496af39055dbe8d9b221604d1cff6e26d
+
+    AC 1 says prompts must render while “honoring --color and NO_COLOR.” NO_COLOR is claimed in this slice. At a stderr TTY with NO_COLOR set to a nonempty non-UTF-8 value, aida-cli-lib/src/output_policy.rs:181 still emits escapes. Crossterm 0.29 reads NO_COLOR via std::env::var and converts the NotUnicode error to an empty string. The expected output is plain. Pinned main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 already reads NO_COLOR through a Unicode-only path for the colored reset token, so this is a claimed edge without a regression. Check nonemptiness at the OS-string boundary and cover it with a subprocess fixture.
+  created_at: 2026-12-23T07:22:03.991729036Z
+  modified_at: 2026-12-23T07:22:03.991729036Z
+  session_id: 01a2a1c4d005
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
