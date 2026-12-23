@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T16:52:50.169454762Z
+modified_at: 2026-12-23T16:54:54.238741556Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -349,6 +349,13 @@ comments:
   created_at: 2026-12-23T16:52:50.169453847Z
   modified_at: 2026-12-23T16:52:50.169453847Z
   session_id: 01a2a3cdfabd
+- id: 01a2a3d3-c71b-7923-91d7-95b6a786a6a9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 09:56 on #6500 (S3): one fix commit as a stated exception, accepted. A wrong ''containment:off'' misstates a security posture, so it blocks. The fix: record the posture AIDA gives the child (aida / native / none, with the outer bubblewrap wrapper counted as aida); the list shows containment:aida, containment:native or ''containment:not by AIDA'', never ''off''; no note on ended rows; tests through the real supervisor for native Codex and the wrapper. Codex re-review; a further request-changes closes it unless non-blocking.'
+  created_at: 2026-12-23T16:54:54.238741556Z
+  modified_at: 2026-12-23T16:54:54.238741556Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
