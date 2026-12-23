@@ -478,13 +478,30 @@ fn bug_2896_launch_path_restores_the_terminal_before_the_countdown() {
 fn task_4359_report_stop_launch_pty() {
     launch_pty_cases(&[
         "report-unmanaged",
+        "report-subdir",
         "report-zero",
+        "report-chmod",
+        "report-clock-fifo",
+        "report-kill",
+        "report-late",
         "report-missing",
         "report-old",
         "report-refused",
         "report-identity",
         "report-thread",
     ]);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4359_report_stop_wins_rotation() {
+    launch_pty_cases(&["report-overlap"]);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4359_report_stop_requires_turn_request() {
+    launch_pty_cases(&["report-turn"]);
 }
 
 #[cfg(target_os = "linux")]
@@ -496,26 +513,12 @@ fn launch_pty_cases(cases: &[&str]) {
     let name = std::thread::current().name().unwrap().to_string();
     if let Ok(case) = env.var("BUG_2896_LAUNCH") {
         if case == "publish" {
-            use crate::{agent_rotation::hook_turn, seat_rotation::HandoffWriter};
+            use crate::seat_rotation::HandoffWriter;
             let root = std::env::current_dir().unwrap();
             let seat = env.var(crate::agent_rotation::SEAT_ENV).unwrap();
-            let session = "019a0000-0000-7000-8000-000000000001";
             let mut writer = HandoffWriter::from_env(false);
-            writer.native_session_id = Some(session.into());
-            let hook = |event, notice| {
-                let payload = serde_json::json!({"session_id": session, "hook_event_name": event});
-                hook_turn(&root, &seat, &payload.to_string(), notice, &writer).unwrap();
-            };
-            hook("UserPromptSubmit", true);
-            crate::seat_rotation::write_handoff_by(
-                &root,
-                &seat,
-                "again",
-                chrono::Utc::now(),
-                &writer,
-            )
-            .unwrap();
-            hook("Stop", false);
+            writer.native_session_id = Some("019a0000-0000-7000-8000-000000000001".into());
+            publish_rotation_handoff(&root, seat, &writer);
             return;
         }
         let state = || {
@@ -582,6 +585,7 @@ fn launch_pty_cases(cases: &[&str]) {
         let out = Command::new("script")
             .args(["-qec", &inner, "/dev/null"])
             .env("BUG_2896_LAUNCH", case)
+            .envs((case == "report-unmanaged").then_some(("AIDA_REPORT_STOP", "inherited")))
             .env("SHELL", "/bin/sh")
             .env("HOME", home.path())
             .env("XDG_CONFIG_HOME", home.path())
@@ -592,14 +596,38 @@ fn launch_pty_cases(cases: &[&str]) {
         let output = String::from_utf8_lossy(&output);
         assert!(out.status.success(), "{case}: {} {output:?}", out.status);
         if let Some(row) = case.strip_prefix("report-") {
-            let term = usize::from(matches!(row, "zero" | "old"));
+            let term = usize::from(matches!(
+                row,
+                "zero" | "chmod" | "kill" | "old" | "overlap" | "subdir" | "turn"
+            ));
             assert_eq!(
                 output.matches("pidfd attempt 15").count(),
                 term,
                 "{case}: {output}"
             );
-            assert!(!output.contains("pidfd attempt 9"), "{case}: {output}");
+            assert_eq!(
+                output.matches("pidfd attempt 9").count(),
+                usize::from(row == "kill"),
+                "{case}: {output}"
+            );
             assert_eq!(output.matches(RESET).count(), term, "{case}: {output}");
+            if row == "kill" {
+                let ms: u64 = output
+                    .lines()
+                    .find_map(|line| {
+                        line.strip_prefix("pidfd grace millis ")?
+                            .trim()
+                            .parse()
+                            .ok()
+                    })
+                    .unwrap();
+                assert!(ms >= 2000, "TERM-to-KILL was {ms} ms");
+            }
+            assert!(
+                !output.contains("\rrelaunching "),
+                "{case}: unexpected countdown"
+            );
+            assert!(row != "overlap" || output.contains("not ending"));
             continue;
         }
         let countdown = output.find("\rrelaunching ");
@@ -624,14 +652,15 @@ fn report_pty_case(
     state: impl Fn() -> Vec<u8>,
 ) {
     use crate::agent_rotation::{
-        write_report_stop, ReportStopEvidence, REFUSE_REPORT_PIN, REPORT_POLL,
+        write_report_stop, ReportStopEvidence, REFUSE_REPORT_PIN, REPORT_BEFORE_SPAWN, REPORT_POLL,
     };
+    use crate::gate::seat_authority as authority;
     use std::io::{BufRead, Write};
     use std::os::{fd::AsRawFd, unix::process::ExitStatusExt};
     use std::process::Command;
 
     if case == "bind" {
-        let root = std::env::current_dir().unwrap();
+        let root = crate::find_project_root().unwrap();
         let binary = agent_registry::AgentBinaryIdentity::new("test".into(), "test".into());
         agent_registry::touch_session_start_agent(&root, &root, Some("native"), &binary).unwrap();
         return;
@@ -653,32 +682,54 @@ fn report_pty_case(
     let ready_fd = proc_fd(ready_writer.as_raw_fd());
     let release_fd = proc_fd(release_reader.as_raw_fd());
     let mut fx = fixture("");
+    // A real repository: an empty .git makes the launch refuse an unreadable default branch.
+    assert!(crate::test_git::git_command()
+        .args(["init", "-q"])
+        .arg(&fx.project)
+        .status()
+        .unwrap()
+        .success());
+    let mut plan = plan(&fx.project, None);
+    #[rustfmt::skip]
+    let _env_guard = (case == "overlap").then(|| {
+        (plan.role, plan.seat) = (Some("implementer".into()), Some("codex".into()));
+        let mut env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", None), ("AIDA_USER", Some("report-tester")), (authority::GRANT_ENV, None)]);
+        env.set_key(authority::GRANT_ENV, authority::test_support::mint_grant_for(&fx.project, "report-tester", "advisor", &["implementer"]));
+        env
+    });
+    if case == "subdir" {
+        plan.launch_cwd = fx.project.join("nested");
+        // Let the wrong-root mutation start polling and reach the release below.
+        std::fs::create_dir_all(plan.launch_cwd.join(".aida")).unwrap();
+    }
     fx.binary.set_file_name("codex");
-    let on_term = "exit 0";
+    let on_term = if case == "kill" { ":" } else { "exit 0" };
     crate::test_exec::write_executable(
         &fx.binary,
-        &format!(
+        crate::test_exec::codex_probe_script(format!(
             r#"#!/bin/sh
 [ "$1" != --version ] || {{ echo 'codex-cli 0.50.0'; exit 0; }}
-trap 'touch term-receipt; {on_term}' TERM
+trap 'touch "$AIDA_PROJECT_ROOT/term-receipt"; {on_term}' TERM
 stty raw -echo < /dev/tty || exit 9
 BUG_2896_LAUNCH=report-bind '{}' --exact '{name}' > bind.log 2>&1 || exit 9
 echo spawn >> generations.log
 # Redirect the compound command so an interrupted read cannot exit the worker.
 {{
-    printf '%s\n' "$AIDA_REPORT_STOP" > '{ready_fd}'
+    printf '%s\n' "${{AIDA_REPORT_STOP-unset}}" > '{ready_fd}'
     while :; do read -r go && exit 0; done
 }} < '{release_fd}'
 "#,
             exe.display()
-        ),
+        )),
     );
     let ready = std::io::BufReader::new(ready);
     let mut selector = String::new();
     let before = state();
-    let ended = matches!(case, "zero" | "old");
+    let paired = matches!(case, "turn" | "overlap");
+    let ended = paired || matches!(case, "zero" | "chmod" | "kill" | "old" | "subdir");
     let mut unmanaged = Some((ready, release));
     let decision = if case == "unmanaged" {
+        assert_eq!(env.var("AIDA_REPORT_STOP").unwrap(), "inherited");
         None
     } else {
         let (mut ready, mut release) = unmanaged.take().unwrap();
@@ -686,10 +737,12 @@ echo spawn >> generations.log
         let request = root.join(".aida/next-spec.json");
         let row = case.to_owned();
         let foreign = matches!(case, "identity" | "thread");
+        let defer = paired || matches!(case, "old" | "missing");
         if row == "old" {
-            std::fs::write(&request, "old").unwrap();
+            let old = request.clone();
+            REPORT_BEFORE_SPAWN.set(Some(Box::new(move || std::fs::write(old, "old").unwrap())));
         }
-        let publish = |root: &std::path::Path, launch| {
+        let publish = |root: &std::path::Path, launch, overlap| {
             let record = ReportStopEvidence {
                 version: 1,
                 launch,
@@ -697,27 +750,53 @@ echo spawn >> generations.log
                 received: chrono::Utc::now(),
             };
             write_report_stop(root, &record).unwrap();
+            if overlap {
+                let writer = crate::seat_rotation::HandoffWriter {
+                    handle: Some(HANDLE.into()),
+                    native_session_id: Some("native".into()),
+                    generation: Some(1),
+                    final_: false,
+                    snapshot_owner: None,
+                    rotation_run: None,
+                };
+                publish_rotation_handoff(root, "codex", &writer);
+                crate::presence::stamp_turn_clock(Some("native"), false, chrono::Utc::now());
+                #[rustfmt::skip]
+                let _expired = authority::test_support::rewrite_grant(&authority::current_grant_id().unwrap(), |g| g.expires_at = chrono::Utc::now());
+            }
         };
         let (ack, decision) = std::sync::mpsc::channel();
         let mut first = true;
         let mut follow = None;
+        let mut next_request = paired;
         REFUSE_REPORT_PIN.set(row == "refused");
         REPORT_POLL.replace(Some(Box::new(move |pidfd| {
             assert_eq!(pidfd.is_none(), row == "refused");
             if let Some(id) = follow.take() {
-                if row == "old" {
-                    assert_eq!(std::fs::read_to_string(&request).unwrap(), "old");
+                let new_turn = std::mem::take(&mut next_request);
+                if new_turn || row == "old" {
                     let replacement =
                         tempfile::NamedTempFile::new_in(request.parent().unwrap()).unwrap();
                     std::fs::write(replacement.path(), "malformed").unwrap();
                     replacement.persist(&request).unwrap();
-                    publish(&root, id);
+                }
+                if new_turn {
+                    follow = Some(id);
+                    return;
+                }
+                if paired || row == "old" {
+                    publish(&root, id, false);
                 } else {
                     release.write_all(b"go\n").unwrap();
+                    if matches!(row.as_str(), "subdir" | "clock-fifo" | "chmod") {
+                        return;
+                    }
                 }
             } else if std::mem::take(&mut first) {
                 assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
                 let id = selector.trim().parse().unwrap();
+                #[rustfmt::skip]
+                let _ = crate::presence::stamp_turn_clock(Some("native"), false, chrono::DateTime::UNIX_EPOCH);
                 if foreign {
                     let mut entries = agent_registry::load_active_entries(&root);
                     assert_eq!(entries.len(), 1);
@@ -731,19 +810,47 @@ echo spawn >> generations.log
                     }
                     agent_registry::write_entry(&root, &entry).unwrap();
                 }
-                if !matches!(row.as_str(), "old" | "missing") {
+                if !defer || paired {
                     std::fs::write(&request, "malformed").unwrap();
                 }
-                publish(&root, id);
+                if row == "late" {
+                    release.write_all(b"go\n").unwrap();
+                    let mut fd = libc::pollfd {
+                        fd: pidfd.unwrap().as_raw_fd(),
+                        events: libc::POLLIN,
+                        revents: 0,
+                    };
+                    assert_eq!(unsafe { libc::poll(&mut fd, 1, 5000) }, 1);
+                    assert_ne!(fd.revents & libc::POLLIN, 0);
+                }
+                publish(&root, id, row == "overlap");
+                if row == "chmod" {
+                    use std::os::unix::fs::PermissionsExt;
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                    std::fs::set_permissions(&request, std::fs::Permissions::from_mode(0o400))
+                        .unwrap();
+                }
+                if row == "clock-fifo" {
+                    let clock = crate::presence::turn_clock_dir().unwrap().join("native.toml");
+                    std::fs::remove_file(&clock).unwrap();
+                    assert!(Command::new("mkfifo").arg(clock).status().unwrap().success());
+                }
+                if row == "turn" {
+                    crate::presence::stamp_turn_clock(Some("native"), false, chrono::Utc::now());
+                }
                 // The next checkpoint runs after the monitor checks the published Stop.
-                if foreign || matches!(row.as_str(), "old" | "missing") {
+                if foreign || defer {
                     follow = Some(id);
                     return;
+                }
+                if matches!(row.as_str(), "subdir" | "clock-fifo" | "chmod") {
+                    follow = Some(id);
                 }
                 if row == "refused" {
                     release.write_all(b"go\n").unwrap();
                 }
             } else {
+                let _ = paired.then(|| release.write_all(b"go\n").unwrap());
                 return;
             }
             ack.send(()).unwrap();
@@ -754,20 +861,33 @@ echo spawn >> generations.log
         if let Some((mut ready, mut release)) = unmanaged {
             let mut selector = String::new();
             assert_ne!(ready.read_line(&mut selector).unwrap(), 0);
-            assert!(selector.trim().is_empty(), "unexpected report selector");
             release.write_all(b"go\n").unwrap();
+            assert_eq!(selector.trim(), "unset", "unexpected report selector");
         }
     };
-    #[rustfmt::skip]
-    let exit = run_agent_generation(
-        &fx.binary, &codex_config(), &plan(&fx.project, None), None, &[], None,
-        false, false, None, None, on_spawn,
-    ).unwrap();
-    assert_eq!(exit.report_stop, ended, "{case}: report cause");
+    let status = if paired {
+        let outcome = supervise(&fx, plan, &mut |_| panic!("unexpected relaunch"));
+        assert_eq!(generations(&fx).len(), 1);
+        let RotationOutcome::Exited(status) = outcome else {
+            panic!("unexpected cancellation")
+        };
+        status
+    } else {
+        #[rustfmt::skip]
+        let exit = run_agent_generation(
+            &fx.binary, &codex_config(), &plan, None, &[], None,
+            false, false, None, None, on_spawn,
+        ).unwrap();
+        assert_eq!(exit.report_stop, ended, "{case}: report cause");
+        exit.status
+    };
     if let Some(decision) = decision {
         assert_eq!(decision.try_recv(), Ok(()), "{case}: poll acknowledgement");
     }
-    assert_eq!(exit.status.into_raw(), 0);
+    assert_eq!(
+        status.into_raw(),
+        if case == "kill" { libc::SIGKILL } else { 0 }
+    );
     assert_eq!(state() == before, ended, "{case}: saved modes");
     assert_eq!(fx.project.join("term-receipt").exists(), ended);
     assert!(!std::fs::read_dir(fx.project.join(".aida"))
@@ -779,6 +899,23 @@ echo spawn >> generations.log
                 .to_string_lossy()
                 .starts_with("report-stop-")
         }));
+}
+
+#[cfg(target_os = "linux")]
+fn publish_rotation_handoff(
+    root: &std::path::Path,
+    seat: &str,
+    writer: &crate::seat_rotation::HandoffWriter,
+) {
+    let hook = |event, notice| {
+        let payload =
+            serde_json::json!({"session_id": writer.native_session_id, "hook_event_name": event});
+        crate::agent_rotation::hook_turn(root, seat, &payload.to_string(), notice, writer).unwrap();
+    };
+    hook("UserPromptSubmit", true);
+    crate::seat_rotation::write_handoff_by(root, seat, "again", chrono::Utc::now(), writer)
+        .unwrap();
+    hook("Stop", false);
 }
 
 // STORY-HOME-1054 S1a-2 r1: run_rotating_agent's Antigravity branch, with a

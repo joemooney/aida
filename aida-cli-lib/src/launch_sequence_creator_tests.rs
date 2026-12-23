@@ -498,13 +498,14 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
     use std::fs;
     let root = tempfile::tempdir().unwrap();
     fs::create_dir(root.path().join(".aida")).unwrap();
-    let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+    let now = DateTime::from_timestamp(1_800_000_000, 123_456_789).unwrap();
     let writer = File::open(root.path()).unwrap();
     let launch = uuid::Uuid::new_v4();
     let (_parent, path) = report_stop_path(root.path(), launch).unwrap();
     let stop = ReportStop { _writer: &writer, launch, before_spawn: now, _parent, path };
     for (row, expected, offset, later, valid) in [
         ("fresh", Some("native"), 0, 0, true),
+        ("long session", Some("x".repeat(16_262).as_str()), 0, 0, true),
         ("earlier launch", Some("native"), 0, 0, false),
         ("different", Some("other"), 0, 0, false),
         ("unknown", None, 0, 0, false),
@@ -517,7 +518,7 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
     ] {
         let launch = if row == "earlier launch" { uuid::Uuid::new_v4() } else { stop.launch };
         let evidence = ReportStopEvidence { version: if row == "unsupported" { 2 } else { 1 },
-            launch, session: "native".into(), received: now + TimeDelta::seconds(offset) };
+            launch, session: expected.filter(|_| row == "long session").unwrap_or("native").into(), received: now + TimeDelta::seconds(offset) };
         write_report_stop(root.path(), &evidence).unwrap();
         let leaf = &stop.path;
         match row {
@@ -534,4 +535,11 @@ fn task_4359_stop_evidence_matches_launch_session_and_time() {
         assert_eq!(observed.is_some(), valid, "{row}");
         fs::remove_file(&leaf).unwrap();
     }
+    let leaf = root.path().join(".aida").join(stop.path.file_name().unwrap());
+    let unrelated = leaf.with_file_name(format!("report-stop-{}.json", uuid::Uuid::new_v4()));
+    fs::write(&leaf, "own evidence").unwrap();
+    fs::write(&unrelated, "keep").unwrap();
+    drop(stop);
+    assert!(!leaf.exists(), "owned evidence survived context drop");
+    assert_eq!(fs::read_to_string(unrelated).unwrap(), "keep");
 }
