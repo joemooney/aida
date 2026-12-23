@@ -1,0 +1,30 @@
+id: 01a2a309-3d06-7ea2-a2a1-32ca9ecbdf5e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-720
+agreed_id: BUG-2996
+title: A rotating seat keeps its supervisor's start-time containment after agents.toml changes
+description: |
+  A rotating Claude/Codex supervisor (`aida agent new … --rotate`, or `[agents.<vendor>] rotate = true`) reads containment and permission settings once, at start. Every relaunched generation keeps them, so a change to `~/.aida/agents.toml` (for example `[agents.roles.advisor] contained = false`) never reaches a seat whose supervisor started earlier.
+
+  Observed 2026-12-23: the aida-review-workbench advisor's supervisor started about 13:00 on 12-22, and Joe set advisor `contained = false` at 18:23. Its 22:51 generation still launched sandboxed with allowUnsandboxedCommands=false, so it couldn't reach the script deputy or fetch from GitLab, and every operator step bounced to Joe as a pasted command.
+
+  ## Acceptance
+  - AC1: Before each relaunch, the supervisor re-reads the role's containment and permission settings. If they differ from the running generation's, it relaunches with the new ones only after the same consent the first launch needed (the bypass confirmation where configured), and prints one line naming the change.
+  - AC2: If the settings can't be read at relaunch, the supervisor keeps the previous generation's (stricter-or-equal) settings and says so. It never loosens on a read failure.
+  - AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation.
+  - AC4: Tests: a setting tightened between generations is applied; a setting loosened is applied only after consent; an unreadable agents.toml keeps the old settings.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T13:13:41.382330363Z
+modified_at: 2026-12-23T13:13:41.382330363Z
+req_type: Bug
+filed_at:
+  code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1ff4d3fde0a
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
