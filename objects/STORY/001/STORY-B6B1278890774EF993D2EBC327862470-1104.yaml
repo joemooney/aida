@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T11:16:01.500098303Z
+modified_at: 2026-12-23T11:16:11.632412133Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -296,6 +296,13 @@ comments:
   modified_at: 2026-12-23T11:16:01.500098303Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a29d-abc7-7700-85c6-80efedfc088d
+  author: joe
+  content: 'REVIEW SCOPE for #6488 @b836525294f (slice 2 under the signed exception): the diff touches only GrantInventory::text and the private grant_group_line in gate/seat_authority.rs, plus tests and one line in scripts/ci-structural-exclusions.json. Confirm that no other function, type or field in seat_authority.rs changes. --json is byte-identical (asserted). Every distinct refusal reason shows with its count. The --json pointer line is printed whenever grouping happened. Display only, no fix round.'
+  created_at: 2026-12-23T11:16:11.632412133Z
+  modified_at: 2026-12-23T11:16:11.632412133Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
