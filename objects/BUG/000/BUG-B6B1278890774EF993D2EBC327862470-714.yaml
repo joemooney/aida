@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T07:14:58.780666419Z
+modified_at: 2026-12-23T10:02:05.154582012Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -605,6 +605,13 @@ comments:
   modified_at: 2026-12-23T07:14:58.780666419Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a259-d2c4-7300-b356-93276e00925d
+  author: joe
+  content: 'S1 (exact refs, P2/P3/P5 of the signed sketch): PR #6484 into integration @b98b1a22f6a. read_exact_ref + resolve_lane_start; refuse_unpublished_reset reads exactly. 29/29; must-fails N1-N5 red; check-ci-fast rc 0; lane-host wider run clean apart from 2 base failures.'
+  created_at: 2026-12-23T10:02:05.154582012Z
+  modified_at: 2026-12-23T10:02:05.154582012Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
