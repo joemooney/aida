@@ -678,6 +678,7 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
         let fx = fixture(
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
+echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 [ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
 exit 0
 "#,
@@ -687,11 +688,13 @@ exit 0
             "AIDA_USER",
             "AIDA_HOME",
             "AIDA_CONTAINED",
+            "AIDA_QUIET",
             GRANT_ENV,
         ]);
         env.set_key("AIDA_USER", subject);
         env.set_key("AIDA_HOME", fx._tmp.path().join("home"));
         env.unset_key("AIDA_CONTAINED");
+        env.set_key("AIDA_QUIET", "1");
         let old = test_support::mint_grant_for(&fx.project, subject, "advisor", &["implementer"]);
         env.set_key(GRANT_ENV, &old);
 
@@ -735,6 +738,11 @@ exit 0
                     assert!(ticks <= 5, "the hold did not adopt the renewed grant");
                     if renewal.is_none() {
                         assert_eq!(generations(&fx).len(), 1, "no child spawned while held");
+                        if !malformed_config {
+                            // The child after the hold gets this setting.
+                            let keep = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n";
+                            std::fs::write(&agents_config, keep).unwrap();
+                        }
                         renewal = Some(test_support::mint_grant_for(
                             &fx.project,
                             subject,
@@ -756,6 +764,13 @@ exit 0
             assert!(matches!(outcome.unwrap(), RotationOutcome::Exited(s) if s.success()));
             assert_eq!(lines.len(), 2);
             assert_eq!(field(&lines[1], "gen"), "2");
+            let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+            let after_hold = if malformed_config {
+                "quiet="
+            } else {
+                "quiet=1"
+            };
+            assert_eq!(quiet.lines().collect::<Vec<_>>(), ["quiet=", after_hold]);
             let log = std::fs::read_to_string(fx.project.join("grants.log")).unwrap();
             let child = seat_authority::read_grant(log.lines().nth(1).unwrap()).unwrap();
             assert_eq!(child.parent_grant_id, Some(renewal.expect("the hold ran")));
