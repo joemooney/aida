@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T15:21:00.442048441Z
+modified_at: 2026-12-23T16:04:24.904370043Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:009bbd95
@@ -21,9 +21,11 @@ tags:
 - deferred-comment:finding-hash:42f23e44
 - deferred-comment:finding-hash:572fd241
 - deferred-comment:finding-hash:905535a7
+- deferred-comment:finding-hash:94e9ed1f
 - deferred-comment:finding-hash:a6820fef
 - deferred-comment:finding-hash:afff194a
 - deferred-comment:finding-hash:b7564430
+- deferred-comment:finding-hash:d9876b29
 - deferred-comment:finding-hash:f023095b
 - deferred-comment:finding-hash:f96fe95b
 - mailbox
@@ -367,6 +369,30 @@ comments:
   created_at: 2026-12-23T15:21:00.442047464Z
   modified_at: 2026-12-23T15:21:00.442047464Z
   session_id: 01a2a37aba5a
+- id: 01a2a3a5-8ac8-7d43-8b06-fccbeb74b8e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9876b29
+
+    from-review:PR-6498
+    Reviewed sha: 9c3a5a545958ea49372212e7a886b9145fa6a668
+
+    Deferred follow-up — aida-cli-lib/src/doctor/mail_wake.rs:158 and :186. Run the actual Doctor FIFO case under a killable watchdog, and keep its disable-only assertion. The 30-second receive bounds the preliminary helper call for unit x, so removing O_NONBLOCK from the shared helper is caught. The later append_warnings_with call for the actual failed unit still runs on the test thread outside that watchdog. A blocking FIFO read introduced in the Doctor path before calling the helper would pass the preliminary call and hang the test. Main 83b4429e7d03 already ran that Doctor path without a watchdog. This PR improves coverage without fully bounding the case.
+  created_at: 2026-12-23T16:04:24.904337257Z
+  modified_at: 2026-12-23T16:04:24.904337257Z
+  session_id: 01a2a3a2b56d
+- id: 01a2a3a5-8ac8-7d43-8b06-fcdba1089ae5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94e9ed1f
+
+    from-review:PR-6498
+    Reviewed sha: 9c3a5a545958ea49372212e7a886b9145fa6a668
+
+    Deferred follow-up — aida-cli/tests/task_2347_mail_health.rs:258. Keep isolated Git setup for the attached-store case but use a checkout with no discoverable aida-store branch, and assert that precondition. Fixture::new creates that branch. With the new fixture, removing the attached-store-only recognition in cli_entry.rs while leaving the branch lookup and attached-store reuse intact still lets wake-run succeed. The original plain Git fixture on main 83b4429e7d03 exercised recognition via the attached store's objects directory independently of a store ref. Current wake behavior is unchanged and the new fixture fixes inherited Git selector interference.
+  created_at: 2026-12-23T16:04:24.904369041Z
+  modified_at: 2026-12-23T16:04:24.904369041Z
+  session_id: 01a2a3a2b56d
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
