@@ -25,15 +25,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-23T21:49:02.601704583Z
+modified_at: 2026-12-23T22:10:25.436098431Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:053309aa
 - deferred-comment:finding-hash:2d5d450e
 - deferred-comment:finding-hash:4b2ba286
+- deferred-comment:finding-hash:69953c96
 - deferred-comment:finding-hash:6c65ac1f
+- deferred-comment:finding-hash:72f820d0
 - deferred-comment:finding-hash:baf16723
+- deferred-comment:finding-hash:bd9ba9d6
 - deferred-comment:finding-hash:cbaa5bc0
 - deferred-comment:finding-hash:d4e4fb96
+- deferred-comment:finding-hash:d5647058
 - placement:guidance-only
 comments:
 - id: 01a29ab9-a977-7a70-b5d0-dbbc068c2e43
@@ -127,6 +132,66 @@ comments:
   modified_at: 2026-12-23T21:49:02.601704583Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a4f4-a21b-7591-9594-4eff0fb8af37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd9ba9d6
+
+    from-review:PR-6511
+    Reviewed sha: 7c42c5821931e15890a949f7de313179b7145dfd
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:90–93 names a token-length predicate token_entropy. A fixed 32-character value satisfies this predicate, which checks only length. Rename it token_min_length or use an example whose predicate actually matches the clause name.
+  created_at: 2026-12-23T22:10:25.435987665Z
+  modified_at: 2026-12-23T22:10:25.435987665Z
+  session_id: 01a2a4f16d42
+- id: 01a2a4f4-a21c-7290-96d6-8f16bf48da21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:69953c96
+
+    from-review:PR-6511
+    Reviewed sha: 7c42c5821931e15890a949f7de313179b7145dfd
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:36–37,52,80–85,103–106 puts never_panics and total in the allows effect set while also defining them as standalone guarantees. Under lines 120–122, adding never_panics to the shown effect set can be read as weakening, and removing it can escape the guarantee-removal rule. Use standalone guarantees consistently in the examples and vocabulary.
+  created_at: 2026-12-23T22:10:25.436023805Z
+  modified_at: 2026-12-23T22:10:25.436023805Z
+  session_id: 01a2a4f16d42
+- id: 01a2a4f4-a21c-7290-96d6-8f234f3ecdea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:053309aa
+
+    from-review:PR-6511
+    Reviewed sha: 7c42c5821931e15890a949f7de313179b7145dfd
+
+    aida-core/templates/skills/aida-evaluate.md:74–77 applies Contract Completeness to every requirement and asks any filesystem-related requirement for allows and assumes. A simple file operation with adequate ordinary acceptance and no relevant external assumption gets an unnecessary contract requirement. Apply clause-specific questions where an opt-in contract exists or the boundary warrants one, and keep the general testability check for ordinary requirements.
+  created_at: 2026-12-23T22:10:25.436049715Z
+  modified_at: 2026-12-23T22:10:25.436049715Z
+  session_id: 01a2a4f16d42
+- id: 01a2a4f4-a21c-7290-96d6-8f3e2c07f65e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5647058
+
+    from-review:PR-6511
+    Reviewed sha: 7c42c5821931e15890a949f7de313179b7145dfd
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:45 overstates the empty-list loophole. The example's rows_match clause at line 84 is itself conditioned on Ok and rejects an empty list when count is positive. Say that an Ok-only guarantee permits an always-Err stub and that a per-row guarantee without required cardinality may permit an empty Ok.
+  created_at: 2026-12-23T22:10:25.436073185Z
+  modified_at: 2026-12-23T22:10:25.436073185Z
+  session_id: 01a2a4f16d42
+- id: 01a2a4f4-a21c-7290-96d6-8f42ee83cea1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72f820d0
+
+    from-review:PR-6511
+    Reviewed sha: 7c42c5821931e15890a949f7de313179b7145dfd
+
+    aida-core/templates/skills/aida-review.md:606 lists what the reviewer checks for implementation compliance but omits the documented cancellation, panic and termination guarantees. A body-only change that breaks a retained canceled or never_panics clause has no explicit compliance step under the new probe. Ask the reviewer to check all applicable guarantees, including non-return paths, and keep the alerts advisory.
+  created_at: 2026-12-23T22:10:25.436097541Z
+  modified_at: 2026-12-23T22:10:25.436097541Z
+  session_id: 01a2a4f16d42
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
