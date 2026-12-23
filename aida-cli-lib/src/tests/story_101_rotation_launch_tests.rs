@@ -1056,8 +1056,9 @@ fn story_3801_rotation_relaunch_keeps_the_picked_effort() {
     assert!(before_delimiter(&next), "{next:?}");
 }
 
-/// The first generation changes the role's containment. The supervisor says
-/// so before the relaunch, and only then.
+/// A generation changes the containment settings. The supervisor names the
+/// change before the relaunch, and only then; the next child is launched as
+/// before.
 // trace:BUG-2996 | ai:claude
 #[cfg(unix)]
 #[test]
@@ -1072,24 +1073,38 @@ fn bug_2996_a_relaunch_names_changed_containment_settings() {
         let [changed, invalid] = notices[..] else {
             panic!("{printed}");
         };
-        let change = "([agents.roles.advisor] contained: true -> false)";
-        assert!(changed.contains(change), "{changed}");
-        assert!(changed.contains("keeps the settings it started with"));
-        assert!(changed.contains("exit it and run: aida "), "{changed}");
+        // The whole line, so nothing of the launch command is in it.
+        assert_eq!(
+            changed,
+            "containment: the settings changed since this seat started (contained: false -> \
+             true, contained for role advisor: true -> false, bypass: false -> true). The seat \
+             keeps the old ones. To use the new ones, exit it and start it again the \
+             way you started it."
+        );
         assert!(invalid.contains("must be a boolean"), "{invalid}");
+        // The prompt that `supervise` passes on.
+        assert!(!changed.contains("first prompt") && !invalid.contains("first prompt"));
+        assert!(!printed.contains("note: ignoring"), "{printed}");
         return;
     }
-    // Generation 2 starts after a relaunch without a change.
+    // Generation 2 starts after a relaunch without a change. The project's
+    // `false` is ignored, which must not be said again at every relaunch.
     let fx = fixture(
-        r#"mkdir -p "$HOME/.aida"
+        r#"flags=""
+for a in "$@"; do case "$a" in --*) flags="$flags $a";; esac; done
+echo "contained=${AIDA_CONTAINED:-}$flags" >> "$AIDA_PROJECT_ROOT/posture.log"
+mkdir -p "$HOME/.aida"
+role='[agents.roles.advisor]\ncontained'
 case "$AIDA_ROTATION_GENERATION" in
   1) handoff "no change";;
-  2) printf '[agents.roles.advisor]\ncontained = false\n' > "$HOME/.aida/agents.toml"; handoff "looser";;
-  3) printf '[agents.roles.advisor]\ncontained = "no"\n' > "$HOME/.aida/agents.toml"; handoff "invalid";;
+  2) printf "[agents]\ncontained = true\nbypass = true\n$role = false\n" > "$HOME/.aida/agents.toml"; handoff "changed";;
+  3) printf "$role = \"no\"\n" > "$HOME/.aida/agents.toml"; handoff "invalid";;
 esac
 exit 0
 "#,
     );
+    let project_file = "[agents.roles.advisor]\ncontained = false\n";
+    std::fs::write(fx.project.join(".aida/agents.toml"), project_file).unwrap();
     // A launch with a role needs a parent grant.
     use crate::gate::seat_authority::{test_support::mint_grant_for, GRANT_ENV};
     let keys = ["AIDA_USER", GRANT_ENV, "AIDA_CONTAINED"];
@@ -1099,15 +1114,11 @@ exit 0
     env.set_key(GRANT_ENV, &parent);
     let plan = plan(&fx.project, Some("advisor"), None);
     supervise(&fx, plan, quick(), &mut |_| {});
-    assert_eq!(generations(&fx).len(), 4);
-}
-
-// trace:BUG-2996 | ai:claude
-#[test]
-fn bug_2996_the_printed_command_is_quoted() {
-    let args = ["/x/aida", "agent", "new", "claude", "--append", "it's a b"];
-    assert_eq!(
-        shell_command(args.into_iter().map(String::from)),
-        r"aida agent new claude --append 'it'\''s a b'"
+    let posture = std::fs::read_to_string(fx.project.join("posture.log")).unwrap();
+    let posture: Vec<_> = posture.lines().collect();
+    assert_eq!(posture.len(), 4);
+    assert!(
+        posture.iter().all(|line| *line == posture[0]),
+        "{posture:?}"
     );
 }
