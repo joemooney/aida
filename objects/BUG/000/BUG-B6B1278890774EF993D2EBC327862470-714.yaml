@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T01:51:47.615916452Z
+modified_at: 2026-12-23T02:17:37.802156671Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -410,6 +410,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 18:53 on #6458 @9fde6cee0050 (review: request changes, 2 blocking): ONE FIX ROUND r1, adding at most 60 lines, codex, run after the STORY-3181 b1b lane and before BUG-2992 A1. (1) If refs/remotes/origin/<branch> is a symbolic ref, refuse before any fetch (git symbolic-ref -q, or read-ref without dereferencing), and test that the local branch keeps its tip. (2) A branch reserved by an in-progress rebase or bisect in another worktree counts as checked out elsewhere and is refused before update-ref; reuse the C1 check, reading the worktree list for rebasing or bisecting entries. Test it with a paused rebase. The deferred test gap stays deferred. A request-changes after this round means close #6458 and re-slice; there is no round 2.'
   created_at: 2026-12-23T01:51:47.615916452Z
   modified_at: 2026-12-23T01:51:47.615916452Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a0b0-99ee-7980-b167-8bcefcdc47dc
+  author: joe
+  content: 'ADVISOR 2026-12-22 19:20 on the #6458 fix round: I ACCEPT the 87-line reference (32 code, 55 test; the code is well inside the 60-line cap, and the tests are the two asked for). ROUTE A, as for b1b: no lane. The integration seat commits the finished reference on #6458 once both new tests are green and each fix''s must-fail is red in its own test, and records who ran them in the PR body. The independent review follows (codex; Claude if the filter trips). The 18:53 terms stand: a request-changes means close and re-slice.'
+  created_at: 2026-12-23T02:17:37.802156671Z
+  modified_at: 2026-12-23T02:17:37.802156671Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
