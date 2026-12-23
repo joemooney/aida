@@ -289,7 +289,7 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         crate::relay_mail::run_holding(&root, &gen1).as_deref(),
         Some(run.run_id.as_str())
     );
-    let note = || ls_rotation_note(rotation_census(&root).get(handle), false, Utc::now());
+    let note = || ls_rotation_note(rotation_census(&root).get(handle), true, Utc::now());
     assert_eq!(note(), "  containment:native");
     let other = reserve_handle(
         &root,
@@ -309,13 +309,84 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         note()
     );
     // The last child's row while the relay waits: ended, still rotated.
-    let ended = ls_rotation_note(rotation_census(&root).get(handle), true, Utc::now());
+    let ended = ls_rotation_note(rotation_census(&root).get(handle), false, Utc::now());
     assert!(ended.starts_with("  rotated "), "{ended}");
     let gen2 = load_reservation(&root, handle).unwrap();
     assert_eq!(gen2.recipient_id, gen1.recipient_id);
     assert_eq!(gen2.native_session_id.as_deref(), Some("gen-2"));
     run.end(crate::relay_mail::TerminalReason::Exit);
     assert!(crate::relay_mail::run_holding(&root, &gen2).is_none());
+}
+
+/// `aida agent ls` itself puts the containment on the row of the session that
+/// runs now, and not on a crashed one that had the same handle before.
+// trace:BUG-2996 | ai:claude
+#[test]
+fn bug_2996_the_list_shows_the_containment_on_the_current_row_only() {
+    let handle = "claude-advisor-08";
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+        let row = |description: &str| {
+            let mut rows = stdout
+                .lines()
+                .filter(|line| line.starts_with(handle) && line.contains(description));
+            let row = rows.next().unwrap_or_else(|| panic!("{stdout}"));
+            assert!(rows.next().is_none(), "{stdout}");
+            row.to_string()
+        };
+        let (current, crashed) = (row("runs-now"), row("crashed-before"));
+        assert!(
+            current.contains("  containment:aida  rotated "),
+            "{current}"
+        );
+        assert!(!crashed.contains("containment:"), "{crashed}");
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
+    let row = |pid: u32, description: &str| crate::agent_registry::AgentRegistryEntry {
+        id: format!("claude-{pid}"),
+        agent_type: "claude".into(),
+        pid,
+        pid_start: None,
+        pid_namespace: crate::agent_registry::current_pid_namespace(),
+        name: Some(handle.into()),
+        description: Some(description.into()),
+        tty: None,
+        terminal: None,
+        started_at: Utc::now(),
+        last_active_at: Utc::now(),
+        role: Some("advisor".into()),
+        seat: None,
+        current_spec: None,
+        worktree_path: root.clone(),
+        source: "agent-launcher".into(),
+        binary_version: None,
+        build_sha: None,
+        availability: Default::default(),
+        paused_since: None,
+        paused_reason: None,
+        expected_back: None,
+        native_session_id: None,
+        claude_session_id: None,
+        ended_at: None,
+        resumed_from: None,
+        spec_status_at_end: None,
+        mail_wake: None,
+        grant_key: None,
+        delegate_seats: Vec::new(),
+    };
+    let crashed = row(i32::MAX as u32, "crashed-before");
+    let mut run = RotationRun::bind(&root, handle).unwrap();
+    run.bind_child(None, "none").unwrap();
+    run.bind_child(None, "aida").unwrap();
+    crate::agent_registry::write_entry(&root, &crashed).unwrap();
+    crate::agent_registry::write_entry(&root, &row(std::process::id(), "runs-now")).unwrap();
+    crate::agent_registry_root::agent_ls_in(&root, true, false, false).unwrap();
+    run.end(crate::relay_mail::TerminalReason::Exit);
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-101.acb71b7b | ai:claude
@@ -335,14 +406,14 @@ fn ls_shows_the_generation_and_the_last_rotation() {
         ls_handle_label("claude-advisor-08", Some(&first)),
         "claude-advisor-08"
     );
-    assert_eq!(ls_rotation_note(Some(&first), false, at(100)), "");
+    assert_eq!(ls_rotation_note(Some(&first), true, at(100)), "");
     let third = rotation_status(&[child(2, 0), child(3, 100), child(4, 200)]).unwrap();
     assert_eq!(third.generation, 3);
     assert_eq!(
         ls_handle_label("claude-advisor-08", Some(&third)),
         "claude-advisor-08 #3"
     );
-    assert!(ls_rotation_note(Some(&third), false, at(320)).starts_with("  rotated 2m"));
+    assert!(ls_rotation_note(Some(&third), true, at(320)).starts_with("  rotated 2m"));
     assert_eq!(rotation_status(&[]), None);
 }
 
