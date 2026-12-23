@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T18:11:58.572900272Z
+modified_at: 2026-12-23T18:12:41.434807590Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -510,6 +510,13 @@ comments:
   created_at: 2026-12-23T18:11:58.572899319Z
   modified_at: 2026-12-23T18:11:58.572899319Z
   session_id: 01a2a4148f5f
+- id: 01a2a41a-fd1c-7dc2-9dfe-5a95b8faad2c
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 11:15 on #6500 (S3) round 3: CLOSE and re-slice. The blocking finding is real: ''agent ls --all'' ended rows lose the existing #N counter and ''rotated … ago'' that main shows. That''s a regression of existing output, and #6500 already used its fix round plus a stated exception; a second exception isn''t given. The fresh PR is S3 as at 42ef3e8d plus: ended rows keep the counter and time and get no containment label, with a test red without it. The prior findings stay fixed (no ''off''; aida/native/''not by AIDA''; the vendor-literal guard). Fresh codex review.'
+  created_at: 2026-12-23T18:12:41.434807590Z
+  modified_at: 2026-12-23T18:12:41.434807590Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
