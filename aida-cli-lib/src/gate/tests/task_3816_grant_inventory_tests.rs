@@ -40,10 +40,17 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
         let at = now + Duration::seconds(offset);
         let report = grant_inventory(root, root, HERMETIC_TEST_USER, at);
         let text = report.text();
+        // trace:STORY-4456 | ai:claude — the text groups; which grants it covers is the report's.
+        let shown = |id: &String| {
+            report
+                .grants
+                .iter()
+                .any(|g| &g.id == id && !g.omit_from_text)
+        };
         let listed: Vec<_> = ids
             .iter()
             .enumerate()
-            .filter_map(|(index, id)| text.contains(&format!("\n  {id} role=")).then_some(index))
+            .filter_map(|(index, id)| shown(id).then_some(index))
             .collect();
         let expected = if offset == 0 {
             &[0, 1, 5, 6, 7, 8, 9][..]
@@ -51,6 +58,12 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
             &[0, 1, 5, 6, 7]
         };
         assert_eq!(listed, expected);
+        let in_text = report.grants.iter().filter(|g| !g.omit_from_text);
+        let valid = in_text.clone().filter(|g| g.valid).count();
+        let refused = in_text.count() - valid;
+        assert!(text.contains(&format!(": {valid} valid")), "{text}");
+        assert!(text.contains(&format!("; {refused} refused: ")), "{text}");
+        assert!(ids.iter().all(|id| !text.contains(id.as_str())), "{text}");
         let omitted = ids.len() - expected.len();
         assert!(text.contains(&format!(
             "Omitted {omitted} from text. See all with `aida mandate status --json`."
@@ -155,14 +168,9 @@ fn task_3816_inventory_chain_rejections_order_and_parity() {
         assert_eq!(j["parent"], serde_json::json!(g.parent));
         assert_eq!(j["rejection"], serde_json::json!(g.rejection));
     }
+    // trace:STORY-4456 | ai:claude — per-grant facts are the JSON's (above).
     for g in report.grants.iter().filter(|g| g.id != ids[2]) {
-        assert!(text.contains(&g.expires_at.to_rfc3339()));
-        assert!(text.contains(&format!("holders=[{}]", g.holders_text())));
-        assert!(text.contains(g.parent.as_deref().unwrap_or("none")));
-        for value in [&g.id, &g.role, &g.subject, &g.config_origin] {
-            assert!(text.contains(value));
-        }
-        assert!(text.contains(&format!("cap={}h", g.effective_cap_hours)));
+        assert!(text.contains(&format!("role={} holder={}:", g.role, g.subject)));
         if let Some(reason) = &g.rejection {
             assert!(text.contains(reason));
         }
@@ -222,7 +230,63 @@ fn task_3816_inventory_holders_keep_pid_namespace() {
     let j = rows.iter().find(|j| j["id"] == id.as_str()).unwrap();
     assert_eq!(j["holders"][0]["pid_ns"], serde_json::Value::Null);
     assert_eq!(j["holders"][1]["pid_ns"], "4026532999");
-    assert!(report
-        .text()
-        .contains("holders=[1@host, 1@pidns:4026532999]"));
+    // trace:STORY-4456 | ai:claude — holders are listed in the JSON only.
+    assert!(report.text().contains("role=reviewer holder="));
+}
+
+// STORY-4456 slice 2: one line per role and holder, refusals counted per
+// distinct reason, and the JSON form unchanged. trace:STORY-4456 | ai:claude
+#[test]
+fn story_4456_text_groups_grants_by_role_and_holder() {
+    let at = |h: i64| {
+        DateTime::parse_from_rfc3339("2026-01-02T12:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc)
+            + Duration::hours(h)
+    };
+    let grant =
+        |id: &str, role: &str, subject: &str, h: i64, rejection: Option<&str>| InventoryGrant {
+            id: id.into(),
+            role: role.into(),
+            subject: subject.into(),
+            parent: None,
+            holders: vec![InventoryHolder {
+                pid: 7,
+                pid_ns: None,
+            }],
+            expires_at: at(h),
+            effective_cap_hours: 24,
+            config_origin: "default".into(),
+            valid: rejection.is_none(),
+            rejection: rejection.map(Into::into),
+            omit_from_text: false,
+        };
+    let report = GrantInventory {
+        grants: vec![
+            grant("g1", "reviewer", "rev-a", 1, None),
+            grant("g2", "reviewer", "rev-a", 3, None),
+            grant("g3", "reviewer", "rev-a", 2, Some("it expired")),
+            grant("g4", "reviewer", "rev-a", 4, Some("it expired")),
+            grant("g5", "reviewer", "rev-a", 5, Some("it was revoked")),
+            grant("g6", "advisor", "adv-a", 6, None),
+            grant("g7", "reviewer", "rev-b", 7, Some("it expired")),
+        ],
+        diagnostics: vec![],
+    };
+    let first = at(1).to_rfc3339();
+    assert_eq!(
+        report.text(),
+        format!(
+            "Session grants by role and holder (read-only):\n  role=advisor holder=adv-a: 1 valid, earliest expiry {}\n  role=reviewer holder=rev-a: 2 valid, earliest expiry {first}; 3 refused: 2 it expired; 1 it was revoked\n  role=reviewer holder=rev-b: 0 valid; 1 refused: 1 it expired\n  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
+            at(6).to_rfc3339()
+        )
+    );
+    let json = serde_json::to_string(&report.grants[0]).unwrap();
+    assert_eq!(
+        json,
+        format!(
+            r#"{{"id":"g1","role":"reviewer","subject":"rev-a","parent":null,"holders":[{{"pid":7,"pid_ns":null}}],"expires_at":"{}","effective_cap_hours":24,"config_origin":"default","valid":true,"rejection":null}}"#,
+            serde_json::to_value(at(1)).unwrap().as_str().unwrap()
+        )
+    );
 }
