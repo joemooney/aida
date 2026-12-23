@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T10:02:05.154582012Z
+modified_at: 2026-12-23T10:02:10.530384314Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -612,6 +612,13 @@ comments:
   modified_at: 2026-12-23T10:02:05.154582012Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a259-e7c2-7f93-b30b-d7b3ed5fb882
+  author: joe
+  content: 'REVIEW SCOPE for #6484 @b98b1a22f6a (S1, signed sketch P2/P3/P5, into integration): read_exact_ref uses check-ref-format, a for-each-ref EXACT refname match, refuses a symref, and peels <oid>^{commit}. resolve_lane_start uses literal candidates (no qualification of a branch named like origin/x) and returns the commit and its source name. refuse_unpublished_reset reads both refs exactly. Every probe is present/absent/failed, and failed refuses. NO fetch change (that''s S2). A blocking request-changes PARKS BUG-2990.'
+  created_at: 2026-12-23T10:02:10.530384314Z
+  modified_at: 2026-12-23T10:02:10.530384314Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
