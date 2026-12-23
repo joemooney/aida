@@ -8,11 +8,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T06:47:23.669807455Z
+modified_at: 2026-12-23T06:52:46.525925274Z
 req_type: Story
 tags:
 - cli
 - confirm
+- deferred-comment:finding-hash:15ae30b3
 - deferred-comment:finding-hash:38b60882
 - deferred-comment:finding-hash:b5d6c534
 - deferred-comment:finding-hash:c89e996d
@@ -75,6 +76,18 @@ comments:
   modified_at: 2026-12-23T06:47:23.669807455Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1ac-803d-7d92-b47f-346c5d61d3ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15ae30b3
+
+    from-review:PR-6472
+    Reviewed sha: b24bb57b32d99208ca543c599462d5b3de3a0a74
+
+    aida-cli-lib/src/tests/story_4482_type_to_confirm_tests.rs:25 sets 'never' by directly calling apply_color_mode. Criterion 1 explicitly requires 'honoring --color' and the head-specific scope calls out --color=never. There is no such global option in aida-cmdkit/src/cmdkit.rs:61, and production apply_color_mode is only wired to statusline. An invocation such as aida role delete example --color=never fails argument parsing before reaching the changed prompt. Pinned main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 also lacks that option on confirmation commands. Wire the explicit color control into the prompt commands and test the CLI entry point.
+  created_at: 2026-12-23T06:52:46.525920967Z
+  modified_at: 2026-12-23T06:52:46.525920967Z
+  session_id: 01a2a1a939de
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
