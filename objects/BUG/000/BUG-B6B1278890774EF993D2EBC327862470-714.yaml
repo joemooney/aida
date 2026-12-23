@@ -22,12 +22,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T07:03:30.452538435Z
+modified_at: 2026-12-23T07:11:36.121674174Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0c7dc2c5
 - deferred-comment:finding-hash:0cc7ede3
 - deferred-comment:finding-hash:1aaf9ccb
 - deferred-comment:finding-hash:31993737
+- deferred-comment:finding-hash:3591881e
 - deferred-comment:finding-hash:49cc072e
 - deferred-comment:finding-hash:6afc8ab3
 - deferred-comment:finding-hash:7f76b2c4
@@ -36,8 +38,10 @@ tags:
 - deferred-comment:finding-hash:a6d48298
 - deferred-comment:finding-hash:c27a4921
 - deferred-comment:finding-hash:ce2df562
+- deferred-comment:finding-hash:d01810bd
 - deferred-comment:finding-hash:d916a5ab
 - deferred-comment:finding-hash:e66cebf9
+- deferred-comment:finding-hash:ea4d82e2
 relationships:
 - rel_type:
     custom: implemented-by
@@ -480,6 +484,54 @@ comments:
   modified_at: 2026-12-23T07:03:30.452538435Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a1bd-bcb9-72a0-8c73-2afcf01c17e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3591881e
+
+    from-review:PR-6476
+    Reviewed sha: 7a5c17140c21079772a906a5927a1cf25cab036d
+
+    A1, “the branch tip and the worktree are unchanged.” Production take passes the lane branch as fetch_ref at aida-cli-lib/src/dispatch.rs:2854. The initial fetch at :2597,3231–3245 still honors origin’s configured mapping before the new private fetch. With an unchecked-out local lane one unpublished commit ahead and a forced mapping of that branch directly to refs/heads/lane, Git can replace its tip before the comparison. Default tracking with a symbolic destination pointing at the local head presents the same preflight risk. Main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 already has the pre-fetch exposure. This slice adds the private fetch but leaves the earlier fetch on the claimed take path. Make initial fetches incapable of writing the target head. The fixture at aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs:285–289 always fetches main in prepare_lane_worktree, and the symbolic-ref fixture at :1215,1229 removes the configured mapping and also fetches main. Exercise the actual take argument and verify the pre-fetch branch and worktree remain intact. https://git-scm.com/docs/git-fetch#_configured_remote_tracking_branches
+  created_at: 2026-12-23T07:11:36.121583522Z
+  modified_at: 2026-12-23T07:11:36.121583522Z
+  session_id: 01a2a1ba9cc5
+- id: 01a2a1bd-bcb9-72a0-8c73-2b0d6e8419a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d01810bd
+
+    from-review:PR-6476
+    Reviewed sha: 7a5c17140c21079772a906a5927a1cf25cab036d
+
+    A3, “If the commits cannot be compared, the request is refused with the reason.” aida-cli-lib/src/dispatch.rs:3203–3205 and :3223–3227 discard errors from Git probes. A failed remote lookup, including a process failure, is treated as no configured origin. With an existing lane at the start and a later successful ancestry command, that proceeds even though origin lookup failed. A nonzero symbolic-ref result similarly conflates a normal direct-ref result with a failed type check. Main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 lacks these private-fetch checks. Distinguish confirmed absence and confirmed direct refs from command failure, resolve a commit object for the exact fetched ref, and assert the underlying refusal reason rather than only the wrapper text at aida-cli-lib/src/tests/story_1843_c2_refusal_tests.rs:308.
+  created_at: 2026-12-23T07:11:36.121621122Z
+  modified_at: 2026-12-23T07:11:36.121621122Z
+  session_id: 01a2a1ba9cc5
+- id: 01a2a1bd-bcb9-72a0-8c73-2b197346e717
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c7dc2c5
+
+    from-review:PR-6476
+    Reviewed sha: 7a5c17140c21079772a906a5927a1cf25cab036d
+
+    The s1b cleanup claim says the private ref is deleted on success and failure. aida-cli-lib/src/dispatch.rs:3184–3188 ignores both spawn errors and failed Git exits. If the ref is locked during cleanup, the request can report success while leaving its fetched ref in place. Main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 has no scratch ref to clean up. Surface cleanup failures and preserve the primary error when both operations fail.
+  created_at: 2026-12-23T07:11:36.121649386Z
+  modified_at: 2026-12-23T07:11:36.121649386Z
+  session_id: 01a2a1ba9cc5
+- id: 01a2a1bd-bcb9-72a0-8c73-2b21d37a9269
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ea4d82e2
+
+    from-review:PR-6476
+    Reviewed sha: 7a5c17140c21079772a906a5927a1cf25cab036d
+
+    The private publication fetch overwrites FETCH_HEAD in the main worktree at aida-cli-lib/src/dispatch.rs:3218–3222. An impl of an existing published lane leaves its lane tip as the last fetched ref even if preparation later refuses. Main 067cc20bfffc9199dcc31d6e48490553d56ae7b8 leaves the base-fetch result there. Use --no-write-fetch-head for the auxiliary fetch, as the store pull helper does in aida-core/src/git_ops.rs:2290. https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt---no-write-fetch-head
+  created_at: 2026-12-23T07:11:36.121673211Z
+  modified_at: 2026-12-23T07:11:36.121673211Z
+  session_id: 01a2a1ba9cc5
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
