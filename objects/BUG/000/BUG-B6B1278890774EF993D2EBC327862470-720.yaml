@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T17:21:28.351405823Z
+modified_at: 2026-12-23T17:53:49.104293941Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -402,6 +402,24 @@ comments:
   created_at: 2026-12-23T17:21:06.180261430Z
   modified_at: 2026-12-23T17:21:06.180261430Z
   session_id: 01a2a3e7a64c
+- id: 01a2a409-b495-7803-9e59-29de754f5d83
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: cd2e09a48cd50539518aab3f4e8664cc0d0ab029 (merge-base diff against origin/main and the uncommitted native-seat patch). There are no untracked deliverables.
+
+    AC3: [evidence: behavioral-test] PASS for the advisor's S3 ruling. The resolved launch context supplies the posture and the selected outer wrapper is reported as AIDA containment at aida-cli-lib/src/agent_launch.rs:8214 and :8404. The output accepts only the three ruled labels at aida-cli-lib/src/agent_rotation.rs:1370 and suppresses the note for ended rows at aida-cli-lib/src/agent_registry_root.rs:281. The real supervisor tests at aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:1163 and aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:157 exercise wrapper selection, wrapper failure, historical rows, native Codex and a read-only vendor sandbox. AC1, AC2 and AC4 are outside this S3 publication.
+
+    Deep pass
+    - Cross-reference and format. The journal records the command selected by the launch context. The list accepts the exact lowercase vocabulary and omits unfamiliar or missing legacy values, including an injected off value.
+    - Multiplicity and timing. The relay status follows the newest binding for zero, one or multiple generations. A wrapper setting change between launches is reflected in the next generation's stored posture. The ended row stays visible in the list without a posture note.
+    - Authority and refusal. The existing relay run capability still controls the binding, and role launches still require the existing child-grant checks. Projection of posture into the display neither supplies a grant nor changes admission inputs. A failed bind stops the launch and the issued-grant rollback runs before advisor service rebinding. The wrapper test covers failing preflight with no Claude spawn. The command-level fixtures substitute executable stand-ins, so their evidence is supervisor behavior.
+
+    Validation. Six BUG-2996 tests, three vendor-ratchet tests, all 51 FAST gates, formatting, diff checks and the CLI help co-change check passed. The FAST vendor-literal failure on prior PR head 802aff64f79e2f7659446cd07b54f4592373ab36 is addressed by deriving the wrapper label from the selected executable. CI and independent Codex re-review of the host-published patch are pending.
+  created_at: 2026-12-23T17:53:49.104293941Z
+  modified_at: 2026-12-23T17:53:49.104293941Z
+  session_id: 01a2a3ebb6c9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
