@@ -931,16 +931,21 @@ mod task_3119_tests {
                 let row = rows.iter().find(|row| row["id"] == id).unwrap();
                 assert_eq!(row["parent"], serde_json::json!(parent));
                 assert_eq!(row["valid"], valid);
+                // trace:STORY-4456 | ai:claude — text groups by role and holder.
+                let group = format!(
+                    "role={} holder={}:",
+                    row["role"].as_str().unwrap(),
+                    row["subject"].as_str().unwrap()
+                );
                 let line = text
                     .lines()
-                    .find(|line| line.trim_start().starts_with(&format!("{id} ")))
-                    .unwrap();
-                let status = if valid {
-                    "valid"
+                    .find(|line| line.trim_start().starts_with(&group))
+                    .unwrap_or_else(|| panic!("no {group} line in:\n{text}"));
+                if valid {
+                    assert!(!line.contains(": 0 valid"), "{line}");
                 } else {
-                    row["rejection"].as_str().unwrap()
-                };
-                assert!(line.ends_with(&format!("status={status}")));
+                    assert!(line.contains(row["rejection"].as_str().unwrap()), "{line}");
+                }
             }
         };
         assert_inventory(true);
