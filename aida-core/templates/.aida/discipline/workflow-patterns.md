@@ -509,7 +509,7 @@ The main cause was something I launched. A BUG-1618 subagent ran the full `aida-
 
 **How to apply:**
 - Never brief an agent to run the whole test suite under `script`/a pty. Run only a targeted test filter under a pty, and cap memory, e.g. `systemd-run --user --scope -p MemoryMax=8G ...` or `ulimit -v`.
-- Keep total cargo concurrency at 3 processes by default, each with `CARGO_BUILD_JOBS=3`. On 2026-09-26 the operator raised the cap to 4 after closing other programs and browsers, with about 56G free. Recheck `free -g` before going higher.
+- Keep total cargo concurrency low: one heavy cargo build or test run at a time per machine, with the wrapper's default `CARGO_BUILD_JOBS` (2). Never set a higher job count in a brief or a reference proof. Since 2026-12-22 the operator caps all cargo builds on the iMac to 4 cores together (CPU affinity in the cargo wrapper), because load reached 28 to 54 on 6 cores. The earlier "3 processes × 3 jobs" rule is withdrawn.
 - Stagger dispatches.
 - Watch `free -g` after launching heavy agents.
 - Any agent that moves a worktree's `.aida-store` symlink aside must restore it; check this after a crash.
