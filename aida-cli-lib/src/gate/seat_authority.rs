@@ -2269,6 +2269,10 @@ pub(crate) fn builtin_default_delegations(seat: &str) -> Vec<String> {
             "integrator".to_string(),
             "reviewer".to_string(),
         ],
+        // Every other seat may start its own kind and nothing else: an
+        // author never briefs its own reviewer or merger.
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-1118 | ai:claude
+        own @ ("product" | "implementer" | "reviewer" | "integrator") => vec![own.to_string()],
         _ => Vec::new(),
     }
 }

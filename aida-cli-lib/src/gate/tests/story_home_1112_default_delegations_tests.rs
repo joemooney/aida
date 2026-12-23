@@ -21,7 +21,7 @@ fn resolve(global: &str, project: &str, seat: &str) -> DefaultDelegations {
 }
 
 #[test]
-fn builtin_defaults_cover_advisor_and_leave_other_seats_empty() {
+fn builtin_defaults_cover_advisor_and_each_other_seat_itself() {
     let advisor = resolve("", "", "advisor");
     assert_eq!(
         advisor.seats,
@@ -33,11 +33,15 @@ fn builtin_defaults_cover_advisor_and_leave_other_seats_empty() {
     let dialog = resolve("", "", "dialog");
     assert_eq!(dialog, advisor);
 
+    // Every other seat delegates only itself (STORY-HOME-1118): never a
+    // reviewer, advisor or integrator for an implementer.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-1118 | ai:claude
     for seat in ["implementer", "reviewer", "integrator", "product"] {
         let got = resolve("", "", seat);
-        assert!(got.seats.is_empty(), "{seat} should default to empty");
+        assert_eq!(got.seats, vec![seat], "{seat} should default to itself");
         assert_eq!(got.source, CapSource::Default);
     }
+    assert!(resolve("", "", "human").seats.is_empty());
 }
 
 #[test]
@@ -74,14 +78,16 @@ fn project_config_may_only_narrow_never_widen() {
     assert_eq!(narrowed_builtin.seats, vec!["advisor", "implementer"]);
     assert_eq!(narrowed_builtin.source, CapSource::Project);
 
-    // Worktree cannot widen an empty built-in default (e.g., implementer or integrator).
-    let attempt_widen_empty = resolve(
+    // A worktree cannot widen a seat's built-in default past itself.
+    let attempt_widen = resolve(
         "",
-        "[seat.default_delegations]\nintegrator = [\"reviewer\", \"implementer\"]\n",
+        "[seat.default_delegations]\nintegrator = [\"reviewer\", \"implementer\", \"integrator\"]\n",
         "integrator",
     );
-    assert!(attempt_widen_empty.seats.is_empty());
-    assert_eq!(attempt_widen_empty.source, CapSource::Default);
+    assert_eq!(attempt_widen.seats, vec!["integrator"]);
+    // ...and can remove the self-entry.
+    let removed = resolve("", "[seat.default_delegations]\nproduct = []\n", "product");
+    assert!(removed.seats.is_empty());
 
     // Worktree cannot widen past a narrowed global config; only intersection survives.
     let global = "[seat.default_delegations]\nadvisor = [\"advisor\", \"implementer\"]\n";
