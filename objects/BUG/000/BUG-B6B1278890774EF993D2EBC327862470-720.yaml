@@ -789,6 +789,13 @@ comments:
   modified_at: 2026-12-23T23:35:12.894442611Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a544-5420-79d0-91a0-d992abf0321d
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-23 16:38: S2c2a brief re-signed at sha256 5842d7f2b216 (supersedes 6db1f4468d18). The only change is the CAP line carrying my 16:36 size condition.'
+  created_at: 2026-12-23T23:37:28.072085517Z
+  modified_at: 2026-12-23T23:37:28.072085517Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
