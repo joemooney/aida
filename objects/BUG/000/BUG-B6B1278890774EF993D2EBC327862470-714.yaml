@@ -22,11 +22,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T01:40:38.582985826Z
+modified_at: 2026-12-23T01:46:15.425831303Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
 - deferred-comment:finding-hash:1aaf9ccb
+- deferred-comment:finding-hash:31993737
 - deferred-comment:finding-hash:49cc072e
 - deferred-comment:finding-hash:7f76b2c4
 - deferred-comment:finding-hash:9da0598d
@@ -392,6 +393,18 @@ comments:
   modified_at: 2026-12-23T01:38:41.324519387Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a093-e001-7771-93c1-2cdacdddff3b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31993737
+
+    from-review:PR-6458
+    Reviewed sha: 9fde6cee0050cee08ce53a63941924b6bdb2223b
+
+    The late-check mutation fixture at aida-cli-lib/src/tests/bug_2990_no_lost_commits_tests.rs:74–103 injects movement only before the second comparison. Removing the late check leaves the initial expected-old guard able to refuse, and removing CAS leaves the late check able to refuse. This fixture therefore does not independently kill either mutation. The next fixture only tests a missing ref passed directly to the helper. Add an existing-tip interleaving after comparison at the normal preparation seam and distinguish a pre-detach ancestry refusal from a later CAS refusal in the retirement fixture.
+  created_at: 2026-12-23T01:46:15.425826285Z
+  modified_at: 2026-12-23T01:46:15.425826285Z
+  session_id: 01a2a08ecf6c
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
