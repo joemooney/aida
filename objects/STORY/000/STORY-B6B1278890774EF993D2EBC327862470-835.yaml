@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T04:53:58.745890858Z
+modified_at: 2026-12-23T04:57:05.260890454Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -63,6 +63,7 @@ tags:
 - deferred-comment:finding-hash:c96d9992
 - deferred-comment:finding-hash:cbe1095e
 - deferred-comment:finding-hash:cc8ca5af
+- deferred-comment:finding-hash:cf6a4e5d
 - deferred-comment:finding-hash:dce8feab
 - deferred-comment:finding-hash:ddcb53d7
 - deferred-comment:finding-hash:e0867509
@@ -3373,6 +3374,18 @@ comments:
   modified_at: 2026-12-23T04:53:58.745890858Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a142-95ec-7390-9f55-0effe08a1cc9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cf6a4e5d
+
+    from-review:PR-6467
+    Reviewed sha: 64e6f04d9165083407c0cc9afb54fdecfc7d98f0
+
+    The PR title, commit subject and body say every refusal of the late policy check has a test. The eight arms named in the brief do, but pr_train_verified.rs:297 ("spec policy unreadable before the merge call", when the trusted config cannot be read at the pinned base) has no test asserting it. The arm already exists on main at 5fe3a79a97b and fails closed; this PR does not change it. Narrow the wording to the refusals the previous review named.
+  created_at: 2026-12-23T04:57:05.260885903Z
+  modified_at: 2026-12-23T04:57:05.260885903Z
+  session_id: 01a2a140fcbe
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
