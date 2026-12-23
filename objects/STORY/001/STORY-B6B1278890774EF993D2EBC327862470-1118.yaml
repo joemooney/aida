@@ -8,10 +8,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:13:58.426271256Z
-modified_at: 2026-12-23T04:06:08.344061952Z
+modified_at: 2026-12-23T04:13:20.519617986Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:000c960a
+- deferred-comment:finding-hash:f73f8cc9
 - delegation
 - roles
 - seat-grant
@@ -42,6 +43,18 @@ comments:
   modified_at: 2026-12-23T04:06:08.344061952Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a11a-8907-7d51-a0c1-e402e2a8fe0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f73f8cc9
+
+    from-review:PR-6463
+    Reviewed sha: 8144bf521a796efb74e28adcc03069d4eb5a177a
+
+    Update docs/cli/06-roles-sessions.md:37 and :59. Both passages accurately described pinned main 954b92c13d851a83827c836e420630bf2a4182, but now say non-advisor defaults are empty even for product, implementer, reviewer and integrator. Document the self-only defaults and point operators who need an empty delegation set to the existing --no-delegate option.
+  created_at: 2026-12-23T04:13:20.519612603Z
+  modified_at: 2026-12-23T04:13:20.519612603Z
+  session_id: 01a2a1177e41
 history:
 - id: 01a2a08c-ea5c-78a0-9593-1061c33fc8e5
   author: joe
