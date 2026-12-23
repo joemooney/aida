@@ -1,0 +1,19 @@
+{
+  "id": "f3d0bf66-06ff-40d1-b330-718c1d3bac8b",
+  "thread_id": "f3d0bf66-06ff-40d1-b330-718c1d3bac8b",
+  "from": "dispatch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798001842263,
+  "body": "Dispatch request 6f15fa6f-3762-4cb8-9826-e5458ca81e59 (review PR #6467) done: completed review of PR #6467\nlog: logs/6f15fa6f-3762-4cb8-9826-e5458ca81e59.log",
+  "subject": "dispatch review PR #6467: done (6f15fa6f)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "dispatch"
+}

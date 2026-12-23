@@ -1,0 +1,18 @@
+{
+  "id": "9957f7c3-12f4-4839-b89a-ab921ead9d62",
+  "thread_id": "9957f7c3-12f4-4839-b89a-ab921ead9d62",
+  "from": "aida-throughput-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798003724798,
+  "body": "- [STUCK-MERGE-RED] #6467 is approved at 64e6f04d but its CI is red (Build (ubuntu-latest) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 51251068866's tested base is unknown: checkout log has no merge commit for this PR), for 31 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (lib-1)` names no failing test\n  -> read the failed job on #6467: rerun it once if the failure is unrelated to the change, otherwise route rework\n\n1 stall(s) in all are listed in `aida schedule due --seat advisor`; `aida land stalls` prints the current picture. When done: `aida schedule done throughput-guard-route-advisor`.",
+  "subject": "Throughput guard: 1 new stall(s) for the advisor seat",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
