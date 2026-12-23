@@ -269,6 +269,13 @@ comments:
   modified_at: 2026-12-23T15:26:27.272418687Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a39a-248a-7cc3-9089-8b35bd7f9801
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 08:55 on #6497 (S2a): one fix commit as a stated exception. Remove the 1 MiB size limit and its two test cases, nothing else; this amends binding point 1''s ''size-limited''. Since only regular files are read (plus /dev/null), an unbounded read can''t hang or stream, and a large valid file that works on main must keep working. The pipe and unreachable-file fixes stay. Codex re-review; a further request-changes closes it unless non-blocking.'
+  created_at: 2026-12-23T15:51:57.416033157Z
+  modified_at: 2026-12-23T15:51:57.416033157Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 - id: 01a2a3a2-0beb-75e2-b2be-a820822e787e
   author: aida-auto-bump
   content: |-
