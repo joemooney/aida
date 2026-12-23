@@ -377,6 +377,17 @@ pub(crate) fn handle_doctor_command(
             all: sub_all,
             json: heal_json,
         } => {
+            // No category heals nothing: name the categories, then report the
+            // open findings as `aida doctor` does. trace:STORY-HOME-1114 | ai:claude
+            let Some(category) = category else {
+                eprintln!("{}", crate::doctor_root::doctor_category_listing());
+                return doctor_multi_agent(DoctorRunOptions {
+                    json: json || *heal_json,
+                    all: all || *sub_all,
+                    since: since.map(str::to_string),
+                    ..Default::default()
+                });
+            };
             // trace:BUG-2722 | ai:codex
             let category = normalize_doctor_category(category)?;
             let repair = category == "repair-reservations";

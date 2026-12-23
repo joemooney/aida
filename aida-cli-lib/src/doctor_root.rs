@@ -2232,6 +2232,19 @@ pub(crate) fn normalize_doctor_category(raw: &str) -> Result<String> {
     anyhow::bail!("unknown doctor category `{}` (valid: {})", s, valid);
 }
 
+/// What `aida doctor heal` prints when no category is named.
+// trace:STORY-HOME-1114 | ai:claude
+pub(crate) fn doctor_category_listing() -> String {
+    let mut out = String::from(
+        "Heal one category with `aida doctor heal <category>` (some only report). Categories:",
+    );
+    for (_, canonical) in DOCTOR_CATEGORY_ALIASES {
+        out.push_str("\n  ");
+        out.push_str(canonical);
+    }
+    out
+}
+
 #[cfg(test)]
 #[path = "tests/story_1463_scheduler_tick_cron_tests.rs"]
 mod story_1463_scheduler_tick_cron_tests;

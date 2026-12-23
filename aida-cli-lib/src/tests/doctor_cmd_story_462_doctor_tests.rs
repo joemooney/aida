@@ -1827,7 +1827,7 @@ fn doctor_check_and_heal_subcommands_parse() {
     else {
         panic!("expected doctor heal");
     };
-    assert_eq!(category, "orphan-branches");
+    assert_eq!(category.as_deref(), Some("orphan-branches"));
     assert!(yes);
     assert!(force);
     assert!(all);
@@ -4581,4 +4581,24 @@ fn store_tracked_runtime_is_noop_without_store_worktree() {
         detect_store_tracked_runtime(root).is_empty(),
         "no store worktree → no-op"
     );
+}
+
+/// `doctor heal` with no category lists and never heals: every flag that
+/// changes something still needs a category.
+// trace:STORY-HOME-1114 | ai:claude
+#[test]
+fn story_home_1114_heal_without_a_category_only_lists() {
+    let parse = |extra: &[&str]| {
+        crate::TEST_CLI.try_parse_from(["aida", "doctor", "heal"].iter().chain(extra).copied())
+    };
+    assert!(parse(&[]).is_ok());
+    assert!(parse(&["--json"]).is_ok());
+    for flags in [&["--yes"][..], &["--force"], &["--id", "x"]] {
+        assert!(parse(flags).is_err(), "{flags:?}");
+    }
+    let listing = crate::doctor_root::doctor_category_listing();
+    for (_, canonical) in crate::doctor_root::DOCTOR_CATEGORY_ALIASES {
+        let line = format!("  {canonical}");
+        assert!(listing.lines().any(|l| l == line), "{canonical}");
+    }
 }

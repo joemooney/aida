@@ -68,12 +68,14 @@ pub enum DoctorCommand {
     // trace:STORY-462 | ai:codex
     Heal {
         /// Category to heal, e.g. stale-leases, orphan-branches,
-        /// stale-remote-branches, OBE-briefs.
-        category: String,
+        /// stale-remote-branches, OBE-briefs. Without one, nothing is healed:
+        /// the categories and the open findings are listed.
+        // trace:STORY-HOME-1114 | ai:claude
+        category: Option<String>,
 
         /// Heal only this exact finding ID (as shown by doctor check).
         // trace:BUG-2655 | ai:codex
-        #[clap(long)]
+        #[clap(long, requires = "category")]
         id: Option<String>,
 
         /// Operator's reason for releasing a repair reservation or salvaging an unverified stale clone.
@@ -81,11 +83,11 @@ pub enum DoctorCommand {
         attest: Option<String>,
 
         /// Skip confirmation prompts.
-        #[clap(long, short = 'y')]
+        #[clap(long, short = 'y', requires = "category")]
         yes: bool,
 
         /// Permit riskier destructive fixes such as branch deletion.
-        #[clap(long)]
+        #[clap(long, requires = "category")]
         force: bool,
 
         /// Show older completed-without-commit findings individually.
