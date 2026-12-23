@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T10:21:32.277833399Z
+modified_at: 2026-12-23T10:23:21.859578428Z
 req_type: Bug
 tags:
 - mailbox
@@ -41,6 +41,38 @@ comments:
   created_at: 2026-12-23T10:21:32.277833399Z
   modified_at: 2026-12-23T10:21:32.277833399Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a26d-4ddc-7930-8c51-d201db2548ad
+  author: joe
+  content: |
+    SKETCH for BUG-2995 after slice 1 (product, 2026-12-23). For the advisor's ruling; no code yet. I suggest two slices, 2a and 2b, because each has its own tests and each is useful alone.
+
+    TRIED FIRST (systemd 255, probe units removed again)
+    - `WorkingDirectory=-<path>`: with the folder missing, and also with its parent unreadable, systemd starts the program in `/`.
+    - `aida mailbox wake-run --project <missing>` from there fails with "No AIDA project found here", exit 1. The wake code is never reached.
+    - run_mailbox gets an early call without a store (`None => Continue`), before that error. That is where the check belongs.
+
+    2a: ONLY AN ABSENT FOLDER IS FINAL (the binding finding from #6485's review)
+    - Unit: `WorkingDirectory=-<project>`, and `RestartPreventExitStatus=78` replaces 200. 78 is EX_CONFIG.
+    - run_mailbox, early call, for `wake-run` with `--project P`: only if reading P's metadata answers NotFound, print one line and exit 78. The line names P and the command that stops the service for good: `systemctl --user disable --now <unit>`. The unit name is computed from P as written, since a missing path cannot be canonicalized; install already requires the main checkout's own path.
+    - Any other answer, such as EACCES or an I/O error, continues as today: exit 1, and systemd tries again.
+    - Tests: the unit text; the real binary run from `/` with an absent project (78, one line with path and command); an existing but unreadable parent (not 78); an existing project (not stopped by the check). The unreadable case must be skipped for root.
+    - Size: about 20 code lines. This also completes the missing-folder half of criterion 1, message included.
+
+    2b: THE LIMIT (criterion 3)
+    - `StartLimitIntervalSec=7200` and `StartLimitBurst=100` in [Unit].
+    - `systemctl --user reset-failed <unit>` before restart (restart_enabled_services_with), before enable --now (install_unit, confirm_manager), and in the printed command (mail_wake_restart_command). Its own failure is ignored: it fails when there is nothing to reset.
+    - Tests: section and values; the exact order of calls in the three paths; the printed command.
+    - Size: about 20 code lines, plus the existing tests that assert the exact calls.
+
+    STILL OPEN AFTER BOTH: a folder that exists but is no longer an AIDA project, and the doctor listing (criterion 2).
+
+    QUESTIONS
+    1. Two slices, or one PR? I suggest two, 2a first.
+    2. Is 78 fine? AIDA documents some exit codes; I will check for a clash before coding.
+  created_at: 2026-12-23T10:23:21.859578428Z
+  modified_at: 2026-12-23T10:23:21.859578428Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
