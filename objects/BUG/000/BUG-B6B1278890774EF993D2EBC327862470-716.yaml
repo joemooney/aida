@@ -13,10 +13,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T07:02:00.238717123Z
+modified_at: 2026-12-23T07:07:39.698252118Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:4433d3c4
+- deferred-comment:finding-hash:4456f3fa
 - deferred-comment:finding-hash:44f28d55
+- deferred-comment:finding-hash:4a10f828
 - deferred-comment:finding-hash:7e9d0fe1
 - deferred-comment:finding-hash:80b0e8a9
 - deferred-comment:finding-hash:861d1331
@@ -281,6 +284,42 @@ comments:
   modified_at: 2026-12-23T07:02:00.238717123Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a1ba-2132-7441-8019-2eb05150d05a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4433d3c4
+
+    from-review:PR-6474
+    Reviewed sha: 2e3139d2b2f9b284a67037a2eeeb683c8eab4738
+
+    Deferred follow-up already tracked on BUG-2992. aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs:29–31 accepts any .aida substring. A .aida-store entry alone would pass even if the runtime /.aida/* rule were missing. Assert the exact anchored rule or verify ignore behavior for a representative runtime file.
+  created_at: 2026-12-23T07:07:39.698196449Z
+  modified_at: 2026-12-23T07:07:39.698196449Z
+  session_id: 01a2a1b720ed
+- id: 01a2a1ba-2132-7441-8019-2ecb4d4f3189
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4456f3fa
+
+    from-review:PR-6474
+    Reviewed sha: 2e3139d2b2f9b284a67037a2eeeb683c8eab4738
+
+    Deferred follow-up. aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs:60–69 observes the symlink path only after lease creation canonicalizes it again at session_start.rs:3807–3809. The PR reports that skipping early canonicalization for that case leaves the test green. Add a case with a symlink followed by .. whose filesystem destination differs from lexical normalization, or check the path sent to worktree creation.
+  created_at: 2026-12-23T07:07:39.698228696Z
+  modified_at: 2026-12-23T07:07:39.698228696Z
+  session_id: 01a2a1b720ed
+- id: 01a2a1ba-2132-7441-8019-2edaf2a41f72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a10f828
+
+    from-review:PR-6474
+    Reviewed sha: 2e3139d2b2f9b284a67037a2eeeb683c8eab4738
+
+    Deferred follow-up. aida-cli-lib/src/agent_launch_args.rs:239–241 and the corresponding golden help promise cwd-relative resolution unconditionally. For a relative destination such as absent-parent/new from a linked checkout, session_start.rs:390–391 deliberately forwards the relative spelling when parent canonicalization fails, and worktree add still interprets it from the primary checkout. Qualify the help for the existing-parent slice so users can predict the fallback.
+  created_at: 2026-12-23T07:07:39.698251270Z
+  modified_at: 2026-12-23T07:07:39.698251270Z
+  session_id: 01a2a1b720ed
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
