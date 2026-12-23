@@ -53,12 +53,11 @@ pub(crate) fn parse_agents_toml(path: &std::path::Path) -> Result<Option<toml::V
 // trace:BUG-2996 | ai:claude
 fn read_agents_toml(path: &std::path::Path) -> std::io::Result<Option<String>> {
     use std::io::{Error, ErrorKind, Read};
-    const LIMIT: u64 = 1024 * 1024;
     let mut open = std::fs::File::options();
     open.read(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::custom_flags(&mut open, libc::O_NONBLOCK);
-    let file = match open.open(path) {
+    let mut file = match open.open(path) {
         Ok(file) => file,
         Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
             return Ok(None)
@@ -70,9 +69,7 @@ fn read_agents_toml(path: &std::path::Path) -> std::io::Result<Option<String>> {
         return Err(Error::new(ErrorKind::InvalidInput, "it is a pipe"));
     }
     let mut body = String::new();
-    if file.take(LIMIT + 1).read_to_string(&mut body)? as u64 > LIMIT {
-        return Err(Error::new(ErrorKind::InvalidData, "it is over 1 MiB"));
-    }
+    file.read_to_string(&mut body)?;
     Ok(Some(body))
 }
 
@@ -1003,13 +1000,6 @@ mod read_agents_toml_tests {
         }
         symlink("/dev/null", at("hidden")).unwrap();
         assert!(parse_agents_toml(&at("hidden")).unwrap().is_some());
-
-        let mut big = "a = 1\n#".to_string();
-        big.push_str(&"x".repeat(1024 * 1024 - big.len()));
-        std::fs::write(at("big"), &big).unwrap();
-        assert!(parse_agents_toml(&at("big")).unwrap().is_some());
-        std::fs::write(at("big"), big + "x").unwrap();
-        assert!(error("big").contains("over 1 MiB"));
 
         std::fs::create_dir(at("locked")).unwrap();
         let allow = |mode| std::fs::set_permissions(at("locked"), PermissionsExt::from_mode(mode));
