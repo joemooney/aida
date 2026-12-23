@@ -222,13 +222,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let program = dir.path().join("program");
         let mut child = std::process::Command::new("/bin/sh")
-            .args(["-c", r#"cp "$(command -v sleep)" "$0" && exec "$0" 60"#])
+            // The shell: `sleep` can be a binary that goes by its own name.
+            .args(["-c", r#"cp /bin/sh "$0" && exec "$0" -c 'read -r _'"#])
             .arg(&program)
+            .stdin(std::process::Stdio::piped())
             .spawn()
             .unwrap();
         let pid = child.id();
         let exe = format!("/proc/{pid}/exe");
-        while std::fs::read_link(&exe).unwrap().file_name() != program.file_name() {
+        while !std::fs::read_link(&exe).is_ok_and(|exe| exe.file_name() == program.file_name()) {
             assert!(child.try_wait().unwrap().is_none(), "the program ended");
             std::thread::sleep(Duration::from_millis(5));
         }
