@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T16:50:48.027634747Z
+modified_at: 2026-12-23T16:52:50.169454762Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -26,9 +26,12 @@ tags:
 - deferred-comment:finding-hash:46506395
 - deferred-comment:finding-hash:4d65f5de
 - deferred-comment:finding-hash:5de14cd6
+- deferred-comment:finding-hash:720a2f56
 - deferred-comment:finding-hash:82a9d580
+- deferred-comment:finding-hash:82e53ab3
 - deferred-comment:finding-hash:8a221344
 - deferred-comment:finding-hash:a5c8c886
+- deferred-comment:finding-hash:b222dc1d
 - deferred-comment:finding-hash:b8b9f8c5
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
@@ -310,6 +313,42 @@ comments:
   modified_at: 2026-12-23T16:50:48.027634747Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a3d1-df79-7fd2-bd89-183553ad30b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82e53ab3
+
+    from-review:PR-6500
+    Reviewed sha: 36cfe0e90c55842d148924dbd391a2270a5e7d0b
+
+    F1. AC3 says “aida agent ls shows each rotating seat’s effective containment for its current generation.” With AIDA containment disabled, a Codex rotation can pass a vendor sandbox argument such as --sandbox=read-only through its default flags. launch_defaults.rs:104–108 and :238–266 preserve that vendor argument on the ordinary launch path. Codex runs with the read-only sandbox, which the PR says counts as containment, so the expected row is containment:on. The new call at agent_launch.rs:7862 uses launch_wants_seat_clone (:7347), which recognizes only the exact AIDA workspace-write/never token sequence (codex_native_sandbox.rs:204–210). It persists false and the row says containment:off. The same mismatch occurs with the joined workspace-write and never flags, which agent_containment_posture already recognizes. Report the actual vendor launch posture and keep unknown as unknown when vendor defaults supply no evidence. Pinned main 5cd8c8d3f08 forwards the same flags and displays no containment note.
+  created_at: 2026-12-23T16:52:50.169395588Z
+  modified_at: 2026-12-23T16:52:50.169395588Z
+  session_id: 01a2a3cdfabd
+- id: 01a2a3d1-df79-7fd2-bd89-184247079559
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:720a2f56
+
+    from-review:PR-6500
+    Reviewed sha: 36cfe0e90c55842d148924dbd391a2270a5e7d0b
+
+    F2. AC3 says “aida agent ls shows each rotating seat’s effective containment for its current generation.” On a Git checkout where the legacy Claude bubblewrap path is available, let AIDA_OS_WRAP=1 and leave AIDA Claude containment disabled. The foreground launch resolves the outer wrapper independently of config.contained (agent_launch.rs:6694–6708 and session/containment.rs:2134–2163). The resulting child runs under bubblewrap, so effective containment is on, but agent_launch.rs:7862 persists false before resolving the actual command and ls prints containment:off. Derive the diagnostic from the selected launch boundary, including the legacy outer wrapper. Pinned main 5cd8c8d3f08 uses the same wrapper and displays no containment note.
+  created_at: 2026-12-23T16:52:50.169427693Z
+  modified_at: 2026-12-23T16:52:50.169427693Z
+  session_id: 01a2a3cdfabd
+- id: 01a2a3d1-df79-7fd2-bd89-18595ddbd7fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b222dc1d
+
+    from-review:PR-6500
+    Reviewed sha: 36cfe0e90c55842d148924dbd391a2270a5e7d0b
+
+    F3. AC3 says “aida agent ls shows each rotating seat’s effective containment for its current generation”; the PR body also promises no note for seats that do not rotate. Retain an ended, non-rotating row and reuse its handle for a rotating seat. With the rotating seat running, aida agent ls --all displays its containment annotation on the old row as well. The shared name-only join in agent_registry_root.rs:275–304 sees both rows because agent_registry.rs:2133–2140 includes retired rows. The new ls_rotation_note at agent_rotation.rs:1370–1375 prints the live run’s value for both rows. Only the live generation should get the annotation. Associate containment with the current child identity or exclude historical rows from this annotation. Pinned main 5cd8c8d3f08 already joins rotation metadata by handle but emits no containment annotation.
+  created_at: 2026-12-23T16:52:50.169453847Z
+  modified_at: 2026-12-23T16:52:50.169453847Z
+  session_id: 01a2a3cdfabd
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
