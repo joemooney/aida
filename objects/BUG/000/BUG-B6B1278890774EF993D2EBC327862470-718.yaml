@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T07:17:31.849615516Z
+modified_at: 2026-12-23T07:18:02.674230620Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -262,6 +262,37 @@ comments:
   created_at: 2026-12-23T07:17:31.849615516Z
   modified_at: 2026-12-23T07:17:31.849615516Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1c3-a407-7560-b317-eb2115cb928d
+  author: joe
+  content: |
+    SKETCH for the prevention half of BUG-2994 (product, 2026-12-23). For a later ruling; no code yet. Replaces the marker-per-folder idea of #6473 (closed).
+
+    STATE: the live alarm is fixed (the wrong marker was removed on 12-22 with a reviewed one-off script). It can recur only when someone creates a mailbox in a subfolder of a checkout whose own mailbox has no ID. Interim rule: no test or tool creates a mailbox inside the primary checkout.
+
+    DESIGN: one marker per checkout, as today, plus one recorded identity.
+    1. When `mark_nonce_era` creates the marker (create-new, as today), it looks at the checkout's own mailbox, `<toplevel>/.aida/mailbox`. If that directory exists and has no ID file, the marker also records its device and inode (`legacy: {dev, ino}`).
+       Why that is sound: no marker existed until this moment, so main itself would have accepted that mailbox under its old key a moment earlier. Nothing is accepted that main did not accept.
+    2. When a mailbox without an ID meets a marker, it is accepted under its old key only if its device and inode are exactly the recorded ones. Every other mailbox is refused as today.
+    3. The marker is still read AFTER the ID was found missing, in the same order as today.
+
+    HOW IT ANSWERS #6473's FINDINGS:
+    - Stale marker of a recreated worktree: still a single marker, so today's stale check covers it. A new marker records the identity again.
+    - Folder names (newline, invalid UTF-8): not used.
+    - The same mailbox reached through another path or a renamed folder: identity, not path, decides; it is still refused.
+    - Race between two resolvers: the order of the reads does not change.
+    - Older builds: they ignore the extra field and refuse, so they fail closed. A marker without the field (written by an older build) refuses as today.
+
+    KNOWN LIMIT: if the recorded old mailbox is deleted by hand, a new one gets the same inode, and that one then loses its ID, it is accepted under the old key. The old key's record, including a fence, still applies then. The birth time could be recorded too where the filesystem has one; I suggest leaving that out.
+
+    NOT IN THE SLICE: markers that already exist without the field (rerun the one-off after a fresh look), and any general repair command.
+
+    TESTS, each with a must-fail: a nested mailbox no longer blocks the root's old mailbox, for both ways a mailbox is created; the nested one still refuses after losing its ID; another mailbox without an ID (other inode) is refused; a marker without the field refuses; a root mailbox WITH an ID is never recorded; a linked worktree records its own mailbox, not the primary's. Fixtures live outside any checkout.
+
+    SIZE: about 25 code lines in `aida-core/src/mailbox_lifecycle/mod.rs`. Before coding: check that finding the toplevel does not add a Git call to every message write.
+  created_at: 2026-12-23T07:18:02.674230620Z
+  modified_at: 2026-12-23T07:18:02.674230620Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
