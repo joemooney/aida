@@ -675,8 +675,8 @@ fn story_home_096_unit_quotes_specifiers_and_carries_its_marker() {
     );
 }
 
-/// systemd ends a unit whose project folder is gone with status 200, before
-/// AIDA runs. That is final; every other failure is still tried again.
+/// AIDA starts even when systemd cannot enter the project folder, and only its
+/// own status for an absent folder is final.
 // trace:BUG-2995 | ai:claude
 #[test]
 fn bug_2995_a_missing_project_folder_is_final_for_the_wake_unit() {
@@ -689,9 +689,13 @@ fn bug_2995_a_missing_project_folder_is_final_for_the_wake_unit() {
     let (_, service) = text.split_once("\n[Service]\n").unwrap();
     let (service, _) = service.split_once("\n[Install]\n").unwrap();
     let lines: Vec<_> = service.lines().collect();
-    assert!(lines.contains(&"WorkingDirectory=/gone"), "{text}");
+    assert!(lines.contains(&"WorkingDirectory=-/gone"), "{text}");
     assert!(lines.contains(&"Restart=on-failure"), "{text}");
-    assert!(lines.contains(&"RestartPreventExitStatus=200"), "{text}");
+    let mut finals = lines
+        .iter()
+        .filter(|l| l.starts_with("RestartPreventExitStatus="));
+    assert_eq!(finals.next(), Some(&"RestartPreventExitStatus=79"));
+    assert_eq!(finals.next(), None);
 }
 
 // `wake-snapshot --recipient` narrows, never widens: another session's
@@ -819,14 +823,14 @@ fn bug_2397_working_directory_is_literal_and_exec_keeps_argv_escaping() {
         Path::new("/bin/true"),
     )
     .unwrap();
-    assert!(text.contains("\nWorkingDirectory=/home/joe/ai/aida\n"));
+    assert!(text.contains("\nWorkingDirectory=-/home/joe/ai/aida\n"));
     let text = unit_text(
         Path::new("/home/u/a space/100%$proj"),
         Path::new("/bin/true"),
         Path::new("/bin/true"),
     )
     .unwrap();
-    assert!(text.contains("\nWorkingDirectory=/home/u/a space/100%%$proj\n"));
+    assert!(text.contains("\nWorkingDirectory=-/home/u/a space/100%%$proj\n"));
     assert!(text.contains("\"/home/u/a space/100%%$$proj\""));
     for path in ["relative", "/p\n[Service]", "/p\r", "/p\t", "/p ", "/p\\"] {
         assert!(working_directory(Path::new(path)).is_err(), "{path:?}");
