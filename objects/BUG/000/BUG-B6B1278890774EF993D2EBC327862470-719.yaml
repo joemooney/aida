@@ -8,13 +8,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T12:48:48.794634137Z
+modified_at: 2026-12-23T13:24:03.141844391Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:009bbd95
+- deferred-comment:finding-hash:0c7533bd
 - deferred-comment:finding-hash:3b0d3e94
 - deferred-comment:finding-hash:572fd241
 - deferred-comment:finding-hash:905535a7
+- deferred-comment:finding-hash:a6820fef
+- deferred-comment:finding-hash:b7564430
 - deferred-comment:finding-hash:f023095b
 - deferred-comment:finding-hash:f96fe95b
 - mailbox
@@ -236,6 +239,42 @@ comments:
   created_at: 2026-12-23T12:47:37.145922319Z
   modified_at: 2026-12-23T12:47:37.145922319Z
   session_id: 01a2a2ca573f
+- id: 01a2a312-b9c5-7991-9564-68b201358006
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6820fef
+
+    from-review:PR-6493
+    Reviewed sha: a3d6ad590b650aafeb62ed9e3a3a6d7e72116961
+
+    BUG-2995 AC2 and the PR's stated fallback for 'details that cannot be read'. At lines 101–105, stopped accepts stdout from a nonzero systemctl show result as successful evidence. For a failed detail lookup that leaves partial stdout with ExecMainStatus=79, the expected generic failed-state row instead asserts the project is gone and can recommend disabling or removing the service. The existing fixture uses Err for unreadable details and misses this Ok(SystemctlRun { success: false, ... }) case. Require a successful observation before using its details. Pinned main skipped failed rows entirely.
+  created_at: 2026-12-23T13:24:03.141781905Z
+  modified_at: 2026-12-23T13:24:03.141781905Z
+  session_id: 01a2a30f9834
+- id: 01a2a312-b9c5-7991-9564-68cd3f880364
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c7533bd
+
+    from-review:PR-6493
+    Reviewed sha: a3d6ad590b650aafeb62ed9e3a3a6d7e72116961
+
+    Reconfirm failed state when collecting the deferred details at lines 41 and 101. If a service recovers after is-active reports failed, the later property query can describe a running service and stopped still labels it failed and recommends a restart. The scan deliberately delays details until after all units' state checks, increasing this window. Ask show for ActiveState alongside the other properties and suppress the advisory on a verified state change. Pinned main emitted no failed-service advisory.
+  created_at: 2026-12-23T13:24:03.141817690Z
+  modified_at: 2026-12-23T13:24:03.141817690Z
+  session_id: 01a2a30f9834
+- id: 01a2a312-b9c5-7991-9564-68d58bf13cc4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7564430
+
+    from-review:PR-6493
+    Reviewed sha: a3d6ad590b650aafeb62ed9e3a3a6d7e72116961
+
+    Account for already-installed units from #6485. That unit format stops on systemd's 200/CHDIR status. With a deleted project and that installed format, lines 105–120 recommend resetting and restarting a service that cannot enter its working directory. The spec comments confirm existing units keep their installed text until regenerated and that 200 can also result from an inaccessible directory. Use a distinct diagnostic for the legacy format and require positive absence evidence before any removal hint.
+  created_at: 2026-12-23T13:24:03.141843442Z
+  modified_at: 2026-12-23T13:24:03.141843442Z
+  session_id: 01a2a30f9834
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
