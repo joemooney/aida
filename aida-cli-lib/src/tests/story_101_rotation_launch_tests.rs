@@ -672,10 +672,13 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
     use chrono::{Duration, Utc};
 
     let _serial = crate::agent_rotation::supervisor_test_lock();
-    for malformed_config in [false, true] {
+    // An invalid file changes nothing: the seat has valid settings already.
+    // A child that cannot be started is no reason to wait for a grant.
+    for (malformed_config, no_binary) in [(false, false), (true, false), (false, true)] {
         let fx = fixture(
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
+echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 [ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
 exit 0
 "#,
@@ -685,11 +688,13 @@ exit 0
             "AIDA_USER",
             "AIDA_HOME",
             "AIDA_CONTAINED",
+            "AIDA_QUIET",
             GRANT_ENV,
         ]);
         env.set_key("AIDA_USER", subject);
         env.set_key("AIDA_HOME", fx._tmp.path().join("home"));
         env.unset_key("AIDA_CONTAINED");
+        env.set_key("AIDA_QUIET", "1");
         let old = test_support::mint_grant_for(&fx.project, subject, "advisor", &["implementer"]);
         env.set_key(GRANT_ENV, &old);
 
@@ -714,6 +719,10 @@ exit 0
                 policy: quick(),
                 on_gap: &mut |next| {
                     gaps.push(next);
+                    if no_binary {
+                        std::fs::remove_file(&fx.binary).unwrap();
+                        return;
+                    }
                     test_support::rewrite_grant(&old, |g| {
                         let now = Utc::now();
                         g.issued_at = now - Duration::hours(2);
@@ -724,11 +733,16 @@ exit 0
                     }
                 },
                 tick: &mut || {
-                    assert!(!malformed_config, "unrelated error entered the hold");
+                    assert!(!no_binary, "unrelated error entered the hold");
                     ticks += 1;
                     assert!(ticks <= 5, "the hold did not adopt the renewed grant");
                     if renewal.is_none() {
                         assert_eq!(generations(&fx).len(), 1, "no child spawned while held");
+                        if !malformed_config {
+                            // The child after the hold gets this setting.
+                            let keep = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n";
+                            std::fs::write(&agents_config, keep).unwrap();
+                        }
                         renewal = Some(test_support::mint_grant_for(
                             &fx.project,
                             subject,
@@ -742,18 +756,21 @@ exit 0
         );
         assert_eq!(gaps, [2]);
         let lines = generations(&fx);
-        if malformed_config {
-            let error = outcome.unwrap_err();
-            assert_eq!(
-                error.to_string(),
-                format!("parsing agent defaults config {}", agents_config.display())
-            );
+        if no_binary {
+            assert!(outcome.is_err());
             assert!(renewal.is_none());
             assert_eq!(lines.len(), 1);
         } else {
             assert!(matches!(outcome.unwrap(), RotationOutcome::Exited(s) if s.success()));
             assert_eq!(lines.len(), 2);
             assert_eq!(field(&lines[1], "gen"), "2");
+            let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+            let after_hold = if malformed_config {
+                "quiet="
+            } else {
+                "quiet=1"
+            };
+            assert_eq!(quiet.lines().collect::<Vec<_>>(), ["quiet=", after_hold]);
             let log = std::fs::read_to_string(fx.project.join("grants.log")).unwrap();
             let child = seat_authority::read_grant(log.lines().nth(1).unwrap()).unwrap();
             assert_eq!(child.parent_grant_id, Some(renewal.expect("the hold ran")));
@@ -1070,7 +1087,7 @@ fn bug_2996_a_relaunch_names_changed_containment_settings() {
             .lines()
             .filter(|l| l.contains("containment: "))
             .collect();
-        let [changed, invalid] = notices[..] else {
+        let [changed, invalid, broken] = notices[..] else {
             panic!("{printed}");
         };
         // The whole line, so nothing of the launch command is in it.
@@ -1082,6 +1099,11 @@ fn bug_2996_a_relaunch_names_changed_containment_settings() {
              way you started it."
         );
         assert!(invalid.contains("must be a boolean"), "{invalid}");
+        assert!(broken.contains("keeps the ones it has"), "{broken}");
+        assert!(
+            printed.contains("parsing agent defaults config"),
+            "{printed}"
+        );
         // The prompt that `supervise` passes on.
         assert!(!changed.contains("first prompt") && !invalid.contains("first prompt"));
         assert!(!printed.contains("note: ignoring"), "{printed}");
@@ -1099,6 +1121,7 @@ case "$AIDA_ROTATION_GENERATION" in
   1) handoff "no change";;
   2) printf "[agents]\ncontained = true\nbypass = true\n$role = false\n" > "$HOME/.aida/agents.toml"; handoff "changed";;
   3) printf "$role = \"no\"\n" > "$HOME/.aida/agents.toml"; handoff "invalid";;
+  4) printf "[agents" > "$HOME/.aida/agents.toml"; handoff "broken";;
 esac
 exit 0
 "#,
@@ -1113,10 +1136,15 @@ exit 0
     let parent = mint_grant_for(&fx.project, "rotation-operator", "advisor", &["advisor"]);
     env.set_key(GRANT_ENV, &parent);
     let plan = plan(&fx.project, Some("advisor"), None);
-    supervise(&fx, plan, quick(), &mut |_| {});
+    let policy = RotationPolicy {
+        max_relaunches: 4,
+        ..quick()
+    };
+    supervise(&fx, plan, policy, &mut |_| {});
     let posture = std::fs::read_to_string(fx.project.join("posture.log")).unwrap();
     let posture: Vec<_> = posture.lines().collect();
-    assert_eq!(posture.len(), 4);
+    // Not even a file that is no TOML ends the seat.
+    assert_eq!(posture.len(), 5);
     assert!(
         posture.iter().all(|line| *line == posture[0]),
         "{posture:?}"
