@@ -30,11 +30,14 @@ tags:
 - deferred-comment:finding-hash:82a9d580
 - deferred-comment:finding-hash:82e53ab3
 - deferred-comment:finding-hash:8a221344
+- deferred-comment:finding-hash:96696caa
 - deferred-comment:finding-hash:a5c8c886
 - deferred-comment:finding-hash:b222dc1d
 - deferred-comment:finding-hash:b8b9f8c5
+- deferred-comment:finding-hash:ce7da35f
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
+- deferred-comment:finding-hash:e4488a31
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
   author: joe
@@ -363,6 +366,42 @@ comments:
     A reference merge (commit 5cd8c8d3f082, `(Refs BUG-2996)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T17:18:17.267526305Z
   modified_at: 2026-12-23T17:18:17.267526305Z
+- id: 01a2a3eb-c084-7982-a7c7-e78c04699029
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4488a31
+
+    from-review:PR-6500
+    Reviewed sha: 802aff64f79e2f7659446cd07b54f4592373ab36
+
+    AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation. With AIDA containment disabled, an ordinary Codex rotation can forward vendor default_flags containing --sandbox=workspace-write and --ask-for-approval=never. launch_defaults.rs:238–266 forwards these and codex_native_sandbox.rs:204–231 leaves the joined spelling untouched. The new report at agent_launch.rs:7862 and :9272–9289 then labels the row containment:native, which the PR defines as the sandbox set by AIDA. Expected vendor-owned sandbox flags to receive the PR's 'not by AIDA' annotation. Carry the source of the resolved posture into the report. Main 5a5e71080e98605e914077150cacd43f1f06d141 forwards the same arguments and makes no containment attribution in agent ls.
+  created_at: 2026-12-23T17:21:06.180201330Z
+  modified_at: 2026-12-23T17:21:06.180201330Z
+  session_id: 01a2a3e7a64c
+- id: 01a2a3eb-c084-7982-a7c7-e79a8b6b20d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce7da35f
+
+    from-review:PR-6500
+    Reviewed sha: 802aff64f79e2f7659446cd07b54f4592373ab36
+
+    AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation. For a Claude rotation without the AIDA settings boundary or AIDA_OS_WRAP override, change the worktree's [contained] os_wrap between the report's read at agent_launch.rs:7862 and the actual command resolution at :8187–8188 and session/containment.rs:2134. With true at binding and false at command resolution, the successfully started child has no AIDA wrapper but the row says containment:aida. The reverse edit can produce the opposite mismatch. The child-grant retry loop at :7878–7917 can also reuse the already recorded value after a new command resolution. Record the boundary from the generation's successful command preparation or launch. Main 5a5e71080e98605e914077150cacd43f1f06d141 has the command's configuration read and no stale containment label.
+  created_at: 2026-12-23T17:21:06.180236725Z
+  modified_at: 2026-12-23T17:21:06.180236725Z
+  session_id: 01a2a3e7a64c
+- id: 01a2a3eb-c084-7982-a7c7-e7a19d4bb05d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96696caa
+
+    from-review:PR-6500
+    Reviewed sha: 802aff64f79e2f7659446cd07b54f4592373ab36
+
+    The BUG-2996 advisor ruling on S3 calls for real-supervisor coverage of native Codex and the Claude outer wrapper. The new test at story_101_rotation_launch_tests.rs:1143–1176 runs stand-in Claude with config.contained switched on and off, then calls the classification helper directly for Codex and os_wrap. This leaves the new reporting path from those actual launch branches through the binding and agent ls untested, including the wrong-source and stale-wrapper cases above. Extend the supervisor fixtures to verify the launched command and the resulting listing. This gap concerns the newly introduced report. The launch boundary itself matches pinned main.
+  created_at: 2026-12-23T17:21:06.180261430Z
+  modified_at: 2026-12-23T17:21:06.180261430Z
+  session_id: 01a2a3e7a64c
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
