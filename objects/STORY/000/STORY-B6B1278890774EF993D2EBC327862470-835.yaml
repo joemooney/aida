@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T01:41:35.895705109Z
+modified_at: 2026-12-23T01:52:05.398106052Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3293,6 +3293,12 @@ comments:
     A reference merge (commit d5b3dc833a4f, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-22T21:12:45.647596222Z
   modified_at: 2026-12-22T21:12:45.647596222Z
+- id: 01a2a099-3716-7662-a1e0-bf31c120e103
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3181-b1b-late-policy` at head `58f68828fee1d866b3e734411edf9cde816bc62f`.'
+  created_at: 2026-12-23T01:52:05.398102016Z
+  modified_at: 2026-12-23T01:52:05.398102016Z
+  session_id: 01a2a08f6212
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
