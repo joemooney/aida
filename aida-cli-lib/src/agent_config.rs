@@ -624,6 +624,66 @@ pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -
     user == Some(false) && project != Some(true)
 }
 
+/// What agents.toml says about containment, for a supervisor that relaunches
+/// a seat with the settings it read at its own start.
+// trace:BUG-2996 | ai:claude
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ContainmentSettings {
+    contained: bool,
+    role_uncontained: bool,
+    bypass: bool,
+}
+
+// trace:BUG-2996 | ai:claude
+impl ContainmentSettings {
+    /// `role` is the seat's role, if its table applies to this launch.
+    pub(crate) fn read(project_root: &std::path::Path, role: Option<&str>) -> Result<Self> {
+        Ok(Self {
+            contained: load_agents_contained(project_root)?,
+            role_uncontained: match role {
+                Some(role) => load_role_uncontained(project_root, role)?,
+                None => false,
+            },
+            bypass: load_agents_bypass(project_root)?,
+        })
+    }
+
+    /// The line for a seat that started with `self` and is relaunched while
+    /// the files say `now`; none when nothing changed. The relaunch keeps the
+    /// old settings either way.
+    pub(crate) fn relaunch_notice(
+        self,
+        now: &Result<Self>,
+        role: Option<&str>,
+        command: &str,
+    ) -> Option<String> {
+        let now = match now {
+            Ok(now) if *now == self => return None,
+            Ok(now) => now,
+            Err(error) => {
+                return Some(format!(
+                    "containment: cannot tell whether agents.toml changed: {error:#}"
+                ))
+            }
+        };
+        let role_key = format!("[agents.roles.{}] contained", role.unwrap_or_default());
+        let changes: Vec<_> = [
+            ("[agents] contained", self.contained, now.contained),
+            (&role_key, !self.role_uncontained, !now.role_uncontained),
+            ("[agents] bypass", self.bypass, now.bypass),
+        ]
+        .into_iter()
+        .filter(|(_, old, new)| old != new)
+        .map(|(key, old, new)| format!("{key}: {old} -> {new}"))
+        .collect();
+        Some(format!(
+            "containment: agents.toml changed since this seat started ({}). The seat keeps \
+             the settings it started with. To use the new ones, exit it and run: {command}",
+            changes.join(", ")
+        ))
+    }
+}
+
 // trace:STORY-HOME-1113 | ai:claude
 fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
     let Some(value) = parse_agents_toml(path)? else {

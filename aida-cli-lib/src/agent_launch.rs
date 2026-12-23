@@ -7789,6 +7789,16 @@ pub(crate) fn reseed_session_args(
     args.extend(agent_seed_session_args(agent_type, native_session_id));
 }
 
+/// The command that started this process, to paste into a shell.
+// trace:BUG-2996 | ai:claude
+fn shell_command(args: impl Iterator<Item = String>) -> String {
+    let rest = args.skip(1);
+    std::iter::once("aida".to_string())
+        .chain(rest.map(|arg| aida_core::work_binding::shell_quote(&arg)))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// `aida agent new --rotate`: run generations of the child until one exits
 /// without a fresh handoff. The handle is held by a relay run bound before
 /// the first spawn, and the lease names this launcher as its live process,
@@ -7851,6 +7861,12 @@ fn run_rotating_agent(
     let mut previous_session: Option<String> = None;
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
+    // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
+    let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
+    let settings_root = plan.project_root.clone();
+    let read_settings =
+        || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
+    let started_with = read_settings();
     loop {
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
             // trace:BUG-2639 | ai:codex
@@ -7972,6 +7988,15 @@ fn run_rotating_agent(
             run.end(TerminalReason::Exit);
             return Ok(RotationOutcome::Exited(status));
         };
+        // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
+        if let Ok(started_with) = &started_with {
+            let command =
+                shell_command(std::env::args_os().map(|arg| arg.to_string_lossy().into_owned()));
+            let role = settings_role.as_deref();
+            if let Some(notice) = started_with.relaunch_notice(&read_settings(), role, &command) {
+                eprintln!("{notice}");
+            }
+        }
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
             return Ok(cancel_rotation(&mut run, &plan));
         }

@@ -1055,3 +1055,59 @@ fn story_3801_rotation_relaunch_keeps_the_picked_effort() {
     };
     assert!(before_delimiter(&next), "{next:?}");
 }
+
+/// The first generation changes the role's containment. The supervisor says
+/// so before the relaunch, and only then.
+// trace:BUG-2996 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2996_a_relaunch_names_changed_containment_settings() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = [output.stdout, output.stderr].concat();
+        let printed = String::from_utf8(printed).unwrap();
+        let notices: Vec<_> = printed
+            .lines()
+            .filter(|l| l.contains("containment: "))
+            .collect();
+        let [changed, invalid] = notices[..] else {
+            panic!("{printed}");
+        };
+        let change = "([agents.roles.advisor] contained: true -> false)";
+        assert!(changed.contains(change), "{changed}");
+        assert!(changed.contains("keeps the settings it started with"));
+        assert!(changed.contains("exit it and run: aida "), "{changed}");
+        assert!(invalid.contains("must be a boolean"), "{invalid}");
+        return;
+    }
+    // Generation 2 starts after a relaunch without a change.
+    let fx = fixture(
+        r#"mkdir -p "$HOME/.aida"
+case "$AIDA_ROTATION_GENERATION" in
+  1) handoff "no change";;
+  2) printf '[agents.roles.advisor]\ncontained = false\n' > "$HOME/.aida/agents.toml"; handoff "looser";;
+  3) printf '[agents.roles.advisor]\ncontained = "no"\n' > "$HOME/.aida/agents.toml"; handoff "invalid";;
+esac
+exit 0
+"#,
+    );
+    // A launch with a role needs a parent grant.
+    use crate::gate::seat_authority::{test_support::mint_grant_for, GRANT_ENV};
+    let keys = ["AIDA_USER", GRANT_ENV, "AIDA_CONTAINED"];
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&keys);
+    env.set_key("AIDA_USER", "rotation-operator");
+    let parent = mint_grant_for(&fx.project, "rotation-operator", "advisor", &["advisor"]);
+    env.set_key(GRANT_ENV, &parent);
+    let plan = plan(&fx.project, Some("advisor"), None);
+    supervise(&fx, plan, quick(), &mut |_| {});
+    assert_eq!(generations(&fx).len(), 4);
+}
+
+// trace:BUG-2996 | ai:claude
+#[test]
+fn bug_2996_the_printed_command_is_quoted() {
+    let args = ["/x/aida", "agent", "new", "claude", "--append", "it's a b"];
+    assert_eq!(
+        shell_command(args.into_iter().map(String::from)),
+        r"aida agent new claude --append 'it'\''s a b'"
+    );
+}
