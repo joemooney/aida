@@ -25,9 +25,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-23T21:25:28.636342842Z
+modified_at: 2026-12-23T21:48:50.888321873Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:2d5d450e
+- deferred-comment:finding-hash:4b2ba286
+- deferred-comment:finding-hash:6c65ac1f
+- deferred-comment:finding-hash:baf16723
+- deferred-comment:finding-hash:cbaa5bc0
+- deferred-comment:finding-hash:d4e4fb96
 - placement:guidance-only
 comments:
 - id: 01a29ab9-a977-7a70-b5d0-dbbc068c2e43
@@ -42,6 +48,78 @@ comments:
   modified_at: 2026-12-23T21:25:28.636342842Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a4e0-e148-7f40-9993-408275d59fc8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c65ac1f
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    STORY-4465 A4 says “Slice 1 states this in the discipline note and in the aida-review, aida-implement and advisor guidance.” When an advisor rules on a contract scope carve-out, the shipped aida-core/templates/.aida/discipline/standing-orders/advisor.md:18 still points to a one-line reason on the spec and never tells the advisor to update the Contract section in the same step. The PR adds that instruction for reviewers and implementers only. Add it at the advisor ruling point, including carve-outs and scope changes, then regenerate the mirror.
+  created_at: 2026-12-23T21:48:50.888196257Z
+  modified_at: 2026-12-23T21:48:50.888196257Z
+  session_id: 01a2a4ddb2e4
+- id: 01a2a4e0-e148-7f40-9993-4095b200f317
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4e4fb96
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    aida-core/templates/skills/aida-review.md:601–605 only names slash-comment markers in Probe 6's trigger and does not say to inspect the base for deleted blocks. The discipline note at lines 75–76 supports # and -- too. A Python PR that deletes its last # contract: block can miss the probe entirely, even though deleting a guarantee is the explicit case the probe should inspect. Trigger on all documented prefixes in either base or head, including removed files or blocks.
+  created_at: 2026-12-23T21:48:50.888225625Z
+  modified_at: 2026-12-23T21:48:50.888225625Z
+  session_id: 01a2a4ddb2e4
+- id: 01a2a4e0-e148-7f40-9993-40a366279235
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:baf16723
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:78–85 demonstrates a validator with only implications conditioned on Ok or Err. A validate_rows implementation that always returns Err and never changes state satisfies both, as does one that always returns an empty Ok list. This undercuts the adjacent hostile-implementation guidance. Give the example an explicit success condition for valid input and an output correspondence or cardinality guarantee.
+  created_at: 2026-12-23T21:48:50.888250510Z
+  modified_at: 2026-12-23T21:48:50.888250510Z
+  session_id: 01a2a4ddb2e4
+- id: 01a2a4e0-e148-7f40-9993-40b6599d1313
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbaa5bc0
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:88–91 calls a token-length predicate token_entropy. Length alone establishes no entropy property. Rename the clause token_min_length or use a non-security example so the gloss matches the predicate.
+  created_at: 2026-12-23T21:48:50.888275075Z
+  modified_at: 2026-12-23T21:48:50.888275075Z
+  session_id: 01a2a4ddb2e4
+- id: 01a2a4e0-e148-7f40-9993-40ca729cf82e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b2ba286
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    aida-core/templates/.aida/discipline/contracts-discipline.md:102,119–121 puts never_panics and total in the permitted-effect set even though they are guarantees and the next rows give them standalone clauses. Following that example, adding never_panics to allows gets flagged as weakening and removing it is merely changed. Use standalone guarantee clauses in the vocabulary and examples, and reserve the effect-set rule for actual permissions.
+  created_at: 2026-12-23T21:48:50.888295543Z
+  modified_at: 2026-12-23T21:48:50.888295543Z
+  session_id: 01a2a4ddb2e4
+- id: 01a2a4e0-e148-7f40-9993-40d5a8cf58aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d5d450e
+
+    from-review:PR-6511
+    Reviewed sha: c363a53201cb471ce7649545a06c1c0bdca73ae6
+
+    aida-core/templates/skills/aida-evaluate.md:74–77 adds Contract Completeness to the unconditional evaluation rubric, while aida-req.md:132–145 and the discipline note describe the structured Contract section as opt-in for relevant boundaries. A simple filesystem-related requirement with adequate acceptance and no external assumption would still be asked to supply allows and assumes. Scope the clause checks to applicable contracts and keep the general testability check usable with ordinary acceptance criteria.
+  created_at: 2026-12-23T21:48:50.888321041Z
+  modified_at: 2026-12-23T21:48:50.888321041Z
+  session_id: 01a2a4ddb2e4
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
