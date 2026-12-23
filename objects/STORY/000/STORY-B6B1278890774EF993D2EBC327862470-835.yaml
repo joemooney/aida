@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T04:18:54.473920278Z
+modified_at: 2026-12-23T04:28:39.420475164Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -24,6 +24,7 @@ tags:
 - deferred-comment:finding-hash:1043c9df
 - deferred-comment:finding-hash:145abe20
 - deferred-comment:finding-hash:1713150c
+- deferred-comment:finding-hash:192011ad
 - deferred-comment:finding-hash:2554468d
 - deferred-comment:finding-hash:2740d9e0
 - deferred-comment:finding-hash:29149990
@@ -3346,6 +3347,18 @@ comments:
   modified_at: 2026-12-23T04:18:54.473920278Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a128-8e7c-7d52-b093-2696e12fc66d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:192011ad
+
+    from-review:PR-6461
+    Reviewed sha: 039d0eb167f8b58caebb2e4712d423a5464df00f
+
+    check_spec_policy (aida-cli-lib/src/pr_train_verified.rs:381-408) parses every object file in the store inside the shared 15 s target-read deadline (line 289), on every merge attempt. This project's store now holds 11098 object files (82 MB). The parse time has not been measured. If it overruns, every automatic merge is refused (fail closed). Time it on the train host before auto_train_supervised_under_mandate is turned on.
+  created_at: 2026-12-23T04:28:39.420471058Z
+  modified_at: 2026-12-23T04:28:39.420471058Z
+  session_id: 01a2a126c663
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
