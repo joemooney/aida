@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6496 is approved at 91a0f17b and has not landed for 38 min (approved at 91a0f17b0c60) -> land #6496 (the reconciler shows STALE-CI-BASE: wait)'
+note: '[STUCK-MERGE] #6507 is approved at f676857b and has not landed for 29 min (approved at f676857baf4f) -> land #6507 (the reconciler shows READY: add to next train)'
 due_since: 2026-12-22T07:34:39.755482701Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-23T15:37:52Z
+  trip_id: throughput-guard-route-advisor@2026-12-23T21:00:02Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6496 is approved at 91a0f17b and has not landed for 38 min (approved at 91a0f17b0c60) -> land #6496 (the reconciler shows STALE-CI-BASE: wait)'
+  error: '[STUCK-MERGE] #6507 is approved at f676857b and has not landed for 29 min (approved at f676857baf4f) -> land #6507 (the reconciler shows READY: add to next train)'
