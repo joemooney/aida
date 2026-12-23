@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T00:14:44.437351758Z
+modified_at: 2026-12-23T01:13:16.915416425Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -355,6 +355,24 @@ comments:
   modified_at: 2026-12-22T23:49:47.923614619Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a075-b03f-7ef0-845a-8ab97074712c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `80e4921124f8139922b0dc819397cca9eb024fd3` and the pending three-file slice. The merge-base diff against `origin/main` was empty before applying the slice.
+
+    - Fetch [evidence: behavioral-test] `take_fetch_preserves_local_lane` uses a bare origin and a configured local destination. The explicit refmap prevents Git from moving the local branch.
+    - Old-tip update [evidence: behavioral-test] `branch_created_after_comparison_is_refused` covers a concurrent creator and ordinary creation. `moved_during_retirement_is_refused` covers a commit made during retirement and checks that the source mail is intact.
+    - Worktree conditions [evidence: behavioral-test] `checkout_elsewhere_refuses_both_paths` covers both paths. `dirty_reuse_preserves_checkout` checks tracked contents, HEAD and the lane tip. `reuse_on_target_branch_refreshes_index_and_files` checks reattachment, index and file contents.
+    - Adversarial probes covered exact raw ref matching, names sharing a prefix, NUL-delimited paths, multiple registered worktrees, malformed refspec destinations, concurrent branch creation and symbolic refs. An isolated Git probe confirmed that the expected-old no-dereference update leaves a symbolic lane ref's former target at its original tip. Git 2.43 rejects `--no-track` when attaching to an existing branch, so the checkout commands disable branch guessing.
+    - Residual risk [evidence: manual-inspection] the checked-out-worktree and dirty-tree checks observe snapshots. Worktree checkouts or edits initiated by other processes can occur after those checks. The ref update still enforces its expected old tip. The stale tracking-ref evidence, malformed tracking diagnostics and close-out findings remain open under BUG-2990.
+
+    All five requested mutations produced the expected red assertion. The retirement race passed with only the late check enabled and with only the expected-old update enabled. The fast gate passed 51 checks and the aida-ci-guards suite passed 58 tests. The final targeted launcher run is pending.
+  created_at: 2026-12-23T01:13:16.915416425Z
+  modified_at: 2026-12-23T01:13:16.915416425Z
+  session_id: 01a2a03fd74f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
