@@ -782,6 +782,13 @@ comments:
   modified_at: 2026-12-23T23:30:21.967494173Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a542-4516-7c23-8642-945fcae3b4c6
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-23 16:36: S2c2a brief .aida/tmp/brief-BUG-2996-s2c2a.md, sha256 6db1f4468d18 (75 lines), SIGNED. Removal-only: a relaunch can only remove recognized bypass flags, and nothing is added or copied from a re-read file. That is narrower and safer than my ruling''s closed list, so it''s accepted. In scope: the per-tool default_flags bypass, kept-on-start, and the notice once per generation. contained=true keeps today''s posture (S2c2b). SIZE: 380 added lines are allowed only if at least half are tests; otherwise 300. Runs after the ls-identity PR lands or closes.'
+  created_at: 2026-12-23T23:35:12.894442611Z
+  modified_at: 2026-12-23T23:35:12.894442611Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
