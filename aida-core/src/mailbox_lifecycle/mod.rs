@@ -283,6 +283,8 @@ pub(crate) struct Source {
 struct Anchored {
     common: PathBuf,
     admin: String,
+    /// The project's folder inside the checkout; empty at its root.
+    prefix: String,
     anchor: PathBuf,
 }
 
@@ -376,6 +378,7 @@ pub(crate) fn resolve_source(project_root: &Path) -> Result<Option<Source>> {
         &anchored.anchor,
         &anchored.common,
         &anchored.admin,
+        &anchored.prefix,
         &mailbox,
     )?;
     let key = source_key(
@@ -413,7 +416,7 @@ pub(crate) fn resolve_clone_source(main: &Path, clone_root: &Path) -> Result<Opt
             why: "the mailbox is not a real directory".into(),
         });
     }
-    let nonce = source_nonce(&anchored.anchor, &anchored.common, &admin, &mailbox)?;
+    let nonce = source_nonce(&anchored.anchor, &anchored.common, &admin, "", &mailbox)?;
     let key = source_key(
         &anchored.common,
         &admin,
@@ -440,6 +443,7 @@ fn locate_anchor(project_root: &Path) -> Result<Option<Anchored>> {
             "--path-format=absolute",
             "--git-common-dir",
             "--git-dir",
+            "--show-prefix",
         ])
         .stdin(std::process::Stdio::null())
         .output()?;
@@ -451,6 +455,7 @@ fn locate_anchor(project_root: &Path) -> Result<Option<Anchored>> {
     let (Some(common), Some(git_dir)) = (lines.next(), lines.next()) else {
         return Ok(None);
     };
+    let prefix = lines.next().unwrap_or_default().to_string();
     let common = std::fs::canonicalize(common)?;
     let git_dir = std::fs::canonicalize(git_dir)?;
     check_repository_dir(&common)?;
@@ -475,6 +480,7 @@ fn locate_anchor(project_root: &Path) -> Result<Option<Anchored>> {
     Ok(Some(Anchored {
         common,
         admin,
+        prefix,
         anchor,
     }))
 }
@@ -544,9 +550,10 @@ fn source_nonce(
     anchor: &Path,
     common: &Path,
     admin: &str,
+    prefix: &str,
     mailbox: &Path,
 ) -> Result<Option<String>> {
-    let marker = era_marker(anchor, common, admin);
+    let marker = era_marker(anchor, common, admin, prefix);
     let dir = admin_dir(common, admin);
     if era_marker_stale(&marker, &dir) {
         #[cfg(test)]
@@ -563,12 +570,18 @@ fn source_nonce(
             }
         }
     }
+    // Before a subfolder had a marker of its own, its mailbox set the root's,
+    // so that one still refuses it. trace:BUG-2994 | ai:claude
+    let begun = [&marker, &era_marker(anchor, common, admin, "")]
+        .into_iter()
+        .find(|m| std::fs::symlink_metadata(m).is_ok())
+        .cloned();
     match read_source_id(mailbox)? {
         Some(nonce) => {
             mark_nonce_era(&marker, common, admin)?;
             Ok(Some(nonce))
         }
-        None if std::fs::symlink_metadata(&marker).is_ok() => Err(LifecycleError::Unsafe {
+        None if begun.is_some() => Err(LifecycleError::Unsafe {
             path: mailbox.join(SOURCE_ID_FILE),
             why: format!(
                 "is missing from a mailbox whose checkout has carried one (nonce era marker \
@@ -576,7 +589,7 @@ fn source_nonce(
                  aida-server may have created it: restart those on this build. Then move the \
                  mailbox aside (`mv {} {}.orphaned`) so the next write creates a new one with \
                  its own nonce, and review any messages in the moved directory by hand",
-                marker.display(),
+                begun.unwrap_or(marker).display(),
                 mailbox.display(),
                 mailbox.display()
             ),
@@ -658,12 +671,18 @@ pub(crate) fn drop_stale_era_marker(
     }
 }
 
-/// `<anchor>/nonce-era/<sha256(common, admin)>`.
-fn era_marker(anchor: &Path, common: &Path, admin: &str) -> PathBuf {
+/// `<anchor>/nonce-era/<sha256(common, admin)>`, with `prefix` added for a
+/// mailbox in a subfolder, so it says nothing about the checkout's own.
+// trace:BUG-2994 | ai:claude
+fn era_marker(anchor: &Path, common: &Path, admin: &str, prefix: &str) -> PathBuf {
     let mut h = Sha256::new();
     h.update(common.as_os_str().as_encoded_bytes());
     h.update([0]);
     h.update(admin.as_bytes());
+    if !prefix.is_empty() {
+        h.update([0]);
+        h.update(prefix.as_bytes());
+    }
     anchor.join(NONCE_ERA_DIR).join(hex(&h.finalize()))
 }
 
@@ -672,7 +691,7 @@ fn era_marker(anchor: &Path, common: &Path, admin: &str) -> PathBuf {
 /// [`writer_source`] does. `Ok(None)` when it has no anchor. Runs Git; never
 /// under the lock.
 fn era_marker_for(project_root: &Path) -> Result<Option<(PathBuf, PathBuf, String)>> {
-    let (anchored, admin) = match crate::seat_clone_detect::seat_clone_root(project_root) {
+    let (anchored, admin, prefix) = match crate::seat_clone_detect::seat_clone_root(project_root) {
         Some(clone_root) => {
             let Some(main) = crate::seat_clone_detect::clone_writer_main(&clone_root) else {
                 return Ok(None);
@@ -681,17 +700,21 @@ fn era_marker_for(project_root: &Path) -> Result<Option<(PathBuf, PathBuf, Strin
                 return Ok(None);
             };
             let clone_root = std::fs::canonicalize(clone_root)?;
-            (anchored, format!("seat-clone:{}", clone_root.display()))
+            (
+                anchored,
+                format!("seat-clone:{}", clone_root.display()),
+                String::new(),
+            )
         }
         None => {
             let Some(anchored) = locate_anchor(project_root)? else {
                 return Ok(None);
             };
-            let admin = anchored.admin.clone();
-            (anchored, admin)
+            let (admin, prefix) = (anchored.admin.clone(), anchored.prefix.clone());
+            (anchored, admin, prefix)
         }
     };
-    let marker = era_marker(&anchored.anchor, &anchored.common, &admin);
+    let marker = era_marker(&anchored.anchor, &anchored.common, &admin, &prefix);
     Ok(Some((marker, anchored.common, admin)))
 }
 

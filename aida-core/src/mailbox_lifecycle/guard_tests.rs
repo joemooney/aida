@@ -956,6 +956,49 @@ fn a_nonce_less_mailbox_before_the_era_is_legacy() {
     );
 }
 
+/// A mailbox in a subfolder marks itself only, however it is created: the
+/// checkout's own mailbox from before mailboxes had an ID keeps working.
+// trace:BUG-2994 | ai:claude
+#[test]
+fn a_nested_mailbox_leaves_the_checkouts_era_marker_alone() {
+    for in_place in [false, true] {
+        let (_dir, wt) = repo_with_worktree();
+        let sub = wt.join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        std::fs::create_dir_all(mailbox(&wt)).unwrap();
+        let before = resolve_source(&wt).unwrap().expect("anchored");
+        NOREPLACE_UNSUPPORTED.with(|c| c.set(in_place));
+        let written = write_local_message(&sub, &message("m1"));
+        NOREPLACE_UNSUPPORTED.with(|c| c.set(false));
+        written.unwrap();
+        resolve_source(&sub).unwrap().expect("anchored");
+        assert_eq!(
+            resolve_source(&wt).unwrap().unwrap().key,
+            before.key,
+            "in place: {in_place}"
+        );
+        // The nested mailbox still fails closed on its own marker.
+        std::fs::remove_file(mailbox(&sub).join(SOURCE_ID_FILE)).unwrap();
+        assert!(resolve_source(&sub).is_err(), "it lost its own nonce");
+    }
+}
+
+/// An older build set the root's marker for a nested mailbox. If that one
+/// lost its nonce since, it is still refused, naming the marker that exists.
+// trace:BUG-2994 | ai:claude
+#[test]
+fn a_nested_mailbox_still_honors_an_older_builds_era_marker() {
+    let (_dir, wt) = repo_with_worktree();
+    let sub = wt.join("sub");
+    std::fs::create_dir(&sub).unwrap();
+    std::fs::create_dir_all(mailbox(&sub)).unwrap();
+    resolve_source(&sub).unwrap().expect("legacy");
+    let (marker, common, admin) = era_marker_for(&wt).unwrap().unwrap();
+    mark_nonce_era(&marker, &common, &admin).unwrap();
+    let refused = resolve_source(&sub).unwrap_err().to_string();
+    assert!(refused.contains(&marker.display().to_string()), "{refused}");
+}
+
 /// The refusal for a lost nonce names the operator's recovery.
 // trace:TASK-b6b1278890774ef993d2ebc327862470-052 | ai:claude
 #[test]
