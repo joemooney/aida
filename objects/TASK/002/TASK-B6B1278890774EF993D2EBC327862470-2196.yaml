@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-23T21:42:30.844713868Z
+modified_at: 2026-12-23T21:48:27.701091001Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -37,15 +37,18 @@ tags:
 - deferred-comment:finding-hash:778c6950
 - deferred-comment:finding-hash:9169e300
 - deferred-comment:finding-hash:92200bc4
+- deferred-comment:finding-hash:926ddecb
 - deferred-comment:finding-hash:9f113c26
 - deferred-comment:finding-hash:a5e9d20a
 - deferred-comment:finding-hash:ac0179d5
+- deferred-comment:finding-hash:b7e59e82
 - deferred-comment:finding-hash:bcce8af8
 - deferred-comment:finding-hash:c56b9ed4
 - deferred-comment:finding-hash:c57009a6
 - deferred-comment:finding-hash:c6b1b2ea
 - deferred-comment:finding-hash:cf5cbac8
 - deferred-comment:finding-hash:d102810f
+- deferred-comment:finding-hash:edb8c32a
 - deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
 - deferred-comment:finding-hash:fefc4dd1
@@ -528,6 +531,42 @@ comments:
   created_at: 2026-12-23T21:42:30.844710522Z
   modified_at: 2026-12-23T21:42:30.844710522Z
   session_id: 01a2a492cd3d
+- id: 01a2a4e0-86b5-7d83-b3e5-91f1d1fba8f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:926ddecb
+
+    from-review:PR-6510
+    Reviewed sha: a0541bf66c08c430e93425b5f440288ad41e6ceb
+
+    aida-cli-lib/src/deputy_shell_cmd.rs:1098: Legacy jobs omit started_at, finished_at and exit_code, while native jobs emit these keys even when values are unavailable. On a mixed queue, consumers need separate row shapes, and the result contradicts the PR description that unavailable legacy metadata is null. Use the same keys for both row types and emit null where a legacy value is unavailable.
+  created_at: 2026-12-23T21:48:27.701035103Z
+  modified_at: 2026-12-23T21:48:27.701035103Z
+  session_id: 01a2a4de5282
+- id: 01a2a4e0-86b5-7d83-b3e5-920d278d1a6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:edb8c32a
+
+    from-review:PR-6510
+    Reviewed sha: a0541bf66c08c430e93425b5f440288ad41e6ceb
+
+    aida-cli-lib/src/deputy_shell_cmd.rs:842 and :1105: JSON job forecasts and the top-level runner state use separate runner probes. If the runner record changes from observable to unknown during enumeration, one response can report an unknown runner alongside a definite forecast computed before that observation. Use one runner observation to derive both the forecast visibility and the JSON status.
+  created_at: 2026-12-23T21:48:27.701067207Z
+  modified_at: 2026-12-23T21:48:27.701067207Z
+  session_id: 01a2a4de5282
+- id: 01a2a4e0-86b5-7d83-b3e5-9214b1ac4975
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7e59e82
+
+    from-review:PR-6510
+    Reviewed sha: a0541bf66c08c430e93425b5f440288ad41e6ceb
+
+    aida-cli-lib/src/deputy_shell/tests.rs:3889: The script/digest exclusion test and the other JSON tests inject a fixed forecast, so they would still pass if the production forecast emitted a grant rejection sentence in JSON. Add a JSON reporting regression with a grant rejection containing a marker and assert that its outcome survives and its diagnostic is excluded.
+  created_at: 2026-12-23T21:48:27.701090153Z
+  modified_at: 2026-12-23T21:48:27.701090153Z
+  session_id: 01a2a4de5282
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
