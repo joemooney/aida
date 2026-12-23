@@ -1185,3 +1185,95 @@ fn bug_2749_session_end_retains_missing_checkout_with_staged_work() {
     assert!(lease.exists());
     assert_eq!(std::fs::read(index).unwrap(), staged);
 }
+
+// BUG-2990 S1: the start and its fallbacks are read exactly, as commits.
+// trace:BUG-2990 | ai:claude
+fn s1_start(
+    root: &Path,
+    wt: &str,
+    branch: &str,
+    fetch_ref: &str,
+    start: &str,
+) -> anyhow::Result<String> {
+    let wt = root.join(wt);
+    crate::dispatch::prepare_lane_worktree(root, &wt, branch, fetch_ref, start)?;
+    Ok(git(&wt, &["rev-parse", "HEAD"]))
+}
+
+// A tag named like the start, or like a missing tracking ref, never stands in.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn s1_a_tag_never_stands_in_for_the_start() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    let seed = git(root, &["rev-parse", "HEAD"]);
+    git(root, &["commit", "-qm", "other", "--allow-empty"]);
+    git(root, &["tag", "origin/main", "HEAD"]);
+    git(root, &["tag", "refs/remotes/origin/lane", "HEAD"]);
+    git(root, &["branch", "lane", &seed]);
+    assert_eq!(
+        s1_start(root, "wt-a", "a", "main", "origin/main").unwrap(),
+        seed
+    );
+    // A ref below the name is not the name.
+    git(root, &["update-ref", "refs/remotes/origin/below/x", "HEAD"]);
+    git(root, &["branch", "below", &seed]);
+    assert_eq!(
+        s1_start(root, "wt-b", "below", "below", "origin/below").unwrap(),
+        seed
+    );
+    // origin/lane is missing: the local lane is the start, as on main.
+    assert_eq!(
+        s1_start(root, "wt-lane", "lane", "lane", "origin/lane").unwrap(),
+        seed
+    );
+}
+
+// A local branch literally named origin/topic is the fallback, never
+// origin's unrelated topic. trace:BUG-2990 | ai:claude
+#[test]
+fn s1_fallback_names_are_taken_literally() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    let seed = git(root, &["rev-parse", "HEAD"]);
+    git(root, &["commit", "-qm", "theirs", "--allow-empty"]);
+    git(root, &["update-ref", "refs/remotes/origin/topic", "HEAD"]);
+    git(root, &["branch", "origin/topic", &seed]);
+    git(root, &["branch", "topic", "HEAD"]);
+    let got = s1_start(
+        root,
+        "wt-t",
+        "lane-t",
+        "origin/topic",
+        "origin/origin/topic",
+    );
+    assert_eq!(got.unwrap(), seed);
+}
+
+// A symbolic start, or one that names no commit, is refused with the reason.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn s1_a_start_that_is_not_a_plain_commit_ref_refuses() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    git(
+        root,
+        &["symbolic-ref", "refs/remotes/origin/sym", "refs/heads/main"],
+    );
+    let err = format!(
+        "{:#}",
+        s1_start(root, "wt-s", "s", "main", "origin/sym").unwrap_err()
+    );
+    assert!(err.contains("is a symbolic ref"), "{err}");
+    let tree = git(root, &["rev-parse", "HEAD^{tree}"]);
+    git(root, &["update-ref", "refs/remotes/origin/tree", &tree]);
+    let err = format!(
+        "{:#}",
+        s1_start(root, "wt-x", "x", "main", "origin/tree").unwrap_err()
+    );
+    assert!(err.contains("does not name a commit"), "{err}");
+    assert!(!root.join("wt-s").exists() && !root.join("wt-x").exists());
+}

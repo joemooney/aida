@@ -2501,14 +2501,6 @@ fn find_worktree_for_branch(main_worktree: &Path, branch: &str) -> Option<PathBu
     None
 }
 
-fn git_ref_exists(repo: &Path, git_ref: &str) -> bool {
-    aida_core::git_ops::host_git_command(repo)
-        .args(["rev-parse", "--verify", "--quiet", git_ref])
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
-}
-
 /// Whether a lane-reuse retention gate refused only for a transient writer
 /// admission, so [`prepare_lane_worktree`] retries it.
 // trace:TASK-3922 | ai:claude
@@ -2532,24 +2524,89 @@ pub(crate) fn git_answer(cmd: &str, out: std::process::Output) -> Result<Vec<u8>
     Ok(out.stdout)
 }
 
-fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> {
+/// The commit the full refname `full` names, read exactly: only a ref of that
+/// very name counts (never a tag or a ref below it), a symbolic ref refuses,
+/// and a failed read refuses with Git's reason. `None` when no such ref.
+// trace:BUG-2990 | ai:claude
+fn read_exact_ref(at: &Path, full: &str) -> Result<Option<String>> {
     let git = |args: &[&str]| -> Result<Vec<u8>> {
         let out = aida_core::git_ops::host_git_command(at)
             .args(args)
             .output()?;
         git_answer(args[0], out)
     };
-    let local = format!("refs/heads/{branch}");
-    let remote = format!("refs/remotes/origin/{branch}");
-    let count = || -> Result<u64> {
-        // Matched on raw bytes: a non-UTF-8 ref below the branch name is no reason to refuse.
-        let refs = git(&["for-each-ref", "--format=%(refname)", &local, &remote])?;
-        let has = |name: &str| refs.split(|b| *b == b'\n').any(|r| r == name.as_bytes());
-        if !has(&local) {
-            return Ok(0);
+    git(&["check-ref-format", full]).with_context(|| format!("{full} is not a valid ref name"))?;
+    let refs = git(&[
+        "for-each-ref",
+        "--format=%(refname)%00%(objectname)%00%(symref)",
+        full,
+    ])?;
+    let mut fields = refs
+        .split(|b| *b == b'\n')
+        .map(|line| line.split(|b| *b == 0));
+    let Some(mut found) = fields.find(|f| f.clone().next() == Some(full.as_bytes())) else {
+        return Ok(None);
+    };
+    let (oid, symref) = (
+        found.nth(1).unwrap_or_default(),
+        found.next().unwrap_or_default(),
+    );
+    anyhow::ensure!(
+        symref.is_empty(),
+        "{full} is a symbolic ref; it is not followed"
+    );
+    let peel = format!("{}^{{commit}}", String::from_utf8_lossy(oid));
+    let commit = git(&["rev-parse", "--verify", "--end-of-options", &peel])
+        .with_context(|| format!("{full} does not name a commit"))?;
+    Ok(Some(String::from_utf8(commit)?.trim().to_string()))
+}
+
+/// The commit a lane starts from: `start_ref` (`origin/<b>` is origin's
+/// tracking ref, any other name a local branch), else the local `fetch_ref`,
+/// else the local `branch`, else HEAD. Each name is taken literally; the
+/// answer is the commit and the full name it came from.
+// trace:BUG-2990 | ai:claude
+fn resolve_lane_start(
+    repo: &Path,
+    branch: &str,
+    fetch_ref: &str,
+    start_ref: &str,
+) -> Result<(String, String)> {
+    let start = match start_ref.strip_prefix("origin/") {
+        Some(rest) => format!("refs/remotes/origin/{rest}"),
+        None => format!("refs/heads/{start_ref}"),
+    };
+    for full in [
+        start,
+        format!("refs/heads/{fetch_ref}"),
+        format!("refs/heads/{branch}"),
+    ] {
+        if let Some(commit) = read_exact_ref(repo, &full)? {
+            return Ok((commit, full));
         }
+    }
+    let out = aida_core::git_ops::host_git_command(repo)
+        .args(["rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"])
+        .output()?;
+    let head = String::from_utf8(git_answer("rev-parse", out)?)?;
+    Ok((head.trim().to_string(), "HEAD".to_string()))
+}
+
+fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str, start_name: &str) -> Result<()> {
+    let git = |args: &[&str]| -> Result<Vec<u8>> {
+        let out = aida_core::git_ops::host_git_command(at)
+            .args(args)
+            .output()?;
+        git_answer(args[0], out)
+    };
+    let count = || -> Result<u64> {
+        // Both read exactly, as commits. trace:BUG-2990 | ai:claude
+        let Some(local) = read_exact_ref(at, &format!("refs/heads/{branch}"))? else {
+            return Ok(0);
+        };
+        let remote = read_exact_ref(at, &format!("refs/remotes/origin/{branch}"))?;
         let mut args = vec!["rev-list", "--count", &local, "--not", start];
-        args.extend(has(&remote).then_some(remote.as_str()));
+        args.extend(remote.as_deref());
         args.push("--");
         Ok(String::from_utf8(git(&args)?)?.trim().parse()?)
     };
@@ -2557,12 +2614,12 @@ fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> 
         Ok(0) => Ok(()),
         Ok(n) => bail!(
             "refusing to reset the existing local branch `{branch}`: {n} commit(s) on it are \
-             neither in {start} nor in origin/{branch}. Push them or rename the branch \
+             neither in {start_name} nor in origin/{branch}. Push them or rename the branch \
              (`git branch -m`), or request the lane with another branch name"
         ),
         Err(why) => bail!(
             "refusing to reset the local branch `{branch}`: its commits could not be compared \
-             with {start} and origin/{branch}: {why:#}"
+             with {start_name} and origin/{branch}: {why:#}"
         ),
     }
 }
@@ -2591,21 +2648,17 @@ pub(crate) fn prepare_lane_worktree(
     // Fetch the base/branch from origin if an `origin` remote is configured.
     fetch_origin_ref(main_worktree, fetch_ref)?;
 
-    let resolved_start = if git_ref_exists(main_worktree, start_ref) {
-        start_ref.to_string()
-    } else if git_ref_exists(main_worktree, &format!("refs/heads/{fetch_ref}")) {
-        fetch_ref.to_string()
-    } else if git_ref_exists(main_worktree, &format!("refs/heads/{branch}")) {
-        branch.to_string()
-    } else {
-        "HEAD".to_string()
-    };
+    // A commit, resolved exactly, so no tag or look-alike name can stand in.
+    // trace:BUG-2990 | ai:claude
+    let (resolved_start, start_name) =
+        resolve_lane_start(main_worktree, branch, fetch_ref, start_ref)
+            .with_context(|| format!("refusing to start the lane `{branch}` from {start_ref}"))?;
     let reset_at = if wt_path.exists() {
         wt_path
     } else {
         main_worktree
     };
-    refuse_unpublished_reset(reset_at, branch, &resolved_start)?;
+    refuse_unpublished_reset(reset_at, branch, &resolved_start, &start_name)?;
 
     if wt_path.exists() {
         // Reuse: retire the previous occupant's mail so the next one never
@@ -2620,7 +2673,7 @@ pub(crate) fn prepare_lane_worktree(
         // Keep branch resets from writing inferred upstream config. trace:BUG-2211 | ai:codex
         let checkout = || {
             // Retiring the mail can wait; look again right before the reset. trace:BUG-2990 | ai:claude
-            refuse_unpublished_reset(wt_path, branch, &resolved_start)?;
+            refuse_unpublished_reset(wt_path, branch, &resolved_start, &start_name)?;
             aida_core::git_ops::host_git_command(wt_path)
                 .args(["checkout", "--no-track", "-B", branch, &resolved_start])
                 .output()
