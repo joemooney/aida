@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T16:04:24.904370043Z
+modified_at: 2026-12-23T16:47:27.448651673Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:009bbd95
@@ -18,6 +18,7 @@ tags:
 - deferred-comment:finding-hash:3ae00a3f
 - deferred-comment:finding-hash:3b0d3e94
 - deferred-comment:finding-hash:3fdcd0bc
+- deferred-comment:finding-hash:4268e70a
 - deferred-comment:finding-hash:42f23e44
 - deferred-comment:finding-hash:572fd241
 - deferred-comment:finding-hash:905535a7
@@ -393,6 +394,18 @@ comments:
   created_at: 2026-12-23T16:04:24.904369041Z
   modified_at: 2026-12-23T16:04:24.904369041Z
   session_id: 01a2a3a2b56d
+- id: 01a2a3cc-f2d8-7aa2-88fe-af6c2f4d4721
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4268e70a
+
+    from-review:PR-6499
+    Reviewed sha: a612e024b267ef71bac1d7d772162ca473ff1ac8
+
+    Deferred follow-up for BUG-2995 at aida-cli-lib/src/doctor/mail_wake.rs:177–216. When the scan enters a blocking FIFO read, the 30-second receive fails the test, but the discarded JoinHandle leaves the blocked worker alive until the test process exits. Run the scan in a child process that the watchdog can kill and reap, preserving the disable-only assertion. This is the remaining cleanup portion of the #6498 follow-up (d9876b29). On pinned main 5cd8c8d3f08212e8712b8468c931077d8e192975 the preliminary helper already used a detached thread, and a blocking read unique to the full scan could hang the test itself.
+  created_at: 2026-12-23T16:47:27.448642533Z
+  modified_at: 2026-12-23T16:47:27.448642533Z
+  session_id: 01a2a3c9cb19
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
