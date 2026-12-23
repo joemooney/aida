@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-23T01:02:21.707215820Z
+modified_at: 2026-12-23T01:46:49.620425729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5050907a
@@ -239,6 +239,13 @@ comments:
   content: 'ADVISOR ROUTING 2026-12-22 18:04: #6452 @f0f407c8cea lands DIRECTLY, without a train, once #6456 has merged and every check at that head is green. The only change under it is #6456 (queue_cmd/work.rs and one test file), disjoint from #6452''s five files, so the full CI at this head already tests what will land. That avoids running full CI twice. Deputy job 01a2a06b runs it: it refuses if the head moves or any check fails, and merges with --match-head-commit. Main''s post-merge CI is the backstop.'
   created_at: 2026-12-23T01:02:21.707215820Z
   modified_at: 2026-12-23T01:02:21.707215820Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a094-6734-7d71-acc9-264a74685292
+  author: joe
+  content: 'ADVISOR ROUTING 2026-12-22 18:47: #6459 @f0a70bb6069f (slice 2, finding 3) lands DIRECTLY, like #6452. The only change under it is #6457 (agent_launch.rs), disjoint from #6459''s two files. Deputy job 01a2a094 waits for every check to be green, then clears the hold and merges with --match-head-commit.'
+  created_at: 2026-12-23T01:46:49.620425729Z
+  modified_at: 2026-12-23T01:46:49.620425729Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
