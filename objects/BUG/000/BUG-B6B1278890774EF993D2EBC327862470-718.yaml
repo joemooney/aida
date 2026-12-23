@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T06:47:51.771538079Z
+modified_at: 2026-12-23T06:49:26.402221930Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -202,6 +202,13 @@ comments:
   created_at: 2026-12-23T06:47:51.771535319Z
   modified_at: 2026-12-23T06:47:51.771535319Z
   session_id: 01a2a1a460cf
+- id: 01a2a1a9-738d-77c3-bf1e-de6be616cb29
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 23:55: #6471 is CLOSED (blocking findings 1, 4 and 7). A generic heal for a protection marker keeps hitting real edge cases, and we have exactly one live instance. NEW PLAN: (1) slice B (prevention, a subfolder mailbox never marks the checkout) goes first, rebased onto main without A, so it can''t recur. (2) The one live instance gets a ONE-OFF operator fix instead of generic code: the product seat writes a short script that first verifies the proof conditions on the primary (the marker path, the single open nonce-less record matching path, device and inode, no other mailbox under the checkout, the .aida/tmp/ref4407tmp test mailboxes already gone), backs up the marker, removes it, and re-reads the inbox. I review the script, the deputy runs it, and Joe is told after. The findings from #6471 are recorded here for a future generic heal.'
+  created_at: 2026-12-23T06:49:26.402221930Z
+  modified_at: 2026-12-23T06:49:26.402221930Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
