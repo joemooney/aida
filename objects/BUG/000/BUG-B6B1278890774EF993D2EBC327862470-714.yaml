@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T07:14:42.579203004Z
+modified_at: 2026-12-23T07:14:58.780666419Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -598,6 +598,13 @@ comments:
   modified_at: 2026-12-23T07:14:42.579203004Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a1c0-d53f-7122-8f76-8cc1439a1a5b
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-23 00:17 on the exact-ref helper sketch (P1-P7, all 19 findings mapped): SIGNED, with two conditions. (1) On the decision to stop refreshing refs/remotes/origin/<b> during lane prep: accepted ONLY if S2''s reference lists every reader of refs/remotes/origin/<b> after prep (the launcher, run_codex_lane, the lane host''s pre-cut-branch practice) and shows that each one either fetches for itself or doesn''t need it. If any reader depends on prep''s refresh, S2 keeps one explicit, non-forced publication fetch after the compare and names it. (2) The slices as proposed: S1 exact resolution (P2/P3/P5, no fetch change), then S2 private fetch and compare (P1/P4/P6/P7). Each is at most 150 code lines with a codex review; a blocking request-changes on either PARKS BUG-2990. The check-to-B window stays a named gap.'
+  created_at: 2026-12-23T07:14:58.780666419Z
+  modified_at: 2026-12-23T07:14:58.780666419Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
