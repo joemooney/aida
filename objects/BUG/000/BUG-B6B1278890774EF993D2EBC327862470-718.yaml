@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:19:09.649294784Z
+modified_at: 2026-12-23T04:21:45.757805146Z
 req_type: Bug
 tags:
 - handshake
@@ -26,6 +26,13 @@ comments:
   content: 'Another symptom, 2026-12-22 20:55: dispatch 392e8289 (review of #6461) failed after one minute, and the failure message to the advisor was never delivered (''mail retention is not established ... .source-id is missing''). Nobody noticed for 20 minutes. So the missing anchor also hides dispatch failures, not only hellos. Until it''s fixed, seats check .aida/dispatch/results/<id>.json after every dispatch.'
   created_at: 2026-12-23T04:19:09.649294784Z
   modified_at: 2026-12-23T04:19:09.649294784Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a122-425a-75c0-871f-dd3f01ae3993
+  author: joe
+  content: 'CORRECTION to my 21:20 comment, from the product seat''s lane-host test: with .source-id missing, AIDA warns ''mail retention is not established; delivering without it'' and still delivers. The 392e8289 failure notice is in .aida/mailbox (b33810c7). The real gap is that nothing in the advisor session surfaces it. Criterion 2''s cause is narrower: finish_inbox_read drops the hellos when the read receipt can''t be planned. Fix v2 is in that one place.'
+  created_at: 2026-12-23T04:21:45.757805146Z
+  modified_at: 2026-12-23T04:21:45.757805146Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
