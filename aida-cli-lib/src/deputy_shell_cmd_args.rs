@@ -138,6 +138,8 @@ pub(crate) struct ShellListArgs {
     /// At most this many jobs, newest first.
     #[arg(long, default_value_t = 20)]
     pub limit: usize,
+    #[arg(long, help = "Output as JSON.")]
+    pub json: bool,
 }
 
 #[derive(Args, Debug)]

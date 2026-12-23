@@ -833,7 +833,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida deputy shell` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida deputy shell run` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida deputy shell submit` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida deputy shell list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida deputy shell list` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida deputy shell status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida deputy shell log` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida deputy shell wait` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
