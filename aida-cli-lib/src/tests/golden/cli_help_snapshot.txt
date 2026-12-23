@@ -13515,11 +13515,12 @@ Options:
 ===== aida doctor heal
 Focused multi-agent drift heal for one category
 
-Usage: aida doctor heal [OPTIONS] <CATEGORY>
+Usage: aida doctor heal [OPTIONS] [CATEGORY]
 
 Arguments:
-  <CATEGORY>
-          Category to heal, e.g. stale-leases, orphan-branches, stale-remote-branches, OBE-briefs
+  [CATEGORY]
+          Category to heal, e.g. stale-leases, orphan-branches, stale-remote-branches, OBE-briefs.
+          Without one, nothing is healed: the categories and the open findings are listed
 
 Options:
       --id <ID>

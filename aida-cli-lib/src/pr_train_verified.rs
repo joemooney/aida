@@ -18,6 +18,11 @@ thread_local! {
         const { std::cell::Cell::new(None) };
 }
 
+// trace:STORY-3181 | ai:codex
+#[cfg(test)]
+pub(super) static STALLED_POLICY_READ: std::sync::Mutex<Option<std::sync::mpsc::Receiver<()>>> =
+    std::sync::Mutex::new(None);
+
 /// Private fields, no Deserialize/Clone or public constructor. The borrowed
 /// refresh owns the normal live ports and lease for this one merge invocation.
 pub(crate) struct VerifiedTrainMerge<'a> {
@@ -253,9 +258,10 @@ impl VerifiedTrainMerge<'_> {
     }
 
     /// An automatic train rereads labels, authority and target, then checks
-    /// local covers, seat, floor and canonical holds. trace:STORY-3181 | ai:codex
+    /// local spec policy, covers, seat, floor and canonical holds.
+    // trace:STORY-3181 | ai:codex
     pub(crate) fn check_at_transport(&self, forge: &dyn Forge) -> Result<()> {
-        use crate::gate::mandate;
+        use crate::gate::{mandate, unset_mode::UnsetModePolicy};
         use chrono::Utc;
 
         let automatic = self.automatic_cars.is_some();
@@ -280,10 +286,25 @@ impl VerifiedTrainMerge<'_> {
             #[cfg(test)]
             let limit = TRANSPORT_BUDGET.get().unwrap_or(limit);
             let floor = crate::forge_lookup::with_forge_lookup_deadline(limit, || {
-                self.target_at_transport(forge)
+                let floor = self.target_at_transport(forge)?;
+                journal::before("GitHub merge call")?;
+                if self.landing.policy.auto_train_supervised_under_mandate {
+                    let (root, base, cars) =
+                        (self.root.clone(), self.base_tip.clone(), cars.to_vec());
+                    read_policy_before_deadline(move || {
+                        let body = crate::trusted_config::read_local_config_at_sha(&root, &base)
+                            .map_err(anyhow::Error::msg)
+                            .context("spec policy unreadable before the merge call")?;
+                        let mut unset = UnsetModePolicy::from_body(body.as_deref());
+                        if unset.drains_any() {
+                            unset = unset
+                                .with_operator_layer(crate::gate::mandate_gates::operator_layer());
+                        }
+                        Self::check_spec_policy(&root, &base, &cars, &unset)
+                    })?;
+                }
+                Ok::<_, anyhow::Error>(floor)
             })?;
-            // Save merge intent before the final local judgments.
-            journal::before("GitHub merge call")?;
             floor
         } else {
             false
@@ -352,6 +373,37 @@ impl VerifiedTrainMerge<'_> {
                     return Err(ended(pr));
                 }
             }
+        }
+        Ok(())
+    }
+
+    // trace:STORY-3181 | ai:codex
+    fn check_spec_policy(
+        root: &Path,
+        base: &str,
+        cars: &[Car],
+        unset: &crate::gate::unset_mode::UnsetModePolicy,
+    ) -> Result<()> {
+        let store = crate::pr_lookup::load_review_story_inventory_with(
+            root,
+            aida_core::GitBackend::read_regular_metadata_only,
+            |path| {
+                #[cfg(test)]
+                {
+                    let stall = STALLED_POLICY_READ.lock().unwrap().take();
+                    if let Some(release) = stall {
+                        let _ = release.recv();
+                    }
+                }
+                crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)?;
+                aida_core::object_store::read_regular_object_from_path(path)
+            },
+            || anyhow::bail!("canonical requirements store unavailable"),
+        )
+        .context("spec inventory could not be read before the merge call")?;
+        for member in cars.iter().map(|car| &car.member) {
+            check_car_policy(root, base, &store, unset, member)
+                .with_context(|| format!("car #{} spec policy before the merge call", member.pr))?;
         }
         Ok(())
     }
@@ -1400,6 +1452,74 @@ pub(super) fn covered_specs_in<'s>(
         }
     }
     Ok(specs)
+}
+
+// Bound the caller's wait even if the OS cannot cancel the worker's read.
+// trace:STORY-3181 | ai:codex
+fn read_policy_before_deadline(read: impl FnOnce() -> Result<()> + Send + 'static) -> Result<()> {
+    use crate::forge_lookup::{forge_lookup_deadline, with_forge_lookup_deadline_at};
+    let deadline = forge_lookup_deadline().context("missing target-read deadline")?;
+    let (send, receive) = std::sync::mpsc::channel();
+    std::thread::Builder::new().spawn(move || {
+        let _ = send.send(with_forge_lookup_deadline_at(Some(deadline), read));
+    })?;
+    receive
+        .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+        .context("spec policy exceeded the target-read deadline before the merge call")??;
+    crate::forge_lookup::remaining_call_budget(std::time::Duration::MAX)
+        .map(|_| ())
+        .context("spec policy before the merge call ran out of time")
+}
+
+// trace:STORY-3181 | ai:codex
+fn check_car_policy(
+    root: &Path,
+    base: &str,
+    store: &aida_core::RequirementsStore,
+    unset: &crate::gate::unset_mode::UnsetModePolicy,
+    member: &Member,
+) -> Result<()> {
+    let baseline = member
+        .coverage_baseline
+        .as_ref()
+        .context("no reliable build coverage baseline")?;
+    let specs = covered_specs_in(
+        root,
+        store,
+        member.pr,
+        &baseline.branch,
+        &baseline.title,
+        &member.subject,
+        &member.body,
+    )?;
+    for (uuid, name) in &baseline.specs {
+        if specs.iter().all(|(_, req)| req.id != *uuid) {
+            anyhow::bail!("{name} was covered at build and is no longer covered");
+        }
+    }
+    let requirements = specs.iter().map(|(_, req)| *req).collect::<Vec<_>>();
+    let mut records = crate::pr_cmd::ship_gate_spec_records_with_policy(store, unset, specs);
+    let draft = crate::pr_cmd::draft_only_specs_in(&records);
+    anyhow::ensure!(draft.is_empty(), "review:draft-only: {draft:?}");
+    if records.iter().any(|(_, _, mode)| mode.is_project_default()) {
+        let paths = crate::gate::unset_mode::changed_paths(root, base, &member.head)
+            .context("the car's changed paths could not be read")?;
+        crate::pr_cmd::withdraw_unset_defaults(&mut records, || Some(paths));
+    }
+    let needs_cover = crate::gate::ship::effective_supervised_merge_holds(&records, false);
+    if !needs_cover.is_empty() {
+        for req in &requirements {
+            if let Some(class) = crate::gate::mandate::always_human_class(req) {
+                anyhow::bail!("{} requires a human ({class})", req.friendly_id());
+            }
+        }
+        let cover = member.live_cover().context(format!(
+            "supervision requires mandate coverage: {needs_cover:?}"
+        ))?;
+        drive_specs_refusal(store, &requirements, cover.gate_match.as_ref())
+            .map_err(|why| anyhow::Error::msg(why.reason()))?;
+    }
+    Ok(())
 }
 
 fn spec_store(root: &Path) -> Result<aida_core::RequirementsStore> {

@@ -1895,6 +1895,7 @@ pub(crate) fn load_review_story_inventory(
         project_root,
         aida_core::GitBackend::read_metadata_only,
         aida_core::object_store::read_object_from_path,
+        || load_legacy_review_story_inventory(project_root),
     )
 }
 
@@ -1903,6 +1904,7 @@ pub(crate) fn load_review_story_inventory_with(
     project_root: &std::path::Path,
     read_metadata: impl FnOnce(&std::path::Path) -> Result<RequirementsStore>,
     read_object: impl Fn(&std::path::Path) -> Result<aida_core::Requirement>,
+    on_missing_store: impl FnOnce() -> Result<RequirementsStore>,
 ) -> Result<RequirementsStore> {
     if let Some(store_path) = detect_distributed_store_from(project_root) {
         let objects = store_path.join("objects");
@@ -1913,7 +1915,10 @@ pub(crate) fn load_review_story_inventory_with(
             .collect::<Result<Vec<_>>>()?;
         return Ok(store);
     }
+    on_missing_store()
+}
 
+fn load_legacy_review_story_inventory(project_root: &std::path::Path) -> Result<RequirementsStore> {
     // The normal resolver is best effort. Before allowing legacy resolution,
     // distinguish absent config from unreadable config or unavailable storage.
     for root in project_root.ancestors() {
