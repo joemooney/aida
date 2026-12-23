@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T11:21:07.665819872Z
+modified_at: 2026-12-23T11:24:27.639418571Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -329,6 +329,13 @@ comments:
   created_at: 2026-12-23T11:21:07.665818928Z
   modified_at: 2026-12-23T11:21:07.665818928Z
   session_id: 01a2a29f7ab0
+- id: 01a2a2a5-3d4e-7323-aec5-976b58355b7c
+  author: joe
+  content: 'ADVISOR 2026-12-23 04:26: #6488 is CLOSED (1 blocking: no test proves the earliest expiry comes from valid grants only). FRESH SLICE approved, with the exception widened explicitly: (a) the fixture puts a refused grant expiring BEFORE both valid ones, with a must-fail that takes the min over all rows; (b) DELETION ONLY of InventoryGrant::holders_text and InventoryHolder''s Display impl, if rg shows no other caller (name the rg result in the body). No other change in seat_authority.rs beyond text() and grant_group_line; (c) docs/cli/04-git-lifecycle.md describes the grouped text and points to --json. Codex review, integration route, no fix round.'
+  created_at: 2026-12-23T11:24:27.639418571Z
+  modified_at: 2026-12-23T11:24:27.639418571Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
