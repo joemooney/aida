@@ -1,5 +1,6 @@
 id: 01a2a038-7d1c-70b3-a278-dc465c05a533
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1115
+agreed_id: STORY-4483
 title: One shared table renderer for human output, sized to the terminal (nushell-style), starting with aida agent list
 description: 'Joe 2026-12-22: ''aida agent list'' is super ugly. At a normal terminal width the rows wrap mid-word into the next line (DESC splits as ''DES''/''C'', ''(none)'' splits as ''(no''/''ne)''), and the warning text runs inside the table. He asked for pretty tables like nushell, default or configurable. Today every human table is hand-padded; there is no table crate, only unicode-width. Design: one shared renderer in aida-core output code, built on comfy-table or tabled (nushell''s nu-table is built on tabled). The lane picks one with a short rationale: terminal-width aware, wraps inside cells or truncates with an ellipsis, never splits a row across lines. Acceptance: (1) a shared table helper with [output] table_style = rounded | ascii | plain | markdown (default rounded at a TTY), plus AIDA_TABLE_STYLE; piped, toon and json output are unchanged. (2) It fits the terminal width: low-priority columns are dropped first, then the widest cell is truncated or wrapped inside its cell; no row ever wraps onto the next line. NO_COLOR and --color are honored. (3) aida agent list is migrated: columns that are empty or the same on every row (KIND=process, SPEC=(none), WAKE=-) are hidden, and the per-agent warnings (''advisor unreachable ...'') print under the table, once per distinct warning, not inside a row. (4) Snapshot tests at 80 and 160 columns, and at a width given by COLUMNS. Later slices migrate aida list, queue and pr status. No ''aida list agent'' alias: ''aida list'' is the spec list, and ''aida agent list'' stays the one command.'
 status: Approved
@@ -14,6 +15,13 @@ tags:
 - output
 - tables
 - ux
+history:
+- id: 01a2a03e-a276-73c3-995e-2f2d6b419437
+  author: joe
+  timestamp: 2026-12-23T00:13:09.110330219Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
