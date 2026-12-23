@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-23T02:00:57.283584151Z
+modified_at: 2026-12-23T02:55:10.808655358Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5050907a
@@ -255,6 +255,27 @@ comments:
     A reference merge (commit 58f68828fee1, `(Refs BUG-2991)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T02:00:57.283581369Z
   modified_at: 2026-12-23T02:00:57.283581369Z
+- id: 01a2a0d2-fac9-7672-8d89-9962dfbe8b01
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-22), BUG-2991 slice 2 part 2: an ended grant is a wait only if ending is the only thing wrong with it. For advisor signoff, no code yet.
+
+    Problem (round 1 review of PR 6452, finding 2, plus the deferred "lifetime checks precede chain traversal"): `grant_check_identity_at` checks revoked/expired first and stops there. `checked_record` in advisor_loop_service.rs then reads the grant again and treats it as "ended", so a principal no longer on the roster, a wrong parent principal, a missing ancestor or a parent that no longer delegates the seat is hidden. The loop still refuses to run, but the refusal counts as a wait, not as a failure.
+
+    Change:
+    1. gate/seat_authority.rs: `grant_check_identity_at` gets one more private argument that skips ONLY `check_lifetime`, for the grant and for its ancestors. Every existing caller passes "do not skip". One new pub(crate) function, `ended_only(root, id, caller) -> Result<(), GrantRejection>`, runs the chain with the skip. It returns no grant and no GrantCheck, so it can never be used as an authorization.
+    2. advisor_loop_service.rs, `checked_record`: on Expired, Revoked, or Parent(Expired | Revoked), call `ended_only`. Ok means a wait, as today. Err means a failure, with that reason in the text.
+    Unchanged: the presenter check, the recorded-worker check (PR 6459), the valid path, all messages of valid grants, and what may run.
+
+    Tests: (t1) binding grant expired AND the advisor removed from the roster -> 1 failure. (t2) ended controller child whose parent is valid but whose principal is off the roster -> 1 failure. (t3) expired grant with a missing ancestor -> 1 failure. (t4) the existing "ended binding is a wait" tests stay green unchanged. (t5) `grant_check_for` still rejects an expired grant as Expired.
+    Must-fail: (a) `ended_only` returns Ok(()) -> t1 to t3 red. (b) skip the lifetime check for normal callers too -> t5 red.
+
+    Size: about 45 lines of code, 60 of tests. Two source files plus the existing test table. Gate code, so: independent review, full CI, no rapid landing. Into main, "(Refs BUG-2991)".
+    Route: a codex lane with a reference patch; Claude if the vendor filter stops it (likely for this code).
+  created_at: 2026-12-23T02:55:10.808655358Z
+  modified_at: 2026-12-23T02:55:10.808655358Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
