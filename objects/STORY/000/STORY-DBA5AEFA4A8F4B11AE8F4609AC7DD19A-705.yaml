@@ -1,5 +1,6 @@
 id: 01a2a40d-900c-7d63-acf0-e1022dcf512c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-705
+agreed_id: STORY-4493
 title: 'Review PR-6500: [AI:claude] feat(agents): `aida agent ls` shows how AIDA contained each rotating seat (Refs BUG-2996)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2a3eb`) for branch `bug-2996-s3-ls`.
@@ -35,6 +36,12 @@ history:
 - id: 01a2a40d-c33e-72a0-86db-863d4a374857
   author: dirtlab
   timestamp: 2026-12-23T17:58:15.102397884Z
+  changes: []
+- id: 01a2a414-f509-7021-ba40-061a7f7b4c88
+  author: joe
+  timestamp: 2026-12-23T18:06:06.601916436Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
