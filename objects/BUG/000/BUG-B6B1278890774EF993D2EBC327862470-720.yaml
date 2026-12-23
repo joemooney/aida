@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T23:01:18.113857999Z
+modified_at: 2026-12-23T23:02:35.168852484Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -711,6 +711,25 @@ comments:
     A reference merge (commit 9f15fafdafeb, `(Refs BUG-2996)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T23:01:18.113845362Z
   modified_at: 2026-12-23T23:01:18.113845362Z
+- id: 01a2a524-6406-72d0-8915-bd8fc3678b94
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 48047fd074a068ded7ca6b86b968e0e59a79994e and the native seat’s pending fix-round diff. PR 6508 remains a Refs slice for Claude relaunches.
+
+    - AC1: [evidence: behavioral-test] The spelling and trusted-policy cases at `aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:1557` and `:1600` cover final argv classification, operator-flag precedence, the single generated boundary, and wrapper ownership. The countdown and late-edit cases cover the terminal notice. Consent for a future loosening flow is outside this slice.
+    - AC2: [evidence: behavioral-test] The expired-grant case at `aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:758` turns the settings path into a directory while the child is held. The retry keeps the last started posture and a later generation can adopt the same tightening.
+    - AC3: [evidence: behavioral-test] The expiry test checks `aida-cli-lib/src/agent_launch.rs:7941` by observing the stored containment for both tightening and fallback across the retry. Registry identity matching after host clock changes remains a separate follow-up.
+    - AC4: [evidence: behavioral-test] The rotation tests at `aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:1380` and `:758` cover tightening, rejection of loosening, and the unreadable-file fallback.
+
+    Probes covered split and inline bypass spellings, multiple reread boundary flags, readable and unreadable TOML across retries, and trusted wrapper policy. Candidate composition uses the launcher’s wrapper decision. Child issuance still uses the existing checks, and the run capability and namespace lock protect containment-record corrections. Source inspection confirmed removal of the supervisor log append and its writer inventory entries.
+
+    The deliberate regressions each failed their intended test. The first CI guard run caught a new cwd-derived host-root lookup and a displaced vendor classification. The fix reuses the existing boundary rescope function and retains the vendor check at its original site. FAST passed 51 gates, and the production check, build, registry and CI guards passed. Final targeted run: test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 16808 filtered out; finished in 12.44s
+  created_at: 2026-12-23T23:02:35.168852484Z
+  modified_at: 2026-12-23T23:02:35.168852484Z
+  session_id: 01a2a4e0b236
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
