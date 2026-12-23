@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6482 is approved at 3ee9c6b7 and has not landed for 27 min (approved at 3ee9c6b7ae27) -> land #6482 (the reconciler shows READY: add to next train)'
+note: '[STUCK-MERGE] #6487 is approved at 3e269614 but held, and has not landed for 21 min: rework hold: CHANGES REQUESTED for PR-6487 at 3e269614e28e (covered specs are missing; human clear required) -> rule on the hold on #6487, then land it'
 due_since: 2026-12-22T07:34:39.755482701Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-23T09:44:42Z
+  trip_id: throughput-guard-route-advisor@2026-12-23T11:25:18Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6482 is approved at 3ee9c6b7 and has not landed for 27 min (approved at 3ee9c6b7ae27) -> land #6482 (the reconciler shows READY: add to next train)'
+  error: '[STUCK-MERGE] #6487 is approved at 3e269614 but held, and has not landed for 21 min: rework hold: CHANGES REQUESTED for PR-6487 at 3e269614e28e (covered specs are missing; human clear required) -> rule on the hold on #6487, then land it'
