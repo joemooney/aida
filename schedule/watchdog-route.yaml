@@ -9,6 +9,6 @@ note: Advisor seat, 5 compactions in 24h. Hand off and restart planned right aft
 due_since: 2026-12-23T07:43:49.834168697Z
 due_reason: on CronJobFailed:watchdog
 due_failure:
-  trip_id: watchdog@2026-12-23T07:32:07.885267090Z
+  trip_id: watchdog@2026-12-23T20:56:05.403912974Z
   job: watchdog
   error: 'exit 1: '
