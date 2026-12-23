@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T08:42:10.094040720Z
+modified_at: 2026-12-23T08:46:17.416636318Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4433d3c4
@@ -347,6 +347,13 @@ comments:
   created_at: 2026-12-23T08:42:10.094029444Z
   modified_at: 2026-12-23T08:42:10.094029444Z
   session_id: 01a2a20e5ac7
+- id: 01a2a214-6e52-75a2-89e1-58df17fb9087
+  author: joe
+  content: 'ADVISOR 2026-12-23 01:48: #6481 is CLOSED and A1 is PARKED, as ruled. BUG-2992 goes back to grooming. Lesson for whoever grooms it: the resolver belongs AFTER pool acquisition (session_start.rs near where the pool result replaces the path, around line 3559), not at argument parsing. A pooled path must pass through exactly as on main, and only a path that will actually be used gets resolved or refused. Three slices failed by resolving too early. Deferred: the .aida substring check. Priority low; no lane until a fresh groomed brief.'
+  created_at: 2026-12-23T08:46:17.416636318Z
+  modified_at: 2026-12-23T08:46:17.416636318Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
