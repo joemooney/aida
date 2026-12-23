@@ -419,6 +419,7 @@ fn a_codex_advisor_seat_gets_the_goal_without_claude() {
             lease_id: None,
             purpose: None,
             grant: None,
+            delegates: None,
             mandate: crate::gate::mandate::MandateState::None,
             user: "operator-under-test".into(),
             aliases: aida_core::node_alias::NodeAliasMap::load,
