@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T07:07:00.424676098Z
+modified_at: 2026-12-23T07:17:31.849615516Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -256,6 +256,13 @@ comments:
   created_at: 2026-12-23T07:07:00.424675174Z
   modified_at: 2026-12-23T07:07:00.424675174Z
   session_id: 01a2a1b650c0
+- id: 01a2a1c3-2b38-7283-ab8c-f60c4ed9a460
+  author: joe
+  content: 'ADVISOR 2026-12-23 00:19: #6473 is CLOSED. Agreed: a sketch, not a fourth PR tonight. The proposed prevention (one marker per checkout as on main; at creation it records the device and inode of the checkout''s own ID-less mailbox if present; only exactly that mailbox is accepted later; older builds ignore the field and fail closed) goes on BUG-2994 as a SKETCH for a ruling after review. It must name the inode-reuse limit. Interim rule: no test or tool creates a mailbox inside the primary checkout (TMPDIR only).'
+  created_at: 2026-12-23T07:17:31.849615516Z
+  modified_at: 2026-12-23T07:17:31.849615516Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
