@@ -1,0 +1,18 @@
+{
+  "id": "main-red-6afd735b44283455cb78453c792f99c3b0429e09-advisor",
+  "thread_id": "main-red-6afd735b44283455cb78453c792f99c3b0429e09",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798043244306,
+  "body": "Main is red at 6afd735b44283455cb78453c792f99c3b0429e09 ([AI:claude] fix(mailbox): a wake service also stops when its folder is no AIDA project, or goes away while it runs (Refs BUG-2995) (#6494)).\nPR: #6494\nSpecs: BUG-2995\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/51373235762/job/158743932397)\n  failed steps: Require every CI lane\n  | 2026-12-23T16:15:40.6485025Z ##[error]Process completed with exit code 1.\n- CI (lib-0) (https://github.com/joemooney/aida/actions/runs/51373235762/job/158723461426)\n  failed steps: Install zsh (shell-wrapper test matrix)\n  | 2026-12-23T15:54:29.5012814Z ##[error]The action 'Install zsh (shell-wrapper test matrix)' has timed out after 5 minutes.\n  | 2026-12-23T15:48:27.2274909Z   curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y\n  | 2026-12-23T15:48:28.2928516Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]\n  | 2026-12-23T15:48:28.3534525Z   echo \"::error::cargo did not resolve to the real cargo binary (stale rustup-init cache — BUG-103)\"\n  | 2026-12-23T15:48:29.8364615Z (node:2564) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n  | 2026-12-23T15:54:29.5012814Z ##[error]The action 'Install zsh (shell-wrapper test matrix)' has timed out after 5 minutes.\nThe live binary stays on the last green commit, 0b93dc2c6fc2.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 6afd735b4428: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
