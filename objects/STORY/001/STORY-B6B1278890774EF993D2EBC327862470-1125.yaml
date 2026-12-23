@@ -1,5 +1,6 @@
 id: 01a2a495-b539-7291-8493-f62dea38ce8a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1125
+agreed_id: STORY-4496
 title: 'Landing: opt-in independent paths, so a head behind only by e.g. binaries.json commits ships without a re-merge'
 description: |
   From aida-extensions (aida#TASK-13 discussion, 2026-12-23): in ci-gated mode `aida pr ship` refuses every head that lacks any base commit (gate/ci_freshness.rs, STORY-1690), and trains only work on GitHub. In aida-extensions, herdr releases push their binaries.json entry to main many times a day (52 commits in 8 days, none touching another file). Each one forces a main merge, a new approval and a full CI run on every approved change in flight.
@@ -21,6 +22,13 @@ feature: Uncategorized
 created_at: 2026-12-23T20:26:44.409495849Z
 modified_at: 2026-12-23T20:26:44.409495849Z
 req_type: Story
+history:
+- id: 01a2a4ca-37ed-7cc2-8b89-c244c388a88b
+  author: joe
+  timestamp: 2026-12-23T21:24:05.741918002Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 066ffe11e45c936cf4ea6aa658718c570aa9df16
   branch: main
