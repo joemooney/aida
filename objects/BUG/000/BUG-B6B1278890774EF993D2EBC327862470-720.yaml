@@ -17,12 +17,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:40:46.212532724Z
+modified_at: 2026-12-23T14:55:56.847882662Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
 - deferred-comment:finding-hash:1c9f1291
+- deferred-comment:finding-hash:2b0db5c0
+- deferred-comment:finding-hash:46506395
+- deferred-comment:finding-hash:4d65f5de
 - deferred-comment:finding-hash:5de14cd6
+- deferred-comment:finding-hash:82a9d580
+- deferred-comment:finding-hash:8a221344
+- deferred-comment:finding-hash:b8b9f8c5
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
 comments:
@@ -131,6 +137,78 @@ comments:
   modified_at: 2026-12-23T14:40:46.212532724Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a366-dbaf-71c0-b5ab-6a137acc726c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2b0db5c0
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    AC1 says “Before each relaunch, the supervisor re-reads” and names the change. At aida-cli-lib/src/agent_launch.rs:7981–7990, switch [agents] bypass during a grant-renewal hold, then renew the grant. The next generation starts without the corresponding notice because the only read preceded the hold. Recheck when the gate releases and avoid duplicate notices. Pinned main has no comparison notice.
+  created_at: 2026-12-23T14:55:56.847768008Z
+  modified_at: 2026-12-23T14:55:56.847768008Z
+  session_id: 01a2a363b766
+- id: 01a2a366-dbaf-71c0-b5ab-6a2cb014abe8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46506395
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    AC1 asks to detect settings that “differ from the running generation's.” At aida-cli-lib/src/agent_launch.rs:7855–7859, the baseline is a second read after posture is resolved at :1331–1347, :2870–2895 and :3424–3429. If [agents] bypass changes after flag resolution but before the supervisor's first read, an unchanged first relaunch is silent even though the child retains the earlier flags. Also, if an explicit permission mode allowed launch while the role key had the wrong type, correcting the role value leaves every notice anchored to the obsolete startup error at agent_config.rs:675–681. Preserve launch-time evidence and distinguish an unavailable startup comparison from a current read failure. Pinned main has no comparison notice.
+  created_at: 2026-12-23T14:55:56.847797655Z
+  modified_at: 2026-12-23T14:55:56.847797655Z
+  session_id: 01a2a363b766
+- id: 01a2a366-dbaf-71c0-b5ab-6a3fba39d8a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a221344
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    aida-cli-lib/src/agent_config.rs:650–660 and :684–688 label the global delta only “contained.” If only [contained] enable in .aida/config.toml changes from false to true, the notice gives no way to tell that agents.toml was unchanged and that config.toml supplied the effective value. Carry the winning source so the notice can identify which setting changed. Pinned main has no comparison notice.
+  created_at: 2026-12-23T14:55:56.847821780Z
+  modified_at: 2026-12-23T14:55:56.847821780Z
+  session_id: 01a2a363b766
+- id: 01a2a366-dbaf-71c0-b5ab-6a43a4190739
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d65f5de
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    The S1 read-failure claim is “If the files cannot be checked, it prints the reason.” At aida-cli-lib/src/agent_config.rs:650–660 the new observer uses parse_agents_toml, whose Path::exists at :33–38 folds metadata errors into absence. If the parent directory becomes unsearchable after startup with bypass=true, the notice treats the unreadable file as defaults and can report bypass true -> false with no read error. Likewise, falling back from a malformed .aida/config.toml can print an error and then announce an inferred containment change. Distinguish missing sources from failed reads and suppress deltas derived from errors.
+  created_at: 2026-12-23T14:55:56.847843057Z
+  modified_at: 2026-12-23T14:55:56.847843057Z
+  session_id: 01a2a363b766
+- id: 01a2a366-dbaf-71c0-b5ab-6a5e6094c38d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82a9d580
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    At aida-cli-lib/src/agent_launch.rs:7855 and agent_config.rs:694–698 the notice says restarting the same way will use new settings for a role selected at the picker. Dispatch consults the role table only for the explicit role at :1331–1349, before the picker at :2900. An advisor launched through the picker can see a role-only delta yet repeating that launch still skips the table. Anchor the notice to whether role settings were actually eligible, or qualify the restart guidance. Pinned main never makes this promise.
+  created_at: 2026-12-23T14:55:56.847861832Z
+  modified_at: 2026-12-23T14:55:56.847861832Z
+  session_id: 01a2a363b766
+- id: 01a2a366-dbaf-71c0-b5ab-6a6c29cd1d70
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b8b9f8c5
+
+    from-review:PR-6495
+    Reviewed sha: 23bb9f4af1d56fb7b45478fbe5269e9caa60a803
+
+    aida-cli-lib/src/agent_config.rs:650–660 parses each agents.toml separately for the global, role and bypass reads. An atomic file replacement between those reads can yield a delta that omits a changed key or combines values that never coexisted. Read each source once for the observer snapshot. Pinned main has no comparison notice.
+  created_at: 2026-12-23T14:55:56.847881818Z
+  modified_at: 2026-12-23T14:55:56.847881818Z
+  session_id: 01a2a363b766
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
