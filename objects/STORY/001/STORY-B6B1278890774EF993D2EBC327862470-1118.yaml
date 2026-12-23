@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:13:58.426271256Z
-modified_at: 2026-12-23T05:30:34.420029778Z
+modified_at: 2026-12-23T05:45:05.070819002Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:000c960a
@@ -62,6 +62,13 @@ comments:
     A reference merge (commit 1e9488204f9d, `(Refs STORY-4485)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T05:30:34.420026148Z
   modified_at: 2026-12-23T05:30:34.420026148Z
+- id: 01a2a16e-88a1-79c1-af50-f6ebaa9cfea8
+  author: joe
+  content: 'Landed through aida rapid as #6468 (127dbc87f2d); CI green, review pending.'
+  created_at: 2026-12-23T05:45:05.070819002Z
+  modified_at: 2026-12-23T05:45:05.070819002Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a08c-ea5c-78a0-9593-1061c33fc8e5
   author: joe
