@@ -1728,7 +1728,8 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
     // title prefix so the user doesn't have to look up the story id.
     // Composes with STORY-66/STORY-90 (auto-queue at PR-create) which
     // produce these stories. trace:TASK-85 | ai:claude
-    if let Some((forge, n)) = parse_review_scope(arg) {
+    if let Some((typed, n)) = parse_review_scope(arg) {
+        let forge = review_scope_forge(storage.path().parent(), typed);
         // Auto-queue writes under the producer's queue identity. Reviewers may
         // run under a role-scoped or ordinary identity, so resolve PR/MR
         // hand-offs from every queue file using the same reviewer-route
@@ -8808,7 +8809,10 @@ pub(crate) fn run_standalone_reviewer(
         }),
     };
     let collected = draft_recorded
-        .map_err(|e| format!("reviewer draft handoff refused: {e:#}"))
+        .map_err(|e| {
+            let kept = crate::review_draft::unconsumed_drafts(worktree).unwrap_or_default();
+            draft_handoff_refusal(&e, &kept, pr)
+        })
         .and_then(|recorded| {
             if let Some(recorded) = recorded {
                 return Ok(recorded);
@@ -9214,6 +9218,43 @@ pub(crate) fn reviewer_pickup_claim(
     Ok(crate::review_watch::claim_review_pickup(project_root, pr, &head)?.map(Some))
 }
 
+/// `PR-N` and `MR-N` both name change N of the project's own forge, so the
+/// retry hints that print `PR-N` find a GitLab project's `Review MR-N:`
+/// story. The typed prefix decides only when the forge is unknown.
+// trace:BUG-2993 | ai:claude
+pub(crate) fn review_scope_forge(
+    project_root: Option<&std::path::Path>,
+    typed: crate::session_start::ReviewForge,
+) -> crate::session_start::ReviewForge {
+    let kind = project_root.map(crate::forge::resolve_open_change_forge_kind);
+    match kind {
+        Some(crate::forge::ForgeKind::GitLab) => crate::session_start::ReviewForge::GitLab,
+        Some(crate::forge::ForgeKind::GitHub) => crate::session_start::ReviewForge::GitHub,
+        _ => typed,
+    }
+}
+
+/// A draft whose recording failed for good stays in the reviewer's
+/// checkout, and pickup refuses a new review of the PR while it is there
+/// (BUG-2684). No command records a kept draft once this launch's grant
+/// ends, so say where it is and that removing it discards it.
+// trace:BUG-2993 | ai:claude
+pub(crate) fn draft_handoff_refusal(
+    e: &anyhow::Error,
+    kept: &[std::path::PathBuf],
+    pr: u64,
+) -> String {
+    let mut why = format!("reviewer draft handoff refused: {e:#}");
+    if !kept.is_empty() {
+        let paths: Vec<String> = kept.iter().map(|p| p.display().to_string()).collect();
+        why.push_str(&format!(
+            "; the reviewer's draft (verdict and findings) is kept at {kept}. No command records a kept draft yet, and a new review of PR-{pr} is refused while it is there: read it first; removing its draft folder discards it, and only then can `aida queue work PR-{pr} --role reviewer` run a fresh review",
+            kept = paths.join(", ")
+        ));
+    }
+    why
+}
+
 /// The labels a standalone reviewer's draft is recorded under: the change's
 /// own spec IDs, else the change itself named for the project's forge
 /// (`MR-n` on GitLab, `PR-n` otherwise), resolved as its head read is.
@@ -9233,6 +9274,9 @@ pub(crate) fn standalone_record_labels(
     vec![crate::session_start::format_review_label(forge, pr)]
 }
 
+#[cfg(test)]
+#[path = "../tests/bug_2993_kept_draft_tests.rs"]
+mod bug_2993_kept_draft_tests;
 #[cfg(test)]
 #[path = "../tests/bug_2993_review_label_tests.rs"]
 mod bug_2993_review_label_tests;

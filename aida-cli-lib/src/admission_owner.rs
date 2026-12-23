@@ -2,6 +2,7 @@
 //! Cooperative admission exclusion. Kernel flock is the exclusion authority.
 //! Review controllers and cooperative trains share a mode; land excludes both.
 // trace:STORY-2857 | ai:codex
+use crate::review_watch::LoopWait;
 use aida_core::proc_identity::{ProcIdentity, Verdict};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
@@ -427,6 +428,15 @@ fn acquire_mode(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -> R
             )
         })
     {
+        // trace:BUG-2991 | ai:Codex
+        if mode == Mode::Legacy
+            && rows.iter().any(|row| {
+                row.purpose == "cooperative manual train"
+                    && aida_core::proc_identity::observe(&row.identity, true) == Verdict::Alive
+            })
+        {
+            return Err(busy(&rows).context(LoopWait("cooperative manual train")));
+        }
         return Err(busy(&rows));
     }
     // Writer preference: a waiting land/ship (or manual train) stops new

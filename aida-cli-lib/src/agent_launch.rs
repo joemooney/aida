@@ -1334,6 +1334,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         && !*sandbox
         && permission_mode.is_none()
         && !*bg
+        // A launch with --spec is a lane: lanes stay contained whatever the role says.
+        // trace:STORY-HOME-1113 | ai:claude
+        && spec.is_none()
         && match role.as_deref() {
             Some(r) => {
                 let base = match cwd {
