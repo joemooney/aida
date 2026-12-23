@@ -1728,7 +1728,8 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
     // title prefix so the user doesn't have to look up the story id.
     // Composes with STORY-66/STORY-90 (auto-queue at PR-create) which
     // produce these stories. trace:TASK-85 | ai:claude
-    if let Some((forge, n)) = parse_review_scope(arg) {
+    if let Some((typed, n)) = parse_review_scope(arg) {
+        let forge = review_scope_forge(storage.path().parent(), typed);
         // Auto-queue writes under the producer's queue identity. Reviewers may
         // run under a role-scoped or ordinary identity, so resolve PR/MR
         // hand-offs from every queue file using the same reviewer-route
@@ -9212,6 +9213,22 @@ pub(crate) fn reviewer_pickup_claim(
         .or_else(|| standalone_review_pr_head(project_root, pr))
         .unwrap_or_default();
     Ok(crate::review_watch::claim_review_pickup(project_root, pr, &head)?.map(Some))
+}
+
+/// `PR-N` and `MR-N` both name change N of the project's own forge, so the
+/// retry hints that print `PR-N` find a GitLab project's `Review MR-N:`
+/// story. The typed prefix decides only when the forge is unknown.
+// trace:BUG-2993 | ai:claude
+pub(crate) fn review_scope_forge(
+    project_root: Option<&std::path::Path>,
+    typed: crate::session_start::ReviewForge,
+) -> crate::session_start::ReviewForge {
+    let kind = project_root.map(crate::forge::resolve_open_change_forge_kind);
+    match kind {
+        Some(crate::forge::ForgeKind::GitLab) => crate::session_start::ReviewForge::GitLab,
+        Some(crate::forge::ForgeKind::GitHub) => crate::session_start::ReviewForge::GitHub,
+        _ => typed,
+    }
 }
 
 /// The labels a standalone reviewer's draft is recorded under: the change's
