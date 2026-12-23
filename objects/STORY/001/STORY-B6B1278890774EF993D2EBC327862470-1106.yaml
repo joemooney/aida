@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-23T22:21:09.841818594Z
+modified_at: 2026-12-23T22:21:14.286056361Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:053309aa
@@ -192,6 +192,13 @@ comments:
   created_at: 2026-12-23T22:10:25.436097541Z
   modified_at: 2026-12-23T22:10:25.436097541Z
   session_id: 01a2a4f16d42
+- id: 01a2a4fe-8a68-7d62-9554-8336f7a8f685
+  author: joe
+  content: Slice 1 (guidance, with A4) landed on main 2026-12-23 15:20 as d87f3534e86 (#6511), after codex approved r1. Slices 2 and 3 are not approved and wait for pilot evidence, so the spec stays open.
+  created_at: 2026-12-23T22:21:14.286056361Z
+  modified_at: 2026-12-23T22:21:14.286056361Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
