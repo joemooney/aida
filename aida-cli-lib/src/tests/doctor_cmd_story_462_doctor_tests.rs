@@ -4602,3 +4602,41 @@ fn story_home_1114_heal_without_a_category_only_lists() {
         assert!(listing.lines().any(|l| l == line), "{canonical}");
     }
 }
+
+/// A repair option in front of a bare `heal` is refused by the command itself
+/// before any repair starts; with a category, or without the option, it is not.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_a_repair_option_with_a_bare_heal_is_refused() {
+    let parse = |line: &[&str]| {
+        <DoctorArgs as clap::CommandFactory>::command()
+            .try_get_matches_from(["doctor"].iter().chain(line))
+            .unwrap()
+    };
+    let refused = |line: &[&str]| {
+        let args = <DoctorArgs as clap::FromArgMatches>::from_arg_matches(&parse(line)).unwrap();
+        refuse_repair_with_bare_heal(&args).is_err()
+    };
+    for option in [
+        &["--fix=agreed-ids"][..],
+        &["--fix=id-collisions", "--yes"],
+        &["--heal"],
+        &["--yes"],
+        &["--force"],
+        &["--fix-sandbox"],
+    ] {
+        assert!(refused(&[option, &["heal"]].concat()), "{option:?}");
+        assert!(!refused(option), "{option:?} without heal");
+    }
+    assert!(!refused(&["heal"]));
+    assert!(!refused(&["--yes", "heal", "stale-leases"]));
+
+    // Through the command: the refusal comes before the `--fix` handling,
+    // which has its own error for `--json`.
+    let ctx = crate::cmdkit::DispatchCtx {
+        globals: None,
+        store: None,
+    };
+    let error = run_doctor(&parse(&["--json", "--fix=agreed-ids", "heal"]), &ctx).unwrap_err();
+    assert!(error.to_string().contains("only lists"), "{error:#}");
+}
