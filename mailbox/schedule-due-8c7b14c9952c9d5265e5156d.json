@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-8c7b14c9952c9d5265e5156d",
+  "thread_id": "schedule-due-ac32bbd7c8f0d9a90c8f895a",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798012043190,
+  "body": "Route job: watchdog-route\nFailed job: watchdog\nTrip: watchdog@2026-12-23T07:32:07.885267090Z\nError: exit 1: \nLatest report of watchdog on imac: .aida/schedule-reports/watchdog.txt\n\nA seat tripped the runaway-seat watchdog. Use the routed trip evidence (session, rule, measured value, threshold) to stop the tick or loop that is waking it, or hand off and restart a seat past its context ceiling. Never answer by adding another poll.\n\nWhen handled: aida schedule done watchdog-route\n",
+  "subject": "Scheduled check failed: watchdog",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
