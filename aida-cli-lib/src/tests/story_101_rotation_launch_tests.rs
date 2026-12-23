@@ -672,7 +672,9 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
     use chrono::{Duration, Utc};
 
     let _serial = crate::agent_rotation::supervisor_test_lock();
-    for malformed_config in [false, true] {
+    // An invalid file changes nothing: the seat has valid settings already.
+    // A child that cannot be started is no reason to wait for a grant.
+    for (malformed_config, no_binary) in [(false, false), (true, false), (false, true)] {
         let fx = fixture(
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
@@ -714,6 +716,10 @@ exit 0
                 policy: quick(),
                 on_gap: &mut |next| {
                     gaps.push(next);
+                    if no_binary {
+                        std::fs::remove_file(&fx.binary).unwrap();
+                        return;
+                    }
                     test_support::rewrite_grant(&old, |g| {
                         let now = Utc::now();
                         g.issued_at = now - Duration::hours(2);
@@ -724,7 +730,7 @@ exit 0
                     }
                 },
                 tick: &mut || {
-                    assert!(!malformed_config, "unrelated error entered the hold");
+                    assert!(!no_binary, "unrelated error entered the hold");
                     ticks += 1;
                     assert!(ticks <= 5, "the hold did not adopt the renewed grant");
                     if renewal.is_none() {
@@ -742,12 +748,8 @@ exit 0
         );
         assert_eq!(gaps, [2]);
         let lines = generations(&fx);
-        if malformed_config {
-            let error = outcome.unwrap_err();
-            assert_eq!(
-                error.to_string(),
-                format!("parsing agent defaults config {}", agents_config.display())
-            );
+        if no_binary {
+            assert!(outcome.is_err());
             assert!(renewal.is_none());
             assert_eq!(lines.len(), 1);
         } else {
@@ -1070,7 +1072,7 @@ fn bug_2996_a_relaunch_names_changed_containment_settings() {
             .lines()
             .filter(|l| l.contains("containment: "))
             .collect();
-        let [changed, invalid] = notices[..] else {
+        let [changed, invalid, broken] = notices[..] else {
             panic!("{printed}");
         };
         // The whole line, so nothing of the launch command is in it.
@@ -1082,6 +1084,11 @@ fn bug_2996_a_relaunch_names_changed_containment_settings() {
              way you started it."
         );
         assert!(invalid.contains("must be a boolean"), "{invalid}");
+        assert!(broken.contains("keeps the ones it has"), "{broken}");
+        assert!(
+            printed.contains("parsing agent defaults config"),
+            "{printed}"
+        );
         // The prompt that `supervise` passes on.
         assert!(!changed.contains("first prompt") && !invalid.contains("first prompt"));
         assert!(!printed.contains("note: ignoring"), "{printed}");
@@ -1099,6 +1106,7 @@ case "$AIDA_ROTATION_GENERATION" in
   1) handoff "no change";;
   2) printf "[agents]\ncontained = true\nbypass = true\n$role = false\n" > "$HOME/.aida/agents.toml"; handoff "changed";;
   3) printf "$role = \"no\"\n" > "$HOME/.aida/agents.toml"; handoff "invalid";;
+  4) printf "[agents" > "$HOME/.aida/agents.toml"; handoff "broken";;
 esac
 exit 0
 "#,
@@ -1113,10 +1121,15 @@ exit 0
     let parent = mint_grant_for(&fx.project, "rotation-operator", "advisor", &["advisor"]);
     env.set_key(GRANT_ENV, &parent);
     let plan = plan(&fx.project, Some("advisor"), None);
-    supervise(&fx, plan, quick(), &mut |_| {});
+    let policy = RotationPolicy {
+        max_relaunches: 4,
+        ..quick()
+    };
+    supervise(&fx, plan, policy, &mut |_| {});
     let posture = std::fs::read_to_string(fx.project.join("posture.log")).unwrap();
     let posture: Vec<_> = posture.lines().collect();
-    assert_eq!(posture.len(), 4);
+    // Not even a file that is no TOML ends the seat.
+    assert_eq!(posture.len(), 5);
     assert!(
         posture.iter().all(|line| *line == posture[0]),
         "{posture:?}"

@@ -1289,6 +1289,8 @@ fn ask_open_questions(
 /// path and the interactive picker share one code path.
 // trace:TASK-837 | ai:claude
 pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> Result<()> {
+    // trace:BUG-2996 | ai:claude
+    let _settings = crate::agent_config::AgentsSnapshot::start();
     let AgentNewOptions {
         permission_mode,
         rotate,
@@ -7854,6 +7856,8 @@ fn run_rotating_agent(
     // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
     let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
     let settings_root = plan.project_root.clone();
+    // What the launch itself went by, if it has a snapshot.
+    let snapshot = crate::agent_config::AgentsSnapshot::start();
     let read_settings =
         || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
     let started_with = read_settings();
@@ -7981,7 +7985,7 @@ fn run_rotating_agent(
         // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
         let notice = crate::agent_config::containment_notice(
             &started_with,
-            &read_settings(),
+            &snapshot.refresh().and_then(|()| read_settings()),
             settings_role.as_deref(),
         );
         if let Some(notice) = notice {
@@ -7990,6 +7994,9 @@ fn run_rotating_agent(
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
             return Ok(cancel_rotation(&mut run, &plan));
         }
+        // The gate can hold for hours. With an invalid file, the seat goes on
+        // with the last valid settings. trace:BUG-2996 | ai:claude
+        let _ = snapshot.refresh();
         if let Some(lease_id) = &plan.lease_id {
             if let Err(error) =
                 crate::ownership::reader::require_rotation_owner(&plan.project_root, lease_id)
