@@ -1,5 +1,6 @@
 id: 01a2a366-2ef3-7f30-a557-40c8b49ee045
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1122
+agreed_id: STORY-4491
 title: 'Review PR-6496: [AI:claude] promote(integration): 195, mandate status grouped by role and holder (Refs STORY-4456)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-195`.
@@ -37,6 +38,12 @@ history:
   timestamp: 2026-12-23T14:55:39.682176185Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+  changes: []
+- id: 01a2a369-50ba-76f3-8e9b-83f18785ef1e
+  author: joe
+  timestamp: 2026-12-23T14:58:37.882475067Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7b9ec2638dbaff901706b855a2c50a797b56fcf8

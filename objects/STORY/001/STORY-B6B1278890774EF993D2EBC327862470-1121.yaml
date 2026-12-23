@@ -1,5 +1,6 @@
 id: 01a2a347-04fe-7800-ae4c-2595d71c9541
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1121
+agreed_id: STORY-4490
 title: 'pr train: opt-in pins for launchers (per-PR expected heads, no recovery, no hold release, expected repo)'
 description: |
   `aida land go` (aida-extensions, aida#STORY-27 part 2b) starts one `aida pr train N1 ...` through the script deputy. Its review (codex on aida-extensions !49) found that the train itself does things the launcher can't rule out from outside:
@@ -30,6 +31,13 @@ comments:
   modified_at: 2026-12-23T14:33:39.723832419Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+history:
+- id: 01a2a369-4fb8-7542-840a-e8f782428601
+  author: joe
+  timestamp: 2026-12-23T14:58:37.624454541Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main

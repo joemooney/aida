@@ -1,5 +1,6 @@
 id: 01a2a316-f67b-7e30-ab81-5b031e6d9622
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-704
+agreed_id: STORY-4492
 title: 'Review PR-6491: [AI:claude] feat(mandate): mandate status lists grants by role and holder (Refs STORY-4456)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a2fc`) for branch `int/story-4456-s2b-grouped-grants`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2a369-52e7-7673-bc21-596a3d0a3cc0
+  author: joe
+  timestamp: 2026-12-23T14:58:38.439095442Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main
