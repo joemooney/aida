@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-22T06:44:18.701978956Z
+modified_at: 2026-12-23T10:13:07.909491273Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -282,6 +282,13 @@ comments:
   modified_at: 2026-12-22T06:44:18.701978956Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2a263-efb0-7d70-a134-93c11b669f6f
+  author: joe
+  content: 'ADVISOR SIGNED EXCEPTION 2026-12-23 03:15 for slice 2 on gate/seat_authority.rs: GRANTED, display only. Conditions: (1) the diff touches ONLY GrantInventory::text (and a new private helper it alone calls) plus a unit test; no other function, type, or struct field in the file changes. The reviewer is asked to confirm that. (2) --json output is byte-identical, which a test asserts. (3) Grouping never hides a refused grant: each distinct refusal reason appears with its count, and any grant expiring within 1 h is still visible (the earliest expiry per group covers it). (4) The ''full list: aida mandate status --json'' line is always printed when anything was grouped. At most 60 code lines, codex review, integration route, no fix round.'
+  created_at: 2026-12-23T10:13:07.909491273Z
+  modified_at: 2026-12-23T10:13:07.909491273Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
