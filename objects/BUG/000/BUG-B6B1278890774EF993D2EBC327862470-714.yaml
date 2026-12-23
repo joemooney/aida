@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T10:05:15.656375047Z
+modified_at: 2026-12-23T10:07:30.373139173Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -37,11 +37,13 @@ tags:
 - deferred-comment:finding-hash:a4cabd88
 - deferred-comment:finding-hash:a6d48298
 - deferred-comment:finding-hash:c27a4921
+- deferred-comment:finding-hash:c9643405
 - deferred-comment:finding-hash:ce2df562
 - deferred-comment:finding-hash:d01810bd
 - deferred-comment:finding-hash:d916a5ab
 - deferred-comment:finding-hash:e66cebf9
 - deferred-comment:finding-hash:ea4d82e2
+- deferred-comment:finding-hash:ef88ce26
 relationships:
 - rel_type:
     custom: implemented-by
@@ -626,6 +628,30 @@ comments:
   modified_at: 2026-12-23T10:05:15.656375047Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a25e-c845-7431-aa35-1c73190e6996
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef88ce26
+
+    from-review:PR-6484
+    Reviewed sha: b98b1a22f6a4daa82e243426e4cc194cc4b34181
+
+    S1 P3 promises the final fallback is HEAD's commit and says a tag cannot stand in. Lines 2588–2592 use the DWIM revision name HEAD^{commit}. If HEAD is unborn and a tag named HEAD exists, Git's ref expansion can skip the unresolved actual HEAD and select refs/tags/HEAD, giving the branch a commit from the tag instead of refusing the missing HEAD commit. The pinned default branch 0126c267482035a60ed17b786aca665ffab7812f also delegates the symbolic spelling to Git, so this finding concerns the S1 exact fallback claim. Read the actual worktree HEAD before peeling and add an unborn-HEAD collision case. Evidence: https://github.com/git/git/blob/v2.43.0/object-name.c#L921-L934 https://github.com/git/git/blob/v2.43.0/refs.c#L702-L729
+  created_at: 2026-12-23T10:07:30.373109365Z
+  modified_at: 2026-12-23T10:07:30.373109365Z
+  session_id: 01a2a25b0202
+- id: 01a2a25e-c845-7431-aa35-1c8cc09b3b12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9643405
+
+    from-review:PR-6484
+    Reviewed sha: b98b1a22f6a4daa82e243426e4cc194cc4b34181
+
+    Lines 1210–1218 create a tag named origin/main but never create refs/remotes/origin/main. The PR body describes a collision with a real tracking ref. This case verifies tag-only fallback to local main. Add a true two-ref collision with separate commits to verify the selected real remote start, while preserving the existing missing-ref coverage.
+  created_at: 2026-12-23T10:07:30.373138238Z
+  modified_at: 2026-12-23T10:07:30.373138238Z
+  session_id: 01a2a25b0202
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
