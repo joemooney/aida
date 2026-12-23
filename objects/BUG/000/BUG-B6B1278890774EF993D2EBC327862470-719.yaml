@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T12:05:16.897539292Z
+modified_at: 2026-12-23T12:33:12.294972968Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3b0d3e94
@@ -155,6 +155,30 @@ comments:
     A reference merge (commit 1ff4d3fde0a9, `(Refs BUG-2995)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T12:00:21.251987036Z
   modified_at: 2026-12-23T12:00:21.251987036Z
+- id: 01a2a2e4-2ce6-7303-b08e-e56aac7cce60
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2f739382a314b35d57f241b0a9d6a62d952bc651. Reviewed the merge-base diff against origin/main (1ff4d3fde0a901f6cadf4cee50591ca525fd4187), the native working-tree diff against HEAD, and untracked additions (none).
+
+    AC1: [evidence: behavioral-test] PASS. The CLI test at aida-cli/tests/task_2347_mail_health.rs:231 covers a missing directory, a file in place of a directory or parent, retry on permission denial, a valid project, and the same project after config removal. The final path exits 79 and emits one line with the project and disable command. The unit test at aida-cli-lib/src/mailbox_wake_run_tests.rs:682 verifies that systemd treats 79 as final.
+    AC2: [evidence: behavioral-test] PASS under the advisor's report-only ruling. The fixture at aida-cli/tests/task_2347_mail_health.rs:292 exercises failed and inactive enabled units, an exit-code result after 100 restarts, an orphan exit, an escaped name, a disabled unit, and a unit still retrying. It checks the rendered commands, safe_heal=false, and the exact list/show-only call log.
+    AC3: [evidence: behavioral-test] PASS. The tests at aida-cli-lib/src/mailbox_wake_run_tests.rs:1377 and :1403 exercise reset-before-start and verify the 7200-second and 100-start directives in [Unit].
+
+    Cross-reference probe: project discovery uses the local .aida/config.toml marker, the exit status is shared by the generated unit and doctor, and the printed commands share the shell-word quoting helper.
+    Format probe: systemd properties are read by name regardless of line order. An unavailable restart count does not imply a rate limit. Escaped unit names stay literal in the suggested commands.
+    Multiplicity probe: discovery deduplicates names, ignores disabled entries, and reports each eligible stopped unit. Fixtures cover an empty manager response, a single replaced program, and several stopped units.
+    Adversarial probe: file replacement and EACCES are distinguished. A hanging systemctl probe retains the existing deadline behavior and base health result. The first compile caught a moved error value in a guard, fixed by borrowing it. The first integration run exposed a group-writable .aida fixture under umask 0002, fixed with an explicitly private directory and canonical fixture paths.
+    Authority probe: doctor extends advisory findings after the heal and exit-status decisions and only reads manager state. The CLI call-log test proves no systemctl mutations ran.
+
+    Validation: nine targeted Rust tests executed and passed (three wake-unit, two doctor-unit, four CLI integration). Formatting and git diff checks passed. The fast gate passed before the fixture correction, and a rerun is underway. Hosted CI has no publication head yet.
+
+    Residual scope: existing installations need the regenerated unit. The already-approved follow-ups cover a checkout-local ExecStart that vanishes before AIDA starts and a project that disappears under an already-running watcher. Systemd 255 behavior is from the advisor's measurement and is modeled by the test fixture.
+  created_at: 2026-12-23T12:33:12.294972968Z
+  modified_at: 2026-12-23T12:33:12.294972968Z
+  session_id: 01a2a2ca573f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
