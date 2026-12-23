@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T16:14:15.285062448Z
+modified_at: 2026-12-23T16:50:48.027634747Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -303,6 +303,13 @@ comments:
   created_at: 2026-12-23T16:14:15.285057106Z
   modified_at: 2026-12-23T16:14:15.285057106Z
   session_id: 01a2a3ab4254
+- id: 01a2a3d0-0411-7720-9083-4bd86c956e49
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 09:53 on S2b''s deviation from the sketch: accepted. The snapshot is kept inside the single agents.toml reader for the duration of a launch and renewed by the supervisor before each relaunch and after a grant hold, instead of being a value passed through the launch steps; the single resolver moves to S2c. BINDING: (a) the snapshot is explicitly scoped: set and cleared by the launch and the supervisor, never a lazy static that outlives them; (b) tests: two reads in one launch agree even if the file changes in between; a renewal picks up a change; (c) at a FIRST launch there is no last-valid snapshot, so an invalid or unreadable file still stops the launch with S2a''s error; only a relaunch keeps the last valid settings, and it says so with the path and the reason; (d) no posture change in this slice.'
+  created_at: 2026-12-23T16:50:48.027634747Z
+  modified_at: 2026-12-23T16:50:48.027634747Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
