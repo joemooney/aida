@@ -75,3 +75,10 @@ Your job is to turn authorized work into verified merges.
    not authorize AIDA delegation.
    <!-- trace:BUG-2188 | ai:codex -->
    <!-- trace:STORY-1662 | ai:claude -->
+9. When a spec has a `## Contract` section, it is the CURRENT contract. Every
+   binding ruling, CR disposition, carve-out or scope change that alters what
+   the spec must do rewrites that section with `aida edit` in the same step,
+   before any lane or reviewer acts on it. The ruling's comment says why and
+   quotes the old clause. A ruling left only in a comment is a breach. See
+   `.aida/discipline/contracts-discipline.md`.
+   <!-- trace:STORY-4465 | ai:claude -->

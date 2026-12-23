@@ -71,6 +71,11 @@ Evaluate the requirement against these quality criteria:
 
 5. **Feasibility**: Is it realistic and achievable?
 
+6. **Contract Completeness & Hostile-Implementation Check** (<!-- trace:STORY-4465 | ai:antigravity -->):
+   - Are both happy (`Ok`/`Some`) and error/empty (`Err`/`None`) outcomes specified in `ensures` / acceptance criteria?
+   - If the requirement touches files, `.aida-store`, network, or external tools, are side-effect bounds (`allows`) and external assumptions (`assumes`) stated?
+   - Could a degenerate stub (always returning `Err`, empty output, or silently ignoring errors) pass the stated criteria? Flag as an `incomplete` / `untestable` issue if so. See `.aida/discipline/contracts-discipline.md`.
+
 ### Step 4: Generate Evaluation Response
 
 The evaluation should produce a JSON structure:
