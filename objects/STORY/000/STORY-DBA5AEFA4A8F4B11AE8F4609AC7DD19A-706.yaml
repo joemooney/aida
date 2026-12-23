@@ -1,5 +1,6 @@
 id: 01a2a4d9-a68a-7e81-bf68-bc3bac410eef
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-706
+agreed_id: STORY-4497
 title: 'Review PR-6510: [AI:codex] feat(deputy): deputy shell list has JSON output (Refs TASK-4407)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a492`) for branch `int/task-4407-a1-deputy-list-json`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-23T21:41:09.488020561Z
   session_id: 01a2a492cd3d
+  changes: []
+- id: 01a2a4dc-e81e-75e2-87b3-57da77b94837
+  author: joe
+  timestamp: 2026-12-23T21:44:30.494645697Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 72717e3cb8f0193ddccb0aae996dae6052907d10
