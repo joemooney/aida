@@ -1,0 +1,28 @@
+id: 01a2a31c-819a-7052-bff1-2742a2a2c1bd
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-721
+agreed_id: BUG-2997
+title: Autoland's red-CI rework lane briefs itself from the newest advisor comment, not the failing check
+description: |
+  Joe's autoland timer (~/bin/aida-autoland.sh) saw PR-6491 red (05:56:51) and launched a codex rework lane for STORY-4456 on dell1 (05:59:22, ~/.aida/autoland.log). The lane's binding "ADVISOR BRIEF" was built from the newest advisor spec comment, my 05:48 ruling, which described a test-only POST-LANDING follow-up ("Follow-up is test only: the sort-order and omitted-only fixtures"). The lane built those fixtures and pushed them with `aida ship --from-seat` onto the open branch at 06:19. It never touched the red test, so CI stayed red, and it raced the integration seat, which was fixing the real failure.
+
+  ## Acceptance
+  - AC1: A red-CI rework lane's brief names the failing check(s) and the failing test names from the CI run as its primary task. An advisor spec comment enters the brief only if it is a rework ruling for that PR's current head (for example `aida queue rework --ruling`), never a general spec comment or a follow-up note.
+  - AC2: Autoland launches no rework lane for a PR whose branch has a push or a live seat lease newer than the red run, and logs why it skipped.
+  - AC3: Autoland honours the fleet-wide one-spec-at-a-time order when it's in force (a setting, default unchanged), and logs the skip.
+  - AC4: Tests for AC1 (a general advisor comment present, no rework ruling: the brief has only the CI failure) and AC2.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T13:34:44.122792027Z
+modified_at: 2026-12-23T13:34:44.122792027Z
+req_type: Bug
+filed_at:
+  code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1ff4d3fde0a
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
