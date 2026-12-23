@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T13:24:03.141844391Z
+modified_at: 2026-12-23T13:25:43.499511327Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:009bbd95
@@ -275,6 +275,13 @@ comments:
   created_at: 2026-12-23T13:24:03.141843442Z
   modified_at: 2026-12-23T13:24:03.141843442Z
   session_id: 01a2a30f9834
+- id: 01a2a314-44b6-7973-9e1c-b7e3eb900ba1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 06:27 on #6493 (fresh slice 3): approved over codex, FIFO finding non-blocking. BINDING for slice 4: a regular-file check before reading FragmentPath, and the read inside the probe budget. Into slice 4 if it fits, else a follow-up: no evidence from a nonzero show; ActiveState re-confirmed in the same show call; status 200 (units installed by #6485) recommends reinstalling, not restarting.'
+  created_at: 2026-12-23T13:25:43.499511327Z
+  modified_at: 2026-12-23T13:25:43.499511327Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
