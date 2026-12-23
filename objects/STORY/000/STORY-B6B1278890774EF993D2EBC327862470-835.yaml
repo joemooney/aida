@@ -3386,6 +3386,22 @@ comments:
   created_at: 2026-12-23T04:57:05.260885903Z
   modified_at: 2026-12-23T04:57:05.260885903Z
   session_id: 01a2a140fcbe
+- id: 01a2a161-0bad-70c0-988e-2e4814a3fa9b
+  author: joe
+  content: |
+    Late policy check: store read time measured (product, 2026-12-22), the condition set by the reviewer and the advisor before `auto_train_supervised_under_mandate` is turned on.
+    Method: the real function (`load_review_story_inventory_with`, with the late check's readers) from main 5fe3a79a97b, agent profile, on a copy of the store with 11,098 objects.
+    Results:
+    - the machine that runs the trains, on the live store's disk: 5.2 to 5.5 s with the files dropped from memory first (three runs), 2.0 to 3.0 s when they are in memory; load 10 to 20
+    - the lane host, in memory: 2.7 to 3.0 s (five runs); load about 16
+    - a slower data disk on the first machine, files not in memory: 4.7 to 7.3 s (three runs)
+    Reading: it fits, with 9 to 10 s left for the lookups in the ordinary cold case. The read grows with the store (about 0.5 s per 1,000 objects from disk), so the margin shrinks as the store grows.
+    Limit: 15 s, shared with the forge lookups made in the same check.
+    Not measured: the forge lookups themselves, and this read at load 50 or more. Overrunning the limit refuses the merge; it does not let it through.
+  created_at: 2026-12-23T05:30:21.146667256Z
+  modified_at: 2026-12-23T05:30:21.146667256Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
 - id: 01a2a161-2cd0-7d13-9dca-127430b04c1b
   author: aida-auto-bump
   content: |-
