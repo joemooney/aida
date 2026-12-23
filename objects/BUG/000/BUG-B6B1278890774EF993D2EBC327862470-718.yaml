@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T05:54:45.326340648Z
+modified_at: 2026-12-23T05:57:37.534611841Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36104ca4
@@ -97,6 +97,44 @@ comments:
   created_at: 2026-12-23T05:54:45.326340648Z
   modified_at: 2026-12-23T05:54:45.326340648Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a17a-060a-7ea2-a0c7-0063530714b0
+  author: joe
+  content: |
+    # Sketch: BUG-2994 criterion 1, a wrong nonce-era marker blocks a healthy mailbox
+    Product, 2026-12-22. For the advisor's ruling. No code yet.
+
+    ## Finding: no `.source-id` was lost (this answers criterion 3)
+    - The live mailbox directory was created on 12-01 and never had a nonce. Proof: SHA-256(common Git dir, admin "", dev:ino) WITHOUT a nonce is 59de8dc24720..., which is exactly the key of the only source record for this path, device and inode. That record is open (generation 5862, last written 12-22 14:52). With a nonce the key would differ.
+    - The marker that says "this checkout has carried a nonce" was created 12-22 14:54:14. In that minute a test run created about 30 temporary mailboxes in `.aida/tmp/ref4407tmp/` INSIDE the primary checkout; their source records are in the same anchor. It was my run (product seat, TASK-4407 reference), with TMPDIR set there.
+    - Mechanism: a mailbox in a subfolder resolves to the surrounding repository. Its marker is keyed on (common Git dir, worktree admin name) only, so a new mailbox in ANY subfolder marks the whole checkout. The checkout's own nonce-less mailbox is refused from then on.
+    - This can hit users too: two AIDA projects in subfolders of one repository share a marker.
+    - Not explained: the banner counts from about 12:09, before the marker. That hello was sent earlier; why it was unread until 14:54 is not known.
+
+    ## Consequence for the repair
+    Minting a new `.source-id` would be the WRONG repair: the source key would change, and the mailbox would turn into a new source next to its own open record. The right repair is to drop the wrong marker. The key stays the same, so receipts, deliveries and records stay valid and no mail is moved, lost or shown again.
+
+    ## Slice A: drop a marker that is proven wrong (heals the live mailbox)
+    In `source_nonce` (`aida-core/src/mailbox_lifecycle/mod.rs`), next to the existing drop of a stale marker and under the same Lifecycle lock. Only for a mailbox without a nonce file, and only if ALL hold:
+    1. a source record exists under the key WITHOUT a nonce, for this path, admin, device and inode;
+    2. that record is open;
+    3. no other record names this path, device and inode. A mailbox that carried a nonce and admitted a writer has a second record, so it keeps refusing.
+    Anything unreadable or ambiguous refuses as today, with today's message.
+    Automatic, like the stale-marker drop: no new command, nobody touches `.aida/mailbox`, and every seat heals on the next binary. Alternative: the same proof behind `aida doctor heal`, which a person has to run. I recommend automatic.
+    Tests: heals and keeps the key, receipts and messages; refuses with a second record, with a fenced or retired record, with no record, with an unreadable record. One must-fail per condition.
+    Size: about 35 code lines.
+
+    ## Slice B: a nested mailbox no longer marks the checkout (prevention)
+    Put the mailbox's path relative to the worktree root into the marker's key when it is not the root's own `.aida/mailbox`; the root's marker keeps its name. Test: creating a mailbox in a subfolder leaves the root's nonce-less mailbox usable; must-fail on the old key. About 20 lines. Order: A first (it heals), then B.
+
+    ## Residual risk of A
+    A nonce mailbox that (a) reuses the inode of a legacy mailbox deleted by hand whose record is still open, (b) then loses its nonce, and (c) never admitted a writer, would be taken for the legacy one. With no admitted writer it holds no covered mail.
+
+    ## Also seen, not in these slices
+    The temporary mailboxes left about 30 open source records in the live anchor. Harmless, but `mailbox gc` should be able to clear records whose directory is gone.
+  created_at: 2026-12-23T05:57:37.534611841Z
+  modified_at: 2026-12-23T05:57:37.534611841Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
