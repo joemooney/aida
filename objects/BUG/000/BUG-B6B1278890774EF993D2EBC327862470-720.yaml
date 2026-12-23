@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:39:28.690751171Z
+modified_at: 2026-12-23T14:40:46.212532724Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -124,6 +124,13 @@ comments:
   created_at: 2026-12-23T14:39:28.690750347Z
   modified_at: 2026-12-23T14:39:28.690750347Z
   session_id: 01a2a355582e
+- id: 01a2a358-f771-7bf2-8eba-01b39d6378d1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 07:42 on #6495 (S1): B, one fix commit as a stated exception. F1 regresses an existing privacy guard (launch output redacts --prompt text), so it blocks even though the exposure is only the same user''s terminal; we don''t land a guard regression for a slot. The fix: the notice prints no command, only ''exit it and start it again the way you started it'', which also settles the path and line-break deferrals. F7: tests for [agents] contained and bypass, and that the next child keeps its settings. Codex re-review; a further request-changes closes it. Missing 08:19 by a few minutes is accepted.'
+  created_at: 2026-12-23T14:40:46.212532724Z
+  modified_at: 2026-12-23T14:40:46.212532724Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
