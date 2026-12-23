@@ -1,0 +1,36 @@
+id: 01a2a475-6715-7440-93cc-d5122e193e15
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1124
+title: 'Review PR-6506: [AI:claude] promote(integration): 196, whoami grant line names delegated seats (Refs STORY-4484)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-196`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6506>
+  - Branch: `promote/integration-196` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4484
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6506` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T19:51:27.253207434Z
+modified_at: 2026-12-23T19:51:27.253207434Z
+req_type: Story
+filed_at:
+  code_sha: 0baa9d4cf2d2a5c97bfcb0460dabe9733594ed85
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 066ffe11e45
+  vendor: claude
+  session: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
