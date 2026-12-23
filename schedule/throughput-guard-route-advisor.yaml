@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '[STUCK-REWORK] #6458 has changes requested at 9fde6cee (round 1) and no lane or session on it for 60 min -> route rework of #6458 to a lane'
+note: '[STUCK-MERGE-RED] #6467 is approved at 64e6f04d but its CI is red (Build (ubuntu-latest) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 51251068866''s tested base is unknown: checkout log has no merge commit for this PR), for 31 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (lib-1)` names no failing test -> read the failed job on #6467: rerun it once if the failure is unrelated to the change, otherwise route rework'
 due_since: 2026-12-22T07:34:39.755482701Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-23T02:46:05Z
+  trip_id: throughput-guard-route-advisor@2026-12-23T05:28:44Z
   job: throughput-guard
-  error: '[STUCK-REWORK] #6458 has changes requested at 9fde6cee (round 1) and no lane or session on it for 60 min -> route rework of #6458 to a lane'
+  error: '[STUCK-MERGE-RED] #6467 is approved at 64e6f04d but its CI is red (Build (ubuntu-latest) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 51251068866''s tested base is unknown: checkout log has no merge commit for this PR), for 31 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (lib-1)` names no failing test -> read the failed job on #6467: rerun it once if the failure is unrelated to the change, otherwise route rework'
