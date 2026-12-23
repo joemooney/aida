@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-23T21:48:50.888321873Z
+modified_at: 2026-12-23T21:49:02.601704583Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d5d450e
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-23T21:48:50.888321041Z
   modified_at: 2026-12-23T21:48:50.888321041Z
   session_id: 01a2a4ddb2e4
+- id: 01a2a4e1-107d-7770-800f-ab9dd7c02166
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 14:49 on #6511 @c363a532, codex r1 REQUEST-CHANGES: all four findings are BINDING, in one text-only fix round. (1) A3: in aida-review, probe-6 contract alerts stay informational in the worksheet and verdict routing and never grade PARTIAL/FAIL on their own; independently evidenced defects keep the normal policy. Correct the discipline note''s ''the landing reads the section''. (2) A4: add the rule at the advisor ruling point in standing-orders/advisor.md (rulings, carve-outs, scope changes rewrite the Contract section in the same step). (3) Probe 6 triggers on every documented marker prefix (//, #, --) in base or head, including deleted blocks and files. (4) The validator example gets an explicit success condition and output correspondence, so the always-Err and always-empty-Ok implementations fail it. A second request-changes = close and re-slice.'
+  created_at: 2026-12-23T21:49:02.601704583Z
+  modified_at: 2026-12-23T21:49:02.601704583Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
