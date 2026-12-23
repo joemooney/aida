@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T11:30:56.530992401Z
+modified_at: 2026-12-23T11:40:00.801982824Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3b0d3e94
@@ -140,6 +140,13 @@ comments:
   created_at: 2026-12-23T11:36:05.860303667Z
   modified_at: 2026-12-23T11:36:05.860303667Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a2b3-7a7f-73c1-abc8-9c74f528d0ba
+  author: joe
+  content: 'Advisor ruling 2026-12-23: criterion 2 is read as report-only. Doctor lists the stopped mail-wake services and prints the command to remove or restart each one; it runs nothing itself (safe_heal false). Measured on systemd 255: after the start limit, Result stays exit-code and start-limit-hit does not appear, so doctor uses NRestarts and says ''after N automatic restarts''.'
+  created_at: 2026-12-23T11:40:00.801982824Z
+  modified_at: 2026-12-23T11:40:00.801982824Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
