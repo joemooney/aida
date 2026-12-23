@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2995",
+  "publishes": [
+    {
+      "at": "2026-12-23T12:48:55.563239659Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-23T12:48:55.421530765Z",
+      "spec": "BUG-2995",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "1ff4d3fde0a901f6cadf4cee50591ca525fd4187",
+        "pr": 6487,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
