@@ -1,0 +1,34 @@
+id: 01a2a52b-fa7b-7d82-8925-7c2356f4e385
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-707
+title: 'Review PR-6508: [AI:claude] feat(agents): a rotating Claude seat takes over tighter containment at its next relaunch (Refs BUG-2996)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a4e0`) for branch `bug-2996-s2c2-apply`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6508>
+  - Branch: `bug-2996-s2c2-apply` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2996
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6508` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T23:10:52.539132228Z
+modified_at: 2026-12-23T23:10:52.539132228Z
+req_type: Story
+filed_at:
+  code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d87f3534e86
+  session: 01a2a4e0b236
