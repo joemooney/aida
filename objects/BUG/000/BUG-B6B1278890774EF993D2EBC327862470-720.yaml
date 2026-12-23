@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:55:56.847882662Z
+modified_at: 2026-12-23T14:58:02.347538620Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -209,6 +209,13 @@ comments:
   created_at: 2026-12-23T14:55:56.847881818Z
   modified_at: 2026-12-23T14:55:56.847881818Z
   session_id: 01a2a363b766
+- id: 01a2a368-c6eb-77a2-8461-203996e0bf69
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 07:59 on #6495 r1: approved over codex''s FIFO finding (non-blocking; main hangs on the same state). BINDING for S2: one bounded, non-blocking read per file into one snapshot; the baseline from the launch''s own resolution (role table applied or not); a recheck after the grant hold; the source named; missing vs unreadable told apart.'
+  created_at: 2026-12-23T14:58:02.347538620Z
+  modified_at: 2026-12-23T14:58:02.347538620Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
