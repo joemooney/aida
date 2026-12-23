@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T03:51:37.150599255Z
+modified_at: 2026-12-23T04:18:54.473920278Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3337,6 +3337,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 20:58 on the #6461 @039d0eb167f8 request-changes (seq 2, untested-path): I take the reviewer''s second offered fix. Slice b2 MUST port these refusal tests from the closed predecessor 323ed83cb6b onto the late_policy_refusal helper, as acceptance items next to its existing test commit 6d93d037157: (1) late_policy_refuses_missing_baseline_or_unreadable_coverage and its _objects variant, covering check_car_policy pr_train_verified.rs:1482-1485 and the objects folder at :401-403; (2) late_policy_respects_claim_changes_guided, covering supervision-without-mandate-cover at :1516-1518; (3) late_policy_uses_pinned_paths_for_the_unset_default and its _safe and _unreadable variants, covering :1505-1506. b2 does not land without all of them. Why this and not a fix round: the review found no production defect, every arm is fail-closed today, and the gap is regression protection that b2 already owns. The deferred PR-text item is done (the body was updated at 20:50, head unchanged). The re-review at the same head checks only that this ruling covers the four arms.'
   created_at: 2026-12-23T03:51:37.150599255Z
   modified_at: 2026-12-23T03:51:37.150599255Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a11f-a451-74e0-9112-13745e6309a1
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-22 21:20: the b2 brief @691007b61529 is SIGNED (reference-STORY-3181-b2.patch, tests only, +192/-5, one file, within the 220 cap; eight arms each caught by their named must-fails, logs in .aida/tmp/b2-logs/). Route A after #6461 lands: rebase, run the full gates, push, then an independent review.'
+  created_at: 2026-12-23T04:18:54.473920278Z
+  modified_at: 2026-12-23T04:18:54.473920278Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
