@@ -2834,10 +2834,29 @@ pub(crate) struct DoctorArgs {
     pub cmd: Option<crate::cli::DoctorCommand>,
 }
 
+/// `aida doctor heal` without a category only lists. A repair option in front
+/// of it, such as `aida doctor --fix=agreed-ids --yes heal`, would run first,
+/// so the two together are refused before anything runs.
+// trace:STORY-4482 | ai:claude
+fn refuse_repair_with_bare_heal(args: &DoctorArgs) -> Result<()> {
+    let bare = matches!(
+        args.cmd,
+        Some(cli::DoctorCommand::Heal { category: None, .. })
+    );
+    let repairs = args.heal || args.yes || args.force || args.fix_sandbox || args.fix.is_some();
+    anyhow::ensure!(
+        !(bare && repairs),
+        "`aida doctor heal` without a category only lists what can be healed. Name a category, \
+         or leave out `heal` to run the repair option"
+    );
+    Ok(())
+}
+
 // Doctor commands run before storage init — they may need to operate
 // on broken or partially-migrated stores. trace:EPIC-19 | ai:claude
 fn run_doctor(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
     let args = <DoctorArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
+    refuse_repair_with_bare_heal(&args)?;
     let DoctorArgs {
         lane_host,
         lane_binaries,
