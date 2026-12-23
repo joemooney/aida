@@ -1108,10 +1108,12 @@ pub(crate) fn unit_text(project: &Path, aida: &Path, codex: &Path) -> Result<Str
         codex.to_string_lossy().into_owned(),
     ];
     let exec: Vec<String> = argv.iter().map(|a| systemd_quote(a)).collect();
+    // 200 is systemd's own status for a WorkingDirectory it cannot enter: the
+    // project is gone, so another try cannot help. trace:BUG-2995 | ai:claude
     Ok(format!(
         "# {UNIT_MARKER}\n[Unit]\nDescription=AIDA mail wake for armed Codex sessions\n\
          [Service]\nType=simple\nUMask=0077\nWorkingDirectory={}\nExecStart={}\n\
-         Restart=on-failure\nRestartSec=30\n[Install]\nWantedBy=default.target\n",
+         Restart=on-failure\nRestartSec=30\nRestartPreventExitStatus=200\n[Install]\nWantedBy=default.target\n",
         directory,
         exec.join(" ")
     ))

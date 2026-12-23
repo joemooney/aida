@@ -675,6 +675,25 @@ fn story_home_096_unit_quotes_specifiers_and_carries_its_marker() {
     );
 }
 
+/// systemd ends a unit whose project folder is gone with status 200, before
+/// AIDA runs. That is final; every other failure is still tried again.
+// trace:BUG-2995 | ai:claude
+#[test]
+fn bug_2995_a_missing_project_folder_is_final_for_the_wake_unit() {
+    let text = unit_text(
+        Path::new("/gone"),
+        Path::new("/bin/aida"),
+        Path::new("/bin/codex"),
+    )
+    .unwrap();
+    let (_, service) = text.split_once("\n[Service]\n").unwrap();
+    let (service, _) = service.split_once("\n[Install]\n").unwrap();
+    let lines: Vec<_> = service.lines().collect();
+    assert!(lines.contains(&"WorkingDirectory=/gone"), "{text}");
+    assert!(lines.contains(&"Restart=on-failure"), "{text}");
+    assert!(lines.contains(&"RestartPreventExitStatus=200"), "{text}");
+}
+
 // `wake-snapshot --recipient` narrows, never widens: another session's
 // armed inbox is refused to any caller that does not hold the watcher lock,
 // and a second watcher cannot take the lock.
