@@ -103,15 +103,14 @@ fn init_repo() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     (base, repo, home)
 }
 
-#[test]
-fn queue_done_non_interactive_without_yes_marks_done_not_cancelled() {
-    let (_base, repo, home) = init_repo();
+/// Files an approved spec and queues it; returns its id.
+fn queued_spec(repo: &Path, home: &Path) -> String {
     // ADR-66: the advisor-gated setup writes ride a validated seat grant.
     // trace:STORY-1473 | ai:claude
-    let grant = support::grant_seat(&home, &repo, "advisor", &[]);
+    let grant = support::grant_seat(home, repo, "advisor", &[]);
 
     // File + queue an approved spec (advisor-gated writes).
-    let add = aida(&repo, &home)
+    let add = aida(repo, home)
         .env("AIDA_SESSION_ROLE", "advisor")
         .env("AIDA_SESSION_GRANT", &grant)
         .args([
@@ -137,7 +136,7 @@ fn queue_done_non_interactive_without_yes_marks_done_not_cancelled() {
         .unwrap_or_else(|| panic!("could not parse spec id from:\n{add_out}"))
         .to_string();
 
-    let qadd = aida(&repo, &home)
+    let qadd = aida(repo, home)
         .env("AIDA_SESSION_ROLE", "advisor")
         .env("AIDA_SESSION_GRANT", &grant)
         .args(["queue", "add", &spec])
@@ -148,6 +147,45 @@ fn queue_done_non_interactive_without_yes_marks_done_not_cancelled() {
         "aida queue add failed: {}",
         String::from_utf8_lossy(&qadd.stderr)
     );
+    spec
+}
+
+/// Runs `cmd` for a person who types `reply`: stdin is a terminal with the
+/// line already typed, stdout and stderr stay apart.
+// trace:STORY-4482 | ai:claude
+fn typing(cmd: &mut Command, reply: &str) -> std::process::Output {
+    use std::os::fd::{FromRawFd, OwnedFd};
+    let (mut master, mut slave) = (-1, -1);
+    let none = std::ptr::null_mut();
+    // SAFETY: both descriptors are fresh and owned from here on.
+    let (master, slave) = unsafe {
+        assert_eq!(
+            libc::openpty(&mut master, &mut slave, none, none.cast(), none.cast()),
+            0
+        );
+        (OwnedFd::from_raw_fd(master), OwnedFd::from_raw_fd(slave))
+    };
+    let mut keyboard = std::fs::File::from(master);
+    std::io::Write::write_all(&mut keyboard, reply.as_bytes()).unwrap();
+    cmd.env("AIDA_AGENT_OUTPUT", "0")
+        .stdin(slave)
+        .output()
+        .expect("run aida")
+}
+
+/// How stderr looks from the prompt on.
+fn from_prompt(out: &std::process::Output) -> String {
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let at = stderr
+        .find("To confirm")
+        .unwrap_or_else(|| panic!("{out:?}"));
+    stderr[at..].to_string()
+}
+
+#[test]
+fn queue_done_non_interactive_without_yes_marks_done_not_cancelled() {
+    let (_base, repo, home) = init_repo();
+    let spec = queued_spec(&repo, &home);
 
     // The headline: `queue done` WITHOUT -y, in a non-interactive context
     // (stdin closed => EOF on any prompt). `--skip-pr-check` bypasses ONLY the
@@ -242,4 +280,65 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
         list_out.contains("scratch"),
         "the role must still exist after the refused delete:\n{list_out}"
     );
+}
+
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_role_delete_asks_and_only_y_deletes() {
+    let (_base, repo, home) = init_repo();
+    let role = |args: &[&str], reply: &str| {
+        let out = typing(aida(&repo, &home).arg("role").args(args), reply);
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        out
+    };
+    role(&["add", "scratch", "--global"], "");
+    let listed = || {
+        let list = role(&["list"], "");
+        String::from_utf8_lossy(&list.stdout).contains("scratch")
+    };
+
+    let kept = role(&["delete", "scratch"], "n\n");
+    assert_eq!(
+        from_prompt(&kept),
+        "To confirm, type exactly:\n\n    y\n\n> Cancelled.\n"
+    );
+    assert!(listed());
+    let deleted = role(&["delete", "scratch"], "y\n");
+    assert_eq!(
+        from_prompt(&deleted),
+        "To confirm, type exactly:\n\n    y\n\n> "
+    );
+    assert!(!listed());
+}
+
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_queue_done_asks_and_only_y_marks_done() {
+    let (_base, repo, home) = init_repo();
+    let spec = queued_spec(&repo, &home);
+    let done = |reply: &str| {
+        let mut cmd = aida(&repo, &home);
+        cmd.args(["queue", "done", &spec, "--skip-pr-check"]);
+        let out = typing(&mut cmd, reply);
+        assert!(out.status.success(), "{out:?}");
+        out
+    };
+    let is_done = || {
+        let show = typing(aida(&repo, &home).args(["show", &spec]), "");
+        assert!(show.status.success(), "{show:?}");
+        String::from_utf8_lossy(&show.stdout).contains("Done")
+    };
+
+    let kept = from_prompt(&done("n\n"));
+    assert!(
+        kept.starts_with("To confirm, type exactly:\n\n    y\n\n> Cancelled."),
+        "{kept}"
+    );
+    assert!(!is_done());
+    let confirmed = from_prompt(&done("y\n"));
+    assert!(
+        confirmed.starts_with("To confirm, type exactly:\n\n    y\n\n> "),
+        "{confirmed}"
+    );
+    assert!(is_done());
 }
