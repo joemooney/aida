@@ -1418,6 +1418,27 @@ fn bug_2995_a_running_watcher_stops_only_when_its_project_stays_gone() {
     assert!(!pass(true));
     assert!(!pass(false));
     assert!(pass(false));
+    // Whatever AIDA could still find a store in keeps the service.
+    for folder in [".aida", ".aida-store", ".git"] {
+        std::fs::create_dir(dir.path().join(folder)).unwrap();
+        assert!(!project_gone(dir.path()), "{folder}");
+        std::fs::remove_dir(dir.path().join(folder)).unwrap();
+    }
+    for file in ["requirements.yaml", "requirements.db", ".git"] {
+        std::fs::write(dir.path().join(file), "").unwrap();
+        assert!(!project_gone(dir.path()), "{file}");
+        std::fs::remove_file(dir.path().join(file)).unwrap();
+    }
+    // So does a folder that cannot be read.
+    use std::os::unix::fs::PermissionsExt;
+    let allow = |mode| std::fs::set_permissions(dir.path(), PermissionsExt::from_mode(mode));
+    allow(0o000).unwrap();
+    let denied = std::fs::symlink_metadata(&marker).unwrap_err().kind();
+    let gone = project_gone(dir.path());
+    allow(0o700).unwrap();
+    // Root can read any folder.
+    assert_eq!(gone, denied == std::io::ErrorKind::NotFound);
+    assert!(project_gone(dir.path()));
 }
 
 // trace:BUG-2995 | ai:claude

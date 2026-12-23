@@ -1104,20 +1104,33 @@ pub(crate) fn unit_name(project: &Path) -> String {
 // trace:BUG-2995 | ai:claude
 pub(crate) const PROJECT_GONE: i32 = 79;
 
-/// Whether `project` does not exist or is no longer an AIDA project: the
-/// watcher finds its sessions under `.aida`. A folder that cannot be read is
-/// not gone; that is an ordinary failure, which systemd retries.
+/// Whether nothing of `project` is left. AIDA can still find or attach a store
+/// in a git checkout without `.aida`, so any of these names keeps the service.
+/// So does any error but "not found": systemd retries that failure.
 // trace:BUG-2995 | ai:claude
 fn project_gone(project: &Path) -> bool {
     use std::io::ErrorKind::{NotADirectory, NotFound};
-    match std::fs::metadata(project.join(".aida")) {
+    match std::fs::metadata(project) {
         // Something else has its place now, or the place of a parent.
-        Ok(found) => !found.is_dir(),
-        Err(e) => matches!(e.kind(), NotFound | NotADirectory),
+        Ok(found) if !found.is_dir() => return true,
+        Err(e) if matches!(e.kind(), NotFound | NotADirectory) => return true,
+        _ => {}
     }
+    [
+        ".aida",
+        ".aida-store",
+        ".git",
+        "requirements.yaml",
+        "requirements.db",
+    ]
+    .iter()
+    .all(|name| {
+        let found = std::fs::symlink_metadata(project.join(name));
+        found.is_err_and(|e| e.kind() == NotFound)
+    })
 }
 
-/// For a running watcher, which must not end for good because `.aida` was
+/// For a running watcher, which must not end for good because its project was
 /// away for a moment: gone now and on the pass before.
 // trace:BUG-2995 | ai:claude
 fn still_gone(project: &Path, before: &mut bool) -> bool {
