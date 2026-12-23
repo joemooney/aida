@@ -573,7 +573,8 @@ fn source_nonce(
             why: format!(
                 "is missing from a mailbox whose checkout has carried one (nonce era marker \
                  {}), so its source cannot be told apart from an earlier one. An older aida or \
-                 aida-server may have created it: restart those on this build. Then move the \
+                 aida-server may have created it: restart those on this build. First run \
+                 `aida doctor heal mailbox-marker`; only if it refuses, move the \
                  mailbox aside (`mv {} {}.orphaned`) so the next write creates a new one with \
                  its own nonce, and review any messages in the moved directory by hand",
                 marker.display(),
@@ -583,6 +584,57 @@ fn source_nonce(
         }),
         None => Ok(None),
     }
+}
+
+/// The nonce-era marker that wrongly refuses this checkout's mailbox: the
+/// mailbox has no nonce, and its own open record under the nonce-less key
+/// proves it never had one. `Ok(None)` when no marker blocks it; an error
+/// says why the proof fails. `drop` removes the marker under the Lifecycle
+/// lock; the key, and with it every receipt, stays the same.
+// trace:BUG-2994 | ai:claude
+pub fn wrong_nonce_era(project_root: &Path, drop: bool) -> std::io::Result<Option<PathBuf>> {
+    let mailbox = crate::mailbox::local_mailbox_dir(project_root);
+    if !mailbox.is_dir() {
+        return Ok(None);
+    }
+    let Some((marker, common, admin)) = era_marker_for(project_root)? else {
+        return Ok(None);
+    };
+    let anchor = marker.ancestors().nth(2).unwrap_or(&marker);
+    let _held = drop
+        .then(|| lock(anchor, LIFECYCLE_LOCK_TIMEOUT))
+        .transpose()?;
+    if std::fs::symlink_metadata(&marker).is_err() || read_source_id(&mailbox)?.is_some() {
+        return Ok(None);
+    }
+    let refuse = |why: String| Err(std::io::Error::other(why));
+    let meta = std::fs::metadata(&mailbox)?;
+    let key = source_key(&common, &admin, meta.dev(), meta.ino(), None);
+    let own = record_path(anchor, &key);
+    let Some(record) = read_json::<SourceRecord>(&own)? else {
+        return refuse(format!("no source record {}", own.display()));
+    };
+    let same_dir = |r: &SourceRecord| (r.dev, r.ino) == (meta.dev(), meta.ino());
+    if record.key != key || record.mailbox != mailbox || !same_dir(&record) {
+        return refuse(format!("{} describes another mailbox", own.display()));
+    }
+    if record.state != SourceState::Open {
+        return refuse(format!("the source record {} is not open", own.display()));
+    }
+    for entry in std::fs::read_dir(anchor.join(SOURCES_DIR))? {
+        let path = entry?.path();
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if path == own || name.starts_with('.') || !name.ends_with(".json") {
+            continue;
+        }
+        if read_json::<SourceRecord>(&path)?.is_some_and(|r| same_dir(&r)) {
+            return refuse(format!("{} records the same directory", path.display()));
+        }
+    }
+    if drop {
+        std::fs::remove_file(&marker)?;
+    }
+    Ok(Some(marker))
 }
 
 /// What a nonce-era marker records: the worktree admin entry it is keyed on

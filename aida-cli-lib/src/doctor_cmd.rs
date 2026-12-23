@@ -548,6 +548,10 @@ pub(crate) struct DoctorRunOptions {
 }
 
 #[cfg(test)]
+#[path = "tests/doctor_cmd_bug_2994_mailbox_marker_tests.rs"]
+mod bug_2994_mailbox_marker_tests;
+
+#[cfg(test)]
 #[path = "tests/doctor_cmd_bug_2490_tests.rs"]
 mod bug_2490_tests;
 
@@ -664,6 +668,10 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // trace:BUG-2722 | ai:codex
     if doctor_category_selected(opts.category.as_deref(), "repair-reservations")? {
         collect_repair_findings(&project_root, opts.category.is_none(), &mut findings)?;
+    }
+    // trace:BUG-2994 | ai:claude
+    if doctor_category_selected(opts.category.as_deref(), "mailbox-marker")? {
+        findings.extend(scan_mailbox_marker(&project_root, opts.category.is_some()));
     }
     // The tolerant loader leaves bad objects out; report each one separately
     // while retaining the other categories and safe heals.
@@ -2286,6 +2294,50 @@ fn doctor_heal_disposition(
     HealDisposition::Proceed
 }
 
+/// A marker that wrongly blocks the mailbox. Dropping it is a visible act:
+/// healable only when this category is `named`, never by a general `--fix`.
+// trace:BUG-2994 | ai:claude
+fn scan_mailbox_marker(project_root: &std::path::Path, named: bool) -> Option<DoctorFinding> {
+    let (safe_heal, summary) =
+        match aida_core::mailbox_lifecycle::wrong_nonce_era(project_root, false) {
+            Ok(None) => return None,
+            Ok(Some(marker)) => (
+                named,
+                format!(
+                    "a wrong marker blocks read receipts; no mail is lost ({})",
+                    marker.display()
+                ),
+            ),
+            Err(e) => (false, format!("cannot prove the mailbox marker wrong: {e}")),
+        };
+    Some(DoctorFinding {
+        category: "mailbox-marker".into(),
+        id: "mailbox".into(),
+        summary,
+        action: "aida doctor heal mailbox-marker".into(),
+        safe_heal,
+    })
+}
+
+fn heal_doctor_mailbox_marker(
+    project_root: &std::path::Path,
+    finding: &DoctorFinding,
+) -> Result<DoctorHealResult> {
+    let dropped = aida_core::mailbox_lifecycle::wrong_nonce_era(project_root, true)?;
+    Ok(DoctorHealResult {
+        category: finding.category.clone(),
+        id: finding.id.clone(),
+        action: "dropped the wrong mailbox marker".into(),
+        status: if dropped.is_some() {
+            "healed"
+        } else {
+            "skipped"
+        }
+        .into(),
+        detail: dropped.map(|marker| marker.display().to_string()),
+    })
+}
+
 fn collect_repair_findings(
     project_root: &std::path::Path,
     general: bool,
@@ -2524,6 +2576,10 @@ fn heal_doctor_finding(
         "stale-locks" => heal_doctor_stale_lock(finding),
         // trace:BUG-2531 | ai:claude
         "gate-ledger-bindings" => heal_doctor_gate_ledger_bindings(project_root, finding),
+        // trace:BUG-2994 | ai:claude
+        "mailbox-marker" if opts.category.is_some() => {
+            heal_doctor_mailbox_marker(project_root, finding)
+        }
         // trace:BUG-2211 | ai:claude
         "sandbox-config-lock" => heal_doctor_sandbox_config_lock(project_root, finding),
         // trace:TASK-1595 | ai:claude

@@ -956,6 +956,108 @@ fn a_nonce_less_mailbox_before_the_era_is_legacy() {
     );
 }
 
+/// A legacy mailbox with mail, refused because a mailbox in a subfolder
+/// marked the whole checkout, and its key before that.
+// trace:BUG-2994 | ai:claude
+fn wrongly_marked() -> (tempfile::TempDir, PathBuf, Source) {
+    let (dir, wt) = repo_with_worktree();
+    std::fs::create_dir_all(mailbox(&wt)).unwrap();
+    write_local_message(&wt, &message("m1")).unwrap();
+    let before = resolve_source(&wt).unwrap().expect("anchored");
+    assert!(record_path(&before.anchor, &before.key).is_file());
+    let sub = wt.join("sub");
+    std::fs::create_dir(&sub).unwrap();
+    write_local_message(&sub, &message("m2")).unwrap();
+    resolve_source(&sub).unwrap().expect("anchored");
+    let refused = resolve_source(&wt).unwrap_err().to_string();
+    assert!(
+        refused.contains("`aida doctor heal mailbox-marker`"),
+        "{refused}"
+    );
+    (dir, wt, before)
+}
+
+/// The proof fails with `why`, and neither a check nor a heal drops the marker.
+// trace:BUG-2994 | ai:claude
+fn assert_marker_kept(wt: &Path, why: &str) {
+    for drop in [false, true] {
+        let err = wrong_nonce_era(wt, drop).unwrap_err().to_string();
+        assert!(err.contains(why), "{err}");
+    }
+    assert!(resolve_source(wt).is_err(), "the marker still refuses");
+}
+
+// trace:BUG-2994 | ai:claude
+#[test]
+fn a_proven_wrong_era_marker_is_dropped_and_the_key_kept() {
+    let (_dir, wt, before) = wrongly_marked();
+    let marker = wrong_nonce_era(&wt, false).unwrap().expect("proven wrong");
+    assert!(marker.is_file(), "a check changes nothing");
+    assert!(resolve_source(&wt).is_err());
+    assert_eq!(wrong_nonce_era(&wt, true).unwrap(), Some(marker.clone()));
+    assert!(!marker.exists());
+    assert_eq!(resolve_source(&wt).unwrap().unwrap().key, before.key);
+    assert!(
+        !mailbox(&wt).join(SOURCE_ID_FILE).exists(),
+        "no nonce minted"
+    );
+    let kept = std::fs::read_dir(mailbox(&wt)).unwrap();
+    assert!(kept
+        .flatten()
+        .any(|e| e.file_name().to_string_lossy().contains("m1")));
+    assert_eq!(wrong_nonce_era(&wt, true).unwrap(), None, "nothing left");
+}
+
+// trace:BUG-2994 | ai:claude
+#[test]
+fn an_era_marker_is_kept_without_an_open_record_of_this_mailbox() {
+    let (_dir, wt, before) = wrongly_marked();
+    let path = record_path(&before.anchor, &before.key);
+    let record: SourceRecord = read_json(&path).unwrap().unwrap();
+    let mut changed = record.clone();
+    changed.state = SourceState::Fenced {
+        op_id: "op".into(),
+        reason: "test".into(),
+    };
+    write_json(&path, &changed).unwrap();
+    assert_marker_kept(&wt, "is not open");
+    let mut changed = record.clone();
+    changed.mailbox = wt.join("elsewhere");
+    write_json(&path, &changed).unwrap();
+    assert_marker_kept(&wt, "describes another mailbox");
+    std::fs::write(&path, "{").unwrap();
+    assert!(wrong_nonce_era(&wt, true).is_err(), "unreadable");
+    std::fs::remove_file(&path).unwrap();
+    assert_marker_kept(&wt, "no source record");
+}
+
+/// A second record of the same directory means it may have had a nonce.
+// trace:BUG-2994 | ai:claude
+#[test]
+fn an_era_marker_is_kept_when_another_record_names_the_directory() {
+    let (_dir, wt, before) = wrongly_marked();
+    let path = record_path(&before.anchor, &before.key);
+    let mut other: SourceRecord = read_json(&path).unwrap().unwrap();
+    other.key = "f".repeat(64);
+    let second = record_path(&before.anchor, &other.key);
+    write_json(&second, &other).unwrap();
+    assert_marker_kept(&wt, "records the same directory");
+    std::fs::write(&second, "{").unwrap();
+    assert!(wrong_nonce_era(&wt, true).is_err(), "unreadable");
+    assert!(resolve_source(&wt).is_err());
+}
+
+/// A mailbox that has its nonce is not blocked, and keeps its marker.
+// trace:BUG-2994 | ai:claude
+#[test]
+fn a_mailbox_with_its_nonce_keeps_its_era_marker() {
+    let (_dir, wt) = repo_with_worktree();
+    write_local_message(&wt, &message("m1")).unwrap();
+    let marker = only_era_marker(&wt);
+    assert_eq!(wrong_nonce_era(&wt, true).unwrap(), None);
+    assert!(marker.is_file());
+}
+
 /// The refusal for a lost nonce names the operator's recovery.
 // trace:TASK-b6b1278890774ef993d2ebc327862470-052 | ai:claude
 #[test]
