@@ -2429,7 +2429,16 @@ pub(crate) fn session_start_with_receipt(
     // checkout, the exclude and the lease from here.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-716.A1 | ai:claude
     let mut worktree_path = match explicit_path {
-        Some(p) => std::path::absolute(p).with_context(|| format!("resolve worktree path {p}"))?,
+        Some(p) => {
+            let path =
+                std::path::absolute(p).with_context(|| format!("resolve worktree path {p}"))?;
+            // trace:BUG-2992 | ai:claude
+            anyhow::ensure!(
+                path.to_str().is_some(),
+                "--path {p} is not valid UTF-8 here"
+            );
+            path
+        }
         None => pickup_worktree_path(&project_root, &slug)?,
     };
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.

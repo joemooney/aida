@@ -33,3 +33,23 @@ fn a_relative_path_names_one_folder_for_every_step() {
     let lease = leases.iter().find(|l| l.scope == "TASK-929921").unwrap();
     assert_eq!(lease.worktree_path.canonicalize().unwrap(), tree);
 }
+
+// trace:BUG-2992 | ai:claude
+#[test]
+fn a_non_utf8_cwd_refuses_the_relative_path() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    let bad = fx
+        .root
+        .join(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(b"\xff"));
+    std::fs::create_dir_all(&bad).unwrap();
+    std::env::set_current_dir(&bad).unwrap();
+    let err = format!("{:#}", start("TASK-929922", "../rel-tree").unwrap_err());
+    assert!(
+        err.contains("--path ../rel-tree is not valid UTF-8"),
+        "{err}"
+    );
+}
