@@ -8,12 +8,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-23T15:51:34.936866599Z
+modified_at: 2026-12-23T15:51:37.987688121Z
 req_type: Story
 tags:
 - seat-grant
 - ux
 - whoami
+comments:
+- id: 01a2a399-d8f0-7662-b407-029afe4b561b
+  author: joe
+  content: 'ADVISOR SIGN-OFF 2026-12-23 08:53, slice 1 for the integration track: whoami''s grant line and --format json show the grant''s delegated seats (''delegates: a, b'' or ''delegates: none''), display only, in whoami_view.rs, reading only what grant_status reads. At most 60 code lines plus tests, no gate/ files. JSON: add a field and change no existing one. S2 holds the source naming (unless the grant record already has its origin, in which case it goes in S1 if under the cap) and the launch line, which waits on STORY-HOME-1113 and STORY-4487. Mode set to drive.'
+  created_at: 2026-12-23T15:51:37.987688121Z
+  modified_at: 2026-12-23T15:51:37.987688121Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
