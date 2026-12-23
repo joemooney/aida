@@ -124,6 +124,7 @@ fn supervise_as(
         false,
         None,
         Supervision {
+            inputs: None,
             policy,
             on_gap,
             tick: &mut || std::thread::sleep(std::time::Duration::from_secs(1)),
@@ -619,6 +620,7 @@ exit 0
         false,
         None,
         Supervision {
+            inputs: None,
             policy: quick(),
             on_gap: &mut |_| {},
             tick: &mut || panic!("unexpected relaunch wait"),
@@ -688,8 +690,9 @@ fn bug_2996_a_launch_goes_by_one_reading_of_its_settings() {
     let _serial = crate::agent_rotation::supervisor_test_lock();
     let fx = fixture(
         r#"
-echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
-[ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
+case "$*" in *bypassPermissions*) mode=bypass;; *) mode=native;; esac
+echo "quiet=${AIDA_QUIET:-} $mode" >> "$AIDA_PROJECT_ROOT/quiet.log"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && : > "$AIDA_HOME/.aida/agents.toml" && handoff "continue"
 exit 0
 "#,
     );
@@ -708,6 +711,14 @@ exit 0
     env.set_key("PATH", format!("{}:/usr/bin:/bin", base.display()));
     env.set_key("AIDA_USER", "launch-operator");
     env.set_key("AIDA_HOME", base.join("home"));
+    // The first generation takes this back.
+    let role_table = "[agents.roles.implementer]\ncontained = false\n";
+    std::fs::create_dir_all(base.join("home/.aida")).unwrap();
+    std::fs::write(base.join("home/.aida/agents.toml"), role_table).unwrap();
+    // A bypass without a terminal needs this, and a default branch to trust.
+    let consent = "[agents]\nconfirm_bypass = false\n";
+    std::fs::write(base.join("home/.aida/config.toml"), consent).unwrap();
+    git_project(&fx.project);
     env.unset_key("AIDA_CONTAINED");
     env.set_key("AIDA_QUIET", "1");
     let grant =
@@ -739,7 +750,7 @@ exit 0
     assert!(crate::agent_config::AFTER_READING.take().is_none());
     // The relaunch reads the settings again.
     let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
-    assert_eq!(quiet, "quiet=\nquiet=1\n");
+    assert_eq!(quiet, "quiet= bypass\nquiet=1 native\n");
 }
 
 // trace:BUG-2653 | ai:codex
@@ -762,6 +773,7 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
 echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
+grep -rhoE '"containment": *"[a-z]*"' "$AIDA_PROJECT_ROOT/.aida" | tail -1 >> "$AIDA_PROJECT_ROOT/label.log"
 [ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
 exit 0
 "#,
@@ -785,12 +797,21 @@ exit 0
         let mut launch_plan = plan(&fx.project, Some("implementer"), None);
         launch_plan.native_session_id = sid.clone();
         let agents_config = fx.project.join(".aida/agents.toml");
+        // Launched with a bypass; the settings after the hold contain it.
+        git_project(&fx.project);
+        std::fs::write(&agents_config, "[agents]\nbypass = true\n").unwrap();
+        let inputs = launch_inputs(&[], false);
+        let mut config = inputs.config.clone();
+        let options = inputs.options.clone();
+        apply_agent_default_flags(&mut config, &fx.project, options, false).unwrap();
+        let sid_args = agent_seed_session_args("claude", sid.as_deref());
+        config.default_args.extend(sid_args);
         let mut gaps = Vec::new();
         let mut renewal = None;
         let mut ticks = 0;
         let outcome = run_rotating_agent(
             &fx.binary,
-            &claude_config(sid.as_deref()),
+            &config,
             &launch_plan,
             None,
             &[],
@@ -799,6 +820,7 @@ exit 0
             false,
             None,
             Supervision {
+                inputs: Some(&inputs),
                 policy: quick(),
                 on_gap: &mut |next| {
                     gaps.push(next);
@@ -830,6 +852,8 @@ exit 0
                         let mut keep = KEEP.to_string();
                         if malformed_config || unused {
                             keep.push_str("contained = \"yes\"\n");
+                        } else {
+                            keep.push_str("contained = true\n");
                         }
                         std::fs::write(&agents_config, keep).unwrap();
                         renewal = Some(test_support::mint_grant_for(
@@ -860,6 +884,11 @@ exit 0
                 "quiet=1"
             };
             assert_eq!(quiet.lines().collect::<Vec<_>>(), ["quiet=", after_hold]);
+            // The list shows what the child after the hold really got.
+            let label = std::fs::read_to_string(fx.project.join("label.log")).unwrap();
+            let tighter = !malformed_config && !unused;
+            assert!(label.starts_with("\"containment\": \"none\"\n"), "{label}");
+            assert_eq!(label.contains("aida"), tighter, "{label}");
             let log = std::fs::read_to_string(fx.project.join("grants.log")).unwrap();
             let child = seat_authority::read_grant(log.lines().nth(1).unwrap()).unwrap();
             assert_eq!(child.parent_grant_id, Some(renewal.expect("the hold ran")));
@@ -917,6 +946,7 @@ exit 0
         false,
         None,
         Supervision {
+            inputs: None,
             // One countdown second: every pass through the relaunch gate
             // calls `tick` at least once, so a retry is observable.
             policy: RotationPolicy {
@@ -1103,6 +1133,7 @@ exit 0
     let flags = AgentDefaultFlagOptions::new(false, vec![], None).with_effort(Some("high".into()));
     apply_agent_default_flags(&mut config, &fx.project, flags, false).unwrap();
     let supervision = Supervision {
+        inputs: None,
         policy: quick(),
         on_gap: &mut |_| {},
         tick: &mut || panic!("unexpected wait"),
@@ -1279,4 +1310,208 @@ fn bug_2996_each_generation_records_its_containment() {
     env.set_key("AIDA_OS_WRAP", "1");
     assert_eq!(by("claude", "--permission-mode bypassPermissions"), "aida");
     assert_eq!(by("codex", "--sandbox read-only"), "none");
+}
+
+/// Make `project` a repository with one commit on main.
+fn git_project(project: &std::path::Path) {
+    let who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    let commit = ["commit", "-q", "--allow-empty", "-m", "start"];
+    for args in [
+        vec!["init", "-q", "-b", "main"],
+        [&who[..], &commit].concat(),
+    ] {
+        let git = crate::test_git::git_command()
+            .args(args)
+            .current_dir(project)
+            .status();
+        assert!(git.unwrap().success());
+    }
+}
+
+/// Flags and options of a launch with a model and an effort.
+fn launch_inputs(args: &[&str], role_bypass: bool) -> crate::rotation_settings::LaunchInputs {
+    let model = Some("opus".to_string());
+    let mut options =
+        AgentDefaultFlagOptions::new(true, vec![], model).with_effort(Some("high".to_string()));
+    options.role_bypass = role_bypass;
+    let mut config = claude_config(None);
+    config.default_args = args.iter().map(|arg| arg.to_string()).collect();
+    crate::rotation_settings::LaunchInputs {
+        config,
+        options,
+        explicit_permission: !args.is_empty(),
+    }
+}
+
+// trace:BUG-2996 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2996_a_relaunch_takes_over_only_tighter_containment() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = [output.stdout, output.stderr].concat();
+        let printed = String::from_utf8(printed).unwrap();
+        let lines = printed.lines().filter(|l| l.starts_with("containment: "));
+        let lines: Vec<_> = lines.collect();
+        let [bypass, mixed, contained, back] = lines[..] else {
+            panic!("{printed}");
+        };
+        let tighter = "containment: tighter from this generation on, as set now";
+        assert_eq!(bypass, format!("{tighter} (bypass: true -> false)"));
+        assert!(mixed.contains("(contained: false -> true, bypass: false -> true). The seat keeps"));
+        assert_eq!(contained, format!("{tighter} (contained: false -> true)"));
+        assert!(back.contains("(contained: true -> false). The seat keeps"));
+        return;
+    }
+    let fx = fixture(
+        r#"echo "contained=${AIDA_CONTAINED:-} $*" | tr '\n' ' ' >> "$AIDA_PROJECT_ROOT/args.log"
+echo >> "$AIDA_PROJECT_ROOT/args.log"
+set_to() { printf "[agents]\n$1" > "$AIDA_PROJECT_ROOT/.aida/agents.toml"; handoff "go on"; }
+case "$AIDA_ROTATION_GENERATION" in
+  1) set_to "";;
+  2) set_to "contained = true\nbypass = true\n";;
+  3) set_to "contained = true\n";;
+  4) set_to "contained = false\n";;
+esac
+exit 0
+"#,
+    );
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    git_project(&fx.project);
+    std::fs::write(
+        fx.project.join(".aida/agents.toml"),
+        "[agents]\nbypass = true\n",
+    )
+    .unwrap();
+    let inputs = launch_inputs(&[], false);
+    let mut config = inputs.config.clone();
+    apply_agent_default_flags(&mut config, &fx.project, inputs.options.clone(), false).unwrap();
+    let sid = agent_native_session_id_for_new("claude");
+    config
+        .default_args
+        .extend(agent_seed_session_args("claude", sid.as_deref()));
+    let mut plan = plan(&fx.project, None, None);
+    plan.native_session_id = sid;
+    let mut recorded = Vec::new();
+    let label = || {
+        let census = crate::agent_rotation::rotation_census(&fx.project);
+        census["claude-advisor-08"].containment.clone().unwrap()
+    };
+    let outcome = run_rotating_agent(
+        &fx.binary,
+        &config,
+        &plan,
+        None,
+        &["first prompt".to_string()],
+        None,
+        false,
+        false,
+        None,
+        Supervision {
+            policy: RotationPolicy {
+                max_relaunches: 4,
+                ..quick()
+            },
+            inputs: Some(&inputs),
+            on_gap: &mut |_| recorded.push(label()),
+            tick: &mut || {},
+        },
+        || {},
+    );
+    assert!(matches!(outcome.unwrap(), RotationOutcome::Exited(s) if s.success()));
+
+    let log = std::fs::read_to_string(fx.project.join("args.log")).unwrap();
+    let posture = |line: &str| {
+        // A tighter containment changes nothing else.
+        assert!(line.contains("--model opus"), "{line}");
+        assert!(line.contains("--effort high"), "{line}");
+        let bypass = line.contains("--permission-mode bypassPermissions");
+        let boundary = line.contains("--settings ");
+        assert_eq!(line.starts_with("contained=1 "), boundary, "{line}");
+        (bypass, boundary)
+    };
+    // The generations up to the last relaunch.
+    assert_eq!(recorded, ["none", "none", "none", "aida"]);
+    let native = (false, false);
+    let contained = (false, true);
+    let seen: Vec<_> = log.lines().map(posture).collect();
+    assert_eq!(seen, [(true, false), native, native, contained, contained]);
+    let log = fx.project.join(".aida/handoff/claude/log.jsonl");
+    let log = std::fs::read_to_string(log).unwrap();
+    assert_eq!(log.matches("containment-tightened").count(), 2, "{log}");
+}
+
+// trace:BUG-2996 | ai:claude
+#[test]
+fn bug_2996_a_flag_wins_over_a_tighter_setting_but_a_role_bypass_does_not() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture("exit 0\n");
+    git_project(&fx.project);
+    let bypass = ["--permission-mode", "bypassPermissions"];
+    let user = aida_home_dir().unwrap().join(".aida/agents.toml");
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    for (role_bypass, spec, tighter) in [
+        (true, None, true),
+        (false, None, false),
+        (true, Some("BUG-1"), false),
+    ] {
+        std::fs::write(&user, "[agents.roles.advisor]\ncontained = false\n").unwrap();
+        let inputs = launch_inputs(&bypass, role_bypass);
+        let mut plan = plan(&fx.project, Some("advisor"), None);
+        plan.current_spec = spec.map(str::to_string);
+        let mut settings =
+            crate::rotation_settings::SeatSettings::start(&plan, "advisor", Some(&inputs));
+        settings.child_started();
+        let mut running = inputs.config.clone();
+        assert!(!settings.before_relaunch(&mut running, &plan));
+        assert_eq!(running.default_args, bypass, "nothing changed yet");
+        // For a lane, a change that would contain any other seat.
+        let change = spec.map_or("", |_| "[agents]\ncontained = true\n");
+        std::fs::write(&user, change).unwrap();
+        assert_eq!(settings.before_relaunch(&mut running, &plan), tighter);
+        assert_eq!(running.default_args.is_empty(), tighter, "{running:?}");
+    }
+}
+
+/// A bypass that the operator declined at the launch is not in the running
+/// flags. The settings that asked for it do not bring it back, and neither
+/// does a change that is tighter in one key only.
+// trace:BUG-2996 | ai:claude
+#[test]
+fn bug_2996_a_declined_bypass_stays_declined() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture("exit 0\n");
+    git_project(&fx.project);
+    let file = fx.project.join(".aida/agents.toml");
+    let set_to = |text: &str| std::fs::write(&file, format!("[agents]\n{text}")).unwrap();
+    set_to("bypass = true\n");
+    let inputs = launch_inputs(&[], false);
+    let mut running = inputs.config.clone();
+    apply_agent_default_flags(&mut running, &fx.project, inputs.options.clone(), false).unwrap();
+    assert!(crate::bypass_confirm::args_have_bypass(
+        &running.default_args
+    ));
+    crate::bypass_confirm::strip_bypass_flags(&mut running.default_args);
+    let declined = running.default_args.clone();
+    let plan = plan(&fx.project, Some("advisor"), None);
+    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, "a", Some(&inputs));
+    settings.child_started();
+    for same in ["bypass = true\n", "", "bypass = true\n"] {
+        set_to(same);
+        settings.before_relaunch(&mut running, &plan);
+        assert_eq!(running.default_args, declined, "{same}");
+    }
+    // One key gets tighter and another one looser: nothing is taken over.
+    let user = aida_home_dir().unwrap().join(".aida/agents.toml");
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    std::fs::write(&user, "[agents.roles.advisor]\ncontained = false\n").unwrap();
+    set_to("contained = true\n");
+    assert!(!settings.before_relaunch(&mut running, &plan));
+    assert_eq!(running.default_args, declined);
+    std::fs::remove_file(&user).unwrap();
+    assert!(settings.before_relaunch(&mut running, &plan));
+    assert!(running.contained && !crate::bypass_confirm::args_have_bypass(&running.default_args));
 }

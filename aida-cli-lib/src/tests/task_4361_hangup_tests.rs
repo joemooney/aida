@@ -120,6 +120,12 @@ fn fixture(mode: &str) -> ! {
     let prompt = agent_initial_prompt_args(&config, &plan, &AgentPromptOptions::new(None, false));
     let pid_file = dir.join("child-pid");
     let rotate = mode == "rotate";
+    let inputs = crate::rotation_settings::LaunchInputs {
+        config: config.clone(),
+        options: AgentDefaultFlagOptions::new(false, vec![], None),
+        explicit_permission: false,
+    };
+    let supervised = rotate.then_some(&inputs);
     crate::ship_from_seat::with_post_exit_step(step, || {
         let on_spawn = || {
             if mode == "on_spawn" || rotate {
@@ -130,7 +136,7 @@ fn fixture(mode: &str) -> ! {
             }
         };
         run_tracked_agent_after_spawn(
-            &agent, &config, &plan, None, &prompt, None, false, false, None, rotate, on_spawn,
+            &agent, &config, &plan, None, &prompt, None, false, false, None, supervised, on_spawn,
         )
     })
     .unwrap();

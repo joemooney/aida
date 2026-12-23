@@ -199,7 +199,7 @@ fn pre_spawn_error_returns_without_starting_a_child() {
         false,
         false,
         None,
-        false,
+        None,
         || spawned = true,
     )
     .unwrap_err();

@@ -1072,6 +1072,9 @@ pub(crate) enum RotationOutcome {
 /// the generation about to start. The probe is a no-op outside tests.
 pub(crate) struct Supervision<'a> {
     pub policy: RotationPolicy,
+    /// The launch as it was before `agents.toml`.
+    // trace:BUG-2996 | ai:claude
+    pub inputs: Option<&'a crate::rotation_settings::LaunchInputs>,
     pub on_gap: &'a mut dyn FnMut(u64),
     /// Wait one second in production, or advance the hold fixture in tests.
     pub tick: &'a mut dyn FnMut(),
@@ -1281,6 +1284,12 @@ impl RotationRun {
             || crate::agent_registry::maintain_allocation_records(&self.project_root),
         )?;
         Ok(outcome.generation)
+    }
+
+    // trace:BUG-2996 | ai:claude
+    pub(crate) fn correct_containment(&self, containment: &str) -> Result<()> {
+        let (root, run) = (&self.project_root, &self.run_id);
+        crate::relay_mail::child_containment(root, run, &self.capability, containment)
     }
 
     // trace:BUG-2639 | ai:codex

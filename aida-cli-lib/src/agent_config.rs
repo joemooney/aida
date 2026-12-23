@@ -767,12 +767,35 @@ pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ContainmentSettings {
     contained: bool,
-    role_uncontained: bool,
+    pub(crate) role_uncontained: bool,
     bypass: bool,
 }
 
 // trace:BUG-2996 | ai:claude
 impl ContainmentSettings {
+    /// At least one of the settings is tighter than in `old`, and none looser.
+    pub(crate) fn only_tighter_than(&self, old: &Self) -> bool {
+        self != old
+            && self.contained >= old.contained
+            && self.role_uncontained <= old.role_uncontained
+            && self.bypass <= old.bypass
+    }
+
+    /// What is different in `new`, for a person to read.
+    pub(crate) fn changes(&self, new: &Self, role: Option<&str>) -> String {
+        let role_key = format!("contained for role {}", role.unwrap_or_default());
+        let changes: Vec<_> = [
+            ("contained", self.contained, new.contained),
+            (&role_key, !self.role_uncontained, !new.role_uncontained),
+            ("bypass", self.bypass, new.bypass),
+        ]
+        .into_iter()
+        .filter(|(_, old, new)| old != new)
+        .map(|(key, old, new)| format!("{key}: {old} -> {new}"))
+        .collect();
+        changes.join(", ")
+    }
+
     /// `role` is the seat's role, if its table applies to this launch.
     pub(crate) fn read(project_root: &std::path::Path, role: Option<&str>) -> Result<Self> {
         Ok(Self {
@@ -809,20 +832,10 @@ pub(crate) fn containment_notice(
             ))
         }
     };
-    let role_key = format!("contained for role {}", role.unwrap_or_default());
-    let changes: Vec<_> = [
-        ("contained", old.contained, new.contained),
-        (&role_key, !old.role_uncontained, !new.role_uncontained),
-        ("bypass", old.bypass, new.bypass),
-    ]
-    .into_iter()
-    .filter(|(_, old, new)| old != new)
-    .map(|(key, old, new)| format!("{key}: {old} -> {new}"))
-    .collect();
     Some(format!(
         "containment: the settings changed since this seat started ({}). The seat keeps the \
          old ones. To use the new ones, exit it and start it again the way you started it.",
-        changes.join(", ")
+        old.changes(new, role)
     ))
 }
 

@@ -953,6 +953,23 @@ pub(crate) fn child_bind(
     child_bind_as(project_root, run_id, capability, native_session_id, None)
 }
 
+/// Correct what contains the newest child, which has not started yet.
+// trace:BUG-2996 | ai:claude
+pub(crate) fn child_containment(
+    project_root: &Path,
+    run_id: &str,
+    capability: &str,
+    containment: &str,
+) -> Result<()> {
+    let _lock = agent_handle::lock_namespace(project_root)?;
+    let run_id = canonical_run_id(run_id)?;
+    let mut run = load_run(project_root, &run_id)?.context("unknown relay run")?;
+    verify_capability(&run, capability)?;
+    let child = run.children.last_mut().context("the relay has no child")?;
+    child.containment = Some(containment.to_string());
+    write_run(project_root, &run)
+}
+
 /// [`child_bind`] that also records what contains the child.
 // trace:BUG-2996 | ai:claude
 pub(crate) fn child_bind_as(

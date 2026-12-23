@@ -127,6 +127,7 @@ fn supervise_ticking(
         true,
         Some(agent_registry::MailWake::Pending),
         Supervision {
+            inputs: None,
             policy,
             on_gap,
             tick,
@@ -957,6 +958,7 @@ fn supervise_agy(fx: &Fixture, body: &str) -> usize {
     };
     let _serial = crate::agent_rotation::supervisor_test_lock();
     let supervision = Supervision {
+        inputs: None,
         policy: quick(),
         on_gap: &mut |_| {},
         tick: &mut || panic!("unexpected relaunch wait"),
