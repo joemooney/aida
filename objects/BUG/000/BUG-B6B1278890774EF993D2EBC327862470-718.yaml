@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T06:49:26.402221930Z
+modified_at: 2026-12-23T06:53:42.590320189Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -207,6 +207,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 23:55: #6471 is CLOSED (blocking findings 1, 4 and 7). A generic heal for a protection marker keeps hitting real edge cases, and we have exactly one live instance. NEW PLAN: (1) slice B (prevention, a subfolder mailbox never marks the checkout) goes first, rebased onto main without A, so it can''t recur. (2) The one live instance gets a ONE-OFF operator fix instead of generic code: the product seat writes a short script that first verifies the proof conditions on the primary (the marker path, the single open nonce-less record matching path, device and inode, no other mailbox under the checkout, the .aida/tmp/ref4407tmp test mailboxes already gone), backs up the marker, removes it, and re-reads the inbox. I review the script, the deputy runs it, and Joe is told after. The findings from #6471 are recorded here for a future generic heal.'
   created_at: 2026-12-23T06:49:26.402221930Z
   modified_at: 2026-12-23T06:49:26.402221930Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1ad-5c1f-7610-bb0e-00f646191931
+  author: joe
+  content: 'ADVISOR 2026-12-23 00:00: I reviewed the one-off script .aida/tmp/bug-2994-drop-wrong-marker.py (sha256 cf20afedc89d, 148 lines) in full and approved it. Check-only by default; --apply takes the lifecycle lock, repeats the proof (main checkout, our open idle record at OWN_KEY, marker text and time, every other root-level record open and either an ID-less earlier mailbox here or a deleted ref4407tmp test mailbox, no other mailbox under the checkout), writes and fsyncs a backup, then unlinks only the marker. Submitted to the deputy behind a hash check.'
+  created_at: 2026-12-23T06:53:42.590320189Z
+  modified_at: 2026-12-23T06:53:42.590320189Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
