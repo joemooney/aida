@@ -8809,7 +8809,10 @@ pub(crate) fn run_standalone_reviewer(
         }),
     };
     let collected = draft_recorded
-        .map_err(|e| format!("reviewer draft handoff refused: {e:#}"))
+        .map_err(|e| {
+            let kept = crate::review_draft::unconsumed_drafts(worktree).unwrap_or_default();
+            draft_handoff_refusal(&e, &kept, pr)
+        })
         .and_then(|recorded| {
             if let Some(recorded) = recorded {
                 return Ok(recorded);
@@ -9231,6 +9234,27 @@ pub(crate) fn review_scope_forge(
     }
 }
 
+/// A draft whose recording failed for good stays in the reviewer's
+/// checkout, and pickup refuses a new review of the PR while it is there
+/// (BUG-2684). No command records a kept draft once this launch's grant
+/// ends, so say where it is and that removing it discards it.
+// trace:BUG-2993 | ai:claude
+pub(crate) fn draft_handoff_refusal(
+    e: &anyhow::Error,
+    kept: &[std::path::PathBuf],
+    pr: u64,
+) -> String {
+    let mut why = format!("reviewer draft handoff refused: {e:#}");
+    if !kept.is_empty() {
+        let paths: Vec<String> = kept.iter().map(|p| p.display().to_string()).collect();
+        why.push_str(&format!(
+            "; the reviewer's draft (verdict and findings) is kept at {kept}. No command records a kept draft yet, and a new review of PR-{pr} is refused while it is there: read it first; removing its draft folder discards it, and only then can `aida queue work PR-{pr} --role reviewer` run a fresh review",
+            kept = paths.join(", ")
+        ));
+    }
+    why
+}
+
 /// The labels a standalone reviewer's draft is recorded under: the change's
 /// own spec IDs, else the change itself named for the project's forge
 /// (`MR-n` on GitLab, `PR-n` otherwise), resolved as its head read is.
@@ -9250,6 +9274,9 @@ pub(crate) fn standalone_record_labels(
     vec![crate::session_start::format_review_label(forge, pr)]
 }
 
+#[cfg(test)]
+#[path = "../tests/bug_2993_kept_draft_tests.rs"]
+mod bug_2993_kept_draft_tests;
 #[cfg(test)]
 #[path = "../tests/bug_2993_review_label_tests.rs"]
 mod bug_2993_review_label_tests;
