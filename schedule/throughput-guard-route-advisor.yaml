@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6467 is approved at 64e6f04d but its CI is red (Build (ubuntu-latest) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 51251068866''s tested base is unknown: checkout log has no merge commit for this PR), for 31 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (lib-1)` names no failing test -> read the failed job on #6467: rerun it once if the failure is unrelated to the change, otherwise route rework'
+note: '[STUCK-MERGE] #6482 is approved at 3ee9c6b7 and has not landed for 27 min (approved at 3ee9c6b7ae27) -> land #6482 (the reconciler shows READY: add to next train)'
 due_since: 2026-12-22T07:34:39.755482701Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-23T05:28:44Z
+  trip_id: throughput-guard-route-advisor@2026-12-23T09:44:42Z
   job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6467 is approved at 64e6f04d but its CI is red (Build (ubuntu-latest) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 51251107679 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 51251068866''s tested base is unknown: checkout log has no merge commit for this PR), for 31 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (lib-1)` names no failing test -> read the failed job on #6467: rerun it once if the failure is unrelated to the change, otherwise route rework'
+  error: '[STUCK-MERGE] #6482 is approved at 3ee9c6b7 and has not landed for 27 min (approved at 3ee9c6b7ae27) -> land #6482 (the reconciler shows READY: add to next train)'
