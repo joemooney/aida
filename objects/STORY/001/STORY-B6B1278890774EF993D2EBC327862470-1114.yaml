@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T05:00:29.095546167Z
+modified_at: 2026-12-23T06:47:23.669807455Z
 req_type: Story
 tags:
 - cli
@@ -68,6 +68,13 @@ comments:
     A reference merge (commit 5ea73144b511, `(Refs STORY-4482)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T05:00:29.095539428Z
   modified_at: 2026-12-23T05:00:29.095539428Z
+- id: 01a2a1a7-9413-7501-b051-28cdee56c35b
+  author: joe
+  content: 'REVIEW SCOPE for #6472 @b24bb57b32d9 (criterion 1, highlighted confirm text): check that in seat_authority.rs, solo_review.rs and pr_ship_batch.rs the ACCEPTED strings and the comparison code are byte-identical to main, and only the displayed prompt changes; that one helper renders every type-to-confirm prompt; that NO_COLOR, --color=never and a non-terminal print the exact text without escape codes; and that each gate prompt''s displayed text equals the accepted text (tests). No fix round.'
+  created_at: 2026-12-23T06:47:23.669807455Z
+  modified_at: 2026-12-23T06:47:23.669807455Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
