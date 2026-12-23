@@ -60,7 +60,7 @@ impl Binding {
     }
     fn validate(&self, root: &Path) -> Result<SeatGrant> {
         const REBIND: &str = "advisor loop is blocked-authority; rebind from the current advisor session";
-        let (grant, ended) = checked_record(seat_authority::grant_check_for(root, &self.grant, &self.subject), REBIND)?;
+        let (grant, ended) = checked_record(root, &self.subject, seat_authority::grant_check_for(root, &self.grant, &self.subject), REBIND)?;
         anyhow::ensure!(
             grant.seat == "advisor"
                 && grant.subject == self.subject
@@ -811,12 +811,19 @@ impl std::fmt::Display for ImageSuperseded {
 impl std::error::Error for ImageSuperseded {}
 
 // trace:BUG-2991 | ai:Codex
-fn checked_record(check: GrantCheck, reason: &str) -> Result<(SeatGrant, bool)> {
+fn checked_record(root: &Path, caller: &str, check: GrantCheck, reason: &str) -> Result<(SeatGrant, bool)> {
     use seat_authority::GrantRejection::*;
     match check {
         GrantCheck::Valid(grant) => Ok((grant, false)),
-        GrantCheck::Rejected { id, reason: Expired { .. } | Revoked { .. }, .. } => Ok((seat_authority::read_grant(&id)?, true)),
-        GrantCheck::Rejected { id, reason: Parent(parent), .. } if matches!(*parent, Expired { .. } | Revoked { .. }) => Ok((seat_authority::read_grant(&id)?, true)),
+        GrantCheck::Rejected { id, reason: why, .. }
+            if matches!(&why, Expired { .. } | Revoked { .. })
+                || matches!(&why, Parent(up) if matches!(**up, Expired { .. } | Revoked { .. })) =>
+        {
+            // A wait only if ending is all that is wrong with it. trace:BUG-2991 | ai:claude
+            seat_authority::ended_only(root, &id, caller)
+                .map_err(|why| anyhow::anyhow!("{reason}: {why}"))?;
+            Ok((seat_authority::read_grant(&id)?, true))
+        }
         _ => anyhow::bail!("{reason}"),
     }
 }
@@ -892,7 +899,7 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
                     && matches!(state.host.as_ref().map(Identity::verdict), Some(Alive)),
                     "advisor loop deputy identity or heartbeat is invalid");
             const ENDED: &str = "advisor loop controller authority ended";
-            let (child, ended) = checked_record(seat_authority::grant_check(root), ENDED)?;
+            let (child, ended) = checked_record(root, &crate::gate::kernel_deps::current_user_id(None), seat_authority::grant_check(root), ENDED)?;
             anyhow::ensure!(child.id == *id
                 && child.seat == "advisor" && child.principal == state.binding.principal
                 && child.subject == crate::gate::kernel_deps::current_user_id(None),
