@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T13:17:53.252761465Z
+modified_at: 2026-12-23T13:19:16.173485671Z
 req_type: Bug
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
@@ -42,6 +42,13 @@ comments:
   created_at: 2026-12-23T13:17:53.252761465Z
   modified_at: 2026-12-23T13:17:53.252761465Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a30e-5c5a-7a81-ab35-6e82cdf302a0
+  author: joe
+  content: 'ADVISOR DISPOSITION 2026-12-23 06:21: APPROVED as groomed by product. A tighter setting is applied at the next relaunch; a looser one is NEVER applied by an unattended relaunch. The supervisor instead prints, once per generation, that the seat must be started again for the new setting, with the exact command. That''s the case Joe hit (contained=false after the supervisor started), and the printed line is what would have saved the paste loop. Three slices; S1 only compares and prints, touching no trust boundary. AC1 from the filing is superseded for loosening. S1 is queued after BUG-2995 slice 4.'
+  created_at: 2026-12-23T13:19:16.173485671Z
+  modified_at: 2026-12-23T13:19:16.173485671Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
