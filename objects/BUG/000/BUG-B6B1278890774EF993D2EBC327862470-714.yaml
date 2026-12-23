@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T07:13:35.095734415Z
+modified_at: 2026-12-23T07:14:42.579203004Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -539,6 +539,65 @@ comments:
   modified_at: 2026-12-23T07:13:35.095734415Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1c0-95ed-7bc1-97fd-e23aa57ec1b2
+  author: joe
+  content: |-
+    SKETCH (BUG-2990, after #6458 and #6476 closed): one exact-ref helper for lane preparation. No code until the advisor signs.
+
+    GOAL. `prepare_lane_worktree` and its take/impl callers never move or reset a local branch whose commits origin lacks, and never pick a start the caller did not name. Every ref the path reads is resolved exactly, to a commit ID, by one helper. Nothing on the path writes refs/heads, refs/remotes, refs/tags or FETCH_HEAD. The final branch move stays Git's own `worktree add -B` / `checkout -B`, given a commit ID as its start point.
+
+    THE HELPER: `LaneRefs::resolve(main, branch, fetch_ref, start_ref) -> Result<LanePlan>`. The plan carries `start: Oid`, `local: Option<Oid>`, `published: Published`, and an owned `PrivateRef`.
+
+    P1 No shared writes. Every fetch on the take/impl path is `git fetch --no-tags --no-write-fetch-head --refmap= -- origin +refs/heads/<x>:<private>`. That includes today's initial `fetch_origin_ref(main, fetch_ref)`, which is folded in: the helper fetches the start branch and the lane branch, each into its own private ref, and does no other fetch. Configured mappings, symbolic tracking refs and FETCH_HEAD are never touched.
+    P2 Commit IDs only. A name is never handed to rev-parse. Each ref is read with `for-each-ref --format=%(refname)%00%(objectname)%00%(symref) <full name>`, and only the line whose refname equals the full name byte for byte counts (for-each-ref also matches `<name>/...`). A symref result refuses. The commit is then `rev-parse --verify --end-of-options <oid>^{commit}`, and a bare OID cannot be shadowed by a tag.
+    P3 Literal names. `start_ref` is `origin/<b>` at both production call sites (dispatch.rs:2819 and :2931). It means origin's `refs/heads/<b>`, read from its private fetch, never from refs/remotes. The fallbacks are built separately and literally: `refs/heads/<fetch_ref>`, then `refs/heads/<branch>`, then HEAD's commit. Nothing strips "origin/" from a fallback. Every constructed name must pass `git check-ref-format`, else the request refuses.
+    P4 Exact remote presence. `ls-remote --refs -- origin refs/heads/<b>`. Only the line whose refname equals `refs/heads/<b>` byte for byte counts, so `archive/refs/heads/<b>` does not. No such line means Published::Never: compare against the start only. When the line is there, the fetched private OID must equal the advertised OID, else refuse ("origin moved; retry").
+    P5 Every probe has three answers: present, confirmed absent, or failed, and failed refuses with Git's own stderr. `remote get-url origin` exit 2 is "no origin"; any other failure refuses. ls-remote exit 2 is absent; anything else refuses. The private ref's type check reads the %(symref) field rather than an exit code.
+    P6 An owned private ref. The name is `refs/aida/lane-fetch/<pid>-<16 random hex>/<role>`, unique per call, and the helper refuses if anything already exists under that prefix. Cleanup is an explicit `finish()` that deletes with the expected value, `update-ref -d --no-deref <ref> <oid>`. It returns its own error, and when the request has already failed that error is added as context to the request's error instead of replacing it. A Drop fallback for panics only prints a warning naming the ref. No ref the helper did not create is ever deleted.
+    P7 The compare runs on IDs only: `rev-list --count <local> --not <start> [<published>] --`. Published::Never compares against the start only. A failed compare refuses with the reason.
+    UNCHANGED. Occupancy and paused-operation reservations stay with Git: there is no detach and no update-ref of refs/heads, and the last move is `-B <branch> <start-oid>`. KNOWN GAP: the window from the compare to Git's `-B` stays open (the same seat, under the launcher's lane lock). It is named, not closed.
+
+    FINDING MAP. #6458 = r0 9fde6cee005 and r1 968214465f4; #6476 = 7a5c17140c2.
+    - #6458 r0 B1 (critical), a fetch through a symbolic tracking ref moves refs/heads: P1 (private destination, --refmap=, and the initial fetch folded in).
+    - #6458 r0 B2, a paused interactive rebase reservation is missed: UNCHANGED (Git's -B checks it; no update-ref of heads).
+    - #6458 r0 D1, the late-check/CAS fixtures mask each other: no longer applies (no CAS, no late check).
+    - #6458 r1 B1, a race between the symbolic check and the fetch: P1 and P6 (a unique private name nobody else can make symbolic; the type is read after the fetch, P2).
+    - #6458 r1 B2, rebase/bisect state in absent or non-UTF-8 worktree metadata: UNCHANGED (Git reads its own metadata).
+    - #6458 r1 B3, a rebase --update-refs reservation: UNCHANGED (Git's branch_checked_out).
+    - #6458 r1 B4, the post-checkout hook lifecycle changed by a detach: UNCHANGED (no detach; one -B as on main).
+    - #6458 r1 B5, a checkout during the detach window: UNCHANGED (no detach).
+    - #6458 r1 B6, the tag/remote ambiguity in the start: P2 and P3.
+    - #6458 r1 D1, every update-ref error read as "branch moved": no longer applies (no update-ref of heads).
+    - #6458 r1 D2, the fixture ordering: no longer applies.
+    - #6476 B1, the fixed name deletes unowned or concurrent refs: P6.
+    - #6476 B2, a tag named refs/remotes/origin/lane shadows a missing ref: P2.
+    - #6476 B3, a branch named origin/topic picks origin's topic: P3.
+    - #6476 B4, the ls-remote suffix match: P4.
+    - #6476 D-major, the initial fetch can rewrite the head under a forced mapping: P1 (folded in).
+    - #6476 D-minor A3, probe errors folded into "absent": P5.
+    - #6476 D-minor, silent cleanup failures: P6.
+    - #6476 D-minor, FETCH_HEAD overwritten: P1 (--no-write-fetch-head).
+
+    ONE DECISION FOR THE ADVISOR. Folding the initial fetch in means lane preparation no longer refreshes `refs/remotes/origin/<b>`. Nothing later on this path reads it once the start is an OID. `run_codex_lane` has its own `fetch_origin_ref`, which stays out of scope and is named in the PR. The alternative is to publish the tracking ref through `update-ref --no-deref` with the expected old value, which is more code and more surface. I recommend not publishing.
+
+    TESTS. Each has a must-fail that removes the part it covers.
+    - A forced mapping or a symbolic tracking ref to refs/heads/<b>, with the real take arguments (fetch_ref = branch): tip and worktree unchanged (P1).
+    - A tag named `refs/remotes/origin/<b>`, and a tag named `origin/main`: the start is origin's branch commit (P2).
+    - A local branch literally named `origin/topic`, beside origin's `topic`: the literal fallback (P3).
+    - origin with only `archive/refs/heads/<b>`: start-only compare, admitted as on main (P4).
+    - An unreadable origin URL or a failed ls-remote: refused with Git's reason (P5).
+    - A pre-existing `refs/aida/lane-fetch/x` and two concurrent calls: neither is deleted; a locked private ref at cleanup is reported (P6).
+    - FETCH_HEAD byte-identical before and after (P1).
+    - Kept from s1b: unpublished tip refused and kept, never-pushed branch, paused rebase elsewhere (regression).
+
+    SIZE AND SLICES. The helper is about 120 code lines, plus about 20 at the call sites. I propose two slices of 150 lines or fewer:
+    S1, exact resolution: P2, P3 and P5 for the start and the fallbacks. No fetch change.
+    S2, private fetch and compare: P1, P4, P6 and P7, with the initial fetch folded in.
+    Each slice gets codex review, and a blocking request-changes on either parks BUG-2990.
+  created_at: 2026-12-23T07:14:42.579203004Z
+  modified_at: 2026-12-23T07:14:42.579203004Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
