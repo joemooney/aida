@@ -42,7 +42,7 @@ opt-in `## Contract` section alongside `## Acceptance`:
 
 ### Hostile-Implementation Check
 - Ask: *What is the laziest or most degenerate implementation that could still pass?*
-- Tighten `ensures` until trivial stubs (always returning `Err`, empty lists, or ignoring errors) fail.
+- Tighten `ensures` until trivial stubs (always returning `Err`, empty lists, or ignoring errors) fail. State when success is required (`ok_iff_valid` in the example below) and how the output corresponds to the input (`rows_match`). An `ensures` that only constrains `Ok` values is satisfied by an implementation that always returns `Err` or an empty `Ok`.
 ```
 
 Four habits that prevent recurring spec defects:
@@ -59,8 +59,8 @@ it was first written. Every binding ruling or change-request disposition that
 changes what the spec must do rewrites that section **in the same step**, with
 `aida edit`. The ruling's comment then says why the contract changed and
 quotes the old clause. A ruling left only in a comment, with the Contract
-section unchanged, is a breach: lanes, reviewers and the landing read the
-section, so the change is invisible to them. Reviewers judge the head against
+section unchanged, is a breach: lanes and reviewers work from the section,
+so the change is invisible to them. Reviewers judge the head against
 the section's current text.
 
 ---
@@ -80,7 +80,8 @@ Supported line-comment prefixes: `//` (excluding `///` / `//!`), `#` (excluding
 // contract:
 //   allows   { pure, read_only, never_panics }
 //   requires input_limit { count <= MAX_ITEMS }
-//   ensures  valid_items { result.is_ok() => forall x in result: x.index < count }
+//   ensures  ok_iff_valid { result.is_ok() <=> (raw has exactly count rows and every row parses) }
+//   ensures  rows_match   { result.is_ok() => result.len() == count && forall i < count: result[i] == parse_row(raw, i) }
 //   ensures  err_safe    { result.is_err() => state.new == state.old }
 pub(crate) fn validate_rows(raw: &str, count: usize) -> Result<Vec<Row>>
 ```
