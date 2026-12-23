@@ -220,3 +220,45 @@ esac
         assert_eq!(stalled.stderr, stderr);
     }
 }
+
+/// What the wake unit runs, started from `/` because the folder could not be
+/// entered: only an absent project ends it for good (79).
+// trace:BUG-2995 | ai:claude
+#[test]
+fn bug_2995_wake_run_is_final_only_for_an_absent_project() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let wake_run = |project: &Path| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+        cmd.env_clear().env("HOME", temp.path()).current_dir("/");
+        cmd.args(["mailbox", "wake-run", "--codex", "/bin/true", "--project"]);
+        cmd.arg(project).output().unwrap()
+    };
+
+    let gone = temp.path().join("gone");
+    let out = wake_run(&gone);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(79), "{stderr}");
+    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert!(stderr.starts_with(&format!("{} no longer exists", gone.display())));
+    assert!(stderr.contains("systemctl --user disable --now aida-mail-wake-"));
+
+    // A file where the folder, or its parent, was.
+    fs::write(&gone, "").unwrap();
+    for replaced in [gone.clone(), gone.join("project")] {
+        assert_eq!(wake_run(&replaced).status.code(), Some(79));
+    }
+
+    let locked = temp.path().join("locked");
+    fs::create_dir_all(locked.join("project")).unwrap();
+    assert_eq!(wake_run(&locked.join("project")).status.code(), Some(1));
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    let denied = fs::metadata(locked.join("project")).is_err();
+    let unreadable = wake_run(&locked.join("project"));
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+    if denied {
+        assert_eq!(unreadable.status.code(), Some(1), "{unreadable:?}");
+    } else {
+        eprintln!("skipped: this user (root) can read any folder");
+    }
+}

@@ -675,8 +675,8 @@ fn story_home_096_unit_quotes_specifiers_and_carries_its_marker() {
     );
 }
 
-/// systemd ends a unit whose project folder is gone with status 200, before
-/// AIDA runs. That is final; every other failure is still tried again.
+/// AIDA starts even when systemd cannot enter the project folder, and only its
+/// own status for an absent folder is final.
 // trace:BUG-2995 | ai:claude
 #[test]
 fn bug_2995_a_missing_project_folder_is_final_for_the_wake_unit() {
@@ -689,9 +689,13 @@ fn bug_2995_a_missing_project_folder_is_final_for_the_wake_unit() {
     let (_, service) = text.split_once("\n[Service]\n").unwrap();
     let (service, _) = service.split_once("\n[Install]\n").unwrap();
     let lines: Vec<_> = service.lines().collect();
-    assert!(lines.contains(&"WorkingDirectory=/gone"), "{text}");
+    assert!(lines.contains(&"WorkingDirectory=-/gone"), "{text}");
     assert!(lines.contains(&"Restart=on-failure"), "{text}");
-    assert!(lines.contains(&"RestartPreventExitStatus=200"), "{text}");
+    let mut finals = lines
+        .iter()
+        .filter(|l| l.starts_with("RestartPreventExitStatus="));
+    assert_eq!(finals.next(), Some(&"RestartPreventExitStatus=79"));
+    assert_eq!(finals.next(), None);
 }
 
 // `wake-snapshot --recipient` narrows, never widens: another session's
@@ -819,14 +823,14 @@ fn bug_2397_working_directory_is_literal_and_exec_keeps_argv_escaping() {
         Path::new("/bin/true"),
     )
     .unwrap();
-    assert!(text.contains("\nWorkingDirectory=/home/joe/ai/aida\n"));
+    assert!(text.contains("\nWorkingDirectory=-/home/joe/ai/aida\n"));
     let text = unit_text(
         Path::new("/home/u/a space/100%$proj"),
         Path::new("/bin/true"),
         Path::new("/bin/true"),
     )
     .unwrap();
-    assert!(text.contains("\nWorkingDirectory=/home/u/a space/100%%$proj\n"));
+    assert!(text.contains("\nWorkingDirectory=-/home/u/a space/100%%$proj\n"));
     assert!(text.contains("\"/home/u/a space/100%%$$proj\""));
     for path in ["relative", "/p\n[Service]", "/p\r", "/p\t", "/p ", "/p\\"] {
         assert!(working_directory(Path::new(path)).is_err(), "{path:?}");
@@ -896,7 +900,7 @@ fn bug_2397_install_failures_and_runtime_status_use_stub_manager() {
         .unwrap();
         std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
     };
-    for (fail, expected) in [("daemon-reload", 1), ("enable", 2), ("is-active", 3)] {
+    for (fail, expected) in [("daemon-reload", 1), ("enable", 3), ("is-active", 4)] {
         std::fs::write(&log, "").unwrap();
         write_stub(&format!(
             "if [ \"$2\" = '{fail}' ]; then exit 9; fi\nexit 0"
@@ -1042,8 +1046,11 @@ fn restart_enabled_mail_wake_services_reports_each_and_continues_after_failure()
     assert_eq!(
         &calls[1..],
         [
+            "reset-failed aida-mail-wake-a.service",
             "restart aida-mail-wake-a.service",
+            "reset-failed aida-mail-wake-b.service",
             "restart aida-mail-wake-b.service",
+            "reset-failed aida-mail-wake-c.service",
             "restart aida-mail-wake-c.service"
         ]
     );
@@ -1299,7 +1306,7 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     assert!(active.exists());
     assert_eq!(
         std::fs::read_to_string(&log).unwrap(),
-        "is-active\ndaemon-reload\nenable\nis-active\n"
+        "is-active\ndaemon-reload\nreset-failed\nenable\nis-active\n"
     );
     assert_eq!(std::fs::read_to_string(&unit).unwrap(), original);
 
@@ -1361,6 +1368,46 @@ fn task_home_2146_activation_error_retries_once() {
             assert!(error.to_string().contains(command));
         }
     }
+}
+
+/// Like systemd after the start limit: `enable --now` reports success but the
+/// unit only becomes active when its failures were reset first.
+// trace:BUG-2995 | ai:claude
+#[test]
+fn bug_2995_a_unit_at_its_start_limit_is_started_again() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let _env = stub_manager_path(root);
+    write_managed_test_unit(root);
+    crate::test_exec::write_executable(
+        &root.join("systemctl"),
+        "#!/bin/sh\ncd \"$XDG_CONFIG_HOME\" || exit 1\ncase \"$2\" in\n\
+         is-active) test -e active || exit 3;;\n\
+         reset-failed) : > reset;;\n\
+         enable) if test -e reset; then : > active; fi;;\nesac\n",
+    );
+    confirm_service(root, &mut || true, &mut false)
+        .unwrap()
+        .unwrap();
+    for made in ["reset", "active"] {
+        std::fs::remove_file(root.join(made)).unwrap();
+    }
+    install_unit(&root.join("unit"), "aida-mail-wake-x.service", "fixture").unwrap();
+}
+
+// trace:BUG-2995 | ai:claude
+#[test]
+fn bug_2995_the_wake_unit_has_a_start_limit() {
+    let path = Path::new("/bin/true");
+    let text = unit_text(Path::new("/project"), path, path).unwrap();
+    // systemd ignores both lines outside [Unit].
+    let section = text.split("[Service]").next().unwrap();
+    let lines: Vec<&str> = section.lines().collect();
+    assert!(lines.contains(&"StartLimitIntervalSec=7200"), "{text}");
+    assert!(lines.contains(&"StartLimitBurst=100"), "{text}");
 }
 
 // trace:TASK-HOME-2146.AC4 | ai:codex
