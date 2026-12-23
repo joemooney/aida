@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T07:22:03.991733979Z
+modified_at: 2026-12-23T07:30:38.395848546Z
 req_type: Story
 tags:
 - cli
@@ -115,6 +115,13 @@ comments:
   created_at: 2026-12-23T07:22:03.991729036Z
   modified_at: 2026-12-23T07:22:03.991729036Z
   session_id: 01a2a1c4d005
+- id: 01a2a1cf-2e23-7db3-9ba1-42cb1b525bbd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 00:32 on #6477: ONE fix round, as a stated exception to ''no fix round''. Closing and reopening the same content would be ceremony, and both findings are mechanical. The fix moves the colour decision to anstream (already in Cargo.lock via clap; one new direct dependency line in aida-cli-lib/Cargo.toml), which covers NO_COLOR, CLICOLOR, CLICOLOR_FORCE, TERM=dumb and the terminal check on the actual stream, and closes the blocking CLICOLOR=0 finding and the deferred non-UTF-8 NO_COLOR one. Update the text bug_2722_repair_attestation waits for, and run every aida-cli integration test containing a prompt before pushing. Codex re-review; a further request-changes PARKS criterion 1 until a groomed slice.'
+  created_at: 2026-12-23T07:30:38.395848546Z
+  modified_at: 2026-12-23T07:30:38.395848546Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
