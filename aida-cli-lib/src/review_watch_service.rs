@@ -378,6 +378,12 @@ mod tests {
                     "presenter" => child.binding = vec!["key:another-process".into()],
                     "missing worker" => state.worker = None,
                     "other worker" => state.worker.as_mut().unwrap().start.push('9'),
+                    "roster" => {
+                        let mut parent = parent.clone();
+                        parent.revoked_at = child.revoked_at;
+                        seat_authority::test_support::put_grant(&parent);
+                        empty_roster(root);
+                    }
                     _ => child.subject.clear(),
                 }
                 seat_authority::test_support::put_grant(&child);
@@ -387,6 +393,36 @@ mod tests {
         let result = check_controller(root).map(|()| None);
         settle(root, result, Ok(()), &mut None, &mut None);
         assert_eq!(failure_state(root).unwrap().count, 1, "{evidence}");
+    }
+
+    fn empty_roster(root: &Path) {
+        let store = crate::detect_distributed_store_from(root).unwrap();
+        std::fs::write(store.join("registry").join("team.toml"), "[members]\n").unwrap();
+    }
+    // trace:BUG-2991 | ai:claude
+    #[test]
+    fn bug2991_ended_controller_off_the_roster_counts_as_failure() {
+        assert_corrupt_controller_failure("roster");
+    }
+    #[test]
+    fn bug2991_ended_binding_with_another_defect_counts_as_failure() {
+        for (defect, failures) in [("none", 0), ("roster", 1), ("missing ancestor", 1)] {
+            let (temp, _guard, mut parent) = fixture();
+            let root = temp.path();
+            rebind(root, "default", &parent).unwrap();
+            parent.expires_at = Utc::now();
+            match defect {
+                "roster" => empty_roster(root),
+                "missing ancestor" => {
+                    parent.parent_grant_id = Some(uuid::Uuid::new_v4().to_string())
+                }
+                _ => {}
+            }
+            seat_authority::test_support::put_grant(&parent);
+            let result = tick(root, "default", true, &mut None);
+            settle(root, result, Ok(()), &mut None, &mut None);
+            assert_eq!(failure_state(root).unwrap().count, failures, "{defect}");
+        }
     }
 
     #[test]

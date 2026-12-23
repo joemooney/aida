@@ -824,7 +824,7 @@ impl std::fmt::Display for GrantRejection {
         match self {
             Self::BadHandle => write!(f, "the exported handle is not a grant id"),
             Self::Unreadable => write!(f, "no grant record exists for it on this machine"),
-            Self::MandateRefused => write!(f, "its relay renewal mandate is inactive or no longer authorizes it"),
+            Self::MandateRefused => write!(f, "its relay renewal mandate ended or no longer authorizes it"),
             Self::Malformed => write!(f, "its record is malformed"),
             Self::Revoked { at } => write!(f, "it was revoked at {}", stamp(at)),
             Self::Expired { at } => write!(f, "it expired at {}", stamp(at)),
@@ -1389,6 +1389,29 @@ pub(crate) fn grant_check_for_principal(
     grant_check_identity_at(project_root, id, principal, Utc::now(), true)
 }
 
+/// `Ok` when nothing but an ended lifetime, its own or an ancestor's, can be
+/// wrong with grant `id`. Never an authorization: it returns no grant, and a
+/// grant that cannot be read is a rejection.
+// trace:BUG-2991 | ai:claude
+pub(crate) fn ended_only(
+    project_root: &Path,
+    id: &str,
+    caller: &str,
+) -> Result<(), GrantRejection> {
+    match grant_chain_at(
+        project_root,
+        id,
+        caller,
+        Utc::now(),
+        false,
+        Lifetime::Ignored,
+    ) {
+        GrantCheck::Valid(_) => Ok(()),
+        GrantCheck::Rejected { reason, .. } => Err(reason),
+        GrantCheck::Absent => Err(GrantRejection::Unreadable),
+    }
+}
+
 // trace:BUG-2520 | ai:codex
 fn grant_check_identity_at(
     project_root: &Path,
@@ -1397,6 +1420,28 @@ fn grant_check_identity_at(
     now: DateTime<Utc>,
     principal: bool,
 ) -> GrantCheck {
+    grant_chain_at(project_root, id, caller, now, principal, Lifetime::Checked)
+}
+
+/// Only [`ended_only`] may ignore the lifetime.
+enum Lifetime {
+    Checked,
+    Ignored,
+}
+
+/// The one traversal behind every grant verdict.
+fn grant_chain_at(
+    project_root: &Path,
+    id: &str,
+    caller: &str,
+    now: DateTime<Utc>,
+    principal: bool,
+    lifetime: Lifetime,
+) -> GrantCheck {
+    let check_lifetime = |grant: &SeatGrant| match lifetime {
+        Lifetime::Checked => check_lifetime(grant, now),
+        Lifetime::Ignored => Ok(()),
+    };
     let rejected = |seat: Option<String>, reason| GrantCheck::Rejected {
         id: id.to_string(),
         seat,
@@ -1409,7 +1454,7 @@ fn grant_check_identity_at(
     // Checks run in the order `current_grant` always used: revoked, expired,
     // subject (or deputy principal), roster; then the parent's revoked, expired, principal,
     // roster, delegable.
-    let own = check_lifetime(&grant, now).and_then(|()| {
+    let own = check_lifetime(&grant).and_then(|()| {
         if principal && grant.principal != caller {
             Err(GrantRejection::PrincipalMismatch {
                 principal: grant.principal.clone(),
@@ -1440,7 +1485,7 @@ fn grant_check_identity_at(
             );
         }
         let parent = read_grant_checked(parent_id)
-            .and_then(|parent| check_lifetime(&parent, now).map(|()| parent))
+            .and_then(|parent| check_lifetime(&parent).map(|()| parent))
             .map_err(|reason| GrantRejection::Parent(Box::new(reason)))
             .and_then(|parent| {
                 if parent.principal == child.principal {
