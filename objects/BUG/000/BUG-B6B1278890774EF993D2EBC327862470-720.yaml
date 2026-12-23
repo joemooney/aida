@@ -12,7 +12,7 @@ description: |
   - AC2: If the settings can't be read at relaunch, the supervisor keeps the previous generation's (stricter-or-equal) settings and says so. It never loosens on a read failure.
   - AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation.
   - AC4: Tests: a setting tightened between generations is applied; a setting loosened is applied only after consent; an unreadable agents.toml keeps the old settings.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -455,6 +455,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a40e-5c00-7ae1-9543-6f620070944b
+  author: joe
+  timestamp: 2026-12-23T17:58:54.208851643Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
   branch: main
