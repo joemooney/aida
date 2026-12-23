@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T12:38:16.017216741Z
+modified_at: 2026-12-23T12:45:04.715863845Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -354,6 +354,13 @@ comments:
   content: 'Slice 2 (fresh): PR #6491 @18498f0182b into integration replaces #6488. Fixture: a refused grant now expires before both valid ones, plus must-fail G4 (min over all rows), red. holders_text deleted (no caller). InventoryHolder Display kept: mandate renew''s text report uses it. Docs updated. 4/4 tests; G1-G4 red; check-ci-fast rc 0.'
   created_at: 2026-12-23T12:38:16.017216741Z
   modified_at: 2026-12-23T12:38:16.017216741Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
+- id: 01a2a2ef-0c40-7911-a8a7-564222a990e0
+  author: joe
+  content: 'Slice 2 PARKED (advisor ruling: a blocking request-changes parks it). #6491 @18498f0182b got 2 blocking p2 test gaps, no code bug: (1) the exact fixture can''t tell role-first from holder-first sort, or first-seen order within a role; (2) no omitted-only role/holder group and no all-omitted report test (a renderer grouping before filtering would print a spurious 0-valid line, and the --json pointer beside the omission line). A resume needs only fixture work (~20 test lines) on branch int/story-4456-s2b-grouped-grants.'
+  created_at: 2026-12-23T12:45:04.715863845Z
+  modified_at: 2026-12-23T12:45:04.715863845Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
 history:
