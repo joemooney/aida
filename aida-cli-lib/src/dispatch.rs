@@ -2597,6 +2597,27 @@ fn refuse_other_lane_checkout(at: &Path, branch: &str, reuse: Option<&Path>) -> 
     for field in listing.split(|b| *b == 0) {
         if let Some(raw) = field.strip_prefix(b"worktree ") {
             path = Path::new(std::ffi::OsStr::from_bytes(raw));
+            // A paused rebase or bisect detaches HEAD but still reserves the
+            // branch. trace:BUG-2990 | ai:claude
+            let state = |file: &str| {
+                let dir = lane_git(path, &["rev-parse", "--absolute-git-dir"]).unwrap_or_default();
+                let dir = PathBuf::from(String::from_utf8_lossy(&dir).trim());
+                std::fs::read_to_string(dir.join(file)).unwrap_or_default()
+            };
+            let head = format!("refs/heads/{branch}");
+            if [
+                state("rebase-merge/head-name"),
+                state("rebase-apply/head-name"),
+            ]
+            .iter()
+            .any(|s| s.trim() == head)
+                || state("BISECT_START").trim() == branch
+            {
+                bail!(
+                    "`{branch}` is reserved by a paused rebase or bisect in {}; nothing was reset",
+                    path.display()
+                );
+            }
         } else if field == wanted.as_bytes()
             && (reuse.is_none() || path.canonicalize().ok() != reuse)
         {
@@ -3262,6 +3283,17 @@ fn fetch_origin_ref(main_worktree: &Path, git_ref: &str) -> Result<()> {
     let refspec = if plain_branch.status.success()
         && plain_branch.stdout.strip_suffix(b"\n") == Some(git_ref.as_bytes())
     {
+        // A symbolic tracking ref would carry the forced fetch into the ref it
+        // names, such as the local branch. trace:BUG-2990 | ai:claude
+        let symbolic = [
+            "symbolic-ref",
+            "-q",
+            &format!("refs/remotes/origin/{git_ref}"),
+        ];
+        anyhow::ensure!(
+            lane_git(main_worktree, &symbolic).is_err(),
+            "refs/remotes/origin/{git_ref} is a symbolic ref; nothing was fetched"
+        );
         tracking = format!("+refs/heads/{git_ref}:refs/remotes/origin/{git_ref}");
         &tracking
     } else {

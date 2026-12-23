@@ -185,3 +185,58 @@ fn reuse_on_target_branch_refreshes_index_and_files() {
     assert_eq!(git(&wt, &["status", "--porcelain", "-uno"]), "");
     assert_eq!(fs::read(wt.join("tracked")).unwrap(), b"start");
 }
+
+// trace:BUG-2990 | ai:claude
+#[test]
+fn symbolic_tracking_ref_is_refused_before_fetch() {
+    let (repo, origin) = (repo(), tempfile::tempdir().unwrap());
+    let root = repo.path();
+    git(origin.path(), &["init", "-q", "--bare"]);
+    git(
+        root,
+        &["remote", "add", "origin", origin.path().to_str().unwrap()],
+    );
+    git(root, &["push", "-q", "origin", "main:lane"]);
+    git(root, &["config", "--unset-all", "remote.origin.fetch"]);
+    let work = worktree(root, "work");
+    git(&work, &["commit", "-qm", "local", "--allow-empty"]);
+    git(root, &["branch", "lane", "work"]);
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/lane",
+            "refs/heads/lane",
+        ],
+    );
+    let err = prepare_lane_worktree(root, &root.join("fresh"), "lane", "lane", "origin/lane");
+    assert!(format!("{err:?}").contains("is a symbolic ref"), "{err:?}");
+    assert_eq!(
+        git(root, &["rev-parse", "lane"]),
+        git(&work, &["rev-parse", "HEAD"])
+    );
+}
+
+#[test]
+fn paused_rebase_elsewhere_refuses_before_the_move() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    let other = worktree(root, "lane");
+    fs::write(other.join("tracked"), "lane").unwrap();
+    git(&other, &["commit", "-qam", "lane work"]);
+    git(root, &["merge", "-q", "--ff-only", "lane"]);
+    git(root, &["commit", "-qm", "start", "--allow-empty"]);
+    let tip = git(&other, &["rev-parse", "HEAD"]);
+    let edit = "sequence.editor=sed -i s/^pick/edit/";
+    git(
+        &other,
+        &["-c", edit, "rebase", "-qi", "--force-rebase", "HEAD~1"],
+    );
+    let err = prepare_lane_worktree(root, &root.join("fresh"), "lane", "main", "main");
+    assert!(
+        format!("{err:?}").contains("reserved by a paused rebase"),
+        "{err:?}"
+    );
+    assert_eq!(git(root, &["rev-parse", "lane"]), tip);
+}
