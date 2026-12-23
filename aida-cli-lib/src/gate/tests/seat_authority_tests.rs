@@ -304,6 +304,40 @@ fn story_2326_env_role_alone_confers_no_seat_and_grants_fail_closed() {
     }
 }
 
+/// `ended_only` runs the same chain as the normal check, minus the lifetime:
+/// a roster change moves both, and an unreadable grant is never "only ended".
+// trace:BUG-2991 | ai:claude
+#[test]
+fn bug_2991_ended_only_shares_every_check_but_the_lifetime() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let _env = pinned_env();
+    let id = test_support::mint_grant_for(root, SUBJECT, "reviewer", &[]);
+    let rejection = || match grant_check_for(root, &id, SUBJECT) {
+        GrantCheck::Rejected { reason, .. } => Some(reason),
+        _ => None,
+    };
+    let ended = || ended_only(root, &id, SUBJECT);
+    assert!(rejection().is_none() && ended().is_ok());
+    test_support::rewrite_grant(&id, |g| g.expires_at = Utc::now());
+    assert!(matches!(rejection(), Some(GrantRejection::Expired { .. })));
+    assert!(ended().is_ok());
+    assert!(ended_only(root, &id, "someone-else").is_err());
+    test_support::rewrite_grant(&id, |g| g.expires_at = Utc::now() + Duration::hours(1));
+    let store = crate::detect_distributed_store_from(root).unwrap();
+    std::fs::write(store.join("registry").join("team.toml"), "[members]\n").unwrap();
+    assert!(matches!(
+        rejection(),
+        Some(GrantRejection::RosterDenied { .. })
+    ));
+    assert!(matches!(ended(), Err(GrantRejection::RosterDenied { .. })));
+    std::fs::write(grant_path(&id).unwrap(), "{").unwrap();
+    assert!(ended().is_err());
+    assert!(ended_only(root, &Uuid::new_v4().to_string(), SUBJECT).is_err());
+    let mandate = GrantRejection::MandateRefused.to_string();
+    assert!(mandate.contains("mandate ended"), "{mandate}");
+}
+
 /// BUG-2139: a fresh headless child never inherits the launcher's grant.
 /// A delegated seat mints a distinct child grant (routed seat, no
 /// delegable seats, parent = launcher); a baseline seat the launcher
