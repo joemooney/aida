@@ -737,24 +737,36 @@ fn session_end_with_its_own_mcp_claim_still_refuses_a_live_holder() {
     drop(live);
 }
 
+impl Session {
+    /// Hand the lease to a creator that is already dead, so `doctor` finds a
+    /// stale lease it can heal. Returns the dead creator (kept as a zombie so
+    /// its pid is not reused), the lease file and the lease.
+    // trace:BUG-2739 STORY-4482 | ai:claude
+    fn orphan_the_lease(&self) -> (KillOnDrop, PathBuf, toml::Table) {
+        let zombie = KillOnDrop(Command::new("true").spawn().unwrap());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while aida_core::liveness::pid_is_alive(zombie.0.id()) {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::yield_now();
+        }
+        let registry = self.repo.join(".aida/sessions");
+        let path = registry.join(format!("{}.toml", self.id));
+        let mut lease: toml::Table = std::fs::read_to_string(&path).unwrap().parse().unwrap();
+        lease.insert("creator_pid".into(), i64::from(zombie.0.id()).into());
+        lease.remove("creator_pid_start_time");
+        lease.remove("active_pid");
+        lease.remove("holder_record");
+        std::fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+        (zombie, path, lease)
+    }
+}
+
 // trace:BUG-2739 | ai:codex
 #[test]
 fn bug2739_targeted_heal_removes_only_the_zombie_creators_worktree() {
     let session = Session::start();
-    let zombie = KillOnDrop(Command::new("true").spawn().unwrap());
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while aida_core::liveness::pid_is_alive(zombie.0.id()) {
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::yield_now();
-    }
-    let registry = session.repo.join(".aida/sessions");
-    let path = registry.join(format!("{}.toml", session.id));
-    let mut lease: toml::Table = std::fs::read_to_string(&path).unwrap().parse().unwrap();
-    lease.insert("creator_pid".into(), i64::from(zombie.0.id()).into());
-    lease.remove("creator_pid_start_time");
-    lease.remove("active_pid");
-    lease.remove("holder_record");
-    std::fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+    let (_zombie, path, mut lease) = session.orphan_the_lease();
+    let registry = path.parent().unwrap();
     let sibling = session.repo.parent().unwrap().join("sibling");
     git(&session.repo, &["worktree", "add", "../sibling"]);
     lease.insert("started_at".into(), "2000-01-01T00:00:00Z".into());
@@ -768,4 +780,47 @@ fn bug2739_targeted_heal_removes_only_the_zombie_creators_worktree() {
     run_ok(cmd, "targeted stale lease heal");
     assert!(!path.exists() && !session.worktree.exists());
     assert!(decoy.exists() && sibling.join(".git").exists());
+}
+
+/// `aida doctor heal` without a category names the categories and reports the
+/// open findings, and changes nothing, even though a named heal would.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_heal_without_a_category_reports_and_changes_nothing() {
+    let session = Session::start();
+    let (_zombie, path, _) = session.orphan_the_lease();
+    let lease = std::fs::read_to_string(&path).unwrap();
+    let doctor = |args: &[&str]| {
+        let mut cmd = aida(&session.repo, &session.home);
+        cmd.arg("doctor").args(args);
+        let out = cmd.output().unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), lease, "{args:?}");
+        assert!(session.worktree.join(".git").exists(), "{args:?}");
+        out
+    };
+
+    let shown = doctor(&["heal"]);
+    assert!(shown.status.success(), "{}", text(&shown));
+    let categories = String::from_utf8_lossy(&shown.stderr);
+    assert!(
+        categories.lines().any(|line| line == "  stale-leases"),
+        "{categories}"
+    );
+    let report = String::from_utf8_lossy(&shown.stdout);
+    assert!(report.contains(&session.id), "{}", text(&shown));
+
+    let json = doctor(&["heal", "--json"]);
+    assert!(json.status.success(), "{}", text(&json));
+    let findings: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert!(findings.to_string().contains(&session.id), "{findings}");
+
+    let refused = doctor(&["--heal", "--yes", "heal"]);
+    assert!(!refused.status.success(), "{}", text(&refused));
+
+    // The same finding is one a named heal removes.
+    let mut heal = aida(&session.repo, &session.home);
+    heal.args(["doctor", "heal", "stale-leases", "--yes", "--id"])
+        .arg(&session.id);
+    run_ok(heal, "stale lease heal");
+    assert!(!path.exists() && !session.worktree.exists());
 }
