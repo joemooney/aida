@@ -28,6 +28,7 @@ serde_json = { workspace = true }
 clap = { workspace = true, features = ["string"] }
 inquire = { workspace = true }
 nucleo-matcher = "0.3.1"
+anstream = "0.6"
 colored = { workspace = true }
 crossterm = { workspace = true }
 # Terminal markdown rendering for `aida show` (a small renderer over the

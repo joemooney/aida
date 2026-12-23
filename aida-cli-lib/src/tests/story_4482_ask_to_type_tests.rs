@@ -5,6 +5,7 @@
 use super::*;
 use crate::launch::contained::pty::PrivatePty;
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::ffi::OsStrExt;
 use std::process::{Command, Stdio};
 
 const PLAIN: &str = "To release it, type exactly:\n\n    lane-7\n\n>";
@@ -23,7 +24,9 @@ fn child() -> Command {
     child
         .args(["--ignored", "--exact", "--nocapture"])
         .arg(format!("{module}::ask"))
+        .env("TERM", "xterm")
         .env_remove("NO_COLOR")
+        .env_remove("CLICOLOR")
         .env_remove("CLICOLOR_FORCE");
     child
 }
@@ -42,9 +45,17 @@ fn on_a_terminal(mut command: Command) -> String {
 #[test]
 fn a_terminal_shows_the_text_highlighted_on_its_own_line() {
     assert_eq!(on_a_terminal(child()), HIGHLIGHTED);
-    let mut no_color = child();
-    no_color.env("NO_COLOR", "1");
-    assert_eq!(on_a_terminal(no_color), PLAIN);
+    let not_unicode = std::ffi::OsStr::from_bytes(b"\xff");
+    for (name, value) in [
+        ("NO_COLOR", "1".as_ref()),
+        ("NO_COLOR", not_unicode),
+        ("CLICOLOR", "0".as_ref()),
+        ("TERM", "dumb".as_ref()),
+    ] {
+        let mut plain = child();
+        plain.env(name, value);
+        assert_eq!(on_a_terminal(plain), PLAIN, "{name}={value:?}");
+    }
 }
 
 #[test]

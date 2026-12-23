@@ -174,15 +174,13 @@ pub(crate) fn apply_color_mode(mode: &str) {
 }
 
 /// Ask on stderr for exact text: what typing it does, then the text on its own
-/// line, highlighted when stderr is a terminal and `NO_COLOR` is not set.
+/// line, highlighted unless stderr is not a terminal or the user's color
+/// settings (`NO_COLOR`, `CLICOLOR`, `TERM=dumb`) say otherwise.
 // trace:STORY-4482 | ai:claude
 pub(crate) fn ask_to_type(action: &str, text: &str) {
-    let highlight =
-        std::io::stderr().is_terminal() && !crossterm::style::Colored::ansi_color_disabled();
-    let (on, off) = if highlight {
-        ("\x1b[1;36m", "\x1b[0m")
-    } else {
-        ("", "")
+    let (on, off) = match anstream::AutoStream::choice(&std::io::stderr()) {
+        anstream::ColorChoice::Never => ("", ""),
+        _ => ("\x1b[1;36m", "\x1b[0m"),
     };
     eprint!("To {action}, type exactly:\n\n    {on}{text}{off}\n\n> ");
 }
