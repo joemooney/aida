@@ -1,0 +1,19 @@
+{
+  "id": "aab75e1b-7f95-4fdc-9ae4-89d5f5935461",
+  "thread_id": "aab75e1b-7f95-4fdc-9ae4-89d5f5935461",
+  "from": "dispatch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797984657568,
+  "body": "Dispatch request b83df18a-4c02-40b5-9dde-0d6d03441870 (review PR #6452) failed: review of PR #6452 exited with Some(1)\nreason: review of PR #6452 exited with Some(1)\nlog: logs/b83df18a-4c02-40b5-9dde-0d6d03441870.log",
+  "subject": "dispatch review PR #6452: failed (b83df18a)",
+  "urgent": true,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "dispatch"
+}
