@@ -919,7 +919,11 @@ pub(crate) fn run(opts: &RunOptions) -> Result<()> {
     let queue = CodexQueue {
         codex: opts.codex.clone(),
     };
+    let mut gone = false;
     loop {
+        if still_gone(&opts.project, &mut gone) {
+            stop_for_good(&opts.project);
+        }
         for report in run_once(opts, &lock, &own, &queue) {
             let quiet = report.skipped.is_none()
                 && report.tick.as_ref().is_some_and(|t| t.reasons.is_empty());
@@ -1094,31 +1098,50 @@ pub(crate) fn unit_name(project: &Path) -> String {
     format!("aida-mail-wake-{}.service", project_key(project))
 }
 
-/// The watcher's exit status when its project folder no longer exists. The
-/// unit does not restart on it, so no failure worth another try may use it
-/// (78 is taken by `landing_preflight`, which can be retried).
+/// The watcher's exit status when its project is gone. The unit does not
+/// restart on it, so no failure worth another try may use it (78 is taken by
+/// `landing_preflight`, which can be retried).
 // trace:BUG-2995 | ai:claude
 pub(crate) const PROJECT_GONE: i32 = 79;
 
-/// End `wake-run` for good when `project` does not exist. A folder that is
-/// there but cannot be read is an ordinary failure, which systemd retries.
+/// Whether `project` does not exist or is no longer an AIDA project: the
+/// watcher finds its sessions under `.aida`. A folder that cannot be read is
+/// not gone; that is an ordinary failure, which systemd retries.
 // trace:BUG-2995 | ai:claude
-pub(crate) fn stop_if_project_gone(project: &Path) {
+fn project_gone(project: &Path) -> bool {
     use std::io::ErrorKind::{NotADirectory, NotFound};
-    let gone = match std::fs::metadata(project) {
+    match std::fs::metadata(project.join(".aida")) {
         // Something else has its place now, or the place of a parent.
         Ok(found) => !found.is_dir(),
         Err(e) => matches!(e.kind(), NotFound | NotADirectory),
-    };
-    if gone {
-        eprintln!(
-            "{} no longer exists, so its mail-wake service stops. To disable it: \
-             systemctl --user disable --now {}",
-            project.display(),
-            unit_name(project)
-        );
-        std::process::exit(PROJECT_GONE);
     }
+}
+
+/// For a running watcher, which must not end for good because `.aida` was
+/// away for a moment: gone now and on the pass before.
+// trace:BUG-2995 | ai:claude
+fn still_gone(project: &Path, before: &mut bool) -> bool {
+    let gone = project_gone(project);
+    std::mem::replace(before, gone) && gone
+}
+
+/// The check before `wake-run` looks for a project.
+// trace:BUG-2995 | ai:claude
+pub(crate) fn stop_if_project_gone(project: &Path) {
+    if project_gone(project) {
+        stop_for_good(project);
+    }
+}
+
+// trace:BUG-2995 | ai:claude
+fn stop_for_good(project: &Path) -> ! {
+    eprintln!(
+        "{} is no longer an AIDA project, so its mail-wake service stops. To disable it: \
+         systemctl --user disable --now {}",
+        project.display(),
+        unit_name(project)
+    );
+    std::process::exit(PROJECT_GONE);
 }
 
 /// The user unit text. Marked so install/uninstall only replace their own.
@@ -1327,10 +1350,7 @@ fn launch_unit_text(project: &Path) -> Result<String> {
 
 // trace:TASK-HOME-2146 | ai:codex
 fn check_launch_unit(project: &Path, path: &Path) -> Result<()> {
-    use std::io::Read;
-    const LIMIT: u64 = 64 * 1024;
-    let mut open = std::fs::File::options();
-    let file = match open.read(true).custom_flags(libc::O_NONBLOCK).open(path) {
+    let file = match open_unit(path) {
         Ok(file) => file,
         Err(err) => {
             use std::io::ErrorKind::NotFound;
@@ -1346,6 +1366,20 @@ fn check_launch_unit(project: &Path, path: &Path) -> Result<()> {
             return write_unit(path, &launch_unit_text(project)?);
         }
     };
+    ensure_managed(file)
+}
+
+/// Without waiting: a pipe can stand where the unit file was.
+fn open_unit(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut open = std::fs::File::options();
+    open.read(true).custom_flags(libc::O_NONBLOCK).open(path)
+}
+
+/// `file` is a unit that AIDA wrote.
+// trace:TASK-HOME-2146 | ai:codex
+fn ensure_managed(file: std::fs::File) -> Result<()> {
+    use std::io::Read;
+    const LIMIT: u64 = 64 * 1024;
     let metadata = file.metadata()?;
     anyhow::ensure!(metadata.is_file(), "unit is not a regular file");
     anyhow::ensure!(metadata.len() <= LIMIT, "unit exceeds 64 KiB");
@@ -1753,8 +1787,7 @@ pub(crate) fn mail_wake_remove_command(unit: &str, file: &Path) -> String {
     use aida_core::work_binding::shell_quote;
     let unit = shell_quote(unit);
     let disable = format!("systemctl --user disable --now {unit}");
-    let ours = std::fs::read_to_string(file)
-        .is_ok_and(|text| text.starts_with(&format!("# {UNIT_MARKER}\n")));
+    let ours = open_unit(file).is_ok_and(|file| ensure_managed(file).is_ok());
     if !ours {
         return disable;
     }

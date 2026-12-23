@@ -1400,6 +1400,28 @@ fn bug_2995_a_unit_at_its_start_limit_is_started_again() {
 
 // trace:BUG-2995 | ai:claude
 #[test]
+fn bug_2995_a_running_watcher_stops_only_when_its_project_stays_gone() {
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join(".aida");
+    let mut before = false;
+    let mut pass = |there: bool| {
+        if there {
+            std::fs::create_dir(&marker).unwrap();
+        } else if marker.exists() {
+            std::fs::remove_dir(&marker).unwrap();
+        }
+        still_gone(dir.path(), &mut before)
+    };
+    assert!(!pass(true));
+    // Away for one pass, then back: it keeps running, and counts anew.
+    assert!(!pass(false));
+    assert!(!pass(true));
+    assert!(!pass(false));
+    assert!(pass(false));
+}
+
+// trace:BUG-2995 | ai:claude
+#[test]
 fn bug_2995_the_wake_unit_has_a_start_limit() {
     let path = Path::new("/bin/true");
     let text = unit_text(Path::new("/project"), path, path).unwrap();

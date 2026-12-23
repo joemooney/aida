@@ -38,7 +38,11 @@ fn append_warnings_with(
         findings.clear();
     } else {
         // Only now, so that slow details cannot cost a finding from above.
-        findings.extend(failed.into_iter().map(|unit| stopped(unit, &mut run)));
+        findings.extend(
+            failed
+                .into_iter()
+                .filter_map(|unit| stopped(unit, &mut run)),
+        );
         incomplete = Instant::now() >= deadline;
     }
     if incomplete {
@@ -97,11 +101,18 @@ fn replaced_programs_with(
 fn stopped(
     unit: String,
     mut run: impl FnMut(&[&str]) -> anyhow::Result<SystemctlRun>,
-) -> DoctorFinding {
-    let shown = run(&["show", "-p", "ExecMainStatus,NRestarts,FragmentPath", &unit])
+) -> Option<DoctorFinding> {
+    const DETAILS: &str = "ActiveState,ExecMainStatus,NRestarts,FragmentPath";
+    let shown = run(&["show", "-p", DETAILS, &unit])
+        .ok()
+        .filter(|done| done.success)
         .map(|done| done.stdout)
         .unwrap_or_default();
     let value = |key| shown.lines().find_map(|l| l.strip_prefix(key));
+    // It was started again since the scan.
+    if value("ActiveState=").is_some_and(|state| state != "failed") {
+        return None;
+    }
     let status: Option<i32> = value("ExecMainStatus=").and_then(|v| v.parse().ok());
     // At the start limit systemd 255 keeps the last run's `Result=exit-code`,
     // so the number of restarts is what tells.
@@ -109,7 +120,7 @@ fn stopped(
     let (why, action) = if status == Some(PROJECT_GONE) {
         let file = Path::new(value("FragmentPath=").unwrap_or_default());
         (
-            "stopped because its project folder is gone".into(),
+            "stopped because its project is gone".into(),
             mail_wake_remove_command(&unit, file),
         )
     } else {
@@ -119,13 +130,13 @@ fn stopped(
         };
         (why, mail_wake_restart_command(&unit))
     };
-    DoctorFinding {
+    Some(DoctorFinding {
         category: crate::codex_mail_health::CATEGORY.into(),
         summary: format!("Mail-wake service {unit} {why}"),
         action,
         id: unit,
         safe_heal: false,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -141,11 +152,14 @@ mod tests {
         std::fs::write(&ours, format!("# {UNIT_MARKER}\n[Unit]\n")).unwrap();
         let foreign = dir.path().join("foreign.service");
         std::fs::write(&foreign, "[Unit]\n").unwrap();
+        let pipe = dir.path().join("pipe.service");
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
         // is-active, then what systemd 255 shows for it.
         let shown = |status: i32, restarts: i32, file: &Path| {
             let file = file.display();
             Some(format!(
-                "NRestarts={restarts}\nExecMainStatus={status}\nFragmentPath={file}\n"
+                "NRestarts={restarts}\nExecMainStatus={status}\nFragmentPath={file}\nActiveState=failed\n"
             ))
         };
         let units = [
@@ -154,7 +168,10 @@ mod tests {
             ("c-limit", "failed", shown(1, 99, &ours)),
             ("d-other", "failed", shown(203, 0, &ours)),
             ("e-unreadable", "failed", None),
-            ("f-stopped", "inactive", None),
+            ("f-gone-pipe", "failed", shown(79, 0, &pipe)),
+            ("g-back", "failed", Some("ActiveState=active\n".into())),
+            ("h-partial", "failed", Some("ExecMainStatus=79\n".into())),
+            ("i-stopped", "inactive", None),
         ]
         .map(|(n, active, shown)| (format!("aida-mail-wake-{n}.service"), active, shown));
         let row = |unit: &str| units.iter().find(|u| u.0 == unit).expect("enabled unit");
@@ -170,15 +187,17 @@ mod tests {
                         on.collect::<String>() + "aida-mail-wake-off.service disabled\n"
                     }
                     ["is-active", unit] => row(unit).1.into(),
-                    ["show", "-p", "ExecMainStatus,NRestarts,FragmentPath", unit] => row(unit)
-                        .2
-                        .clone()
-                        .ok_or_else(|| anyhow::anyhow!("no answer from systemctl"))?,
+                    ["show", "-p", "ActiveState,ExecMainStatus,NRestarts,FragmentPath", unit] => {
+                        row(unit)
+                            .2
+                            .clone()
+                            .ok_or_else(|| anyhow::anyhow!("no answer from systemctl"))?
+                    }
                     _ => panic!("unexpected systemctl args {args:?}"),
                 };
                 Ok(SystemctlRun {
                     // `is-active` exits 3 for all of these.
-                    success: args[0] != "is-active",
+                    success: args[0] != "is-active" && !args[args.len() - 1].contains("h-partial"),
                     stdout,
                     ..SystemctlRun::default()
                 })
@@ -187,14 +206,14 @@ mod tests {
         );
         assert!(notes.is_empty());
         let findings = report.findings;
-        let [a, b, c, d, e, _] = units.each_ref().map(|u| u.0.as_str());
+        let [a, b, c, d, e, f, _, h, _] = units.each_ref().map(|u| u.0.as_str());
         let disable = |unit| format!("systemctl --user disable --now {unit}");
         let remove = format!(
             "{} && rm -- '{}' && systemctl --user daemon-reload",
             disable(a),
             ours.display()
         );
-        let gone = "stopped because its project folder is gone";
+        let gone = "stopped because its project is gone";
         let failed = "failed and is not running";
         let limit = "kept failing and stopped after 99 automatic restarts";
         let expected = [
@@ -203,6 +222,8 @@ mod tests {
             (c, limit, mail_wake_restart_command(c)),
             (d, failed, mail_wake_restart_command(d)),
             (e, failed, mail_wake_restart_command(e)),
+            (f, gone, disable(f)),
+            (h, failed, mail_wake_restart_command(h)),
         ];
         assert_eq!(findings.len(), expected.len());
         for (finding, (unit, why, action)) in findings.iter().zip(expected) {
@@ -231,7 +252,8 @@ mod tests {
         let pid = child.id();
         let exe = format!("/proc/{pid}/exe");
         while !std::fs::read_link(&exe).is_ok_and(|exe| exe.file_name() == program.file_name()) {
-            assert!(child.try_wait().unwrap().is_none(), "the program ended");
+            let running = child.try_wait().unwrap().is_none();
+            assert!(running, "the copy of /bin/sh did not start as {program:?}");
             std::thread::sleep(Duration::from_millis(5));
         }
         std::fs::remove_file(&program).unwrap();
