@@ -8,14 +8,29 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-16T10:28:46.162235280Z
-modified_at: 2026-10-16T22:28:24.158140224Z
+modified_at: 2026-12-23T18:10:11.092279408Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:7ad98149
 relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a146d3-5d56-76f1-bbf7-191f06c63a08
   created_at: 2026-10-16T22:28:24.158137283Z
   created_by: joe
+comments:
+- id: 01a2a418-b014-7d61-8c3d-30d667a24855
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ad98149
+
+    from-review:PR-6503
+    Reviewed sha: 6d9ad4c8045958a64a693e179d43adf095eb4b95
+
+    aida-cli-lib/src/tests/bug_2171_2170_contained_builders_tests.rs:459 adds a BUG-2171 trace to the grant revocation fixture. Add BUG-2170, which covers child-grant revocation and is already named for this behavior in the module header. BUG-2171 covers the contained-builder launch posture.
+  created_at: 2026-12-23T18:10:11.092274185Z
+  modified_at: 2026-12-23T18:10:11.092274185Z
+  session_id: 01a2a4146ef7
 history:
 - id: 01a14533-e49d-7611-ae2f-4a4e672ecc28
   author: aida-auto-bump
