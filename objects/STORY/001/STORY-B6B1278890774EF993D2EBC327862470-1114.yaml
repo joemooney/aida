@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T09:01:11.078780794Z
+modified_at: 2026-12-23T09:16:49.485849183Z
 req_type: Story
 tags:
 - cli
@@ -21,8 +21,10 @@ tags:
 - deferred-comment:finding-hash:4109d036
 - deferred-comment:finding-hash:573652e3
 - deferred-comment:finding-hash:83ef1888
+- deferred-comment:finding-hash:88b149f1
 - deferred-comment:finding-hash:b5d6c534
 - deferred-comment:finding-hash:c89e996d
+- deferred-comment:finding-hash:d7bf62fc
 - ux
 comments:
 - id: 01a2a10b-5a01-7e42-b1f0-c706859ad322
@@ -230,6 +232,30 @@ comments:
     A reference merge (commit a3242c602484, `(Refs STORY-4482)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T09:01:11.078777918Z
   modified_at: 2026-12-23T09:01:11.078777918Z
+- id: 01a2a230-61cd-7f53-a92e-1149f64b2b68
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88b149f1
+
+    from-review:PR-6482
+    Reviewed sha: 3ee9c6b7ae277fb4d438e29ca1f88f9d014318c4
+
+    aida-cli/tests/agent_write_confirm.rs:287 and :316 and the PR and commit titles claim that only y is accepted. The tests exercise n and y, while role_cmd.rs:1583 and queue_cmd/done.rs:663 accept y or yes after trimming and lowercasing, as they do at pinned main b558c6688f40b. Rename the tests and describe the cases they exercise without claiming exact-y enforcement.
+  created_at: 2026-12-23T09:16:49.485814322Z
+  modified_at: 2026-12-23T09:16:49.485814322Z
+  session_id: 01a2a22e3cc4
+- id: 01a2a230-61cd-7f53-a92e-1152b09f81e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d7bf62fc
+
+    from-review:PR-6482
+    Reviewed sha: 3ee9c6b7ae277fb4d438e29ca1f88f9d014318c4
+
+    aida-cli/tests/agent_write_confirm.rs:156-173 keeps the PTY master open and waits indefinitely in Command::output after writing a fixed reply. A regression that reprompts on n or reads a second line leaves the child waiting on a live terminal and the test blocked until the outer CI timeout. Bound the subprocess wait and terminate and reap it on timeout so the test fails with diagnostics.
+  created_at: 2026-12-23T09:16:49.485848110Z
+  modified_at: 2026-12-23T09:16:49.485848110Z
+  session_id: 01a2a22e3cc4
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
