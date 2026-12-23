@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T18:31:11.104524535Z
+modified_at: 2026-12-23T18:55:32.754388024Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -582,6 +582,13 @@ comments:
   created_at: 2026-12-23T18:31:11.104523581Z
   modified_at: 2026-12-23T18:31:11.104523581Z
   session_id: 01a2a4288e07
+- id: 01a2a442-38a9-70c2-b82a-00cfcf89859d
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-23 11:58 on the S2c2 plan: approved with the narrowing to Claude seats. One resolver: the launch''s own apply_agent_default_flags and rescope_contained_settings, re-run on the kept pre-settings inputs after the wait. The new result is taken only if strictly tighter with no single key looser; mixed changes and errors keep the old one. Only posture flags are taken over, never model, effort or MCP. A tighter result is permanent for the seat. The line goes to stderr and the handoff log; explicit flags and lanes are unchanged. Codex seats get their own slice next (S2c3: posture plus the --add-dir write set, with tests), not an open-ended deferral. Joe has said codex is a first-class citizen, so S2c3 is queued right after S2c2 lands. Tighten-only as before; anything that loosens a running seat goes to Joe.'
+  created_at: 2026-12-23T18:55:32.754388024Z
+  modified_at: 2026-12-23T18:55:32.754388024Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
