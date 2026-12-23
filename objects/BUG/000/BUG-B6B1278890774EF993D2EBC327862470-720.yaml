@@ -17,11 +17,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T18:12:41.434807590Z
+modified_at: 2026-12-23T18:16:00.713868396Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
 - deferred-comment:finding-hash:0c3c91a5
+- deferred-comment:finding-hash:1af19c40
 - deferred-comment:finding-hash:1c9f1291
 - deferred-comment:finding-hash:2b0db5c0
 - deferred-comment:finding-hash:46506395
@@ -38,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:a456a1f4
 - deferred-comment:finding-hash:a5c8c886
 - deferred-comment:finding-hash:b222dc1d
+- deferred-comment:finding-hash:b7ecf525
 - deferred-comment:finding-hash:b8b9f8c5
 - deferred-comment:finding-hash:ce7da35f
 - deferred-comment:finding-hash:d5df169a
@@ -517,6 +519,30 @@ comments:
   modified_at: 2026-12-23T18:12:41.434807590Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a41e-05c9-7542-bbea-4e66d102505a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1af19c40
+
+    from-review:PR-6502
+    Reviewed sha: d56b91c234b1871a1212abaf3c5130f09b87a6ee
+
+    AC2 says the supervisor 'keeps the previous generation’s (stricter-or-equal) settings' on a read failure. The pre-countdown refresh at aida-cli-lib/src/agent_launch.rs:7997 overwrites the launch cache before any child uses it, and the retry refresh at line 7885 can also overwrite it before a refused issuance. If a successfully launched generation had default presentation inheritance, a pre-countdown edit opts in to inheriting AIDA_QUIET, and the file becomes unreadable or malformed during the wait, the new child inherits AIDA_QUIET from the unlaunched snapshot. Expected fallback is the settings of the last child that actually started. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 refused the launch on that read error, so this is a gap in the new fallback behavior and the configured containment flags remain pinned. Keep notice reads and unsuccessful launch candidates separate from the settings committed by a successful start.
+  created_at: 2026-12-23T18:16:00.713835592Z
+  modified_at: 2026-12-23T18:16:00.713835592Z
+  session_id: 01a2a41ba112
+- id: 01a2a41e-05c9-7542-bbea-4e720c20f85c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7ecf525
+
+    from-review:PR-6502
+    Reviewed sha: d56b91c234b1871a1212abaf3c5130f09b87a6ee
+
+    The PR claims the seat diagnoses invalid settings after a grant wait. The refresh at aida-cli-lib/src/agent_launch.rs:7885 only handles file, TOML and env-passthrough validation errors; the semantic role/containment check runs only before the wait at line 8001. If the role's contained value becomes a string during a grant hold, the final refresh accepts the TOML and silently relaunches with startup posture. The same input before the hold produces the existing 'must be a boolean' diagnostic. The pinned main 5a5e71080e98605e914077150cacd43f1f06d141 also performed the typed check only before the wait. Run the typed diagnostic against the final candidate and deduplicate it with the pre-wait diagnostic.
+  created_at: 2026-12-23T18:16:00.713867350Z
+  modified_at: 2026-12-23T18:16:00.713867350Z
+  session_id: 01a2a41ba112
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
