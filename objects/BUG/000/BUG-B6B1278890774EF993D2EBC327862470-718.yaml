@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:50:16.833556998Z
+modified_at: 2026-12-23T04:53:41.535900202Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36104ca4
@@ -57,6 +57,13 @@ comments:
   created_at: 2026-12-23T04:50:16.833550458Z
   modified_at: 2026-12-23T04:50:16.833550458Z
   session_id: 01a2a1397cc6
+- id: 01a2a13f-7af6-7ae2-b6cf-e9adae0ce602
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 21:55: #6466 gets ONE fix round (a7baa3c8c21, +27/-8 code, +37/-5 test, accepted). The fallback applies only when the refusal is the lost .source-id, after the view has been found complete. The audience is re-resolved after the flush, and the hello must still address this session. The test goes through the CLI caller, with a corrupt-source case and a lost-role case that acknowledge nothing. Three must-fails. Codex re-review; another request-changes closes it.'
+  created_at: 2026-12-23T04:53:41.535900202Z
+  modified_at: 2026-12-23T04:53:41.535900202Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
