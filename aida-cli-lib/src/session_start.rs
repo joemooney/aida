@@ -2424,8 +2424,12 @@ pub(crate) fn session_start_with_receipt(
     // STORY-714: `mut` because the warm-pool flow reassigns this to an
     // acquired pool tree (../aida-pool-<slug>-N) in the default creation path.
     // trace:BUG-1628 | ai:claude — the shared pickup resolver.
+    // A relative --path is resolved once, against the cwd, and every later
+    // step uses this one path: `git worktree add` runs from the primary
+    // checkout, the exclude and the lease from here.
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-716.A1 | ai:claude
     let mut worktree_path = match explicit_path {
-        Some(p) => std::path::PathBuf::from(p),
+        Some(p) => std::path::absolute(p).with_context(|| format!("resolve worktree path {p}"))?,
         None => pickup_worktree_path(&project_root, &slug)?,
     };
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.

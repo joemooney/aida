@@ -15332,7 +15332,8 @@ Options:
 
       --path <PATH>
           Worktree directory (default: sibling of project root,
-          `<repo-parent>/<repo-name>-<scope-slug>/`)
+          `<repo-parent>/<repo-name>-<scope-slug>/`). A relative path is resolved against the
+          current directory
 
       --forge <FORGE>
           Forge override for `PR-N` / `MR-N` scopes when the origin URL doesn't auto-detect
@@ -49505,7 +49506,7 @@ Working on aida itself
       {
         "name": "path",
         "takes_value": true,
-        "help": "Worktree directory (default: sibling of project root, `<repo-parent>/<repo-name>-<scope-slug>/`)"
+        "help": "Worktree directory (default: sibling of project root, `<repo-parent>/<repo-name>-<scope-slug>/`). A relative path is resolved against the current directory"
       },
       {
         "name": "permission-mode",
