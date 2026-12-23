@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:21:45.757805146Z
+modified_at: 2026-12-23T04:21:59.522197538Z
 req_type: Bug
 tags:
 - handshake
@@ -28,12 +28,14 @@ comments:
   modified_at: 2026-12-23T04:19:09.649294784Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
-- id: 01a2a122-425a-75c0-871f-dd3f01ae3993
+- id: 01a2a122-7765-7901-aeb6-cc238c92f60f
   author: joe
-  content: 'CORRECTION to my 21:20 comment, from the product seat''s lane-host test: with .source-id missing, AIDA warns ''mail retention is not established; delivering without it'' and still delivers. The 392e8289 failure notice is in .aida/mailbox (b33810c7). The real gap is that nothing in the advisor session surfaces it. Criterion 2''s cause is narrower: finish_inbox_read drops the hellos when the read receipt can''t be planned. Fix v2 is in that one place.'
-  created_at: 2026-12-23T04:21:45.757805146Z
-  modified_at: 2026-12-23T04:21:45.757805146Z
-  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  content: |
+    Deferred hardening point (product, 2026-12-22, from the integration seat): if writing the ack reply itself fails for another reason (a full disk, another lifecycle refusal), `ack_hellos` still skips the hello's record, so that hello stays unacknowledged. Nothing reproduces it today: without its nonce file a mailbox still delivers, only the read receipt is refused. Left out of the criterion 2 fix because no test would exercise it. Take it up only with a test that really makes the reply write fail.
+    Second occurrence today of the leftover reviewer lease: a re-review at the same head died on the ended reviewer's stale lease (PR 6461, earlier PR 6452) and needed a prune plus a forced session end by the advisor.
+  created_at: 2026-12-23T04:21:59.522197538Z
+  modified_at: 2026-12-23T04:21:59.522197538Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
