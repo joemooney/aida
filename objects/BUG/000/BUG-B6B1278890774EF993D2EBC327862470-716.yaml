@@ -13,13 +13,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T08:37:47.592073528Z
+modified_at: 2026-12-23T08:42:10.094040720Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4433d3c4
 - deferred-comment:finding-hash:4456f3fa
 - deferred-comment:finding-hash:44f28d55
 - deferred-comment:finding-hash:4a10f828
+- deferred-comment:finding-hash:5cc6937a
 - deferred-comment:finding-hash:7e9d0fe1
 - deferred-comment:finding-hash:80b0e8a9
 - deferred-comment:finding-hash:861d1331
@@ -334,6 +335,18 @@ comments:
   modified_at: 2026-12-23T08:37:47.592073528Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a210-a72e-7b00-a105-4a20aa9514f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5cc6937a
+
+    from-review:PR-6481
+    Reviewed sha: 161ad04fb7233c02b15b780c2781b32d878318e0
+
+    Deferred follow-up. aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs:29–31 checks for any .aida substring. The assertion would pass with .aida-store alone if the anchored /.aida/* entry were missing. Assert the exact rule or verify that Git ignores a representative runtime file from the new worktree.
+  created_at: 2026-12-23T08:42:10.094029444Z
+  modified_at: 2026-12-23T08:42:10.094029444Z
+  session_id: 01a2a20e5ac7
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
