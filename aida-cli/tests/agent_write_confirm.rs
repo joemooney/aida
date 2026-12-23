@@ -27,6 +27,7 @@ mod test_git;
 
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 // STORY-1473 / ADR-66: env roles confer no authority; advisor-gated setup
 // steps carry a validated seat grant instead.
@@ -154,6 +155,13 @@ fn queued_spec(repo: &Path, home: &Path) -> String {
 /// line already typed, stdout and stderr stay apart.
 // trace:STORY-4482 | ai:claude
 fn typing(cmd: &mut Command, reply: &str) -> std::process::Output {
+    typing_within(cmd, reply, Duration::from_secs(60))
+}
+
+/// As `typing`, but a command that still runs after `limit`, because it reads
+/// more than `reply`, is killed and fails the test with what it printed.
+// trace:STORY-4482 | ai:claude
+fn typing_within(cmd: &mut Command, reply: &str, limit: Duration) -> std::process::Output {
     use std::os::fd::{FromRawFd, OwnedFd};
     let (mut master, mut slave) = (-1, -1);
     let none = std::ptr::null_mut();
@@ -167,10 +175,30 @@ fn typing(cmd: &mut Command, reply: &str) -> std::process::Output {
     };
     let mut keyboard = std::fs::File::from(master);
     std::io::Write::write_all(&mut keyboard, reply.as_bytes()).unwrap();
-    cmd.env("AIDA_AGENT_OUTPUT", "0")
+    let child = cmd
+        .env("AIDA_AGENT_OUTPUT", "0")
         .stdin(slave)
-        .output()
-        .expect("run aida")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run aida");
+    let pid = child.id() as i32;
+    let (done, finished) = std::sync::mpsc::channel();
+    std::thread::spawn(move || done.send(child.wait_with_output()));
+    if let Ok(out) = finished.recv_timeout(limit) {
+        return out.unwrap();
+    }
+    // SAFETY: the thread has not reaped the child, so the pid is still its own.
+    unsafe { libc::kill(pid, libc::SIGKILL) };
+    let shown = finished.recv_timeout(Duration::from_secs(5));
+    panic!("still running {limit:?} after {reply:?} was typed: {shown:?}");
+}
+
+// trace:STORY-4482 | ai:claude
+#[test]
+#[should_panic(expected = "still running 1s after \"n\\n\" was typed")]
+fn story_4482_a_command_that_keeps_reading_fails_the_test() {
+    typing_within(&mut Command::new("cat"), "n\n", Duration::from_secs(1));
 }
 
 /// How stderr looks from the prompt on.
@@ -284,7 +312,7 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
 
 // trace:STORY-4482 | ai:claude
 #[test]
-fn story_4482_role_delete_asks_and_only_y_deletes() {
+fn story_4482_role_delete_asks_and_n_keeps_the_role() {
     let (_base, repo, home) = init_repo();
     let role = |args: &[&str], reply: &str| {
         let out = typing(aida(&repo, &home).arg("role").args(args), reply);
@@ -313,7 +341,7 @@ fn story_4482_role_delete_asks_and_only_y_deletes() {
 
 // trace:STORY-4482 | ai:claude
 #[test]
-fn story_4482_queue_done_asks_and_only_y_marks_done() {
+fn story_4482_queue_done_asks_and_n_changes_nothing() {
     let (_base, repo, home) = init_repo();
     let spec = queued_spec(&repo, &home);
     let done = |reply: &str| {
