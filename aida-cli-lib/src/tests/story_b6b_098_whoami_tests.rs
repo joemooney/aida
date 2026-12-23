@@ -26,6 +26,7 @@ fn quiet_inputs() -> SessionInputs {
         lease_id: None,
         purpose: None,
         grant: None,
+        delegates: None,
         mandate: crate::gate::mandate::MandateState::None,
         user: "operator-under-test".into(),
         aliases: aida_core::node_alias::NodeAliasMap::load,
@@ -847,4 +848,39 @@ fn story_4484_grant_line_lists_delegated_seats() {
         json["grant"].as_object_mut().unwrap().remove("delegates");
         assert_eq!(json, base);
     }
+}
+
+// STORY-4484: the delegates read runs after the grant line is sent, so a slow
+// one leaves the line as main prints it; in time, the line gains the list.
+// trace:STORY-4484 | ai:claude
+#[test]
+fn story_4484_slow_delegates_read_never_costs_the_grant_line() {
+    let (dir, _store) = project();
+    let _env = clean_env();
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let run = |delegates: fn() -> Option<Vec<String>>| {
+        let grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>> =
+            Some(|now| Some(GrantLine::observed(grant_fixture(), now, || None)));
+        let inputs = SessionInputs {
+            grant,
+            delegates: Some(delegates),
+            ..quiet_inputs()
+        };
+        let at = "2026-12-21T00:00:00Z".parse().unwrap();
+        let view = collect_with(dir.path(), dir.path(), &facts, inputs, at);
+        let json = serde_json::to_value(&view).unwrap()["grant"]["delegates"].clone();
+        (view.grant_text(), json)
+    };
+    let line = "product · valid · 18h22m left";
+    let slow = run(|| {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        Some(vec!["reviewer".into()])
+    });
+    assert_eq!(slow, (line.into(), serde_json::Value::Null));
+    // A busy machine can miss the budget now and then; one try in ten is enough.
+    let quick = (
+        format!("{line} · delegates: reviewer"),
+        serde_json::json!(["reviewer"]),
+    );
+    assert!((0..10).any(|_| run(|| Some(vec!["reviewer".into()])) == quick));
 }
