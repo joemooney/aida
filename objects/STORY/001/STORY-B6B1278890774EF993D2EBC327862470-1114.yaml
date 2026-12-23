@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T08:19:07.358451070Z
+modified_at: 2026-12-23T08:21:55.815749543Z
 req_type: Story
 tags:
 - cli
@@ -149,6 +149,13 @@ comments:
     The code is on branch story-1114-c1-highlight-v2 (4c86d1b7fbe).
   created_at: 2026-12-23T08:19:07.358451070Z
   modified_at: 2026-12-23T08:19:07.358451070Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1fe-20f2-7810-9bb4-24a940b0d58d
+  author: joe
+  content: 'Advisor ruling 2026-12-23: criterion 1 continues as a layout-only slice (branch story-1114-c1-layout). The exact text goes on its own line on stderr in the four prompts without color: queue done, role delete and the two repair confirmations. No color, no dependency, and the init reset prompt stays as it is. The highlight stays open under criterion 1; its rules are in the parking note above. Codex review, no fix round.'
+  created_at: 2026-12-23T08:21:55.815749543Z
+  modified_at: 2026-12-23T08:21:55.815749543Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 history:
