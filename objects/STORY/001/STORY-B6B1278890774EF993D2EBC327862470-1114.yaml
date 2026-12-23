@@ -8,13 +8,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-23T08:21:55.815749543Z
+modified_at: 2026-12-23T08:23:29.969984810Z
 req_type: Story
 tags:
 - cli
 - confirm
+- deferred-comment:finding-hash:036f633f
 - deferred-comment:finding-hash:15ae30b3
 - deferred-comment:finding-hash:38b60882
+- deferred-comment:finding-hash:573652e3
 - deferred-comment:finding-hash:83ef1888
 - deferred-comment:finding-hash:b5d6c534
 - deferred-comment:finding-hash:c89e996d
@@ -158,6 +160,30 @@ comments:
   modified_at: 2026-12-23T08:21:55.815749543Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1ff-8fb1-7732-b53a-17207d2123af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:573652e3
+
+    from-review:PR-6479
+    Reviewed sha: a8c984e1a012002fee57a48d90cbd27ac50623bd
+
+    aida-cli/tests/bug_1947_session_end_live_process.rs:809-815: The report assertions search for the session ID anywhere in stdout or in reserialized JSON. They would still pass if the ID appeared only in another diagnostic or in an incompatible JSON envelope. Assert the stale-lease finding specifically in the human report and require an entry in the JSON findings array with category stale-leases and the exact lease ID.
+  created_at: 2026-12-23T08:23:29.969950786Z
+  modified_at: 2026-12-23T08:23:29.969950786Z
+  session_id: 01a2a1fca298
+- id: 01a2a1ff-8fb1-7732-b53a-1737d9f28d36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:036f633f
+
+    from-review:PR-6479
+    Reviewed sha: a8c984e1a012002fee57a48d90cbd27ac50623bd
+
+    aida-cli/tests/bug_1947_session_end_live_process.rs:817-818: The parent --heal --yes case accepts any nonzero exit, so an unrelated parse or startup failure would satisfy the test without proving the intended refusal. Assert the category-required diagnostic on stderr in addition to the exit status and existing state checks.
+  created_at: 2026-12-23T08:23:29.969983748Z
+  modified_at: 2026-12-23T08:23:29.969983748Z
+  session_id: 01a2a1fca298
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
