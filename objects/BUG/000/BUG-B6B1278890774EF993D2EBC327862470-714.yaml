@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T10:11:38.423486332Z
+modified_at: 2026-12-23T10:11:42.814976257Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -659,6 +659,13 @@ comments:
   modified_at: 2026-12-23T10:11:38.423486332Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a262-a33c-7140-8a30-10d161569c70
+  author: joe
+  content: 'ADVISOR 2026-12-23 03:13: #6484 (S1) is CLOSED, with 4 blocking: a bare OID re-read by Git''s branch DWIM, a pinned-tip window before rev-list, for-each-ref''s silent omission read as absent, and the HEAD fallback resolved in the main checkout instead of the reused worktree. BUG-2990 is PARKED per the signed rule, and S2 with it. Its reference is saved at .aida/tmp/bug-2990-s2-parked.patch (3354cc6cda8a). Three PRs (#6458, #6476, #6484) produced 24 blocking findings, now attached for grooming. LESSON for grooming: pinning refs in Rust and handing them to Git''s DWIM branch code fights Git. Main''s ''pass the ref name and let Git refuse'' is safer on most axes. Any future attempt starts from main''s shape and adds only a narrow refusal (does origin have the lane''s commits), not a reimplementation of ref resolution. Priority lowered to low. No lane until a groomed brief that answers all 24.'
+  created_at: 2026-12-23T10:11:42.814976257Z
+  modified_at: 2026-12-23T10:11:42.814976257Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
