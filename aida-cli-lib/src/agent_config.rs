@@ -56,6 +56,8 @@ thread_local! {
 // trace:BUG-2996 | ai:claude
 pub(crate) struct AgentsSnapshot {
     outermost: bool,
+    /// What the last child that started went by.
+    used: std::cell::RefCell<AgentsFiles>,
 }
 
 impl AgentsSnapshot {
@@ -66,12 +68,32 @@ impl AgentsSnapshot {
             kept.get_or_insert_default();
             outermost
         });
-        Self { outermost }
+        Self {
+            outermost,
+            used: Default::default(),
+        }
     }
 
-    /// Read the kept files again. If one cannot be read or is not valid, all
-    /// of them stay as they were.
-    pub(crate) fn refresh(&self) -> Result<()> {
+    /// A child started with the kept files.
+    pub(crate) fn mark_used(&self) {
+        let kept = AGENTS_SNAPSHOT.with_borrow(|kept| kept.clone());
+        self.used.replace(kept.unwrap_or_default());
+    }
+
+    /// Read the kept files again, and `check` them. If one cannot be read or
+    /// is not valid, all of them are again as the last child had them.
+    pub(crate) fn refresh<T>(&self, check: impl FnOnce() -> Result<T>) -> Result<T> {
+        let checked = self.read_again().and_then(|()| check());
+        if checked.is_err() {
+            AGENTS_SNAPSHOT.with_borrow_mut(|kept| {
+                let kept = kept.get_or_insert_default();
+                kept.extend(self.used.borrow().clone());
+            });
+        }
+        checked
+    }
+
+    fn read_again(&self) -> Result<()> {
         let paths = AGENTS_SNAPSHOT.with_borrow(|kept| {
             let kept = kept.iter().flat_map(|files| files.keys().cloned());
             kept.collect::<Vec<_>>()
@@ -106,7 +128,20 @@ fn parse_agents_toml_now(path: &std::path::Path) -> Result<Option<toml::Value>> 
     let value: toml::Value = toml::from_str(&body)
         .with_context(|| format!("parsing agent defaults config {}", path.display()))?;
     validate_env_passthrough(&value)?;
+    #[cfg(test)]
+    if let Some((_, then)) =
+        AFTER_READING.with_borrow_mut(|after| after.take_if(|(file, _)| file == path))
+    {
+        then();
+    }
     Ok(Some(value))
+}
+
+#[cfg(test)]
+thread_local! {
+    /// What to do right after the first reading of a file.
+    pub(crate) static AFTER_READING: std::cell::RefCell<Option<(std::path::PathBuf, Box<dyn FnOnce()>)>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// The text of `path`, or none if there is no such file. A seat's supervisor
@@ -1060,13 +1095,21 @@ mod read_agents_toml_tests {
         write("a = 2");
         drop(AgentsSnapshot::start());
         assert_eq!(read().unwrap(), Some(Some(1)), "an inner one ends nothing");
-        snapshot.refresh().unwrap();
+        snapshot.refresh(|| Ok(())).unwrap();
+        assert_eq!(read().unwrap(), Some(Some(2)));
+        snapshot.mark_used();
+
+        // No child started with this one, so nothing falls back on it.
+        write("a = 3");
+        snapshot.refresh(|| Ok(())).unwrap();
+        assert_eq!(read().unwrap(), Some(Some(3)));
+        let refused = snapshot.refresh(|| Err::<(), _>(anyhow::anyhow!("wrong type")));
+        assert!(refused.is_err());
         assert_eq!(read().unwrap(), Some(Some(2)));
 
         // One invalid file keeps all of them.
-        write("a = 3");
         std::fs::write(&other, "[").unwrap();
-        assert!(snapshot.refresh().is_err());
+        assert!(snapshot.refresh(|| Ok(())).is_err());
         assert_eq!(read().unwrap(), Some(Some(2)));
         assert!(parse_agents_toml(&other).unwrap().is_none());
         drop(snapshot);

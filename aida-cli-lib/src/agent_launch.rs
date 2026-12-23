@@ -7882,8 +7882,8 @@ fn run_rotating_agent(
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
             // Either gate can hold for hours. With an invalid file, the seat
-            // goes on with the last valid settings. trace:BUG-2996 | ai:claude
-            if let Some(Err(error)) = (generation > 1).then(|| snapshot.refresh()) {
+            // goes on with those of its last child. trace:BUG-2996 | ai:claude
+            if let Some(Err(error)) = (generation > 1).then(|| snapshot.refresh(read_settings)) {
                 let error = format!("{error:#}");
                 if told.as_ref() != Some(&error) {
                     eprintln!("settings: this seat keeps the last valid ones: {error}");
@@ -7922,7 +7922,10 @@ fn run_rotating_agent(
                 },
             );
             match attempt {
-                Ok(exit) => break (exit, spawned_at),
+                Ok(exit) => {
+                    snapshot.mark_used();
+                    break (exit, spawned_at);
+                }
                 // trace:BUG-2653 | ai:codex
                 Err(error) if generation > 1 && ChildGrantRefused::is_parent_expired(&error) => {
                     eprintln!("rotation: the child grant was refused: {error:#}");
@@ -7994,11 +7997,11 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(status));
         };
         // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
-        let refreshed = snapshot.refresh();
+        let refreshed = snapshot.refresh(read_settings);
         told = refreshed.as_ref().err().map(|error| format!("{error:#}"));
         let notice = crate::agent_config::containment_notice(
             &started_with,
-            &refreshed.and_then(|()| read_settings()),
+            &refreshed,
             settings_role.as_deref(),
         );
         if let Some(notice) = notice {
