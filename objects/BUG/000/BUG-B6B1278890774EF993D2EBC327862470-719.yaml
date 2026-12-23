@@ -134,6 +134,13 @@ comments:
     A reference merge (commit 10e068e4360a, `(Refs BUG-2995)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T11:30:56.530986341Z
   modified_at: 2026-12-23T11:30:56.530986341Z
+- id: 01a2a2af-e4d6-7190-a71a-f2de3d4a2b3c
+  author: joe
+  content: 'REVIEW SCOPE for #6489 @2f739382 (slice 2b): StartLimitIntervalSec=7200 and StartLimitBurst=100 in [Unit]. systemctl reset-failed runs before install (enable --now), confirm and restart, and is in the printed restart command. A non-directory project path or parent counts as gone (exit 79), with both cases tested. The permission test skips as root. A stopped unit stays down until started again; criterion 2 (doctor listing) is not in this PR. No fix round.'
+  created_at: 2026-12-23T11:36:05.860303667Z
+  modified_at: 2026-12-23T11:36:05.860303667Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
