@@ -141,6 +141,13 @@ impl OwnMail {
         messages
     }
 
+    /// [`AckPlan::read_without_nonce`] over this view.
+    // trace:BUG-2994 | ai:claude
+    pub(crate) fn read_without_nonce(&self, now: &ResolvedAudience, r: &SnapshotRecord) -> bool {
+        matches!(&self.ack_basis, Some((Some(common), snapshot))
+            if AckPlan::read_without_nonce(snapshot, common, now, r))
+    }
+
     pub(crate) fn coverage(&self) -> &Coverage {
         &self.coverage
     }

@@ -47,9 +47,9 @@ use crate::mailbox_logical::{
 };
 
 use super::{
-    check_regular, ensure_anchor, ensure_dir, load_record, lock, read_json, record_path,
-    resolve_source, write_durable, LifecycleError, LifecycleGuard, SourceRecord, SourceState,
-    LIFECYCLE_LOCK_TIMEOUT,
+    check_regular, ensure_anchor, ensure_dir, load_record, lock, read_json, read_source_id,
+    record_path, resolve_source, write_durable, LifecycleError, LifecycleGuard, SourceRecord,
+    SourceState, LIFECYCLE_LOCK_TIMEOUT, SOURCE_ID_FILE,
 };
 
 /// Directory under the lifecycle anchor that holds the ledgers.
@@ -214,7 +214,32 @@ impl AckPlan {
         audience: &ResolvedAudience,
         selected: &[&SnapshotRecord],
     ) -> Result<Option<Self>, AckError> {
-        Self::prepare_records(snapshot, common, audience, selected, false)
+        Self::prepare_records(snapshot, common, audience, selected, false, None)
+    }
+
+    /// Was `record` read, though a mailbox holding it lost its creation nonce
+    /// and so takes no receipt? Every other condition of an ACK applies: the
+    /// plan is made for `current`, the audience re-resolved after the output,
+    /// and the replicas are unchanged. The plan itself is never committed.
+    // trace:BUG-2994 | ai:claude
+    pub fn read_without_nonce(
+        snapshot: &LogicalSnapshot,
+        common: &Path,
+        current: &ResolvedAudience,
+        record: &SnapshotRecord,
+    ) -> bool {
+        let lost = Cell::new(false);
+        let plan = Self::prepare_records(
+            snapshot,
+            Some(common),
+            current,
+            &[record],
+            false,
+            Some(&lost),
+        );
+        lost.get()
+            && matches!(plan, Ok(Some(plan)) if plan.validate_replicas().is_ok()
+                && plan.by_key().keys().all(|key| current.holds_key(key)))
     }
 
     // Action receipts share source validation, never read-ledger filtering or writes.
@@ -225,7 +250,7 @@ impl AckPlan {
         audience: &ResolvedAudience,
         record: &SnapshotRecord,
     ) -> Result<Self, AckError> {
-        Self::prepare_records(snapshot, Some(common), audience, &[record], true)?
+        Self::prepare_records(snapshot, Some(common), audience, &[record], true, None)?
             .ok_or(AckError::Authority)
     }
 
@@ -235,6 +260,7 @@ impl AckPlan {
         audience: &ResolvedAudience,
         selected: &[&SnapshotRecord],
         action: bool,
+        lost: Option<&Cell<bool>>,
     ) -> Result<Option<Self>, AckError> {
         let wanted: Vec<&SnapshotRecord> = selected
             .iter()
@@ -299,7 +325,7 @@ impl AckPlan {
                 let index = match by_snapshot_index.get(&provenance.source) {
                     Some(index) => *index,
                     None => {
-                        let source = plan.planned_source(snapshot, provenance.source)?;
+                        let source = plan.planned_source(snapshot, provenance.source, lost)?;
                         plan.sources.push(source);
                         by_snapshot_index.insert(provenance.source, plan.sources.len() - 1);
                         plan.sources.len() - 1
@@ -324,6 +350,7 @@ impl AckPlan {
         &self,
         snapshot: &LogicalSnapshot,
         index: usize,
+        lost: Option<&Cell<bool>>,
     ) -> Result<PlannedSource, AckError> {
         let report = snapshot.sources.get(index).ok_or(AckError::Changed)?;
         let identity = report.identity.ok_or(AckError::Partial)?;
@@ -334,7 +361,14 @@ impl AckPlan {
         let lifecycle = if canonical || self.common.is_none() {
             None
         } else {
-            match resolve_source(&root)? {
+            let source = match (resolve_source(&root), lost) {
+                (Err(e), Some(lost)) if nonce_absent(&e) => {
+                    lost.set(true);
+                    None
+                }
+                (source, _) => source?,
+            };
+            match source {
                 None => None,
                 Some(source) => {
                     if (source.dev, source.ino) != (identity.dev, identity.ino) {
@@ -464,6 +498,14 @@ impl AckPlan {
         }
         Ok(())
     }
+}
+
+/// Is `e` the refusal of a mailbox whose nonce file is gone? One that is
+/// present but unusable is not.
+// trace:BUG-2994 | ai:claude
+fn nonce_absent(e: &LifecycleError) -> bool {
+    matches!(e, LifecycleError::Unsafe { path, .. } if path.ends_with(SOURCE_ID_FILE)
+        && path.parent().is_some_and(|m| matches!(read_source_id(m), Ok(None))))
 }
 
 /// Write every key's ledger. Each key's room is checked before anything is

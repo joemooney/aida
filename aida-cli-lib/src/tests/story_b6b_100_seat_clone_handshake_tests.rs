@@ -544,6 +544,7 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
         &mut FailedFlush,
         &fx.main,
         &store,
+        &view,
         plan,
         &rows,
         || own.clone(),
@@ -574,6 +575,7 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
         &mut Vec::new(),
         &fx.main,
         &store,
+        &view,
         plan,
         &rows,
         || own.clone(),
@@ -615,4 +617,127 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
             .expect("doctor sees hello");
         assert!(finding.summary.contains("acked by"), "{}", finding.summary);
     }
+}
+
+// A mailbox that lost its nonce still delivers, but takes no read receipt. A
+// hello the advisor read there is acknowledged. trace:BUG-2994 | ai:claude
+#[test]
+fn a_read_hello_is_acked_when_the_read_receipt_is_refused() {
+    let _env = advisor_env();
+    let fx = fixture();
+    let clone = leased_clone(&fx, "bug2994-inbox", "b2994c10e001");
+    let store = share_store(&fx.main, &clone).canonicalize().unwrap();
+    let mailbox = crate::mailbox_store::mailbox_dir(&fx.main);
+    let now = chrono::Utc::now();
+    let hello = hello_message("bug2994-hello", &ctx(&clone), "advisor", &mailbox, now);
+    crate::mailbox_store::write_message(&fx.main, &hello).unwrap();
+    let record = HelloRecord {
+        handle: HANDLE.into(),
+        role: "implementer".into(),
+        spec: None,
+        path: fx.main.display().to_string(),
+        hello_id: hello.id.clone(),
+        sent_at: now,
+        mailbox: mailbox.display().to_string(),
+        home: HomeKind::Checkout,
+        advisor_live: true,
+        acked_at: None,
+        acked_by: None,
+        ack_reported: false,
+        rotation: None,
+    };
+    save_record(&fx.main, &record).unwrap();
+    std::fs::remove_file(mailbox.join(aida_core::mailbox_lifecycle::SOURCE_ID_FILE)).unwrap();
+    let reply = mailbox.join(format!(
+        "{}.json",
+        crate::advisor_handshake::ack_id(&hello.id)
+    ));
+    let acked = || load_record(&fx.main, HANDLE).unwrap().acked_at.is_some();
+    // A peek shows the hello without reading it.
+    let peek = crate::cli::MailboxCommand::Inbox {
+        agent: None,
+        all: false,
+        archived: false,
+        peek: true,
+        unread: false,
+        recent_read_tail: 5,
+    };
+    let run = |cmd: &crate::cli::MailboxCommand| {
+        let cli = crate::mailbox_cmd::MailboxCaller::Cli;
+        let target = crate::mailbox_cmd::MailboxTarget(&store, cli);
+        crate::mailbox_cmd::handle_mailbox_command(cmd, target)
+    };
+    run(&peek).unwrap();
+    assert!(!acked(), "a peek acknowledges nothing");
+    assert!(!reply.exists());
+    // A view that could not read every source shows the hello but acknowledges
+    // nothing either.
+    let sibling = fx.main.with_file_name("bug2994-sibling");
+    let add = crate::test_git::git_command()
+        .arg("-C")
+        .arg(&fx.main)
+        .args(["worktree", "add", "-q", "--detach"])
+        .arg(&sibling)
+        .status();
+    assert!(add.unwrap().success());
+    let torn = crate::mailbox_store::mailbox_dir(&sibling).join("bug2994-torn.json");
+    std::fs::create_dir_all(torn.parent().unwrap()).unwrap();
+    std::fs::write(&torn, "{").unwrap();
+    assert!(run(&inbox_cmd()).is_err());
+    assert!(!acked(), "an incomplete view acknowledges nothing");
+    assert!(!reply.exists());
+    std::fs::remove_file(&torn).unwrap();
+    // Nor does a session that stopped being the recipient while printing.
+    let own = crate::mailbox_view::own_audience();
+    let lost = own.narrowed_to("operator").unwrap();
+    let view = crate::mailbox_view::read_own_mail_binding(
+        &fx.main,
+        &store,
+        &own,
+        &crate::mailbox_view::explicit_limits(),
+        crate::mailbox_view::BindWait::Explicit,
+    );
+    let rows = crate::mailbox_cmd::select_inbox_rows(view.records(), false, false, 5);
+    assert_eq!(rows.len(), 1);
+    let finish = |now: aida_core::mailbox_logical::ResolvedAudience| {
+        let out = &mut std::io::sink();
+        crate::mailbox_cmd::finish_inbox_read(out, &fx.main, &store, &view, None, &rows, || now)
+    };
+    assert!(finish(lost).unwrap().is_empty());
+    assert!(!acked() && !reply.exists(), "a lost recipient acks nothing");
+    // Nor a hello that changed while it was printed.
+    let file = mailbox.join(format!("{}.json", hello.id));
+    let shown = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, format!("{shown}\n")).unwrap();
+    assert!(finish(own.clone()).unwrap().is_empty());
+    assert!(!acked() && !reply.exists(), "a changed hello acks nothing");
+    std::fs::write(&file, shown).unwrap();
+    // Nor a damaged nonce file, which is present.
+    let nonce =
+        |mailbox: &std::path::Path| mailbox.join(aida_core::mailbox_lifecycle::SOURCE_ID_FILE);
+    std::fs::write(nonce(&mailbox), "damaged").unwrap();
+    assert!(run(&inbox_cmd()).is_err());
+    assert!(!acked() && !reply.exists(), "a damaged nonce acks nothing");
+    std::fs::remove_file(nonce(&mailbox)).unwrap();
+    // Each hello is judged by its own mailbox: the sibling's nonce is damaged.
+    let mut other = hello.clone();
+    other.id = "bug2994-sibling-hello".into();
+    other.from = "claude-implementer-230".into();
+    crate::mailbox_store::write_message(&sibling, &other).unwrap();
+    std::fs::write(nonce(torn.parent().unwrap()), "damaged").unwrap();
+    let ack = crate::advisor_handshake::ack_id(&other.id);
+    let other_reply = mailbox.join(format!("{ack}.json"));
+    // The real read: it reports the refused receipt, the hello still counts.
+    let refused = run(&inbox_cmd()).expect_err("the refused receipt is reported");
+    assert!(
+        refused.is::<crate::mailbox_cmd::InboxReadIncomplete>(),
+        "{refused:#}"
+    );
+    let record = load_record(&fx.main, HANDLE).unwrap();
+    assert!(
+        record.acked_at.is_some() && record.acked_by.is_some(),
+        "{record:?}"
+    );
+    assert!(reply.exists(), "the sender gets its reply");
+    assert!(!other_reply.exists(), "the sibling's hello stays pending");
 }

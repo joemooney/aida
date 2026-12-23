@@ -907,6 +907,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 &mut std::io::stdout(),
                 project_root,
                 store_root,
+                &view,
                 plan,
                 &shown,
                 || crate::mailbox_view::own_audience_in(checkout_root),
@@ -1867,21 +1868,24 @@ pub(crate) fn notice_text(
 
 /// Publish receipts only after successful output, then acknowledge precisely
 /// the hellos whose message receipts are durable. Also retries handshake reply
-/// failures on a later read of an already acknowledged hello.
+/// failures on a later read of an already acknowledged hello. A hello whose
+/// mailbox lost its nonce, and so takes no receipt, counts as read without one.
 // trace:BUG-2641 | ai:codex
 pub(crate) fn finish_inbox_read(
     output: &mut impl std::io::Write,
     project_root: &std::path::Path,
     store_root: &std::path::Path,
+    view: &crate::mailbox_view::OwnMail,
     plan: Option<aida_core::mailbox_lifecycle::ack::AckPlan>,
     shown: &[&aida_core::mailbox_logical::SnapshotRecord],
     current: impl FnOnce() -> aida_core::mailbox_logical::ResolvedAudience,
 ) -> Result<Vec<String>> {
     output.flush().context("writing the inbox")?;
     let mut published = std::collections::HashSet::new();
+    // Re-resolve authority after output, before acquiring locks.
+    let now = current();
     if let Some(plan) = plan {
-        // Re-resolve authority after output, before acquiring locks.
-        let committed = crate::mailbox_view::commit_ack(project_root, plan, &current())
+        let committed = crate::mailbox_view::commit_ack(project_root, plan, &now)
             .map_err(|e| anyhow::anyhow!(
                 "the mail above was shown, but recording it as read did not finish: {e:#}; run `aida mailbox inbox` again to show and record what is still unrecorded"
             ))?;
@@ -1895,6 +1899,7 @@ pub(crate) fn finish_inbox_read(
                     r.read,
                     aida_core::mailbox_logical::ReadEvidence::Acknowledged { .. }
                 )
+                || view.read_without_nonce(&now, r)
         })
         .map(|r| &r.message)
         .collect();
