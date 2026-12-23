@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:58:02.347538620Z
+modified_at: 2026-12-23T14:58:23.631408614Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -215,6 +215,20 @@ comments:
   created_at: 2026-12-23T14:58:02.347538620Z
   modified_at: 2026-12-23T14:58:02.347538620Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a369-19e7-7df1-afef-e449d3c8e750
+  author: joe
+  content: |
+    Binding for S2 (advisor ruling on #6495, 2026-12-23), from the reviews of S1:
+    1. Read each settings file once per check, size-limited and without waiting, into one snapshot. A pipe or a stalled file must not hold up the countdown or Ctrl-C.
+    2. Take the baseline from the launch's own resolution, not from a second read. Include whether the role's table applied at all: a role picked in the picker does not use it.
+    3. Check again when the hold for a grant renewal ends, without a second line for the same change.
+    4. Name the source of a change: `agents.toml` of the user or the project, or `[contained] enable` in the project's `config.toml`.
+    5. Tell a missing file from one that cannot be read, and report no change that comes from a read error.
+    6. A file that is not valid TOML must not end the seat at its relaunch (AC2). Today `resolve_presentation_env_policy` fails there.
+  created_at: 2026-12-23T14:58:23.631408614Z
+  modified_at: 2026-12-23T14:58:23.631408614Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
