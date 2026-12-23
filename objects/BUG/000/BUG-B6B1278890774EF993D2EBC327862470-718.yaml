@@ -8,10 +8,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T05:36:45.700251743Z
+modified_at: 2026-12-23T05:41:30.350499426Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36104ca4
+- deferred-comment:finding-hash:4e09bf72
 - handshake
 - mailbox
 comments:
@@ -78,6 +79,18 @@ comments:
   modified_at: 2026-12-23T05:36:45.700251743Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a16b-406e-7102-89d0-e521d67f6f62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e09bf72
+
+    from-review:PR-6469
+    Reviewed sha: 5f6610a92e910d367b21301169b2f87a3ca9b558
+
+    The PR claims that “each holding mailbox is open and still the same directory.” At aida-core/src/mailbox_lifecycle/ack.rs:364-386, a missing nonce becomes lifecycle None, which skips the source-record check. read_without_nonce at lines 225-242 also skips the ordinary locked source-state/generation revalidation for the plan. For example, an unchanged hello in a sibling whose source is fenced while its directory is still present and whose nonce is lost can pass the fallback on matching directory and message bytes alone. The expected outcome under the claimed open-source condition is no handshake acknowledgement. Pinned main 5fe3a79a97b90f7dc45ec67fb08108582bae4f0f refuses the read receipt and emits no acknowledgement for that unread hello. Preserve the open-source condition or narrow the claimed scope explicitly, and test the fenced-source case.
+  created_at: 2026-12-23T05:41:30.350494071Z
+  modified_at: 2026-12-23T05:41:30.350494071Z
+  session_id: 01a2a1684546
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
