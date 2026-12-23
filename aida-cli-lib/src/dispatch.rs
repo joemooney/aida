@@ -2532,7 +2532,12 @@ pub(crate) fn git_answer(cmd: &str, out: std::process::Output) -> Result<Vec<u8>
     Ok(out.stdout)
 }
 
-fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> {
+fn refuse_unpublished_reset(
+    at: &Path,
+    branch: &str,
+    start: &str,
+    published: Option<&str>,
+) -> Result<()> {
     let git = |args: &[&str]| -> Result<Vec<u8>> {
         let out = aida_core::git_ops::host_git_command(at)
             .args(args)
@@ -2540,16 +2545,16 @@ fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> 
         git_answer(args[0], out)
     };
     let local = format!("refs/heads/{branch}");
-    let remote = format!("refs/remotes/origin/{branch}");
     let count = || -> Result<u64> {
         // Matched on raw bytes: a non-UTF-8 ref below the branch name is no reason to refuse.
-        let refs = git(&["for-each-ref", "--format=%(refname)", &local, &remote])?;
-        let has = |name: &str| refs.split(|b| *b == b'\n').any(|r| r == name.as_bytes());
-        if !has(&local) {
+        let refs = git(&["for-each-ref", "--format=%(refname)", &local])?;
+        if !refs.split(|b| *b == b'\n').any(|r| r == local.as_bytes()) {
             return Ok(0);
         }
+        // Origin's copy is read only from the private ref fetched for this
+        // request, never from refs/remotes. trace:BUG-2990 | ai:claude
         let mut args = vec!["rev-list", "--count", &local, "--not", start];
-        args.extend(has(&remote).then_some(remote.as_str()));
+        args.extend(published);
         args.push("--");
         Ok(String::from_utf8(git(&args)?)?.trim().parse()?)
     };
@@ -2591,21 +2596,36 @@ pub(crate) fn prepare_lane_worktree(
     // Fetch the base/branch from origin if an `origin` remote is configured.
     fetch_origin_ref(main_worktree, fetch_ref)?;
 
-    let resolved_start = if git_ref_exists(main_worktree, start_ref) {
-        start_ref.to_string()
-    } else if git_ref_exists(main_worktree, &format!("refs/heads/{fetch_ref}")) {
-        fetch_ref.to_string()
-    } else if git_ref_exists(main_worktree, &format!("refs/heads/{branch}")) {
-        branch.to_string()
-    } else {
-        "HEAD".to_string()
+    // Exact refnames only, so a tag cannot shadow the start. trace:BUG-2990 | ai:claude
+    let full = |name: &str| match name.strip_prefix("origin/") {
+        _ if name.starts_with("refs/") => name.to_string(),
+        Some(rest) => format!("refs/remotes/origin/{rest}"),
+        None => format!("refs/heads/{name}"),
     };
+    let resolved_start = [full(start_ref), full(fetch_ref), full(branch)]
+        .into_iter()
+        .find(|name| git_ref_exists(main_worktree, name))
+        .unwrap_or_else(|| "HEAD".to_string());
+    // Origin's copy of an existing local branch, fetched for this request
+    // alone; deleted again when the request ends. trace:BUG-2990 | ai:claude
+    let _private = LaneFetchRef(main_worktree, lane_fetch_ref(branch));
+    let published = if git_ref_exists(main_worktree, &format!("refs/heads/{branch}")) {
+        fetch_lane_tip(main_worktree, branch).map_err(|why| {
+            anyhow::anyhow!(
+                "refusing to reset the local branch `{branch}`: origin's copy of it could not \
+                 be fetched to compare: {why:#}"
+            )
+        })?
+    } else {
+        None
+    };
+    let published = published.as_deref();
     let reset_at = if wt_path.exists() {
         wt_path
     } else {
         main_worktree
     };
-    refuse_unpublished_reset(reset_at, branch, &resolved_start)?;
+    refuse_unpublished_reset(reset_at, branch, &resolved_start, published)?;
 
     if wt_path.exists() {
         // Reuse: retire the previous occupant's mail so the next one never
@@ -2620,7 +2640,7 @@ pub(crate) fn prepare_lane_worktree(
         // Keep branch resets from writing inferred upstream config. trace:BUG-2211 | ai:codex
         let checkout = || {
             // Retiring the mail can wait; look again right before the reset. trace:BUG-2990 | ai:claude
-            refuse_unpublished_reset(wt_path, branch, &resolved_start)?;
+            refuse_unpublished_reset(wt_path, branch, &resolved_start, published)?;
             aida_core::git_ops::host_git_command(wt_path)
                 .args(["checkout", "--no-track", "-B", branch, &resolved_start])
                 .output()
@@ -3151,6 +3171,60 @@ pub(crate) fn parse_codex_lane_acceptance(stdout: &str) -> Option<String> {
             .unwrap_or_default();
         Some(attempt.to_string())
     })
+}
+
+/// The private ref a lane request fetches origin's copy of its branch into.
+// trace:BUG-2990 | ai:claude
+fn lane_fetch_ref(branch: &str) -> String {
+    format!("refs/aida/lane-fetch/{branch}")
+}
+
+/// Deletes the private lane-fetch ref when the request ends, either way.
+struct LaneFetchRef<'a>(&'a Path, String);
+impl Drop for LaneFetchRef<'_> {
+    fn drop(&mut self) {
+        let _ = aida_core::git_ops::host_git_command(self.0)
+            .args(["update-ref", "-d", "--no-deref", &self.1])
+            .output();
+    }
+}
+
+/// Fetch origin's `branch` into its private ref, never into refs/remotes
+/// or refs/heads. `None` without an origin remote or when origin has no such
+/// branch; a failed fetch, or a private ref that is symbolic, is an error.
+// trace:BUG-2990 | ai:claude
+fn fetch_lane_tip(main_worktree: &Path, branch: &str) -> Result<Option<String>> {
+    let git = |args: &[&str]| {
+        let out = aida_core::git_ops::host_git_command(main_worktree)
+            .args(args)
+            .output()?;
+        git_answer(args[0], out)
+    };
+    if git(&["remote", "get-url", "origin"]).is_err() {
+        return Ok(None);
+    }
+    // Exit 2: origin has no such branch, so only the start counts as
+    // published. Any other failure refuses. trace:BUG-2990 | ai:claude
+    let head = format!("refs/heads/{branch}");
+    let listed = aida_core::git_ops::host_remote_git_command(main_worktree, "origin")
+        .args(["ls-remote", "--exit-code", "origin", &head])
+        .output()?;
+    if listed.status.code() == Some(2) {
+        return Ok(None);
+    }
+    git_answer("ls-remote", listed)?;
+    let private = lane_fetch_ref(branch);
+    git(&["update-ref", "-d", "--no-deref", &private])?;
+    let spec = format!("+refs/heads/{branch}:{private}");
+    let out = aida_core::git_ops::host_remote_git_command(main_worktree, "origin")
+        .args(["fetch", "--refmap=", "--no-tags", "--", "origin", &spec])
+        .output()?;
+    git_answer("fetch", out)?;
+    anyhow::ensure!(
+        git(&["symbolic-ref", "-q", &private]).is_err(),
+        "{private} is a symbolic ref"
+    );
+    Ok(Some(private))
 }
 
 /// `git fetch origin <git_ref>` when `origin` is configured.

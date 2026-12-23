@@ -260,8 +260,13 @@ fn a_lane_never_resets_a_branch_with_unpublished_commits() {
         let case = format!("reuse={reuse} take={take}");
         let repo = repo();
         let root = repo.path();
+        let origin = tempfile::tempdir().unwrap();
+        let url = origin.path().to_str().unwrap();
+        git(origin.path(), &["init", "-q", "--bare"]);
+        git(root, &["remote", "add", "origin", url]);
+        git(root, &["push", "-q", "origin", "main", "main:lane"]);
         git(root, &["branch", "lane"]);
-        git(root, &["update-ref", "refs/remotes/origin/lane", "main"]);
+        let no_private_ref = || assert_eq!(git(root, &["for-each-ref", "refs/aida/"]), "");
         let work = worktree(root, "work");
         let commit = |name: &str| {
             git(&work, &["commit", "-qm", name, "--allow-empty"]);
@@ -278,6 +283,9 @@ fn a_lane_never_resets_a_branch_with_unpublished_commits() {
             root.join("wt-lane")
         };
         let start = if take { "origin/lane" } else { "origin/main" };
+        if take {
+            git(root, &["fetch", "-q", "origin"]);
+        }
         let prepare = || crate::dispatch::prepare_lane_worktree(root, &wt, "lane", "main", start);
 
         let err = format!("{:#}", prepare().unwrap_err());
@@ -290,16 +298,21 @@ fn a_lane_never_resets_a_branch_with_unpublished_commits() {
             assert!(!wt.exists(), "{case}");
         }
 
-        // A ref git cannot read is a refusal too, and nothing moves.
-        let broken = root.join(".git/refs/remotes/origin/lane");
-        std::fs::write(&broken, "not a commit\n").unwrap();
+        no_private_ref();
+        // Origin's copy that cannot be fetched is a refusal too, and nothing moves.
+        // trace:BUG-2990 | ai:claude
+        // A valid ref below the private ref's name makes only that fetch fail.
+        let blocker = "refs/aida/lane-fetch/lane/held";
+        git(root, &["update-ref", blocker, &tip]);
         let err = format!("{:#}", prepare().unwrap_err());
-        assert!(err.contains("refusing to reset"), "{case}: {err}");
+        assert!(err.contains("could not be fetched"), "{case}: {err}");
         assert_eq!(git(root, &["rev-parse", "lane"]), tip, "{case}");
+        git(root, &["update-ref", "-d", blocker]);
 
         // Pushed work is no obstacle.
-        std::fs::write(&broken, format!("{tip}\n")).unwrap();
+        git(root, &["push", "-q", "origin", "lane"]);
         prepare().unwrap();
+        no_private_ref();
         assert_eq!(
             git(&wt, &["rev-parse", "lane"]),
             git(root, &["rev-parse", start])
@@ -1184,4 +1197,113 @@ fn bug_2749_session_end_retains_missing_checkout_with_staged_work() {
     );
     assert!(lease.exists());
     assert_eq!(std::fs::read(index).unwrap(), staged);
+}
+
+// BUG-2990 s1b: the fetch never writes through a symbolic tracking ref.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn a_symbolic_tracking_ref_is_not_followed() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let (repo, origin) = (repo(), tempfile::tempdir().unwrap());
+    let root = repo.path();
+    git(origin.path(), &["init", "-q", "--bare"]);
+    git(
+        root,
+        &["remote", "add", "origin", origin.path().to_str().unwrap()],
+    );
+    git(root, &["push", "-q", "origin", "main", "main:lane"]);
+    git(root, &["config", "--unset-all", "remote.origin.fetch"]);
+    let work = worktree(root, "work");
+    git(&work, &["commit", "-qm", "local", "--allow-empty"]);
+    let tip = git(&work, &["rev-parse", "HEAD"]);
+    git(root, &["branch", "lane", &tip]);
+    git(root, &["update-ref", "-d", "refs/remotes/origin/lane"]);
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/lane",
+            "refs/heads/lane",
+        ],
+    );
+    let err = crate::dispatch::prepare_lane_worktree(
+        root,
+        &root.join("fresh"),
+        "lane",
+        "main",
+        "origin/main",
+    )
+    .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("`lane`: 1 commit(s)"),
+        "{err:#}"
+    );
+    assert_eq!(git(root, &["rev-parse", "lane"]), tip);
+    assert_eq!(
+        git(root, &["symbolic-ref", "refs/remotes/origin/lane"]),
+        "refs/heads/lane"
+    );
+}
+
+// BUG-2990 s1b: a tag named like the start cannot shadow it.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn a_tag_cannot_shadow_the_start() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    let seed = git(root, &["rev-parse", "HEAD"]);
+    git(root, &["commit", "-qm", "other", "--allow-empty"]);
+    git(root, &["tag", "origin/main", "HEAD"]);
+    let fresh = root.join("wt-shadow");
+    crate::dispatch::prepare_lane_worktree(root, &fresh, "lane", "main", "origin/main").unwrap();
+    assert_eq!(git(&fresh, &["rev-parse", "HEAD"]), seed);
+}
+
+// BUG-2990 s1b: Git's own -B still refuses a branch a paused rebase holds.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn a_paused_rebase_elsewhere_keeps_its_branch() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let repo = repo();
+    let root = repo.path();
+    let other = worktree(root, "lane");
+    std::fs::write(other.join("README.md"), "lane\n").unwrap();
+    git(&other, &["commit", "-qam", "lane work"]);
+    git(root, &["merge", "-q", "--ff-only", "lane"]);
+    git(root, &["commit", "-qm", "start", "--allow-empty"]);
+    let tip = git(&other, &["rev-parse", "HEAD"]);
+    let edit = "sequence.editor=sed -i s/^pick/edit/";
+    git(
+        &other,
+        &["-c", edit, "rebase", "-qi", "--force-rebase", "HEAD~1"],
+    );
+    let fresh = root.join("wt-rebase");
+    assert!(crate::dispatch::prepare_lane_worktree(root, &fresh, "lane", "main", "main").is_err());
+    assert_eq!(git(root, &["rev-parse", "lane"]), tip);
+}
+
+// BUG-2990 s1b: a branch origin never had compares against the start only.
+// trace:BUG-2990 | ai:claude
+#[test]
+fn a_never_pushed_branch_compares_against_the_start() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let (repo, origin) = (repo(), tempfile::tempdir().unwrap());
+    let root = repo.path();
+    git(origin.path(), &["init", "-q", "--bare"]);
+    git(
+        root,
+        &["remote", "add", "origin", origin.path().to_str().unwrap()],
+    );
+    git(root, &["push", "-q", "origin", "main"]);
+    git(root, &["branch", "lane"]);
+    let fresh = root.join("wt-never");
+    crate::dispatch::prepare_lane_worktree(root, &fresh, "lane", "main", "origin/main").unwrap();
+    // The lane is checked out there now, so its next commit is made there.
+    git(&fresh, &["commit", "-qm", "only here", "--allow-empty"]);
+    let tip = git(&fresh, &["rev-parse", "HEAD"]);
+    let other = root.join("wt-never-2");
+    let err = crate::dispatch::prepare_lane_worktree(root, &other, "lane", "main", "origin/main");
+    assert!(format!("{:#}", err.unwrap_err()).contains("1 commit(s)"));
+    assert_eq!(git(root, &["rev-parse", "lane"]), tip);
 }
