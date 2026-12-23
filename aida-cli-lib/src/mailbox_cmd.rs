@@ -3692,7 +3692,18 @@ fn run_mailbox(
 ) -> anyhow::Result<crate::cmdkit::Flow> {
     let args = <MailboxArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     match &ctx.store {
-        None => Ok(crate::cmdkit::Flow::Continue),
+        None => {
+            // Before the search for a project, which fails when it is gone.
+            // trace:BUG-2995 | ai:claude
+            if let crate::cli::MailboxCommand::WakeRun {
+                project: Some(project),
+                ..
+            } = &args.inner
+            {
+                crate::mailbox_wake_run::stop_if_project_gone(project);
+            }
+            Ok(crate::cmdkit::Flow::Continue)
+        }
         Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
         Some(crate::cmdkit::StoreCtx::Git {
             store_path,
