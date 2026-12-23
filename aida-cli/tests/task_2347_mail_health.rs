@@ -254,9 +254,19 @@ fn bug_2995_wake_run_is_final_only_when_the_project_is_gone() {
     fs::create_dir_all(locked.join("project")).unwrap();
     assert_eq!(wake_run(&locked.join("project")).status.code(), Some(79));
 
-    // A checkout with an attached store, but without `.aida`, is a project.
+    // A checkout with an attached store, but without `.aida` or a store
+    // branch that could stand in for it, is a project.
     let f = Fixture::new();
     fs::remove_dir_all(f.root.join(".aida")).unwrap();
+    for args in [
+        &["worktree", "remove", "--force", ".aida-store"][..],
+        &["branch", "-q", "-D", "aida-store"],
+    ] {
+        assert!(f.command(true, args).status().unwrap().success());
+    }
+    let mut refs = f.command(true, &["for-each-ref", "--format=%(refname)"]);
+    let refs = refs.output().unwrap().stdout;
+    assert_eq!(String::from_utf8(refs).unwrap(), "refs/heads/main\n");
     fs::create_dir_all(f.root.join(".aida-store/objects")).unwrap();
     // It runs in the checkout, as the unit does.
     let args = ["mailbox", "wake-run", "--once", "--codex", "/bin/true"];
