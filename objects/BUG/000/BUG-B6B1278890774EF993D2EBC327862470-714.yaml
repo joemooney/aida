@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T04:43:46.153057865Z
+modified_at: 2026-12-23T07:03:30.452538435Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -473,6 +473,13 @@ comments:
   modified_at: 2026-12-23T04:43:46.153057865Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1b6-55ce-7ae2-87da-765ddc6f1c5a
+  author: joe
+  content: 's1b reference: PR #6476 into integration @7a5c17140c2, per the advisor''s (a)-(c) and the ls-remote exit-2 ruling. story_1843 30/30; must-fails M1-M5 red; check-ci-fast rc 0.'
+  created_at: 2026-12-23T07:03:30.452538435Z
+  modified_at: 2026-12-23T07:03:30.452538435Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
