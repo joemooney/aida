@@ -42,7 +42,7 @@ opt-in `## Contract` section alongside `## Acceptance`:
 
 ### Hostile-Implementation Check
 - Ask: *What is the laziest or most degenerate implementation that could still pass?*
-- Tighten `ensures` until trivial stubs (always returning `Err`, empty lists, or ignoring errors) fail. State when success is required (`ok_iff_valid` in the example below) and how the output corresponds to the input (`rows_match`). An `ensures` that only constrains `Ok` values is satisfied by an implementation that always returns `Err` or an empty `Ok`.
+- Tighten `ensures` until trivial stubs (always returning `Err`, empty lists, or ignoring errors) fail. State when success is required (`ok_iff_valid` in the example below) and how the output corresponds to the input (`rows_match`). An `ensures` that only constrains `Ok` values is satisfied by an implementation that always returns `Err`, and a per-row guarantee that does not require a row count may be satisfied by an empty `Ok`.
 ```
 
 Four habits that prevent recurring spec defects:
@@ -89,7 +89,7 @@ pub(crate) fn validate_rows(raw: &str, count: usize) -> Result<Vec<Row>>
 ```rust
 // contract-invariant:
 //   loopback_only { bind_addr.ip().is_loopback() }
-//   token_entropy { auth_token.len() >= 32 }
+//   token_min_length { auth_token.len() >= 32 }
 pub struct LocalServer { /* ... */ }
 ```
 
