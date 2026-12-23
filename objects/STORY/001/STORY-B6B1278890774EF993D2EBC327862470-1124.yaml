@@ -1,5 +1,6 @@
 id: 01a2a475-6715-7440-93cc-d5122e193e15
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1124
+agreed_id: STORY-4494
 title: 'Review PR-6506: [AI:claude] promote(integration): 196, whoami grant line names delegated seats (Refs STORY-4484)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-196`.
@@ -37,6 +38,12 @@ history:
   timestamp: 2026-12-23T19:51:57.279054506Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+  changes: []
+- id: 01a2a48a-d70f-7db0-86bc-c29d81779f17
+  author: joe
+  timestamp: 2026-12-23T20:14:52.175217853Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 0baa9d4cf2d2a5c97bfcb0460dabe9733594ed85

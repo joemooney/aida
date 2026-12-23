@@ -1,5 +1,6 @@
 id: 01a2a42e-fb43-7881-9c36-d9d346074101
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1123
+agreed_id: STORY-4495
 title: 'GitLab: pr train hands aida-gated MRs to GitLab''s native merge train (Ultimate)'
 description: |
   Joe 2026-12-23 (relayed by the aida-extensions advisor): "I want people at work to be able to use aida, and we have ultimate, but this is low priority". Work uses GitLab Ultimate. Today `aida pr train` refuses GitLab (pr_train.rs, around the merge-hold gate: there's no train mode for GitLab), so `aida land go` can't work there either.
@@ -21,6 +22,13 @@ feature: Uncategorized
 created_at: 2026-12-23T18:34:32.131814190Z
 modified_at: 2026-12-23T18:34:32.131814190Z
 req_type: Story
+history:
+- id: 01a2a48a-d858-7711-9673-1128ca3c391f
+  author: joe
+  timestamp: 2026-12-23T20:14:52.504997797Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
   branch: main
