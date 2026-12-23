@@ -377,6 +377,13 @@ comments:
     A reference merge (commit bcb46fcdec56, `(Refs STORY-4456)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T12:57:59.834219786Z
   modified_at: 2026-12-23T12:57:59.834219786Z
+- id: 01a2a2fc-08cb-7f82-9029-7e45bf900f38
+  author: joe
+  content: 'ADVISOR 2026-12-23 06:01, #6491 red CI: exception WIDENED to the TASK-3816 assertion block in gate/relay_parent.rs''s TEST module only (task_3119_replacement_clamps_audits_and_revokes_descendants, about lines 921-943). Its per-id text-line check reads the old per-grant format. Conditions: test-only, about 8 lines; the JSON parent/valid/revocation asserts stay unchanged, so the test still proves descendants are revoked; the text check becomes role=/holder= grouping plus the valid count or rejection reason. A targeted run of gate::relay_parent and the inventory tests, plus an rg over the whole workspace for ''.text()'' readers of GrantInventory, named in the body. A new head means a codex RE-REVIEW (my earlier approval doesn''t carry over). A blocking request-changes then parks it.'
+  created_at: 2026-12-23T12:59:15.421074956Z
+  modified_at: 2026-12-23T12:59:15.421074956Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
