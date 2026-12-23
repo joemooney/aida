@@ -1,0 +1,28 @@
+id: 01a2a335-c575-7473-86c7-8705f751a6c8
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-722
+agreed_id: BUG-2998
+title: 'landing-drought fails on every GitLab project: stalled-reviews requires a GitHub repository'
+description: |
+  On a project hosted on GitLab, `aida doctor check landing-drought --fail-on-findings` exits 1 with `stalled-reviews requires a GitHub repository` (aida-cli-lib/src/stalled_reviews.rs:125; seen on 0.17.0 built from bcb46fcdec5). Reported from the aida-review-workbench project, its TASK-1.
+
+  Effect: the check can never detect a landing drought on GitLab, and it exits 1 on every run whether or not there is one. In the same project `aida land stalls`, `aida throughput` and `aida doctor check throughput-guard` read GitLab merge requests correctly. BUG-2975 fixed the custom ssh port, which used to hide this.
+
+  ## Acceptance
+  - AC1: On a GitLab project, landing-drought either reports a real drought from its merge requests, or says once that the check is unsupported there and exits 0. It does not fail for the missing GitHub repository. Tested with a GitLab origin.
+  - AC2: GitHub projects behave as before.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T14:02:19.893839463Z
+modified_at: 2026-12-23T14:02:19.893839463Z
+req_type: Bug
+filed_at:
+  code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bcb46fcdec5
+  vendor: claude
+  session: 01a2a321-2973-7a73-82c8-2671280c35e7
+  harness_version: 2.1.357 (Claude Code)
