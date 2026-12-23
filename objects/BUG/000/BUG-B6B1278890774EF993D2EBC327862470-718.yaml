@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T07:01:32.491524027Z
+modified_at: 2026-12-23T07:07:00.424676098Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -16,6 +16,8 @@ tags:
 - deferred-comment:finding-hash:4e09bf72
 - deferred-comment:finding-hash:944b7508
 - deferred-comment:finding-hash:9be5305c
+- deferred-comment:finding-hash:c5dec1dd
+- deferred-comment:finding-hash:c7a2d16c
 - deferred-comment:finding-hash:e008a96e
 - handshake
 - mailbox
@@ -230,6 +232,30 @@ comments:
   modified_at: 2026-12-23T07:01:32.491524027Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1b9-87c8-76e1-ad07-46e6de55e14e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c7a2d16c
+
+    from-review:PR-6473
+    Reviewed sha: bdc8d049008dd26bcfeb3d6ab75471cb7bdb0404
+
+    Keep the whole Git prefix as native path bytes. At aida-core/src/mailbox_lifecycle/mod.rs:453–458, decoding with from_utf8_lossy and taking a single line collapses distinct Linux folder names. Git emits the raw prefix followed by a newline. A top-level folder beginning with a newline is parsed as an empty prefix, so writing its mailbox sets the root marker and still blocks a legacy root mailbox. Distinct prefixes with a shared first line or distinct invalid UTF-8 bytes likewise share a marker and can block each other's legacy mail. This misses the scoped claim that a subfolder gets its own key and no longer marks the root. Parse the final output field losslessly and cover these names.
+  created_at: 2026-12-23T07:07:00.424643784Z
+  modified_at: 2026-12-23T07:07:00.424643784Z
+  session_id: 01a2a1b650c0
+- id: 01a2a1b9-87c8-76e1-ad07-46f14a721499
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c5dec1dd
+
+    from-review:PR-6473
+    Reviewed sha: bdc8d049008dd26bcfeb3d6ab75471cb7bdb0404
+
+    Enforce the advisor's external-fixture location for the new tests at aida-core/src/mailbox_lifecycle/guard_tests.rs:963 and 990. Both use repo_with_worktree, whose repo helper calls tempfile::tempdir and therefore follows TMPDIR into the surrounding checkout if it is set to .aida/tmp. The private Git fixtures isolate the anchors, but the fixture location still violates the recorded instruction. Select an external temporary parent for these fixtures.
+  created_at: 2026-12-23T07:07:00.424675174Z
+  modified_at: 2026-12-23T07:07:00.424675174Z
+  session_id: 01a2a1b650c0
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
