@@ -17,8 +17,32 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T13:13:41.382330363Z
+modified_at: 2026-12-23T13:17:53.252761465Z
 req_type: Bug
+comments:
+- id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
+  author: joe
+  content: |
+    Product grooming, 2026-12-23. Good report; the acceptance needs two changes before approval.
+
+    1. AC1 asks for consent during a relaunch. Relaunches run unattended, so a prompt there would stop the seat until someone sees it. Proposal: treat the two directions differently.
+       - Tighter settings: applied at the next relaunch, with one line naming the change.
+       - Looser settings: never applied by the supervisor. It keeps the old ones and prints one line saying that the seat has to be started again, with the exact command. Starting it again asks for consent as it does today.
+       This needs no new consent path, and the reported case would have been clear at 18:23 instead of showing up as commands bounced to the operator.
+    2. AC2 says the previous settings are "stricter-or-equal". That is not known when the file cannot be read. Better: keep the previous generation's settings unchanged and say so.
+
+    A setting that is neither tighter nor looser as a whole (one key each way) counts as looser: keep the old settings and print the line.
+
+    Suggested slices, each under 300 lines:
+    - S1: at a relaunch, compare the settings and print the line; change nothing yet. Useful alone, no trust boundary touched.
+    - S2: apply tighter settings (AC1 first half, AC2, tests).
+    - S3: `aida agent ls` shows the containment of the current generation (AC3).
+
+    S2 changes containment, so its design needs the advisor's signoff first. Disposition is the advisor's.
+  created_at: 2026-12-23T13:17:53.252761465Z
+  modified_at: 2026-12-23T13:17:53.252761465Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
   branch: main
