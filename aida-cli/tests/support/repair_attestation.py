@@ -141,7 +141,7 @@ class RepairAttestation(unittest.TestCase):
                     tree.rmdir()
                 lease.write_text(body)
                 existing_events = set(lease.parent.glob("*.attestation.json"))
-                with confirming(args, root, env, b"to release its lease") as (reply, proc, _):
+                with confirming(args, root, env, b"type exactly:\r\n\r\n    " + id_.encode() + b"\r\n") as (reply, proc, _):
                     if change == "replace":
                         tree.rename(Path(tmp) / "original")
                     if change in ("replace", "create"):
@@ -186,7 +186,7 @@ class RepairAttestation(unittest.TestCase):
             env = dict(PATH=os.environ["PATH"], HOME=tmp, AIDA_OUTPUT_FORMAT="human")
             lease = directory / "sessions" / (entry["lane_id"] + ".toml")
             for change in ("lease", "entry", None):
-                with confirming(args, tmp, env, b"to release:") as (reply, proc, master):
+                with confirming(args, tmp, env, b"type exactly:\r\n\r\n    " + id_.encode() + b"\r\n") as (reply, proc, master):
                     with (directory / "repair-journal.lock").open("a") as lock:
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         if change == "entry":
