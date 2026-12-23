@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T01:56:33.193759258Z
+modified_at: 2026-12-23T03:25:21.445414259Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3310,6 +3310,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 18:57 on b1b: the codex vendor filter stopped the lane during must-fail (b), with nothing lost. ROUTE A: no new lane. The product seat runs the tests and all of the brief''s must-fails on the lane host''s scratch copy of the unchanged signed reference 8cad85207ffe. The integration seat commits it on story-3181-b1b-late-policy as ''[AI:claude] ... (Refs STORY-3181)'' and opens the PR. Every other brief term stands: the cap, an independent whole-diff review, and a request-changes after r1 means close and re-slice. The REVIEW runs on CLAUDE (aida dispatch request review N --vendor claude), because codex may trip the same filter; that reviewer is independent of the product and integration seats. The PR body records the must-fail results and says which seat ran them.'
   created_at: 2026-12-23T01:55:27.324104494Z
   modified_at: 2026-12-23T01:55:27.324104494Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a0ee-9c7a-7e30-ab89-9bc115b6fe9f
+  author: joe
+  content: 'REVIEW SCOPE for #6461 @039d0eb167f8 (b1b, landing machinery; the advisor dispatches it on Claude): read the WHOLE diff over main, not a delta. Rerun must-fails (a) to (c) yourself. Check that the commit differs from the signed reference 8cad85207ffe only by the documented comment line. A request-changes means close and re-slice; there is no fix round.'
+  created_at: 2026-12-23T03:25:21.445414259Z
+  modified_at: 2026-12-23T03:25:21.445414259Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
