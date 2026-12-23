@@ -11,9 +11,12 @@ created_at: 2026-12-23T00:37:10.085845941Z
 modified_at: 2026-12-23T12:48:48.794634137Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:009bbd95
 - deferred-comment:finding-hash:3b0d3e94
 - deferred-comment:finding-hash:572fd241
 - deferred-comment:finding-hash:905535a7
+- deferred-comment:finding-hash:f023095b
+- deferred-comment:finding-hash:f96fe95b
 - mailbox
 - systemd
 - wake
@@ -179,6 +182,42 @@ comments:
   modified_at: 2026-12-23T12:33:12.294972968Z
   session_id: 01a2a2ca573f
   harness_version: codex-cli 0.167.0
+- id: 01a2a2ef-71b3-79e0-89b9-305698f8b60a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f023095b
+
+    from-review:PR-6492
+    Reviewed sha: 27dace8988d4753f3d757b4a94aff7e4dff694bd
+
+    AC2, “offers to disable and remove them.” For an orphan unit still referenced by another loaded unit, the hint at lines 1750–1756 can remove the file while leaving its loaded definition in the user manager. disable reloads before rm, and reset-failed clears runtime failure state rather than reloading the definition. Pinned main 490909a929e79473097d7d6c5be66449e01f98d4 runs daemon-reload after successful file removal in the supported uninstall at lines 1606–1608. Include a post-removal reload in the recovery sequence. Systemctl command semantics: https://www.freedesktop.org/software/systemd/man/latest/systemctl
+  created_at: 2026-12-23T12:45:30.931124026Z
+  modified_at: 2026-12-23T12:45:30.931124026Z
+  session_id: 01a2a2ed13f8
+- id: 01a2a2ef-71b3-79e0-89b9-306e3d84eca9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:009bbd95
+
+    from-review:PR-6492
+    Reviewed sha: 27dace8988d4753f3d757b4a94aff7e4dff694bd
+
+    AC2, “aida doctor lists mail-wake units whose project is gone and offers to disable and remove them.” The report-only slice also claims a row for each enabled failed unit. Once is-active has confirmed failed, an individual show transport error at line 86 makes stopped return None. When the rest of the scan remains inside the deadline, Doctor silently omits the known failed unit. Pinned main 490909a929e79473097d7d6c5be66449e01f98d4 skipped all failed units, so this misses the new reporting claim without regressing that row. Keep a generic failed-state warning when details are unavailable and reserve removal for verified evidence.
+  created_at: 2026-12-23T12:45:30.931153440Z
+  modified_at: 2026-12-23T12:45:30.931153440Z
+  session_id: 01a2a2ed13f8
+- id: 01a2a2ef-71b3-79e0-89b9-307aa7dd3bda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f96fe95b
+
+    from-review:PR-6492
+    Reviewed sha: 27dace8988d4753f3d757b4a94aff7e4dff694bd
+
+    The new fixture's substring check at lines 167–169 depends on the test runner's XDG_CONFIG_HOME/HOME. With an absolute XDG_CONFIG_HOME containing spaces, shell_quote correctly appends a closing quote before the command separator, so the expected /systemd/user/<unit>; substring is absent and the test fails for a correct hint. Inject a deterministic config path or assert the quoted path as a whole, and cover a path containing spaces.
+  created_at: 2026-12-23T12:45:30.931175869Z
+  modified_at: 2026-12-23T12:45:30.931175869Z
+  session_id: 01a2a2ed13f8
 - id: 01a2a2f0-dad3-7aa0-87ba-2744cb0967e1
   author: aida-publication-done
   content: Implementer push ba49d240e0ea declared this spec complete for its scope; Done until it lands.
