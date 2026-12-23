@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T21:43:25.278599035Z
+modified_at: 2026-12-23T21:45:35.888440218Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -689,6 +689,13 @@ comments:
   created_at: 2026-12-23T21:43:24.802414557Z
   modified_at: 2026-12-23T21:43:24.802414557Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a4dd-e8ca-7ea3-913c-c3e14f2d2f37
+  author: joe
+  content: 'ADVISOR 2026-12-23 14:46: #6509 approved over the codex r1 finding (agent ls suppresses the current child''s containment when the host clock steps back). It''s non-blocking and display-only, and it is BOUND into the next slice that touches agent ls: match the child by registry/launch identity, and test inverted timestamps through the command.'
+  created_at: 2026-12-23T21:45:35.888440218Z
+  modified_at: 2026-12-23T21:45:35.888440218Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
