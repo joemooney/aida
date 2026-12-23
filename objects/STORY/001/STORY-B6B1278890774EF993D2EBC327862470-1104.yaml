@@ -30,12 +30,12 @@ description: |
   Display only: no grant is created, extended, read by another rule or removed, and no permission changes. Grant ids stay shortened or absent in `whoami`. Slice 2 touches the text form in `gate/seat_authority.rs`, so its brief needs the advisor's signed exception for that path.
 
   NOT HERE: the number of old grant records kept on disk.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T13:34:16.158710010Z
+modified_at: 2026-12-23T14:28:27.617512085Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -422,6 +422,11 @@ comments:
   modified_at: 2026-12-23T13:34:16.158710010Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a34d-b161-7012-8406-fb70944c732e
+  author: lane-recovery
+  content: Reference merge `bcb46fcdec5627612d46c4789220fbd3673438da` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-23T14:28:27.617504628Z
+  modified_at: 2026-12-23T14:28:27.617504628Z
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
@@ -518,6 +523,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a34d-b161-7012-8406-fb8d08705fe8
+  author: lane-recovery
+  timestamp: 2026-12-23T14:28:27.617512020Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 562f1c0bc4961a142c727c75d93add9837e722c3
