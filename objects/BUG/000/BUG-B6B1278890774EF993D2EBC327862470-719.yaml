@@ -8,9 +8,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T10:24:47.418737310Z
+modified_at: 2026-12-23T10:56:17.646416700Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3b0d3e94
+- deferred-comment:finding-hash:572fd241
+- deferred-comment:finding-hash:905535a7
 - mailbox
 - systemd
 - wake
@@ -81,6 +84,42 @@ comments:
   modified_at: 2026-12-23T10:24:47.418737310Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a28b-72ee-7ac1-8007-78ebbce9dc91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:905535a7
+
+    from-review:PR-6487
+    Reviewed sha: 3e269614e28e7cde5cdc0e79348f7dcd087db498
+
+    Deferred follow-up. The permission fixture at lines 246–253 passes as root without exercising EACCES. Its readable-directory case starts in / and uses a plain directory, so exit 1 only shows generic discovery failure and gives no evidence that a valid AIDA project still starts the watcher. Assert the metadata precondition for the permission case and explicitly skip it when privileged, or use an unprivileged subprocess. Add a positive wake-run --once case from an initialized AIDA project. The PR reports a successful separate non-root systemd permission probe.
+  created_at: 2026-12-23T10:56:17.646355020Z
+  modified_at: 2026-12-23T10:56:17.646355020Z
+  session_id: 01a2a288da4d
+- id: 01a2a28b-72ee-7ac1-8007-78fd5e6b7a99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b0d3e94
+
+    from-review:PR-6487
+    Reviewed sha: 3e269614e28e7cde5cdc0e79348f7dcd087db498
+
+    Deferred follow-up. Both the pinned base and this head accept a checkout-local AIDA executable for ExecStart. When that checkout is deleted, systemd 255 resolves the vanished executable before attempting the working-directory change, exits 203 and retries without reaching either version's missing-directory handling. Track a stable external executable or an independent pre-exec absence check for this lifecycle case. https://raw.githubusercontent.com/systemd/systemd/v255/src/core/exec-invoke.c#L4316
+  created_at: 2026-12-23T10:56:17.646392708Z
+  modified_at: 2026-12-23T10:56:17.646392708Z
+  session_id: 01a2a288da4d
+- id: 01a2a28b-72ee-7ac1-8007-790b5f055f87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:572fd241
+
+    from-review:PR-6487
+    Reviewed sha: 3e269614e28e7cde5cdc0e79348f7dcd087db498
+
+    Deferred follow-up. A checkout deleted while its watcher is already running is outside this startup slice. On both the pinned base and this head, run loops over the registry without checking for project disappearance, so an already-running watcher can keep sleeping and polling with no rows until externally restarted. Track checking for deletion in a live watcher as a separate lifecycle case.
+  created_at: 2026-12-23T10:56:17.646415780Z
+  modified_at: 2026-12-23T10:56:17.646415780Z
+  session_id: 01a2a288da4d
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
