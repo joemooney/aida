@@ -15,8 +15,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-23T18:23:03.199396656Z
+modified_at: 2026-12-23T19:08:36.875305735Z
 req_type: Bug
+comments:
+- id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
+  author: joe
+  content: 'ADVISOR 2026-12-23 12:10: swept 322 stale markers through Joe''s deputy (merge-hold clear --stale, rc 0). merge-hold list now takes 3 s instead of 170 s. The active holds #6501 and #6505 are intact. The list also prints 11 pre-existing ''TAMPERING — placement recorded, marker missing, no clearance'' lines for old PRs #3285 to #3699. They are not caused by the sweep: those PRs had no marker in the pre-sweep backup either. Left as they are; worth a look when this bug is worked.'
+  created_at: 2026-12-23T19:08:36.875305735Z
+  modified_at: 2026-12-23T19:08:36.875305735Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
   branch: main
