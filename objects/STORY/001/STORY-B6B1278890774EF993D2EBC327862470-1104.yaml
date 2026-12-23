@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T13:30:13.321687065Z
+modified_at: 2026-12-23T13:34:16.158710010Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -415,6 +415,13 @@ comments:
   created_at: 2026-12-23T13:30:13.321683596Z
   modified_at: 2026-12-23T13:30:13.321683596Z
   session_id: 01a2a2fce746
+- id: 01a2a31c-16a5-7073-be50-19484a63d150
+  author: joe
+  content: 'Who pushed af7c8582dbe (+ merge a95c5bea1b4) to #6491''s branch at 06:19: the autoland timer (~/bin/aida-autoland.sh). It saw #6491 CI red at 05:56 (the relay_parent test) and at 05:59 launched a codex REWORK lane for STORY-4456 on dell1 (~/.aida/autoland.log line 113090). The lane brief was assembled from the advisor''s 05:48 spec comment (''Follow-up is test only: the sort-order and omitted-only fixtures''), so the lane built those fixtures and shipped them with aida ship --from-seat onto the open PR branch. It did not fix the red test. No seat dispatched it by hand. Integration has put STORY-4456 in ~/.aida/autoland-skip until #6491 lands; the relay_parent fix goes on top of af7c8582.'
+  created_at: 2026-12-23T13:34:16.158710010Z
+  modified_at: 2026-12-23T13:34:16.158710010Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
