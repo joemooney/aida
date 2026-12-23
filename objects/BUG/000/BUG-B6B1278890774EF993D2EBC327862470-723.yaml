@@ -1,0 +1,28 @@
+id: 01a2a424-781f-7cb3-ae2f-9b17baef616c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-723
+agreed_id: BUG-2999
+title: merge-hold list asks the forge once per marker, one after another (170 s for 324 markers)
+description: |
+  `aida merge-hold list` took 170 s in the aida project on 2026-12-23: 324 markers, 321 of them stale, and one sequential `gh pr view` per marker. `aida land go --dry-run` (aida-extensions) calls it, so it looked hung to Joe.
+
+  ## Acceptance
+  - AC1: list reads PR states in one batched forge query (GraphQL `nodes` or `gh pr list --state all --json number,state` filtered to the marker PRs), or with bounded parallelism, never one sequential call per marker.
+  - AC2: a marker whose PR is already recorded as merged or closed is not asked again.
+  - AC3: 300 markers list in under 10 s on a normal link (tested with a stub forge counting calls: at most ceil(N/100) calls).
+  - AC4: output and --json unchanged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T18:23:03.199396656Z
+modified_at: 2026-12-23T18:23:03.199396656Z
+req_type: Bug
+filed_at:
+  code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5a5e71080e9
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
