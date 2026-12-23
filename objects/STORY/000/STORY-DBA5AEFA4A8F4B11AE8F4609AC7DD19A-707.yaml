@@ -1,5 +1,6 @@
 id: 01a2a52b-fa7b-7d82-8925-7c2356f4e385
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-707
+agreed_id: STORY-4499
 title: 'Review PR-6508: [AI:claude] feat(agents): a rotating Claude seat takes over tighter containment at its next relaunch (Refs BUG-2996)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a4e0`) for branch `bug-2996-s2c2-apply`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-23T23:11:03.563814498Z
   session_id: 01a2a4e0b236
+  changes: []
+- id: 01a2a53f-3644-7cf2-a31f-ed88e8340350
+  author: joe
+  timestamp: 2026-12-23T23:31:53.028673831Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31

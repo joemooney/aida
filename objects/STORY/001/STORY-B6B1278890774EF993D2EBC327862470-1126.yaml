@@ -1,5 +1,6 @@
 id: 01a2a509-d768-7711-8d3c-90fa9ac62048
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1126
+agreed_id: STORY-4498
 title: 'Review PR-6512: [AI:claude] promote(integration): 197, deputy shell list has JSON output (Refs TASK-4407)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `promote/integration-197`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2a53f-3367-7103-8da2-7fb58d2969b8
+  author: joe
+  timestamp: 2026-12-23T23:31:52.295651799Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 80e364f31b129687dfcaa046891bd09625d02355
   branch: integration
