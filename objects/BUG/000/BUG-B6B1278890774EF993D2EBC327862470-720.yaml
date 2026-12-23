@@ -17,27 +17,32 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T17:57:47.844661564Z
+modified_at: 2026-12-23T18:11:58.572900272Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
+- deferred-comment:finding-hash:0c3c91a5
 - deferred-comment:finding-hash:1c9f1291
 - deferred-comment:finding-hash:2b0db5c0
 - deferred-comment:finding-hash:46506395
 - deferred-comment:finding-hash:4d65f5de
 - deferred-comment:finding-hash:5a565fb3
 - deferred-comment:finding-hash:5de14cd6
+- deferred-comment:finding-hash:664fde7a
 - deferred-comment:finding-hash:720a2f56
 - deferred-comment:finding-hash:82a9d580
 - deferred-comment:finding-hash:82e53ab3
+- deferred-comment:finding-hash:838b7780
 - deferred-comment:finding-hash:8a221344
 - deferred-comment:finding-hash:96696caa
+- deferred-comment:finding-hash:a456a1f4
 - deferred-comment:finding-hash:a5c8c886
 - deferred-comment:finding-hash:b222dc1d
 - deferred-comment:finding-hash:b8b9f8c5
 - deferred-comment:finding-hash:ce7da35f
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
+- deferred-comment:finding-hash:dadb423f
 - deferred-comment:finding-hash:e4488a31
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
@@ -445,6 +450,66 @@ comments:
   modified_at: 2026-12-23T17:59:00.838297973Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a41a-53ec-7122-bed8-76797bea81b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:838b7780
+
+    from-review:PR-6500
+    Reviewed sha: 42ef3e8d24f2667fa4837c50abb583d673b7d41d
+
+    AC3 says 'aida agent ls shows each rotating seat’s effective containment for its current generation.' For legacy Claude with AIDA tool settings off and no AIDA_OS_WRAP override, an os_wrap change from true at binding to false at command preparation leaves containment:aida on a child launched without the wrapper. The reverse edit reports containment:not by AIDA for a wrapped child. agent_launch.rs:7862–7863 and :9272–9280 read independently from the command resolution at :8188 and session/containment.rs:2134. A grant-expiry retry also can resolve a new command while retaining the first label. Record the selected boundary from the successful generation attempt. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 uses the same launch boundary and emits no containment label. Previous head 802aff64f79e2f7659446cd07b54f4592373ab36 has the same split reads.
+  created_at: 2026-12-23T18:11:58.572786406Z
+  modified_at: 2026-12-23T18:11:58.572786406Z
+  session_id: 01a2a4148f5f
+- id: 01a2a41a-53ec-7122-bed8-768af5c39ae2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a456a1f4
+
+    from-review:PR-6500
+    Reviewed sha: 42ef3e8d24f2667fa4837c50abb583d673b7d41d
+
+    AC3 says 'aida agent ls shows each rotating seat’s effective containment for its current generation.' Retain a crashed prior process's row without ended_at, and reuse its available handle for a live rotating seat. Under aida agent ls --all or --stale, agent_registry_root.rs:248–281 joins the old row by handle and prints the current run's containment after the row passes the ended_at-only filter. Registry liveness can classify the old process as stale without setting ended_at, and handle allocation checks liveness rather than requiring an end stamp. Containment should appear only on the matching current child's row. Tie the report to the current binding's session or registry identity. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 has the same handle join for rotation metadata and does not print containment.
+  created_at: 2026-12-23T18:11:58.572823381Z
+  modified_at: 2026-12-23T18:11:58.572823381Z
+  session_id: 01a2a4148f5f
+- id: 01a2a41a-53ec-7122-bed8-769a197a8945
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dadb423f
+
+    from-review:PR-6500
+    Reviewed sha: 42ef3e8d24f2667fa4837c50abb583d673b7d41d
+
+    AC3 and the S3 advisor ruling call for reporting the containment AIDA gives the current child. With AIDA's sandbox policy disabled, an ordinary rotating Codex launch with the equivalent joined settings in its vendor default_flags is reported as containment:native because agent_launch.rs:9285–9300 infers provenance from the flag spellings. The PR body explicitly includes these user-supplied flags, but the containment label and relay field describe the AIDA-selected posture. Carry the source from launch resolution so the list can distinguish the AIDA-selected sandbox from vendor-supplied settings. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 forwards the same flags without attributing them to AIDA. Previous head 802aff64f79e2f7659446cd07b54f4592373ab36 uses the same predicate.
+  created_at: 2026-12-23T18:11:58.572849201Z
+  modified_at: 2026-12-23T18:11:58.572849201Z
+  session_id: 01a2a4148f5f
+- id: 01a2a41a-53ec-7122-bed8-76a8dacd9b5d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:664fde7a
+
+    from-review:PR-6500
+    Reviewed sha: 42ef3e8d24f2667fa4837c50abb583d673b7d41d
+
+    The relay field accepts arbitrary strings and agent_rotation.rs:1372–1376 renders every unfamiliar persisted value verbatim as a containment label, including control characters. A mixed-version or malformed record can therefore produce labels outside the documented vocabulary. Render only the three supported values and omit unrecognized ones, as for a legacy record with no containment field.
+  created_at: 2026-12-23T18:11:58.572875428Z
+  modified_at: 2026-12-23T18:11:58.572875428Z
+  session_id: 01a2a4148f5f
+- id: 01a2a41a-53ec-7122-bed8-76bf2a428ed9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c3c91a5
+
+    from-review:PR-6500
+    Reviewed sha: 42ef3e8d24f2667fa4837c50abb583d673b7d41d
+
+    The S3 advisor ruling asks for real-supervisor evidence for native Codex and the Claude outer wrapper. story_101_rotation_launch_tests.rs:1143–1176 checks the relay census for stand-in Claude with the config Boolean toggled, then directly calls the classifier for Codex and os_wrap. It never compares either actual selected command with the saved binding and rendered agent ls row. The registry join is also untested for an ended, stale, or reused handle. Add command-level reporting tests that cover the wrapper toggle, native Codex and handle reuse. The launch admission rules are unchanged from pinned main 5a5e71080e98605e914077150cacd43f1f06d141; the missing evidence is for the new report. The same gap was present at 802aff64f79e2f7659446cd07b54f4592373ab36.
+  created_at: 2026-12-23T18:11:58.572899319Z
+  modified_at: 2026-12-23T18:11:58.572899319Z
+  session_id: 01a2a4148f5f
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
