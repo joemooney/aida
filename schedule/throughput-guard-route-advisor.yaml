@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6431 is approved at ab877fa5 and has not landed for 34 min (approved at ab877fa53ef4) -> land #6431 (the reconciler shows STALE-CI-BASE: update branch from base)'
+note: '[STUCK-REWORK] #6458 has changes requested at 9fde6cee (round 1) and no lane or session on it for 60 min -> route rework of #6458 to a lane'
 due_since: 2026-12-22T07:34:39.755482701Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-22T23:58:41Z
+  trip_id: throughput-guard-route-advisor@2026-12-23T02:46:05Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6431 is approved at ab877fa5 and has not landed for 34 min (approved at ab877fa53ef4) -> land #6431 (the reconciler shows STALE-CI-BASE: update branch from base)'
+  error: '[STUCK-REWORK] #6458 has changes requested at 9fde6cee (round 1) and no lane or session on it for 60 min -> route rework of #6458 to a lane'
