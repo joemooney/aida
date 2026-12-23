@@ -174,38 +174,47 @@ mod tests {
             ("i-stopped", "inactive", None),
         ]
         .map(|(n, active, shown)| (format!("aida-mail-wake-{n}.service"), active, shown));
-        let row = |unit: &str| units.iter().find(|u| u.0 == unit).expect("enabled unit");
-        let mut report = super::super::DoctorReport::default();
-        let mut notes = Vec::new();
-        append_warnings_with(
-            &mut report,
-            Instant::now() + Duration::from_secs(19),
-            |args, _| {
-                let stdout = match args {
-                    ["list-unit-files", ..] => {
-                        let on = units.iter().map(|u| format!("{} enabled\n", u.0));
-                        on.collect::<String>() + "aida-mail-wake-off.service disabled\n"
-                    }
-                    ["is-active", unit] => row(unit).1.into(),
-                    ["show", "-p", "ActiveState,ExecMainStatus,NRestarts,FragmentPath", unit] => {
-                        row(unit)
-                            .2
-                            .clone()
-                            .ok_or_else(|| anyhow::anyhow!("no answer from systemctl"))?
-                    }
-                    _ => panic!("unexpected systemctl args {args:?}"),
-                };
-                Ok(SystemctlRun {
-                    // `is-active` exits 3 for all of these.
-                    success: args[0] != "is-active" && !args[args.len() - 1].contains("h-partial"),
-                    stdout,
-                    ..SystemctlRun::default()
-                })
-            },
-            &mut notes,
-        );
+        // In a thread, so that a scan that waits on the pipe fails the test.
+        let (send, answer) = std::sync::mpsc::channel();
+        let scanned = units.clone();
+        std::thread::spawn(move || {
+            let units = scanned;
+            let row = |unit: &str| units.iter().find(|u| u.0 == unit).expect("enabled unit");
+            let mut report = super::super::DoctorReport::default();
+            let mut notes = Vec::new();
+            append_warnings_with(
+                &mut report,
+                Instant::now() + Duration::from_secs(19),
+                |args, _| {
+                    let stdout = match args {
+                        ["list-unit-files", ..] => {
+                            let on = units.iter().map(|u| format!("{} enabled\n", u.0));
+                            on.collect::<String>() + "aida-mail-wake-off.service disabled\n"
+                        }
+                        ["is-active", unit] => row(unit).1.into(),
+                        ["show", "-p", "ActiveState,ExecMainStatus,NRestarts,FragmentPath", unit] => {
+                            row(unit)
+                                .2
+                                .clone()
+                                .ok_or_else(|| anyhow::anyhow!("no answer from systemctl"))?
+                        }
+                        _ => panic!("unexpected systemctl args {args:?}"),
+                    };
+                    Ok(SystemctlRun {
+                        // `is-active` exits 3 for all of these.
+                        success: args[0] != "is-active"
+                            && !args[args.len() - 1].contains("h-partial"),
+                        stdout,
+                        ..SystemctlRun::default()
+                    })
+                },
+                &mut notes,
+            );
+            send.send((report.findings, notes))
+        });
+        let answer = answer.recv_timeout(Duration::from_secs(30));
+        let (findings, notes) = answer.expect("a scan that does not wait on a pipe");
         assert!(notes.is_empty());
-        let findings = report.findings;
         let [a, b, c, d, e, f, _, h, _] = units.each_ref().map(|u| u.0.as_str());
         let disable = |unit| format!("systemctl --user disable --now {unit}");
         let remove = format!(

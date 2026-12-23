@@ -228,13 +228,12 @@ esac
 fn bug_2995_wake_run_is_final_only_when_the_project_is_gone() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
-    let wake_run_in = |cwd: &Path, project: &Path| {
+    let wake_run = |project: &Path| {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
-        cmd.env_clear().env("HOME", temp.path()).current_dir(cwd);
+        cmd.env_clear().env("HOME", temp.path()).current_dir("/");
         cmd.args(["mailbox", "wake-run", "--once", "--codex", "/bin/true"]);
         cmd.arg("--project").arg(project).output().unwrap()
     };
-    let wake_run = |project: &Path| wake_run_in(Path::new("/"), project);
 
     let gone = temp.path().join("gone");
     let out = wake_run(&gone);
@@ -255,13 +254,24 @@ fn bug_2995_wake_run_is_final_only_when_the_project_is_gone() {
     fs::create_dir_all(locked.join("project")).unwrap();
     assert_eq!(wake_run(&locked.join("project")).status.code(), Some(79));
 
-    // A checkout with an attached store, but without `.aida`, is a project.
-    let attached = temp.path().join("attached");
-    fs::create_dir_all(attached.join(".aida-store/objects")).unwrap();
-    let init = Command::new("git").arg("init").arg(&attached).output();
-    assert!(init.unwrap().status.success());
-    // The unit starts there, too.
-    let out = wake_run_in(&attached, &attached);
+    // A checkout with an attached store, but without `.aida` or a store
+    // branch that could stand in for it, is a project.
+    let f = Fixture::new();
+    fs::remove_dir_all(f.root.join(".aida")).unwrap();
+    for args in [
+        &["worktree", "remove", "--force", ".aida-store"][..],
+        &["branch", "-q", "-D", "aida-store"],
+    ] {
+        assert!(f.command(true, args).status().unwrap().success());
+    }
+    let mut refs = f.command(true, &["for-each-ref", "--format=%(refname)"]);
+    let refs = refs.output().unwrap().stdout;
+    assert_eq!(String::from_utf8(refs).unwrap(), "refs/heads/main\n");
+    fs::create_dir_all(f.root.join(".aida-store/objects")).unwrap();
+    // It runs in the checkout, as the unit does.
+    let args = ["mailbox", "wake-run", "--once", "--codex", "/bin/true"];
+    let mut cmd = f.command(false, &args);
+    let out = cmd.arg("--project").arg(&f.root).output().unwrap();
     assert!(out.status.success(), "{out:?}");
 
     fs::create_dir(locked.join("project/.aida")).unwrap();
