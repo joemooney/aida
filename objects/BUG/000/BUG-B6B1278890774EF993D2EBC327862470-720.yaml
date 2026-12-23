@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T23:29:43.738295664Z
+modified_at: 2026-12-23T23:30:21.967494173Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -775,6 +775,13 @@ comments:
   created_at: 2026-12-23T23:29:43.738294580Z
   modified_at: 2026-12-23T23:29:43.738294580Z
   session_id: 01a2a5395a44
+- id: 01a2a53d-d658-7301-af7e-836f731ee7ee
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 16:31: #6508 CLOSED. Codex r2 asked for changes at dcba22de after the one fix round. Finding 1 is blocking: an accepted tightening into the shared wrapper on a host without bwrap ends a working native relay with a terminal error, where main keeps native and relaunches. Re-slice into two PRs, reusing branch bug-2996-s2c2-apply: (S2c2a) the bypass classifier on the final argv, the closed list from re-read settings, kept-on-child_started, per-tool default_flags bypass removal detected (finding 2), and the change notice once per generation across issuance retries (finding 3). Native posture only, no wrapper transition. (S2c2b) native-to-shared-wrapper: wrapper admission before the candidate is accepted, and if the wrapper can''t be prepared the seat KEEPS its native posture with one notice and never stops, plus supervisor-level evidence through a controlled wrapper seam (finding 4). Each needs a new brief and my signature; ls-identity may start now.'
+  created_at: 2026-12-23T23:30:21.967494173Z
+  modified_at: 2026-12-23T23:30:21.967494173Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
