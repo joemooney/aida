@@ -35,11 +35,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T11:16:11.632412133Z
+modified_at: 2026-12-23T11:21:07.665819872Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
+- deferred-comment:finding-hash:6d5f7be2
 - deferred-comment:finding-hash:74cfe739
+- deferred-comment:finding-hash:c47bbd4f
 - deferred-comment:finding-hash:dbb3c6b3
 comments:
 - id: 01a29987-93aa-7fa1-bdce-ad20eff380ef
@@ -303,6 +305,30 @@ comments:
   modified_at: 2026-12-23T11:16:11.632412133Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a2a2-2f51-72c3-92d6-c00e7dc98895
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c47bbd4f
+
+    from-review:PR-6488
+    Reviewed sha: b836525294fdee4842765eb1266c050cf84e6ef8
+
+    Deferred documentation follow-up. docs/cli/04-git-lifecycle.md:1320–1335 still describes the old expiry-ordered inventory and its textual PID notation. Document the grouped text output and direct readers to --json for individual grants and holder namespace fields.
+  created_at: 2026-12-23T11:21:07.665787075Z
+  modified_at: 2026-12-23T11:21:07.665787075Z
+  session_id: 01a2a29f7ab0
+- id: 01a2a2a2-2f51-72c3-92d6-c019298b3bea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d5f7be2
+
+    from-review:PR-6488
+    Reviewed sha: b836525294fdee4842765eb1266c050cf84e6ef8
+
+    Deferred cleanup follow-up. The new renderer removes the only caller of InventoryGrant::holders_text at aida-cli-lib/src/gate/seat_authority.rs:4380. Retire the unused renderer and its InventoryHolder Display implementation after confirming no callers, and update the namespace fixture's comment at aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:195–197 to describe JSON coverage.
+  created_at: 2026-12-23T11:21:07.665818928Z
+  modified_at: 2026-12-23T11:21:07.665818928Z
+  session_id: 01a2a29f7ab0
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
