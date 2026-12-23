@@ -130,6 +130,10 @@ pub(crate) struct GrantLine {
     valid: bool,
     expires_at: Option<DateTime<Utc>>,
     rejection: Option<String>,
+    /// The seats this grant may delegate; `None` when its record was not read.
+    // trace:STORY-4484 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delegates: Option<Vec<String>>,
     #[serde(skip)]
     now: DateTime<Utc>,
 }
@@ -167,8 +171,16 @@ impl GrantLine {
             valid: grant.valid,
             expires_at: grant.expires_at,
             rejection: rejection.or_else(|| (!grant.valid).then(|| SEAT_RECOVERY.into())),
+            delegates: None,
             now,
         }
+    }
+
+    /// The grant line with the delegated seats its record names.
+    // trace:STORY-4484 | ai:claude
+    pub(crate) fn with_delegates(mut self, delegates: Option<Vec<String>>) -> Self {
+        self.delegates = delegates;
+        self
     }
 }
 
@@ -217,6 +229,9 @@ pub(crate) struct SessionInputs {
     pub lease_id: Option<String>,
     pub purpose: Option<String>,
     pub grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>>,
+    /// The grant's delegated seats, read after the grant line.
+    // trace:STORY-4484 | ai:claude
+    pub delegates: Option<fn() -> Option<Vec<String>>>,
     pub aliases: fn(&Path) -> aida_core::node_alias::NodeAliasMap,
     pub mandate: crate::gate::mandate::MandateState,
     /// The queue identity (`current_user_id`).
@@ -236,6 +251,11 @@ impl SessionInputs {
                     let parent = auth::read_grant(child.parent_grant_id.as_deref()?).ok()?;
                     Some(parent.seat)
                 }))
+            }),
+            // trace:STORY-4484 | ai:claude
+            delegates: Some(|| {
+                let record = auth::read_grant(&auth::current_grant_id()?).ok()?;
+                Some(record.delegable_seats)
             }),
             mandate: crate::gate::mandate::current_state(),
             user: crate::current_user_id(None),
@@ -273,6 +293,7 @@ pub(crate) fn collect_with(
         lease_id,
         purpose,
         grant,
+        delegates,
         mandate,
         user,
         ..
@@ -298,9 +319,15 @@ pub(crate) fn collect_with(
 
     let limits = aida_core::mailbox_logical::ReadLimits::with_deadline(start + MAIL_READ_BUDGET);
     let (tx, rx) = std::sync::mpsc::channel();
+    // trace:STORY-4484 | ai:claude — the delegates read cannot cost the grant line.
+    let (seats_tx, seats_rx) = std::sync::mpsc::channel();
     let _ = std::thread::Builder::new().spawn(move || {
         let grant = grant.and_then(|read| read(now));
-        (Instant::now() <= limits.deadline).then(|| tx.send(grant))
+        if Instant::now() > limits.deadline || tx.send(grant).is_err() {
+            return;
+        }
+        let seats = delegates.and_then(|read| read());
+        (Instant::now() <= limits.deadline).then(|| seats_tx.send(seats));
     });
     let mail = crate::collect_mail_channel(main_root, None, facts, &limits, None).into();
 
@@ -335,10 +362,15 @@ pub(crate) fn collect_with(
         crate::goal_cmd::goal_advisor::whoami_goal_text(&store, &role),
     );
 
-    let grant = match limits.deadline.checked_duration_since(Instant::now()) {
+    let left = || limits.deadline.checked_duration_since(Instant::now());
+    let grant = match left() {
         Some(left) => rx.recv_timeout(left),
         None => Err(std::sync::mpsc::RecvTimeoutError::Timeout),
     };
+    let grant = grant.map(|line| {
+        let seats = left().and_then(|left| seats_rx.recv_timeout(left).ok().flatten());
+        line.map(|line| line.with_delegates(seats))
+    });
     WhoamiView {
         handle: resolved_handle(facts),
         role,
@@ -616,7 +648,13 @@ impl WhoamiView {
             (true, None) => "valid".into(),
             _ => format!("REFUSED: {why}"),
         };
-        format!("{} · {status}", grant.seat)
+        // trace:STORY-4484 | ai:claude
+        let delegates = match grant.delegates.as_deref() {
+            None => String::new(),
+            Some([]) => " · delegates: none".into(),
+            Some(seats) => format!(" · delegates: {}", seats.join(", ")),
+        };
+        format!("{} · {status}{delegates}", grant.seat)
     }
 
     fn mandate_text(&self) -> Option<&str> {
