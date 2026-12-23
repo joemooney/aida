@@ -1151,9 +1151,27 @@ fn bug_2996_each_generation_records_its_containment() {
         let mut recorded = Vec::new();
         let mut on_gap = |_| {
             let census = crate::agent_rotation::rotation_census(&fx.project);
-            recorded.push(census[&name].contained);
+            recorded.push(census[&name].containment.clone().unwrap());
         };
         supervise_as(&fx, plan, quick(), &mut on_gap, contained);
-        assert_eq!(recorded, [Some(contained); 2]);
+        assert_eq!(recorded, [if contained { "aida" } else { "none" }; 2]);
     }
+
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["AIDA_OS_WRAP"]);
+    let cwd = std::path::Path::new("/");
+    let by = |agent_type: &'static str, args: &str| {
+        let mut config = claude_config(None);
+        config.agent_type = agent_type;
+        config.default_args = args.split(' ').map(str::to_string).collect();
+        generation_containment(&config, cwd)
+    };
+    env.set_key("AIDA_OS_WRAP", "0");
+    assert_eq!(by("claude", "--permission-mode bypassPermissions"), "none");
+    let native = "--sandbox workspace-write --ask-for-approval never";
+    let joined = "--sandbox=workspace-write --ask-for-approval=never";
+    assert_eq!([by("codex", native), by("codex", joined)], ["native"; 2]);
+    // The wrapper is only for Claude.
+    env.set_key("AIDA_OS_WRAP", "1");
+    assert_eq!(by("claude", "--permission-mode bypassPermissions"), "aida");
+    assert_eq!(by("codex", "--sandbox read-only"), "none");
 }

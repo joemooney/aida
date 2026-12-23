@@ -1263,7 +1263,7 @@ impl RotationRun {
     pub(crate) fn bind_child(
         &self,
         native_session_id: Option<&str>,
-        contained: bool,
+        containment: &str,
     ) -> Result<u64> {
         // Rotate outside the namespace lock, archiving ended history automatically.
         // trace:BUG-2639 | ai:codex
@@ -1275,7 +1275,7 @@ impl RotationRun {
                     &self.run_id,
                     &self.capability,
                     native_session_id,
-                    Some(contained),
+                    Some(containment),
                 )
             },
             || crate::agent_registry::maintain_allocation_records(&self.project_root),
@@ -1324,10 +1324,10 @@ pub(crate) struct RotationStatus {
     pub generation: u64,
     /// When the current generation replaced the previous one.
     pub last_rotated_at: Option<DateTime<Utc>>,
-    /// Whether the current generation was started contained; `None` when an
-    /// older supervisor did not record it.
+    /// What contains the current generation; `None` when an older supervisor
+    /// did not record it.
     // trace:BUG-2996 | ai:claude
-    pub contained: Option<bool>,
+    pub containment: Option<String>,
 }
 
 /// PURE: a run's status from its child bindings, newest last.
@@ -1340,7 +1340,7 @@ pub(crate) fn rotation_status(
     Some(RotationStatus {
         generation,
         last_rotated_at: (generation >= 2).then_some(last.bound_at),
-        contained: last.contained,
+        containment: last.containment.clone(),
     })
 }
 
@@ -1365,13 +1365,14 @@ pub(crate) fn ls_handle_label(handle: &str, status: Option<&RotationStatus>) -> 
     }
 }
 
-/// PURE: the trailing `ls` note: whether a rotating seat's current generation
-/// is contained, and when it last rotated.
+/// PURE: the trailing `ls` note: how AIDA contained a rotating seat's current
+/// generation, and when it last rotated.
 pub(crate) fn ls_rotation_note(status: Option<&RotationStatus>, now: DateTime<Utc>) -> String {
     // trace:BUG-2996 | ai:claude
-    let mut note = match status.and_then(|s| s.contained) {
-        Some(true) => "  containment:on".to_string(),
-        Some(false) => "  containment:off".to_string(),
+    let mut note = match status.and_then(|s| s.containment.as_deref()) {
+        // The vendor's own settings can still contain it.
+        Some("none") => "  containment:not by AIDA".to_string(),
+        Some(by) => format!("  containment:{by}"),
         None => String::new(),
     };
     if let Some(at) = status.and_then(|s| s.last_rotated_at) {

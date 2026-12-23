@@ -7858,9 +7858,9 @@ fn run_rotating_agent(
         || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
     let started_with = read_settings();
     loop {
-        // Codex's own sandbox counts, too. trace:BUG-2996 | ai:claude
-        let contained = launch_wants_seat_clone(&config);
-        if let Err(e) = run.bind_child(plan.native_session_id.as_deref(), contained) {
+        // trace:BUG-2996 | ai:claude
+        let containment = generation_containment(&config, &plan.launch_cwd);
+        if let Err(e) = run.bind_child(plan.native_session_id.as_deref(), containment) {
             // trace:BUG-2639 | ai:codex
             run.block(&e)?;
             if generation == 1 {
@@ -9265,6 +9265,16 @@ mod task_1806_launch_mandate_tests {
 #[cfg(test)]
 #[path = "tests/story_1741_adoption_projection_tests.rs"]
 mod story_1741_adoption_projection_tests;
+
+/// What contains a foreground child: its posture, or the bubblewrap wrapper
+/// that `[contained] os_wrap` puts around Claude whatever the posture is.
+// trace:BUG-2996 | ai:claude
+fn generation_containment(config: &AgentLaunchConfig, cwd: &std::path::Path) -> &'static str {
+    match agent_containment_posture(config) {
+        "none" if config.agent_type == "claude" && session::os_wrap_enabled(cwd) => "aida",
+        posture => posture,
+    }
+}
 
 // trace:TASK-2631 | ai:codex
 fn agent_containment_posture(config: &AgentLaunchConfig) -> &'static str {

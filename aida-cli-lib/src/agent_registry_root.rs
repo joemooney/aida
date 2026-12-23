@@ -277,6 +277,8 @@ pub(crate) fn agent_ls_in(
             agent.last_active_at,
         ));
         let rotation = agent.name.as_deref().and_then(|n| rotations.get(n.trim()));
+        // An ended row can have had the name before. trace:BUG-2996 | ai:claude
+        let rotation = rotation.filter(|_| agent.ended_at.is_none());
         let identity = crate::agent_rotation::ls_handle_label(
             &ls_handle_cell(agent.name.as_deref()),
             rotation,
