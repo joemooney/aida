@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-1104",
+  "publishes": [
+    {
+      "at": "2026-12-23T15:49:30.596125214Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-21T16:55:28.262052956Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T16:55:28.295588496Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-21T18:48:25.813522297Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T18:48:25.901973224Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-21T21:48:26.381778512Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-22T04:12:24.622778335Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-22T05:11:48.836412317Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-23T15:49:30.281041689Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-23T15:49:30.316948371Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-1104",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
