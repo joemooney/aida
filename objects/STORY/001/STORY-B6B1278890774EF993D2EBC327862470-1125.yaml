@@ -1,0 +1,32 @@
+id: 01a2a495-b539-7291-8493-f62dea38ce8a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1125
+title: 'Landing: opt-in independent paths, so a head behind only by e.g. binaries.json commits ships without a re-merge'
+description: |
+  From aida-extensions (aida#TASK-13 discussion, 2026-12-23): in ci-gated mode `aida pr ship` refuses every head that lacks any base commit (gate/ci_freshness.rs, STORY-1690), and trains only work on GitHub. In aida-extensions, herdr releases push their binaries.json entry to main many times a day (52 commits in 8 days, none touching another file). Each one forces a main merge, a new approval and a full CI run on every approved change in flight.
+
+  Proposal: a project landing setting, opt-in, empty by default (the old behaviour):
+  `[landing] independent_paths = ["binaries.json"]`, read from the DEFAULT BRANCH only (never from the PR head).
+
+  ## Acceptance
+  - AC1: a behind head ships as it is only if EVERY base commit it lacks touches only independent paths, AND the change itself touches none of them. Anything else is refused exactly as today.
+  - AC2: the setting file itself, and anything under gate/ or .aida/, can never be an independent path (refused at load with a named error).
+  - AC3: the ship output names the skipped base commits and the rule that allowed it; the gate ledger records it.
+  - AC4: empty or absent setting = today's behaviour, tested. Tests for: an allowed behind head; a lacking commit touching another file → refused; a change touching binaries.json → refused; a setting read from the PR head is ignored.
+  - AC5: reuse or align with review-gated mode's judge_behind_base path rule (gate/landing_merge.rs) rather than a second rule set.
+  Landing-gate change: sketch + advisor signoff before code, and Joe's word since it loosens a gate (opt-in).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T20:26:44.409495849Z
+modified_at: 2026-12-23T20:26:44.409495849Z
+req_type: Story
+filed_at:
+  code_sha: 066ffe11e45c936cf4ea6aa658718c570aa9df16
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 066ffe11e45
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
