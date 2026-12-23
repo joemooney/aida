@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T15:49:26.958323752Z
+modified_at: 2026-12-23T15:49:36.705623467Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:15676603
@@ -427,6 +427,13 @@ comments:
   content: Reference merge `bcb46fcdec5627612d46c4789220fbd3673438da` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-23T14:28:27.617504628Z
   modified_at: 2026-12-23T14:28:27.617504628Z
+- id: 01a2a397-fe27-7f41-b26c-b294fd727705
+  author: joe
+  content: 'ADVISOR 2026-12-23 08:50: Completed. Slice 1 #6427 (AC1-3) and slice 2 via promotion #6496 = 83b4429e7d0 (AC4) are both on main; the deferred finding tags stay as comments, not requirements.'
+  created_at: 2026-12-23T15:49:36.705623467Z
+  modified_at: 2026-12-23T15:49:36.705623467Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
