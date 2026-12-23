@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:2b0db5c0
 - deferred-comment:finding-hash:46506395
 - deferred-comment:finding-hash:4d65f5de
+- deferred-comment:finding-hash:5a565fb3
 - deferred-comment:finding-hash:5de14cd6
 - deferred-comment:finding-hash:720a2f56
 - deferred-comment:finding-hash:82a9d580
@@ -425,6 +426,18 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2996-s3-ls` at head `cd2e09a48cd50539518aab3f4e8664cc0d0ab029`.'
   created_at: 2026-12-23T17:57:47.844658056Z
   modified_at: 2026-12-23T17:57:47.844658056Z
+- id: 01a2a40d-7897-7c42-b840-25649934cefb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a565fb3
+
+    from-review:PR-6502
+    Reviewed sha: 768721747bfe1b41d9bce652685939dcdd7eea68
+
+    BUG-2996 AC2 says the supervisor 'keeps the previous generation's (stricter-or-equal) settings and says so.' aida-cli-lib/src/agent_launch.rs:7986 publishes the pre-countdown candidate into the launch cache while computing the notice, then :7999 discards the final refresh error. For example, start with AIDA_QUIET stripped, add it to [agents] inherit_env before the first refresh, then make agents.toml malformed during the hold. The first refresh replaces the previous generation's settings and prints no notice because the containment booleans are unchanged. On the failed final refresh the next child inherits AIDA_QUIET using the candidate that no generation ran with, and the operator gets no read-failure notice. Keep comparison candidates separate from the snapshot of settings actually used by the prior generation. Make the notice account for the final read, including containment edits first made while waiting.
+  created_at: 2026-12-23T17:57:55.991750039Z
+  modified_at: 2026-12-23T17:57:55.991750039Z
+  session_id: 01a2a40a64cc
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
