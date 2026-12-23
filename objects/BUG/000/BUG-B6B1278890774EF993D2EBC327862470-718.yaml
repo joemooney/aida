@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:21:59.522197538Z
+modified_at: 2026-12-23T04:45:43.983392794Z
 req_type: Bug
 tags:
 - handshake
@@ -36,6 +36,13 @@ comments:
   created_at: 2026-12-23T04:21:59.522197538Z
   modified_at: 2026-12-23T04:21:59.522197538Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a138-3189-7b11-83c5-62f6da94e2a7
+  author: joe
+  content: 'REVIEW SCOPE for #6466 @7e74e3686e48 (criterion 2): finish_inbox_read keeps the hellos when the read receipt can''t be planned, so a hello the advisor has read counts as acknowledged. Check: no mailbox write that used to be refused is now allowed; the anchor-missing path (exit 37) is covered through the CLI caller; and nothing else is marked read.'
+  created_at: 2026-12-23T04:45:43.983392794Z
+  modified_at: 2026-12-23T04:45:43.983392794Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
