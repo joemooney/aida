@@ -172,3 +172,21 @@ pub(crate) fn apply_color_mode(mode: &str) {
         _ => {} // "auto" — let colored crate decide via tty detection
     }
 }
+
+/// Ask on stderr for exact text: what typing it does, then the text on its own
+/// line, highlighted when stderr is a terminal and `NO_COLOR` is not set.
+// trace:STORY-4482 | ai:claude
+pub(crate) fn ask_to_type(action: &str, text: &str) {
+    let highlight =
+        std::io::stderr().is_terminal() && !crossterm::style::Colored::ansi_color_disabled();
+    let (on, off) = if highlight {
+        ("\x1b[1;36m", "\x1b[0m")
+    } else {
+        ("", "")
+    };
+    eprint!("To {action}, type exactly:\n\n    {on}{text}{off}\n\n> ");
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "tests/story_4482_ask_to_type_tests.rs"]
+mod story_4482_tests;
