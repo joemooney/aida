@@ -1331,6 +1331,8 @@ impl Drop for RotationRun {
 pub(crate) struct RotationStatus {
     /// The generation now bound (1 for the first child).
     pub generation: u64,
+    /// When the current generation was bound, just before it started.
+    pub bound_at: DateTime<Utc>,
     /// When the current generation replaced the previous one.
     pub last_rotated_at: Option<DateTime<Utc>>,
     /// What contains the current generation; `None` when an older supervisor
@@ -1348,6 +1350,7 @@ pub(crate) fn rotation_status(
     let generation = last.generation.saturating_sub(1).max(1);
     Some(RotationStatus {
         generation,
+        bound_at: last.bound_at,
         last_rotated_at: (generation >= 2).then_some(last.bound_at),
         containment: last.containment.clone(),
     })
@@ -1375,15 +1378,15 @@ pub(crate) fn ls_handle_label(handle: &str, status: Option<&RotationStatus>) -> 
 }
 
 /// PURE: the trailing `ls` note: how AIDA contained a rotating seat's current
-/// generation (not on an ended row), and when it last rotated.
+/// generation (only on its own row, `current`), and when it last rotated.
 pub(crate) fn ls_rotation_note(
     status: Option<&RotationStatus>,
-    ended: bool,
+    current: bool,
     now: DateTime<Utc>,
 ) -> String {
     // trace:BUG-2996 | ai:claude
     let containment = status.and_then(|s| s.containment.as_deref());
-    let mut note = match containment.filter(|_| !ended) {
+    let mut note = match containment.filter(|_| current) {
         // The vendor's own settings can still contain it.
         Some("none") => "  containment:not by AIDA".to_string(),
         Some(by) => format!("  containment:{by}"),
