@@ -7858,7 +7858,9 @@ fn run_rotating_agent(
         || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
     let started_with = read_settings();
     loop {
-        if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
+        // Codex's own sandbox counts, too. trace:BUG-2996 | ai:claude
+        let contained = launch_wants_seat_clone(&config);
+        if let Err(e) = run.bind_child(plan.native_session_id.as_deref(), contained) {
             // trace:BUG-2639 | ai:codex
             run.block(&e)?;
             if generation == 1 {

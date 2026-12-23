@@ -93,17 +93,29 @@ fn quick() -> RotationPolicy {
 /// Supervise `plan` under `policy`, calling `on_gap` between generations.
 fn supervise(
     fx: &Fixture,
+    plan: AgentLaunchPlan,
+    policy: RotationPolicy,
+    on_gap: &mut dyn FnMut(u64),
+) -> RotationOutcome {
+    supervise_as(fx, plan, policy, on_gap, false)
+}
+
+fn supervise_as(
+    fx: &Fixture,
     mut plan: AgentLaunchPlan,
     policy: RotationPolicy,
     on_gap: &mut dyn FnMut(u64),
+    contained: bool,
 ) -> RotationOutcome {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
     let _serial = crate::agent_rotation::supervisor_test_lock();
     let sid = agent_native_session_id_for_new("claude");
     plan.native_session_id = sid.clone();
+    let mut config = claude_config(sid.as_deref());
+    config.contained = contained;
     run_rotating_agent(
         &fx.binary,
-        &claude_config(sid.as_deref()),
+        &config,
         &plan,
         None,
         &["first prompt".to_string()],
@@ -1121,4 +1133,27 @@ exit 0
         posture.iter().all(|line| *line == posture[0]),
         "{posture:?}"
     );
+}
+
+/// Each generation is recorded with the containment it was launched with, which
+/// is what `aida agent ls` shows.
+// trace:BUG-2996 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2996_each_generation_records_its_containment() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for contained in [true, false] {
+        let fx = fixture("[ \"$AIDA_ROTATION_GENERATION\" -le 2 ] && handoff \"again\"\nexit 0\n");
+        let plan = plan(&fx.project, None, None);
+        let name = plan.name.clone();
+        let mut recorded = Vec::new();
+        let mut on_gap = |_| {
+            let census = crate::agent_rotation::rotation_census(&fx.project);
+            recorded.push(census[&name].contained);
+        };
+        supervise_as(&fx, plan, quick(), &mut on_gap, contained);
+        assert_eq!(recorded, [Some(contained); 2]);
+    }
 }

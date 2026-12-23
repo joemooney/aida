@@ -99,6 +99,10 @@ pub(crate) struct ChildBinding {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) native_session_id: Option<String>,
     pub(crate) bound_at: DateTime<Utc>,
+    /// Whether the child was started contained, when its supervisor said so.
+    // trace:BUG-2996 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) contained: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -945,6 +949,18 @@ pub(crate) fn child_bind(
     capability: &str,
     native_session_id: Option<&str>,
 ) -> Result<ChildBindOutcome> {
+    child_bind_as(project_root, run_id, capability, native_session_id, None)
+}
+
+/// [`child_bind`] that also records whether the child starts contained.
+// trace:BUG-2996 | ai:claude
+pub(crate) fn child_bind_as(
+    project_root: &Path,
+    run_id: &str,
+    capability: &str,
+    native_session_id: Option<&str>,
+    contained: Option<bool>,
+) -> Result<ChildBindOutcome> {
     let run_id = canonical_run_id(run_id)?;
     let native_session_id = native_session_id.map(str::trim);
     if native_session_id.is_some_and(|sid| sid.is_empty() || sid.chars().any(char::is_whitespace)) {
@@ -999,6 +1015,7 @@ pub(crate) fn child_bind(
         generation: run.generation,
         native_session_id: native_session_id.map(str::to_string),
         bound_at: now,
+        contained,
     });
     if run.children.len() > MAX_CHILD_HISTORY {
         let excess = run.children.len() - MAX_CHILD_HISTORY;
