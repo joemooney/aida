@@ -62,6 +62,15 @@ its next start.
   service is not installed. `wake-service install` prints the
   `[[schedule.jobs]]` block that runs it every 15 minutes; add it to
   `.aida/config.toml` yourself.
+- Doctor reports stopped, enabled project wake services and shows how to restart
+  them after fixing the cause. When systemd reports automatic restarts, doctor
+  includes the count. If the watcher exited because the project is gone, doctor
+  also gives the command to disable the service. These findings are advisory.
+- At startup, a missing project directory or missing `.aida/config.toml` stops
+  the watcher with exit status 79 and a disable command. An inaccessible project
+  can still be retried. The service limits starts to 100 in two hours. Reinstall
+  from the main checkout with `aida mailbox wake-service install` to apply the
+  updated policy to an existing unit. <!-- trace:BUG-2995 | ai:codex -->
 
 By hand:
 

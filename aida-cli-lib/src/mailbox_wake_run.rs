@@ -1094,28 +1094,34 @@ pub(crate) fn unit_name(project: &Path) -> String {
     format!("aida-mail-wake-{}.service", project_key(project))
 }
 
-/// The watcher's exit status when its project folder no longer exists. The
+/// The watcher's exit status when its AIDA project no longer exists. The
 /// unit does not restart on it, so no failure worth another try may use it
 /// (78 is taken by `landing_preflight`, which can be retried).
 // trace:BUG-2995 | ai:claude
-const PROJECT_GONE: i32 = 79;
+pub(crate) const PROJECT_GONE: i32 = 79;
 
-/// End `wake-run` for good when `project` does not exist. A folder that is
-/// there but cannot be read is an ordinary failure, which systemd retries.
+/// End `wake-run` when the service's exact project or its config is gone.
+/// Permission and other I/O errors remain retryable.
 // trace:BUG-2995 | ai:claude
-pub(crate) fn stop_if_project_gone(project: &Path) {
+// trace:BUG-2995 | ai:codex
+pub(crate) fn stop_if_project_gone(project: &Path, recover: bool) {
     use std::io::ErrorKind::{NotADirectory, NotFound};
+    let absent = |e: &std::io::Error| matches!(e.kind(), NotFound | NotADirectory);
     let gone = match std::fs::metadata(project) {
-        // Something else has its place now, or the place of a parent.
-        Ok(found) => !found.is_dir(),
-        Err(e) => matches!(e.kind(), NotFound | NotADirectory),
+        Ok(found) if !found.is_dir() => Some("no longer exists"),
+        Ok(_) if !recover => match std::fs::metadata(project.join(".aida/config.toml")) {
+            Ok(config) if !config.is_file() => Some("is no longer an AIDA project"),
+            Err(error) if absent(&error) => Some("is no longer an AIDA project"),
+            _ => None,
+        },
+        Err(error) if absent(&error) => Some("no longer exists"),
+        _ => None,
     };
-    if gone {
+    if let Some(reason) = gone {
         eprintln!(
-            "{} no longer exists, so its mail-wake service stops. To disable it: \
-             systemctl --user disable --now {}",
+            "{} {reason}, so its mail-wake service stops. To disable it: {}",
             project.display(),
-            unit_name(project)
+            mail_wake_disable_command(&unit_name(project))
         );
         std::process::exit(PROJECT_GONE);
     }
@@ -1741,9 +1747,14 @@ fn mail_wake_unit(name: &str) -> bool {
 
 // The caller has already matched a literal name in enabled_mail_wake_units.
 pub(crate) fn mail_wake_restart_command(unit: &str) -> String {
-    let quote = if unit.contains('\\') { "'" } else { "" };
-    let unit = format!("{quote}{unit}{quote}");
+    let unit = aida_core::work_binding::shell_quote(unit);
     format!("systemctl --user reset-failed {unit}; systemctl --user restart {unit}")
+}
+
+// trace:BUG-2995 | ai:codex
+pub(crate) fn mail_wake_disable_command(unit: &str) -> String {
+    let unit = aida_core::work_binding::shell_quote(unit);
+    format!("systemctl --user disable --now {unit}")
 }
 
 /// Run before every start: systemd refuses to start a unit that reached its

@@ -3697,10 +3697,11 @@ fn run_mailbox(
             // trace:BUG-2995 | ai:claude
             if let crate::cli::MailboxCommand::WakeRun {
                 project: Some(project),
+                recover,
                 ..
             } = &args.inner
             {
-                crate::mailbox_wake_run::stop_if_project_gone(project);
+                crate::mailbox_wake_run::stop_if_project_gone(project, recover.is_some());
             }
             Ok(crate::cmdkit::Flow::Continue)
         }
