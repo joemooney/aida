@@ -1094,6 +1094,28 @@ pub(crate) fn unit_name(project: &Path) -> String {
     format!("aida-mail-wake-{}.service", project_key(project))
 }
 
+/// The watcher's exit status when its project folder no longer exists. The
+/// unit does not restart on it, so no failure worth another try may use it
+/// (78 is taken by `landing_preflight`, which can be retried).
+// trace:BUG-2995 | ai:claude
+const PROJECT_GONE: i32 = 79;
+
+/// End `wake-run` for good when `project` does not exist. A folder that is
+/// there but cannot be read is an ordinary failure, which systemd retries.
+// trace:BUG-2995 | ai:claude
+pub(crate) fn stop_if_project_gone(project: &Path) {
+    let read = std::fs::metadata(project);
+    if read.is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+        eprintln!(
+            "{} no longer exists, so its mail-wake service stops. To disable it: \
+             systemctl --user disable --now {}",
+            project.display(),
+            unit_name(project)
+        );
+        std::process::exit(PROJECT_GONE);
+    }
+}
+
 /// The user unit text. Marked so install/uninstall only replace their own.
 // trace:BUG-2397 | ai:codex
 pub(crate) fn unit_text(project: &Path, aida: &Path, codex: &Path) -> Result<String> {
@@ -1108,12 +1130,13 @@ pub(crate) fn unit_text(project: &Path, aida: &Path, codex: &Path) -> Result<Str
         codex.to_string_lossy().into_owned(),
     ];
     let exec: Vec<String> = argv.iter().map(|a| systemd_quote(a)).collect();
-    // 200 is systemd's own status for a WorkingDirectory it cannot enter: the
-    // project is gone, so another try cannot help. trace:BUG-2995 | ai:claude
+    // `-`: systemd starts AIDA even if it cannot enter the folder, so that
+    // `stop_if_project_gone` can tell absent from unreadable.
+    // trace:BUG-2995 | ai:claude
     Ok(format!(
         "# {UNIT_MARKER}\n[Unit]\nDescription=AIDA mail wake for armed Codex sessions\n\
-         [Service]\nType=simple\nUMask=0077\nWorkingDirectory={}\nExecStart={}\n\
-         Restart=on-failure\nRestartSec=30\nRestartPreventExitStatus=200\n[Install]\nWantedBy=default.target\n",
+         [Service]\nType=simple\nUMask=0077\nWorkingDirectory=-{}\nExecStart={}\n\
+         Restart=on-failure\nRestartSec=30\nRestartPreventExitStatus={PROJECT_GONE}\n[Install]\nWantedBy=default.target\n",
         directory,
         exec.join(" ")
     ))
