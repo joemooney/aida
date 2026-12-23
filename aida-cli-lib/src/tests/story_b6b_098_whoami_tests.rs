@@ -624,8 +624,8 @@ fn harness_session_id_is_preferred_over_the_lease_id() {
     let mut entry = register(dir.path(), "codex", "codex-implementer-05");
     entry.native_session_id = Some("019a2b3c-4d5e".into());
     let facts = crate::mailbox_view::observed_unbound_facts();
-    let inputs = SessionInputs {
-        entry: Some(entry),
+    let inputs = || SessionInputs {
+        entry: Some(entry.clone()),
         lease_id: Some("cccccccccccc".into()),
         grant: Some(|_| {
             std::thread::sleep(std::time::Duration::from_secs(1));
@@ -637,13 +637,23 @@ fn harness_session_id_is_preferred_over_the_lease_id() {
         },
         ..quiet_inputs()
     };
-    let start = Instant::now();
-    let view = collect_with(dir.path(), dir.path(), &facts, inputs, Utc::now());
-    assert_eq!(view.session_id.as_deref(), Some("019a2b3c"));
-    assert_eq!(view.lease_id, None);
-    assert!(view.grant_unavailable && start.elapsed().as_millis() < 300);
-    assert_eq!(view.grant_text(), "unavailable (not read in time)");
-    assert!(serde_json::to_value(view).unwrap()["grant_unavailable"] == true);
+    // The 150 ms are part of the 180 ms budget. A fresh budget after them takes
+    // 330 ms or more every time; a busy machine only makes some tries slow.
+    let in_budget = (0..10).any(|_| {
+        let start = Instant::now();
+        let view = collect_with(dir.path(), dir.path(), &facts, inputs(), Utc::now());
+        let elapsed = start.elapsed();
+        assert_eq!(view.session_id.as_deref(), Some("019a2b3c"));
+        assert_eq!(view.lease_id, None);
+        assert!(view.grant_unavailable);
+        assert_eq!(view.grant_text(), "unavailable (not read in time)");
+        assert!(serde_json::to_value(view).unwrap()["grant_unavailable"] == true);
+        elapsed.as_millis() < 300
+    });
+    assert!(
+        in_budget,
+        "the grant wait took a fresh budget in all 10 tries"
+    );
 }
 
 // AC2: a partial mail view says so instead of reading as caught up.
