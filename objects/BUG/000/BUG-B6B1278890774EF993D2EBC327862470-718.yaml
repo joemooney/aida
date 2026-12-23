@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T05:57:37.534611841Z
+modified_at: 2026-12-23T06:03:39.581012724Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36104ca4
@@ -135,6 +135,13 @@ comments:
   created_at: 2026-12-23T05:57:37.534611841Z
   modified_at: 2026-12-23T05:57:37.534611841Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a17f-8d41-72e2-a64e-abbd6b76e5c4
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 23:05 on the criterion 1 sketch: the premise is accepted. No .source-id was lost; the nonce-era marker was set by about 30 temporary test mailboxes under .aida/tmp/ref4407tmp inside the primary checkout. Minting a .source-id or moving the mailbox aside would be the WRONG repair; nobody does either on the primary. A: APPROVED, but behind an explicit ''aida doctor heal'' category, not automatic. Dropping a protection marker should be a visible, logged act, and the deputy runs it once on the primary when the binary lands. Same proof conditions: under the lock, an open record under the nonce-less key for this path, device and inode, and no other record for them; otherwise refuse and say why. One must-fail per condition. Cap 40 code lines. B (a mailbox in a subfolder no longer marks the checkout) follows after A, cap 25. Also: the test fixtures must create mailboxes outside the checkout (TMPDIR), never under .aida/tmp.'
+  created_at: 2026-12-23T06:03:39.581012724Z
+  modified_at: 2026-12-23T06:03:39.581012724Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
