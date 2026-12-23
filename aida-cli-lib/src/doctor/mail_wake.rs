@@ -1,7 +1,8 @@
 // trace:BUG-2909 | ai:codex
 use crate::doctor_root::DoctorFinding;
 use crate::mailbox_wake_run::{
-    enabled_mail_wake_units, mail_wake_restart_command, mail_wake_systemctl, SystemctlRun,
+    enabled_mail_wake_units, mail_wake_remove_command, mail_wake_restart_command,
+    mail_wake_systemctl, SystemctlRun, PROJECT_GONE,
 };
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -23,25 +24,38 @@ fn append_warnings_with(
     notes: &mut dyn std::io::Write,
 ) {
     let live = crate::home_dir().and_then(|home| home.join(".local/bin/aida").canonicalize().ok());
-    let findings = replaced_programs_with(
+    let mut run = |args: &[&str]| run(args, Some(&mut || Instant::now() < deadline));
+    let mut failed = Vec::new();
+    let mut findings = replaced_programs_with(
         live.as_deref(),
-        |args| run(args, Some(&mut || Instant::now() < deadline)),
+        &mut run,
         |pid| std::fs::read_link(format!("/proc/{pid}/exe")).ok(),
         deadline,
+        &mut failed,
     );
-    if Instant::now() >= deadline {
+    let mut incomplete = Instant::now() >= deadline;
+    if incomplete {
+        findings.clear();
+    } else {
+        // Only now, so that slow details cannot cost a finding from above.
+        findings.extend(failed.into_iter().map(|unit| stopped(unit, &mut run)));
+        incomplete = Instant::now() >= deadline;
+    }
+    if incomplete {
         let _ = writeln!(notes, "Mail-wake check was incomplete (time limit).");
-        return;
     }
     report.findings.extend(findings);
     report.total = report.findings.len();
 }
 
+/// Active services that run a replaced program. Adds the failed ones to
+/// `failed`.
 fn replaced_programs_with(
     live: Option<&Path>,
     mut run: impl FnMut(&[&str]) -> anyhow::Result<SystemctlRun>,
     mut read_exe: impl FnMut(u32) -> Option<PathBuf>,
     deadline: Instant,
+    failed: &mut Vec<String>,
 ) -> Vec<DoctorFinding> {
     let Ok(units) = enabled_mail_wake_units(&mut run) else {
         return Vec::new();
@@ -51,6 +65,10 @@ fn replaced_programs_with(
         .take_while(|_| Instant::now() < deadline)
         .filter_map(|unit| {
             let active = run(&["is-active", &unit]).ok()?;
+            if active.stdout.trim() == "failed" {
+                failed.push(unit);
+                return None;
+            }
             if !active.success || active.stdout.trim() != "active" {
                 return None;
             }
@@ -72,9 +90,190 @@ fn replaced_programs_with(
         .collect()
 }
 
+/// An enabled service that systemd gave up on: its project is gone, or it
+/// reached its start limit. Nothing else tells the user that it is down, so
+/// it is listed even when its details cannot be read.
+// trace:BUG-2995 | ai:claude
+fn stopped(
+    unit: String,
+    mut run: impl FnMut(&[&str]) -> anyhow::Result<SystemctlRun>,
+) -> DoctorFinding {
+    let shown = run(&["show", "-p", "ExecMainStatus,NRestarts,FragmentPath", &unit])
+        .map(|done| done.stdout)
+        .unwrap_or_default();
+    let value = |key| shown.lines().find_map(|l| l.strip_prefix(key));
+    let status: Option<i32> = value("ExecMainStatus=").and_then(|v| v.parse().ok());
+    // At the start limit systemd 255 keeps the last run's `Result=exit-code`,
+    // so the number of restarts is what tells.
+    let restarts = value("NRestarts=").filter(|n| *n != "0");
+    let (why, action) = if status == Some(PROJECT_GONE) {
+        let file = Path::new(value("FragmentPath=").unwrap_or_default());
+        (
+            "stopped because its project folder is gone".into(),
+            mail_wake_remove_command(&unit, file),
+        )
+    } else {
+        let why = match restarts {
+            Some(n) => format!("kept failing and stopped after {n} automatic restarts"),
+            None => "failed and is not running".into(),
+        };
+        (why, mail_wake_restart_command(&unit))
+    };
+    DoctorFinding {
+        category: crate::codex_mail_health::CATEGORY.into(),
+        summary: format!("Mail-wake service {unit} {why}"),
+        action,
+        id: unit,
+        safe_heal: false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-2995 | ai:claude
+    #[test]
+    fn bug_2995_doctor_lists_wake_services_that_stopped() {
+        use crate::mailbox_wake_run::UNIT_MARKER;
+        let dir = tempfile::tempdir().unwrap();
+        let ours = dir.path().join("a unit.service");
+        std::fs::write(&ours, format!("# {UNIT_MARKER}\n[Unit]\n")).unwrap();
+        let foreign = dir.path().join("foreign.service");
+        std::fs::write(&foreign, "[Unit]\n").unwrap();
+        // is-active, then what systemd 255 shows for it.
+        let shown = |status: i32, restarts: i32, file: &Path| {
+            let file = file.display();
+            Some(format!(
+                "NRestarts={restarts}\nExecMainStatus={status}\nFragmentPath={file}\n"
+            ))
+        };
+        let units = [
+            ("a-gone", "failed", shown(79, 2, &ours)),
+            ("b-gone-foreign", "failed", shown(79, 0, &foreign)),
+            ("c-limit", "failed", shown(1, 99, &ours)),
+            ("d-other", "failed", shown(203, 0, &ours)),
+            ("e-unreadable", "failed", None),
+            ("f-stopped", "inactive", None),
+        ]
+        .map(|(n, active, shown)| (format!("aida-mail-wake-{n}.service"), active, shown));
+        let row = |unit: &str| units.iter().find(|u| u.0 == unit).expect("enabled unit");
+        let mut report = super::super::DoctorReport::default();
+        let mut notes = Vec::new();
+        append_warnings_with(
+            &mut report,
+            Instant::now() + Duration::from_secs(19),
+            |args, _| {
+                let stdout = match args {
+                    ["list-unit-files", ..] => {
+                        let on = units.iter().map(|u| format!("{} enabled\n", u.0));
+                        on.collect::<String>() + "aida-mail-wake-off.service disabled\n"
+                    }
+                    ["is-active", unit] => row(unit).1.into(),
+                    ["show", "-p", "ExecMainStatus,NRestarts,FragmentPath", unit] => row(unit)
+                        .2
+                        .clone()
+                        .ok_or_else(|| anyhow::anyhow!("no answer from systemctl"))?,
+                    _ => panic!("unexpected systemctl args {args:?}"),
+                };
+                Ok(SystemctlRun {
+                    // `is-active` exits 3 for all of these.
+                    success: args[0] != "is-active",
+                    stdout,
+                    ..SystemctlRun::default()
+                })
+            },
+            &mut notes,
+        );
+        assert!(notes.is_empty());
+        let findings = report.findings;
+        let [a, b, c, d, e, _] = units.each_ref().map(|u| u.0.as_str());
+        let disable = |unit| format!("systemctl --user disable --now {unit}");
+        let remove = format!(
+            "{} && rm -- '{}' && systemctl --user daemon-reload",
+            disable(a),
+            ours.display()
+        );
+        let gone = "stopped because its project folder is gone";
+        let failed = "failed and is not running";
+        let limit = "kept failing and stopped after 99 automatic restarts";
+        let expected = [
+            (a, gone, remove),
+            (b, gone, disable(b)),
+            (c, limit, mail_wake_restart_command(c)),
+            (d, failed, mail_wake_restart_command(d)),
+            (e, failed, mail_wake_restart_command(e)),
+        ];
+        assert_eq!(findings.len(), expected.len());
+        for (finding, (unit, why, action)) in findings.iter().zip(expected) {
+            assert_eq!(finding.summary, format!("Mail-wake service {unit} {why}"));
+            assert_eq!(finding.action, action);
+            assert!(!finding.safe_heal);
+        }
+    }
+
+    /// A failed service whose details take too long hides neither itself nor
+    /// the warning about a replaced program.
+    // trace:BUG-2995 | ai:claude
+    #[test]
+    #[cfg(unix)]
+    fn bug_2995_the_time_limit_keeps_what_was_found() {
+        // A running program whose file is gone, as after an update.
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("program");
+        let mut child = std::process::Command::new("/bin/sh")
+            .args(["-c", r#"cp "$(command -v sleep)" "$0" && exec "$0" 60"#])
+            .arg(&program)
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let exe = format!("/proc/{pid}/exe");
+        while std::fs::read_link(&exe).unwrap().file_name() != program.file_name() {
+            assert!(child.try_wait().unwrap().is_none(), "the program ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::fs::remove_file(&program).unwrap();
+        let mut report = super::super::DoctorReport::default();
+        let mut notes = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        append_warnings_with(
+            &mut report,
+            deadline,
+            |args, _| {
+                let stdout = match args {
+                    ["list-unit-files", ..] => {
+                        "aida-mail-wake-a.service enabled\naida-mail-wake-b.service enabled\n"
+                            .into()
+                    }
+                    ["is-active", "aida-mail-wake-a.service"] => "failed\n".into(),
+                    ["is-active", _] => "active\n".into(),
+                    ["show", "-p", "MainPID", _] => format!("MainPID={pid}\n"),
+                    _ => {
+                        std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+                        anyhow::bail!("timed out")
+                    }
+                };
+                Ok(SystemctlRun {
+                    success: stdout != "failed\n",
+                    stdout,
+                    ..SystemctlRun::default()
+                })
+            },
+            &mut notes,
+        );
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(notes, b"Mail-wake check was incomplete (time limit).\n");
+        let found: Vec<_> = report.findings.iter().map(|f| f.summary.as_str()).collect();
+        assert_eq!(
+            found,
+            [
+                "Mail-wake service aida-mail-wake-b.service is running a replaced program",
+                "Mail-wake service aida-mail-wake-a.service failed and is not running",
+            ]
+        );
+        assert_eq!(report.total, 2);
+    }
 
     #[test]
     #[cfg(unix)]
@@ -141,6 +340,7 @@ mod tests {
                     exe.map(PathBuf::from)
                 },
                 Instant::now() + Duration::from_secs(19),
+                &mut Vec::new(),
             )
         };
 
@@ -162,6 +362,7 @@ mod tests {
             |_| anyhow::bail!("no manager"),
             |_| unreachable!(),
             Instant::now() + Duration::from_secs(19),
+            &mut Vec::new(),
         )
         .is_empty());
     }
