@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-22T21:41:36.132670292Z
-modified_at: 2026-12-23T00:56:04.018858874Z
+modified_at: 2026-12-23T01:08:39.651833075Z
 req_type: Bug
 tags:
 - forge
@@ -48,6 +48,13 @@ comments:
   content: 'Criterion 2 finding (integration seat, 12-22 17:50): a draft whose recording fails for good is KEPT. It stays in the launch folder (BUG-2564), and teardown refuses to remove the checkout while it is unrecorded (BUG-2684). But it is stranded: no command records a kept draft once the launch''s child reviewer grant has ended. ''aida review submit-draft'' is the reviewer-to-launcher handoff, not recovery. Meeting criterion 2 needs a recovery path that re-validates the kept draft at the current head under a fresh reviewer grant and records it. That is review-authority code, so it needs a sketch and advisor signoff before any code. Meanwhile, patch 61a7260d0c33 makes the failure line name the kept draft and the fresh-review retry; criterion 2 stays open.'
   created_at: 2026-12-23T00:56:04.018858874Z
   modified_at: 2026-12-23T00:56:04.018858874Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
+- id: 01a2a071-7611-7cc3-9921-a29f78863f4e
+  author: joe
+  content: 'Landed through aida rapid as #6456 (eea21cf9eea); CI green, review pending.'
+  created_at: 2026-12-23T01:08:39.651833075Z
+  modified_at: 2026-12-23T01:08:39.651833075Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
 filed_at:
