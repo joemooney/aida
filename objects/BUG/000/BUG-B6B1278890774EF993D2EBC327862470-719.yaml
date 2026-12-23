@@ -1,0 +1,25 @@
+id: 01a2a054-9f45-7ca0-a715-e57d151dc63c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-719
+agreed_id: BUG-2995
+title: A mail-wake service for a project that no longer exists restarts forever (5,514 times) instead of stopping with one clear message
+description: 'Found 2026-12-22. aida-mail-wake-933124bb52c85003.service woke Codex sessions for /home/joe/ai/dotfiles, which no longer exists. It failed and restarted 5,514 times until Joe disabled it by hand. Acceptance: (1) when the project directory is missing, or is no longer an AIDA project, the wake service exits with a distinct exit code that the unit treats as final (RestartPreventExitStatus=), and logs one line naming the project and the disable command. (2) aida doctor lists mail-wake units whose project is gone and offers to disable and remove them. (3) The unit''s restart policy has a rate limit (StartLimitIntervalSec and StartLimitBurst), so no wake unit can loop thousands of times.'
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T00:37:10.085845941Z
+modified_at: 2026-12-23T00:37:10.085845941Z
+req_type: Bug
+tags:
+- mailbox
+- systemd
+- wake
+filed_at:
+  code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 153c1173422
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
