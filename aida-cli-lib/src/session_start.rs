@@ -372,6 +372,34 @@ pub(crate) fn format_review_label(forge: ReviewForge, n: u64) -> String {
     format!("{}-{}", prefix, n)
 }
 
+/// A relative --path resolved once from the cwd through the filesystem: its
+/// existing parent is canonicalized, which is right under symlinks and for a
+/// cwd whose name is not UTF-8, and the leaf is joined. An absolute path, or
+/// one whose parent does not exist, passes through as given; a non-UTF-8
+/// result refuses.
+// trace:BUG-2992 | ai:claude
+pub(crate) fn resolve_session_path(p: &str) -> Result<std::path::PathBuf> {
+    let path = std::path::Path::new(p);
+    let (Some(parent), Some(leaf), false) = (path.parent(), path.file_name(), path.is_absolute())
+    else {
+        return Ok(path.to_path_buf());
+    };
+    let parent = if parent.as_os_str().is_empty() {
+        std::path::Path::new(".")
+    } else {
+        parent
+    };
+    let Ok(real) = std::fs::canonicalize(parent) else {
+        return Ok(path.to_path_buf());
+    };
+    let resolved = real.join(leaf);
+    anyhow::ensure!(
+        resolved.to_str().is_some(),
+        "--path {p} resolves to a path that is not valid UTF-8"
+    );
+    Ok(resolved)
+}
+
 /// TASK-85: predicate for `aida queue work PR-N` resolution. Returns
 /// true when the requirement title is a review story for this PR/MR —
 /// i.e. starts with `Review <LABEL>:` (case-insensitive on the prefix,
@@ -2424,8 +2452,12 @@ pub(crate) fn session_start_with_receipt(
     // STORY-714: `mut` because the warm-pool flow reassigns this to an
     // acquired pool tree (../aida-pool-<slug>-N) in the default creation path.
     // trace:BUG-1628 | ai:claude — the shared pickup resolver.
+    // A --path is resolved once, through the filesystem from the cwd, and
+    // every later step uses this one path: `git worktree add` runs from the primary
+    // checkout, the exclude and the lease from here.
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-716.A1 | ai:claude
     let mut worktree_path = match explicit_path {
-        Some(p) => std::path::PathBuf::from(p),
+        Some(p) => resolve_session_path(p)?,
         None => pickup_worktree_path(&project_root, &slug)?,
     };
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.

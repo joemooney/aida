@@ -237,7 +237,10 @@ pub enum SessionCommand {
         reuse_branch: bool,
 
         /// Worktree directory (default: sibling of project root,
-        /// `<repo-parent>/<repo-name>-<scope-slug>/`).
+        /// `<repo-parent>/<repo-name>-<scope-slug>/`). A relative path is
+        /// resolved against the current directory when its parent folder
+        /// exists; otherwise it is passed on as given.
+        // trace:BUG-2992 | ai:claude
         #[clap(long, value_name = "PATH")]
         path: Option<String>,
 
