@@ -155,6 +155,12 @@ mod tests {
         let pipe = dir.path().join("pipe.service");
         let made = std::process::Command::new("mkfifo").arg(&pipe).status();
         assert!(made.unwrap().success());
+        // First in a thread, so that a reader that waits fails the test.
+        let (send, answer) = std::sync::mpsc::channel();
+        let file = pipe.clone();
+        std::thread::spawn(move || send.send(mail_wake_remove_command("x", &file)));
+        let answer = answer.recv_timeout(Duration::from_secs(30));
+        assert!(!answer.expect("no wait on a pipe").contains("rm --"));
         // is-active, then what systemd 255 shows for it.
         let shown = |status: i32, restarts: i32, file: &Path| {
             let file = file.display();
