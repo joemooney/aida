@@ -1319,11 +1319,13 @@ fallback limits.
 is checked by every ship at the moment it decides, again under the merge lease,
 and once more immediately before the merge call. `aida mandate status [--json]`
 shows the current mandate; the statusline shows `MANDATE <time left>` while one
-is active. The full status also lists the operator principal's role-enter grants
-and descendants in expiry order, including holder PIDs, role, parent, expiry,
-effective seat lifetime cap and configuration origin. Each holder PID names its
-pid namespace (`<pid>@host`, or `<pid>@pidns:<inode>` for a sandboxed process,
-where the same number names an unrelated process). The cap is the one
+is active. The full status also summarizes the operator principal's role-enter
+grants and descendants: one text line per role and holder, giving how many are
+valid, the earliest expiry among the valid ones, and the refused ones counted
+per distinct reason. Each grant's id, holder PIDs, parent, expiry, effective
+seat lifetime cap and configuration origin are in `--json`. There each holder
+names its pid namespace (`pid_ns` is null for the host, otherwise a sandbox's
+namespace inode, where the same number names an unrelated process). The cap is the one
 `aida role enter` enforces where you run the command, so a worktree's own
 `[seat] max_grant_hours` applies there. Text omits and counts a grant only if its
 chain is complete and a record in the chain is revoked or has been expired for

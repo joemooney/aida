@@ -4321,22 +4321,28 @@ impl std::fmt::Display for InventoryHolder {
 }
 
 impl GrantInventory {
+    /// One line per role and holder: valid grants with the earliest expiry,
+    /// refused ones counted per distinct reason. The full list is the JSON.
+    // trace:STORY-4456 | ai:claude
     pub(crate) fn text(&self) -> String {
-        let mut out = String::from("Session grants (expiry order; read-only):\n");
+        let mut out = String::from("Session grants by role and holder (read-only):\n");
         let omitted = self.grants.iter().filter(|g| g.omit_from_text).count();
+        let mut groups = std::collections::BTreeMap::<(&str, &str), Vec<&InventoryGrant>>::new();
         for g in self.grants.iter().filter(|g| !g.omit_from_text) {
-            out.push_str(&format!(
-                "  {} role={} subject={} holders=[{}] parent={} expires={} cap={}h ({}) status={}\n",
-                g.id, g.role, g.subject, g.holders_text(),
-                g.parent.as_deref().unwrap_or("none"), g.expires_at.to_rfc3339(),
-                g.effective_cap_hours, g.config_origin,
-                g.rejection.as_deref().unwrap_or("valid")
-            ));
+            groups.entry((&g.role, &g.subject)).or_default().push(g);
+        }
+        for ((role, subject), grants) in &groups {
+            out.push_str(&grant_group_line(role, subject, grants));
         }
         if omitted > 0 {
             out.push_str(&format!(
                 "  Omitted {omitted} from text. See all with `aida mandate status --json`.\n"
             ));
+        }
+        if !groups.is_empty() {
+            out.push_str(
+                "  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
+            );
         }
         for diagnostic in &self.diagnostics {
             out.push_str(&format!("  diagnostic: {diagnostic}\n"));
@@ -4345,11 +4351,29 @@ impl GrantInventory {
     }
 }
 
-impl InventoryGrant {
-    pub(crate) fn holders_text(&self) -> String {
-        let parts: Vec<String> = self.holders.iter().map(ToString::to_string).collect();
-        parts.join(", ")
+/// One role-and-holder line of [`GrantInventory::text`].
+// trace:STORY-4456 | ai:claude
+fn grant_group_line(role: &str, subject: &str, grants: &[&InventoryGrant]) -> String {
+    let valid = grants.iter().filter(|g| g.valid);
+    let mut line = format!(
+        "  role={role} holder={subject}: {} valid",
+        valid.clone().count()
+    );
+    if let Some(first) = valid.map(|g| g.expires_at).min() {
+        line.push_str(&format!(", earliest expiry {}", first.to_rfc3339()));
     }
+    let mut refused = std::collections::BTreeMap::<&str, usize>::new();
+    for g in grants.iter().filter(|g| !g.valid) {
+        *refused
+            .entry(g.rejection.as_deref().unwrap_or("refused"))
+            .or_default() += 1;
+    }
+    if !refused.is_empty() {
+        let reasons: Vec<String> = refused.iter().map(|(r, n)| format!("{n} {r}")).collect();
+        let total: usize = refused.values().sum();
+        line.push_str(&format!("; {total} refused: {}", reasons.join("; ")));
+    }
+    line + "\n"
 }
 
 /// Grants use the role-enter identity domain (AIDA_USER), unlike mandates'
