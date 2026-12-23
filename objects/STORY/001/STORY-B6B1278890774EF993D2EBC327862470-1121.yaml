@@ -1,0 +1,33 @@
+id: 01a2a347-04fe-7800-ae4c-2595d71c9541
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1121
+title: 'pr train: opt-in pins for launchers (per-PR expected heads, no recovery, no hold release, expected repo)'
+description: |
+  `aida land go` (aida-extensions, aida#STORY-27 part 2b) starts one `aida pr train N1 ...` through the script deputy. Its review (codex on aida-extensions !49) found that the train itself does things the launcher can't rule out from outside:
+  - under an active ship-held mandate, it may accept a PR whose hold appeared after the launcher's check, and release that hold;
+  - recovery may visit other retained journals and finish one whose PRs are all merged (closing its train PR);
+  - a journal with the same members that appears after the launcher's check is resumed rather than refused;
+  - it resolves the repository itself.
+  These are core's normal rules and acceptable today. This spec adds opt-in options so a launcher can pin what it checked.
+
+  ## Acceptance
+  - AC1: `--expect-head PR=SHA` (repeatable) pins every named PR's head; the train refuses to admit, or drops, a member whose head is or becomes different.
+  - AC2: `--no-recover` starts only a fresh train for exactly the named PRs. It refuses if a retained journal has any of them as members, and touches no other journal.
+  - AC3: `--no-hold-release` never releases a hold, even under mandate cover; a held member is left out with a reason.
+  - AC4: `--expect-repo OWNER/NAME` refuses if the train's resolved repository differs.
+  - AC5: Defaults unchanged; each option has a test, and `--help` names them.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T14:21:10.270917248Z
+modified_at: 2026-12-23T14:21:10.270917248Z
+req_type: Story
+filed_at:
+  code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bcb46fcdec5
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
