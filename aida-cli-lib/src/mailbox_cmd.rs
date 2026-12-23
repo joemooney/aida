@@ -908,6 +908,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 project_root,
                 store_root,
                 plan,
+                ack_note.is_some(),
                 &shown,
                 || crate::mailbox_view::own_audience_in(checkout_root),
             )? {
@@ -1874,6 +1875,7 @@ pub(crate) fn finish_inbox_read(
     project_root: &std::path::Path,
     store_root: &std::path::Path,
     plan: Option<aida_core::mailbox_lifecycle::ack::AckPlan>,
+    ack_refused: bool,
     shown: &[&aida_core::mailbox_logical::SnapshotRecord],
     current: impl FnOnce() -> aida_core::mailbox_logical::ResolvedAudience,
 ) -> Result<Vec<String>> {
@@ -1890,7 +1892,10 @@ pub(crate) fn finish_inbox_read(
     let hellos: Vec<_> = shown
         .iter()
         .filter(|r| {
-            published.contains(&r.message.id)
+            // A read whose ACK could not be planned still showed the hello.
+            // trace:BUG-2994 | ai:claude
+            ack_refused
+                || published.contains(&r.message.id)
                 || matches!(
                     r.read,
                     aida_core::mailbox_logical::ReadEvidence::Acknowledged { .. }

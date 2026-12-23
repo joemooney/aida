@@ -545,6 +545,7 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
         &fx.main,
         &store,
         plan,
+        false,
         &rows,
         || own.clone(),
     )
@@ -575,6 +576,7 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
         &fx.main,
         &store,
         plan,
+        false,
         &rows,
         || own.clone(),
     )
@@ -615,4 +617,67 @@ fn bug2641_multi_hello_inbox_flush_ack_and_doctor_agree() {
             .expect("doctor sees hello");
         assert!(finding.summary.contains("acked by"), "{}", finding.summary);
     }
+}
+
+// A mailbox that lost its nonce still delivers, but takes no read receipt. A
+// hello the advisor read there is acknowledged. trace:BUG-2994 | ai:claude
+#[test]
+fn a_read_hello_is_acked_when_the_read_receipt_is_refused() {
+    let _env = advisor_env();
+    let fx = fixture();
+    let clone = leased_clone(&fx, "bug2994-inbox", "b2994c10e001");
+    let store = share_store(&fx.main, &clone).canonicalize().unwrap();
+    let mailbox = crate::mailbox_store::mailbox_dir(&fx.main);
+    let now = chrono::Utc::now();
+    let hello = hello_message("bug2994-hello", &ctx(&clone), "advisor", &mailbox, now);
+    crate::mailbox_store::write_message(&fx.main, &hello).unwrap();
+    let record = HelloRecord {
+        handle: HANDLE.into(),
+        role: "implementer".into(),
+        spec: None,
+        path: fx.main.display().to_string(),
+        hello_id: hello.id.clone(),
+        sent_at: now,
+        mailbox: mailbox.display().to_string(),
+        home: HomeKind::Checkout,
+        advisor_live: true,
+        acked_at: None,
+        acked_by: None,
+        ack_reported: false,
+        rotation: None,
+    };
+    save_record(&fx.main, &record).unwrap();
+    std::fs::remove_file(mailbox.join(aida_core::mailbox_lifecycle::SOURCE_ID_FILE)).unwrap();
+    let reply = mailbox.join(format!(
+        "{}.json",
+        crate::advisor_handshake::ack_id(&hello.id)
+    ));
+    let acked = || load_record(&fx.main, HANDLE).unwrap().acked_at.is_some();
+    // A peek shows the hello without reading it.
+    let peek = crate::cli::MailboxCommand::Inbox {
+        agent: None,
+        all: false,
+        archived: false,
+        peek: true,
+        unread: false,
+        recent_read_tail: 5,
+    };
+    let _ = crate::mailbox_cmd::handle_mailbox_command(&peek, &store);
+    assert!(!acked(), "a peek acknowledges nothing");
+    assert!(!reply.exists());
+    // The real read: it reports the refused receipt, the hello still counts.
+    let cli = crate::mailbox_cmd::MailboxCaller::Cli;
+    let target = crate::mailbox_cmd::MailboxTarget(&store, cli);
+    let read = crate::mailbox_cmd::handle_mailbox_command(&inbox_cmd(), target);
+    let refused = read.expect_err("the refused receipt is reported");
+    assert!(
+        refused.is::<crate::mailbox_cmd::InboxReadIncomplete>(),
+        "{refused:#}"
+    );
+    let record = load_record(&fx.main, HANDLE).unwrap();
+    assert!(
+        record.acked_at.is_some() && record.acked_by.is_some(),
+        "{record:?}"
+    );
+    assert!(reply.exists(), "the sender gets its reply");
 }
