@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T03:25:21.445414259Z
+modified_at: 2026-12-23T03:41:42.517916714Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -35,6 +35,7 @@ tags:
 - deferred-comment:finding-hash:3f0da7c6
 - deferred-comment:finding-hash:45b971a9
 - deferred-comment:finding-hash:48c549af
+- deferred-comment:finding-hash:506ca4af
 - deferred-comment:finding-hash:547dae7e
 - deferred-comment:finding-hash:54f07cc3
 - deferred-comment:finding-hash:552f26dd
@@ -3319,6 +3320,18 @@ comments:
   modified_at: 2026-12-23T03:25:21.445414259Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a0fd-92f5-7cb3-87b6-86d8850be49d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:506ca4af
+
+    from-review:PR-6461
+    Reviewed sha: 039d0eb167f8b58caebb2e4712d423a5464df00f
+
+    The PR text leaves out what the signed brief asked it to state: the known items (a concurrent Drain to Guided edit during the scan, a duplicate UUID row, and a stalled read that can outlive the caller on its worker thread). It also does not say that the draft-only, always-human, operator-layer and later-car refusals land here untested until slice b2.
+  created_at: 2026-12-23T03:41:42.517912563Z
+  modified_at: 2026-12-23T03:41:42.517912563Z
+  session_id: 01a2a0f5245e
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
