@@ -8,9 +8,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-23T17:45:18.401086202Z
+modified_at: 2026-12-23T19:05:18.737180903Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:10357537
 - deferred-comment:finding-hash:cd255d71
 - seat-grant
 - ux
@@ -42,6 +43,18 @@ comments:
   created_at: 2026-12-23T17:45:18.401082130Z
   modified_at: 2026-12-23T17:45:18.401082130Z
   session_id: 01a2a3ff85d1
+- id: 01a2a44b-2891-7ea0-9f0a-44f2ad535e40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:10357537
+
+    from-review:PR-6501
+    Reviewed sha: 076c76fc99cffa8b4e0b4252fc0274bb0d5ff428
+
+    aida-cli-lib/src/tests/story_b6b_098_whoami_tests.rs:851: the single-shot slow-delegates assertion can fail if unrelated setup or scheduling consumes the shared 180 ms deadline before the grant is collected, even with the corrected ordering. It also checks only output, so replacing the delegates receive timeout with an unbounded receive would still pass after the fake read finishes and its late result is discarded. Make the timeout regression exercise a grant known to have arrived within budget and assert that collection completes before the delayed delegates read finishes.
+  created_at: 2026-12-23T19:05:18.737176335Z
+  modified_at: 2026-12-23T19:05:18.737176335Z
+  session_id: 01a2a448f25f
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
