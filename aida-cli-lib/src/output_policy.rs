@@ -172,3 +172,14 @@ pub(crate) fn apply_color_mode(mode: &str) {
         _ => {} // "auto" — let colored crate decide via tty detection
     }
 }
+
+/// Ask on stderr for exact text: what typing it does, then the text on its own
+/// line.
+// trace:STORY-4482 | ai:claude
+pub(crate) fn ask_to_type(action: &str, text: &str) {
+    eprint!("To {action}, type exactly:\n\n    {text}\n\n> ");
+}
+
+#[cfg(test)]
+#[path = "tests/story_4482_ask_to_type_tests.rs"]
+mod story_4482_tests;
