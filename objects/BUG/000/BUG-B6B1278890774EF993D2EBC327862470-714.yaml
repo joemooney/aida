@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T10:07:30.373139173Z
+modified_at: 2026-12-23T10:11:38.423486332Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c7dc2c5
@@ -652,6 +652,13 @@ comments:
   created_at: 2026-12-23T10:07:30.373138238Z
   modified_at: 2026-12-23T10:07:30.373138238Z
   session_id: 01a2a25b0202
+- id: 01a2a262-920d-78c3-a82f-4ec42c9c475a
+  author: joe
+  content: 'PARK NOTE (integration seat): S1 #6484 @b98b1a22f6a request-changes, 4 blocking. (1) A bare OID given to worktree add -B / checkout -B is re-read by Git''s dwim_branch_start, so a tag or branch named with the OID''s hex wins. (2) Pinning the local tip before rev-list opens a race that main''s ref-name rev-list doesn''t have. (3) for-each-ref silently omits broken or dangling refs with exit 0, so they read as absent. (4) The HEAD fallback is resolved in the main checkout instead of the reused worktree. Deferred: unborn HEAD with a tag named HEAD; the tag test needs a real refs/remotes/origin/main. With #6458 and #6476 that is 3 PRs and 24 blocking findings. Lesson: pinning refs in Rust and handing them to Git''s DWIM branch code fights Git; main''s pass-the-ref-name approach is safer on findings 1, 2 and 4. S2 reference saved, unopened: .aida/tmp/bug-2990-s2-parked.patch (3354cc6cda8a).'
+  created_at: 2026-12-23T10:11:38.423486332Z
+  modified_at: 2026-12-23T10:11:38.423486332Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
