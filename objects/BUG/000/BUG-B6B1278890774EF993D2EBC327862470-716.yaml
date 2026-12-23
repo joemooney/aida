@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - [ ] A1. A relative --path is resolved once, against one documented base, and every step (worktree add, exclude, lease) uses that same absolute path; a test starts a session with a relative path from a cwd other than the primary checkout and finds the worktree and its exclude in place.
   - [ ] A2. When a later step fails, the half-made worktree is removed (or the refusal names it and how to remove it); nothing is left registered with git.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T02:20:54.597065196Z
+modified_at: 2026-12-23T02:51:04.134415511Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -185,6 +185,22 @@ comments:
   modified_at: 2026-12-23T00:12:39.531063780Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a0cf-27e0-7251-900e-5b9f969c4cb7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `a158f29e39f036829830832907578651abeb6760` and the four pending native-seat files. The launcher supplied this integration head, which descends from the brief's `61f0927dfda`.
+
+    A1 [evidence: behavioral-test] is traced at `aida-cli-lib/src/session_start.rs:2430` and `aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs:17`. The test runs from a nested cwd and exercises worktree creation, the shared exclude and the lease. The mutation ran one test and failed at the start call with `exclude AIDA runtime files in ../rel-tree` after Git created the worktree. The fix is restored. A2 is outside this slice.
+
+    The path is resolved once before consumers use it. Parent components and symlinks retain filesystem resolution semantics. The test's cwd change is isolated in a child process. Existing tests and authority checks were inspected and are untouched. Formatting, the 441-test ratchet source check, 11 structural tests, the production check and all 51 fast gates passed.
+
+    The CLI build passed. The CI-guards suite passed 58 tests. The CLI-library guard set passed 82 tests and failed `help_surface_matches_golden_snapshot` at the requested `--path` wording. Regenerating the tracked snapshot would add a fifth file outside the binding scope. The focused regression passed on the restored four-file tree with one test run. The snapshot mismatch blocks publication.
+  created_at: 2026-12-23T02:51:00.352635196Z
+  modified_at: 2026-12-23T02:51:00.352635196Z
+  session_id: 01a2a0b35de0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
@@ -270,6 +286,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a0cf-36a9-7161-b35d-292378b7cc17
+  author: dirtlab
+  timestamp: 2026-12-23T02:51:04.233153383Z
+  session_id: 01a2a0b35de0
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
@@ -280,3 +305,8 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The required command-registry guard fails on the mandated --path help wording. Its tracked golden snapshot, aida-cli-lib/src/tests/golden/cli_help_snapshot.txt, is outside the four authorized files. The A1 mutation failed as expected and the restored regression passed. Scope approval for the golden snapshot is required before publishing.
+  raised_by: implementer
+  raised_at: 2026-12-23T02:51:04.134415511Z
