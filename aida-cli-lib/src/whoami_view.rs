@@ -130,6 +130,10 @@ pub(crate) struct GrantLine {
     valid: bool,
     expires_at: Option<DateTime<Utc>>,
     rejection: Option<String>,
+    /// The seats this grant may delegate; `None` when its record was not read.
+    // trace:STORY-4484 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delegates: Option<Vec<String>>,
     #[serde(skip)]
     now: DateTime<Utc>,
 }
@@ -167,8 +171,16 @@ impl GrantLine {
             valid: grant.valid,
             expires_at: grant.expires_at,
             rejection: rejection.or_else(|| (!grant.valid).then(|| SEAT_RECOVERY.into())),
+            delegates: None,
             now,
         }
+    }
+
+    /// The grant line with the delegated seats its record names.
+    // trace:STORY-4484 | ai:claude
+    pub(crate) fn with_delegates(mut self, delegates: Option<Vec<String>>) -> Self {
+        self.delegates = delegates;
+        self
     }
 }
 
@@ -231,11 +243,16 @@ impl SessionInputs {
             purpose: env_nonempty("AIDA_SESSION_PURPOSE"),
             grant: Some(|now| {
                 let grant = grant_status(&crate::statusline_project_root()).grant?;
-                Some(GrantLine::observed(grant, now, || {
+                // trace:STORY-4484 | ai:claude
+                let delegates = auth::current_grant_id()
+                    .and_then(|id| auth::read_grant(&id).ok())
+                    .map(|record| record.delegable_seats);
+                let line = GrantLine::observed(grant, now, || {
                     let child = auth::read_grant(&auth::current_grant_id()?).ok()?;
                     let parent = auth::read_grant(child.parent_grant_id.as_deref()?).ok()?;
                     Some(parent.seat)
-                }))
+                });
+                Some(line.with_delegates(delegates))
             }),
             mandate: crate::gate::mandate::current_state(),
             user: crate::current_user_id(None),
@@ -616,7 +633,13 @@ impl WhoamiView {
             (true, None) => "valid".into(),
             _ => format!("REFUSED: {why}"),
         };
-        format!("{} · {status}", grant.seat)
+        // trace:STORY-4484 | ai:claude
+        let delegates = match grant.delegates.as_deref() {
+            None => String::new(),
+            Some([]) => " · delegates: none".into(),
+            Some(seats) => format!(" · delegates: {}", seats.join(", ")),
+        };
+        format!("{} · {status}{delegates}", grant.seat)
     }
 
     fn mandate_text(&self) -> Option<&str> {

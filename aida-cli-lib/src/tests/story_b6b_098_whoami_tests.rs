@@ -822,3 +822,29 @@ fn branch_is_read_from_head() {
     );
     assert_eq!(head_branch(tempdir().unwrap().path()), None);
 }
+
+// STORY-4484 slice 1: the grant line names the seats the grant delegates, and
+// the JSON gains that list without changing another field.
+// trace:STORY-4484 | ai:claude
+#[test]
+fn story_4484_grant_line_lists_delegated_seats() {
+    let base = serde_json::to_value(sample()).unwrap();
+    assert!(base["grant"].get("delegates").is_none());
+    for (seats, text) in [
+        (
+            vec!["advisor", "reviewer"],
+            "product · valid · 18h22m left · delegates: advisor, reviewer",
+        ),
+        (vec![], "product · valid · 18h22m left · delegates: none"),
+    ] {
+        let mut view = sample();
+        let seats: Vec<String> = seats.into_iter().map(Into::into).collect();
+        view.grant = view.grant.map(|g| g.with_delegates(Some(seats.clone())));
+        assert!(view.render_human().contains(&format!("grant:    {text}\n")));
+        assert!(view.render_toon().contains(&format!("grant: {text}\n")));
+        let mut json = serde_json::to_value(&view).unwrap();
+        assert_eq!(json["grant"]["delegates"], serde_json::json!(seats));
+        json["grant"].as_object_mut().unwrap().remove("delegates");
+        assert_eq!(json, base);
+    }
+}
