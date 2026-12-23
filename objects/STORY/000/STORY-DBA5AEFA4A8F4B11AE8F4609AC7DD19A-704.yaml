@@ -1,0 +1,34 @@
+id: 01a2a316-f67b-7e30-ab81-5b031e6d9622
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-704
+title: 'Review PR-6491: [AI:claude] feat(mandate): mandate status lists grants by role and holder (Refs STORY-4456)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a2fc`) for branch `int/story-4456-s2b-grouped-grants`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6491>
+  - Branch: `int/story-4456-s2b-grouped-grants` → `integration`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4456
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6491` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T13:28:40.827664563Z
+modified_at: 2026-12-23T13:28:40.827664563Z
+req_type: Story
+filed_at:
+  code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1ff4d3fde0a
+  session: 01a2a2fce746
