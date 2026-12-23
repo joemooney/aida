@@ -316,6 +316,12 @@ mod tests {
         assert_corrupt_controller_failure("presenter");
     }
     #[test]
+    fn bug2991_ended_grant_without_the_recorded_worker_counts_as_failure() {
+        for evidence in ["missing worker", "other worker"] {
+            assert_corrupt_controller_failure(evidence);
+        }
+    }
+    #[test]
     fn bug2991_stale_heartbeat_is_a_wait() {
         assert_controller_wait("heartbeat is stale", |state, _| {
             state.checked_at = Some(Utc::now() - chrono::Duration::hours(1));
@@ -370,6 +376,8 @@ mod tests {
                 child.revoked_at = Some(Utc::now());
                 match evidence {
                     "presenter" => child.binding = vec!["key:another-process".into()],
+                    "missing worker" => state.worker = None,
+                    "other worker" => state.worker.as_mut().unwrap().start.push('9'),
                     _ => child.subject.clear(),
                 }
                 seat_authority::test_support::put_grant(&child);

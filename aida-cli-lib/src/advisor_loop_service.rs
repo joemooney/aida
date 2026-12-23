@@ -900,10 +900,24 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
             // An ended grant skips the key check, so repeat it before this counts as a wait.
             anyhow::ensure!(!ended || seat_authority::presenter_rejection(&child, &seat_authority::presenter_tokens()).is_none(),
                 "advisor loop controller grant is not bound to this process");
-            check_binding(root, &state, &child)?;
-            anyhow::ensure!(!ended, LoopWait(ENDED));
-            anyhow::ensure!(fresh, LoopWait("advisor loop deputy authority ended or its heartbeat is stale"));
-            Ok(())
+            let result = check_binding(root, &state, &child).and_then(|()| {
+                anyhow::ensure!(!ended, LoopWait(ENDED));
+                anyhow::ensure!(fresh, LoopWait("advisor loop deputy authority ended or its heartbeat is stale"));
+                Ok(())
+            });
+            // As for the image handoff above, only the recorded worker may
+            // report a wait; anyone else is a failure. trace:BUG-2991 | ai:claude
+            if result.as_ref().is_err_and(|error| error.is::<LoopWait>()) {
+                let own = Identity::current()?;
+                let name = |w: &Identity| format!("PID {} (start {})", w.pid, w.start);
+                anyhow::ensure!(
+                    state.worker.as_ref() == Some(&own),
+                    "advisor loop controller {} is not the recorded worker {}",
+                    name(&own),
+                    state.worker.as_ref().map_or_else(|| "(none)".into(), name)
+                );
+            }
+            result
         })
         .context(GlobalState)
 }
