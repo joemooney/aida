@@ -1,5 +1,6 @@
 id: 01a2a076-519a-7533-91c1-be866182769b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1118
+agreed_id: STORY-4485
 title: Every seat delegates itself by default on aida role enter (product→product, implementer→implementer, reviewer→reviewer, integrator→integrator)
 description: 'Proposed by the aida-extensions advisor at Joe''s request, 2026-12-22. Today builtin_default_delegations (gate/seat_authority.rs, from STORY-HOME-1112) gives the advisor its four seats and every other seat none, so ''aida agent new claude --role product --rotate'' is refused unless the operator remembered --delegate-seat product. A seat that starts its own kind gains no role it doesn''t already hold. Acceptance: (1) the built-in defaults are: advisor gets advisor, implementer, integrator and reviewer (unchanged); every other seat gets itself only. (2) No cross-seat defaults: implementer never gets reviewer, advisor or integrator, because an author must not brief its own reviewer or merger; test that. (3) The roster intersection, the project narrow-only rule and the lane and session limits are unchanged; test that a project config can still remove the self-entry. (4) aida config menu''s policy view and aida config show list every seat''s defaults, not just the advisor''s. Joe''s global config already has the four self-entries on this machine, so this makes the built-in default match.'
 status: Approved
@@ -13,6 +14,13 @@ tags:
 - delegation
 - roles
 - seat-grant
+history:
+- id: 01a2a08c-ea5c-78a0-9593-1061c33fc8e5
+  author: joe
+  timestamp: 2026-12-23T01:38:39.324325059Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main

@@ -1,5 +1,6 @@
 id: 01a2a089-1ae8-7b82-8ef2-df5dc8766cc4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-703
+agreed_id: STORY-4488
 title: 'Review PR-6458: [AI:codex] fix(dispatch): a lane request moves a branch only from the tip it compared (Refs BUG-2990)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a03f`) for branch `int/bug-2990-s1-no-lost-commits`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-23T01:34:41.631024931Z
   session_id: 01a2a03fd74f
+  changes: []
+- id: 01a2a08c-ee6b-7713-b521-c69a2e6749d8
+  author: joe
+  timestamp: 2026-12-23T01:38:40.363090976Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
   changes: []
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
