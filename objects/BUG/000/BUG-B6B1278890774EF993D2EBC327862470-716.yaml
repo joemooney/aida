@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - [ ] A1. A relative --path is resolved once, against one documented base, and every step (worktree add, exclude, lease) uses that same absolute path; a test starts a session with a relative path from a cwd other than the primary checkout and finds the worktree and its exclude in place.
   - [ ] A2. When a later step fails, the half-made worktree is removed (or the refusal names it and how to remove it); nothing is left registered with git.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T02:51:58.117615836Z
+modified_at: 2026-12-23T02:58:30.726816762Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -213,6 +213,13 @@ comments:
   created_at: 2026-12-23T02:51:58.117613092Z
   modified_at: 2026-12-23T02:51:58.117613092Z
   session_id: 01a2a0b35de0
+- id: 01a2a0d6-06c6-76a3-8f40-6325d18c9bc3
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The required command-registry guard fails on the mandated --path help wording. Its tracked golden snapshot, aida-cli-lib/src/tests/golden/cli_help_snapshot.txt, is outside the four authorized files. The A1 mutation failed as expected and the restored regression passed. Scope approval for the golden snapshot is required before publishing.. No triage reason was given.'
+  created_at: 2026-12-23T02:58:30.726810476Z
+  modified_at: 2026-12-23T02:58:30.726810476Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
@@ -307,6 +314,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2a0d6-06c6-76a3-8f40-631682dc04b2
+  author: joe
+  timestamp: 2026-12-23T02:58:30.726799444Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2e1aad532c47d1026f52f59170dcff94479cfec5
@@ -317,8 +333,3 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The required command-registry guard fails on the mandated --path help wording. Its tracked golden snapshot, aida-cli-lib/src/tests/golden/cli_help_snapshot.txt, is outside the four authorized files. The A1 mutation failed as expected and the restored regression passed. Scope approval for the golden snapshot is required before publishing.
-  raised_by: implementer
-  raised_at: 2026-12-23T02:51:04.134415511Z
