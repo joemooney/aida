@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:53:41.535900202Z
+modified_at: 2026-12-23T05:21:52.059570454Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36104ca4
@@ -62,6 +62,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 21:55: #6466 gets ONE fix round (a7baa3c8c21, +27/-8 code, +37/-5 test, accepted). The fallback applies only when the refusal is the lost .source-id, after the view has been found complete. The audience is re-resolved after the flush, and the hello must still address this session. The test goes through the CLI caller, with a corrupt-source case and a lost-role case that acknowledge nothing. Three must-fails. Codex re-review; another request-changes closes it.'
   created_at: 2026-12-23T04:53:41.535900202Z
   modified_at: 2026-12-23T04:53:41.535900202Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a159-46de-7653-ac8b-40bf03ff9d48
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 22:23: #6466 is CLOSED (second request-changes), the ruling kept strict. Reason: the false alarm is a nag, not lost work, and the hour''s merges come from other work, so there''s no need to override a reviewer''s two p1 findings. FRESH SLICE c2b from 3af4f9e8933: (1) the fallback applies only when .source-id is ABSENT; a present but malformed one refuses as today; (2) per-source state: a hello is acknowledged only if ITS OWN mailbox''s refusal is the absent anchor. Tests: one must-fail each, plus a mixed sibling case (one absent, one malformed) that acknowledges only the first. Cap 40 code lines. Route A, codex review, no fix round.'
+  created_at: 2026-12-23T05:21:52.059570454Z
+  modified_at: 2026-12-23T05:21:52.059570454Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
