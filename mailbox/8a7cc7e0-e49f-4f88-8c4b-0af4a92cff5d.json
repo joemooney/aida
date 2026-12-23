@@ -1,0 +1,19 @@
+{
+  "id": "8a7cc7e0-e49f-4f88-8c4b-0af4a92cff5d",
+  "thread_id": "8a7cc7e0-e49f-4f88-8c4b-0af4a92cff5d",
+  "from": "dispatch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1797999608231,
+  "body": "Dispatch request f93a9305-891c-41bb-b05e-e85a581d4436 (review PR #6461) failed: review of PR #6461 exited with Some(1)\nreason: review of PR #6461 exited with Some(1)\nlog: logs/f93a9305-891c-41bb-b05e-e85a581d4436.log",
+  "subject": "dispatch review PR #6461: failed (f93a9305)",
+  "urgent": true,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "dispatch"
+}
