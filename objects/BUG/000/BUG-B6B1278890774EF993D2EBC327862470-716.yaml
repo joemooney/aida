@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T02:58:30.726816762Z
+modified_at: 2026-12-23T02:58:37.395983097Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -218,6 +218,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The required command-registry guard fails on the mandated --path help wording. Its tracked golden snapshot, aida-cli-lib/src/tests/golden/cli_help_snapshot.txt, is outside the four authorized files. The A1 mutation failed as expected and the restored regression passed. Scope approval for the golden snapshot is required before publishing.. No triage reason was given.'
   created_at: 2026-12-23T02:58:30.726810476Z
   modified_at: 2026-12-23T02:58:30.726810476Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a0d6-2271-7921-842b-92fd8192db42
+  author: joe
+  content: 'ADVISOR TRIAGE 2026-12-22 19:59: back to Approved. The A1 lane punted only for the golden help snapshot missing from FILES. Ruled at 19:54: route A, with the integration seat committing the reference plus the regenerated snapshot.'
+  created_at: 2026-12-23T02:58:37.395983097Z
+  modified_at: 2026-12-23T02:58:37.395983097Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
