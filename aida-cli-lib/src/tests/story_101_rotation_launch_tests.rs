@@ -677,6 +677,71 @@ exit 0
     assert!(loaded.contains("active goal: ship queue"));
 }
 
+// trace:BUG-2996 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2996_a_launch_goes_by_one_reading_of_its_settings() {
+    use crate::gate::seat_authority::{test_support, GRANT_ENV};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let fx = fixture(
+        r#"
+echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
+exit 0
+"#,
+    );
+    let base = fx._tmp.path().canonicalize().unwrap();
+    std::fs::rename(&fx.binary, base.join("claude")).unwrap();
+    let agents_config = fx.project.join(".aida/agents.toml");
+    std::fs::write(&agents_config, "").unwrap();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
+        "AIDA_USER",
+        "AIDA_HOME",
+        "AIDA_CONTAINED",
+        "AIDA_QUIET",
+        "PATH",
+        GRANT_ENV,
+    ]);
+    env.set_key("PATH", format!("{}:/usr/bin:/bin", base.display()));
+    env.set_key("AIDA_USER", "launch-operator");
+    env.set_key("AIDA_HOME", base.join("home"));
+    env.unset_key("AIDA_CONTAINED");
+    env.set_key("AIDA_QUIET", "1");
+    let grant =
+        test_support::mint_grant_for(&fx.project, "launch-operator", "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &grant);
+
+    // Changed as soon as the launch has read the file for the first time.
+    let edited = agents_config.clone();
+    let edit = move || {
+        std::fs::write(edited, "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n").unwrap();
+    };
+    crate::agent_config::AFTER_READING.set(Some((agents_config, Box::new(edit))));
+    let project = fx.project.to_str().unwrap();
+    let argv = "aida agent new claude --role implementer --rotate --no-title --no-context \
+                --no-prompt --cwd";
+    let cli = crate::TEST_CLI
+        .try_parse_from(argv.split(' ').chain([project]))
+        .unwrap();
+    let AgentArgs {
+        inner: AgentCommand::New {
+            command: Some(command),
+            ..
+        },
+    } = cli.command.registered::<AgentArgs>()
+    else {
+        panic!("expected agent new");
+    };
+    dispatch_agent_new(&command, false).unwrap();
+    assert!(crate::agent_config::AFTER_READING.take().is_none());
+    // The relaunch reads the settings again.
+    let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+    assert_eq!(quiet, "quiet=\nquiet=1\n");
+}
+
 // trace:BUG-2653 | ai:codex
 #[test]
 fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
@@ -750,11 +815,13 @@ exit 0
                     assert!(ticks <= 5, "the hold did not adopt the renewed grant");
                     if renewal.is_none() {
                         assert_eq!(generations(&fx).len(), 1, "no child spawned while held");
-                        if !malformed_config {
-                            // The child after the hold gets this setting.
-                            let keep = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n";
-                            std::fs::write(&agents_config, keep).unwrap();
+                        // The child after the hold gets this setting, but not
+                        // from a file with a wrong value in it.
+                        let mut keep = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n".to_string();
+                        if malformed_config {
+                            keep.push_str("contained = \"yes\"\n");
                         }
+                        std::fs::write(&agents_config, keep).unwrap();
                         renewal = Some(test_support::mint_grant_for(
                             &fx.project,
                             subject,
