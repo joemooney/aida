@@ -17,14 +17,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T18:16:00.713868396Z
+modified_at: 2026-12-23T18:31:11.104524535Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:00b22fed
 - deferred-comment:finding-hash:016b9800
 - deferred-comment:finding-hash:0c3c91a5
 - deferred-comment:finding-hash:1af19c40
 - deferred-comment:finding-hash:1c9f1291
 - deferred-comment:finding-hash:2b0db5c0
+- deferred-comment:finding-hash:2f2fb963
 - deferred-comment:finding-hash:46506395
 - deferred-comment:finding-hash:4d65f5de
 - deferred-comment:finding-hash:5a565fb3
@@ -41,6 +43,7 @@ tags:
 - deferred-comment:finding-hash:b222dc1d
 - deferred-comment:finding-hash:b7ecf525
 - deferred-comment:finding-hash:b8b9f8c5
+- deferred-comment:finding-hash:cc4edff4
 - deferred-comment:finding-hash:ce7da35f
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
@@ -543,6 +546,42 @@ comments:
   created_at: 2026-12-23T18:16:00.713867350Z
   modified_at: 2026-12-23T18:16:00.713867350Z
   session_id: 01a2a41ba112
+- id: 01a2a42b-ea00-7b12-9381-483df7fc380a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00b22fed
+
+    from-review:PR-6504
+    Reviewed sha: d65818161171ce08c00a5c35622ad2be31fd0106
+
+    AC3 says aida agent ls shows each rotating seat's effective containment for its current generation. At aida-cli-lib/src/agent_launch.rs:7862 and :9272, start a Claude rotation with generated containment disabled and switch [contained] os_wrap from true to false after generation_containment reads it and before run_agent_generation_with_io resolves the command. The expected label is containment:not by AIDA for the bare launch. The persisted label is containment:aida because command composition reads os_wrap independently at :8188. The reverse transition misreports a wrapped launch too. The PR body discloses this race. Derive the label from the same resolved launch decision on each successful spawn. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 performs the same launch but emits no containment label.
+  created_at: 2026-12-23T18:31:11.104450576Z
+  modified_at: 2026-12-23T18:31:11.104450576Z
+  session_id: 01a2a4288e07
+- id: 01a2a42b-ea00-7b12-9381-484b13e7594c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f2fb963
+
+    from-review:PR-6504
+    Reviewed sha: d65818161171ce08c00a5c35622ad2be31fd0106
+
+    AC3 says aida agent ls shows each rotating seat's effective containment for its current generation. In aida-cli-lib/src/agent_registry_root.rs:279 and :304, use agent ls --all after an unended crashed row's handle is reused by a live rotating run with different containment. The crashed row should omit the new label because it has no matching current generation. It instead inherits the successor's label through the handle-only lookup, and ended_at is absent on the crashed row. The PR body discloses this misattribution. Match the note to the current child identity or suppress it for rows without that evidence. Pinned main 5a5e71080e98605e914077150cacd43f1f06d141 already attributes rotation count and time by handle but emits no containment label.
+  created_at: 2026-12-23T18:31:11.104494872Z
+  modified_at: 2026-12-23T18:31:11.104494872Z
+  session_id: 01a2a4288e07
+- id: 01a2a42b-ea00-7b12-9381-485e8e72dbe3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc4edff4
+
+    from-review:PR-6504
+    Reviewed sha: d65818161171ce08c00a5c35622ad2be31fd0106
+
+    The reporting tests call rotation_census and ls_rotation_note directly. They would pass if agent_ls_in stopped wiring the new note into the table or attached it to the wrong row. Add a command-level assertion in the reporting path with the current child and a retained row under the same handle. Assert the current row's label and the retained row's omission, with rotation count and time preserved where applicable.
+  created_at: 2026-12-23T18:31:11.104523581Z
+  modified_at: 2026-12-23T18:31:11.104523581Z
+  session_id: 01a2a4288e07
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
