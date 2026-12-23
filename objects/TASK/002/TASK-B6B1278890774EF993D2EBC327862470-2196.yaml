@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-23T20:23:49.911143595Z
+modified_at: 2026-12-23T21:30:59.541193629Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -502,6 +502,20 @@ comments:
   modified_at: 2026-12-23T20:07:24.416496087Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a4d0-891f-71e1-a01c-d6727950f980
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 0baa9d4cf2d2a5c97bfcb0460dabe9733594ed85 with the uncommitted native-seat diff whose SHA-256 is 7ccccf5e6bebb05fac5344646ebcd0e6f604324e71c6b724b893cfb34c29248e.
+
+    A1: [evidence: behavioral-test] The deputy list fixtures cover the missing queue, queued and finished rows, state and limit filters, script and digest redaction, and the three runner states (aida-cli-lib/src/deputy_shell/tests.rs:3868). Each injected regression failed its intended test before restoration. The built CLI emitted one matching missing-queue object for each JSON flag spelling.
+
+    The merge-base review and native worktree inspection covered the shared state normalization, sort and limit, serde string escaping, and zero-, one- and two-row cases. The output struct and job field projection enumerate the serialized data (aida-cli-lib/src/deputy_shell_cmd.rs:954 and :1040). Grant diagnostic details stay in the human forecast suffix. Supervisor status is omitted from JSON because it requires a separate process identity probe. The help golden includes both the rendered flag and its embedded catalog entry.
+  created_at: 2026-12-23T21:30:59.541193629Z
+  modified_at: 2026-12-23T21:30:59.541193629Z
+  session_id: 01a2a492cd3d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
