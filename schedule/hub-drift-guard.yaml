@@ -1,9 +1,9 @@
 job: hub-drift-guard
-last_run: 2026-12-23T10:58:07.879211381Z
+last_run: 2026-12-23T17:06:16.915196083Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: hub-drift-guard@2026-12-17T20:37:08.066142278Z
   at: 2026-12-17T20:37:08.066142278Z
