@@ -25,9 +25,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-22T23:54:14.926131442Z
+modified_at: 2026-12-23T00:27:11.049517801Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:5050907a
+- deferred-comment:finding-hash:b4f16f93
+- deferred-comment:finding-hash:cdb089c0
+- deferred-comment:finding-hash:d14aed07
+- deferred-comment:finding-hash:e5721e47
+- deferred-comment:finding-hash:e7dbb77b
 - deferred-comment:finding-hash:fd16431e
 comments:
 - id: 01a29aa7-9e7d-78f1-8b75-9ae7162abbdb
@@ -149,6 +155,78 @@ comments:
   modified_at: 2026-12-22T23:52:03.843658775Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a04b-7b49-7643-81dd-126742752ae6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5721e47
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    Exercise three consecutive run_passes refusals with a live cooperative train and assert the persistent failure streak, absence of new notices, and wait status through the production loop. Current tests exercise admission and persistence separately.
+  created_at: 2026-12-23T00:27:11.049366960Z
+  modified_at: 2026-12-23T00:27:11.049366960Z
+  session_id: 01a2a048e16c
+- id: 01a2a04b-7b49-7643-81dd-127920d43ee6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5050907a
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    An unavailable review-watch wait destination turns a verified wait back into supervisor failure accounting or a nonzero worker exit. Preserve the wait while reporting the diagnostic write error separately.
+  created_at: 2026-12-23T00:27:11.049406344Z
+  modified_at: 2026-12-23T00:27:11.049406344Z
+  session_id: 01a2a048e16c
+- id: 01a2a04b-7b49-7643-81dd-1284fbfa91f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4f16f93
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    Expired saved bindings can mask a missing ancestor grant because lifetime checks precede chain traversal.
+  created_at: 2026-12-23T00:27:11.049445901Z
+  modified_at: 2026-12-23T00:27:11.049445901Z
+  session_id: 01a2a048e16c
+- id: 01a2a04b-7b49-7643-81dd-12904a408978
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cdb089c0
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    A revoked controller child can exit before the watcher counts an already failed dispatcher.
+  created_at: 2026-12-23T00:27:11.049470Z
+  modified_at: 2026-12-23T00:27:11.049470Z
+  session_id: 01a2a048e16c
+- id: 01a2a04b-7b49-7643-81dd-12a4d6131bc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7dbb77b
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    Expiry between the controller and child-delegation checks still uses dispatch failure accounting.
+  created_at: 2026-12-23T00:27:11.049494526Z
+  modified_at: 2026-12-23T00:27:11.049494526Z
+  session_id: 01a2a048e16c
+- id: 01a2a04b-7b49-7643-81dd-12bea9c4c4c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d14aed07
+
+    from-review:PR-6452
+    Reviewed sha: a4236603f63f67c89bb216ac4d78795f182170d3
+
+    A queued second manual train can send the auto-train through the existing Yielded path, clearing the streak and leaving no wait reason.
+  created_at: 2026-12-23T00:27:11.049516853Z
+  modified_at: 2026-12-23T00:27:11.049516853Z
+  session_id: 01a2a048e16c
 history:
 - id: 01a29f87-adc0-7483-9060-0dfa5baa2d0d
   author: aida-session-start
