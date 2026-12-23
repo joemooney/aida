@@ -15,8 +15,26 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:34:44.122792027Z
-modified_at: 2026-12-23T13:34:44.122792027Z
+modified_at: 2026-12-23T18:05:34.579932114Z
 req_type: Bug
+comments:
+- id: 01a2a414-79ea-7c90-92ec-bdabd671989c
+  author: joe
+  content: |
+    Second incident with the same rework launcher, 2026-12-23. At 10:20:16 it launched a codex rework lane for BUG-2996 from the request-changes verdict on PR #6500. That PR was being fixed directly by the product seat, without a lane.
+
+    Effects:
+    - Two writers for one branch. The lane had not pushed when it was ended at 10:55.
+    - The independent review of the new head, sent out at 10:34, exited with "deferred: implementer lane live". Nobody noticed for 30 minutes, and the landing slipped.
+    - Ending the lane's session filed a second review item for the same PR on the lane host.
+
+    What would have prevented it: before it launches a rework, the launcher checks whether the PR's head has commits newer than the reviewed one, or whether the PR came from a lane at all. A PR that no lane opened gets no automatic lane. A deferred review should also report itself, not only exit 1.
+
+    Stopgap: the specs that a seat works on directly go into the launcher's skip list.
+  created_at: 2026-12-23T18:05:34.579932114Z
+  modified_at: 2026-12-23T18:05:34.579932114Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main
