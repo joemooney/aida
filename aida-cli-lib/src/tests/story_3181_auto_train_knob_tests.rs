@@ -404,7 +404,7 @@ impl Drop for MergeCheckpoint {
 fn late_cover_merge(
     f: &Fixture,
     release: Option<MandateCover>,
-    before_merge: impl FnOnce(&Built),
+    before_merge: impl FnOnce(&mut Built),
 ) -> Result<()> {
     late_merge(f, &[11], release, before_merge)
 }
@@ -413,7 +413,7 @@ fn late_merge(
     f: &Fixture,
     prs: &[u64],
     release: Option<MandateCover>,
-    before_merge: impl FnOnce(&Built),
+    before_merge: impl FnOnce(&mut Built),
 ) -> Result<()> {
     if ADVISOR_LOOP.get() {
         prepare_scan(f);
@@ -435,7 +435,7 @@ fn late_merge(
         member.release = Some(cover);
     }
     let lease = live.lease(change.id).unwrap();
-    before_merge(&train);
+    before_merge(&mut train);
     live.merge_verified(&change, &train, lease.as_ref())
 }
 
@@ -1502,8 +1502,11 @@ fn story_3181_live_gate_judges_captured_records() {
 
 // trace:STORY-3181 | ai:codex
 fn late_policy_refusal(f: &Fixture, reason: &str) {
-    let result = late_cover_merge(f, None, |_| {});
-    assert!(calls(f.root()).is_empty(), "{result:?}");
+    late_policy_refused(f, late_cover_merge(f, None, |_| {}), reason, 0);
+}
+
+fn late_policy_refused(f: &Fixture, result: Result<()>, reason: &str, launches: usize) {
+    assert_eq!(calls(f.root()).len(), launches, "{result:?}");
     let error = result.expect_err("expected late spec-policy refusal");
     let why = format!("{error:#}");
     assert!(
@@ -1575,5 +1578,193 @@ fn story_3181_late_policy_refuses_lost_coverage() {
             coverage_claim(&root, "BUG-2400");
         });
         late_policy_refusal(f, "STORY-2220 was covered at build");
+    });
+}
+
+// The refusals of the late policy check that slice b1b left without a test.
+// trace:STORY-3181 | ai:claude
+fn at_policy_check(attempt: usize, edit: impl FnOnce() + 'static) -> MergeCheckpoint {
+    let (mut seen, mut edit) = (0, Some(edit));
+    journal::AFTER_CHECKPOINT.set(Some(Box::new(move |label| {
+        if label == "GitHub merge call" && crate::forge_lookup::forge_lookup_deadline().is_some() {
+            seen += 1;
+            if seen == attempt {
+                edit.take().unwrap()();
+            }
+        }
+    })));
+    MergeCheckpoint
+}
+
+fn edit_policy_spec(root: &Path, id: &str, edit: impl FnOnce(&mut aida_core::Requirement)) {
+    let mut store = crate::pr_lookup::load_review_story_inventory(root).unwrap();
+    let spec = store.get_requirement_by_spec_id_mut(id).unwrap();
+    edit(spec);
+    aida_core::object_store::write_object(&root.join(".aida-store/objects"), spec).unwrap();
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_missing_baseline() {
+    drive_case(true, true, |f, _| {
+        let result = late_cover_merge(f, None, |train| {
+            train.cars[0].member.coverage_baseline = None;
+        });
+        late_policy_refused(f, result, "no reliable build coverage baseline", 0);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_an_unreadable_objects_folder() {
+    drive_case(true, true, |f, _| {
+        let objects = f.root().join(".aida-store/objects");
+        let reason = format!("Cannot enumerate {}", objects.display());
+        let _hook = at_policy_check(1, move || {
+            fs::rename(&objects, objects.with_extension("unavailable")).unwrap();
+        });
+        late_policy_refusal(f, &reason);
+    });
+}
+
+/// A spec claimed after the build is judged as it is now.
+fn late_claimed_spec(guided: bool) {
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        set_mode(&root, ExecutionMode::Drain);
+        claim_fixture(f);
+        let _hook = at_policy_check(1, move || {
+            coverage_claim(&root, "STORY-2220");
+            if guided {
+                edit_policy_spec(&root, "STORY-2220", |spec| {
+                    spec.execution_mode = Some(ExecutionMode::Guided)
+                });
+            }
+        });
+        if guided {
+            let why = r#"supervision requires mandate coverage: [("STORY-2220", "guided")]"#;
+            late_policy_refusal(f, why);
+        } else {
+            late_landing(f, late_cover_merge(f, None, |_| {}));
+        }
+    });
+}
+
+#[test]
+fn story_3181_late_policy_lands_a_drain_spec_claimed_after_the_build() {
+    late_claimed_spec(false);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_guided_spec_claimed_after_the_build() {
+    late_claimed_spec(true);
+}
+
+fn late_unset_default(path: &str, unreadable: bool, reason: Option<&str>) {
+    drive_case_at(true, false, path, |f, _| {
+        let root = f.root().to_owned();
+        let default = "\n[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]";
+        late_fixture_config(&root, default);
+        set_mode(&root, ExecutionMode::Drain);
+        let _hook = at_policy_check(1, move || {
+            set_mode(&root, None);
+            // The base is pinned: a moved origin/main must not hide the paths.
+            let head = g(&root, &["rev-parse", "source/BUG-2400"]);
+            g(&root, &["update-ref", "refs/remotes/origin/main", &head]);
+            if unreadable {
+                let git = "#!/bin/sh\nfor arg in \"$@\"; do [ \"$arg\" != diff ] || exit 1; done\nexec /usr/bin/git \"$@\"\n";
+                crate::test_exec::write_executable(&root.join("bin/git"), git);
+            }
+        });
+        match reason {
+            Some(reason) => late_policy_refusal(f, reason),
+            None => late_landing(f, late_cover_merge(f, None, |_| {})),
+        }
+    });
+}
+
+#[test]
+fn story_3181_late_policy_withdraws_the_unset_default_on_a_guarded_path() {
+    let path = "aida-cli-lib/src/gate/car11.rs";
+    late_unset_default(path, false, Some("the change touches"));
+}
+
+#[test]
+fn story_3181_late_policy_keeps_the_unset_default_on_a_safe_path() {
+    late_unset_default("car11", false, None);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_unreadable_changed_paths() {
+    late_unset_default("car11", true, Some("changed paths could not be read"));
+}
+
+fn late_human_tag(mode: ExecutionMode, tag: &'static str, reason: &str) {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        if mode == ExecutionMode::Drain {
+            set_mode(&root, mode); // The fixture starts as drive.
+        }
+        let _hook = at_policy_check(1, move || {
+            edit_policy_spec(&root, "BUG-2400", |spec| {
+                assert!(spec.tags.insert(tag.into()))
+            });
+        });
+        late_policy_refusal(f, reason);
+    });
+}
+
+#[test]
+fn story_3181_late_policy_refuses_a_draft_only_spec() {
+    let reason = r#"review:draft-only: ["BUG-2400"]"#;
+    late_human_tag(ExecutionMode::Drain, "review:draft-only", reason);
+}
+
+#[test]
+fn story_3181_late_policy_refuses_an_operator_only_spec() {
+    let reason = "BUG-2400 requires a human (operator-only)";
+    late_human_tag(ExecutionMode::Drive, "operator-only", reason);
+}
+
+#[test]
+fn story_3181_late_policy_reads_the_operator_layer() {
+    drive_case(true, false, |f, _| {
+        let root = f.root().to_owned();
+        let default = "\n[gate.unset_mode]\ndefault = \"drain\"\ndrain_types = [\"bug\"]";
+        late_fixture_config(&root, default);
+        set_mode(&root, ExecutionMode::Drain);
+        let home = crate::gate::kernel_deps::aida_home_dir().unwrap();
+        let config = home.join(".aida/config.toml");
+        assert!(!config.exists());
+        let _hook = at_policy_check(1, move || {
+            edit_policy_spec(&root, "BUG-2400", |spec| spec.execution_mode = None);
+            let layer = b"[mandate.human_gates]\nprotected_paths = ['car11']\n";
+            mandate::write_private(&config, layer).unwrap();
+        });
+        late_policy_refusal(
+            f,
+            r#"[("BUG-2400", "unset (supervised: not defaulted, the change touch"#,
+        );
+    });
+}
+
+#[test]
+fn story_3181_late_policy_checks_a_later_car_again_on_a_retry() {
+    drive_case(true, true, |f, _| {
+        let root = f.root().to_owned();
+        let mode = |mode| move |spec: &mut aida_core::Requirement| spec.execution_mode = Some(mode);
+        edit_policy_spec(&root, "STORY-2220", mode(ExecutionMode::Drive));
+        commit(&root.join(".aida-store"), "Commit car 12 drive mode");
+        let gh = GH.replace("s['prs']['11']['headRefOid']='f'*40", "pass");
+        crate::test_exec::write_executable(&root.join("bin/gh"), gh);
+        let mut state = transport_state(f);
+        state["retry"] = json!(true);
+        save(&root, &state);
+        let _hook = at_policy_check(2, move || {
+            assert_eq!(calls(&root).len(), 1);
+            edit_policy_spec(&root, "STORY-2220", mode(ExecutionMode::Guided));
+        });
+        let result = late_merge(f, &[11, 12], None, |train| {
+            assert!(train.cars[1].member.live_cover().is_some());
+        });
+        late_policy_refused(f, result, "(STORY-2220 is guided); a human ships it", 1);
     });
 }
