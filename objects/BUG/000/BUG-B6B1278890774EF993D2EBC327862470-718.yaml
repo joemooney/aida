@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T06:53:42.590320189Z
+modified_at: 2026-12-23T06:54:05.359083156Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -214,6 +214,13 @@ comments:
   content: 'ADVISOR 2026-12-23 00:00: I reviewed the one-off script .aida/tmp/bug-2994-drop-wrong-marker.py (sha256 cf20afedc89d, 148 lines) in full and approved it. Check-only by default; --apply takes the lifecycle lock, repeats the proof (main checkout, our open idle record at OWN_KEY, marker text and time, every other root-level record open and either an ID-less earlier mailbox here or a deleted ref4407tmp test mailbox, no other mailbox under the checkout), writes and fsyncs a backup, then unlinks only the marker. Submitted to the deputy behind a hash check.'
   created_at: 2026-12-23T06:53:42.590320189Z
   modified_at: 2026-12-23T06:53:42.590320189Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a1ad-b50f-7c82-897f-0ef87cc216b1
+  author: joe
+  content: 'LIVE FIX DONE 2026-12-23 00:02: the deputy job 01a2a1ad ran the reviewed script. The check proved it (generation 5862, 32 deleted test mailboxes), then --apply removed nonce-era/42e3a1d4... with a backup at .aida/tmp/bug-2994-marker-backup.json (undo command in the transcript). The advisor''s ''aida mailbox inbox --unread'' then returned rc 0 (was 37) and acked all three handshake hellos. Criterion 1 is met in practice for the primary; slice B (prevention) still has to land, or a subfolder test mailbox would set the marker again.'
+  created_at: 2026-12-23T06:54:05.359083156Z
+  modified_at: 2026-12-23T06:54:05.359083156Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
