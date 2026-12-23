@@ -1,0 +1,27 @@
+id: 01a2a539-356e-7031-b695-04a1ca9a9a61
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-725
+agreed_id: BUG-3001
+title: 'aida vendor run: codex can''t start codex-code-mode-host, so it never runs commands in the checkout but still reports completed'
+description: |
+  Found 2026-12-23 while comparing review engines. Under `aida vendor run` with vendor codex (codex-cli 0.179.0) and a `checkout`, codex cannot run any command: "failed to spawn code-mode host .../@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host: host executable was not found". The file exists (-rwxrwxr-x, 58 MB) next to the codex binary, so the sandbox exposes the codex program but not its sibling helper. The answer still comes back as outcome=completed, so the caller can't tell that the agent never looked at the checkout. 40 of about 95 engine comparisons today said they fell back to excerpts. `codex exec -C <dir> --sandbox read-only` outside vendor run works.
+  Repro: echo '{"schema":1,"vendor":"codex","pass":"p","prompt":"Run `git log -1 --format=%H` and reply with only its output.","deadline_ms":180000,"checkout":"<a worktree>"}' | aida vendor run
+
+  ## Acceptance
+  - AC1: under vendor run, codex can start its code-mode host (expose the program's own vendor bin directory read-only), or vendor run turns the tool off cleanly and says so in `detail`.
+  - AC2: a test proves the repro returns the commit hash, or a named detail when commands are off.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-23T23:25:19.598266154Z
+modified_at: 2026-12-23T23:25:19.598266154Z
+req_type: Bug
+filed_at:
+  code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d87f3534e86
+  vendor: claude
+  session: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
