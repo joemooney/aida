@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T18:55:32.754388024Z
+modified_at: 2026-12-23T19:02:35.684967295Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -45,10 +45,12 @@ tags:
 - deferred-comment:finding-hash:b8b9f8c5
 - deferred-comment:finding-hash:cc4edff4
 - deferred-comment:finding-hash:ce7da35f
+- deferred-comment:finding-hash:ce9d041a
 - deferred-comment:finding-hash:d5df169a
 - deferred-comment:finding-hash:d8c34073
 - deferred-comment:finding-hash:dadb423f
 - deferred-comment:finding-hash:e4488a31
+- deferred-comment:finding-hash:ef1c2a4f
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
   author: joe
@@ -589,6 +591,30 @@ comments:
   modified_at: 2026-12-23T18:55:32.754388024Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a448-aba4-7e21-ae17-3e331f9aa744
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef1c2a4f
+
+    from-review:PR-6505
+    Reviewed sha: 5109c6051837ff51014ff824c82bff6cd6b6436d
+
+    BUG-2996 AC2 says the supervisor keeps the previous generation's settings and 'says so'. The PR also claims a wrong type is noticed around both grant-wait reads. Start a role launch with explicit --permission-mode and a role contained value of string type. The explicit mode skips the role setting during dispatch at aida-cli-lib/src/agent_launch.rs:1334–1349, but the notice baseline records that error at :7857–7863. Change the role's contained value to an integer before relaunch and leave it through the gate. The check at :8000 saves the integer-type error into told before the notice at :8002 prints the old string-type error because aida-cli-lib/src/agent_config.rs:806 prefers the baseline error. The final check at :7886–7891 then suppresses the integer error as already reported. Report the active refresh error and deduplicate only a diagnostic that was actually printed. Pinned main 066ffe11e45c936cf4ea6aa658718c570aa9df16 also reports the stale baseline in this scenario, so this is incomplete coverage of the claimed diagnostic, with no regression against main.
+  created_at: 2026-12-23T19:02:35.684924674Z
+  modified_at: 2026-12-23T19:02:35.684924674Z
+  session_id: 01a2a445683b
+- id: 01a2a448-aba4-7e21-ae17-3e44e6b57b0e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce9d041a
+
+    from-review:PR-6505
+    Reviewed sha: 5109c6051837ff51014ff824c82bff6cd6b6436d
+
+    AgentsSnapshot::refresh documents full rollback to the last child's files, but aida-cli-lib/src/agent_config.rs:85–91 overlays the old entries and leaves paths touched only by an unlaunched candidate. For example, mark a snapshot with file A, let a check cache a previously unseen file B and fail, then read B. The cache still returns the rejected candidate's B. Restore the committed map on failure and track the refresh path inventory independently if needed. The current supervisor normally reads the same home and project paths from its first generation, so this is a defect in the new snapshot API contract with no demonstrated seat regression. Pinned main 066ffe11e45c936cf4ea6aa658718c570aa9df16 has neither the check callback nor a committed snapshot to restore.
+  created_at: 2026-12-23T19:02:35.684966165Z
+  modified_at: 2026-12-23T19:02:35.684966165Z
+  session_id: 01a2a445683b
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
