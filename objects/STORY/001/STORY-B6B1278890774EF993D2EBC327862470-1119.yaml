@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-23T15:51:37.987688121Z
+modified_at: 2026-12-23T17:41:02.049666961Z
 req_type: Story
 tags:
 - seat-grant
@@ -22,6 +22,13 @@ comments:
   modified_at: 2026-12-23T15:51:37.987688121Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a3fe-00cf-73d2-ae20-6e0a49cb99a3
+  author: joe
+  content: 'Slice 1: PR #6501 @046f52dbf7d into integration. aida whoami''s grant line adds ''delegates: <seats>'' (or ''none''), read from the session''s own grant record; JSON gains a delegates list, omitted when unread, no other field changed. whoami_view::tests 22/0; must-fails M1-M3 red; check-ci-fast rc 0. Slice 2: the default-delegation source (the grant record does not store it, so it needs a resolver or a new record field) and AC2''s launch: line (depends on STORY-HOME-1113 / STORY-4487).'
+  created_at: 2026-12-23T17:41:02.049666961Z
+  modified_at: 2026-12-23T17:41:02.049666961Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
