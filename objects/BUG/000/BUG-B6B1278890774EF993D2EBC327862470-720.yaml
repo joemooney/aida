@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:58:23.631408614Z
+modified_at: 2026-12-23T15:25:29.415723866Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -228,6 +228,38 @@ comments:
     6. A file that is not valid TOML must not end the seat at its relaunch (AC2). Today `resolve_presentation_env_policy` fails there.
   created_at: 2026-12-23T14:58:23.631408614Z
   modified_at: 2026-12-23T14:58:23.631408614Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a381-e8b5-77c3-993f-9ba73c7e93c4
+  author: joe
+  content: |
+    DESIGN SKETCH for the rest of S2 (applying tighter settings), 2026-12-23. Needs the advisor's signoff; no code before that.
+
+    **What is there now.** A launch turns its flags and the settings files into `default_args` and `contained` once: `role_uncontained` in the `agent new` dispatch, then `resolve_claude_new_posture` or its Codex counterpart, then `apply_agent_default_flags`. `run_rotating_agent` keeps a copy of the result for every generation. S1 compares a second reading of the files and prints a line.
+
+    **Proposal**
+    1. *One snapshot.* A `PostureInputs` value holds what the files say (user's and project's `agents.toml`, `[contained] enable`), each file read once, with the source of every value. The launch resolves from this value, and the supervisor keeps it. So the baseline is what the first generation really got, and a role picked in the picker, to which the role table does not apply, is recorded as such (binding points 1, 2, 4).
+    2. *One resolver.* The launch's own steps move into one function `resolve_posture(explicit_flags, inputs) -> (args, contained)`. The supervisor calls the same function with the same explicit flags and a new snapshot. There is no second set of rules that could drift.
+    3. *Order of two results.* `contained` is tighter than not contained. With the same value there, no bypass is tighter than bypass. Anything else, also one key each way, counts as looser.
+    4. *At a relaunch*, after the hold for a grant and right before the spawn (binding point 3):
+       - same result: nothing;
+       - tighter: use the new result, and print one line that names the change and its source;
+       - looser or not comparable: keep the old result, and print the S1 line;
+       - a file cannot be read or is not valid: keep the old result, and print the reason (AC2). The other readers of the file during a relaunch (`resolve_presentation_env_policy`) then use the last good snapshot too, so the seat survives (binding point 6).
+    5. *Never looser than the running generation.* The kept result is replaced only by a tighter one, so a later change back to the first setting does not loosen the seat again.
+
+    **What does not change:** explicit flags still win, lanes stay contained whatever a role says, and no consent is asked for or assumed during a relaunch.
+
+    **Slices**, each under 300 lines:
+    - S2b: the snapshot and the single resolver, no change in behavior. Test: the old and the new way give the same arguments for a table of flags and settings, for Claude and Codex.
+    - S2c: apply tighter results, points 3 to 5. Tests: tighter applied; looser kept; tighter and then back stays tight; an unreadable and an invalid file keep the old result and the seat.
+    - S3: `aida agent ls` shows the containment of the current generation (AC3).
+
+    **Questions for the signoff**
+    - Is a tighter setting right to apply while the seat is unattended, when it can take away access the running work needs? I say yes: whoever tightened the setting wanted that, and the line says so.
+    - Antigravity seats: leave them out of S2c (keep the S1 line) until their relaunch has its own tests? I say yes.
+  created_at: 2026-12-23T15:25:29.415723866Z
+  modified_at: 2026-12-23T15:25:29.415723866Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 history:
