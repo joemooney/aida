@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T03:53:55.907996336Z
+modified_at: 2026-12-23T03:58:07.291185357Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -240,6 +240,13 @@ comments:
   created_at: 2026-12-23T03:53:55.907992515Z
   modified_at: 2026-12-23T03:53:55.907992515Z
   session_id: 01a2a105734b
+- id: 01a2a10c-9b64-7f41-8f40-7dcfd238b4e1
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 21:00 on #6464 @bc48fc53de4 (1 blocking: a relative --path under a non-UTF-8 cwd panics): one fix round, NO lexical folding. Folding ''..'' without the filesystem is wrong under symlinks and changes meaning. Fix: after std::path::absolute, if the result isn''t UTF-8, return an error naming --path (for example ''the --path value must resolve to a UTF-8 path''), never unwrap. Add one test with a non-UTF-8 cwd segment showing the error, not a panic. Cap 20 lines. Route A, then a codex re-review; a further request-changes closes it. The deferred exclude-rule substring finding goes into the PR body as known.'
+  created_at: 2026-12-23T03:58:07.291185357Z
+  modified_at: 2026-12-23T03:58:07.291185357Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
