@@ -1,7 +1,8 @@
 // trace:BUG-2909 | ai:codex
 use crate::doctor_root::DoctorFinding;
 use crate::mailbox_wake_run::{
-    enabled_mail_wake_units, mail_wake_restart_command, mail_wake_systemctl, SystemctlRun,
+    enabled_mail_wake_units, mail_wake_remove_command, mail_wake_restart_command,
+    mail_wake_systemctl, SystemctlRun, PROJECT_GONE,
 };
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -51,6 +52,9 @@ fn replaced_programs_with(
         .take_while(|_| Instant::now() < deadline)
         .filter_map(|unit| {
             let active = run(&["is-active", &unit]).ok()?;
+            if active.stdout.trim() == "failed" {
+                return stopped(unit, &mut run);
+            }
             if !active.success || active.stdout.trim() != "active" {
                 return None;
             }
@@ -72,9 +76,100 @@ fn replaced_programs_with(
         .collect()
 }
 
+/// An enabled service that systemd gave up on: its project is gone, or it
+/// reached its start limit. Nothing else tells the user that it is down.
+// trace:BUG-2995 | ai:claude
+fn stopped(
+    unit: String,
+    mut run: impl FnMut(&[&str]) -> anyhow::Result<SystemctlRun>,
+) -> Option<DoctorFinding> {
+    let shown = run(&["show", "-p", "ExecMainStatus,NRestarts", &unit]).ok()?;
+    let value = |key| shown.stdout.lines().find_map(|l| l.strip_prefix(key));
+    let status: Option<i32> = value("ExecMainStatus=").and_then(|v| v.parse().ok());
+    // At the start limit systemd 255 keeps the last run's `Result=exit-code`,
+    // so the number of restarts is what tells.
+    let restarts = value("NRestarts=").filter(|n| *n != "0");
+    let gone = status == Some(PROJECT_GONE);
+    let why = match restarts {
+        _ if gone => "stopped because its project folder is gone".into(),
+        Some(n) => format!("kept failing and stopped after {n} automatic restarts"),
+        None => "failed and is not running".into(),
+    };
+    Some(DoctorFinding {
+        category: crate::codex_mail_health::CATEGORY.into(),
+        summary: format!("Mail-wake service {unit} {why}"),
+        action: if gone {
+            mail_wake_remove_command(&unit)
+        } else {
+            mail_wake_restart_command(&unit)
+        },
+        id: unit,
+        safe_heal: false,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-2995 | ai:claude
+    #[test]
+    fn bug_2995_doctor_lists_wake_services_that_stopped() {
+        // is-active, then what systemd 255 shows for it.
+        let units = [
+            ("gone", "failed", "NRestarts=2\nExecMainStatus=79\n"),
+            ("limit", "failed", "NRestarts=99\nExecMainStatus=1\n"),
+            ("other", "failed", "NRestarts=0\nExecMainStatus=203\n"),
+            ("stopped", "inactive", "not read"),
+        ]
+        .map(|(n, active, shown)| (format!("aida-mail-wake-{n}.service"), active, shown));
+        let row = |unit: &str| units.iter().find(|u| u.0 == unit).expect("enabled unit");
+        let findings = replaced_programs_with(
+            None,
+            |args| {
+                let stdout = match args {
+                    ["list-unit-files", ..] => {
+                        let on = units.iter().map(|u| format!("{} enabled\n", u.0));
+                        on.collect::<String>() + "aida-mail-wake-off.service disabled\n"
+                    }
+                    ["is-active", unit] => row(unit).1.into(),
+                    ["show", "-p", "ExecMainStatus,NRestarts", unit] => row(unit).2.into(),
+                    _ => panic!("unexpected systemctl args {args:?}"),
+                };
+                Ok(SystemctlRun {
+                    // `is-active` exits 3 for all of these.
+                    success: args[0] != "is-active",
+                    stdout,
+                    ..SystemctlRun::default()
+                })
+            },
+            |_| unreachable!(),
+            Instant::now() + Duration::from_secs(19),
+        );
+        assert_eq!(
+            findings.len(),
+            3,
+            "the stopped and disabled ones are not listed"
+        );
+        for (finding, why) in findings.iter().zip([
+            "stopped because its project folder is gone",
+            "kept failing and stopped after 99 automatic restarts",
+            "failed and is not running",
+        ]) {
+            let unit = &finding.id;
+            assert_eq!(finding.summary, format!("Mail-wake service {unit} {why}"));
+            assert!(!finding.safe_heal);
+        }
+        let (gone, remove) = (&findings[0].id, &findings[0].action);
+        assert!(remove.starts_with(&format!("systemctl --user disable --now {gone}; rm ")));
+        assert!(
+            remove.contains(&format!("/systemd/user/{gone};")),
+            "{remove}"
+        );
+        for restart in &findings[1..] {
+            assert_eq!(restart.action, mail_wake_restart_command(&restart.id));
+        }
+    }
 
     #[test]
     #[cfg(unix)]

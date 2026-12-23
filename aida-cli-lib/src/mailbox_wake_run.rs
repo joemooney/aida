@@ -1098,7 +1098,7 @@ pub(crate) fn unit_name(project: &Path) -> String {
 /// unit does not restart on it, so no failure worth another try may use it
 /// (78 is taken by `landing_preflight`, which can be retried).
 // trace:BUG-2995 | ai:claude
-const PROJECT_GONE: i32 = 79;
+pub(crate) const PROJECT_GONE: i32 = 79;
 
 /// End `wake-run` for good when `project` does not exist. A folder that is
 /// there but cannot be read is an ordinary failure, which systemd retries.
@@ -1741,9 +1741,19 @@ fn mail_wake_unit(name: &str) -> bool {
 
 // The caller has already matched a literal name in enabled_mail_wake_units.
 pub(crate) fn mail_wake_restart_command(unit: &str) -> String {
-    let quote = if unit.contains('\\') { "'" } else { "" };
-    let unit = format!("{quote}{unit}{quote}");
+    let unit = aida_core::work_binding::shell_quote(unit);
     format!("systemctl --user reset-failed {unit}; systemctl --user restart {unit}")
+}
+
+/// What `wake-service uninstall` does, for a project that no longer exists.
+// trace:BUG-2995 | ai:claude
+pub(crate) fn mail_wake_remove_command(unit: &str) -> String {
+    use aida_core::work_binding::shell_quote;
+    let file = shell_quote(&unit_path(unit).to_string_lossy());
+    let unit = shell_quote(unit);
+    format!(
+        "systemctl --user disable --now {unit}; rm {file}; systemctl --user reset-failed {unit}"
+    )
 }
 
 /// Run before every start: systemd refuses to start a unit that reached its
