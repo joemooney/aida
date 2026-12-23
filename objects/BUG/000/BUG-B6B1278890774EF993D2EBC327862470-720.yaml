@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T13:19:25.562531217Z
+modified_at: 2026-12-23T14:11:56.665434110Z
 req_type: Bug
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
@@ -49,6 +49,14 @@ comments:
   created_at: 2026-12-23T13:19:16.173485671Z
   modified_at: 2026-12-23T13:19:16.173485671Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a33e-9357-7372-9c12-8263a31edd4d
+  author: joe
+  content: |
+    Product note for S2, 2026-12-23: a test for S1 showed what happens today when `~/.aida/agents.toml` is not valid TOML at the moment of a relaunch. The relaunch fails ("parsing agent defaults config …") and the supervisor ends, so the seat is gone. AC2 ("an unreadable agents.toml keeps the old settings") therefore also has to cover the other readers of that file during a relaunch, not only the containment comparison. S1 leaves this as it is.
+  created_at: 2026-12-23T14:11:56.665434110Z
+  modified_at: 2026-12-23T14:11:56.665434110Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
