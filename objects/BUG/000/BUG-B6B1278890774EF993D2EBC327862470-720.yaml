@@ -17,8 +17,14 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T14:11:56.665434110Z
+modified_at: 2026-12-23T14:39:28.690751171Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:016b9800
+- deferred-comment:finding-hash:1c9f1291
+- deferred-comment:finding-hash:5de14cd6
+- deferred-comment:finding-hash:d5df169a
+- deferred-comment:finding-hash:d8c34073
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
   author: joe
@@ -58,6 +64,66 @@ comments:
   modified_at: 2026-12-23T14:11:56.665434110Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a357-c7b2-77e3-b5d4-8646069bd789
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1c9f1291
+
+    from-review:PR-6495
+    Reviewed sha: 51388dd588f914b7fa341c5c410c1c408c30aee1
+
+    aida-cli-lib/src/agent_launch.rs:7794-7799 and :7993-7994 do not preserve the exact restart command promised by the approved S1 scope. Starting via an absolute path to a particular AIDA build still prints bare aida, which can select a different build or fail under the same PATH. Lossy args_os conversion also alters supported non-UTF-8 path arguments such as --cwd. A multiline --prompt produces multiple physical lines, contrary to AC1's 'prints one line naming the change'. Render a safe, faithful restart hint with the launch executable and path context, and avoid describing an unrepresentable or deliberately redacted invocation as paste-ready.
+  created_at: 2026-12-23T14:39:28.690654043Z
+  modified_at: 2026-12-23T14:39:28.690654043Z
+  session_id: 01a2a355582e
+- id: 01a2a357-c7b2-77e3-b5d4-86554a81d57b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8c34073
+
+    from-review:PR-6495
+    Reviewed sha: 51388dd588f914b7fa341c5c410c1c408c30aee1
+
+    aida-cli-lib/src/agent_launch.rs:7865-7869 and :7992 ignore every later settings read if the startup snapshot failed. For an advisor started with an explicit --permission-mode, the actual launcher skips role config (agent_launch.rs:1331-1349), so a syntactically valid TOML role value of the wrong type can coexist with a successful start. After correcting that value and changing [agents] bypass, every relaunch is silent. S1 calls for 'at a relaunch, compare the settings and print the line', and the PR promises a reason when the files cannot be checked. Report an unavailable baseline and anchor comparisons to the launch-time configuration resolution rather than a second read after setup. A change between launch configuration resolution and run_rotating_agent otherwise becomes the baseline despite the first child keeping the earlier settings.
+  created_at: 2026-12-23T14:39:28.690685309Z
+  modified_at: 2026-12-23T14:39:28.690685309Z
+  session_id: 01a2a355582e
+- id: 01a2a357-c7b2-77e3-b5d4-8667605a32ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5df169a
+
+    from-review:PR-6495
+    Reviewed sha: 51388dd588f914b7fa341c5c410c1c408c30aee1
+
+    aida-cli-lib/src/agent_launch.rs:7992-8002 reads before relaunch_gate, which can hold for grant renewal as well as count down. An edit made during that hold is invisible to the next generation if the supervisor resumes without another handoff. AC1's covered scope says 'Before each relaunch, the supervisor re-reads' and names the change. Sample at the final relaunch boundary, or recheck after the gate while preventing duplicate notices.
+  created_at: 2026-12-23T14:39:28.690710338Z
+  modified_at: 2026-12-23T14:39:28.690710338Z
+  session_id: 01a2a355582e
+- id: 01a2a357-c7b2-77e3-b5d4-86709bf93928
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:016b9800
+
+    from-review:PR-6495
+    Reviewed sha: 51388dd588f914b7fa341c5c410c1c408c30aee1
+
+    aida-cli-lib/src/agent_config.rs:642 and :669-681 give the wrong source for the global setting. load_agents_contained lets .aida/config.toml [contained] enable override agents.toml. Editing only that override prints 'agents.toml changed' and names '[agents] contained'; editing the agents.toml key while the override holds can be invisible. The S1 notice promises to name the change. Compare the declared agents.toml keys or carry effective source information and identify the actual source.
+  created_at: 2026-12-23T14:39:28.690730128Z
+  modified_at: 2026-12-23T14:39:28.690730128Z
+  session_id: 01a2a355582e
+- id: 01a2a357-c7b2-77e3-b5d4-868e43de6eb0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5de14cd6
+
+    from-review:PR-6495
+    Reviewed sha: 51388dd588f914b7fa341c5c410c1c408c30aee1
+
+    aida-cli-lib/src/agent_config.rs:644 reuses the startup role reader that prints a diagnostic at :612-616. With a stable project [agents.roles.advisor] contained = false, each new comparison prints the ignored-project-setting note even when the files are unchanged. Pinned main 2d0f34dd47a98ab019ef1010c773933f418a9f74 issues the note at role resolution rather than on every rotation. The PR's no-change example promises 'no line'. Keep the comparison reader silent and leave startup diagnostics at the original call site.
+  created_at: 2026-12-23T14:39:28.690750347Z
+  modified_at: 2026-12-23T14:39:28.690750347Z
+  session_id: 01a2a355582e
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
