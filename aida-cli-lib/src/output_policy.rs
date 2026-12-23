@@ -172,3 +172,18 @@ pub(crate) fn apply_color_mode(mode: &str) {
         _ => {} // "auto" — let colored crate decide via tty detection
     }
 }
+
+/// A type-to-confirm prompt: what typing does, then the exact text to type on
+/// its own line, highlighted unless color is off.
+// trace:STORY-4482 | ai:claude
+pub(crate) fn type_to_confirm(action: &str, text: &str) -> String {
+    use colored::Colorize;
+    format!(
+        "To {action}, type exactly:\n\n    {}\n\n> ",
+        text.cyan().bold()
+    )
+}
+
+#[cfg(test)]
+#[path = "tests/story_4482_type_to_confirm_tests.rs"]
+mod story_4482_tests;

@@ -1530,7 +1530,11 @@ pub(super) fn attest_clone_lease(main: &std::path::Path, id: &str, reason: &str)
     };
     // Keep the inode allocated even if the checkout is unlinked during confirmation.
     let before = pin()?;
-    eprintln!("Warning: clone binding and other users of {} are unverified. Stop all writers. If present, the entire directory will move to {}. Type {id} to release its lease.", tree.display(), dest.display());
+    eprintln!("Warning: clone binding and other users of {} are unverified. Stop all writers. If present, the entire directory will move to {}.", tree.display(), dest.display());
+    eprint!(
+        "{}",
+        crate::output_policy::type_to_confirm("release its lease", &id)
+    );
     let mut reply = String::new();
     std::io::stdin().read_line(&mut reply)?;
     let confirmed = reply.trim_end_matches(['\r', '\n']);

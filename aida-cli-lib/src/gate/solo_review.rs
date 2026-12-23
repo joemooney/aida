@@ -151,8 +151,8 @@ pub(crate) fn run_challenge_with<R: BufRead, W: Write>(
     let expected = expected_answer(spec, pr);
     write!(
         output,
-        "Solo-human self-approval: you are approving work your own session claimed.\n\
-         Type the spec id and PR number to confirm ({expected}): "
+        "Solo-human self-approval: you are approving work your own session claimed.\n{}",
+        crate::output_policy::type_to_confirm("confirm the spec id and PR number", &expected)
     )?;
     output.flush()?;
     let mut typed = String::new();

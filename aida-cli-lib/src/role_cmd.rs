@@ -1574,7 +1574,7 @@ fn handle_role_delete(project_root: &std::path::Path, name: &str, yes: bool) -> 
             state.purpose.as_deref().unwrap_or("(none)"),
             humanize_relative(state.last_active_at)
         );
-        eprintln!("Type 'y' to confirm:");
+        eprint!("{}", crate::output_policy::type_to_confirm("confirm", "y"));
         let mut answer = String::new();
         if std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut answer).is_err() {
             eprintln!("Cancelled.");

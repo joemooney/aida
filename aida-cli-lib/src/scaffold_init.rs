@@ -128,9 +128,12 @@ pub(crate) fn confirm_destructive_reset(
         "aida scaffold apply --force".cyan()
     );
     eprintln!();
-    eprintln!(
-        "Type `{}` (literally) to confirm the destructive reset, or anything else to cancel:",
-        "reset".bold()
+    eprint!(
+        "{}",
+        crate::output_policy::type_to_confirm(
+            "confirm the destructive reset (anything else cancels)",
+            "reset"
+        )
     );
     let mut answer = String::new();
     if std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut answer).is_err() {

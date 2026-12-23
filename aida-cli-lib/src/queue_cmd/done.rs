@@ -654,7 +654,7 @@ pub(super) fn handle_queue_command(
                     display_id.bold(),
                     req.title
                 );
-                eprintln!("Type 'y' to confirm:");
+                eprint!("{}", crate::output_policy::type_to_confirm("confirm", "y"));
                 let mut answer = String::new();
                 if std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut answer).is_err() {
                     eprintln!("Cancelled.");

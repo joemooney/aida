@@ -35,6 +35,7 @@ struct Fake {
     hold_reads: u32,
     ship_refuses: Vec<u64>,
     answers: VecDeque<String>,
+    asked: Vec<String>,
     clock: u64,
     forge_calls: u32,
     updates: Vec<(u64, String)>,
@@ -146,7 +147,8 @@ impl BatchPorts for Fake {
     fn completion_preview(&mut self, _pr: u64, _view: &PrView) -> Option<String> {
         None
     }
-    fn ask(&mut self, _prompt: &str) -> Option<String> {
+    fn ask(&mut self, prompt: &str) -> Option<String> {
+        self.asked.push(prompt.to_string());
         self.answers.pop_front()
     }
     fn release_merge_hold(&mut self, pr: u64) -> Result<()> {
@@ -394,6 +396,23 @@ fn t4_confirmation_must_be_the_exact_pr_number() {
         run_batch(&mut f, &[7], OPTS).unwrap()[0].1,
         PrOutcome::Shipped
     );
+}
+
+/// Each prompt shows exactly the text that is accepted.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn each_batch_prompt_shows_the_text_it_accepts() {
+    let mut f = ready(Fake::human(), 9, "999999999999a").answers(&["go", "9", "clear"]);
+    f.holds.insert(9, "supervised".to_string());
+    let out = run_batch(&mut f, &[9], OPTS).unwrap();
+    assert_eq!(out[0].1, PrOutcome::Shipped);
+    let prompt = crate::output_policy::type_to_confirm;
+    let expected = [
+        prompt("start", "go"),
+        prompt("ship PR #9 (anything else stops the batch)", "9"),
+        prompt("clear it and ship (anything else stops)", "clear"),
+    ];
+    assert_eq!(f.asked, expected);
 }
 
 // Q2: a hold is cleared only after this PR was confirmed and 'clear' typed.

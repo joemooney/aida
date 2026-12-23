@@ -2057,7 +2057,8 @@ fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
             {
                 return None;
             }
-            write!(&mut input, "Type {word} to confirm: ").ok()?;
+            let prompt = crate::output_policy::type_to_confirm("confirm", word);
+            write!(&mut input, "{prompt}").ok()?;
             if unsafe { libc::poll(&mut poll, 1, timeout_ms) } != 1
                 || poll.revents != libc::POLLIN
                 || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }

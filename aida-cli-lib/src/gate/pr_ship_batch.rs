@@ -179,7 +179,8 @@ pub(crate) fn confirm_batch_start(
 ) -> std::result::Result<(), String> {
     ports.say(&format!("Ship in this order: {order}"));
     ports.say("Each PR is refreshed from main if needed, then waits for CI and an independent approval at its new head, then asks you to confirm.");
-    if ports.ask("Type 'go' to start: ").as_deref().map(str::trim) != Some("go") {
+    let prompt = crate::output_policy::type_to_confirm("start", "go");
+    if ports.ask(&prompt).as_deref().map(str::trim) != Some("go") {
         return Err("not started: 'go' was not typed".to_string());
     }
     Ok(())
@@ -254,16 +255,19 @@ pub(crate) fn confirm_and_ship(
     if let Some(hold) = &hold {
         ports.say(&format!("    merge-hold: {hold}"));
     }
-    let typed = ports.ask(&format!(
-        "Type {pr} to ship PR #{pr} (anything else stops the batch): "
+    let typed = ports.ask(&crate::output_policy::type_to_confirm(
+        &format!("ship PR #{pr} (anything else stops the batch)"),
+        &pr.to_string(),
     ));
     if typed.as_deref().map(str::trim) != Some(pr.to_string().as_str()) {
         return PrOutcome::Stopped(format!("PR #{pr} was not confirmed; nothing shipped"));
     }
     let mut cleared = false;
     if hold.is_some() {
-        let typed = ports.ask(&format!(
-            "PR #{pr} has a merge-hold. Type 'clear' to clear it and ship (anything else stops): "
+        ports.say(&format!("PR #{pr} has a merge-hold."));
+        let typed = ports.ask(&crate::output_policy::type_to_confirm(
+            "clear it and ship (anything else stops)",
+            "clear",
         ));
         if typed.as_deref().map(str::trim) != Some("clear") {
             return PrOutcome::Stopped(format!(

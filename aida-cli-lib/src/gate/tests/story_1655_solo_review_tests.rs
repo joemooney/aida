@@ -427,6 +427,21 @@ fn s2_challenge_needs_a_controlling_terminal_and_the_exact_answer() {
     assert!(run_challenge_with(true, tty("story-91655  #4242\n"), SPEC, PR).is_ok());
 }
 
+/// The prompt shows exactly the text that is accepted.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn s2_challenge_prompt_shows_the_accepted_answer() {
+    let mut shown = Vec::new();
+    let answer = std::io::Cursor::new(b"STORY-91655 4242\n".to_vec());
+    run_challenge_with(true, Some((answer, &mut shown)), SPEC, PR).unwrap();
+    let shown = String::from_utf8(shown).unwrap();
+    let prompt = crate::output_policy::type_to_confirm(
+        "confirm the spec id and PR number",
+        "STORY-91655 4242",
+    );
+    assert!(shown.ends_with(&prompt), "{shown}");
+}
+
 #[test]
 fn s2_challenge_never_reads_stdin() {
     let src = include_str!("../solo_review.rs");
