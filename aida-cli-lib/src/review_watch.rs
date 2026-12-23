@@ -35,6 +35,15 @@ mod notice;
 // gone, else routing it to the advisor. trace:BUG-2426 | ai:claude
 #[path = "review_watch_update.rs"]
 mod update;
+// trace:BUG-2991 | ai:Codex
+#[derive(Debug)]
+pub(crate) struct LoopWait(pub(crate) &'static str);
+impl std::fmt::Display for LoopWait {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+impl std::error::Error for LoopWait {}
 // trace:STORY-2571 | ai:codex
 #[path = "review_watch_service.rs"]
 pub(crate) mod service;
@@ -4240,7 +4249,7 @@ fn observe_dispatch_result(root: &Path, result: Result<()>) -> Result<()> {
     if let Err(error) = &result {
         // Promotion stops the pass without changing the dispatch episode.
         // trace:BUG-2645 | ai:codex
-        if !is_busy(error) && !error.is::<service::ImageSuperseded>() {
+        if !is_busy(error) && !error.is::<service::ImageSuperseded>() && !error.is::<LoopWait>() {
             service::controller_dispatch(root, Some(&format!("{error:#}")), false)?;
         }
     }

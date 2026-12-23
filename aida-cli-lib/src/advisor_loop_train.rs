@@ -351,7 +351,10 @@ pub(super) fn run_passes(
         let held_since = std::time::Instant::now();
         if let Err(error) = hold_admission(root, &stand_down, &mut admission) {
             eprintln!("auto-train: {}", not_held_line(&error));
-            train_service::record_failure(root, None)?;
+            match error.downcast_ref::<LoopWait>() {
+                Some(wait) => train_service::record_wait(root, wait.0)?,
+                None => train_service::record_failure(root, None)?,
+            }
             idle(root, idle_seconds, &mut admission)?;
             continue;
         }
