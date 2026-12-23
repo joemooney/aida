@@ -7,8 +7,10 @@ use super::attribution::{self, Probes};
 use super::runner::{self, RunnerConfig};
 use super::*;
 use crate::deputy::worker::{no_mandate_stop, GrantState};
+use crate::deputy_shell_cmd::{list_runner_state as state, list_with, ShellListArgs};
 use crate::gate::seat_authority::{GrantCheck, GrantRejection, SeatGrant};
 use chrono::Duration as CDuration;
+use serde_json::{from_str, Value};
 use sha2::Digest;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
@@ -2970,6 +2972,7 @@ fn bug_2579_list_shows_whether_each_queued_job_will_run() {
             name: "t".into(),
             state: None,
             limit: 50,
+            json: false,
         },
         &mut out,
         &|job| {
@@ -3016,6 +3019,7 @@ fn bug_2579_list_shows_whether_each_queued_job_will_run() {
             name: "t".into(),
             state: None,
             limit: 50,
+            json: false,
         },
         &mut out,
         &|_| blind.clone(),
@@ -3060,9 +3064,10 @@ fn bug_2945_list_line(g: &SeatGrant, stored: Option<&SeatGrant>, viewer: &str) -
             name: "t".into(),
             state: None,
             limit: 50,
+            json: false,
         },
         &mut out,
-        &|job| forecast.forecast(job, &seats, Utc::now()),
+        &|job| forecast.forecast(job, &seats, Utc::now(), true),
     )
     .unwrap();
     let text = String::from_utf8(out).unwrap();
@@ -3845,4 +3850,64 @@ fn bug2830_reap_inherited_reaps_only_our_zombie() {
     }
     live.kill().unwrap();
     live.wait().unwrap();
+}
+
+fn task_4407_list(q: &Queue, json: bool, state: Option<&str>, limit: usize) -> String {
+    let args = ShellListArgs {
+        name: q.name.clone(),
+        state: state.map(str::to_owned),
+        limit,
+        json,
+    };
+    let mut out = Vec::new();
+    list_with(q, &args, &mut out, &|_| "will run".into()).unwrap();
+    String::from_utf8(out).unwrap()
+}
+
+#[test]
+fn task_4407_list_json_filters_like_text() {
+    let f = Fixture::new("t");
+    f.submit("true");
+    run(&f.q, &f.default_cfg());
+    f.submit("true");
+    for (state, limit, count) in [(None, 20, 2), (Some("queued"), 20, 1), (None, 1, 1)] {
+        let text = task_4407_list(&f.q, false, state, limit);
+        let json: Value = from_str(&task_4407_list(&f.q, true, state, limit)).unwrap();
+        let lines: Vec<_> = text.lines().filter(|line| line.starts_with("  ")).collect();
+        let jobs = json["jobs"].as_array().unwrap();
+        assert_eq!((jobs.len(), lines.len()), (count, count));
+        for (row, line) in jobs.iter().zip(lines) {
+            let mut columns = line.split_whitespace();
+            assert_eq!(row["id"].as_str(), columns.next());
+            assert_eq!(row["state"].as_str(), columns.next());
+            let forecast = line.ends_with("[will run]").then_some("will run");
+            assert_eq!(row["forecast"].as_str(), forecast);
+        }
+    }
+}
+
+#[test]
+fn task_4407_list_json_missing_queue() {
+    let dir = tempfile::tempdir().unwrap();
+    let queue = queue_in(dir.path(), "missing").unwrap();
+    let json: Value = from_str(&task_4407_list(&queue, true, None, 20)).unwrap();
+    assert_eq!(json["queue_exists"], false);
+    assert!(json["runner"].is_null());
+    assert_eq!(json["jobs"], serde_json::json!([]));
+}
+
+#[test]
+fn task_4407_list_json_hides_script_and_digest() {
+    let f = Fixture::new("t");
+    let job = f.submit("echo SECRET-4407-MARKER");
+    let output = task_4407_list(&f.q, true, None, 20);
+    assert!(!output.contains("SECRET-4407-MARKER") && !output.contains(&job.sha256));
+}
+
+#[test]
+fn task_4407_list_json_runner_states() {
+    use RunnerStatus::*;
+    assert_eq!(state(Legacy(4242)), ("running", None));
+    assert_eq!(state(NotRunning), ("not_running", None));
+    assert_eq!(state(Unknown("hidden")), ("unknown", Some("hidden")));
 }

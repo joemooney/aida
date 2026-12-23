@@ -842,7 +842,7 @@ pub(crate) fn list(q: &Queue, a: &ShellListArgs, out: &mut dyn Write) -> Result<
     let blind = forecast_blind(&q.runner_status());
     list_with(q, a, out, &|job| match &blind {
         Some(unknown) => unknown.clone(),
-        None => forecast.forecast(job, &seats, chrono::Utc::now()),
+        None => forecast.forecast(job, &seats, chrono::Utc::now(), !a.json),
     })
 }
 
@@ -876,12 +876,13 @@ impl ListForecast {
         job: &ShellJob,
         seats: &[String],
         now: chrono::DateTime<Utc>,
+        show_grant_detail: bool,
     ) -> String {
         let slot = || self.rejected.lock().unwrap_or_else(|e| e.into_inner());
         slot().take();
         let verdict = ds::attribution::verdict(job, seats, &self.probes, now);
         let rejected = slot().take();
-        grant_forecast(verdict, rejected.as_ref())
+        grant_forecast(verdict, rejected.as_ref(), show_grant_detail)
     }
 }
 
@@ -891,6 +892,7 @@ impl ListForecast {
 pub(crate) fn grant_forecast(
     verdict: std::result::Result<Vec<String>, ds::attribution::Refusal>,
     rejected: Option<&GrantCheck>,
+    show_grant_detail: bool,
 ) -> String {
     match verdict {
         Err(refusal) if refusal.code == "grant" => {
@@ -901,12 +903,13 @@ pub(crate) fn grant_forecast(
             let sentence = rejected
                 .and_then(GrantCheck::rejection_sentence)
                 .unwrap_or(refusal.why);
+            // Grant diagnostics can include a grant prefix and a binding reference.
+            let detail = show_grant_detail.then(|| format!(" ({sentence})"));
+            let suffix = detail.as_deref().unwrap_or("");
             if reason.is_none_or(refused_for_runner_too) {
-                format!("would be refused: grant ({sentence})")
+                format!("would be refused: grant{suffix}")
             } else {
-                format!(
-                    "claim unknown: this process cannot check the submitter's grant ({sentence})"
-                )
+                format!("claim unknown: this process cannot check the submitter's grant{suffix}")
             }
         }
         other => claim_forecast(other),
@@ -946,6 +949,25 @@ pub(crate) fn claim_forecast(
     }
 }
 
+// trace:TASK-4407 | ai:codex
+#[derive(serde::Serialize)]
+struct ShellListOutput<'a> {
+    deputy: &'a str,
+    queue_exists: bool,
+    runner: Option<serde_json::Value>,
+    paused: bool,
+    jobs: Vec<serde_json::Value>,
+}
+
+pub(crate) fn list_runner_state(status: ds::RunnerStatus) -> (&'static str, Option<&'static str>) {
+    use ds::RunnerStatus::*;
+    match status {
+        Live(_) | Legacy(_) => ("running", None),
+        NotRunning | Dead(_) => ("not_running", None),
+        Unknown(why) => ("unknown", Some(why)),
+    }
+}
+
 /// [`list`] with the claim forecast injected: for each queued job, whether
 /// its submitter still passes the claim-side checks, so a rotated seat can
 /// tell which of its predecessor's jobs will run.
@@ -956,7 +978,17 @@ pub(crate) fn list_with(
     out: &mut dyn Write,
     forecast: &dyn Fn(&ds::ShellJob) -> String,
 ) -> Result<()> {
-    if !q.root.exists() {
+    let mut output = ShellListOutput {
+        deputy: &q.name,
+        queue_exists: q.root.exists(),
+        runner: None,
+        paused: false,
+        jobs: Vec::new(),
+    };
+    if !output.queue_exists {
+        if a.json {
+            return Ok(serde_json::to_writer(out, &output)?);
+        }
         writeln!(
             out,
             "script deputy {:?} has no queue yet (start it with `aida deputy shell run --name {}`)",
@@ -964,11 +996,13 @@ pub(crate) fn list_with(
         )?;
         return Ok(());
     }
-    write_runner_status(q.runner_status(), out)?;
-    // trace:STORY-2775 | ai:codex
-    #[cfg(unix)]
-    ds::supervisor::write_status(q, out)?;
-    if q.paused() {
+    if !a.json {
+        write_runner_status(q.runner_status(), out)?;
+        // trace:STORY-2775 | ai:codex
+        #[cfg(unix)]
+        ds::supervisor::write_status(q, out)?;
+    }
+    if !a.json && q.paused() {
         writeln!(
             out,
             "PAUSED: claiming no new jobs (`aida deputy shell resume` at the operator's terminal)"
@@ -1000,6 +1034,22 @@ pub(crate) fn list_with(
         {
             continue;
         }
+        shown += 1;
+        if a.json {
+            let job = view.job.as_ref();
+            output.jobs.push(serde_json::json!({
+                "id": id,
+                "state": view.state.state.as_str(),
+                "created_at": job.map(|j| j.created_at),
+                "spec": job.and_then(|j| j.spec.as_deref()),
+                "submitter": job.map(|j| &j.submitter.seat),
+                "forecast": job.filter(|_| view.state.state == JobState::Queued).map(forecast),
+                "started_at": view.state.started_at,
+                "finished_at": view.state.finished_at,
+                "exit_code": view.state.rc,
+            }));
+            continue;
+        }
         let first = view
             .job
             .as_ref()
@@ -1029,7 +1079,6 @@ pub(crate) fn list_with(
             "  {id}  {:<9} {who}  {first}{rc}{claim}",
             view.state.state.as_str()
         )?;
-        shown += 1;
     }
     // Legacy bash-runner jobs: recovered first when that runner is dead.
     // trace:BUG-2625 | ai:claude
@@ -1045,8 +1094,18 @@ pub(crate) fn list_with(
         if want.as_deref().is_some_and(|w| w != status) {
             continue;
         }
-        writeln!(out, "  {id}  {status:<9} (legacy bash runner)")?;
+        if a.json {
+            output.jobs.push(serde_json::json!({"id": id, "state": status, "created_at": null, "spec": null, "submitter": null, "forecast": null}));
+        } else {
+            writeln!(out, "  {id}  {status:<9} (legacy bash runner)")?;
+        }
         shown += 1;
+    }
+    if a.json {
+        let (state, detail) = list_runner_state(q.runner_status());
+        output.runner = Some(serde_json::json!({"state": state, "detail": detail}));
+        output.paused = q.paused();
+        return Ok(serde_json::to_writer(out, &output)?);
     }
     if shown == 0 {
         writeln!(out, "  no jobs")?;
