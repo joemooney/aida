@@ -1289,6 +1289,8 @@ fn ask_open_questions(
 /// path and the interactive picker share one code path.
 // trace:TASK-837 | ai:claude
 pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> Result<()> {
+    // trace:BUG-2996 | ai:claude
+    let _settings = crate::agent_config::AgentsSnapshot::start();
     let AgentNewOptions {
         permission_mode,
         rotate,
@@ -7854,9 +7856,13 @@ fn run_rotating_agent(
     // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
     let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
     let settings_root = plan.project_root.clone();
+    // What the launch itself went by, if it has a snapshot.
+    let snapshot = crate::agent_config::AgentsSnapshot::start();
     let read_settings =
         || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
     let started_with = read_settings();
+    // The settings error that this seat has already printed.
+    let mut told: Option<String> = None;
     loop {
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
             // trace:BUG-2639 | ai:codex
@@ -7875,6 +7881,15 @@ fn run_rotating_agent(
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
+            // Either gate can hold for hours. With an invalid file, the seat
+            // goes on with the last valid settings. trace:BUG-2996 | ai:claude
+            if let Some(Err(error)) = (generation > 1).then(|| snapshot.refresh()) {
+                let error = format!("{error:#}");
+                if told.as_ref() != Some(&error) {
+                    eprintln!("settings: this seat keeps the last valid ones: {error}");
+                }
+                told = Some(error);
+            }
             let spawned_at = chrono::Utc::now();
             let first_spawn = on_spawn.take();
             let attempt = run_agent_generation(
@@ -7979,9 +7994,11 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(status));
         };
         // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
+        let refreshed = snapshot.refresh();
+        told = refreshed.as_ref().err().map(|error| format!("{error:#}"));
         let notice = crate::agent_config::containment_notice(
             &started_with,
-            &read_settings(),
+            &refreshed.and_then(|()| read_settings()),
             settings_role.as_deref(),
         );
         if let Some(notice) = notice {

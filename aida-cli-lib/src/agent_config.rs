@@ -31,6 +31,68 @@ pub(crate) fn load_agent_default_flags(
 /// scalar and the `[agents.<tool>] default_flags` tables can coexist in one
 /// `[agents]` table without serde-flatten fragility on the `toml` backend.
 pub(crate) fn parse_agents_toml(path: &std::path::Path) -> Result<Option<toml::Value>> {
+    let kept = AGENTS_SNAPSHOT.with_borrow(|kept| kept.as_ref()?.get(path).cloned());
+    if let Some(value) = kept {
+        return Ok(value);
+    }
+    let value = parse_agents_toml_now(path)?;
+    AGENTS_SNAPSHOT.with_borrow_mut(|kept| {
+        if let Some(kept) = kept {
+            kept.insert(path.to_path_buf(), value.clone());
+        }
+    });
+    Ok(value)
+}
+
+type AgentsFiles = std::collections::BTreeMap<std::path::PathBuf, Option<toml::Value>>;
+
+thread_local! {
+    static AGENTS_SNAPSHOT: std::cell::RefCell<Option<AgentsFiles>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// While it lives, this thread reads each `agents.toml` once and keeps the
+/// answer, so that all steps of a launch go by the same settings.
+// trace:BUG-2996 | ai:claude
+pub(crate) struct AgentsSnapshot {
+    outermost: bool,
+}
+
+impl AgentsSnapshot {
+    /// Within another snapshot, that one stays in use.
+    pub(crate) fn start() -> Self {
+        let outermost = AGENTS_SNAPSHOT.with_borrow_mut(|kept| {
+            let outermost = kept.is_none();
+            kept.get_or_insert_default();
+            outermost
+        });
+        Self { outermost }
+    }
+
+    /// Read the kept files again. If one cannot be read or is not valid, all
+    /// of them stay as they were.
+    pub(crate) fn refresh(&self) -> Result<()> {
+        let paths = AGENTS_SNAPSHOT.with_borrow(|kept| {
+            let kept = kept.iter().flat_map(|files| files.keys().cloned());
+            kept.collect::<Vec<_>>()
+        });
+        let read = |path: std::path::PathBuf| Ok((parse_agents_toml_now(&path)?, path));
+        let files = paths.into_iter().map(read).collect::<Result<Vec<_>>>()?;
+        let files = files.into_iter().map(|(value, path)| (path, value));
+        AGENTS_SNAPSHOT.set(Some(files.collect()));
+        Ok(())
+    }
+}
+
+impl Drop for AgentsSnapshot {
+    fn drop(&mut self) {
+        if self.outermost {
+            AGENTS_SNAPSHOT.set(None);
+        }
+    }
+}
+
+fn parse_agents_toml_now(path: &std::path::Path) -> Result<Option<toml::Value>> {
     let text = read_agents_toml(path).with_context(|| {
         format!(
             "reading agent defaults config {}. Make it a file that you can read, \
@@ -48,7 +110,7 @@ pub(crate) fn parse_agents_toml(path: &std::path::Path) -> Result<Option<toml::V
 }
 
 /// The text of `path`, or none if there is no such file. A seat's supervisor
-/// reads it between two generations, so it never waits: a pipe is refused.
+/// reads it between two generations, so it does not wait for a pipe but refuses it.
 /// `/dev/null`, which a sandbox puts in place of a file, reads as empty.
 // trace:BUG-2996 | ai:claude
 fn read_agents_toml(path: &std::path::Path) -> std::io::Result<Option<String>> {
@@ -708,7 +770,8 @@ pub(crate) fn containment_notice(
         (Ok(old), Ok(new)) => (old, new),
         (Err(error), _) | (_, Err(error)) => {
             return Some(format!(
-                "containment: cannot tell whether the settings changed: {error:#}"
+                "containment: cannot tell whether the settings changed, so this seat keeps the \
+                 ones it has: {error:#}"
             ))
         }
     };
@@ -981,8 +1044,38 @@ mod env_passthrough_tests {
 #[cfg(all(test, unix))]
 mod read_agents_toml_tests {
     // trace:BUG-2996 | ai:claude
-    use super::parse_agents_toml;
+    use super::{parse_agents_toml, AgentsSnapshot};
     use std::os::unix::fs::{symlink, PermissionsExt};
+
+    #[test]
+    fn bug_2996_a_snapshot_keeps_the_last_valid_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, other) = (dir.path().join("a"), dir.path().join("b"));
+        let write = |text: &str| std::fs::write(&path, text).unwrap();
+        let read = || parse_agents_toml(&path).map(|value| value.map(|v| v["a"].as_integer()));
+        write("a = 1");
+        let snapshot = AgentsSnapshot::start();
+        assert_eq!(read().unwrap(), Some(Some(1)));
+        assert!(parse_agents_toml(&other).unwrap().is_none());
+        write("a = 2");
+        drop(AgentsSnapshot::start());
+        assert_eq!(read().unwrap(), Some(Some(1)), "an inner one ends nothing");
+        snapshot.refresh().unwrap();
+        assert_eq!(read().unwrap(), Some(Some(2)));
+
+        // One invalid file keeps all of them.
+        write("a = 3");
+        std::fs::write(&other, "[").unwrap();
+        assert!(snapshot.refresh().is_err());
+        assert_eq!(read().unwrap(), Some(Some(2)));
+        assert!(parse_agents_toml(&other).unwrap().is_none());
+        drop(snapshot);
+        assert_eq!(read().unwrap(), Some(Some(3)));
+        // A new launch has nothing to fall back on.
+        let _launch = AgentsSnapshot::start();
+        assert!(parse_agents_toml(&other).is_err());
+        assert!(parse_agents_toml(&other).is_err());
+    }
 
     #[test]
     fn bug_2996_only_a_missing_file_counts_as_none() {
