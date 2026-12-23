@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-23T22:23:11.128564848Z
+modified_at: 2026-12-23T22:41:51.645368936Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -35,11 +35,14 @@ tags:
 - deferred-comment:finding-hash:638dde3c
 - deferred-comment:finding-hash:758ce19b
 - deferred-comment:finding-hash:778c6950
+- deferred-comment:finding-hash:7917adf4
 - deferred-comment:finding-hash:9169e300
 - deferred-comment:finding-hash:92200bc4
 - deferred-comment:finding-hash:926ddecb
+- deferred-comment:finding-hash:93d1ce22
 - deferred-comment:finding-hash:9f113c26
 - deferred-comment:finding-hash:a5e9d20a
+- deferred-comment:finding-hash:a848a2fe
 - deferred-comment:finding-hash:ac0179d5
 - deferred-comment:finding-hash:b7e59e82
 - deferred-comment:finding-hash:bcce8af8
@@ -51,6 +54,7 @@ tags:
 - deferred-comment:finding-hash:edb8c32a
 - deferred-comment:finding-hash:f4123303
 - deferred-comment:finding-hash:f59a334c
+- deferred-comment:finding-hash:fcdac742
 - deferred-comment:finding-hash:fefc4dd1
 relationships:
 - rel_type:
@@ -572,6 +576,54 @@ comments:
   content: Reference merge `153c1173422a855f584c08fdab3800e1679b253e` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-23T22:23:11.128560070Z
   modified_at: 2026-12-23T22:23:11.128560070Z
+- id: 01a2a511-6a1d-7a93-b2d4-d27e16edb347
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fcdac742
+
+    from-review:PR-6512
+    Reviewed sha: ecc430fbae6a26d7c490f6d80e74be28fcafb5d7
+
+    aida-cli-lib/src/deputy_shell_cmd.rs:1098 emits different keys for legacy and native jobs. For example, the legacy fixture at deputy_shell/tests.rs:3169 has a recorded started_at, but its JSON row omits started_at, finished_at and exit_code entirely. Use a common row schema, parse known legacy timestamps and numeric exit codes, and emit null where unavailable.
+  created_at: 2026-12-23T22:41:51.645268099Z
+  modified_at: 2026-12-23T22:41:51.645268099Z
+  session_id: 01a2a50e5b2c
+- id: 01a2a511-6a1d-7a93-b2d4-d28d785cccb3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a848a2fe
+
+    from-review:PR-6512
+    Reviewed sha: ecc430fbae6a26d7c490f6d80e74be28fcafb5d7
+
+    aida-cli-lib/src/deputy_shell_cmd.rs:842 and :1105 probe runner status independently. If the runner record becomes unreadable between those probes, JSON can pair runner.state=unknown with a definite forecast from the earlier observation. Derive JSON runner status, submit seats and forecast visibility from one runner observation.
+  created_at: 2026-12-23T22:41:51.645315576Z
+  modified_at: 2026-12-23T22:41:51.645315576Z
+  session_id: 01a2a50e5b2c
+- id: 01a2a511-6a1d-7a93-b2d4-d295ccb8b40e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:93d1ce22
+
+    from-review:PR-6512
+    Reviewed sha: ecc430fbae6a26d7c490f6d80e74be28fcafb5d7
+
+    aida-cli-lib/src/deputy_shell/tests.rs:3855–3905 injects a constant forecast into every JSON fixture. Re-enabling grant rejection detail at deputy_shell_cmd.rs:845 would leave these tests green. Exercise the production forecast with a rejection containing a marker in its detail and assert that the JSON preserves the categorical outcome and excludes the marker.
+  created_at: 2026-12-23T22:41:51.645344152Z
+  modified_at: 2026-12-23T22:41:51.645344152Z
+  session_id: 01a2a50e5b2c
+- id: 01a2a511-6a1d-7a93-b2d4-d2ade9db66b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7917adf4
+
+    from-review:PR-6512
+    Reviewed sha: ecc430fbae6a26d7c490f6d80e74be28fcafb5d7
+
+    aida-cli-lib/src/deputy_shell/tests.rs:3868–3914 checks queued and finished rows, a missing queue and an isolated runner-state helper. It never asserts the serialized runner object for an existing queue with a live or stopped runner, or the emitted running-job row. Add a JSON projection fixture for those cases so a regression in wiring the helper or listing a running job fails.
+  created_at: 2026-12-23T22:41:51.645367999Z
+  modified_at: 2026-12-23T22:41:51.645367999Z
+  session_id: 01a2a50e5b2c
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
