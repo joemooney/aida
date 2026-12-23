@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T15:25:29.415723866Z
+modified_at: 2026-12-23T15:26:27.272418687Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:016b9800
@@ -261,6 +261,13 @@ comments:
   created_at: 2026-12-23T15:25:29.415723866Z
   modified_at: 2026-12-23T15:25:29.415723866Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a382-caf6-7940-8eee-862ea290e05b
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-23 08:30 on the S2 design sketch: APPROVED as written, slices S2b (snapshot and single resolver, no behaviour change, with a table test of old vs new arguments for Claude and Codex), S2c (apply tighter results only) and S3 (agent ls shows the current generation''s containment). Both questions: yes. (1) A tighter setting applies unattended: the person who tightened it wanted that, and the line names the change and source. (2) Antigravity seats stay on the S1 line until their relaunch has its own tests. Two additions, BINDING for S2c: (a) the ''tighter'' line also goes into the seat''s handoff/event log, not only stderr, so an unattended change is visible afterwards; (b) ''not comparable'' never resolves to tighter by accident: test a change that tightens one key and loosens another, which must keep the old result. Because this concerns containment, I sign off only on tighten-only behaviour. Any slice that could loosen a running seat needs Joe''s direct word.'
+  created_at: 2026-12-23T15:26:27.272418687Z
+  modified_at: 2026-12-23T15:26:27.272418687Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
