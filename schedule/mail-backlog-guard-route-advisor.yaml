@@ -5,10 +5,10 @@ last_by:
   session: 01a29611-8f5f-7c93-831b-5759aadb7937
   vendor: claude
 result: done
-note: 'advisor: unread [request] from peer:aida-extensions:advisor, 4h43m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 3h28m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 3h11m old: [handoff from herdr:advisor] pong ping-8ff19a'
+note: 'advisor: unread [request] from peer:aida-extensions:advisor, 7h27m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 6h12m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 5h55m old: [handoff from herdr:advisor] pong ping-8ff19a'
 due_since: 2026-12-22T21:08:04.424448425Z
 due_reason: on CronJobFired:mail-backlog-guard-route-advisor
 due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-23T00:13:39Z
+  trip_id: mail-backlog-guard-route-advisor@2026-12-23T02:57:58Z
   job: mail-backlog
-  error: 'advisor: unread [request] from peer:aida-extensions:advisor, 4h43m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 3h28m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 3h11m old: [handoff from herdr:advisor] pong ping-8ff19a'
+  error: 'advisor: unread [request] from peer:aida-extensions:advisor, 7h27m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 6h12m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 5h55m old: [handoff from herdr:advisor] pong ping-8ff19a'
