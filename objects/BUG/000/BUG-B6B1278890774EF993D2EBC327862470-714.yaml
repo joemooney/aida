@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T01:46:15.425831303Z
+modified_at: 2026-12-23T01:51:47.615916452Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -405,6 +405,13 @@ comments:
   created_at: 2026-12-23T01:46:15.425826285Z
   modified_at: 2026-12-23T01:46:15.425826285Z
   session_id: 01a2a08ecf6c
+- id: 01a2a098-f3a0-7f82-b0e7-05afdc2edafd
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 18:53 on #6458 @9fde6cee0050 (review: request changes, 2 blocking): ONE FIX ROUND r1, adding at most 60 lines, codex, run after the STORY-3181 b1b lane and before BUG-2992 A1. (1) If refs/remotes/origin/<branch> is a symbolic ref, refuse before any fetch (git symbolic-ref -q, or read-ref without dereferencing), and test that the local branch keeps its tip. (2) A branch reserved by an in-progress rebase or bisect in another worktree counts as checked out elsewhere and is refused before update-ref; reuse the C1 check, reading the worktree list for rebasing or bisecting entries. Test it with a paused rebase. The deferred test gap stays deferred. A request-changes after this round means close #6458 and re-slice; there is no round 2.'
+  created_at: 2026-12-23T01:51:47.615916452Z
+  modified_at: 2026-12-23T01:51:47.615916452Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
