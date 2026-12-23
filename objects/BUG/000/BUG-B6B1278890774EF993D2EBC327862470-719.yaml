@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-719
 agreed_id: BUG-2995
 title: A mail-wake service for a project that no longer exists restarts forever (5,514 times) instead of stopping with one clear message
 description: 'Found 2026-12-22. aida-mail-wake-933124bb52c85003.service woke Codex sessions for /home/joe/ai/dotfiles, which no longer exists. It failed and restarted 5,514 times until Joe disabled it by hand. Acceptance: (1) when the project directory is missing, or is no longer an AIDA project, the wake service exits with a distinct exit code that the unit treats as final (RestartPreventExitStatus=), and logs one line naming the project and the disable command. (2) aida doctor lists mail-wake units whose project is gone and offers to disable and remove them. (3) The unit''s restart policy has a rate limit (StartLimitIntervalSec and StartLimitBurst), so no wake unit can loop thousands of times.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T12:33:12.294972968Z
+modified_at: 2026-12-23T12:47:03.379218441Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3b0d3e94
@@ -179,6 +179,12 @@ comments:
   modified_at: 2026-12-23T12:33:12.294972968Z
   session_id: 01a2a2ca573f
   harness_version: codex-cli 0.167.0
+- id: 01a2a2f0-dad3-7aa0-87ba-2744cb0967e1
+  author: aida-publication-done
+  content: Implementer push ba49d240e0ea declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-23T12:47:03.379217868Z
+  modified_at: 2026-12-23T12:47:03.379217868Z
+  session_id: 01a2a2ca573f
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
@@ -187,6 +193,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a2f0-dad3-7aa0-87ba-273bb28618dc
+  author: aida-publication-done
+  timestamp: 2026-12-23T12:47:03.379216031Z
+  session_id: 01a2a2ca573f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
