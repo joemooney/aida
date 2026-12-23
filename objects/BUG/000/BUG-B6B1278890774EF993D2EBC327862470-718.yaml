@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T00:24:43.285431732Z
+modified_at: 2026-12-23T04:19:09.649294784Z
 req_type: Bug
 tags:
 - handshake
@@ -19,6 +19,13 @@ comments:
   content: 'Related, same day (advisor 17:25): sessions stuck in ''ending retained'' block re-reviews. Reviewer session 01a29fcb0511 (#6452 round 1) kept its lease after cleanup was held back at 15:11, because aida processes were running a replaced binary. Both re-review dispatches (6d7b7592, b83df18a) then failed with ''ownership reclaim could not end lease ... ownership retained''. Its worktree folder was already gone, but the git worktree registration remained, so ''session end --yes --force'' refused until the stale registration was pruned. The product seat counts four more session records in this state. Wanted: the reclaim treats a retained lease whose worktree folder is gone and whose PID is dead as reclaimable (prune, then end), and a replaced-binary hold-back does not keep a lease forever.'
   created_at: 2026-12-23T00:24:43.285431732Z
   modified_at: 2026-12-23T00:24:43.285431732Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a11f-de1d-74a3-b23e-a4f222d7ba0b
+  author: joe
+  content: 'Another symptom, 2026-12-22 20:55: dispatch 392e8289 (review of #6461) failed after one minute, and the failure message to the advisor was never delivered (''mail retention is not established ... .source-id is missing''). Nobody noticed for 20 minutes. So the missing anchor also hides dispatch failures, not only hellos. Until it''s fixed, seats check .aida/dispatch/results/<id>.json after every dispatch.'
+  created_at: 2026-12-23T04:19:09.649294784Z
+  modified_at: 2026-12-23T04:19:09.649294784Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 filed_at:
