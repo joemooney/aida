@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-23T00:28:53.486332994Z
+modified_at: 2026-12-23T01:02:21.707215820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5050907a
@@ -232,6 +232,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-22 17:32 on #6452 @a4236603f63f (r1 review: request changes, 3 findings): finding 1 BLOCKS, findings 2 and 3 do not. Finding 1 (a dead deputy counted as a wait) silences the one alert that would have caught last night''s 13-hour outage, and it works on main today. The 12:23 ruling already named this class as blocking. EXCEPTION to one-round-only, granted by the advisor: one TINY round r2. In advisor_loop_service.rs at the deputy host check, Some(Alive | Dead(_)) becomes Some(Alive), so only a live deputy with a stale heartbeat waits and a dead one counts as a failure, as on main. Add or update one test: a dead deputy PID counts as a failure. It adds at most 20 lines. Its review is scoped to that delta plus confirming finding 1. Findings 2 (two faults at once) and 3 (a damaged worker record plus an ended grant) go to slice 2, finding 3 first. If r2 draws a request-changes, close #6452 and re-slice.'
   created_at: 2026-12-23T00:28:53.486332994Z
   modified_at: 2026-12-23T00:28:53.486332994Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+- id: 01a2a06b-b2de-7e40-8d38-8947678a3d4f
+  author: joe
+  content: 'ADVISOR ROUTING 2026-12-22 18:04: #6452 @f0f407c8cea lands DIRECTLY, without a train, once #6456 has merged and every check at that head is green. The only change under it is #6456 (queue_cmd/work.rs and one test file), disjoint from #6452''s five files, so the full CI at this head already tests what will land. That avoids running full CI twice. Deputy job 01a2a06b runs it: it refuses if the head moves or any check fails, and merges with --match-head-commit. Main''s post-merge CI is the backstop.'
+  created_at: 2026-12-23T01:02:21.707215820Z
+  modified_at: 2026-12-23T01:02:21.707215820Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
 history:
