@@ -1104,8 +1104,13 @@ const PROJECT_GONE: i32 = 79;
 /// there but cannot be read is an ordinary failure, which systemd retries.
 // trace:BUG-2995 | ai:claude
 pub(crate) fn stop_if_project_gone(project: &Path) {
-    let read = std::fs::metadata(project);
-    if read.is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    let gone = match std::fs::metadata(project) {
+        // Something else has its place now, or the place of a parent.
+        Ok(found) => !found.is_dir(),
+        Err(e) => matches!(e.kind(), NotFound | NotADirectory),
+    };
+    if gone {
         eprintln!(
             "{} no longer exists, so its mail-wake service stops. To disable it: \
              systemctl --user disable --now {}",
@@ -1133,8 +1138,11 @@ pub(crate) fn unit_text(project: &Path, aida: &Path, codex: &Path) -> Result<Str
     // `-`: systemd starts AIDA even if it cannot enter the folder, so that
     // `stop_if_project_gone` can tell absent from unreadable.
     // trace:BUG-2995 | ai:claude
+    // At most 100 starts in 2 hours: a watcher that keeps failing at once stops
+    // after about 50 minutes. `reset_failed` is needed to start it again.
     Ok(format!(
         "# {UNIT_MARKER}\n[Unit]\nDescription=AIDA mail wake for armed Codex sessions\n\
+         StartLimitIntervalSec=7200\nStartLimitBurst=100\n\
          [Service]\nType=simple\nUMask=0077\nWorkingDirectory=-{}\nExecStart={}\n\
          Restart=on-failure\nRestartSec=30\nRestartPreventExitStatus={PROJECT_GONE}\n[Install]\nWantedBy=default.target\n",
         directory,
@@ -1421,6 +1429,7 @@ fn confirm_manager(
         return Ok(Ok(()));
     }
     let reload = systemctl_capture(&["daemon-reload"], Some(heartbeat))?;
+    let _ = systemctl_capture(&reset_failed(name), Some(heartbeat));
     let enable = systemctl_capture(&["enable", "--now", name], Some(heartbeat))?;
     if active(heartbeat)? {
         return Ok(Ok(()));
@@ -1462,6 +1471,7 @@ fn write_unit(path: &Path, text: &str) -> Result<()> {
 fn install_unit(path: &Path, name: &str, text: &str) -> Result<()> {
     write_unit(path, text)?;
     systemctl(&["daemon-reload"])?;
+    let _ = systemctl(&reset_failed(name));
     systemctl(&["enable", "--now", name])?;
     // Enabling a unit file alone is not evidence that its watcher is active.
     // trace:BUG-2397 | ai:codex
@@ -1697,6 +1707,7 @@ fn restart_enabled_services_with(
     mut run: impl FnMut(&[&str]) -> Result<SystemctlRun>,
 ) -> Result<()> {
     for unit in enabled_mail_wake_units(&mut run)? {
+        let _ = run(&reset_failed(&unit));
         let failure = match run(&["restart", &unit]) {
             Ok(done) if done.success => None,
             Ok(done) => Some(format!(
@@ -1730,11 +1741,17 @@ fn mail_wake_unit(name: &str) -> bool {
 
 // The caller has already matched a literal name in enabled_mail_wake_units.
 pub(crate) fn mail_wake_restart_command(unit: &str) -> String {
-    if unit.contains('\\') {
-        format!("systemctl --user restart '{unit}'")
-    } else {
-        format!("systemctl --user restart {unit}")
-    }
+    let quote = if unit.contains('\\') { "'" } else { "" };
+    let unit = format!("{quote}{unit}{quote}");
+    format!("systemctl --user reset-failed {unit}; systemctl --user restart {unit}")
+}
+
+/// Run before every start: systemd refuses to start a unit that reached its
+/// start limit, and `enable --now` does not even report that. It fails for a
+/// unit that is not loaded, which has nothing to reset, so ignore the result.
+// trace:BUG-2995 | ai:claude
+fn reset_failed(unit: &str) -> [&str; 2] {
+    ["reset-failed", unit]
 }
 
 #[cfg(test)]

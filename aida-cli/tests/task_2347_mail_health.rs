@@ -243,12 +243,22 @@ fn bug_2995_wake_run_is_final_only_for_an_absent_project() {
     assert!(stderr.starts_with(&format!("{} no longer exists", gone.display())));
     assert!(stderr.contains("systemctl --user disable --now aida-mail-wake-"));
 
+    // A file where the folder, or its parent, was.
+    fs::write(&gone, "").unwrap();
+    for replaced in [gone.clone(), gone.join("project")] {
+        assert_eq!(wake_run(&replaced).status.code(), Some(79));
+    }
+
     let locked = temp.path().join("locked");
     fs::create_dir_all(locked.join("project")).unwrap();
     assert_eq!(wake_run(&locked.join("project")).status.code(), Some(1));
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
-    // Root reads it anyway; the folder is then an ordinary one, as above.
+    let denied = fs::metadata(locked.join("project")).is_err();
     let unreadable = wake_run(&locked.join("project"));
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
-    assert_eq!(unreadable.status.code(), Some(1), "{unreadable:?}");
+    if denied {
+        assert_eq!(unreadable.status.code(), Some(1), "{unreadable:?}");
+    } else {
+        eprintln!("skipped: this user (root) can read any folder");
+    }
 }
