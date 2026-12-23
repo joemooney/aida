@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-719
 agreed_id: BUG-2995
 title: A mail-wake service for a project that no longer exists restarts forever (5,514 times) instead of stopping with one clear message
 description: 'Found 2026-12-22. aida-mail-wake-933124bb52c85003.service woke Codex sessions for /home/joe/ai/dotfiles, which no longer exists. It failed and restarted 5,514 times until Joe disabled it by hand. Acceptance: (1) when the project directory is missing, or is no longer an AIDA project, the wake service exits with a distinct exit code that the unit treats as final (RestartPreventExitStatus=), and logs one line naming the project and the disable command. (2) aida doctor lists mail-wake units whose project is gone and offers to disable and remove them. (3) The unit''s restart policy has a rate limit (StartLimitIntervalSec and StartLimitBurst), so no wake unit can loop thousands of times.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T12:47:37.145924849Z
+modified_at: 2026-12-23T12:48:48.794634137Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3b0d3e94
@@ -213,6 +213,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2a2f2-7696-72d3-8f15-30755f82821a
+  author: aida-auto-bump
+  timestamp: 2026-12-23T12:48:48.790555225Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2a2f2-769a-7f73-b925-05962548df03
+  timestamp: 2026-12-23T12:48:48.794633281Z
+  agent: aida
+  commit_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
+  summary: Completed via merge 1ff4d3fd
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
@@ -222,3 +235,7 @@ filed_at:
   vendor: claude
   session: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-23T12:48:48.790549390Z
+  completion_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
