@@ -289,7 +289,7 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         crate::relay_mail::run_holding(&root, &gen1).as_deref(),
         Some(run.run_id.as_str())
     );
-    let note = || ls_rotation_note(rotation_census(&root).get(handle), Utc::now());
+    let note = || ls_rotation_note(rotation_census(&root).get(handle), false, Utc::now());
     assert_eq!(note(), "  containment:native");
     let other = reserve_handle(
         &root,
@@ -308,6 +308,9 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
         "{}",
         note()
     );
+    // The last child's row while the relay waits: ended, still rotated.
+    let ended = ls_rotation_note(rotation_census(&root).get(handle), true, Utc::now());
+    assert!(ended.starts_with("  rotated "), "{ended}");
     let gen2 = load_reservation(&root, handle).unwrap();
     assert_eq!(gen2.recipient_id, gen1.recipient_id);
     assert_eq!(gen2.native_session_id.as_deref(), Some("gen-2"));
@@ -332,14 +335,14 @@ fn ls_shows_the_generation_and_the_last_rotation() {
         ls_handle_label("claude-advisor-08", Some(&first)),
         "claude-advisor-08"
     );
-    assert_eq!(ls_rotation_note(Some(&first), at(100)), "");
+    assert_eq!(ls_rotation_note(Some(&first), false, at(100)), "");
     let third = rotation_status(&[child(2, 0), child(3, 100), child(4, 200)]).unwrap();
     assert_eq!(third.generation, 3);
     assert_eq!(
         ls_handle_label("claude-advisor-08", Some(&third)),
         "claude-advisor-08 #3"
     );
-    assert!(ls_rotation_note(Some(&third), at(320)).starts_with("  rotated 2m"));
+    assert!(ls_rotation_note(Some(&third), false, at(320)).starts_with("  rotated 2m"));
     assert_eq!(rotation_status(&[]), None);
 }
 

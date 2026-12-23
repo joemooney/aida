@@ -1366,10 +1366,15 @@ pub(crate) fn ls_handle_label(handle: &str, status: Option<&RotationStatus>) -> 
 }
 
 /// PURE: the trailing `ls` note: how AIDA contained a rotating seat's current
-/// generation, and when it last rotated.
-pub(crate) fn ls_rotation_note(status: Option<&RotationStatus>, now: DateTime<Utc>) -> String {
+/// generation (not on an ended row), and when it last rotated.
+pub(crate) fn ls_rotation_note(
+    status: Option<&RotationStatus>,
+    ended: bool,
+    now: DateTime<Utc>,
+) -> String {
     // trace:BUG-2996 | ai:claude
-    let mut note = match status.and_then(|s| s.containment.as_deref()) {
+    let containment = status.and_then(|s| s.containment.as_deref());
+    let mut note = match containment.filter(|_| !ended) {
         // The vendor's own settings can still contain it.
         Some("none") => "  containment:not by AIDA".to_string(),
         Some(by) => format!("  containment:{by}"),
