@@ -455,6 +455,9 @@ fn questions_clarify_builder_argv_and_env_contained_vs_uncontained() {
 fn child_grant_revocation_helper() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
+    // Grants live in AIDA's home, which other tests switch. The guard holds
+    // them off. trace:BUG-2171 | ai:claude
+    let _env = EnvVarsGuard::apply(&[("AIDA_HOME", root.to_str())]);
     let id = crate::gate::seat_authority::test_support::mint_grant_for(
         root,
         "test-subject",
