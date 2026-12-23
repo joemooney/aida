@@ -13,10 +13,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T04:37:09.622958607Z
+modified_at: 2026-12-23T04:42:43.661348481Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
+- deferred-comment:finding-hash:7e9d0fe1
 - deferred-comment:finding-hash:80b0e8a9
 - deferred-comment:finding-hash:861d1331
 - deferred-comment:finding-hash:8bcb5f1a
@@ -254,6 +255,18 @@ comments:
   modified_at: 2026-12-23T04:37:09.622958607Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
+- id: 01a2a135-704d-7292-8775-75824eed5bf3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e9d0fe1
+
+    from-review:PR-6464
+    Reviewed sha: c94e0e548cc0eeadf10b9b14941fcc88f5bb8060
+
+    aida-cli-lib/src/tests/bug_2992_relative_path_tests.rs:31: The exclude assertion accepts any .aida substring, including .aida-store alone. A change dropping the anchored /.aida/* entry can therefore leave the A1 test green. Assert the exact anchored rule or check that Git ignores a representative runtime file in the created worktree.
+  created_at: 2026-12-23T04:42:43.661344439Z
+  modified_at: 2026-12-23T04:42:43.661344439Z
+  session_id: 01a2a1324aff
 history:
 - id: 01a29b61-cf30-7593-be71-384810b8fca8
   author: joe
