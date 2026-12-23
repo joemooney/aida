@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T04:28:39.420475164Z
+modified_at: 2026-12-23T04:29:49.713362486Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3359,6 +3359,13 @@ comments:
   created_at: 2026-12-23T04:28:39.420471058Z
   modified_at: 2026-12-23T04:28:39.420471058Z
   session_id: 01a2a126c663
+- id: 01a2a129-a1f8-7501-9082-3914c76f844e
+  author: joe
+  content: 'ADVISOR 2026-12-22 21:31: #6461 @039d0eb167f8 was approved by the admitted re-review (33f5612d). The hold stayed armed only because a Refs-only title covers no spec, so the advisor clears it through the deputy and lands it directly (file-disjoint, CI green). ACTIVATION RULE: auto_train_supervised_under_mandate stays OFF until b2 lands AND the store read time (about 11,100 files, 82 MB, against the 15 s limit) has been measured on the real store and noted here.'
+  created_at: 2026-12-23T04:29:49.713362486Z
+  modified_at: 2026-12-23T04:29:49.713362486Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
