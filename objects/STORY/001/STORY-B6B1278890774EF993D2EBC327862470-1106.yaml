@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-23T23:01:06.365129918Z
+modified_at: 2026-12-23T23:01:26.121817272Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:053309aa
@@ -204,6 +204,13 @@ comments:
   content: Reference merge `d87f3534e860437ba624bf7860f5a7b2beb0ad31` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-23T23:01:06.365120139Z
   modified_at: 2026-12-23T23:01:06.365120139Z
+- id: 01a2a523-55e9-7263-999e-512b2b909303
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] d87f3534e860
+    A reference merge (commit d87f3534e860, `(Refs STORY-4465)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-23T23:01:26.121808983Z
+  modified_at: 2026-12-23T23:01:26.121808983Z
 history:
 - id: 01a29a88-f9ed-7892-aa4c-73df016b92f6
   author: joe
