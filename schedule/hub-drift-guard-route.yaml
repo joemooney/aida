@@ -9,6 +9,6 @@ note: gitlab aida-store 1 commit behind (fast-forward, 55 s old); the hourly bri
 due_since: 2026-12-22T10:45:25.534156159Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-22T22:36:25.874481621Z
+  trip_id: hub-drift-guard@2026-12-23T04:45:33.816989249Z
   job: hub-drift-guard
   error: 'exit 1: '
