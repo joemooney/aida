@@ -423,7 +423,8 @@ impl RepairGuard {
         };
         let tree_state = if absent { "absent" } else { "present" };
         let count = count.map_or_else(|| "unavailable".into(), |v| v.to_string());
-        eprintln!("Entry {id}\nLease {}: {lease}\nTree {:?}: {tree_state}\nUnpushed HEAD commits: {count}\nReason: {reason:?}\nType {id} to release:", entry.lane_id, entry.tree_path);
+        eprintln!("Entry {id}\nLease {}: {lease}\nTree {:?}: {tree_state}\nUnpushed HEAD commits: {count}\nReason: {reason:?}", entry.lane_id, entry.tree_path);
+        crate::output_policy::ask_to_type("release it", &id);
         let mut answer = String::new();
         std::io::BufRead::read_line(&mut std::io::BufReader::new(input), &mut answer)?;
         anyhow::ensure!(
