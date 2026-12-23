@@ -1,7 +1,7 @@
 id: 01a2a43c-7431-7ec1-8116-4724878a9c00
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-724
 agreed_id: BUG-3000
-title: Resolving a punt by hand leaves its marker files, so ship --from-seat keeps refusing
+title: After a punt is resolved, its marker files and claim still block ship and resume
 description: |
   When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
 
@@ -9,16 +9,53 @@ description: |
 
   Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
 
+  The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane's lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
+
   ## Acceptance
   - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
   - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
+  - AC3: After a lane has punted and its processes have exited, the `--resume --sandbox` command that the refusal recommends starts at once, without waiting for the claim to expire. A claim whose holder may still be alive is still respected. Tested.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-23T18:49:15.057950148Z
+modified_at: 2026-12-23T18:54:41.736680532Z
 req_type: Bug
+history:
+- id: 01a2a441-7048-7f33-abe2-4057db7e0e04
+  author: joe
+  timestamp: 2026-12-23T18:54:41.736679814Z
+  session_id: 01a2a321-2973-7a73-82c8-2671280c35e7
+  harness_version: 2.1.357 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: Resolving a punt by hand leaves its marker files, so ship --from-seat keeps refusing
+    new_value: After a punt is resolved, its marker files and claim still block ship and resume
+  - field_name: description
+    old_value: |
+      When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
+
+      Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
+
+      Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
+
+      ## Acceptance
+      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
+      - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
+    new_value: |
+      When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
+
+      Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
+
+      Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
+
+      The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane's lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
+
+      ## Acceptance
+      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
+      - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
+      - AC3: After a lane has punted and its processes have exited, the `--resume --sandbox` command that the refusal recommends starts at once, without waiting for the claim to expire. A claim whose holder may still be alive is still respected. Tested.
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
   branch: main
