@@ -852,12 +852,16 @@ pub(crate) fn handle_mailbox_command<'a>(
             // view with incomplete discovery plans no ACK and says so;
             // history omission alone may retain certified unread ACKs.
             // trace:BUG-1482 trace:STORY-1843 | ai:claude
+            let mut nonce_lost = false;
             let (plan, ack_note) = if *archived || *peek {
                 (None, None)
             } else {
                 match crate::mailbox_view::plan_ack(&view, &inbox) {
                     Ok(plan) => (plan, None),
-                    Err(e) => (None, Some(format!("not marked read: {e}"))),
+                    Err(e) => {
+                        nonce_lost = mailbox_nonce_lost(&e);
+                        (None, Some(format!("not marked read: {e}")))
+                    }
                 }
             };
             let header = if *archived {
@@ -908,7 +912,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 project_root,
                 store_root,
                 plan,
-                ack_note.is_some(),
+                nonce_lost,
                 &shown,
                 || crate::mailbox_view::own_audience_in(checkout_root),
             )? {
@@ -1866,24 +1870,36 @@ pub(crate) fn notice_text(
     out
 }
 
+/// Was the ACK refused only because the mailbox lost its creation nonce? The
+/// plan reaches that check after it found the view complete.
+// trace:BUG-2994 | ai:claude
+fn mailbox_nonce_lost(e: &aida_core::mailbox_lifecycle::ack::AckError) -> bool {
+    use aida_core::mailbox_lifecycle::{ack::AckError, LifecycleError, SOURCE_ID_FILE};
+    matches!(e, AckError::Lifecycle(LifecycleError::Unsafe { path, .. })
+        if path.file_name().is_some_and(|name| name == SOURCE_ID_FILE))
+}
+
 /// Publish receipts only after successful output, then acknowledge precisely
 /// the hellos whose message receipts are durable. Also retries handshake reply
-/// failures on a later read of an already acknowledged hello.
+/// failures on a later read of an already acknowledged hello. A mailbox that
+/// lost its nonce (`nonce_lost`) takes no receipt: there a shown hello counts
+/// if it is still addressed to this session after the output.
 // trace:BUG-2641 | ai:codex
 pub(crate) fn finish_inbox_read(
     output: &mut impl std::io::Write,
     project_root: &std::path::Path,
     store_root: &std::path::Path,
     plan: Option<aida_core::mailbox_lifecycle::ack::AckPlan>,
-    ack_refused: bool,
+    nonce_lost: bool,
     shown: &[&aida_core::mailbox_logical::SnapshotRecord],
     current: impl FnOnce() -> aida_core::mailbox_logical::ResolvedAudience,
 ) -> Result<Vec<String>> {
     output.flush().context("writing the inbox")?;
     let mut published = std::collections::HashSet::new();
+    // Re-resolve authority after output, before acquiring locks.
+    let now = current();
     if let Some(plan) = plan {
-        // Re-resolve authority after output, before acquiring locks.
-        let committed = crate::mailbox_view::commit_ack(project_root, plan, &current())
+        let committed = crate::mailbox_view::commit_ack(project_root, plan, &now)
             .map_err(|e| anyhow::anyhow!(
                 "the mail above was shown, but recording it as read did not finish: {e:#}; run `aida mailbox inbox` again to show and record what is still unrecorded"
             ))?;
@@ -1892,9 +1908,12 @@ pub(crate) fn finish_inbox_read(
     let hellos: Vec<_> = shown
         .iter()
         .filter(|r| {
-            // A read whose ACK could not be planned still showed the hello.
             // trace:BUG-2994 | ai:claude
-            ack_refused
+            let still_ours = || {
+                let keys = aida_core::mailbox_logical::receipt_keys(&now, r);
+                !keys.is_empty() && keys.iter().all(|key| now.holds_key(key))
+            };
+            (nonce_lost && still_ours())
                 || published.contains(&r.message.id)
                 || matches!(
                     r.read,

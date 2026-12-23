@@ -662,14 +662,56 @@ fn a_read_hello_is_acked_when_the_read_receipt_is_refused() {
         unread: false,
         recent_read_tail: 5,
     };
-    let _ = crate::mailbox_cmd::handle_mailbox_command(&peek, &store);
+    let run = |cmd: &crate::cli::MailboxCommand| {
+        let cli = crate::mailbox_cmd::MailboxCaller::Cli;
+        let target = crate::mailbox_cmd::MailboxTarget(&store, cli);
+        crate::mailbox_cmd::handle_mailbox_command(cmd, target)
+    };
+    run(&peek).unwrap();
     assert!(!acked(), "a peek acknowledges nothing");
     assert!(!reply.exists());
+    // A view that could not read every source shows the hello but acknowledges
+    // nothing either.
+    let sibling = fx.main.with_file_name("bug2994-sibling");
+    let add = crate::test_git::git_command()
+        .arg("-C")
+        .arg(&fx.main)
+        .args(["worktree", "add", "-q", "--detach"])
+        .arg(&sibling)
+        .status();
+    assert!(add.unwrap().success());
+    let torn = crate::mailbox_store::mailbox_dir(&sibling).join("bug2994-torn.json");
+    std::fs::create_dir_all(torn.parent().unwrap()).unwrap();
+    std::fs::write(&torn, "{").unwrap();
+    assert!(run(&inbox_cmd()).is_err());
+    assert!(!acked(), "an incomplete view acknowledges nothing");
+    assert!(!reply.exists());
+    std::fs::remove_file(&torn).unwrap();
+    // Nor does a session that stopped being the recipient while printing.
+    let own = crate::mailbox_view::own_audience();
+    let lost = own.narrowed_to("operator").unwrap();
+    let view = crate::mailbox_view::read_own_mail_binding(
+        &fx.main,
+        &store,
+        &own,
+        &crate::mailbox_view::explicit_limits(),
+        crate::mailbox_view::BindWait::Explicit,
+    );
+    let rows = crate::mailbox_cmd::select_inbox_rows(view.records(), false, false, 5);
+    assert_eq!(rows.len(), 1);
+    let handles = crate::mailbox_cmd::finish_inbox_read(
+        &mut std::io::sink(),
+        &fx.main,
+        &store,
+        None,
+        true,
+        &rows,
+        || lost,
+    );
+    assert!(handles.unwrap().is_empty());
+    assert!(!acked() && !reply.exists(), "a lost recipient acks nothing");
     // The real read: it reports the refused receipt, the hello still counts.
-    let cli = crate::mailbox_cmd::MailboxCaller::Cli;
-    let target = crate::mailbox_cmd::MailboxTarget(&store, cli);
-    let read = crate::mailbox_cmd::handle_mailbox_command(&inbox_cmd(), target);
-    let refused = read.expect_err("the refused receipt is reported");
+    let refused = run(&inbox_cmd()).expect_err("the refused receipt is reported");
     assert!(
         refused.is::<crate::mailbox_cmd::InboxReadIncomplete>(),
         "{refused:#}"
