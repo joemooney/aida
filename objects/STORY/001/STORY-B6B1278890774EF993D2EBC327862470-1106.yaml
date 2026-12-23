@@ -2,10 +2,10 @@ id: 01a29a86-fcce-7350-9669-44db2393f2eb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1106
 agreed_id: STORY-4465
 title: Contract sections and inline contracts in AIDA core, after the Review Workbench pilot
-description: |-
+description: |
   Requested by the operator on 2026-12-21. Follows the Review Workbench pilot STORY-71 (aida-review-workbench), which brings the contract discipline of Anthropic's Rattle language (github.com/anthropics/rattle: requires / ensures / allows / invariant / assumes, and "never weaken a contract to get a pass") into the workbench's reviews. That pilot ruled: this repo only for now; if it proves useful, propose the spec format and the lifting to AIDA core, and do not grow a second standard.
 
-  THIS SPEC IS A DRAFT AND WAITS FOR TWO THINGS: the pilot's first MRs have landed and shown use in real reviews, and the operator's answer on where it lives (question on this spec).
+  APPROVAL 2026-12-23 (operator): slice 1 (guidance) is approved; pilot STORY-71 is completed. Slices 2 and 3 still wait for pilot evidence. FORMERLY WAITED FOR TWO THINGS: the pilot's first MRs have landed and shown use in real reviews, and the operator's answer on where it lives (question on this spec).
 
   CANDIDATE SLICES, in this order, each a small MR of its own, if approved:
   1. Guidance: a discipline note and the `## Contract` spec section in aida-core/templates (the source of truth), used by the aida-req, aida-evaluate, aida-implement and aida-review skills: state contracts, a hostile/lazy implementation check, never weaken a contract to get a pass. Text only.
@@ -16,15 +16,16 @@ description: |-
   - [ ] A1. Before any slice starts, this spec names which of the three are approved, with the pilot evidence that justifies each.
   - [ ] A2. Each approved slice keeps aida-core/templates as the single source, with generated mirrors only.
   - [ ] A3. No slice makes a contract change refuse a landing without a separate decision by the operator.
+  - [ ] A4. The spec's `## Contract` section is the CURRENT contract and is kept up to date: every binding ruling, request-changes disposition, carve-out or scope change rewrites that section in the same step (the comment records why; the section records what holds now). A reader of `aida show <SPEC>` never needs the comments to know the current contract. Slice 1 states this in the discipline note and in the aida-review, aida-implement and advisor guidance; a ruling given only as a comment is a discipline breach.
 
   OUT OF SCOPE: executable or formal checks (see the spike filed beside this), and any second contract format.
   - Resolved (2026-12-21, operator decision via `aida questions answer`): Guidance only in core — Core gains text in templates and skills; code stays in the workbench, core stays small
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T21:34:27.534205338Z
-modified_at: 2026-12-21T22:29:48.535101089Z
+modified_at: 2026-12-23T21:25:24.812411633Z
 req_type: Story
 tags:
 - placement:guidance-only
@@ -51,6 +52,57 @@ history:
   author: joe
   timestamp: 2026-12-21T21:56:40.947553429Z
   changes: []
+- id: 01a2a4cb-6970-7190-978d-c36809c9a970
+  author: joe
+  timestamp: 2026-12-23T21:25:23.952117951Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2a4cb-6ccc-7902-b510-ede118449569
+  author: joe
+  timestamp: 2026-12-23T21:25:24.812372213Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      Requested by the operator on 2026-12-21. Follows the Review Workbench pilot STORY-71 (aida-review-workbench), which brings the contract discipline of Anthropic's Rattle language (github.com/anthropics/rattle: requires / ensures / allows / invariant / assumes, and "never weaken a contract to get a pass") into the workbench's reviews. That pilot ruled: this repo only for now; if it proves useful, propose the spec format and the lifting to AIDA core, and do not grow a second standard.
+
+      THIS SPEC IS A DRAFT AND WAITS FOR TWO THINGS: the pilot's first MRs have landed and shown use in real reviews, and the operator's answer on where it lives (question on this spec).
+
+      CANDIDATE SLICES, in this order, each a small MR of its own, if approved:
+      1. Guidance: a discipline note and the `## Contract` spec section in aida-core/templates (the source of truth), used by the aida-req, aida-evaluate, aida-implement and aida-review skills: state contracts, a hostile/lazy implementation check, never weaken a contract to get a pass. Text only.
+      2. Lint: aida-core/src/ears_lint.rs (or a companion) warns about a missing ensures for an error branch, an unstated effect bound (allows) and an unbounded quantifier. Warnings, never a refusal.
+      3. Review signal: the workbench's inline-contract parser and base-vs-head weakening alerts reach core `aida review prepare`, so that reviews outside the workbench get the same signal. Advisory text in the review, quoted as data.
+
+      ## Acceptance
+      - [ ] A1. Before any slice starts, this spec names which of the three are approved, with the pilot evidence that justifies each.
+      - [ ] A2. Each approved slice keeps aida-core/templates as the single source, with generated mirrors only.
+      - [ ] A3. No slice makes a contract change refuse a landing without a separate decision by the operator.
+
+      OUT OF SCOPE: executable or formal checks (see the spike filed beside this), and any second contract format.
+      - Resolved (2026-12-21, operator decision via `aida questions answer`): Guidance only in core — Core gains text in templates and skills; code stays in the workbench, core stays small
+    new_value: |
+      Requested by the operator on 2026-12-21. Follows the Review Workbench pilot STORY-71 (aida-review-workbench), which brings the contract discipline of Anthropic's Rattle language (github.com/anthropics/rattle: requires / ensures / allows / invariant / assumes, and "never weaken a contract to get a pass") into the workbench's reviews. That pilot ruled: this repo only for now; if it proves useful, propose the spec format and the lifting to AIDA core, and do not grow a second standard.
+
+      APPROVAL 2026-12-23 (operator): slice 1 (guidance) is approved; pilot STORY-71 is completed. Slices 2 and 3 still wait for pilot evidence. FORMERLY WAITED FOR TWO THINGS: the pilot's first MRs have landed and shown use in real reviews, and the operator's answer on where it lives (question on this spec).
+
+      CANDIDATE SLICES, in this order, each a small MR of its own, if approved:
+      1. Guidance: a discipline note and the `## Contract` spec section in aida-core/templates (the source of truth), used by the aida-req, aida-evaluate, aida-implement and aida-review skills: state contracts, a hostile/lazy implementation check, never weaken a contract to get a pass. Text only.
+      2. Lint: aida-core/src/ears_lint.rs (or a companion) warns about a missing ensures for an error branch, an unstated effect bound (allows) and an unbounded quantifier. Warnings, never a refusal.
+      3. Review signal: the workbench's inline-contract parser and base-vs-head weakening alerts reach core `aida review prepare`, so that reviews outside the workbench get the same signal. Advisory text in the review, quoted as data.
+
+      ## Acceptance
+      - [ ] A1. Before any slice starts, this spec names which of the three are approved, with the pilot evidence that justifies each.
+      - [ ] A2. Each approved slice keeps aida-core/templates as the single source, with generated mirrors only.
+      - [ ] A3. No slice makes a contract change refuse a landing without a separate decision by the operator.
+      - [ ] A4. The spec's `## Contract` section is the CURRENT contract and is kept up to date: every binding ruling, request-changes disposition, carve-out or scope change rewrites that section in the same step (the comment records why; the section records what holds now). A reader of `aida show <SPEC>` never needs the comments to know the current contract. Slice 1 states this in the discipline note and in the aida-review, aida-implement and advisor guidance; a ruling given only as a comment is a discipline breach.
+
+      OUT OF SCOPE: executable or formal checks (see the spike filed beside this), and any second contract format.
+      - Resolved (2026-12-21, operator decision via `aida questions answer`): Guidance only in core — Core gains text in templates and skills; code stays in the workbench, core stays small
 filed_at:
   code_sha: 49dcc33f2f21cc1bc5872045368045711fc360a8
   branch: main
