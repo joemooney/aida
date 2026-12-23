@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T01:32:47.437436215Z
-modified_at: 2026-12-23T00:12:03.180735899Z
+modified_at: 2026-12-23T00:12:39.531070065Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:44f28d55
@@ -176,6 +176,13 @@ comments:
   content: 'Lane exit evidence: retained branch `int/bug-2992-a1-relative-path` at head `2dc4edf30f305fcff0fd3127b648435d995af39f`.'
   created_at: 2026-12-23T00:12:03.180730912Z
   modified_at: 2026-12-23T00:12:03.180730912Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
+- id: 01a2a03e-2eeb-7443-a2ab-c7cb6c172fc2
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `int/bug-2992-a1-relative-path` at head `2dc4edf30f305fcff0fd3127b648435d995af39f`.'
+  created_at: 2026-12-23T00:12:39.531063780Z
+  modified_at: 2026-12-23T00:12:39.531063780Z
   session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
   harness_version: 2.1.355 (Claude Code)
 history:
