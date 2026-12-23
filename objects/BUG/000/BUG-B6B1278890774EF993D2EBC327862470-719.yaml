@@ -8,12 +8,33 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T00:37:10.085845941Z
+modified_at: 2026-12-23T10:05:53.493797334Z
 req_type: Bug
 tags:
 - mailbox
 - systemd
 - wake
+comments:
+- id: 01a2a25d-4eb1-7750-94cd-f3816bed47d4
+  author: joe
+  content: |
+    Split agreed with the advisor, 2026-12-23. Codex review, full CI and no fix round for each slice.
+
+    SLICE 1 (branch bug-2995-wake-final): `RestartPreventExitStatus=200` in the generated unit. 200 is systemd's own status when it cannot enter WorkingDirectory. That is what happened here: AIDA never ran. This covers the missing-folder half of criterion 1.
+
+    SLICE 2: criterion 3, `StartLimitIntervalSec=7200` and `StartLimitBurst=100`, in [Unit] (systemd ignores them in [Service]). It must also run `systemctl --user reset-failed <unit>` before every start or restart. Tried with probe units on systemd 255, since removed: once the limit is hit,
+    - `restart` fails (rc 1), even when the cause is fixed
+    - `enable --now` does not start the unit but still returns 0
+    - after `reset-failed`, both work.
+    So these places need it: the restart after a dev build promote (restart_enabled_services_with), `wake-service install` (install_unit), the launch path that runs `enable --now` (confirm_manager), and the command that doctor and dev build print (mail_wake_restart_command). The existing tests assert the exact systemctl calls.
+
+    STILL OPEN AFTER BOTH: the log line naming the project and the disable command, a folder that exists but is no longer an AIDA project (criterion 1), and the doctor listing (criterion 2), which is what shows a stopped unit.
+
+    NOTE: units already installed keep the old text until `aida mailbox wake-service install` is run again in that project.
+  created_at: 2026-12-23T10:05:53.493797334Z
+  modified_at: 2026-12-23T10:05:53.493797334Z
+  session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
