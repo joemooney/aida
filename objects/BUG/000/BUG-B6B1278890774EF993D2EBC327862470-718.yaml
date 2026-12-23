@@ -8,9 +8,10 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T04:45:43.983392794Z
+modified_at: 2026-12-23T04:50:16.833556998Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:36104ca4
 - handshake
 - mailbox
 comments:
@@ -44,6 +45,18 @@ comments:
   modified_at: 2026-12-23T04:45:43.983392794Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a13c-5a81-7d73-90b2-0d91800fd5b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36104ca4
+
+    from-review:PR-6466
+    Reviewed sha: 7e74e3686e4854c2ed226e56319c4d1f4e82b307
+
+    The documentation on finish_inbox_read still says handshake acknowledgements require durable read receipts. Describe the separate hello fallback and its final eligibility alongside the existing receipt and retry behavior.
+  created_at: 2026-12-23T04:50:16.833550458Z
+  modified_at: 2026-12-23T04:50:16.833550458Z
+  session_id: 01a2a1397cc6
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
