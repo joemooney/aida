@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T23:20:13.997347666Z
+modified_at: 2026-12-23T23:29:43.738295664Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -27,6 +27,7 @@ tags:
 - deferred-comment:finding-hash:1c9f1291
 - deferred-comment:finding-hash:2b0db5c0
 - deferred-comment:finding-hash:2f2fb963
+- deferred-comment:finding-hash:31081575
 - deferred-comment:finding-hash:46506395
 - deferred-comment:finding-hash:4d65f5de
 - deferred-comment:finding-hash:5a565fb3
@@ -52,6 +53,7 @@ tags:
 - deferred-comment:finding-hash:d8c34073
 - deferred-comment:finding-hash:dadb423f
 - deferred-comment:finding-hash:e4488a31
+- deferred-comment:finding-hash:e687ca82
 - deferred-comment:finding-hash:ef1c2a4f
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
@@ -749,6 +751,30 @@ comments:
   modified_at: 2026-12-23T23:20:13.997347666Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a53d-3d3a-7712-be87-18ad32428c0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31081575
+
+    from-review:PR-6508
+    Reviewed sha: dcba22de27bd7d0a21b927eed6c191af89ca2ce3
+
+    A bypass set solely by [agents.claude] default_flags survives removal of that setting. AC1 requires rereading 'containment and permission settings' and applying the change with a notice. For a non-lane Claude launch with a configured and accepted bypass in default_flags, remove that bypass between generations while leaving the three boolean posture values unchanged. Expected for the PR's claimed configured-bypass removal is a stricter generation and one notice. The new rotation_settings.rs:149–160 compares only those three booleans before reading per-tool defaults. It silently keeps the old bypass argv. Pinned main adc4ee3ea0355c1137c27c72e6a24127c7ec1921 also kept the old argv, so this is incomplete claimed behavior. Track the applicable per-tool permission setting or narrow the claim explicitly.
+  created_at: 2026-12-23T23:29:43.738261488Z
+  modified_at: 2026-12-23T23:29:43.738261488Z
+  session_id: 01a2a5395a44
+- id: 01a2a53d-3d3a-7712-be87-18b0956089d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e687ca82
+
+    from-review:PR-6508
+    Reviewed sha: dcba22de27bd7d0a21b927eed6c191af89ca2ce3
+
+    An unchanged tightening is announced twice for the same generation if child-grant issuance refuses it and renewal permits a retry. AC1 asks for 'one line naming the change'. Set a valid tightening before the countdown, let the parent expire at issuance, then renew without editing agents.toml. Both calls to before_relaunch reach the unconditional eprintln at rotation_settings.rs:204–209 since kept only advances on a successful child. The retry call is at agent_launch.rs:7939. Pinned main adc4ee3ea0355c1137c27c72e6a24127c7ec1921 prints its single change notice before the countdown, but did not apply the tightening. Deduplicate the planned-change notice per generation and cover renewal with the same valid setting.
+  created_at: 2026-12-23T23:29:43.738294580Z
+  modified_at: 2026-12-23T23:29:43.738294580Z
+  session_id: 01a2a5395a44
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
