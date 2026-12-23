@@ -298,6 +298,11 @@ mod tests {
             assert_corrupt_controller_failure(evidence);
         }
     }
+    // The old heartbeat of a deputy that is gone is an outage, not a wait.
+    #[test]
+    fn bug2991_dead_deputy_counts_as_failure() {
+        assert_corrupt_controller_failure("dead deputy");
+    }
     #[test]
     fn bug2991_missing_active_heartbeat_counts_as_failure() {
         assert_corrupt_controller_failure("missing heartbeat");
@@ -350,6 +355,14 @@ mod tests {
             "heartbeat" => state.checked_at = Some(Utc::now() + chrono::Duration::hours(1)),
             "missing heartbeat" => state.checked_at = None,
             "inactive heartbeat" => (state.host_active, state.checked_at) = (false, None),
+            "dead deputy" => {
+                let host = state.host.as_mut().unwrap();
+                host.start.push('9');
+                assert!(matches!(
+                    host.verdict(),
+                    aida_core::proc_identity::Verdict::Dead(_)
+                ));
+            }
             "receipt" => state.child_grant = Some("wrong-child".into()),
             _ => {
                 let mut child =

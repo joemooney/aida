@@ -887,9 +887,9 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
                 return Err(ImageSuperseded.into());
             }
             let fresh = host_fresh(&state);
-            use aida_core::proc_identity::Verdict::{Alive, Dead};
+            use aida_core::proc_identity::Verdict::Alive;
             anyhow::ensure!(fresh || state.checked_at.is_some_and(|at| at <= Utc::now())
-                    && matches!(state.host.as_ref().map(Identity::verdict), Some(Alive | Dead(_))),
+                    && matches!(state.host.as_ref().map(Identity::verdict), Some(Alive)),
                     "advisor loop deputy identity or heartbeat is invalid");
             const ENDED: &str = "advisor loop controller authority ended";
             let (child, ended) = checked_record(seat_authority::grant_check(root), ENDED)?;
