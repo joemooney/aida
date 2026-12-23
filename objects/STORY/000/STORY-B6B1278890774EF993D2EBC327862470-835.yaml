@@ -3409,6 +3409,13 @@ comments:
     A reference merge (commit 5fe3a79a97b9, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T05:30:29.968698040Z
   modified_at: 2026-12-23T05:30:29.968698040Z
+- id: 01a2a161-6a0a-7380-a8e2-371551858e9f
+  author: joe
+  content: 'ADVISOR 2026-12-22 22:32 on the store-read timing: 5.2-5.5 s cold and 2-3 s warm on this machine, about 3 s warm on the lane host, against a 15 s limit shared with the forge lookups. The setting STAYS OFF until #6467 (b2) lands and one more measurement exists: the full late check, forge lookups included, under load (≥40), on this machine where trains run. Then Joe decides on turning it on.'
+  created_at: 2026-12-23T05:30:45.252424257Z
+  modified_at: 2026-12-23T05:30:45.252424257Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
