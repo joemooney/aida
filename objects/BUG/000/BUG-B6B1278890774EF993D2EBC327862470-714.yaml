@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T01:35:53.902099959Z
+modified_at: 2026-12-23T01:38:41.324519387Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -385,6 +385,13 @@ comments:
   created_at: 2026-12-23T01:35:53.902092169Z
   modified_at: 2026-12-23T01:35:53.902092169Z
   session_id: 01a2a03fd74f
+- id: 01a2a08c-f4b4-7a43-8ab7-198c46b8e8a2
+  author: joe
+  content: 'ADVISOR on #6458 @9fde6cee0050 (s1, into integration): the size is ACCEPTED. 384 lines against a cap of 200, but 197 are code plus test registration, inside the cap; the excess is the new test file. REVIEW SCOPE (independent; landing machinery): there was no reference patch, so the reviewer must rerun must-fails (a) to (e) itself, not trust the PR body. Check that (1) every fetch uses --refmap= and no fetch can move a refs/heads branch; (2) every branch move is update-ref with the compared old value, or the zero oid for a new branch; (3) C1 refuses a branch checked out in another worktree on both paths, before any update-ref; (4) C2 refuses a dirty reused tree before checkout --detach; (5) no checkout -B or worktree add -B remains in prepare_lane_worktree. A request-changes after this round means close and re-slice.'
+  created_at: 2026-12-23T01:38:41.324519387Z
+  modified_at: 2026-12-23T01:38:41.324519387Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
