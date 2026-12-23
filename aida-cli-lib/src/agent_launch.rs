@@ -9267,11 +9267,16 @@ mod task_1806_launch_mandate_tests {
 mod story_1741_adoption_projection_tests;
 
 /// What contains a foreground child: its posture, or the bubblewrap wrapper
-/// that `[contained] os_wrap` puts around Claude whatever the posture is.
+/// that `[contained] os_wrap` puts around Claude, whatever the posture is.
 // trace:BUG-2996 | ai:claude
 fn generation_containment(config: &AgentLaunchConfig, cwd: &std::path::Path) -> &'static str {
+    use aida_core::vendors::{SandboxSupport::LegacyAndShared, PROFILES};
+    let wrapper = PROFILES
+        .iter()
+        .find(|p| p.launch_name == config.agent_type)
+        .is_some_and(|vendor| matches!(vendor.sandbox, LegacyAndShared));
     match agent_containment_posture(config) {
-        "none" if config.agent_type == "claude" && session::os_wrap_enabled(cwd) => "aida",
+        "none" if wrapper && session::os_wrap_enabled(cwd) => "aida",
         posture => posture,
     }
 }
