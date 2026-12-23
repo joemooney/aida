@@ -7851,6 +7851,12 @@ fn run_rotating_agent(
     let mut previous_session: Option<String> = None;
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
+    // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
+    let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
+    let settings_root = plan.project_root.clone();
+    let read_settings =
+        || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
+    let started_with = read_settings();
     loop {
         if let Err(e) = run.bind_child(plan.native_session_id.as_deref()) {
             // trace:BUG-2639 | ai:codex
@@ -7972,6 +7978,15 @@ fn run_rotating_agent(
             run.end(TerminalReason::Exit);
             return Ok(RotationOutcome::Exited(status));
         };
+        // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
+        let notice = crate::agent_config::containment_notice(
+            &started_with,
+            &read_settings(),
+            settings_role.as_deref(),
+        );
+        if let Some(notice) = notice {
+            eprintln!("{notice}");
+        }
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
             return Ok(cancel_rotation(&mut run, &plan));
         }

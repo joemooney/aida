@@ -603,13 +603,9 @@ pub(crate) fn read_agents_bypass_from_file(path: &std::path::Path) -> Result<Opt
 /// project `false` is ignored, so an untrusted checkout cannot drop the sandbox.
 // trace:STORY-HOME-1113 | ai:claude
 pub(crate) fn load_role_uncontained(project_root: &std::path::Path, role: &str) -> Result<bool> {
-    let user = match aida_home_dir() {
-        Some(home) => role_contained_in(&home.join(".aida/agents.toml"), role)?,
-        None => None,
-    };
-    let project_path = project_root.join(".aida/agents.toml");
-    let project = role_contained_in(&project_path, role)?;
+    let (user, project) = role_contained(project_root, role)?;
     if project == Some(false) {
+        let project_path = project_root.join(".aida/agents.toml");
         eprintln!(
             "note: ignoring `[agents.roles.{role}] contained = false` in {}: only ~/.aida/agents.toml can turn containment off",
             project_path.display()
@@ -618,10 +614,88 @@ pub(crate) fn load_role_uncontained(project_root: &std::path::Path, role: &str) 
     Ok(role_uncontained_from(user, project))
 }
 
+/// What the user's and the project's file say about `role`.
+// trace:STORY-HOME-1113 | ai:claude
+fn role_contained(
+    project_root: &std::path::Path,
+    role: &str,
+) -> Result<(Option<bool>, Option<bool>)> {
+    let user = match aida_home_dir() {
+        Some(home) => role_contained_in(&home.join(".aida/agents.toml"), role)?,
+        None => None,
+    };
+    let project = role_contained_in(&project_root.join(".aida/agents.toml"), role)?;
+    Ok((user, project))
+}
+
 /// The user turns a role uncontained; the project can only keep it contained.
 // trace:STORY-HOME-1113 | ai:claude
 pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -> bool {
     user == Some(false) && project != Some(true)
+}
+
+/// What agents.toml says about containment, for a supervisor that relaunches
+/// a seat with the settings it read at its own start.
+// trace:BUG-2996 | ai:claude
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ContainmentSettings {
+    contained: bool,
+    role_uncontained: bool,
+    bypass: bool,
+}
+
+// trace:BUG-2996 | ai:claude
+impl ContainmentSettings {
+    /// `role` is the seat's role, if its table applies to this launch.
+    pub(crate) fn read(project_root: &std::path::Path, role: Option<&str>) -> Result<Self> {
+        Ok(Self {
+            contained: load_agents_contained(project_root)?,
+            role_uncontained: match role {
+                Some(role) => {
+                    let (user, project) = role_contained(project_root, role)?;
+                    role_uncontained_from(user, project)
+                }
+                None => false,
+            },
+            bypass: load_agents_bypass(project_root)?,
+        })
+    }
+}
+
+/// The line for a seat that started with `started` and is relaunched while the
+/// settings are `now`; none when nothing changed. The relaunch keeps the old
+/// ones either way. The line leaves out the launch command, whose prompt may
+/// be private.
+// trace:BUG-2996 | ai:claude
+pub(crate) fn containment_notice(
+    started: &Result<ContainmentSettings>,
+    now: &Result<ContainmentSettings>,
+    role: Option<&str>,
+) -> Option<String> {
+    let (old, new) = match (started, now) {
+        (Ok(old), Ok(new)) if old == new => return None,
+        (Ok(old), Ok(new)) => (old, new),
+        (Err(error), _) | (_, Err(error)) => {
+            return Some(format!(
+                "containment: cannot tell whether the settings changed: {error:#}"
+            ))
+        }
+    };
+    let role_key = format!("contained for role {}", role.unwrap_or_default());
+    let changes: Vec<_> = [
+        ("contained", old.contained, new.contained),
+        (&role_key, !old.role_uncontained, !new.role_uncontained),
+        ("bypass", old.bypass, new.bypass),
+    ]
+    .into_iter()
+    .filter(|(_, old, new)| old != new)
+    .map(|(key, old, new)| format!("{key}: {old} -> {new}"))
+    .collect();
+    Some(format!(
+        "containment: the settings changed since this seat started ({}). The seat keeps the \
+         old ones. To use the new ones, exit it and start it again the way you started it.",
+        changes.join(", ")
+    ))
 }
 
 // trace:STORY-HOME-1113 | ai:claude
