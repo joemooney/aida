@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T10:56:17.646416700Z
+modified_at: 2026-12-23T11:03:37.298608572Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3b0d3e94
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-23T10:56:17.646415780Z
   modified_at: 2026-12-23T10:56:17.646415780Z
   session_id: 01a2a288da4d
+- id: 01a2a292-292d-7133-954d-8008758b984f
+  author: joe
+  content: 'ADVISOR RULING 2026-12-23 04:05 on #6487 (2a): approved over codex''s request-changes, finding non-blocking (rationale in the verdict). BINDING for 2b: a non-directory project path or parent counts as gone (ENOTDIR, and metadata naming a file), with both tests. Deferred follow-ups: the EACCES fixture passes as root (assert the uid, or skip as root); a vanished checkout-local ExecStart gives 203 before the chdir; an already-running watcher of a deleted project keeps polling.'
+  created_at: 2026-12-23T11:03:37.298608572Z
+  modified_at: 2026-12-23T11:03:37.298608572Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
