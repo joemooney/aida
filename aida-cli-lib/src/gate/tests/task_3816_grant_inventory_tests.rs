@@ -261,15 +261,21 @@ fn story_4456_text_groups_grants_by_role_and_holder() {
             rejection: rejection.map(Into::into),
             omit_from_text: false,
         };
-    let report = GrantInventory {
+    // trace:STORY-4456 | ai:codex
+    // Neither holder-first nor first-seen order matches the expected output.
+    let mut report = GrantInventory {
         grants: vec![
+            grant("g7", "reviewer", "rev-b", 7, Some("it expired")),
             grant("g1", "reviewer", "rev-a", 1, None),
             grant("g2", "reviewer", "rev-a", 3, None),
             grant("g3", "reviewer", "rev-a", 0, Some("it expired")),
             grant("g4", "reviewer", "rev-a", 4, Some("it expired")),
             grant("g5", "reviewer", "rev-a", 5, Some("it was revoked")),
-            grant("g6", "advisor", "adv-a", 6, None),
-            grant("g7", "reviewer", "rev-b", 7, Some("it expired")),
+            grant("g6", "advisor", "seat-z", 6, None),
+            InventoryGrant {
+                omit_from_text: true,
+                ..grant("g8", "advisor", "omitted-seat", -25, Some("it expired"))
+            },
         ],
         diagnostics: vec![],
     };
@@ -277,16 +283,26 @@ fn story_4456_text_groups_grants_by_role_and_holder() {
     assert_eq!(
         report.text(),
         format!(
-            "Session grants by role and holder (read-only):\n  role=advisor holder=adv-a: 1 valid, earliest expiry {}\n  role=reviewer holder=rev-a: 2 valid, earliest expiry {first}; 3 refused: 2 it expired; 1 it was revoked\n  role=reviewer holder=rev-b: 0 valid; 1 refused: 1 it expired\n  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
+            "Session grants by role and holder (read-only):\n  role=advisor holder=seat-z: 1 valid, earliest expiry {}\n  role=reviewer holder=rev-a: 2 valid, earliest expiry {first}; 3 refused: 2 it expired; 1 it was revoked\n  role=reviewer holder=rev-b: 0 valid; 1 refused: 1 it expired\n  Omitted 1 from text. See all with `aida mandate status --json`.\n  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
             at(6).to_rfc3339()
         )
     );
-    let json = serde_json::to_string(&report.grants[0]).unwrap();
+    let json = serde_json::to_string(&report.grants[1]).unwrap();
     assert_eq!(
         json,
         format!(
             r#"{{"id":"g1","role":"reviewer","subject":"rev-a","parent":null,"holders":[{{"pid":7,"pid_ns":null}}],"expires_at":"{}","effective_cap_hours":24,"config_origin":"default","valid":true,"rejection":null}}"#,
             serde_json::to_value(at(1)).unwrap().as_str().unwrap()
         )
+    );
+
+    report.grants.retain(|grant| grant.omit_from_text);
+    assert_eq!(
+        report.text(),
+        "Session grants by role and holder (read-only):\n  Omitted 1 from text. See all with `aida mandate status --json`.\n"
+    );
+    assert_eq!(
+        serde_json::to_value(&report).unwrap()["grants"][0]["id"],
+        "g8"
     );
 }
