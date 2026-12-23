@@ -2532,30 +2532,44 @@ pub(crate) fn git_answer(cmd: &str, out: std::process::Output) -> Result<Vec<u8>
     Ok(out.stdout)
 }
 
-fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> {
-    let git = |args: &[&str]| -> Result<Vec<u8>> {
-        let out = aida_core::git_ops::host_git_command(at)
-            .args(args)
-            .output()?;
-        git_answer(args[0], out)
-    };
+// trace:BUG-2990 | ai:codex
+fn refuse_unpublished_reset(
+    at: &Path,
+    branch: &str,
+    start: &str,
+    start_oid: &str,
+) -> Result<Option<String>> {
     let local = format!("refs/heads/{branch}");
     let remote = format!("refs/remotes/origin/{branch}");
-    let count = || -> Result<u64> {
-        // Matched on raw bytes: a non-UTF-8 ref below the branch name is no reason to refuse.
-        let refs = git(&["for-each-ref", "--format=%(refname)", &local, &remote])?;
-        let has = |name: &str| refs.split(|b| *b == b'\n').any(|r| r == name.as_bytes());
-        if !has(&local) {
-            return Ok(0);
-        }
-        let mut args = vec!["rev-list", "--count", &local, "--not", start];
-        args.extend(has(&remote).then_some(remote.as_str()));
+    let count = || -> Result<(u64, Option<String>)> {
+        let refs = lane_git(
+            at,
+            &[
+                "for-each-ref",
+                "--format=%(refname)%00%(objectname)",
+                &local,
+                &remote,
+            ],
+        )?;
+        let find = |name: &str| {
+            refs.split(|b| *b == b'\n')
+                .find_map(|row| row.strip_prefix(name.as_bytes())?.strip_prefix(b"\0"))
+        };
+        let Some(tip) = find(&local) else {
+            return Ok((0, None));
+        };
+        let tip = String::from_utf8(tip.to_vec())?;
+        let mut args = vec!["rev-list", "--count", &tip, "--not", start_oid];
+        args.extend(find(&remote).is_some().then_some(remote.as_str()));
         args.push("--");
-        Ok(String::from_utf8(git(&args)?)?.trim().parse()?)
+        Ok((
+            String::from_utf8(lane_git(at, &args)?)?.trim().parse()?,
+            Some(tip),
+        ))
     };
     match count() {
-        Ok(0) => Ok(()),
-        Ok(n) => bail!(
+        Ok((0, tip)) => Ok(tip),
+        Ok((n, _)) => bail!(
             "refusing to reset the existing local branch `{branch}`: {n} commit(s) on it are \
              neither in {start} nor in origin/{branch}. Push them or rename the branch \
              (`git branch -m`), or request the lane with another branch name"
@@ -2565,6 +2579,72 @@ fn refuse_unpublished_reset(at: &Path, branch: &str, start: &str) -> Result<()> 
              with {start} and origin/{branch}: {why:#}"
         ),
     }
+}
+
+// trace:BUG-2990 | ai:codex
+#[cfg(test)]
+std::thread_local! {
+    pub(crate) static TEST_BEFORE_LANE_RECHECK: std::cell::RefCell<Option<Box<dyn Fn(&Path)>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+fn refuse_other_lane_checkout(at: &Path, branch: &str, reuse: Option<&Path>) -> Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let reuse = reuse.map(Path::canonicalize).transpose()?;
+    let listing = lane_git(at, &["worktree", "list", "--porcelain", "-z"])?;
+    let wanted = format!("branch refs/heads/{branch}");
+    let mut path = Path::new("");
+    for field in listing.split(|b| *b == 0) {
+        if let Some(raw) = field.strip_prefix(b"worktree ") {
+            path = Path::new(std::ffi::OsStr::from_bytes(raw));
+        } else if field == wanted.as_bytes()
+            && (reuse.is_none() || path.canonicalize().ok() != reuse)
+        {
+            bail!(
+                "`{branch}` is checked out in {}; nothing was reset",
+                path.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+fn lane_git(at: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    git_answer(
+        args[0],
+        aida_core::git_ops::host_git_command(at)
+            .args(args)
+            .output()?,
+    )
+}
+
+pub(crate) fn move_lane_branch(
+    at: &Path,
+    branch: &str,
+    start: &str,
+    old: Option<&str>,
+) -> Result<()> {
+    let zero = "0".repeat(start.len());
+    let old = old.unwrap_or(&zero);
+    lane_git(
+        at,
+        &[
+            "update-ref",
+            "--no-deref",
+            "-m",
+            "aida lane",
+            &format!("refs/heads/{branch}"),
+            start,
+            old,
+        ],
+    )
+    .with_context(|| {
+        format!(
+            "`{branch}` moved since it was checked (was {:.12}); nothing was reset",
+            old
+        )
+    })?;
+    Ok(())
 }
 
 /// Prepare or reuse a worktree at `wt_path` on `branch` tracking `start_ref`
@@ -2605,7 +2685,10 @@ pub(crate) fn prepare_lane_worktree(
     } else {
         main_worktree
     };
-    refuse_unpublished_reset(reset_at, branch, &resolved_start)?;
+    let peel = format!("{resolved_start}^{{commit}}");
+    let start_oid = String::from_utf8(lane_git(reset_at, &["rev-parse", "--verify", &peel])?)?;
+    let start_oid = start_oid.trim();
+    let old = refuse_unpublished_reset(reset_at, branch, &resolved_start, start_oid)?;
 
     if wt_path.exists() {
         // Reuse: retire the previous occupant's mail so the next one never
@@ -2617,25 +2700,31 @@ pub(crate) fn prepare_lane_worktree(
         )
         .map_err(|refusal| anyhow::anyhow!("refusing to reuse worktree: {refusal}"))?;
         // The quiet re-check runs right before the checkout. trace:STORY-1843 | ai:claude
-        // Keep branch resets from writing inferred upstream config. trace:BUG-2211 | ai:codex
+        // Attach only to the existing local branch. trace:BUG-2211 | ai:codex
         let checkout = || {
-            // Retiring the mail can wait; look again right before the reset. trace:BUG-2990 | ai:claude
-            refuse_unpublished_reset(wt_path, branch, &resolved_start)?;
-            aida_core::git_ops::host_git_command(wt_path)
-                .args(["checkout", "--no-track", "-B", branch, &resolved_start])
-                .output()
-                .with_context(|| format!("failed to checkout {branch} in {}", wt_path.display()))
-                .and_then(|out| {
-                    if out.status.success() {
-                        Ok(())
-                    } else {
-                        Err(anyhow::anyhow!(
-                            "git checkout -B {branch} {resolved_start} in {} failed: {}",
-                            wt_path.display(),
-                            String::from_utf8_lossy(&out.stderr).trim()
-                        ))
-                    }
-                })
+            #[cfg(test)]
+            if let Some(hook) = TEST_BEFORE_LANE_RECHECK.with(|hook| hook.take()) {
+                hook(wt_path);
+            }
+            let old = refuse_unpublished_reset(wt_path, branch, &resolved_start, start_oid)?;
+            refuse_other_lane_checkout(wt_path, branch, Some(wt_path))?;
+            if !lane_git(wt_path, &["status", "--porcelain", "--untracked-files=no"])?.is_empty() {
+                bail!(
+                    "refusing to reuse {}: it has uncommitted changes; nothing was reset",
+                    wt_path.display()
+                );
+            }
+            lane_git(wt_path, &["checkout", "--detach", start_oid])?;
+            move_lane_branch(wt_path, branch, start_oid, old.as_deref())
+                .with_context(|| format!("{} stays detached at {start_oid}", wt_path.display()))?;
+            lane_git(wt_path, &["checkout", "--no-guess", branch, "--"]).with_context(|| {
+                format!(
+                    "failed to attach {} to `{branch}` after moving it from {} to {start_oid}",
+                    wt_path.display(),
+                    old.as_deref().unwrap_or("no previous tip")
+                )
+            })?;
+            Ok(())
         };
         aida_core::mailbox_lifecycle::guard::remove_retired(
             wt_path,
@@ -2644,15 +2733,17 @@ pub(crate) fn prepare_lane_worktree(
             aida_core::mailbox_lifecycle::guard::Retirement::complete_reuse,
         )?;
     } else {
+        refuse_other_lane_checkout(main_worktree, branch, None)?;
+        move_lane_branch(main_worktree, branch, start_oid, old.as_deref())?;
         let out = aida_core::git_ops::host_git_command(main_worktree)
-            .args(["worktree", "add", "--no-track", "-B", branch])
+            .args(["worktree", "add", "--no-guess-remote"])
             .arg(wt_path)
-            .arg(&resolved_start)
+            .arg(branch)
             .output()
             .with_context(|| format!("failed to add worktree {}", wt_path.display()))?;
         if !out.status.success() {
             bail!(
-                "git worktree add -B {branch} {} {resolved_start} failed: {}",
+                "git worktree add {} {branch} failed: {}",
                 wt_path.display(),
                 String::from_utf8_lossy(&out.stderr).trim()
             );
@@ -3153,7 +3244,8 @@ pub(crate) fn parse_codex_lane_acceptance(stdout: &str) -> Option<String> {
     })
 }
 
-/// `git fetch origin <git_ref>` when `origin` is configured.
+/// Fetch an explicit source without applying origin's configured destinations.
+// trace:BUG-2990 | ai:codex
 fn fetch_origin_ref(main_worktree: &Path, git_ref: &str) -> Result<()> {
     let has_origin = aida_core::git_ops::host_git_command(main_worktree)
         .args(["remote", "get-url", "origin"])
@@ -3163,8 +3255,24 @@ fn fetch_origin_ref(main_worktree: &Path, git_ref: &str) -> Result<()> {
     if !has_origin {
         return Ok(());
     }
+    let plain_branch = aida_core::git_ops::host_git_command(main_worktree)
+        .args(["check-ref-format", "--branch", git_ref])
+        .output()?;
+    let tracking;
+    let refspec = if plain_branch.status.success()
+        && plain_branch.stdout.strip_suffix(b"\n") == Some(git_ref.as_bytes())
+    {
+        tracking = format!("+refs/heads/{git_ref}:refs/remotes/origin/{git_ref}");
+        &tracking
+    } else {
+        anyhow::ensure!(
+            !git_ref.contains(':'),
+            "fetch source has a destination: {git_ref}"
+        );
+        git_ref
+    };
     let out = aida_core::git_ops::host_remote_git_command(main_worktree, "origin")
-        .args(["fetch", "origin", git_ref])
+        .args(["fetch", "--refmap=", "--no-tags", "--", "origin", refspec])
         .output()
         .with_context(|| format!("failed to run git fetch origin {git_ref}"))?;
     if !out.status.success() {

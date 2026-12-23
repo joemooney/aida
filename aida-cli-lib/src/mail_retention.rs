@@ -413,6 +413,9 @@ mod tests {
 }
 
 #[cfg(test)]
+#[path = "tests/bug_2990_no_lost_commits_tests.rs"]
+mod bug_2990_no_lost_commits_tests;
+#[cfg(test)]
 #[path = "tests/story_1843_c2_refusal_tests.rs"]
 mod story_1843_c2_refusal_tests;
 
