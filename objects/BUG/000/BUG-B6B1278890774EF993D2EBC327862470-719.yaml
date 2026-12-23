@@ -8,12 +8,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:37:10.085845941Z
-modified_at: 2026-12-23T13:25:43.499511327Z
+modified_at: 2026-12-23T14:32:48.737327123Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:009bbd95
 - deferred-comment:finding-hash:0c7533bd
+- deferred-comment:finding-hash:3ae00a3f
 - deferred-comment:finding-hash:3b0d3e94
+- deferred-comment:finding-hash:3fdcd0bc
 - deferred-comment:finding-hash:572fd241
 - deferred-comment:finding-hash:905535a7
 - deferred-comment:finding-hash:a6820fef
@@ -282,6 +284,30 @@ comments:
   modified_at: 2026-12-23T13:25:43.499511327Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a351-ad61-7772-bbf4-b8e006b53548
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ae00a3f
+
+    from-review:PR-6494
+    Reviewed sha: 2fcecef453f753a007259ec7dd006e403d1d9aeb
+
+    F2. BUG-2995 AC1 says the service exits with the distinct final code when the directory 'is no longer an AIDA project'. Deinitialize a checkout by removing its AIDA config, store worktree and store refs while leaving an empty .aida directory or old registry files. The changed project_gone at mailbox_wake_run.rs:1111–1117 returns false because the directory still exists. A fresh service start reaches ordinary discovery failure and retries, and a running watcher never reaches exit 79 on subsequent passes. The pinned main also missed that case. Distinguish leftover runtime files from positive project evidence, preserve retry on inconclusive I/O, and cover deinitialization with .aida left behind.
+  created_at: 2026-12-23T14:32:48.737286978Z
+  modified_at: 2026-12-23T14:32:48.737286978Z
+  session_id: 01a2a34f3c90
+- id: 01a2a351-ad61-7772-bbf4-b8fac2badee3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fdcd0bc
+
+    from-review:PR-6494
+    Reviewed sha: 2fcecef453f753a007259ec7dd006e403d1d9aeb
+
+    F3. The advisor's binding #6493 follow-up also put the FragmentPath read inside the Doctor probe budget. In doctor/mail_wake.rs:105–122 the deadline heartbeat bounds the systemctl child only. The changed open_unit and ensure_managed at mailbox_wake_run.rs:1372–1389 still open and read the fragment synchronously; a regular fragment on a stalled mount can delay or hang the entire report past its 19-second budget. O_NONBLOCK and the size check cover the FIFO case and byte count, while the time budget remains unenforced for this I/O. Put the file inspection behind the existing deadline with a disable-only fallback and cover expiry at that stage. Pinned main used an unbounded synchronous read_to_string, so this improves FIFO handling without introducing the budget gap.
+  created_at: 2026-12-23T14:32:48.737326179Z
+  modified_at: 2026-12-23T14:32:48.737326179Z
+  session_id: 01a2a34f3c90
 history:
 - id: 01a2a2ca-9be1-7e31-875d-c7923f6ec649
   author: aida-session-start
