@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T16:52:02.493998911Z
-modified_at: 2026-12-23T10:13:07.909491273Z
+modified_at: 2026-12-23T11:16:01.500098303Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2d1e0051
@@ -289,6 +289,13 @@ comments:
   modified_at: 2026-12-23T10:13:07.909491273Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a29d-842f-7d63-9286-047949713a21
+  author: joe
+  content: 'Slice 2: PR #6488 into integration @b836525294f, under the advisor''s signed exception (display only). mandate status text: one line per role and holder, with the valid count, earliest expiry, and refusals counted per distinct reason, plus a --json pointer. JSON unchanged. 4/4 tests; must-fails G1-G3 red; check-ci-fast rc 0.'
+  created_at: 2026-12-23T11:16:01.500098303Z
+  modified_at: 2026-12-23T11:16:01.500098303Z
+  session_id: 01a29f27-474d-7302-a522-56bf18dca0a5
+  harness_version: 2.1.355 (Claude Code)
 history:
 - id: 01a29985-c95f-7d93-830a-3f89e8b4baa4
   author: joe
