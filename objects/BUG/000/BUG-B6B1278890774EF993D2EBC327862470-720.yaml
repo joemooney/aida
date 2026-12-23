@@ -438,6 +438,13 @@ comments:
   created_at: 2026-12-23T17:57:55.991750039Z
   modified_at: 2026-12-23T17:57:55.991750039Z
   session_id: 01a2a40a64cc
+- id: 01a2a40e-7797-7570-bb02-2c46cf8d00f3
+  author: joe
+  content: 'ADVISOR 2026-12-23 11:00: (1) The autoland timer launched a stray codex rework lane at 10:20 from #6500''s old-head request-changes; the product seat ended it, with nothing pushed. BUG-2996 is in ~/.aida/autoland-skip until S2c lands, and the status is reset to Approved. (2) RULING on #6502 (S2b): one fix commit as a stated exception. Codex is right that the second, inner wait for an expired grant re-reads agents.toml on main but not here. The fix: the refresh moves to right before each attempt to start a generation (covering both waits); an invalid file at that moment is reported unless the pre-countdown notice already said so; and a test changes a setting during the wait and checks the next child''s environment, red if the refresh is removed. A further request-changes closes it unless non-blocking.'
+  created_at: 2026-12-23T17:59:00.838297973Z
+  modified_at: 2026-12-23T17:59:00.838297973Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
