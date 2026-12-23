@@ -5,10 +5,8 @@ use crate::agent_config::{containment_notice, AgentsSnapshot, ContainmentSetting
 use crate::agent_launch::{self, AgentDefaultFlagOptions, AgentLaunchConfig, AgentLaunchPlan};
 use crate::session;
 use anyhow::Result;
-use std::io::Write;
 
-/// A launch before `agents.toml` was applied to it, so that a relaunch can
-/// go through the same steps with newer settings.
+/// Operator inputs captured before applying `agents.toml`.
 #[derive(Clone)]
 pub(crate) struct LaunchInputs {
     pub(crate) config: AgentLaunchConfig,
@@ -17,57 +15,90 @@ pub(crate) struct LaunchInputs {
 }
 
 /// How much AIDA holds a launch back: contained, nothing set, bypass.
-fn tightness(config: &AgentLaunchConfig) -> u8 {
-    let bypass = agent_launch::tool_bypass_flags(config.agent_type);
-    let args = &config.default_args;
-    let bypasses = !bypass.is_empty() && args.windows(bypass.len()).any(|w| w == bypass);
-    match (agent_launch::is_contained_launch(config), bypasses) {
-        (true, _) => 2,
+// trace:BUG-2996 | ai:codex
+fn tightness(contained: bool, args: &[String]) -> u8 {
+    match (contained, crate::bypass_confirm::args_have_bypass(args)) {
+        (_, true) => 0,
         (false, false) => 1,
-        (false, true) => 0,
+        (true, false) => 2,
     }
 }
 
+struct Candidate {
+    config: AgentLaunchConfig,
+    wrapper_owner: Option<session::ClaudeWrapperComposition>,
+}
+
 impl LaunchInputs {
-    /// `running` with the containment that the settings give now, if that is
-    /// tighter. All other flags stay as they were launched.
     fn tightened(
         &self,
         running: &AgentLaunchConfig,
         plan: &AgentLaunchPlan,
         now: &ContainmentSettings,
-    ) -> Result<Option<AgentLaunchConfig>> {
-        let mut next = self.config.clone();
-        let mut explicit = self.explicit_permission;
-        if self.options.role_bypass && !now.role_uncontained {
-            next.default_args =
-                agent_launch::split_posture_flags(next.agent_type, next.default_args).0;
-            explicit = false;
-        }
-        let deferred = crate::contained_boundary::DeferHookCheck::enter();
-        crate::launch_defaults::apply_agent_default_flags(
-            &mut next,
-            &plan.project_root,
-            self.options.clone(),
-            explicit,
-        )?;
-        drop(deferred);
-        agent_launch::guard_interactive_claude_dontask(next.agent_type, &next.default_args)?;
-        agent_launch::rescope_contained_settings(
-            &mut next,
-            &plan.launch_cwd,
-            plan.role.as_deref(),
-        )?;
-        if tightness(&next) <= tightness(running) {
+    ) -> Result<Option<Candidate>> {
+        let explicit = self.explicit_permission && !self.options.role_bypass;
+        if explicit
+            || !self.options.use_config_defaults
+            || now.role_uncontained
+            || running.contained
+        {
             return Ok(None);
         }
-        let split = |config: &AgentLaunchConfig| {
-            agent_launch::split_posture_flags(config.agent_type, config.default_args.clone())
-        };
-        let mut tighter = running.clone();
-        tighter.default_args = [split(&next).1, split(running).0].concat();
-        tighter.contained = next.contained;
-        Ok(Some(tighter))
+        let extra = &self.options.extra_flags;
+        let tool = running.agent_type;
+        if !agent_launch::split_posture_flags(tool, extra.clone())
+            .1
+            .is_empty()
+            || tightness(false, extra) == 0
+        {
+            return Ok(None);
+        }
+        let defaults = crate::agent_config::load_agent_default_flags(&plan.project_root, tool)?;
+        if tightness(false, &defaults) == 0 {
+            return Ok(None);
+        }
+        let mut candidate = running.clone();
+        crate::bypass_confirm::strip_bypass_flags(&mut candidate.default_args);
+        candidate.contained =
+            crate::launch_defaults::configured_containment(&plan.project_root, tool, false)??
+                == session::ContainmentPosture::Aida;
+        let bypass = crate::agent_config::load_agents_bypass(&plan.project_root)?;
+        anyhow::ensure!(
+            !(candidate.contained && bypass),
+            "[agents] bypass and [agents] contained are mutually exclusive launch postures"
+        );
+        if bypass && defaults.is_empty() {
+            return Ok(None);
+        }
+        let mut wrapper_owner = None;
+        if candidate.contained {
+            // Do not combine the generated boundary with an existing posture override.
+            if !agent_launch::split_posture_flags(tool, candidate.default_args.clone())
+                .1
+                .is_empty()
+            {
+                return Ok(None);
+            }
+            let wrapper = agent_launch::claude_generation_wrapper(true, &plan.launch_cwd)?;
+            wrapper_owner = wrapper.then(session::ClaudeWrapperComposition::enter);
+            aida_core::git_ops::ensure_git_supports_contained()?;
+            candidate.default_args.splice(
+                0..0,
+                ["--setting-sources", "project", "--settings", ""].map(str::to_string),
+            );
+            agent_launch::rescope_contained_settings(
+                &mut candidate,
+                &plan.launch_cwd,
+                plan.role.as_deref(),
+            )?;
+        }
+        agent_launch::guard_interactive_claude_dontask(tool, &candidate.default_args)?;
+        Ok((tightness(candidate.contained, &candidate.default_args)
+            > tightness(running.contained, &running.default_args))
+        .then_some(Candidate {
+            config: candidate,
+            wrapper_owner,
+        }))
     }
 }
 
@@ -76,30 +107,22 @@ pub(crate) struct SeatSettings<'a> {
     snapshot: AgentsSnapshot,
     inputs: Option<&'a LaunchInputs>,
     root: std::path::PathBuf,
-    /// The seat's role, if its table applies to this launch.
     role: Option<String>,
-    seat: String,
-    /// What the running generation goes by.
+    /// Settings and launch flags owned by the last child that started.
     kept: Result<ContainmentSettings>,
-    /// The error that this seat has already printed.
+    started: Option<AgentLaunchConfig>,
+    pending: Option<ContainmentSettings>,
+    wrapper_owner: Option<session::ClaudeWrapperComposition>,
     told: Option<String>,
 }
 
 impl<'a> SeatSettings<'a> {
-    pub(crate) fn start(
-        plan: &AgentLaunchPlan,
-        seat: &str,
-        inputs: Option<&'a LaunchInputs>,
-    ) -> Self {
-        // What the launch itself went by, if it has a snapshot.
+    pub(crate) fn start(plan: &AgentLaunchPlan, inputs: Option<&'a LaunchInputs>) -> Self {
         let snapshot = AgentsSnapshot::start();
-        // A lane stays contained whatever its role says.
         let role = plan.role.clone().filter(|_| plan.current_spec.is_none());
         let root = plan.project_root.clone();
         Self {
             snapshot,
-            // A lane keeps what it was launched with. Only Claude's
-            // containment is all in its posture flags.
             inputs: inputs.filter(|inputs| {
                 plan.current_spec.is_none()
                     && inputs.config.agent_type == crate::vendors::claude_profile().launch_name
@@ -107,95 +130,87 @@ impl<'a> SeatSettings<'a> {
             kept: ContainmentSettings::read(&root, role.as_deref()),
             root,
             role,
-            seat: seat.to_string(),
+            started: None,
+            pending: None,
+            wrapper_owner: None,
             told: None,
         }
     }
 
-    /// A child started with these settings.
-    pub(crate) fn child_started(&self) {
+    pub(crate) fn child_started(&mut self, config: &AgentLaunchConfig) {
         self.snapshot.mark_used();
+        self.started = Some(config.clone());
+        if let Some(now) = self.pending.take() {
+            self.kept = Ok(now);
+        }
+        self.told = None;
     }
 
-    fn read_again(&self) -> Result<ContainmentSettings> {
-        let read = || ContainmentSettings::read(&self.root, self.role.as_deref());
-        self.snapshot.refresh(read)
-    }
-
-    fn tighter(
+    fn read_candidate(
         &self,
         running: &AgentLaunchConfig,
         plan: &AgentLaunchPlan,
-        now: &Result<ContainmentSettings>,
-    ) -> Result<Option<AgentLaunchConfig>> {
-        match (self.inputs, &self.kept, now) {
-            (Some(inputs), Ok(kept), Ok(now)) if now.only_tighter_than(kept) => {
-                inputs.tightened(running, plan, now)
+    ) -> (Result<ContainmentSettings>, Option<Candidate>) {
+        match self.snapshot.refresh(|| {
+            let now = ContainmentSettings::read(&self.root, self.role.as_deref())?;
+            let candidate = match (self.inputs, &self.kept) {
+                (Some(inputs), Ok(kept)) if now.only_tighter_than(kept) => {
+                    inputs.tightened(running, plan, &now)?
+                }
+                _ => None,
+            };
+            Ok((now, candidate))
+        }) {
+            Ok((now, candidate)) => (Ok(now), candidate),
+            Err(error) => (Err(error), None),
+        }
+    }
+
+    fn notice(&mut self, now: &Result<ContainmentSettings>) {
+        let notice = containment_notice(&self.kept, now, self.role.as_deref());
+        if self.told != notice {
+            if let Some(line) = &notice {
+                eprintln!("{line}");
             }
-            _ => Ok(None),
+            self.told = notice;
         }
     }
 
-    /// Say what a change means for the next generation. Before the countdown,
-    /// so that it can be read.
     pub(crate) fn before_countdown(&mut self, running: &AgentLaunchConfig, plan: &AgentLaunchPlan) {
-        let now = self.read_again();
-        self.told = now.as_ref().err().map(|error| format!("{error:#}"));
-        // The next generation gets this one, and says so.
-        if matches!(self.tighter(running, plan, &now), Ok(Some(_))) {
-            return;
-        }
-        if let Some(notice) = containment_notice(&self.kept, &now, self.role.as_deref()) {
-            eprintln!("{notice}");
+        let (now, candidate) = self.read_candidate(running, plan);
+        if candidate.is_none() {
+            self.notice(&now);
         }
     }
 
-    /// Right before a next generation, as a gate can hold for hours. With an
-    /// invalid file, the seat goes on with the settings of its last child.
-    /// True if `running` got tighter.
     pub(crate) fn before_relaunch(
         &mut self,
-        running: &mut AgentLaunchConfig,
+        config: &mut AgentLaunchConfig,
         plan: &AgentLaunchPlan,
     ) -> bool {
-        let now = self.read_again();
-        let tighter = self.tighter(running, plan, &now);
-        if let Some(error) = now.as_ref().err().or(tighter.as_ref().err()) {
-            let error = format!("{error:#}");
-            if self.told.as_ref() != Some(&error) {
-                eprintln!("settings: this seat keeps the last valid ones: {error}");
-            }
-            self.told = Some(error);
+        if let Some(started) = &self.started {
+            config.clone_from(started);
         }
-        if let (Ok(Some(tighter)), Ok(now), Ok(kept)) = (tighter, now, &self.kept) {
-            let changes = kept.changes(&now, self.role.as_deref());
-            let line =
-                format!("containment: tighter from this generation on, as set now ({changes})");
-            eprintln!("{line}");
-            if let Err(error) = self.log(&line, &plan.name) {
-                eprintln!("warning: that is not in the seat's log: {error:#}");
-            }
-            *running = tighter;
-            self.kept = Ok(now);
-            return true;
+        agent_launch::reseed_session_args(
+            config.agent_type,
+            &mut config.default_args,
+            plan.native_session_id.as_deref(),
+        );
+        // Keep wrapper routing once a child has started with it.
+        if self.pending.take().is_some() {
+            self.wrapper_owner = None;
         }
-        false
-    }
-
-    /// One record in the seat's handoff log.
-    fn log(&self, line: &str, handle: &str) -> Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
-        let seat = crate::seat_rotation::sanitize_seat(&self.seat)?;
-        let dir = self.root.join(".aida/handoff").join(&seat);
-        let record = serde_json::json!({
-            "ts": chrono::Utc::now(), "seat": seat, "event": "containment-tightened",
-            "handle": handle, "message": line,
-        });
-        let mut log = std::fs::OpenOptions::new()
-            .append(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(dir.join("log.jsonl"))?;
-        log.write_all(format!("\n{record}\n").as_bytes())?;
-        Ok(())
+        let (now, candidate) = self.read_candidate(config, plan);
+        if let (Some(candidate), Ok(now), Ok(kept)) = (candidate, &now, &self.kept) {
+            let changes = kept.changes(now, self.role.as_deref());
+            eprintln!("containment: the next generation starts with tighter settings ({changes})");
+            *config = candidate.config;
+            self.wrapper_owner = candidate.wrapper_owner;
+            self.pending = Some(*now);
+            true
+        } else {
+            self.notice(&now);
+            false
+        }
     }
 }

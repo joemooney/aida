@@ -3385,8 +3385,7 @@ pub(crate) fn agent_new_with_config_wake(
     // This scope belongs only to fresh foreground agent-new, never resume/background.
     // trace:TASK-3219 | ai:codex
     let wrapper = config.agent_type == crate::vendors::supervised_background_name()
-        && config.contained
-        && session::claude_uses_contained_wrapper(&project_root)?;
+        && claude_generation_wrapper(config.contained, &project_root)?;
     enforce_agent_type_enabled(&project_root, config.agent_type)?;
     let binary = find_executable_on_path(config.binary).ok_or_else(|| {
         anyhow::anyhow!(
@@ -7874,7 +7873,7 @@ fn run_rotating_agent(
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
     // trace:BUG-2996 | ai:claude
-    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, &seat, inputs);
+    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, inputs);
     loop {
         // trace:BUG-2996 | ai:claude
         let containment = generation_containment(&config, &plan.launch_cwd);
@@ -7928,7 +7927,7 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => {
-                    settings.child_started();
+                    settings.child_started(&config);
                     break (exit, spawned_at);
                 }
                 // trace:BUG-2653 | ai:codex
@@ -7938,9 +7937,8 @@ fn run_rotating_agent(
                         return Ok(cancel_rotation(&mut run, &plan));
                     }
                     // This child is recorded already.
-                    if settings.before_relaunch(&mut config, &plan) {
-                        run.correct_containment(generation_containment(&config, &plan.launch_cwd))?;
-                    }
+                    settings.before_relaunch(&mut config, &plan);
+                    run.correct_containment(generation_containment(&config, &plan.launch_cwd))?;
                 }
                 Err(error) => return Err(error),
             }
@@ -8024,11 +8022,6 @@ fn run_rotating_agent(
         handoff = Some((state_root.join(next), stamp.to_rfc3339()));
         previous_session = session_id;
         plan.native_session_id = agent_native_session_id_for_new(config.agent_type);
-        reseed_session_args(
-            config.agent_type,
-            &mut config.default_args,
-            plan.native_session_id.as_deref(),
-        );
         settings.before_relaunch(&mut config, &plan);
     }
 }
@@ -8161,6 +8154,13 @@ pub(crate) fn build_generation_command(
     crate::launch::spawn_agent(&ctx)
 }
 
+// trace:BUG-2996 | ai:codex
+pub(crate) fn claude_generation_wrapper(contained: bool, cwd: &std::path::Path) -> Result<bool> {
+    Ok(contained
+        && (session::composing_for_claude_wrapper()
+            || session::claude_uses_contained_wrapper(cwd)?))
+}
+
 // trace:TASK-3219 | ai:codex
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run_agent_generation_with_io(
@@ -8180,9 +8180,7 @@ pub(crate) fn run_agent_generation_with_io(
     let background = background_control.is_some();
     // trace:TASK-3219 | ai:codex
     let wrapper = config.agent_type == "claude"
-        && config.contained
-        && (session::composing_for_claude_wrapper()
-            || session::claude_uses_contained_wrapper(&plan.launch_cwd)?);
+        && claude_generation_wrapper(config.contained, &plan.launch_cwd)?;
     let _wrapper_composition = wrapper.then(session::ClaudeWrapperComposition::enter);
     let terminal_io = (wrapper && !background)
         .then(crate::launch::contained::pty::host_stdio)

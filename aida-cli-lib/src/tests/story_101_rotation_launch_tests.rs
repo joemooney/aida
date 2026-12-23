@@ -774,7 +774,19 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
 echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 grep -rhoE '"containment": *"[a-z]*"' "$AIDA_PROJECT_ROOT/.aida" | tail -1 >> "$AIDA_PROJECT_ROOT/label.log"
+printf 'contained=%s' "${AIDA_CONTAINED:-}" >> "$AIDA_PROJECT_ROOT/posture.log"
+for arg; do
+  case "$arg" in --settings*|--setting-sources*|--permission-mode*|--dangerous*) printf ' %s' "$arg" >> "$AIDA_PROJECT_ROOT/posture.log";; esac
+done
+echo >> "$AIDA_PROJECT_ROOT/posture.log"
 [ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
+if [ "$AIDA_ROTATION_GENERATION" = 2 ] && [ -f "$AIDA_PROJECT_ROOT/reapply" ]; then
+  rmdir "$AIDA_PROJECT_ROOT/.aida/agents.toml" || exit 1
+  printf '[agents]
+contained = true
+' > "$AIDA_PROJECT_ROOT/.aida/agents.toml"
+  handoff "apply the same boundary again"
+fi
 exit 0
 "#,
         );
@@ -797,9 +809,12 @@ exit 0
         let mut launch_plan = plan(&fx.project, Some("implementer"), None);
         launch_plan.native_session_id = sid.clone();
         let agents_config = fx.project.join(".aida/agents.toml");
-        // Launched with a bypass; the settings after the hold contain it.
         git_project(&fx.project);
-        std::fs::write(&agents_config, "[agents]\nbypass = true\n").unwrap();
+        if unused {
+            std::fs::write(fx.project.join("reapply"), "").unwrap();
+        } else {
+            std::fs::write(&agents_config, "[agents]\nbypass = true\n").unwrap();
+        }
         let inputs = launch_inputs(&[], false);
         let mut config = inputs.config.clone();
         let options = inputs.options.clone();
@@ -824,6 +839,9 @@ exit 0
                 policy: quick(),
                 on_gap: &mut |next| {
                     gaps.push(next);
+                    if next == 3 {
+                        return;
+                    }
                     if no_binary {
                         std::fs::remove_file(&fx.binary).unwrap();
                         return;
@@ -838,7 +856,7 @@ exit 0
                     }
                     if unused {
                         // Valid, but the child that would use it is refused.
-                        std::fs::write(&agents_config, KEEP).unwrap();
+                        std::fs::write(&agents_config, "[agents]\ncontained = true\n").unwrap();
                     }
                 },
                 tick: &mut || {
@@ -847,15 +865,14 @@ exit 0
                     assert!(ticks <= 5, "the hold did not adopt the renewed grant");
                     if renewal.is_none() {
                         assert_eq!(generations(&fx).len(), 1, "no child spawned while held");
-                        // The child after the hold gets this setting, but not
-                        // from a file with a wrong value in it.
-                        let mut keep = KEEP.to_string();
-                        if malformed_config || unused {
-                            keep.push_str("contained = \"yes\"\n");
+                        if unused {
+                            std::fs::remove_file(&agents_config).unwrap();
+                            std::fs::create_dir(&agents_config).unwrap();
                         } else {
-                            keep.push_str("contained = true\n");
+                            let value = if malformed_config { "\"yes\"" } else { "true" };
+                            let keep = format!("{KEEP}contained = {value}\n");
+                            std::fs::write(&agents_config, keep).unwrap();
                         }
-                        std::fs::write(&agents_config, keep).unwrap();
                         renewal = Some(test_support::mint_grant_for(
                             &fx.project,
                             subject,
@@ -867,7 +884,7 @@ exit 0
             },
             || {},
         );
-        assert_eq!(gaps, [2]);
+        assert_eq!(gaps, if unused { &[2, 3][..] } else { &[2] });
         let lines = generations(&fx);
         if no_binary {
             assert!(outcome.is_err());
@@ -875,7 +892,7 @@ exit 0
             assert_eq!(lines.len(), 1);
         } else {
             assert!(matches!(outcome.unwrap(), RotationOutcome::Exited(s) if s.success()));
-            assert_eq!(lines.len(), 2);
+            assert_eq!(lines.len(), if unused { 3 } else { 2 });
             assert_eq!(field(&lines[1], "gen"), "2");
             let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
             let after_hold = if malformed_config || unused {
@@ -883,12 +900,25 @@ exit 0
             } else {
                 "quiet=1"
             };
-            assert_eq!(quiet.lines().collect::<Vec<_>>(), ["quiet=", after_hold]);
+            assert_eq!(
+                quiet.lines().take(2).collect::<Vec<_>>(),
+                ["quiet=", after_hold]
+            );
             // The list shows what the child after the hold really got.
             let label = std::fs::read_to_string(fx.project.join("label.log")).unwrap();
             let tighter = !malformed_config && !unused;
             assert!(label.starts_with("\"containment\": \"none\"\n"), "{label}");
-            assert_eq!(label.contains("aida"), tighter, "{label}");
+            assert_eq!(
+                label.lines().nth(1).unwrap().contains("aida"),
+                tighter,
+                "{label}"
+            );
+            if unused {
+                let posture = std::fs::read_to_string(fx.project.join("posture.log")).unwrap();
+                let lines: Vec<_> = posture.lines().collect();
+                assert_eq!(&lines[..2], ["contained="; 2], "{posture}");
+                assert_eq!(lines[2], "contained=1 --setting-sources --settings");
+            }
             let log = std::fs::read_to_string(fx.project.join("grants.log")).unwrap();
             let child = seat_authority::read_grant(log.lines().nth(1).unwrap()).unwrap();
             assert_eq!(child.parent_grant_id, Some(renewal.expect("the hold ran")));
@@ -1318,6 +1348,7 @@ fn git_project(project: &std::path::Path) {
     let commit = ["commit", "-q", "--allow-empty", "-m", "start"];
     for args in [
         vec!["init", "-q", "-b", "main"],
+        vec!["add", "-f", ".aida/config.toml"],
         [&who[..], &commit].concat(),
     ] {
         let git = crate::test_git::git_command()
@@ -1355,7 +1386,7 @@ fn bug_2996_a_relaunch_takes_over_only_tighter_containment() {
         let [bypass, mixed, contained, back] = lines[..] else {
             panic!("{printed}");
         };
-        let tighter = "containment: tighter from this generation on, as set now";
+        let tighter = "containment: the next generation starts with tighter settings";
         assert_eq!(bypass, format!("{tighter} (bypass: true -> false)"));
         assert!(mixed.contains("(contained: false -> true, bypass: false -> true). The seat keeps"));
         assert_eq!(contained, format!("{tighter} (contained: false -> true)"));
@@ -1370,7 +1401,7 @@ case "$AIDA_ROTATION_GENERATION" in
   1) set_to "";;
   2) set_to "contained = true\nbypass = true\n";;
   3) set_to "contained = true\n";;
-  4) set_to "contained = false\n";;
+  4) handoff "edit during the hold";;
 esac
 exit 0
 "#,
@@ -1412,7 +1443,16 @@ exit 0
                 ..quick()
             },
             inputs: Some(&inputs),
-            on_gap: &mut |_| recorded.push(label()),
+            on_gap: &mut |generation| {
+                recorded.push(label());
+                if generation == 5 {
+                    std::fs::write(
+                        fx.project.join(".aida/agents.toml"),
+                        "[agents]\ncontained = false\n",
+                    )
+                    .unwrap();
+                }
+            },
             tick: &mut || {},
         },
         || {},
@@ -1435,9 +1475,6 @@ exit 0
     let contained = (false, true);
     let seen: Vec<_> = log.lines().map(posture).collect();
     assert_eq!(seen, [(true, false), native, native, contained, contained]);
-    let log = fx.project.join(".aida/handoff/claude/log.jsonl");
-    let log = std::fs::read_to_string(log).unwrap();
-    assert_eq!(log.matches("containment-tightened").count(), 2, "{log}");
 }
 
 // trace:BUG-2996 | ai:claude
@@ -1460,10 +1497,9 @@ fn bug_2996_a_flag_wins_over_a_tighter_setting_but_a_role_bypass_does_not() {
         let inputs = launch_inputs(&bypass, role_bypass);
         let mut plan = plan(&fx.project, Some("advisor"), None);
         plan.current_spec = spec.map(str::to_string);
-        let mut settings =
-            crate::rotation_settings::SeatSettings::start(&plan, "advisor", Some(&inputs));
-        settings.child_started();
+        let mut settings = crate::rotation_settings::SeatSettings::start(&plan, Some(&inputs));
         let mut running = inputs.config.clone();
+        settings.child_started(&running);
         assert!(!settings.before_relaunch(&mut running, &plan));
         assert_eq!(running.default_args, bypass, "nothing changed yet");
         // For a lane, a change that would contain any other seat.
@@ -1497,8 +1533,8 @@ fn bug_2996_a_declined_bypass_stays_declined() {
     crate::bypass_confirm::strip_bypass_flags(&mut running.default_args);
     let declined = running.default_args.clone();
     let plan = plan(&fx.project, Some("advisor"), None);
-    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, "a", Some(&inputs));
-    settings.child_started();
+    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, Some(&inputs));
+    settings.child_started(&running);
     for same in ["bypass = true\n", "", "bypass = true\n"] {
         set_to(same);
         settings.before_relaunch(&mut running, &plan);
@@ -1514,4 +1550,87 @@ fn bug_2996_a_declined_bypass_stays_declined() {
     std::fs::remove_file(&user).unwrap();
     assert!(settings.before_relaunch(&mut running, &plan));
     assert!(running.contained && !crate::bypass_confirm::args_have_bypass(&running.default_args));
+}
+
+// trace:BUG-2996 | ai:codex
+#[test]
+fn bug_2996_reread_bypass_spellings_veto_role_tightening() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let output = String::from_utf8([output.stdout, output.stderr].concat()).unwrap();
+        let notices = output.matches("contained for role advisor: false -> true");
+        assert_eq!(notices.count(), 1, "{output}");
+        return;
+    }
+    let fx = fixture("exit 0\n");
+    let plan = plan(&fx.project, Some("advisor"), None);
+    let bypass = ["--permission-mode", "bypassPermissions"];
+    let inputs = launch_inputs(&bypass, true);
+    let user = aida_home_dir().unwrap().join(".aida/agents.toml");
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    std::fs::write(&user, "[agents.roles.advisor]\ncontained = false\n").unwrap();
+    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, Some(&inputs));
+    let mut running = inputs.config.clone();
+    settings.child_started(&running);
+    settings.before_countdown(&running, &plan);
+    std::fs::remove_file(user).unwrap();
+    for spelling in [
+        &bypass[..],
+        &["--permission-mode=bypassPermissions"],
+        &["--dangerously-bypass-approvals-and-sandbox"],
+        &["--dangerously-skip-permissions"],
+    ] {
+        std::fs::write(
+            fx.project.join(".aida/agents.toml"),
+            format!(
+                "[agents.{}]\ndefault_flags = {spelling:?}\n",
+                running.agent_type
+            ),
+        )
+        .unwrap();
+        assert!(
+            !settings.before_relaunch(&mut running, &plan),
+            "{spelling:?}"
+        );
+        assert_eq!(running.default_args, bypass);
+    }
+}
+
+// trace:BUG-2996 | ai:codex
+#[test]
+fn bug_2996_reread_boundary_uses_aida_flags_under_trusted_wrapper_policy() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture("exit 0\n");
+    let inputs = launch_inputs(&[], false);
+    std::fs::write(
+        fx.project.join(".aida/config.toml"),
+        format!(
+            "[contained.vendors]\n{} = \"aida\"\n",
+            inputs.config.agent_type
+        ),
+    )
+    .unwrap();
+    git_project(&fx.project);
+    let _cwd = session::contained_cwd_seam::pin(&fx.project);
+    let plan = plan(&fx.project, None, None);
+    let mut running = inputs.config.clone();
+    assert!(session::claude_uses_contained_wrapper(&fx.project).unwrap());
+    assert!(!claude_generation_wrapper(running.contained, &plan.launch_cwd).unwrap());
+    let mut settings = crate::rotation_settings::SeatSettings::start(&plan, Some(&inputs));
+    settings.child_started(&running);
+    std::fs::write(
+        fx.project.join(".aida/agents.toml"),
+        format!("[agents]\ncontained = true\n[agents.{}]\ndefault_flags = [\"--settings\", \"/x\", \"--setting-sources\", \"user\"]\n", running.agent_type),
+    )
+    .unwrap();
+    assert!(settings.before_relaunch(&mut running, &plan));
+    assert!(
+        running.contained
+            && claude_generation_wrapper(running.contained, &plan.launch_cwd).unwrap()
+    );
+    let args = &running.default_args;
+    assert_eq!(args.len(), 4, "{args:?}");
+    assert_eq!(&args[..3], ["--setting-sources", "project", "--settings"]);
+    assert!(serde_json::from_str::<serde_json::Value>(&args[3]).is_ok());
 }
