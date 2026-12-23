@@ -748,10 +748,16 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
     use crate::gate::seat_authority::{self, test_support, GRANT_ENV};
     use chrono::{Duration, Utc};
 
+    const KEEP: &str = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n";
     let _serial = crate::agent_rotation::supervisor_test_lock();
     // An invalid file changes nothing: the seat has valid settings already.
     // A child that cannot be started is no reason to wait for a grant.
-    for (malformed_config, no_binary) in [(false, false), (true, false), (false, true)] {
+    for (malformed_config, no_binary, unused) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (false, false, true),
+    ] {
         let fx = fixture(
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
@@ -808,6 +814,10 @@ exit 0
                     if malformed_config {
                         std::fs::write(&agents_config, "[agents").unwrap();
                     }
+                    if unused {
+                        // Valid, but the child that would use it is refused.
+                        std::fs::write(&agents_config, KEEP).unwrap();
+                    }
                 },
                 tick: &mut || {
                     assert!(!no_binary, "unrelated error entered the hold");
@@ -817,8 +827,8 @@ exit 0
                         assert_eq!(generations(&fx).len(), 1, "no child spawned while held");
                         // The child after the hold gets this setting, but not
                         // from a file with a wrong value in it.
-                        let mut keep = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n".to_string();
-                        if malformed_config {
+                        let mut keep = KEEP.to_string();
+                        if malformed_config || unused {
                             keep.push_str("contained = \"yes\"\n");
                         }
                         std::fs::write(&agents_config, keep).unwrap();
@@ -844,7 +854,7 @@ exit 0
             assert_eq!(lines.len(), 2);
             assert_eq!(field(&lines[1], "gen"), "2");
             let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
-            let after_hold = if malformed_config {
+            let after_hold = if malformed_config || unused {
                 "quiet="
             } else {
                 "quiet=1"
