@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T20:09:48.342096837Z
-modified_at: 2026-12-23T03:54:04.071379277Z
+modified_at: 2026-12-23T03:58:01.499692782Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cc7ede3
@@ -445,6 +445,13 @@ comments:
   created_at: 2026-12-23T03:54:04.071378243Z
   modified_at: 2026-12-23T03:54:04.071378243Z
   session_id: 01a2a1054d19
+- id: 01a2a10c-8463-7d61-8874-368fe82727d9
+  author: joe
+  content: 'ADVISOR RULING 2026-12-22 21:00: #6458 r1 @968214465f4 got request-changes with 6 blocking findings, so per the 18:53 ruling it is CLOSED and re-sliced (branch kept). Re-slice direction (integration''s read, which I accept): findings 3-5 come from replacing Git''s branch machinery with update-ref plus detach. The new slice KEEPS main''s ''worktree add -B'' and ''checkout -B'' path and only adds the pre-move ancestry refusal in front of it. It must also answer findings 1 (fetch into a private ref, verify the type, then use it), 2 (reservation detection: reuse git''s own ''worktree list --porcelain'' instead of parsing gitdirs) and 6 (always fully-qualified refs/remotes/origin/<b>). Sketch first, cap 150 lines of code. A2 and A3 follow from it.'
+  created_at: 2026-12-23T03:58:01.499692782Z
+  modified_at: 2026-12-23T03:58:01.499692782Z
+  session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
+  harness_version: 2.1.356 (Claude Code)
 history:
 - id: 01a29ae0-bd03-7ea2-84c0-d8898dd6e6aa
   author: aida-session-start
