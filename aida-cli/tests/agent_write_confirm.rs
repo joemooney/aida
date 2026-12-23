@@ -27,6 +27,7 @@ mod test_git;
 
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 // STORY-1473 / ADR-66: env roles confer no authority; advisor-gated setup
 // steps carry a validated seat grant instead.
@@ -154,6 +155,16 @@ fn queued_spec(repo: &Path, home: &Path) -> String {
 /// line already typed, stdout and stderr stay apart.
 // trace:STORY-4482 | ai:claude
 fn typing(cmd: &mut Command, reply: &str) -> std::process::Output {
+    match typing_within(cmd, reply, Duration::from_secs(60)) {
+        (true, out) => out,
+        (false, out) => panic!("killed: still running after {reply:?} was typed: {out:?}"),
+    }
+}
+
+/// As `typing`, but a command that still runs after `limit`, because it reads
+/// more than `reply`, is killed. Says whether it ended by itself.
+// trace:STORY-4482 | ai:claude
+fn typing_within(cmd: &mut Command, reply: &str, limit: Duration) -> (bool, std::process::Output) {
     use std::os::fd::{FromRawFd, OwnedFd};
     let (mut master, mut slave) = (-1, -1);
     let none = std::ptr::null_mut();
@@ -167,10 +178,44 @@ fn typing(cmd: &mut Command, reply: &str) -> std::process::Output {
     };
     let mut keyboard = std::fs::File::from(master);
     std::io::Write::write_all(&mut keyboard, reply.as_bytes()).unwrap();
-    cmd.env("AIDA_AGENT_OUTPUT", "0")
+    // Files, not pipes: nothing the child leaves behind can block the reads.
+    let dir = tempfile::tempdir().unwrap();
+    let (stdout, stderr) = (dir.path().join("out"), dir.path().join("err"));
+    let mut child = cmd
+        .env("AIDA_AGENT_OUTPUT", "0")
         .stdin(slave)
-        .output()
-        .expect("run aida")
+        .stdout(std::fs::File::create(&stdout).unwrap())
+        .stderr(std::fs::File::create(&stderr).unwrap())
+        .spawn()
+        .expect("run aida");
+    let deadline = Instant::now() + limit;
+    let ended = loop {
+        if child.try_wait().unwrap().is_some() {
+            break true;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            break false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let out = std::process::Output {
+        status: child.wait().unwrap(),
+        stdout: std::fs::read(&stdout).unwrap(),
+        stderr: std::fs::read(&stderr).unwrap(),
+    };
+    (ended, out)
+}
+
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_a_command_that_keeps_reading_is_killed_at_the_limit() {
+    use std::os::unix::process::ExitStatusExt;
+    let (ended, out) = typing_within(&mut Command::new("cat"), "n\n", Duration::from_secs(2));
+    assert!(!ended);
+    // The status comes from waiting for it, so it is gone, not only signalled.
+    assert_eq!(out.status.signal(), Some(libc::SIGKILL));
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "n\n");
 }
 
 /// How stderr looks from the prompt on.
@@ -284,7 +329,7 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
 
 // trace:STORY-4482 | ai:claude
 #[test]
-fn story_4482_role_delete_asks_and_only_y_deletes() {
+fn story_4482_role_delete_asks_and_n_keeps_the_role() {
     let (_base, repo, home) = init_repo();
     let role = |args: &[&str], reply: &str| {
         let out = typing(aida(&repo, &home).arg("role").args(args), reply);
@@ -313,7 +358,7 @@ fn story_4482_role_delete_asks_and_only_y_deletes() {
 
 // trace:STORY-4482 | ai:claude
 #[test]
-fn story_4482_queue_done_asks_and_only_y_marks_done() {
+fn story_4482_queue_done_asks_and_n_changes_nothing() {
     let (_base, repo, home) = init_repo();
     let spec = queued_spec(&repo, &home);
     let done = |reply: &str| {
