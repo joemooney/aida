@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T07:35:50.701262138Z
+modified_at: 2026-12-24T07:52:59.177223757Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -894,6 +894,12 @@ comments:
     A reference merge (commit a39f6360d739, `(Refs BUG-2996)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T07:35:50.701249606Z
   modified_at: 2026-12-24T07:35:50.701249606Z
+- id: 01a2a709-fce9-7892-97a2-4ae921ee908b
+  author: joe
+  content: 'ADVISOR RULING 2026-12-24 00:55 MST, replaces the ''STILL OPEN'' paragraph of the 12-23 23:18 ruling: the launcher must NOT write the child''s registry ID into the handle reservation before SessionStart. The product seat found that HandleReservation.registry_id decides who holds a reservation (agent_handle.rs:458, :569), so that would change ownership, and ''<vendor>-<pid>'' IDs can repeat. Chosen shape: a separate display-only value that only rotation_census reads; first choice is the run''s own child binding, where the containment is already recorded, if nothing uses that for authority. It must never label a row whose process is not the recorded child (PID reuse: compare the recorded process start as well). Low priority, after S2c2a; a short sketch comes to the advisor first. Leaving the label out until then is accepted.'
+  created_at: 2026-12-24T07:52:59.177223757Z
+  modified_at: 2026-12-24T07:52:59.177223757Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
