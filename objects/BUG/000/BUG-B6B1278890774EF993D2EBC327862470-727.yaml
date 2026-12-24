@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:55:25.750858172Z
+modified_at: 2026-12-24T18:55:27.295989248Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -106,6 +106,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-24T18:55:25.484465076Z
   modified_at: 2026-12-24T18:55:25.484465076Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a968-7d06-7280-b592-437b0b9968a7
+  author: joe
+  content: 'PR 6537 r1: an advisor refusal still recommends another role when a grant of that role was rejected'
+  created_at: 2026-12-24T18:55:26.982635466Z
+  modified_at: 2026-12-24T18:55:26.982635466Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
