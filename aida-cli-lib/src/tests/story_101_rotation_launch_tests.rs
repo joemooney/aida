@@ -1301,6 +1301,11 @@ fn bug_2996_round2_keeps_the_running_bypass() {
             !printed.contains("containment: removing bypass flags"),
             "{printed}"
         );
+        let refusals = "containment: the seat keeps its arguments: ";
+        assert_eq!(printed.matches(refusals).count(), 2, "{printed}");
+        assert!(printed.contains("without the bypass flags another bypass would remain"));
+        assert!(printed
+            .contains("refusing to launch interactive Claude with --permission-mode dontAsk"));
         return;
     }
     let fx = fixture("");
@@ -1330,14 +1335,27 @@ fn bug_2996_round2_keeps_the_running_bypass() {
         assert!(seat.refresh(&running, true).is_none(), "{case}");
     }
 
-    running
-        .default_args
-        .insert(1, "--dangerously-skip-permissions".into());
+    for value in ["bypassPermissions", "dontAsk"] {
+        running.default_args = ["--permission-mode", "--dangerously-skip-permissions", value]
+            .map(String::from)
+            .to_vec();
+        std::fs::write(&user, TOOL).unwrap();
+        let mut seat = SeatSettings::new(&fx.project, None, true);
+        seat.child_started(None);
+        std::fs::write(&user, "").unwrap();
+        assert!(seat.refresh(&running, true).is_none(), "{value}");
+        assert!(
+            load_agent_default_flags(&fx.project, running.agent_type)
+                .unwrap()
+                .is_empty(),
+            "{value}"
+        );
+    }
     std::fs::write(&user, TOOL).unwrap();
     let mut seat = SeatSettings::new(&fx.project, None, true);
     seat.child_started(None);
-    std::fs::write(&user, "").unwrap();
-    assert!(seat.refresh(&running, true).is_none(), "exposed bypass");
+    std::fs::write(&user, "[agents").unwrap();
+    assert!(seat.refresh(&running, true).is_none(), "invalid TOML");
     assert_eq!(
         load_agent_default_flags(&fx.project, running.agent_type).unwrap(),
         ["--dangerously-skip-permissions"]
@@ -1424,6 +1442,8 @@ fn bug_2996_each_generation_records_its_containment() {
 fn bug_2996_rotation_only_removes_configured_bypass() {
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         let printed = String::from_utf8(output.stderr).unwrap();
+        let refusal = "containment: the seat keeps its arguments: a bypass spelling after -- is a positional argument";
+        assert_eq!(printed.matches(refusal).count(), 1, "{printed}");
         assert_eq!(
             printed.matches("removing bypass flags").count(),
             5,
@@ -1465,7 +1485,7 @@ fn bug_2996_rotation_only_removes_configured_bypass() {
             true,
         ),
         (
-            "[agents.claude]\ndefault_flags = ['--', '--dangerously-skip-permissions']\n",
+            "[agents]\ninherit_env = ['AIDA_QUIET']\n[agents.claude]\ndefault_flags = ['--', '--dangerously-skip-permissions']\n",
             "",
             "defaults",
             false,
@@ -1484,6 +1504,7 @@ fn bug_2996_rotation_only_removes_configured_bypass() {
         let fx = fixture(
             r#"
 printf '%s\n' "$@" > "$AIDA_PROJECT_ROOT/argv-$AIDA_ROTATION_GENERATION"
+echo "quiet=${AIDA_QUIET-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 case "$AIDA_ROTATION_GENERATION" in
     1) [ ! -f "$AIDA_PROJECT_ROOT/next.toml" ] || cp "$AIDA_PROJECT_ROOT/next.toml" "$HOME/.aida/agents.toml"
        handoff "continue";;
@@ -1507,9 +1528,11 @@ exit 0
             "AIDA_HOME",
             "HOME",
             "AIDA_CONTAINED",
+            "AIDA_QUIET",
             "AIDA_USER",
             GRANT_ENV,
         ]);
+        env.set_key("AIDA_QUIET", "1");
         env.set_key("AIDA_HOME", &home);
         env.set_key("HOME", &home);
         env.unset_key("AIDA_CONTAINED");
@@ -1582,6 +1605,10 @@ exit 0
             bypass_confirm::strip_bypass_flags(&mut expected);
         }
         assert_eq!(argv(2), expected, "{initial} -> {next}");
+        if initial.contains("inherit_env") {
+            let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+            assert!(quiet.starts_with("quiet=1\nquiet=\n"), "{quiet}");
+        }
         assert_eq!(argv(3), expected, "{initial} -> {next} -> {BYPASS}");
     }
 }

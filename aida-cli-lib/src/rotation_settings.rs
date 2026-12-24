@@ -44,6 +44,7 @@ impl<'a> SeatSettings<'a> {
         attempting: bool,
     ) -> Option<(ContainmentSettings, Vec<String>)> {
         let mut candidate = None;
+        let mut refusal = None;
         let now = self.snapshot.refresh(|| {
             let now = ContainmentSettings::read(self.root, self.role)?;
             // trace:BUG-2996 | ai:codex
@@ -77,20 +78,30 @@ impl<'a> SeatSettings<'a> {
                     let defaults = load_agent_default_flags(self.root, running.agent_type)?;
                     if !(args_have_bypass(&defaults) || now.bypass && defaults.is_empty()) {
                         let mut args = running.default_args.clone();
-                        anyhow::ensure!(
-                            !args
-                                .iter()
-                                .position(|arg| arg == "--")
-                                .is_some_and(|at| { args_have_bypass(&args[at + 1..]) }),
-                            "a bypass spelling after -- is a positional argument"
-                        );
-                        strip_bypass_flags(&mut args);
-                        anyhow::ensure!(
-                            !args_have_bypass(&args),
-                            "removing bypass flags would expose another bypass"
-                        );
-                        guard_interactive_claude_dontask(running.agent_type, &args)?;
-                        candidate = Some((now, args));
+                        // trace:BUG-2996 | ai:codex
+                        let removal = (|| {
+                            anyhow::ensure!(
+                                !args
+                                    .iter()
+                                    .position(|arg| arg == "--")
+                                    .is_some_and(|at| args_have_bypass(&args[at + 1..])),
+                                "a bypass spelling after -- is a positional argument"
+                            );
+                            strip_bypass_flags(&mut args);
+                            anyhow::ensure!(
+                                !args_have_bypass(&args),
+                                "without the bypass flags another bypass would remain"
+                            );
+                            guard_interactive_claude_dontask(running.agent_type, &args)
+                        })();
+                        match removal {
+                            Ok(()) => candidate = Some((now, args)),
+                            Err(reason) => {
+                                refusal = Some(format!(
+                                    "containment: the seat keeps its arguments: {reason}"
+                                ));
+                            }
+                        }
                     }
                 }
             }
@@ -103,7 +114,7 @@ impl<'a> SeatSettings<'a> {
         } else {
             containment_notice(&self.started_with, &now, self.role)
         };
-        if let Some(line) = notice {
+        for line in notice.into_iter().chain(refusal) {
             if self.told.insert(line.clone()) {
                 eprintln!("{line}");
             }
