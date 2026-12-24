@@ -275,6 +275,7 @@ pub(crate) fn with_dispatch_hint(
     brief: Option<&Path>,
     dispatch_active: impl FnOnce(chrono::DateTime<chrono::Utc>) -> bool,
 ) -> anyhow::Error {
+    use crate::agent_errors::ErrorWithAdviceLines as Advice; // trace:TASK-4406 | ai:claude
     use crate::cast_recording::shell_quote;
 
     let denied = error
@@ -286,7 +287,7 @@ pub(crate) fn with_dispatch_hint(
     let cause =
         "This shell runs in a sandbox that does not let it start a lane. Nothing was started.";
     if crate::canonical_role_name(role) != "implementer" {
-        return anyhow::anyhow!("{cause}\nSee `aida dispatch request --help`.");
+        return Advice(format!("{cause}\nSee `aida dispatch request --help`.")).into();
     }
     let spec = spec.unwrap_or("<SPEC>");
     let mut name = crate::cast_recording::slugify_str(spec);
@@ -323,12 +324,13 @@ pub(crate) fn with_dispatch_hint(
     let mandate = (!dispatch_active(chrono::Utc::now()))
         .then_some("\nThe operator must first start a mandate that covers dispatch.")
         .unwrap_or_default();
-    anyhow::anyhow!(
+    Advice(format!(
         "{cause}{mandate}{}{branch_note}{brief_note}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
         refused.unwrap_or_default(),
         shell_quote(spec),
         shell_quote(vendor),
-    )
+    ))
+    .into()
 }
 
 /// Take a cold-start slot, waiting (`on_wait`) while every slot is held, and
@@ -783,7 +785,7 @@ mod tests {
             "refs/remotes/origin/HEAD",
             "refs/remotes/origin/trunk",
         ]);
-        let message = with_dispatch_hint(
+        let error = with_dispatch_hint(
             error,
             "implementer",
             Some("TASK-123"),
@@ -791,14 +793,25 @@ mod tests {
             "claude",
             Some(brief),
             |_| false,
-        )
-        .to_string();
+        );
+        let message = error.to_string();
+        // trace:TASK-4406 | ai:claude — an agent gets each line as one help item.
+        let block = |error: &anyhow::Error| {
+            crate::agent_errors::agent_error_block(error, &format!("{error:?}"))
+        };
+        let item = |line: &str| format!("\n  - {}", crate::toon::escape(line.trim()));
+        let agent = block(&error);
         assert!(message.starts_with(
             "This shell runs in a sandbox that does not let it start a lane. Nothing was started."
         ));
         assert!(message.contains("The operator must first start a mandate that covers dispatch."));
 
         let command = message.lines().last().unwrap();
+        let mandate = "The operator must first start a mandate that covers dispatch.";
+        assert!(
+            agent.contains(&item(mandate)) && agent.contains(&item(command)),
+            "{agent}"
+        );
         let output = std::process::Command::new("/bin/sh")
             .args(["-c", &format!("set -- {command}\nprintf '%s\\0' \"$@\"")])
             .output()
@@ -820,9 +833,13 @@ mod tests {
         // trace:TASK-4406 | ai:claude
         let error = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
         let branch = Some((repo.path(), "fix/widget+docs"));
-        let refused =
-            with_dispatch_hint(error, "implementer", None, branch, "codex", None, |_| true)
-                .to_string();
+        let error = with_dispatch_hint(error, "implementer", None, branch, "codex", None, |_| true);
+        let (refused, agent) = (error.to_string(), block(&error));
+        let mut lines = refused.lines().filter(|line| line.contains(" branch"));
+        assert!(lines.all(|line| agent.contains(&item(line))), "{agent}");
+        let short = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
+        let short = with_dispatch_hint(short, "reviewer", None, None, "codex", None, |_| true);
+        assert!(block(&short).contains(&item("See `aida dispatch request --help`.")));
         assert!(refused.contains("--branch '<NEW-BRANCH>'"), "{refused}");
         assert!(
             refused.contains("choose a name that does not already exist"),
