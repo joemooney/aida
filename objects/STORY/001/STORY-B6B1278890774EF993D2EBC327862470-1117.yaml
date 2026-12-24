@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T15:34:57.135765484Z
+modified_at: 2026-12-24T16:36:05.329164751Z
 req_type: Story
 tags:
 - launch
@@ -84,6 +84,22 @@ comments:
   modified_at: 2026-12-24T15:32:38.950945004Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8e8-e6c7-7621-9a18-aa1817c67fd2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 172c9aefa60021e64bf0d759c5d3be31ff06c67e and the native working tree. Reviewed the merge-base diff and checked for untracked additions.
+    AC1: [evidence: behavioral-test] Parsed foreground Codex with a direct advisor grant returns advisor and the same posture as the explicit seat. The role notice remains in agent_launch.rs.
+    AC2: [evidence: behavioral-test] The original default returned advisor on positional TASK-12. Both forms for TASK-12 and PR-12 now exercise scope-derived roles and validate_request. The existing nondelegated refusal test is a_grant_that_does_not_delegate_keeps_the_bug_052_refusal.
+    AC3: [evidence: behavioral-test] The existing comparison against explicit advisor with contained = false exercises role_uncontained. Dispatch retains its background and --spec exclusions.
+    AC4: [evidence: behavioral-test] The table still checks absent, expired, child, inline and nonterminal grants.
+    Reviewed explicit roles, case and whitespace handling in the shared scope parser, empty and duplicate inputs, matching and conflicting spec forms, and the grant lookup boundary. Only the Codex background variant carries a positional scope. The conflict and delegation checks remain in their existing paths. The tests exercise the default and validation functions directly. No live vendor was launched.
+    test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 16852 filtered out; finished in 3.10s
+    The two-file patch has 51 insertions, six above the cap. The test supplies the parsed scope flag to the helper and does not invoke dispatch_agent_new itself.
+  created_at: 2026-12-24T16:36:05.329164751Z
+  modified_at: 2026-12-24T16:36:05.329164751Z
+  session_id: 01a2a8b0a0e4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
