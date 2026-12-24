@@ -39,7 +39,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:30:33.110562680Z
-modified_at: 2026-12-21T05:57:15.728021358Z
+modified_at: 2026-12-24T23:58:46.875851274Z
 req_type: Epic
 tags:
 - agent
@@ -76,6 +76,18 @@ comments:
   modified_at: 2026-12-20T15:10:56.161751358Z
   session_id: 01a293e4-a2e6-7352-84b1-ea566993dfa6
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2aa7e-33ac-7f60-9e24-6ea1506856b7
+  author: joe
+  content: |-
+    ADVISOR REVIEW 2026-12-24 (Joe asked the advisor to decide): branch feat/epic-614-hooks-architecture (c48cb8b2016, by Antigravity) is NOT approved. Phase 1 landed as #6380 (STORY-4419). The rest was read, not run. The sketch asked for on 2026-12-20 was not written, and the code has the problems it was meant to settle:
+    1. The guard allows when it fails: the agy PreToolUse line ends in `|| printf '{}'`, and a missing aida binary also allows.
+    2. The new git guard is weaker than aida-git-guardrails.sh. By the code it lets through: `git -C DIR push --force origin main` (DIR is taken for the subcommand), `git push origin +main`, `git push --force` without a target, force-push to develop and aida-store, plain `git reset --hard`, `git clean -f`, `git checkout -- .`, `git stash drop`, deleting a protected branch, and recursive deletes of checkouts.
+    3. That makes two git guards with different rules, one in shell and one in Rust.
+    4. Scripts in the user's hooks folder could deny or add text inside every agent turn, a new way to steer agents that no present need asks for.
+    Decision: STORY-4417 and STORY-4420 rejected. STORY-4418 stays Draft with one narrow purpose: Antigravity has no git or advisor guard on its tool calls today; feed its calls to the EXISTING guard scripts, refuse when the guard fails, at most 300 lines. The branch and its worktree are kept, nothing was deleted.
+  created_at: 2026-12-24T23:58:46.875851274Z
+  modified_at: 2026-12-24T23:58:46.875851274Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29001-54a1-7902-9dd5-eb14c3933622
   author: joe
