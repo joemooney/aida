@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-17T06:23:22.666941906Z
+modified_at: 2026-12-24T19:29:48.788275833Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -462,6 +462,12 @@ comments:
   modified_at: 2026-12-14T04:30:04.737950103Z
   session_id: 01a27299-2703-71e1-a37a-299cff7a08b5
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2a987-f47b-7242-9ea7-73d18e2877a8
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Needs a new cut together with its parent anyway; STORY-3529 stays and carries the topic.'
+  created_at: 2026-12-24T19:29:48.788275833Z
+  modified_at: 2026-12-24T19:29:48.788275833Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a270c9-13ff-77a1-801c-23a4d953dea3
   author: joe
