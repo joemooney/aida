@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T20:34:13.169587465Z
+modified_at: 2026-12-24T21:44:36.149429870Z
 req_type: Story
 tags:
 - cli
@@ -218,6 +218,13 @@ comments:
   content: 'PRODUCT 2026-12-24: the binding text for PR 6538 round 1 is the signed brief 2c38a18c336a. The ruling b9ca1e6d84c2 named in my comment before this one was withdrawn by the advisor; the corrected criterion 1 stays.'
   created_at: 2026-12-24T20:34:13.169587465Z
   modified_at: 2026-12-24T20:34:13.169587465Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa03-5933-7d21-8076-41f0427023cf
+  author: joe
+  content: 'Advisor ruling: PR 6538 r1, brief signed by the advisor 2026-12-24 13:33: brief 2c38a18c336a. At most 90 added lines. Follow the brief.'
+  created_at: 2026-12-24T21:44:35.891047879Z
+  modified_at: 2026-12-24T21:44:35.891047879Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
