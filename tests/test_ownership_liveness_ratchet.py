@@ -26,12 +26,12 @@ PROBES = {
 }
 
 
-def sites(source):
+def sites(source, probes=PROBES):
     tokens = LEX.tokens(source)
     aliases = {}
     # A reference/import counts as a site too. Aliased calls cannot hide one.
     for i, token in enumerate(tokens):
-        if token in PROBES and tokens[i + 1:i + 2] == ["as"] and i + 2 < len(tokens):
+        if token in probes and tokens[i + 1:i + 2] == ["as"] and i + 2 < len(tokens):
             aliases[tokens[i + 2]] = token
     result = Counter()
     scopes, pending, depth = [], None, 0
@@ -50,7 +50,7 @@ def sites(source):
         elif token == ";":
             pending = None
         probe = aliases.get(token, token)
-        if probe in PROBES and (i == 0 or tokens[i - 1] != "fn"):
+        if probe in probes and (i == 0 or tokens[i - 1] != "fn"):
             scope = scopes[-1][1] if scopes else "<module>"
             result[f"{scope}:{probe}"] += 1
     return result
@@ -77,6 +77,17 @@ def inventory():
 
 
 class OwnershipLivenessRatchet(unittest.TestCase):
+    # trace:STORY-4484 | ai:claude
+    def test_one_process_is_read_without_a_walk_over_all(self):
+        crates = ("aida-core", "aida-cli-lib", "aida-cli", "aida-mcp", "aida-testkit")
+        paths = [p for c in crates for p in sorted((ROOT / c / "src").rglob("*.rs"))]
+        found = {f"{p.relative_to(ROOT).as_posix()}:{site}": n for p in paths
+                 if "/tests/" not in p.as_posix()
+                 for site, n in sites(p.read_text(), {"refresh_pids_specifics"}).items()}
+        only = {"aida-core/src/liveness.rs:pid_is_alive_impl:refresh_pids_specifics": 1}
+        self.assertEqual(found, only, "look one process up with System::refresh_process_specifics"
+                         "(pid, ..): on Linux refresh_pids_specifics reads all of /proc")
+
     def test_no_new_legacy_sites(self):
         baseline = json.loads(BASELINE.read_text())
         growth = {key: count for key, count in inventory().items() if count > baseline.get(key, 0)}

@@ -698,10 +698,8 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
     let mut seen = std::collections::HashSet::new();
     let mut sys = System::new();
     while seen.insert(cur) {
-        sys.refresh_pids_specifics(
-            &[cur],
-            ProcessRefreshKind::new().with_cmd(UpdateKind::Always),
-        );
+        // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+        sys.refresh_process_specifics(cur, ProcessRefreshKind::new().with_cmd(UpdateKind::Always));
         let Some(proc) = sys.process(cur) else { break };
         out.push(ProcEntry {
             pid: cur.as_u32(),
