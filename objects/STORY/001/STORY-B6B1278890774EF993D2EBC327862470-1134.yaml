@@ -1,0 +1,36 @@
+id: 01a2a82c-12df-77c3-bf5d-1c887aa80ccf
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1134
+title: 'Review PR-6525: [AI:claude] fix(whoami): a grant that was read in time is shown, also when the rest of the view was slow (Refs STORY-4484)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a81e`) for branch `story-4484-late-read`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6525>
+  - Branch: `story-4484-late-read` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4484
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6525` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T13:09:50.431257730Z
+modified_at: 2026-12-24T13:09:50.431257730Z
+req_type: Story
+filed_at:
+  code_sha: ead0276050179d6f4eae17e2221536648df39f75
+  branch: story-4484-late-read
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7b829cd0e98
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
