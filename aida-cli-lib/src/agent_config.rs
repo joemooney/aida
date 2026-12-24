@@ -330,7 +330,12 @@ pub(crate) fn load_agents_tool_bool(
 
 // trace:STORY-567 | ai:codex
 pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bool> {
-    let mut contained = false;
+    Ok(contained_and_alias(project_root)?.0)
+}
+
+// trace:STORY-4484 | ai:claude — also whether `[contained] enable` set it last.
+fn contained_and_alias(project_root: &std::path::Path) -> Result<(bool, bool)> {
+    let (mut contained, mut alias) = (false, false);
     if let Some(home) = aida_home_dir() {
         if let Some(v) = read_agents_bool_from_file(&home.join(".aida/agents.toml"), "contained")? {
             contained = v;
@@ -353,7 +358,7 @@ pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bo
     // trace:BUG-2146 | ai:claude
     if let Some(found) = config_lookup(cfg.as_ref(), "contained", "enable") {
         match found.as_bool() {
-            Some(v) => contained = v,
+            Some(v) => (contained, alias) = (v, true),
             None => anyhow::bail!(
                 "`[contained] enable` in {} must be a boolean (true or false), but is {} — \
                  fix the value (or remove the key) and retry",
@@ -362,7 +367,7 @@ pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bo
             ),
         }
     }
-    Ok(contained)
+    Ok((contained, alias))
 }
 
 // trace:TASK-1482 | ai:claude
@@ -823,8 +828,17 @@ pub(crate) struct ContainmentSettings {
 impl ContainmentSettings {
     /// `role` is the seat's role, if its table applies to this launch.
     pub(crate) fn read(project_root: &std::path::Path, role: Option<&str>) -> Result<Self> {
-        Ok(Self {
-            contained: load_agents_contained(project_root)?,
+        Ok(Self::read_with_alias(project_root, role)?.0)
+    }
+
+    /// Also whether `[contained] enable` decided `contained`; never compared.
+    pub(crate) fn read_with_alias(
+        project_root: &std::path::Path,
+        role: Option<&str>,
+    ) -> Result<(Self, bool)> {
+        let (contained, alias) = contained_and_alias(project_root)?;
+        let settings = Self {
+            contained,
             role_uncontained: match role {
                 Some(role) => {
                     let (user, project) = role_contained(project_root, role)?;
@@ -833,16 +847,22 @@ impl ContainmentSettings {
                 None => false,
             },
             bypass: load_agents_bypass(project_root)?,
-        })
+        };
+        Ok((settings, alias))
     }
 
     /// A launch's state for `role` and the setting that decides it, role table first.
     // trace:STORY-4484 | ai:claude
-    pub(crate) fn launch_state(&self, role: &str) -> (&'static str, Option<String>) {
+    pub(crate) fn launch_state(&self, role: &str, alias: bool) -> (&'static str, Option<String>) {
         let off = format!("[agents.roles.{role}] contained = false");
+        let on = "[contained] enable = true in .aida/config.toml"; // trace:STORY-4484 | ai:claude
         let (state, source) = match (self.role_uncontained, self.bypass, self.contained) {
             (true, ..) => ("uncontained", off),
+            (_, true, true) if alias => {
+                ("conflict", "[agents] bypass and [contained] enable".into())
+            }
             (_, true, true) => ("conflict", "[agents]".into()),
+            (_, false, true) if alias => ("contained", on.into()),
             (_, false, true) => ("contained", "[agents] contained = true".into()),
             (_, true, false) => ("bypass", "[agents] bypass = true".into()),
             _ => return ("native", None),
