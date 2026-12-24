@@ -1,0 +1,34 @@
+id: 01a2a93f-8e3f-70a1-a7d0-22d53e824bf3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-713
+title: 'Review PR-6536: [AI:codex] fix(lane): unused build cache generations are collected although an old seat clone exists (Refs BUG-3002)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a8fa`) for branch `bug-3002-lane-base-gc`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6536>
+  - Branch: `bug-3002-lane-base-gc` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3002
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6536` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T18:10:44.415861571Z
+modified_at: 2026-12-24T18:10:44.415861571Z
+req_type: Story
+filed_at:
+  code_sha: bc97839d48dab94ac4b47b02c2d586ea682755d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: bc97839d48d
+  session: 01a2a8fa0922
