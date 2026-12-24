@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:43:55.025623Z
-modified_at: 2026-11-26T05:39:26.114582508Z
+modified_at: 2026-12-24T19:39:45.874596435Z
 req_type: Bug
 tags:
 - lanes
@@ -541,6 +541,12 @@ comments:
   content: 'Folded finding from TASK-3837 (rejected as obsolete 2026-11-25): when BUG-2706 resumes, the lane_hosts claim snapshot must not abort on a non-UTF-8 sibling pathname (use OsStr, or skip with a warning) and needs a test.'
   created_at: 2026-11-26T05:39:26.114582508Z
   modified_at: 2026-11-26T05:39:26.114582508Z
+- id: 01a2a991-1093-7981-8bde-4b3792535ed2
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Overtaken: its source fix BUG-2726 has landed (a pickup no longer pushes a head that only holds a merge). Review-time deferral did not converge in 8 rounds. Reopen if reviews of merge-only heads are seen again.'
+  created_at: 2026-12-24T19:39:45.874596435Z
+  modified_at: 2026-12-24T19:39:45.874596435Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1fab5-4cdf-7d90-8cae-173a80defcd1
   author: joe
