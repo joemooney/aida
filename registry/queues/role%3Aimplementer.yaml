@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a920-625f-7553-9d7d-ced79ec65966
+  position: -2601000
+  added_by: role:implementer
+  note: 'PR 6537 r1: an advisor refusal still recommends another role when a grant of that role was rejected'
+  added_at: 2026-12-24T18:55:28.499140878Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a8a1-75f7-7711-b27b-e7e0f68437dc
   position: -2600000
   added_by: role:implementer
