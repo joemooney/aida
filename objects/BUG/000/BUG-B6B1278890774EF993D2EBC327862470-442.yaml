@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-18T07:15:10.080402678Z
-modified_at: 2026-12-19T09:34:34.914596061Z
+modified_at: 2026-12-24T19:37:07.910790092Z
 req_type: Bug
 tags:
 - operator-held
@@ -48,10 +48,16 @@ history:
   author: joe
   timestamp: 2026-11-25T21:20:24.578413900Z
   changes: []
+- id: 01a2a98e-a90e-71c1-83d7-1b5219e09ec7
+  author: joe
+  timestamp: 2026-12-24T19:37:08.622268408Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-11-25T21:20:24.451979772Z
-deferred_until: date:2026-12-09
-deferred_reason: 'advisor backlog pass 2026-11-25: off the current throughput path'
+deferred_until: manual:advisor
+deferred_reason: Again when it happens again, or when a safe integration fixture exists (review 2026-12-18)
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
