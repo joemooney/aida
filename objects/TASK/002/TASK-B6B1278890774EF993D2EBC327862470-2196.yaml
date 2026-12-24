@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T12:29:25.088399999Z
+modified_at: 2026-12-24T13:03:39.701751357Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -731,6 +731,23 @@ comments:
   modified_at: 2026-12-24T12:26:57.968300074Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a826-242c-7ff3-a8de-69ce9635633c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4f918fb30ce8d54ed978a82d2680ee3220e7f4ef (lane merge of b1228c2816e with main), origin/main...HEAD and the pending two-file patch for PR 6524. Host publication needs one commit directly on b1228c2816e.
+
+    A1: [evidence: behavioral-test] deputy_shell_cmd.rs:972,995,1034 and deputy_shell/tests.rs:67,3905–3949,3986–4023 cover live and stopped runners, missing queues, queued and running jobs, script and digest omission and grant redaction. Unknown runner mapping has a direct unit check. A2 and A3 belong to earlier slices.
+
+    Recovery: [evidence: behavioral-test] deputy_shell_cmd.rs:1099–1109 now matches main and docs/cli/06-roles-sessions.md:856. deputy_shell/tests.rs:3883 checks the saved status, finish time, whole record and single audit event across text then JSON. Without recovery the disk status was running. Separately, exists() returned success on a denied queue, the old .ok() chain lost the malformed loop diagnostic and enabling grant details exposed the fixture prefix in JSON. All mutations reverted.
+
+    Probes covered state spelling and shared filtering, malformed and unreadable loop records (supervisor.rs:42, tests.rs:3973), missing, single and multiple jobs, and repeated reads after runner death. Forecasting observes claim eligibility without granting authority. No tests weakened. Mode 0400 traversal remains deferred by ruling. CI at the new head awaits host publication.
+
+    test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 16833 filtered out; finished in 30.02s
+  created_at: 2026-12-24T13:03:21.145317986Z
+  modified_at: 2026-12-24T13:03:39.701751300Z
+  session_id: 01a2a806acaa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
@@ -866,6 +883,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a826-7191-76b0-aee0-6356fffada3e
+  author: dirtlab
+  timestamp: 2026-12-24T13:03:41.457937754Z
+  session_id: 01a2a806acaa
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
