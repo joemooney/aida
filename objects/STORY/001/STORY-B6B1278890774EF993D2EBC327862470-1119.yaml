@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T12:09:47.898654517Z
+modified_at: 2026-12-24T12:12:55.620709277Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
@@ -129,6 +129,14 @@ comments:
   modified_at: 2026-12-24T12:08:42.382150196Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a7f7-f887-7173-90a4-b05820f78243
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 05:14 MST, PR #6523 (STORY-4484 slice 3), round 1, codex CHANGES REQUESTED at 24cb6e69bc5: one finding, in the new test only.
+    one_process_lookups_keep_their_answers must not index chain[1] unconditionally. Parent PID 1 -> assert chain.len() == 1 (live_ancestry stops before PID 1); any other parent -> chain[1].pid equals the parent. The later checks run in both cases. Tests only, at most 10 added lines, one commit, no product code. Landing only on a clean approval.
+  created_at: 2026-12-24T12:12:55.620709277Z
+  modified_at: 2026-12-24T12:12:55.620709277Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
