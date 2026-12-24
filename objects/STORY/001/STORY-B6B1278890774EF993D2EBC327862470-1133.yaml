@@ -1,5 +1,6 @@
 id: 01a2a7f3-5150-71b1-a07b-4348bdd575f3
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1133
+agreed_id: STORY-4508
 title: 'Review PR-6523: [AI:claude] perf(process): one process is looked up without a walk over all processes (Refs STORY-4484)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a796`) for branch `story-4484-pid-lookup`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T12:08:08.574997766Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a800-82fe-7d30-b308-a0b7c735569c
+  author: joe
+  timestamp: 2026-12-24T12:22:15.550784632Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
