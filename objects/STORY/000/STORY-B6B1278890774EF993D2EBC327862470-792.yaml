@@ -30,12 +30,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T18:22:17.825621431Z
-modified_at: 2026-12-24T19:31:02.512244860Z
+modified_at: 2026-12-24T19:31:06.923342816Z
 req_type: Story
 tags:
 - architecture
 - landing
-- operator-held
 - process-policy
 comments:
 - id: 01a1eac0-18fb-7860-bb3d-4b345588aee1
@@ -93,10 +92,11 @@ history:
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-17T18:24:11.584656328Z
-deferred_until: manual:advisor
-deferred_reason: Small pain since the deputy ships gate PRs; first step is a classification table
+- id: 01a2a989-264e-77c0-878c-c7b5d6380b84
+  author: joe
+  timestamp: 2026-12-24T19:31:07.470420820Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 56e8400a2d6ae98df4125c9a65b8563449f508c6
   branch: main
