@@ -604,16 +604,25 @@ fn bug_3003_advisor_refusals_name_the_advisor_role_not_the_last_used() {
     let at = "2099-01-01T00:00:00Z";
     let role = format!("name = \"integrator\"\ncreated_at = \"{at}\"\nlast_active_at = \"{at}\"\n");
     std::fs::write(roles.join("integrator.toml"), role).unwrap();
-    let _ambient = AmbientGuard::hermetic(tmp.path(), None);
-    for args in [&["--status", "approved"][..], &["--mode", "drive"]] {
-        let message = edit_refusal(&store, args);
-        assert!(message.contains("needs advisor authority"), "{message}");
-        assert!(message.contains("aida role enter advisor"), "{message}");
-        let stale = ["interactive session", "aida role enter integrator"];
-        assert!(!stale.iter().any(|s| message.contains(s)), "{message}");
-    }
+    let refusals = |named: &[&str]| {
+        for args in [&["--status", "approved"][..], &["--mode", "drive"]] {
+            let message = edit_refusal(&store, args);
+            assert!(message.contains("needs advisor authority"), "{message}");
+            assert!(message.contains("aida role enter advisor"), "{message}");
+            let stale = ["interactive session", "aida role enter integrator"];
+            assert!(!stale.iter().any(|s| message.contains(s)), "{message}");
+            assert!(named.iter().all(|s| message.contains(s)), "{message}");
+        }
+    };
+    let ambient = AmbientGuard::hermetic(tmp.path(), None);
+    refusals(&[]);
     let message = queue_gate_refusal(&store);
     assert!(message.contains("aida role enter integrator"), "{message}");
+    drop(ambient);
+    let id = mint_grant_for(tmp.path(), HERMETIC_TEST_USER, "integrator", &[]);
+    edit(&id, |g| g.expires_at = past());
+    let _ambient = AmbientGuard::hermetic_with_grant(tmp.path(), Some("integrator"), &id);
+    refusals(&[&id[..8], "(integrator) was rejected", "expired at"]);
 }
 
 /// Blocking review item 2 (AC3 / sketch T2): one rejection table drives BOTH
@@ -767,7 +776,9 @@ fn one_rejection_table_drives_the_edit_gate_and_review_record() {
                 let sentence = grant_check(root)
                     .rejection_sentence()
                     .unwrap_or_else(|| panic!("{case}: the fixture must be rejected"));
-                assert_names_rejection(case, &edit_message, &id, &sentence, phrase);
+                let other_seat = !sentence.contains("(advisor)");
+                let s = sentence.split(" Re-enter").next().filter(|_| other_seat);
+                assert_names_rejection(case, &edit_message, &id, s.unwrap_or(&sentence), phrase);
                 let review_message = format!(
                     "{:#}",
                     review.expect_err("review record must refuse a rejected grant")

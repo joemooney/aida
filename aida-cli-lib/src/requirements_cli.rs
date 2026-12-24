@@ -3152,7 +3152,9 @@ fn run_add(
                     if let Some(m) = mode {
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
-                            "--mode sets the advisor's routing classification and needs advisor authority"
+                            "--mode sets the advisor's routing classification and needs advisor \
+                             authority. Enter the advisor role with `aida role enter advisor`.{}",
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         req.execution_mode = Some(
@@ -3943,8 +3945,9 @@ fn run_add(
                                     "{} was filed but NOT queued: queuing work for execution needs \
                                      advisor authority. Enter the advisor role at an interactive \
                                      TTY with `aida role enter advisor`, or leave it for advisor \
-                                     triage: the spec landed as a draft.",
-                                    did
+                                     triage: the spec landed as a draft.{}",
+                                    did,
+                                    crate::role::advisor_recovery_sentence()
                                 ),
                                 QueueAtFilingRefusal::NotApproved => anyhow::bail!(
                                     "{} is `{}`, not Approved — `--queue` only enqueues Approved work \
@@ -8883,8 +8886,9 @@ fn run_edit(
                             anyhow::bail!(
                             "--mode sets the advisor's routing classification and needs advisor \
                              authority. Enter the advisor role at an interactive TTY with \
-                             `aida role enter advisor`, or leave it for advisor grooming.{}",
-                            team_role_refusal_clause()
+                             `aida role enter advisor`, or leave it for advisor grooming.{}{}",
+                            team_role_refusal_clause(),
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         let mode_before = req.execution_mode.map(|m| m.to_string());
