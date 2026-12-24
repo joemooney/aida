@@ -18,8 +18,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:47:15.269275181Z
+modified_at: 2026-12-24T18:52:38.377355179Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:4160547e
+- deferred-comment:finding-hash:4ddcb1f8
+- deferred-comment:finding-hash:dc5d87a8
 comments:
 - id: 01a2a960-fc45-7623-8950-5b30f8fb5015
   author: lane-recovery
@@ -28,6 +32,42 @@ comments:
   modified_at: 2026-12-24T18:47:15.269269292Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a965-e843-74e2-b839-0513e6d768ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc5d87a8
+
+    from-review:PR-6537
+    Reviewed sha: 288bce87a73d3e36e02603b2155c75fddb331c1a
+
+    BUG-3003 AC2 says “A refusal that needs advisor authority never recommends entering another role.” With an expired or revoked integrator grant, `aida edit TASK-1 --status approved` should identify the grant and recommend only advisor. The new role.rs:381–391 helper forwards the entire rejection from gate/seat_authority.rs:906–929, so requirements_cli.rs:9047 appends `Re-enter it at a terminal: aida role enter integrator` after the advisor command. The same path serves queue advance and rework. Keep the grant prefix, seat and reason, but omit the generic renewal command on advisor refusals. Cover a rejected non-advisor grant and preserve the dispatch hint.
+  created_at: 2026-12-24T18:52:37.827147945Z
+  modified_at: 2026-12-24T18:52:37.827147945Z
+  session_id: 01a2a9637da9
+- id: 01a2a965-e977-79d2-9c4a-96395300da5a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ddcb1f8
+
+    from-review:PR-6537
+    Reviewed sha: 288bce87a73d3e36e02603b2155c75fddb331c1a
+
+    BUG-3003 AC2 says “A rejected grant (expired, revoked) is still named.” With an expired advisor grant, `aida edit TASK-1 --mode drive` and `aida add --status approved --queue` should identify the rejected grant and reason. The changed messages at requirements_cli.rs:8884–8887 and :3941–3947 supply only the advisor instruction and, for edit, a clause for a valid seat. Neither renders the rejection. Include the advisor-specific diagnostic on both paths and check the actual refusal text with expired and revoked grants.
+  created_at: 2026-12-24T18:52:38.135338402Z
+  modified_at: 2026-12-24T18:52:38.135338402Z
+  session_id: 01a2a9637da9
+- id: 01a2a965-ea69-7f31-bea8-4d0b60f056a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4160547e
+
+    from-review:PR-6537
+    Reviewed sha: 288bce87a73d3e36e02603b2155c75fddb331c1a
+
+    BUG-3003 informational scope follow-up. `aida queue rework --help` still says to run as advisor or from an interactive terminal, explicitly extending that advice to edit and queue add (aida-cli-lib/src/queue_cmd_args.rs:1304–1306). Replace it with the advisor command to match docs/cli/04-git-lifecycle.md:874. Also cover the separate creation-time `aida add --mode drive` refusal at requirements_cli.rs:3155, which lacks the command.
+  created_at: 2026-12-24T18:52:38.377350628Z
+  modified_at: 2026-12-24T18:52:38.377350628Z
+  session_id: 01a2a9637da9
 history:
 - id: 01a2a921-97d3-74a0-868c-9cb2ff5f7655
   author: joe
