@@ -637,7 +637,7 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
     KnobSpec {
         section: "seat.default_delegations",
         key: "*",
-        doc: "Default child seats delegated by `aida role enter <seat>` when neither `--delegate-seat` nor `--no-delegate` is passed (advisor defaults to advisor, implementer, integrator, reviewer; always intersected with your team roster). Global ~/.aida/config.toml sets or widens defaults; project .aida/config.toml may only narrow them.",
+        doc: "Default child seats delegated by `aida role enter <seat>` when neither `--delegate-seat` nor `--no-delegate` is passed (advisor defaults to advisor, implementer, integrator, reviewer, every other seat to itself; always intersected with your team roster). Global ~/.aida/config.toml sets or widens defaults; project .aida/config.toml may only narrow them.",
         default: "advisor = [\"advisor\", \"implementer\", \"integrator\", \"reviewer\"]",
         edit: EditSafety::ReadOnly {
             reason: "seat delegation policy — edit ~/.aida/config.toml deliberately",
@@ -4062,10 +4062,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
         let seats = "advisor product implementer integrator reviewer".split(' ');
         let delegation = |key: &'static str| {
             let resolved = seat::resolve_default_delegations(Some(project_root), key);
-            let value = match resolved.seats.is_empty() {
-                true => "(none)".to_string(),
-                false => resolved.seats.join(", "),
-            };
+            let value = seat_list_text(&resolved.seats);
             let source = match resolved.source {
                 CapSource::Default => PolicySource::Default,
                 CapSource::Global => PolicySource::GlobalConfig,
@@ -4188,6 +4185,14 @@ fn config_knob_doc(section: &str, key: &str) -> (&'static str, &'static str) {
     }
 }
 
+// trace:STORY-4485 | ai:claude — a list of seats as `config show` and the menu print it.
+fn seat_list_text(seats: &[String]) -> String {
+    seats
+        .is_empty()
+        .then(|| "(none)".into())
+        .unwrap_or_else(|| seats.join(", "))
+}
+
 /// `aida config menu` — assemble the configurable-item rows from the live
 /// policy registry (the same source `aida config show` walks) and launch the
 /// navigable TUI. Read + navigate only for this slice; inline editing is a
@@ -4231,10 +4236,15 @@ pub(crate) fn handle_config_menu_command() -> Result<()> {
 // trace:STORY-661
 #[cfg(feature = "tui")]
 fn build_config_menu_items(project_root: &std::path::Path) -> Vec<aida_tui::ConfigMenuItem> {
+    use crate::gate::seat_authority::builtin_default_delegations;
     let mut items = Vec::new();
     for section in policy_registry(project_root) {
         for row in &section.rows {
             let (explanation, default) = config_knob_doc(section.section, row.key);
+            let default = match section.section {
+                "seat.default_delegations" => seat_list_text(&builtin_default_delegations(row.key)),
+                _ => default.to_string(), // trace:STORY-4485 | ai:claude — a seat's own default
+            };
             let edit = config_knob_edit_kind(section.section, row.key);
             let read_only_reason = config_knob_readonly_reason(section.section, row.key);
             items.push(aida_tui::ConfigMenuItem {
@@ -5429,6 +5439,33 @@ mod bug_533_config_show_tests {
         want[1] = "product = (none) (GlobalConfig)".into();
         want[2] = "implementer = (none) (ProjectConfig)".into();
         assert_eq!(rows(), want);
+    }
+
+    #[cfg(feature = "tui")]
+    #[test]
+    fn story_4485_the_menu_shows_each_seats_own_built_in_default() {
+        // trace:STORY-4485 | ai:claude
+        let (dir, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let items = || build_config_menu_items(dir.path()).into_iter();
+        let rows = || {
+            let rows = items().filter(|i| i.section == "seat.default_delegations");
+            rows.map(|i| format!("{}: {} / {} ({})", i.name, i.value, i.default, i.scope))
+                .collect::<Vec<_>>()
+        };
+        let own = |seat: &str| format!("{seat}: {seat} / {seat} (default)");
+        let four = "advisor, implementer, integrator, reviewer";
+        let mut want = vec![format!("advisor: {four} / {four} (default)")];
+        want.extend(["product", "implementer", "integrator", "reviewer"].map(own));
+        assert_eq!(rows(), want);
+        std::fs::create_dir_all(home.path().join(".aida")).unwrap();
+        let body = "[seat.default_delegations]\nproduct = []\n";
+        std::fs::write(home.path().join(".aida/config.toml"), body).unwrap();
+        want[1] = "product: (none) / product (~/.aida/config.toml)".into();
+        assert_eq!(rows(), want);
+        let inline = items().find(|i| i.name == "inline_grant_max_hours");
+        let registry = config_knob_spec("seat", "inline_grant_max_hours").unwrap();
+        assert_eq!(inline.unwrap().default, registry.default);
     }
 
     #[test]
