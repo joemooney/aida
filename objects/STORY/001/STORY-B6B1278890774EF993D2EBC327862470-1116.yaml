@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T19:14:58.454891206Z
+modified_at: 2026-12-24T20:12:58.136357667Z
 req_type: Story
 tags:
 - cli
@@ -153,6 +153,21 @@ comments:
     A reference merge (commit 7ffee5129464, `(Refs STORY-4487)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T11:13:40.508671370Z
   modified_at: 2026-12-24T11:13:40.508671370Z
+- id: 01a2a9af-7758-7be0-89a4-ce158396b58f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 798821226a53a1a68011075ef033e9e6cfee3539 plus the native seat's pending diff. The merge-base diff is empty. I reviewed all three pending files and found no untracked additions.
+
+    AC1: [evidence: behavioral-test] config_cmd_args.rs:160 and config_cmd.rs:1353, 1461–1532 route a role to the user file. The sole writer call follows the two-terminal and yes checks for false. story_4487_set_role checks both stream failures, No, blank, EOF, yes, nonterminal containment, malformed TOML, inline roles, backup bytes and the effective launch setting.
+    AC2: [evidence: behavioral-test] Existing permission_posture_lists_role_containment at config_cmd.rs:5800 covers show. The setter reuses role_effect at line 2232 and the launch root. The user false plus project true case reports the override.
+    AC3: [evidence: behavioral-test] config_cmd.rs:6707. Removing each of the terminal, answer and inline-table checks independently failed an assertion at lines 6728, 6735 and 6774. All restored. Existing bypass tests retain their assertions.
+
+    Probes: agent_new_role preserves the typed name. The new grammar rejects mixed case, punctuation and whitespace. TOML value decorations retain inline comments, multiple roles survive and duplicate tables refuse before backup. Checked empty roles, role scope, table shape and the no-role dispatch. The shared tier still has three variants. Help and catalog entries agree with Clap and the full snapshot passes. No changed contract blocks. Residual limits include concurrent external edits between read, backup and save, and a readback error if the project configuration is malformed. No reviewer verdict recorded.
+  created_at: 2026-12-24T20:12:58.136357667Z
+  modified_at: 2026-12-24T20:12:58.136357667Z
+  session_id: 01a2a97a147c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
