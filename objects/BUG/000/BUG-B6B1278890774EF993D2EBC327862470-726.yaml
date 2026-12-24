@@ -20,12 +20,12 @@ description: |
   - [x] A5. Lane overlays are handled exactly as today.
 
   OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T23:11:27.327298997Z
+modified_at: 2026-12-24T23:11:30.316074550Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -387,6 +387,15 @@ history:
       - [x] A5. Lane overlays are handled exactly as today.
 
       OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
+- id: 01a2aa52-ea0c-7962-a23d-eee8dc67fcc0
+  author: joe
+  timestamp: 2026-12-24T23:11:30.316068561Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 4c79cc2606196d6a85d6c07d41433ea044be92bd
@@ -397,3 +406,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-24T23:11:30.173922851Z
