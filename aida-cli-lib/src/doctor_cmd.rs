@@ -143,13 +143,20 @@ pub(crate) fn handle_doctor_command(
                     std::sync::Arc::new(SystemClock::default()),
                 );
                 let (report, reason) = if lone.as_deref() == Some("landing-drought") {
-                    let (policy, findings) = crate::landing_drought::scan(&exec)?;
+                    let (policy, findings) = match crate::landing_drought::scan(&exec) {
+                        Err(e) => return forge_unsupported("landing-drought", e, *json),
+                        Ok(scanned) => scanned,
+                    };
                     let reason = fail_on_findings
                         .then(|| policy.fail_reason(crate::landing_drought::failing(&findings)))
                         .flatten();
                     (DoctorReport::from_findings(findings), reason)
                 } else {
-                    let report = DoctorReport::from_findings(crate::stalled_reviews::scan(&exec)?);
+                    let findings = match crate::stalled_reviews::scan(&exec) {
+                        Err(e) => return forge_unsupported("stalled-reviews", e, *json),
+                        Ok(findings) => findings,
+                    };
+                    let report = DoctorReport::from_findings(findings);
                     let reason = (*fail_on_findings && !report.findings.is_empty())
                         .then(|| format!("{} stalled reviews", report.findings.len()));
                     (report, reason)
@@ -3089,6 +3096,27 @@ use sandbox::*;
 #[path = "doctor/vendors.rs"]
 mod vendors;
 use vendors::*;
+
+/// A GitLab project gets a "not supported" report and exit 0; every other
+/// scan error stays an error.
+// trace:BUG-2998 | ai:claude
+fn forge_unsupported(check: &str, e: anyhow::Error, json: bool) -> Result<()> {
+    let report = unsupported_report(check, e)?;
+    emit_doctor_report(report, None, doctor_render_mode(json), false, |_| {})
+}
+fn unsupported_report(check: &str, e: anyhow::Error) -> Result<DoctorReport> {
+    let Some(forge) = e.downcast_ref::<crate::stalled_reviews::UnsupportedForge>() else {
+        return Err(e);
+    };
+    let unsupported = Some(format!("{check} is {forge}"));
+    Ok(DoctorReport {
+        unsupported,
+        ..Default::default()
+    })
+}
+#[cfg(test)]
+#[path = "tests/bug_2998_doctor_report_unsupported_tests.rs"]
+mod bug_2998_doctor_report_tests;
 
 #[path = "doctor/report.rs"]
 mod report;
