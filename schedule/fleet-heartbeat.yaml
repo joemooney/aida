@@ -1,10 +1,7 @@
 job: fleet-heartbeat
-last_run: 2026-12-22T06:53:51.817231667Z
+last_run: 2026-12-24T04:50:08.394053245Z
 last_by:
   seat: advisor
-  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  session: 01a2a656-aa86-7d63-b2d3-f2790af5b335
   vendor: claude
 result: done
-note: 6441 merged into integration (promotion next); 6423 reword to Refs; 6438 r1 review; 3181 b1a lane.
-due_since: 2026-12-22T07:58:06.091973591Z
-due_reason: every 1h
