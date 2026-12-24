@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-1462",
+  "publishes": [
+    {
+      "at": "2026-12-24T18:23:01.117714355Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-24T17:15:27.895815041Z",
+      "spec": "STORY-1462",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Completed",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-24T17:16:24.621372581Z",
+      "spec": "STORY-1462",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-24T18:23:00.596144249Z",
+      "spec": "STORY-1462",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-24T18:23:00.598599832Z",
+      "spec": "STORY-1462",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
