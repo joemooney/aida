@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T15:27:51.398774885Z
+modified_at: 2026-12-24T15:32:25.643332419Z
 req_type: Story
 tags:
 - launch
@@ -56,6 +56,13 @@ comments:
   created_at: 2026-12-24T15:27:51.398774885Z
   modified_at: 2026-12-24T15:27:51.398774885Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a8ae-9ca3-7843-9d32-f156f02aec33
+  author: joe
+  content: 'Advisor ruling: PR 6530 r1, advisor 2026-12-24 (ruling 2a9361f39b6d): the entered-role default does not apply when the command has a spec in either form, --spec or the positional one; parse-level tests; at most 45 added lines, one commit on story-4486-entered-role. The brief 48f6663ae6a9 holds the full ruling.'
+  created_at: 2026-12-24T15:32:25.379094439Z
+  modified_at: 2026-12-24T15:32:25.379094439Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
