@@ -33,7 +33,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-09-23T01:51:28.894424654Z
-modified_at: 2026-12-24T17:44:12.952926267Z
+modified_at: 2026-12-24T18:22:52.326436542Z
 req_type: Story
 tags:
 - closure:pending
@@ -77,6 +77,13 @@ comments:
   created_at: 2026-12-24T17:44:12.952921021Z
   modified_at: 2026-12-24T17:44:12.952921021Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a94a-ab34-79b0-996a-0b85beffc384
+  author: joe
+  content: 'The compaction limit of the watchdog is 14 a day in this project since PR 6535 (landed 2026-12-24 11:22); the built-in default stays 4. Reason: with the 400k context ceiling a seat compacts about 2.6 times as often, so an ordinary peak of 3 becomes about 8 and the September storm''s 6 to 7 become 16 to 18. Proof in the PR with a real transcript of 5 compactions: 14 is silent, 4 and 1 trip. The spec was reopened only for this change and goes back to Completed.'
+  created_at: 2026-12-24T18:22:52.326436542Z
+  modified_at: 2026-12-24T18:22:52.326436542Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a0d23e-abc5-7370-a49d-f07da3a56217
