@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-05T11:57:09.850874621Z
+modified_at: 2026-12-24T19:25:10.067646575Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -498,6 +498,12 @@ comments:
   modified_at: 2026-12-05T11:57:09.850874621Z
   session_id: 01a2460d506b
   harness_version: codex-cli 0.167.0
+- id: 01a2a983-b3f5-76b0-a542-ddc9898b7358
+  author: joe
+  content: 'ADVISOR 2026-12-24: TASK-4271 (slice S2) is rejected after three refused designs (PRs 6214, 6219 and the pinned-anchor sketch). Still missing, for whoever takes this up: (1) condition C2, the seam guard against a direct Completed also covers the MCP server and the landing reconciler, not only aida-cli-lib; (2) the per-transport criteria checks go away, so that the S1 seam is the only rule; (3) review-story cover with several anchors: a vetoed anchor is skipped, and the completion SHA comes from the anchor that really completed. Start with a new sketch: decide only under the store lock.'
+  created_at: 2026-12-24T19:25:10.067646575Z
+  modified_at: 2026-12-24T19:25:10.067646575Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
