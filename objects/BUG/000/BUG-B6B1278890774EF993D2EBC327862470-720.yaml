@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T04:56:21.486161539Z
+modified_at: 2026-12-24T05:42:36.526550413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -854,6 +854,22 @@ comments:
   modified_at: 2026-12-24T04:53:25.379107792Z
   session_id: 01a2a656-aa86-7d63-b2d3-f2790af5b335
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a692-9f57-7380-87eb-23e799bfe104
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD bd003670e8e8c6814eb337c50df0a53f67ee4e62, the diff from origin/main, and the three pending native-seat files. The launcher merge remains in the branch.
+
+    - F1 [evidence: behavioral-test] `agent_registry_root.rs:304` requires an unended row and a recorded identity match. The command tests exercise the registered row with inverted timestamps, the token rebind with a sole crashed row and no IDs, and the seeded native-session match. The registered Codex fixture verifies that SessionStart records the registry ID. Each of the three corresponding mutations failed on the containment assertion.
+    - F2 [evidence: behavioral-test] `agent_rotation.rs:1356` starts with accepting runs, reloads the run, and checks the reservation recipient while reading the IDs. The corrupt-reservation fixture keeps both rows and asserts that generation, rotation age, and containment are omitted. The raw-census mutation failed on generation.
+    - Probes [evidence: manual-inspection] Verified consistent handle trimming, exact ID equality, reuse of the checked reservation decoder, and row counts of zero, one, and two through the affected paths. An absent reservation, a decoding error, or an owner mismatch drops the run. The patch reads existing display evidence without changing launch or registration authority. The first fallback-mutation run exposed bind maintenance removing the crashed fixture, so the test now models an old PID namespace that the binder cannot observe. The rerun failed on the expected label. The run and the reservation remain separate reads during a concurrent rebind.
+
+    All four listing tests passed on the restored source. The production check, formatting, 11 structural checks, the 441-test ratchet set, and 51 fast gates passed. The remaining publication checks are recorded separately on PR 6514.
+  created_at: 2026-12-24T05:42:36.526550413Z
+  modified_at: 2026-12-24T05:42:36.526550413Z
+  session_id: 01a2a6680314
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
