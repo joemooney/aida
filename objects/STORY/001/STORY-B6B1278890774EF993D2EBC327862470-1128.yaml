@@ -1,5 +1,6 @@
 id: 01a2a6ca-1c95-7790-ac44-106f08697e5b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1128
+agreed_id: STORY-4502
 title: 'Review PR-6516: [AI:claude] fix(launch): a refused lane launch offers only a branch name that dispatch accepts (Refs TASK-4406)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a6af`) for branch `task-4406-branch-rule`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T06:43:46.196478962Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a6cc-d2af-7270-a955-10c574c5ab28
+  author: joe
+  timestamp: 2026-12-24T06:46:10.863737395Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
