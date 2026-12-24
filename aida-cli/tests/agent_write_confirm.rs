@@ -183,6 +183,8 @@ fn typing_within(cmd: &mut Command, reply: &str, limit: Duration) -> (bool, std:
     let (stdout, stderr) = (dir.path().join("out"), dir.path().join("err"));
     let mut child = cmd
         .env("AIDA_AGENT_OUTPUT", "0")
+        .env("NO_COLOR", "1") // the prompts are compared as plain text
+        .env_remove("CLICOLOR_FORCE")
         .stdin(slave)
         .stdout(std::fs::File::create(&stdout).unwrap())
         .stderr(std::fs::File::create(&stderr).unwrap())
