@@ -367,14 +367,28 @@ pub(crate) fn roleless_recovery_sentence() -> String {
     let Ok(project_root) = find_project_root() else {
         return String::new();
     };
-    if let Some(rejection) =
-        crate::gate::seat_authority::grant_check(&project_root).rejection_sentence()
-    {
-        return format!(" {rejection}.");
+    if let Some(rejection) = grant_rejection_sentence(&project_root) {
+        return rejection;
     }
     roleless_recovery_line(&project_root)
         .map(|line| format!(" {line}."))
         .unwrap_or_default()
+}
+
+/// The tail of an advisor-authority refusal: the grant rejection when a grant
+/// was rejected, otherwise empty, because the refusal names the command.
+// trace:BUG-3003 | ai:claude
+pub(crate) fn advisor_recovery_sentence() -> String {
+    let root = find_project_root().ok();
+    root.and_then(|root| grant_rejection_sentence(&root))
+        .unwrap_or_default()
+}
+
+fn grant_rejection_sentence(project_root: &std::path::Path) -> Option<String> {
+    let check = crate::gate::seat_authority::grant_check(project_root);
+    check
+        .rejection_sentence()
+        .map(|rejection| format!(" {rejection}."))
 }
 
 pub(crate) fn role_restore_prompt_enabled(project_root: &std::path::Path) -> bool {
