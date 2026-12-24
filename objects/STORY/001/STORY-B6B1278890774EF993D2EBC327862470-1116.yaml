@@ -8,15 +8,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T08:25:02.518762590Z
+modified_at: 2026-12-24T08:28:23.781237961Z
 req_type: Story
 tags:
 - cli
 - config
 - containment
 - deferred-comment:finding-hash:493611b6
+- deferred-comment:finding-hash:4f76f159
 - deferred-comment:finding-hash:61e7b289
 - deferred-comment:finding-hash:8533b230
+- deferred-comment:finding-hash:90966595
 - deferred-comment:finding-hash:e5481c04
 comments:
 - id: 01a2a6e4-be87-79c2-aefa-417c1e5974c6
@@ -101,6 +103,30 @@ comments:
   modified_at: 2026-12-24T08:25:02.518756520Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a72a-66ba-7eb0-bd7f-6b5524878c46
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f76f159
+
+    from-review:PR-6517
+    Reviewed sha: ebce2762590e44bc862a3f280314bc9f256bbcff
+
+    STORY-4487 criterion 2 asks show to list each role’s setting and its effect. In a linked checkout with its own AIDA config and project role contained = true, an uninitialized primary checkout, and user role contained = false, config_cmd.rs:1346 resolves the primary and reports uncontained. The launcher falls back to the initialized linked checkout (agent_launch.rs:1348 and agent_registry_root.rs:1202) and preserves the general setting because of project true. Pinned main fda4477233e55d099e05b05eb587c25e38657784 made no role-specific claim. Use the launch root for the role rows or surface the root difference.
+  created_at: 2026-12-24T08:28:23.610716701Z
+  modified_at: 2026-12-24T08:28:23.610716701Z
+  session_id: 01a2a7289038
+- id: 01a2a72a-6765-70b1-9887-5b14896576e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:90966595
+
+    from-review:PR-6517
+    Reviewed sha: ebce2762590e44bc862a3f280314bc9f256bbcff
+
+    agent_config.rs:777–804 parses the files to enumerate role keys, then reparses them for each role. With N entries in one file this parses that file N+1 times, and edits during reporting can mix the enumeration and values. The shared report also adds those reads to existing consumers of vendor findings and rows, which made no role-count-dependent reads on pinned main fda4477233e55d099e05b05eb587c25e38657784. Read each file once for role reporting and avoid that work for vendor-only consumers.
+  created_at: 2026-12-24T08:28:23.781233322Z
+  modified_at: 2026-12-24T08:28:23.781233322Z
+  session_id: 01a2a7289038
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
