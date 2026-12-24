@@ -446,3 +446,10 @@
   note: 'manual condition older than 14 days; manual:joe: manual (waiting on joe to decide)'
   added_at: 2026-12-24T20:05:25.192914397Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a0d3f7-0e05-78f1-845b-e1f3df4d9513
+  position: 109000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:joe: manual (waiting on joe to decide)'
+  added_at: 2026-12-24T20:05:25.192914397Z
+  for_role: human
