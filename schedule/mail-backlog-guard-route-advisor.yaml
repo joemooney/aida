@@ -5,3 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: 'advisor: unread [handoff] from peer:herdr:advisor, 45m old: [handoff from herdr:advisor] From herdr''s review-findings triage (TASK-HOME-011,…; advisor: unread [handoff] from peer:aida-extensions:advisor, 31m old: [handoff from aida-extensions:advisor] Low priority, a misleading message. ''aida…'
+due_since: 2026-12-24T18:06:05.654515476Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-24T18:06:05Z
+  job: mail-backlog
+  error: 'advisor: unread [handoff] from peer:herdr:advisor, 45m old: [handoff from herdr:advisor] From herdr''s review-findings triage (TASK-HOME-011,…; advisor: unread [handoff] from peer:aida-extensions:advisor, 31m old: [handoff from aida-extensions:advisor] Low priority, a misleading message. ''aida…'
