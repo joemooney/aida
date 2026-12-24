@@ -1,14 +1,7 @@
 job: landing-drought-route
-last_run: 2026-12-22T05:47:34.745900932Z
+last_run: 2026-12-24T04:49:54.362541595Z
 last_by:
   seat: advisor
-  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  session: 01a2a656-aa86-7d63-b2d3-f2790af5b335
   vendor: claude
 result: done
-note: The guard ran (exit 1 = findings, not a timeout). Its one finding, PR-6428 approved without a train, was the landing job's 20-min batch wait; its train was submitted at 22:35.
-due_since: 2026-12-22T07:45:45.872963949Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-23T21:11:07.647268622Z
-  job: landing-drought
-  error: 'exit 1: '
