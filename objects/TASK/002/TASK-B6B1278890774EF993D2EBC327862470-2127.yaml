@@ -10,14 +10,15 @@ description: |
   AC2: [evidence: behavioral-test] Compare pinned baseline and candidate binaries under strict zero-tool confinement, applying BUG-2856's engine fix to both binaries when absent from the base. Use the official ReviewBench scorer on the seven diagnostic PRs and a newly sealed held-out set. Attach per-PR outputs and aggregate High and High+Medium precision, recall, F1 and F0.5, trap avoidance, coverage, partial outcomes, durations and timeout counts. Record configuration and data hashes so a second operator can repeat the comparison.
 
   Scope: Challenger refutation evidence only. Separate future specs own CodeGraph ranking, Pass-0 prompts, batching and checklist changes. Preserve Workbench UI files and runner authority. One AIDA spec and one PR.
-status: Approved
+status: Rejected
 priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-24T19:28:34.425934174Z
+modified_at: 2026-12-24T19:28:40.858634640Z
 req_type: Task
 tags:
+- groom-2026-12-24
 - review-engine
 - reviewbench
 comments:
@@ -415,6 +416,22 @@ history:
   timestamp: 2026-12-24T19:28:35.116037517Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a986-e80a-7c21-bfc2-9d24aae613b6
+  author: joe
+  timestamp: 2026-12-24T19:28:40.458864952Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a986-e99a-7d51-8837-ab7311251c7e
+  author: joe
+  timestamp: 2026-12-24T19:28:40.858625442Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: review-engine, reviewbench
+    new_value: groom-2026-12-24, review-engine, reviewbench
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
