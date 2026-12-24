@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:53:16.330808898Z
+modified_at: 2026-12-24T18:55:07.414343985Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -84,6 +84,13 @@ comments:
   created_at: 2026-12-24T18:53:16.330808898Z
   modified_at: 2026-12-24T18:53:16.330808898Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a968-2f4e-71e3-9826-818314699996
+  author: joe
+  content: 'Advisor ruling: PR 6537 r1, advisor 2026-12-24: the ruling file ruling-6537-r1.md, sha 34d227bca3e6, is the brief. Text only, at most 45 added lines. Taken by the integration seat, no lane.'
+  created_at: 2026-12-24T18:55:07.086437419Z
+  modified_at: 2026-12-24T18:55:07.086437419Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a921-97d3-74a0-868c-9cb2ff5f7655
   author: joe
