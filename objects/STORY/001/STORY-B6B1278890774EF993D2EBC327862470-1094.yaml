@@ -10,13 +10,15 @@ description: |
   3. Cover a supported terminal record, missing and untrusted records, the default zero tuple, multiple terminal records, a failed run after partial output, cancellation, size caps and secret-bearing output. Verify answer text parity for the opted-in fixture. Keep the current timeout, output bounds and redaction rules. Raw event streams and credential-bearing data are not returned.
 
   Other vendors and wiring these observations into provenance reporting are later slices.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
-modified_at: 2026-12-24T19:34:11.463285484Z
+modified_at: 2026-12-24T19:34:16.836480538Z
 req_type: Story
+tags:
+- groom-2026-12-24
 comments:
 - id: 01a28d0f-a2a5-7c03-b030-2485dc767eb2
   author: joe
@@ -124,6 +126,22 @@ history:
       3. Cover a supported terminal record, missing and untrusted records, the default zero tuple, multiple terminal records, a failed run after partial output, cancellation, size caps and secret-bearing output. Verify answer text parity for the opted-in fixture. Keep the current timeout, output bounds and redaction rules. Raw event streams and credential-bearing data are not returned.
 
       Other vendors and wiring these observations into provenance reporting are later slices.
+- id: 01a2a98c-03b9-7103-824c-46967e42cbb2
+  author: joe
+  timestamp: 2026-12-24T19:34:15.225450910Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98c-0a04-7c10-b83c-7d43430d6c68
+  author: joe
+  timestamp: 2026-12-24T19:34:16.836470958Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main
