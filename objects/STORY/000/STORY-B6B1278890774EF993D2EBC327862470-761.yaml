@@ -53,7 +53,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T03:41:07.856444Z
-modified_at: 2026-12-24T19:27:12.044925417Z
+modified_at: 2026-12-24T19:30:52.121162505Z
 req_type: Story
 tags:
 - containment
@@ -1448,6 +1448,12 @@ comments:
   modified_at: 2026-12-15T23:05:26.190108612Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
   harness_version: 2.1.348 (Claude Code)
+- id: 01a2a988-ebd4-7431-be8d-9917df289206
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Four commits of it are on main. The part with a risk (init stages the whole .codex folder, so a posture backup can be pushed) is criterion 1 of STORY-3315, which stays.'
+  created_at: 2026-12-24T19:30:52.121162505Z
+  modified_at: 2026-12-24T19:30:52.121162505Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1e0f7-c069-77f2-b73d-5d3a4f0f8d52
   author: joe
