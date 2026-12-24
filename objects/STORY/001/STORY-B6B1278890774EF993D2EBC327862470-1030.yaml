@@ -17,11 +17,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:18:09.505003004Z
-modified_at: 2026-12-24T19:28:17.735607011Z
+modified_at: 2026-12-24T19:28:20.893107279Z
 req_type: Story
 tags:
 - area:review-engine
-- operator-held
 comments:
 - id: 01a262b0-2afd-73b0-b79b-f2402408d4f4
   author: joe
@@ -98,10 +97,11 @@ history:
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-18T23:59:15.463435524Z
-deferred_until: manual:advisor
-deferred_reason: 'Advisor ruling 2026-12-18 16:58 MST: deferred. The hold of 2026-12-11 stands: no gain was measured. Reopen with a changed design, or with a larger sample that shows a gain. Keep the branch.'
+- id: 01a2a986-9eaa-7522-af45-5ee083c909e7
+  author: joe
+  timestamp: 2026-12-24T19:28:21.674081679Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 46061f5130223218c3e4a2780351e0bdf3a17b8d
   branch: main
