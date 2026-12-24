@@ -1,0 +1,21 @@
+{
+  "id": "332ccce0-fd74-4821-b6e1-8b33a05cd9ad",
+  "thread_id": "332ccce0-fd74-4821-b6e1-8b33a05cd9ad",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798093491796,
+  "body": "Handoff-Id: ho-64185628\nKind: request\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\nRef-Spec: BUG-43\n\nWithdrawn: no ruling needed on aida-extensions !64 (BUG-43, request ho-8be86a6f). We tried the case, codex is right, and it goes into a fix round. If you have already recorded an approval at d766e0f2, please tell me. I will ask for a review of the new head later.\n",
+  "subject": "[handoff from aida-extensions:advisor] Withdrawn: no ruling needed on aida-extensions !64 (BUG-43, request ho-8",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
