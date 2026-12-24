@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-24T19:35:48.916221395Z
+modified_at: 2026-12-24T19:39:11.574138929Z
 req_type: Story
 tags:
 - init
@@ -78,6 +78,34 @@ comments:
     For init-owned regions in a shared settings or guidance file, verify actual commit content and both caller views after success: the caller's earlier staged changes remain staged relative to the new parent, and the caller's unstaged changes remain unstaged. Include one separable case and one overlapping case where ownership cannot be established and the scaffold commit is refused without disturbing the caller's staging. Apply the same requirement to any runnable recovery hint. Keep the existing whole-candidate backup checks, and preserve the strict signoff requirement. Only harmless text in the disposable fixture was committed. No AIDA init or publication ran.
   created_at: 2026-12-19T09:48:05.589176443Z
   modified_at: 2026-12-19T09:48:05.589176443Z
+- id: 01a2a990-8a52-75e2-ba27-bba648899864
+  author: joe
+  content: |-
+    SKETCH for STORY-3315 (product, 2026-12-24), for the advisor's signature. No lane before it.
+
+    FOUND ON MAIN 798821226a5
+    - `commit_init_scaffolding` (init_cmd.rs) runs `git add` on whole folders, `.codex` among them. `backup_file` (config_cmd.rs) writes `.codex/config.toml.bak` beside the config it edits.
+    - Tried in a throwaway repository with that `git add`: the backup is staged when it is new, when it is already tracked, and when a nested `.codex/.gitignore` re-includes it.
+    - With the pathspec `':(exclude).codex/config.toml.bak'` it is not staged in any of the three cases, and the config itself still is.
+    - The hint after "no" prints a `git add .codex ...` for the user to copy, which stages the backup in the same way.
+
+    CHANGE (about 40 lines plus tests)
+    1. One function in config_cmd.rs names the project-relative backup paths of the local posture (built from `permission_posture_paths(Local)` and `backup_path`, no second list). Both consumers below use it.
+    2. `commit_init_scaffolding` adds one exclusion per backup path to its `git add`.
+    3. Every copyable `git add` hint that names a scaffold folder carries the same exclusions, shell-quoted: `git_add_hint_paths` and the three "left uncommitted" lines, as far as they can name `.codex`.
+    4. The check after staging, before the commit: if a backup path is staged although it was not staged before init began, do not commit; say which file, leave the rest staged. This holds even if a later change adds another folder.
+    NOT changed: where the backup is written, its name, what `config permissions` does, the user's own staged files. A backup that the user has already committed stays in history; init does not rewrite it.
+
+    TESTS: the three cases through the real commit function; the printed hint, run in a shell, does not stage the backup; a user's own staged file is treated as today.
+    MUST FAIL: exclusions removed from the commit -> three reds; from the hint -> its red.
+
+    ONE CORRECTION TO THE CRITERION: its last sentence ("a file that the user had staged before stays as it was") goes further than this bug. Today the scaffold commit takes along whatever the user had staged. I propose to drop the sentence here; a fix of that is a different change.
+
+    LANE: strict, clean review only. FILES: init_cmd.rs, config_cmd.rs, their tests.
+  created_at: 2026-12-24T19:39:11.574138929Z
+  modified_at: 2026-12-24T19:39:11.574138929Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a22f95-35b3-7873-9816-41c22469627e
   author: joe
