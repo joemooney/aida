@@ -3,16 +3,17 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-588
 agreed_id: BUG-2831
 title: Auto-reap ended lane seats that are provably redundant (clean, head == published PR head, no process, no lease)
 description: 'Observed 2026-12-05: product hand-cleared about 10 dell1 seats (TASK-3895 x3, TASK-3701 x2, BUG-2646 x2, TASK-4015 x3, TASK-4027) whose only defect was being left behind. The lane wrapper''s `aida session end` times out after 45s (cleanup=warning retained_tree), the lease ends later in the background, and the leftover private clone then refuses the spec''s NEXT lane with ''branch is held by a contained seat''s private clone'' or ''could not count the unpushed commits''. Autoland retries every 5 min and fails every time until a seat removes the directory by hand. Seats relied on a memory rule instead of AIDA behaviour. AC1: when a lane exits, or on the next admission attempt for the same branch, a seat whose tree is clean, whose HEAD equals the remote branch head, which has no process with cwd inside it, and whose lease is ended or absent is removed automatically (bundle to salvage first), and the removal is logged. AC2: any seat failing one of those checks is kept, and the refusal names which check failed and the exact command to resolve it. Related: BUG-2828 (worktree gc can''t check overlay processes).'
-status: Approved
+status: Rejected
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-24T19:27:17.432134976Z
+modified_at: 2026-12-24T19:27:27.262059929Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
 - deferred-comment:finding-hash:afc1eb20
+- groom-2026-12-24
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -342,6 +343,22 @@ history:
   timestamp: 2026-12-24T19:27:20.358204911Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a985-c5f5-7932-b4e2-c122c6e98f87
+  author: joe
+  timestamp: 2026-12-24T19:27:26.197523483Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a985-ca1e-7221-8337-5f22ba78475a
+  author: joe
+  timestamp: 2026-12-24T19:27:27.262055582Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:1739482e, deferred-comment:finding-hash:afc1eb20, memory-to-substrate
+    new_value: deferred-comment:finding-hash:1739482e, deferred-comment:finding-hash:afc1eb20, groom-2026-12-24, memory-to-substrate
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
