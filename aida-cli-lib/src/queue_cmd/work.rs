@@ -10384,23 +10384,27 @@ pub(super) fn handle_queue_command(
                     session::headless_vendor_named(),
                     &|body| crate::vendor_outage::mail_operator(&root, body),
                 )?;
-                // trace:TASK-4406 | ai:claude — a shell that cannot bind gets the
-                // dispatch command, not host fixes it cannot apply.
-                if !crate::session::process_contained() {
-                    let one_spec = !*drain && batch.is_none() && batches.is_none();
-                    crate::lane_admission::probe_slot_bind().map_err(|error| {
-                        crate::lane_admission::with_dispatch_hint(
-                            error,
-                            role.as_deref().unwrap_or("implementer"),
-                            id.as_deref().filter(|_| one_spec),
-                            branch.as_deref().map(|branch| (root.as_path(), branch)),
-                            lane_vendor.as_str(),
-                            brief.as_deref(),
-                            crate::dispatch::dispatch_record_active,
-                        )
-                    })?;
-                }
-                crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
+                // trace:TASK-4406 | ai:claude — a failed host check + denied bind: dispatch.
+                let spec = id.as_deref().filter(|id| {
+                    let one = !*drain && batch.is_none() && batches.is_none();
+                    one && aida_core::object_store::valid_spec_id_format(id)
+                        && crate::session_start::parse_review_scope(id).is_none()
+                });
+                let named = role.as_deref().map(crate::canonical_role_name);
+                let full = spec.is_some() && named.as_deref() == Some("implementer");
+                let as_role = full.then_some("implementer").unwrap_or_default();
+                let hint = || {
+                    use crate::lane_admission::{probe_slot_bind, with_dispatch_hint};
+                    let branch = branch.as_deref().map(|branch| (root.as_path(), branch));
+                    let (vendor, brief) = (lane_vendor.as_str(), brief.as_deref());
+                    let active = crate::dispatch::dispatch_record_active;
+                    let error = probe_slot_bind().err()?;
+                    Some(with_dispatch_hint(
+                        error, as_role, spec, branch, vendor, brief, active,
+                    ))
+                };
+                let (vendor, now) = (lane_vendor.as_str(), chrono::Utc::now());
+                crate::lane_host::hinted(&root, vendor, *sandbox, now, &hint)?;
                 Some(lane_vendor)
             } else {
                 None
