@@ -128,6 +128,7 @@ fn supervise_as(
             on_gap,
             tick: &mut || std::thread::sleep(std::time::Duration::from_secs(1)),
         },
+        false,
         || {},
     )
     .unwrap()
@@ -623,6 +624,7 @@ exit 0
             on_gap: &mut |_| {},
             tick: &mut || panic!("unexpected relaunch wait"),
         },
+        false,
         || {},
     )
     .unwrap();
@@ -681,11 +683,9 @@ exit 0
 #[cfg(unix)]
 #[test]
 fn bug_2996_a_launch_goes_by_one_reading_of_its_settings() {
-    use crate::gate::seat_authority::{test_support, GRANT_ENV};
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let _serial = crate::agent_rotation::supervisor_test_lock();
     let fx = fixture(
         r#"
 echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
@@ -693,10 +693,26 @@ echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 exit 0
 "#,
     );
-    let base = fx._tmp.path().canonicalize().unwrap();
-    std::fs::rename(&fx.binary, base.join("claude")).unwrap();
     let agents_config = fx.project.join(".aida/agents.toml");
     std::fs::write(&agents_config, "").unwrap();
+    // Changed as soon as the launch has read the file for the first time.
+    let edited = agents_config.clone();
+    let edit = move || {
+        std::fs::write(edited, "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n").unwrap();
+    };
+    crate::agent_config::AFTER_READING.set(Some((agents_config, Box::new(edit))));
+    launch_foreground_rotation(&fx, None);
+    assert!(crate::agent_config::AFTER_READING.take().is_none());
+    // The relaunch reads the settings again.
+    let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+    assert_eq!(quiet, "quiet=\nquiet=1\n");
+}
+
+fn launch_foreground_rotation(fx: &Fixture, extra: Option<&str>) {
+    use crate::gate::seat_authority::{test_support, GRANT_ENV};
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let base = fx._tmp.path().canonicalize().unwrap();
+    std::fs::rename(&fx.binary, base.join("claude")).unwrap();
     let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
         "AIDA_USER",
         "AIDA_HOME",
@@ -714,17 +730,11 @@ exit 0
         test_support::mint_grant_for(&fx.project, "launch-operator", "advisor", &["implementer"]);
     env.set_key(GRANT_ENV, &grant);
 
-    // Changed as soon as the launch has read the file for the first time.
-    let edited = agents_config.clone();
-    let edit = move || {
-        std::fs::write(edited, "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n").unwrap();
-    };
-    crate::agent_config::AFTER_READING.set(Some((agents_config, Box::new(edit))));
     let project = fx.project.to_str().unwrap();
     let argv = "aida agent new claude --role implementer --rotate --no-title --no-context \
                 --no-prompt --cwd";
     let cli = crate::TEST_CLI
-        .try_parse_from(argv.split(' ').chain([project]))
+        .try_parse_from(argv.split(' ').chain([project]).chain(extra))
         .unwrap();
     let AgentArgs {
         inner: AgentCommand::New {
@@ -736,10 +746,6 @@ exit 0
         panic!("expected agent new");
     };
     dispatch_agent_new(&command, false).unwrap();
-    assert!(crate::agent_config::AFTER_READING.take().is_none());
-    // The relaunch reads the settings again.
-    let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
-    assert_eq!(quiet, "quiet=\nquiet=1\n");
 }
 
 // trace:BUG-2653 | ai:codex
@@ -748,20 +754,31 @@ fn bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal() {
     use crate::gate::seat_authority::{self, test_support, GRANT_ENV};
     use chrono::{Duration, Utc};
 
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(
+            printed.matches("removing bypass flags").count(),
+            2,
+            "{printed}"
+        );
+        return;
+    }
     const KEEP: &str = "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n";
     let _serial = crate::agent_rotation::supervisor_test_lock();
     // An invalid file changes nothing: the seat has valid settings already.
     // A child that cannot be started is no reason to wait for a grant.
-    for (malformed_config, no_binary, unused) in [
-        (false, false, false),
-        (true, false, false),
-        (false, true, false),
-        (false, false, true),
+    for (malformed_config, no_binary, unused, can_drop_bypass) in [
+        (false, false, false, false),
+        (true, false, false, false),
+        (false, true, false, false),
+        (false, false, true, true),
+        (false, false, false, true),
     ] {
         let fx = fixture(
             r#"
 echo "$AIDA_SESSION_GRANT" >> "$AIDA_PROJECT_ROOT/grants.log"
 echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
+case "$*" in *bypassPermissions*) echo "$AIDA_ROTATION_GENERATION" >> "$AIDA_PROJECT_ROOT/bypass.log";; esac
 [ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
 exit 0
 "#,
@@ -785,12 +802,19 @@ exit 0
         let mut launch_plan = plan(&fx.project, Some("implementer"), None);
         launch_plan.native_session_id = sid.clone();
         let agents_config = fx.project.join(".aida/agents.toml");
+        let mut config = claude_config(sid.as_deref());
+        if can_drop_bypass {
+            std::fs::write(&agents_config, "[agents]\nbypass = true\n").unwrap();
+            config
+                .default_args
+                .extend(tool_bypass_flags(config.agent_type));
+        }
         let mut gaps = Vec::new();
         let mut renewal = None;
         let mut ticks = 0;
         let outcome = run_rotating_agent(
             &fx.binary,
-            &claude_config(sid.as_deref()),
+            &config,
             &launch_plan,
             None,
             &[],
@@ -814,7 +838,7 @@ exit 0
                     if malformed_config {
                         std::fs::write(&agents_config, "[agents").unwrap();
                     }
-                    if unused {
+                    if can_drop_bypass {
                         // Valid, but the child that would use it is refused.
                         std::fs::write(&agents_config, KEEP).unwrap();
                     }
@@ -828,10 +852,15 @@ exit 0
                         // The child after the hold gets this setting, but not
                         // from a file with a wrong value in it.
                         let mut keep = KEEP.to_string();
-                        if malformed_config || unused {
+                        if malformed_config {
                             keep.push_str("contained = \"yes\"\n");
                         }
-                        std::fs::write(&agents_config, keep).unwrap();
+                        if unused {
+                            std::fs::remove_file(&agents_config).unwrap();
+                            std::fs::create_dir(&agents_config).unwrap();
+                        } else if !can_drop_bypass {
+                            std::fs::write(&agents_config, keep).unwrap();
+                        }
                         renewal = Some(test_support::mint_grant_for(
                             &fx.project,
                             subject,
@@ -841,8 +870,13 @@ exit 0
                     }
                 },
             },
+            can_drop_bypass,
             || {},
         );
+        if can_drop_bypass {
+            let log = std::fs::read_to_string(fx.project.join("bypass.log")).unwrap();
+            assert_eq!(log, if unused { "1\n2\n" } else { "1\n" });
+        }
         assert_eq!(gaps, [2]);
         let lines = generations(&fx);
         if no_binary {
@@ -936,6 +970,7 @@ exit 0
                 ticks_before_revocation += 1;
             },
         },
+        false,
         || {},
     );
     assert_eq!(gaps, [2]);
@@ -1110,7 +1145,7 @@ exit 0
     #[rustfmt::skip]
     let result = run_rotating_agent(
         &fx.binary, &config, &plan, None, &["first prompt".into()], None,
-        false, false, None, supervision, || {},
+        false, false, None, supervision, false, || {},
     ).unwrap();
     assert!(matches!(result, RotationOutcome::Exited(status) if status.success()));
     let log = std::fs::read_to_string(fx.project.join("argv.log")).unwrap();
@@ -1240,6 +1275,127 @@ exit 0
     );
 }
 
+#[test]
+fn bug_2996_round1_malformed_flags_keep_the_running_bypass() {
+    let fx = fixture("");
+    let path = fx.project.join(".aida/agents.toml");
+    let mut running = claude_config(None);
+    running.default_args = tool_bypass_flags(running.agent_type);
+    for malformed in ["'invalid'", "[true]"] {
+        let mut settings = crate::rotation_settings::SeatSettings::new(&fx.project, None, true);
+        let body = format!("[agents.claude]\ndefault_flags = {malformed}");
+        std::fs::write(&path, body).unwrap();
+        assert!(settings.refresh(&running, true).is_none(), "{malformed}");
+    }
+}
+
+// trace:BUG-2996 | ai:codex
+#[test]
+fn bug_2996_round2_keeps_the_running_bypass() {
+    use crate::agent_config::load_agent_default_flags;
+    use crate::rotation_settings::SeatSettings;
+
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            !printed.contains("containment: removing bypass flags"),
+            "{printed}"
+        );
+        let refusals = "containment: the seat keeps its arguments: ";
+        assert_eq!(printed.matches(refusals).count(), 2, "{printed}");
+        assert!(printed.contains("without the bypass flags another bypass would remain"));
+        assert!(printed
+            .contains("refusing to launch interactive Claude with --permission-mode dontAsk"));
+        return;
+    }
+    let fx = fixture("");
+    let home = fx._tmp.path().join("home");
+    std::fs::create_dir_all(home.join(".aida")).unwrap();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["AIDA_HOME", "HOME"]);
+    env.set_key("AIDA_HOME", &home);
+    env.set_key("HOME", &home);
+    let user = home.join(".aida/agents.toml");
+    let mut running = claude_config(None);
+    running.default_args = tool_bypass_flags(running.agent_type);
+
+    const ROLE: &str = "[agents.roles.advisor]\ncontained = false\n";
+    const GLOBAL: &str = "[agents]\nbypass = true\n";
+    const TOOL: &str = "[agents.claude]\ndefault_flags = ['--dangerously-skip-permissions']\n";
+    const OVERRIDE: &str =
+        "[agents]\nbypass = true\n[agents.claude]\ndefault_flags = ['--verbose']\n";
+    for (case, initial, next, role) in [
+        ("role retained", ROLE, ROLE, Some("advisor")),
+        ("global retained", GLOBAL, GLOBAL, None),
+        ("global replaces tool", TOOL, OVERRIDE, None),
+    ] {
+        std::fs::write(&user, initial).unwrap();
+        let mut seat = SeatSettings::new(&fx.project, role, true);
+        seat.child_started(None);
+        std::fs::write(&user, next).unwrap();
+        assert!(seat.refresh(&running, true).is_none(), "{case}");
+    }
+
+    for value in ["bypassPermissions", "dontAsk"] {
+        running.default_args = ["--permission-mode", "--dangerously-skip-permissions", value]
+            .map(String::from)
+            .to_vec();
+        std::fs::write(&user, TOOL).unwrap();
+        let mut seat = SeatSettings::new(&fx.project, None, true);
+        seat.child_started(None);
+        std::fs::write(&user, "").unwrap();
+        assert!(seat.refresh(&running, true).is_none(), "{value}");
+        assert!(
+            load_agent_default_flags(&fx.project, running.agent_type)
+                .unwrap()
+                .is_empty(),
+            "{value}"
+        );
+    }
+    std::fs::write(&user, TOOL).unwrap();
+    let mut seat = SeatSettings::new(&fx.project, None, true);
+    seat.child_started(None);
+    std::fs::write(&user, "[agents").unwrap();
+    assert!(seat.refresh(&running, true).is_none(), "invalid TOML");
+    assert_eq!(
+        load_agent_default_flags(&fx.project, running.agent_type).unwrap(),
+        ["--dangerously-skip-permissions"]
+    );
+}
+
+#[test]
+fn bug_2996_round1_extra_argument_completes_an_explicit_bypass() {
+    let options = AgentDefaultFlagOptions::new(true, vec!["bypassPermissions".into()], None);
+    assert!(!options.can_drop_bypass(false));
+}
+
+#[test]
+fn bug_2996_round1_foreground_rotation_distinguishes_role_and_explicit_bypass() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for extra in [None, Some("--extra-flag=--dangerously-skip-permissions")] {
+        let fx = fixture(
+            r#"printf '%s\n' "$@" | sed -n '/bypassPermissions\|dangerously-skip-permissions/p' >> "$AIDA_PROJECT_ROOT/bypass.log"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && rm "$AIDA_PROJECT_ROOT/../home/.aida/agents.toml" && handoff "continue"
+exit 0
+"#,
+        );
+        let home = fx._tmp.path().join("home/.aida");
+        std::fs::create_dir_all(&home).unwrap();
+        let role = "[agents.roles.implementer]\ncontained = false";
+        std::fs::write(home.join("agents.toml"), role).unwrap();
+        std::fs::write(home.join("config.toml"), "[agents]\nconfirm_bypass=false").unwrap();
+        crate::test_git::commit_fixture(&fx.project);
+        launch_foreground_rotation(&fx, extra);
+        assert_eq!(generations(&fx).len(), 2);
+        let log = std::fs::read_to_string(fx.project.join("bypass.log")).unwrap();
+        let expected = if extra.is_some() { (2, 2) } else { (1, 0) };
+        let role = log.matches("bypassPermissions").count();
+        let explicit = log.matches("--dangerously-skip-permissions").count();
+        assert_eq!((role, explicit), expected, "{log}");
+    }
+}
+
 /// Each generation is recorded with the containment it was launched with, which
 /// is what `aida agent ls` shows.
 // trace:BUG-2996 | ai:claude
@@ -1279,4 +1435,180 @@ fn bug_2996_each_generation_records_its_containment() {
     env.set_key("AIDA_OS_WRAP", "1");
     assert_eq!(by("claude", "--permission-mode bypassPermissions"), "aida");
     assert_eq!(by("codex", "--sandbox read-only"), "none");
+}
+
+// trace:BUG-2996 | ai:codex
+#[test]
+fn bug_2996_rotation_only_removes_configured_bypass() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(output.stderr).unwrap();
+        let refusal = "containment: the seat keeps its arguments: a bypass spelling after -- is a positional argument";
+        assert_eq!(printed.matches(refusal).count(), 1, "{printed}");
+        assert_eq!(
+            printed.matches("removing bypass flags").count(),
+            5,
+            "{printed}"
+        );
+        assert_eq!(
+            printed
+                .matches("contained: false -> true, bypass: true -> false). The seat keeps")
+                .count(),
+            1,
+            "{printed}"
+        );
+        return;
+    }
+    const BYPASS: &str = "[agents]\nbypass = true\n";
+    const ROLE: &str = "[agents.roles.advisor]\ncontained = false\n";
+    const FLAGS: &str =
+        "[agents.claude]\ndefault_flags = ['--permission-mode=bypassPermissions']\n";
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    const CONTAINED: &str = "[agents]\ncontained = true\n";
+    for (initial, next, launch, drops) in [
+        (
+            BYPASS,
+            "[agents.claude]\ndefault_flags = ['--verbose']\n",
+            "defaults",
+            true,
+        ),
+        (
+            "[agents.claude]\ndefault_flags = ['--permission-mode', 'bypassPermissions']\n",
+            "",
+            "defaults",
+            true,
+        ),
+        (FLAGS, "", "defaults", true),
+        (
+            "[agents.claude]\ndefault_flags = ['--dangerously-skip-permissions']\n",
+            "",
+            "defaults",
+            true,
+        ),
+        (
+            "[agents]\ninherit_env = ['AIDA_QUIET']\n[agents.claude]\ndefault_flags = ['--', '--dangerously-skip-permissions']\n",
+            "",
+            "defaults",
+            false,
+        ),
+        (ROLE, "", "role", true),
+        (ROLE, "", "role and flags", false),
+        (BYPASS, "", "lane", false),
+        (BYPASS, "", "permission mode", false),
+        (BYPASS, "", "extra flag", false),
+        (BYPASS, "", "declined", false),
+        (BYPASS, CONTAINED, "defaults", false),
+    ] {
+        let role = initial == ROLE;
+        let mode = launch == "permission mode";
+        let decline = launch == "declined";
+        let fx = fixture(
+            r#"
+printf '%s\n' "$@" > "$AIDA_PROJECT_ROOT/argv-$AIDA_ROTATION_GENERATION"
+echo "quiet=${AIDA_QUIET-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
+case "$AIDA_ROTATION_GENERATION" in
+    1) [ ! -f "$AIDA_PROJECT_ROOT/next.toml" ] || cp "$AIDA_PROJECT_ROOT/next.toml" "$HOME/.aida/agents.toml"
+       handoff "continue";;
+    2) printf '[agents]\nbypass = true\n' > "$HOME/.aida/agents.toml"; handoff "again";;
+esac
+exit 0
+"#,
+        );
+        let home = fx._tmp.path().join("home");
+        std::fs::create_dir_all(home.join(".aida")).unwrap();
+        let user = home.join(".aida/agents.toml");
+        std::fs::write(&user, initial).unwrap();
+        if next != CONTAINED {
+            std::fs::write(fx.project.join("next.toml"), next).unwrap();
+        }
+        if launch == "role and flags" {
+            std::fs::write(fx.project.join(".aida/agents.toml"), FLAGS).unwrap();
+        }
+        use crate::gate::seat_authority::{test_support::mint_grant_for, GRANT_ENV};
+        let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
+            "AIDA_HOME",
+            "HOME",
+            "AIDA_CONTAINED",
+            "AIDA_QUIET",
+            "AIDA_USER",
+            GRANT_ENV,
+        ]);
+        env.set_key("AIDA_QUIET", "1");
+        env.set_key("AIDA_HOME", &home);
+        env.set_key("HOME", &home);
+        env.unset_key("AIDA_CONTAINED");
+        env.set_key("AIDA_USER", "rotation-operator");
+        if role {
+            env.set_key(
+                GRANT_ENV,
+                mint_grant_for(&fx.project, "rotation-operator", "advisor", &["advisor"]),
+            );
+        }
+        let mut plan = plan(&fx.project, role.then_some("advisor"), None);
+        plan.current_spec = (launch == "lane").then(|| "BUG-2996".into());
+        plan.native_session_id = agent_native_session_id_for_new("claude");
+        let mut config = claude_config(None);
+        if mode || role {
+            config.default_args = tool_bypass_flags(config.agent_type);
+        }
+        let passthrough = if launch == "extra flag" {
+            vec!["--dangerously-skip-permissions".into()]
+        } else {
+            vec![]
+        };
+        let options = AgentDefaultFlagOptions::new(true, passthrough, Some("opus".into()))
+            .with_effort(Some("high".into()))
+            .role_bypassing(role);
+        let can_drop = options.can_drop_bypass(mode || role);
+        apply_agent_default_flags(&mut config, &fx.project, options, mode || role).unwrap();
+        if decline {
+            gate_agent_bypass(
+                &fx.project,
+                config.agent_type,
+                &mut config.default_args,
+                false,
+                false,
+            )
+            .unwrap();
+        }
+        reseed_session_args(
+            config.agent_type,
+            &mut config.default_args,
+            plan.native_session_id.as_deref(),
+        );
+        let supervision = Supervision {
+            policy: quick(),
+            on_gap: &mut |generation| {
+                if next == CONTAINED && generation == 2 {
+                    std::fs::write(&user, next).unwrap();
+                }
+            },
+            tick: &mut || panic!("unexpected hold"),
+        };
+        #[rustfmt::skip]
+        let outcome = run_rotating_agent(&fx.binary, &config, &plan, None, &["first".into()], None, false, false, None, supervision, can_drop, || {}).unwrap();
+        assert!(matches!(outcome, RotationOutcome::Exited(s) if s.success()));
+        let argv = |generation| {
+            let log =
+                std::fs::read_to_string(fx.project.join(format!("argv-{generation}"))).unwrap();
+            let mut args: Vec<_> = log.lines().map(str::to_owned).collect();
+            args.pop(); // First prompt or relaunch prompt.
+            reseed_session_args(config.agent_type, &mut args, None);
+            args
+        };
+        let mut expected = argv(1);
+        assert_eq!(
+            bypass_confirm::args_have_bypass(&expected),
+            !decline,
+            "{initial}"
+        );
+        if drops {
+            bypass_confirm::strip_bypass_flags(&mut expected);
+        }
+        assert_eq!(argv(2), expected, "{initial} -> {next}");
+        if initial.contains("inherit_env") {
+            let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+            assert!(quiet.starts_with("quiet=1\nquiet=\n"), "{quiet}");
+        }
+        assert_eq!(argv(3), expected, "{initial} -> {next} -> {BYPASS}");
+    }
 }

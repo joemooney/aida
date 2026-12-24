@@ -367,14 +367,38 @@ pub(crate) fn roleless_recovery_sentence() -> String {
     let Ok(project_root) = find_project_root() else {
         return String::new();
     };
-    if let Some(rejection) =
-        crate::gate::seat_authority::grant_check(&project_root).rejection_sentence()
-    {
-        return format!(" {rejection}.");
+    if let Some(rejection) = grant_rejection_sentence(&project_root) {
+        return rejection;
     }
     roleless_recovery_line(&project_root)
         .map(|line| format!(" {line}."))
         .unwrap_or_default()
+}
+
+/// The tail of an advisor-authority refusal: the grant rejection when a grant
+/// was rejected (another seat's without how to re-enter it), otherwise empty.
+// trace:BUG-3003 | ai:claude
+pub(crate) fn advisor_recovery_sentence() -> String {
+    use crate::gate::seat_authority::GrantCheck;
+    match find_project_root().map(|r| crate::gate::seat_authority::grant_check(&r)) {
+        Ok(GrantCheck::Rejected { id, seat, reason }) if seat.as_deref() != Some("advisor") => {
+            let prefix: String = id.chars().take(8).collect();
+            let seat = seat.as_deref().unwrap_or("unknown seat");
+            format!(" Session grant {prefix}… ({seat}) was rejected: {reason}.")
+        }
+        Err(_) => String::new(),
+        Ok(check) => check
+            .rejection_sentence()
+            .map(|r| format!(" {r}."))
+            .unwrap_or_default(),
+    }
+}
+
+fn grant_rejection_sentence(project_root: &std::path::Path) -> Option<String> {
+    let check = crate::gate::seat_authority::grant_check(project_root);
+    check
+        .rejection_sentence()
+        .map(|rejection| format!(" {rejection}."))
 }
 
 pub(crate) fn role_restore_prompt_enabled(project_root: &std::path::Path) -> bool {

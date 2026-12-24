@@ -25,13 +25,13 @@ use crate::{
     queue_memberships_for, read_id_format_policy, read_list_show_hidden_hints, record_edit_changes,
     record_role_activity, rel_type_label, relationship_phrase, remove_blocked_by_edge,
     render_completion_crescendo, render_list_fields_table, render_search_fields, render_spec_card,
-    render_tree, resolve_human_only, resolve_list_user_filter, resolve_pr_to_spec, role,
-    roleless_recovery_sentence, run, short_sha, status_advance_requires_advisor_authority,
-    status_display, status_requires_advisor_authority, suspicious_title_signal,
-    team_role_refusal_clause, toon_list_cell, toon_list_fields, tree_group_header,
-    update_manifest_for_status, validate_priority_input, validate_status_input,
-    validate_status_input_for_type, verify_cmd, warn_pending_briefs_for_running_agent, worktree,
-    CardDensity, CardRel, EditCompletionRender, HashSet, QueueAtFilingRefusal,
+    render_tree, resolve_human_only, resolve_list_user_filter, resolve_pr_to_spec, role, run,
+    short_sha, status_advance_requires_advisor_authority, status_display,
+    status_requires_advisor_authority, suspicious_title_signal, team_role_refusal_clause,
+    toon_list_cell, toon_list_fields, tree_group_header, update_manifest_for_status,
+    validate_priority_input, validate_status_input, validate_status_input_for_type, verify_cmd,
+    warn_pending_briefs_for_running_agent, worktree, CardDensity, CardRel, EditCompletionRender,
+    HashSet, QueueAtFilingRefusal,
 };
 
 #[cfg(test)]
@@ -3152,7 +3152,9 @@ fn run_add(
                     if let Some(m) = mode {
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
-                            "--mode sets the advisor's routing classification and needs advisor authority"
+                            "--mode sets the advisor's routing classification and needs advisor \
+                             authority. Enter the advisor role with `aida role enter advisor`.{}",
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         req.execution_mode = Some(
@@ -3941,10 +3943,11 @@ fn run_add(
                                 match reason {
                                 QueueAtFilingRefusal::Downgraded => anyhow::bail!(
                                     "{} was filed but NOT queued: queuing work for execution needs \
-                                     advisor authority (advisor role or an interactive session). \
-                                     The spec landed as a draft for advisor triage. Re-run as the \
-                                     advisor, or have the advisor approve + groom it.",
-                                    did
+                                     advisor authority. Enter the advisor role at an interactive \
+                                     TTY with `aida role enter advisor`, or leave it for advisor \
+                                     triage: the spec landed as a draft.{}",
+                                    did,
+                                    crate::role::advisor_recovery_sentence()
                                 ),
                                 QueueAtFilingRefusal::NotApproved => anyhow::bail!(
                                     "{} is `{}`, not Approved — `--queue` only enqueues Approved work \
@@ -8882,9 +8885,10 @@ fn run_edit(
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
                             "--mode sets the advisor's routing classification and needs advisor \
-                             authority (advisor role or an interactive session). Leave it for \
-                             advisor grooming, or run as the advisor.{}",
-                            team_role_refusal_clause()
+                             authority. Enter the advisor role at an interactive TTY with \
+                             `aida role enter advisor`, or leave it for advisor grooming.{}{}",
+                            team_role_refusal_clause(),
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         let mode_before = req.execution_mode.map(|m| m.to_string());
@@ -9038,13 +9042,13 @@ fn run_edit(
                             }
                             if !crate::gate::role_authority::has_advisor_authority() {
                                 anyhow::bail!(
-                                "promoting a {} spec to {} needs advisor authority (advisor role or \
-                                 an interactive session). Leave it for advisor triage, or run as \
-                                 the advisor.{}{}",
+                                "promoting a {} spec to {} needs advisor authority. Enter the advisor role at an \
+                                 interactive TTY with `aida role enter advisor`, or leave it for \
+                                 advisor triage.{}{}",
                                 req.status,
                                 canonical,
                                 team_role_refusal_clause(),
-                                roleless_recovery_sentence()
+                                crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
                             );
                             }
                             // BUG-498: a gated promotion that went through is advisor

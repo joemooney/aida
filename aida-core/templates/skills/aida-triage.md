@@ -21,9 +21,9 @@ This skill has two modes. Pick by what you were asked:
 
 ### Purpose
 
-ADR-3 intake-triage: filed specs from headless agents, the MCP server, and drain captures land as `draft` (the advisor-gate holds back `approved` from non-advisor / non-interactive callers — see TASK-647). Those drafts are an **inbox** the advisor clears, dispositioning each into the pipeline, the backlog, or a clarification hold.
+ADR-3 intake-triage: filed specs from headless agents, the MCP server, and drain captures land as `draft` (the advisor-gate holds back `approved` from callers without advisor authority — see TASK-647). Those drafts are an **inbox** the advisor clears, dispositioning each into the pipeline, the backlog, or a clarification hold.
 
-> **Run this as the advisor.** Approving and queuing require advisor authority (advisor role or an interactive session). If you're in another role, `eval "$(aida role enter advisor)"` first, or run interactively.
+> **Run this as the advisor.** Approving and queuing require advisor authority. If you are in another role, or in none, run `aida role enter advisor` at a terminal first, or `eval "$(aida role enter advisor)"` without the AIDA shell integration.
 
 ### Step 1: Size the inbox
 

@@ -336,7 +336,7 @@ pub(crate) fn advance_dispatch(
                     "  {} approving {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                     display.bold(),
-                    roleless_recovery_sentence()
+                    crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
                 );
                 return Ok(());
             }
@@ -390,7 +390,7 @@ pub(crate) fn advance_dispatch(
                         "  {} rejecting {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
                         crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                         display.bold(),
-                        roleless_recovery_sentence()
+                        crate::role::advisor_recovery_sentence()
                     );
                     return Ok(());
                 }
@@ -479,7 +479,7 @@ pub(crate) fn advance_dispatch_close(display: &str, store_path: &std::path::Path
             "  {} closing {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
             crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
             display.bold(),
-            roleless_recovery_sentence()
+            crate::role::advisor_recovery_sentence()
         );
         return Ok(());
     }
