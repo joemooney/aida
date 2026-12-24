@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T04:52:45.968242804Z
+modified_at: 2026-12-24T04:53:25.379107792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -840,6 +840,20 @@ comments:
   created_at: 2026-12-24T04:52:45.968239041Z
   modified_at: 2026-12-24T04:52:45.968239041Z
   session_id: 01a2a661ab26
+- id: 01a2a665-97b6-7cb1-9ce6-9b11228fb212
+  author: joe
+  content: |-
+    ADVISOR RULING, fix round 1 on PR 6514 @cec0e7cc084 (codex verdict: changes requested; F1 and F2 are valid). This replaces rules 2 (third bullet) and 4 of the signed brief f0c52b188531; the rest of that brief stays binding.
+    1. F1: remove the identity-free fallback. A row is current only if it has not ended and its `id` equals the reservation's `registry_id`, or, when that is not recorded, both `native_session_id` values are recorded and equal. Nothing recorded: no row gets the containment label. Delete `unended_by_handle`.
+    2. F2: the census goes back to `relay_mail::accepting_runs` (a readable reservation held by this run is required, as on main). Read the two IDs from the reservation after that, and drop the run if this read fails or names another recipient. With an unreadable or missing reservation the listing succeeds and shows no generation, age or label, as main does.
+    3. F3 falls away with the count; no test is needed for it.
+    Tests, through `agent_ls_in`: (a), (c) and (d) of the brief stay. (b) becomes: one crashed unended row from before, then a new token-based bind with a readable reservation and no registration yet -> no containment label, while the rotation count and age stay. New: a corrupt reservation with two rows -> listing succeeds, no count, age or label on either.
+    Must fail, each run alone: the time comparison back -> (a) red; a sole-row fallback back -> (b) red; the native-session rule removed -> (c) red; census by `list_runs` without the ownership check -> the corrupt-reservation test red.
+    Same three files, same branch, ONE new commit, CODEX lane. The round adds at most 60 lines, tests included; product code gets smaller. Update the PR body where it describes the fallback.
+  created_at: 2026-12-24T04:53:25.379107792Z
+  modified_at: 2026-12-24T04:53:25.379107792Z
+  session_id: 01a2a656-aa86-7d63-b2d3-f2790af5b335
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
