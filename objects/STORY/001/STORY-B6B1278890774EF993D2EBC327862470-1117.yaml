@@ -8,12 +8,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T14:21:35.527528196Z
+modified_at: 2026-12-24T15:09:31.473126677Z
 req_type: Story
 tags:
 - launch
 - roles
 - ux
+comments:
+- id: 01a2a899-a65e-7d83-8444-b4d704c1a805
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4c79cc2606196d6a85d6c07d41433ea044be92bd and the native worktree diff including the new test. PASS.
+    AC1: [evidence: behavioral-test] role.rs:933 and agent_launch.rs:1288–1302 select a direct seat and print the requested notice. The direct table case and posture fixture return advisor. resolve_child_role returns a supplied role before the picker.
+    AC2: [evidence: behavioral-test] The typed case preserves reviewer. a_grant_that_does_not_delegate_keeps_the_bug_052_refusal verifies the refusal and widening command. Delegation still runs at the existing preflight.
+    AC3: [evidence: behavioral-test] agent_launch.rs:1305 and story_4486_entered_role_tests.rs:39–48 return the same uncontained decision for both advisor launches. Moving selection below posture failed the equality assertion.
+    AC4: [evidence: behavioral-test] The table covers absent, expired, parent, origin, spec and pipe cases. Expiry uses grant_check_at at the actual deadline. Removing either the parent or terminal guard failed its own assertion. The CLI paragraph at 06-roles-sessions.md:533 describes the fallback.
+    Probes: The role is passed verbatim, including case and whitespace. One validated grant supplies one seat. The existing TOML reader handles comments, duplicate keys and project precedence. Missing, expired or refused grants leave selection to the existing path. A child with no origin and an inline grant with no parent both fall back. The launch continues through the same delegation and containment checks. No contract clauses or existing tests changed. The fixture now pins its home before minting. Terminal input is simulated at the decision boundary.
+  created_at: 2026-12-24T15:09:31.473126677Z
+  modified_at: 2026-12-24T15:09:31.473126677Z
+  session_id: 01a2a86cf036
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
