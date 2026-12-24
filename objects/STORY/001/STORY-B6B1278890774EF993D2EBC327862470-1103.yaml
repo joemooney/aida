@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:39.483426888Z
-modified_at: 2026-12-21T05:57:09.977744636Z
+modified_at: 2026-12-24T23:59:06.835879934Z
 req_type: Story
 tags:
 - agent
@@ -53,6 +53,18 @@ comments:
   content: 'Implemented on branch feat/epic-614-hooks-architecture in worktree /home/joe/ai/aida-STORY-HOME-1100 (commits fd45278d647 + bf32b4d408f). Verified: 28/28 aida-core hook/scaffolding tests, 42/42 aida-cli-lib hook/command_registry/golden-snapshot/format-collision tests, and 36/36 advisor_code_gate/grant_expiry_notice/hook_activity tests. Ready for AIDA review.'
   created_at: 2026-12-20T01:52:42.258705470Z
   modified_at: 2026-12-20T01:52:42.258705470Z
+- id: 01a2aa7e-8136-7f83-b223-a9ce4e5415b3
+  author: joe
+  content: |-
+    ADVISOR REVIEW 2026-12-24 (Joe asked the advisor to decide): branch feat/epic-614-hooks-architecture (c48cb8b2016, by Antigravity) is NOT approved. Phase 1 landed as #6380 (STORY-4419). The rest was read, not run. The sketch asked for on 2026-12-20 was not written, and the code has the problems it was meant to settle:
+    1. The guard allows when it fails: the agy PreToolUse line ends in `|| printf '{}'`, and a missing aida binary also allows.
+    2. The new git guard is weaker than aida-git-guardrails.sh. By the code it lets through: `git -C DIR push --force origin main` (DIR is taken for the subcommand), `git push origin +main`, `git push --force` without a target, force-push to develop and aida-store, plain `git reset --hard`, `git clean -f`, `git checkout -- .`, `git stash drop`, deleting a protected branch, and recursive deletes of checkouts.
+    3. That makes two git guards with different rules, one in shell and one in Rust.
+    4. Scripts in the user's hooks folder could deny or add text inside every agent turn, a new way to steer agents that no present need asks for.
+    Decision: STORY-4417 and STORY-4420 rejected. STORY-4418 stays Draft with one narrow purpose: Antigravity has no git or advisor guard on its tool calls today; feed its calls to the EXISTING guard scripts, refuse when the guard fails, at most 300 lines. The branch and its worktree are kept, nothing was deleted.
+  created_at: 2026-12-24T23:59:06.835879934Z
+  modified_at: 2026-12-24T23:59:06.835879934Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29001-d66d-7831-8ef1-1740e068bef2
   author: joe
