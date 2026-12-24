@@ -9,7 +9,7 @@ description: |
   STRICT: this is trust-boundary work. It needs a sketch signed by the advisor before any lane, and a clean review.
 
   ## Acceptance
-  - [ ] AC1: A posture backup that init wrote never gets into the scaffold commit, and so never into a push that init makes. Regression tests for three cases: the backup path is new, is already tracked, and is re-included by a nested ignore file. A file that the user had staged before stays as it was.
+  - [ ] AC1: A posture backup that init wrote never gets into the scaffold commit, and so never into a push that init makes. Regression tests for three cases: the backup path is new, is already tracked, and is re-included by a nested ignore file.
 
   ## Out of scope (cut on 2026-12-24; earlier text is in the history)
   - Anchoring retry hints to the project folder: the mirror hint named earlier was not found on main (2026-12-10).
@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-24T19:41:08.492196268Z
+modified_at: 2026-12-24T19:41:28.432365893Z
 req_type: Story
 tags:
 - init
@@ -173,6 +173,41 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2a992-9ff0-7b13-9a21-cdd504f68e42
+  author: joe
+  timestamp: 2026-12-24T19:41:28.432355262Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Why
+      `aida init` stages the whole `.codex/` folder for its scaffold commit. The permission-posture offer writes a backup of the previous Codex config there first (`.codex/config.toml.bak`). That backup can hold private settings, and so it can end up in the scaffold commit and in a push. The root ignore rule does not help when the path is already tracked, or when a `.codex/.gitignore` re-includes it. Confirmed by reading main on 2026-12-10; the fix was estimated at about 40 lines.
+
+      STRICT: this is trust-boundary work. It needs a sketch signed by the advisor before any lane, and a clean review.
+
+      ## Acceptance
+      - [ ] AC1: A posture backup that init wrote never gets into the scaffold commit, and so never into a push that init makes. Regression tests for three cases: the backup path is new, is already tracked, and is re-included by a nested ignore file. A file that the user had staged before stays as it was.
+
+      ## Out of scope (cut on 2026-12-24; earlier text is in the history)
+      - Anchoring retry hints to the project folder: the mirror hint named earlier was not found on main (2026-12-10).
+      - Offering the Codex posture only when Codex was selected.
+      - One shared list of everything the scaffolder writes.
+      - Earlier attempt, for reference only: branch `salvage/story-2838-s4b-r10`.
+    new_value: |
+      ## Why
+      `aida init` stages the whole `.codex/` folder for its scaffold commit. The permission-posture offer writes a backup of the previous Codex config there first (`.codex/config.toml.bak`). That backup can hold private settings, and so it can end up in the scaffold commit and in a push. The root ignore rule does not help when the path is already tracked, or when a `.codex/.gitignore` re-includes it. Confirmed by reading main on 2026-12-10; the fix was estimated at about 40 lines.
+
+      STRICT: this is trust-boundary work. It needs a sketch signed by the advisor before any lane, and a clean review.
+
+      ## Acceptance
+      - [ ] AC1: A posture backup that init wrote never gets into the scaffold commit, and so never into a push that init makes. Regression tests for three cases: the backup path is new, is already tracked, and is re-included by a nested ignore file.
+
+      ## Out of scope (cut on 2026-12-24; earlier text is in the history)
+      - Anchoring retry hints to the project folder: the mirror hint named earlier was not found on main (2026-12-10).
+      - Offering the Codex posture only when Codex was selected.
+      - One shared list of everything the scaffolder writes.
+      - Earlier attempt, for reference only: branch `salvage/story-2838-s4b-r10`.
 execution_mode: guided
 filed_at:
   code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
