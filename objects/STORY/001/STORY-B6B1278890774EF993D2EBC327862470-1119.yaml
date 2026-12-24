@@ -8,10 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T09:02:26.275328186Z
+modified_at: 2026-12-24T09:05:34.138548395Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
+- deferred-comment:finding-hash:c5470769
 - deferred-comment:finding-hash:cd255d71
 - seat-grant
 - ux
@@ -62,6 +63,18 @@ comments:
   modified_at: 2026-12-24T09:02:26.275321558Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a74c-6fba-7bc1-8d03-2683f5d7ba8d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c5470769
+
+    from-review:PR-6520
+    Reviewed sha: 100f4952b761c9e91eb8a1795003b612738f8a0b
+
+    The timeout regression can pass without exercising the delegates receive. At aida-cli-lib/src/tests/story_b6b_098_whoami_tests.rs:892-899, the assertions admit a grant-only result with STARTED=true. In whoami_view.rs:365-372, let the receiver obtain the grant before the deadline, then deschedule it until just after the deadline while the delegates callback is blocked. The second left() is None, so the receive is skipped. The test passes even with seats_rx.recv_timeout(left) replaced by seats_rx.recv(), despite that mutation failing in the reported scratch run. Pinned main's output-only test also misses this mutant, so this is a reporting-test follow-up. Establish that the passing trial entered the delegates receive with time remaining, using a real synchronization point or a deterministic clock seam.
+  created_at: 2026-12-24T09:05:34.138543470Z
+  modified_at: 2026-12-24T09:05:34.138543470Z
+  session_id: 01a2a74a25be
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
