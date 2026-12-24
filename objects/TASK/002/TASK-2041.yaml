@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-21T04:49:29.555327066Z
-modified_at: 2026-12-19T06:51:28.958217019Z
+modified_at: 2026-12-24T19:36:52.220823713Z
 req_type: Task
 tags:
 - operator-held
@@ -50,10 +50,16 @@ history:
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a2a98e-7380-7842-ae34-f41d4d6420b6
+  author: joe
+  timestamp: 2026-12-24T19:36:54.912825728Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-10-21T04:49:58.878179497Z
-deferred_until: date:2026-11-21
-deferred_reason: 'Regroup review item (goal step 3): rearchitecture candidate.'
+deferred_until: manual:advisor
+deferred_reason: Again when the A2 V3 design is signed independently (review 2026-12-18)
 filed_at:
   code_sha: d29b69c35cafa137e15d5935aefc4f79837996e3
   branch: main
