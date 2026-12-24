@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T18:16:13.835186289Z
+modified_at: 2026-12-24T18:17:31.413816134Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -92,6 +92,35 @@ comments:
   created_at: 2026-12-24T18:16:13.835176607Z
   modified_at: 2026-12-24T18:16:13.835176607Z
   session_id: 01a2a9418b2e
+- id: 01a2a945-c567-7622-a42b-5296684c46bb
+  author: joe
+  content: |-
+    ADVISOR RULING on PR #6536 (BUG-3002), after the review of d260fcab7fd7259eeacef6e383b158947b7b9ae7. One fix round, the last one: a clean approval lands it, anything else closes it and we slice again. This round adds at most 60 lines, tests included. All of it in seat_target_overlay.rs and its test file.
+
+    MUST CHANGE
+    A. The delete loop never stops at a failure (reviewer finding 2, product's finding). A folder that cannot be renamed or removed is counted, its path and error are kept for the report, and the loop goes on with the next one. This includes the case that `.gc-<name>` exists already. The 20 seconds count from the first ATTEMPT, whether or not anything was removed yet; at least one attempt is always made.
+    B. An overlay folder without a record (reviewer finding 1; this replaces the first point about folders without a record in rule 3 of the brief): only its CONTENT decides, not its lease.
+       - Empty, or only empty `upper`/`work`: ignored, also when its lease is live. Reason: `snapshot` pins the generation for the lease under the same lane-base lock, before `prepare_lane` creates the overlay folder. The generation of a lane that is being prepared is therefore kept by its pin. Write this reason beside the code.
+       - Anything else in it: no generation is collected in this pass and the report names the folder.
+       The original fixture of `generations_no_live_lease_pins_are_collected` comes back unchanged and stays green.
+    C. A hidden leftover is removed only when its name is exactly `.gc-` plus a name that `slots` can write: `agent-`, 16 lower-case hex digits, and the slot suffix if there is one (reviewer finding 3). Everything else with a dot stays, for example `.gc-agent-backup`.
+    D. The report (reviewer finding 5, in part): the line also comes when an attempt failed, or when folders are left for the next pass although none was removed. It gives the number that failed with the first path and error, separately from the number left because of the time. A generation that is both pinned and named by an overlay counts once, as pinned.
+
+    STAYS AS IT IS
+    E. Reviewer finding 4: a refused pass refuses GENERATIONS only. The overlay half does what it does on main, in every case (rule 1 of the brief). If it stopped as well, one unreadable overlay whose lane has ended would block the collection for good, which is this bug again; removing such an overlay is what lets the next pass go on. Criterion 3 of the spec is worded that way now.
+       An unreadable `.pins` in the generation of the calling lane (`keep`) refuses nothing: that generation is kept anyway, and its pins say nothing about the others.
+    F. No line when there is nothing to say: everything kept and nothing failed or left. `keep` is not counted. Criterion 4 of the spec is worded that way now.
+
+    TESTS, on temporary folders only
+    1. The oldest generation cannot be removed, a younger one can: the younger one is removed, the line names the first one. A second pass after the cause is gone removes it.
+    2. The limit is zero and the first attempt fails: exactly one attempt, the rest is reported as left.
+    3. A live lease with an empty overlay folder and no record: other generations are collected; the generation that this lease pins stays.
+    4. `.gc-agent-backup` with a file in it stays; `.gc-agent-<16 hex>` is removed.
+    If a test makes a folder undeletable by its permissions, it must restore them, and it must not pass by accident as root.
+    MUST FAIL, each run separately with a real assertion: `break` back in the loop -> 1 red; the lease check back for an empty folder -> 3 red; the prefix check instead of the exact name -> 4 red.
+  created_at: 2026-12-24T18:17:31.413816134Z
+  modified_at: 2026-12-24T18:17:31.413816134Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
