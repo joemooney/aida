@@ -1,5 +1,6 @@
 id: 01a2a841-a446-7bb2-9b0d-d54fd3a80487
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1135
+agreed_id: STORY-4511
 title: 'Review PR-6526: [AI:claude] fix(launch): an agent sees the whole advice when its sandbox refuses a lane (Refs TASK-4406)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a82d`) for branch `task-4406-agent-text`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T13:34:03.402717147Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a851-9bb2-78b1-83e8-04b11d649452
+  author: joe
+  timestamp: 2026-12-24T13:50:50.290430586Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
