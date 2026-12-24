@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T10:22:14.999189654Z
+modified_at: 2026-12-24T10:27:35.227363047Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -346,6 +346,20 @@ comments:
   modified_at: 2026-12-24T10:22:14.999184762Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a797-879e-7a42-9584-b36fe16e365f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 03:32 MST, PR #6522 (TASK-4406 last slice), round 1, codex CHANGES REQUESTED at f2b79b11edf.
+    One fix round, then land or close. P1 is a regression of something that works on main, so it is not landed as it is, although the case is rare.
+
+    1. (P1) The probe never decides whether a launch may go on. It runs only after a containment check has FAILED, and before the FAIL lines are printed: in lane_host.rs, in the failing branch of `validate_containment`, before `render(checks)`. Hand it in from the launch path, for example as a closure that returns the hint error or nothing. Probe denied -> return the dispatch hint and print no FAIL or Fix line. Otherwise -> today's output, unchanged. The call in work.rs before `preflight` goes away. So nothing that passes the host checks today can be refused, previews included, and the misleading sudo advice is not shown to a sandboxed shell. Other callers of the preflight keep today's behaviour.
+    2. (P2) The full `aida dispatch request impl` command only when the target is one real spec ID AND the role is known to be implementer: given with --role, or by the existing role inference without a new rule. In every other case (PR/MR target, reviewer work, a selector such as next3 or batch:docs, --drain, unknown role) the existing short text with "See `aida dispatch request --help`".
+    TESTS: the existing one stays, now with failing host checks and a denied bind: hint, no "doctor --lane-host", snapshots unchanged. New: denied bind with PASSING host checks -> no refusal by the probe; PR-123 without --role and next3 -> the short text, no `--spec`.
+    MUST FAIL: probe moved back before the checks -> the "passing host checks" test is red; role assumed implementer -> the PR-123 test is red.
+    This round adds at most 60 lines, one commit on top of f2b79b11edf, same files plus nothing else.
+  created_at: 2026-12-24T10:27:35.227363047Z
+  modified_at: 2026-12-24T10:27:35.227363047Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
