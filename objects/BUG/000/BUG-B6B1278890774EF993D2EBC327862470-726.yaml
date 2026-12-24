@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T18:23:58.560415087Z
+modified_at: 2026-12-24T18:24:22.186183329Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -126,6 +126,24 @@ comments:
   content: 'Advisor ruling: PR 6536 r1, advisor 2026-12-24 (ruling 9d2b9ad472ec): work from the signed brief brief-BUG-3002-r1.md, sha 0ef2c669aa95. At most 60 added lines, last round. Taken by the integration seat, no lane.'
   created_at: 2026-12-24T18:23:58.046117070Z
   modified_at: 2026-12-24T18:23:58.046117070Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a94c-069c-7133-a04b-9a04304e38f8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6536):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d260fcab7fd7
+    Recorded: 2026-12-24T18:15:56.563132663+00:00
+    Findings:
+    1. A1. “With a seat clone that has no lease, a generation that no live lease pins and no lane overlay names is collected.” In seat_target_overlay.rs:646–650 a live lease with an empty overlay directory and no generation file vetoes the whole scan, even with no retained clone. The original generations_no_live_lease_pins_are_collected fixture exercised exactly this case. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d collected agent-2-a and agent-3-a. The new code leaves both indefinitely if preparation was abandoned. The fixture now writes a record to avoid this regression. Restore the original case and distinguish a missing record in an empty directory from unreadable evidence. The same veto applies to an ended, populated recordless overlay even when ordinary overlay cleanup can remove it.
+    2. A1. “With a seat clone that has no lease, a generation that no live lease pins and no lane overlay names is collected.” seat_target_overlay.rs:683–695 breaks on the first rename or removal failure. With no salvage, an oldest agent generation containing an inaccessible subdirectory and a younger freely removable generation, main c8404056d6e8f25fb90419aa21e709f80fc82a3d continued and removed the younger generation. The PR leaves it, and a permanent failure can starve future passes. Continue with independent candidates within the budget and surface the failed path. Test a failed deletion followed by a removable generation and a retry.
+    3. seat_target_overlay.rs:657–665,689–694 treats every directory beginning .gc-agent- as a retry, including .gc-agent-backup with a valuable file and no .pins. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d skipped all dot directories. The PR recursively deletes that directory even during salvage. Validate the snapshot slot name and retry provenance before removing a hidden directory. Add a preservation case alongside the existing unrelated-directory test.
+    4. A3. “When a pin, a lease or an overlay record cannot be read, nothing is collected in that pass.” With no retained seats and an ended overlay whose generation file is unreadable, seat_target_overlay.rs:641–642 refuses the scan but lines 703–719 still call remove_any on that overlay and lose the evidence. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d also removed ended overlays, so this is a claimed refusal gap. The new test checks only the salvage path, where the separate guard masks this. Stop the pass on refusal and test without salvage. Also scan the explicit keep's pins before pruning other generations. Line 659 currently skips even an unreadable .pins there.
+    5. A4. “The pass reports how many generations it removed, and how many it kept for which reason.” seat_target_overlay.rs:659,673–676,697–701 excludes the explicit keep, counts dual reasons twice and emits no report when all generations are protected or the first deletion fails. With one kept generation and one named generation, the seed receives an empty report. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d lacked counts. Report zero-removal passes, distinguish failure from budget deferral, and account for the explicit keep and overlapping reasons. Assert the actual seed report in the fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T18:24:21.660899824Z
+  modified_at: 2026-12-24T18:24:21.660899824Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
