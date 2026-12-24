@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-24T23:00:23.331518468Z
+modified_at: 2026-12-24T23:10:44.488025211Z
 req_type: Bug
 comments:
 - id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
@@ -54,6 +54,13 @@ comments:
     A reference merge (commit 13135493b8e3, `(Refs BUG-2999)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T23:00:23.331507936Z
   modified_at: 2026-12-24T23:00:23.331507936Z
+- id: 01a2aa52-37c1-7c50-b6a4-23041ba18c71
+  author: joe
+  content: 'PRODUCT 2026-12-24: measured in the live build 13135493b8e, in a throwaway project with 300 markers for real pull requests: 2.7 s, the build before took 130 s; the --json output of both is identical (301 entries). Unknown instead of stale for a missing answer or a failed batch, and one read per marker on GitLab, are covered by the tests (merge_hold_batches), not seen live. Landed as PR 6539. Completed.'
+  created_at: 2026-12-24T23:10:44.488025211Z
+  modified_at: 2026-12-24T23:10:44.488025211Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a97c-8923-7e01-be53-468e96765c93
   author: joe
