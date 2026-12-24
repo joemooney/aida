@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-17T18:23:57.997499500Z
+modified_at: 2026-12-24T19:41:00.399429779Z
 req_type: Story
 tags:
 - architecture
@@ -428,10 +428,15 @@ history:
   session_id: 01a28537-5b5c-70f3-a095-080ec07776dd
   harness_version: 2.1.351 (Claude Code)
   changes: []
+- id: 01a2a992-3426-7c11-a402-83138de2f8bc
+  author: joe
+  timestamp: 2026-12-24T19:41:00.838414545Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 deferred: true
 deferred_at: 2026-12-17T18:23:57.997499500Z
-deferred_until: spec:BUG-2706=in-progress
-deferred_reason: Waits for BUG-2706; signed sketch stays valid
+deferred_until: manual:advisor
+deferred_reason: 'Advisor 2026-12-24: BUG-2706, its former trigger, is rejected as overtaken. The signed sketch stays valid; take it up when a head moves past a live review again'
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
