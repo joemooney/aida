@@ -16,12 +16,12 @@ description: |
   - [ ] A3. The help line of "has no JSON projection" names a form that works.
 
   OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T13:19:50.564287988Z
+modified_at: 2026-12-24T13:21:19.367076701Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -895,6 +895,15 @@ history:
   session_id: 01a2a806acaa
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2a836-9607-7513-89fb-9111a54ea5f5
+  author: joe
+  timestamp: 2026-12-24T13:21:19.367071605Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
