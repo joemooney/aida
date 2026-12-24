@@ -7,15 +7,15 @@ description: |
 
   ## Acceptance
   - AC1: list reads PR states in one batched forge query (GraphQL `nodes` or `gh pr list --state all --json number,state` filtered to the marker PRs), or with bounded parallelism, never one sequential call per marker.
-  - AC2: a marker whose PR is already recorded as merged or closed is not asked again.
-  - AC3: 300 markers list in under 10 s on a normal link (tested with a stub forge counting calls: at most ceil(N/100) calls).
+  - AC2: dropped on 2026-12-24 by the advisor: with batched reads a memory of merged PRs is not needed.
+  - AC3: 300 markers list in under 10 s on a normal link; tested on GitHub with a stub that counts the calls for PR states: at most ceil(N/100). A PR missing from a batched answer, or a batch that fails, shows as unknown, never as stale. GitLab keeps one read per marker.
   - AC4: output and --json unchanged.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-24T19:17:20.803995739Z
+modified_at: 2026-12-24T19:19:11.885843305Z
 req_type: Bug
 comments:
 - id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
@@ -34,6 +34,29 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2a97e-3b0d-7ba0-ab9f-01ad20f1ace5
+  author: joe
+  timestamp: 2026-12-24T19:19:11.885842468Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      `aida merge-hold list` took 170 s in the aida project on 2026-12-23: 324 markers, 321 of them stale, and one sequential `gh pr view` per marker. `aida land go --dry-run` (aida-extensions) calls it, so it looked hung to Joe.
+
+      ## Acceptance
+      - AC1: list reads PR states in one batched forge query (GraphQL `nodes` or `gh pr list --state all --json number,state` filtered to the marker PRs), or with bounded parallelism, never one sequential call per marker.
+      - AC2: a marker whose PR is already recorded as merged or closed is not asked again.
+      - AC3: 300 markers list in under 10 s on a normal link (tested with a stub forge counting calls: at most ceil(N/100) calls).
+      - AC4: output and --json unchanged.
+    new_value: |
+      `aida merge-hold list` took 170 s in the aida project on 2026-12-23: 324 markers, 321 of them stale, and one sequential `gh pr view` per marker. `aida land go --dry-run` (aida-extensions) calls it, so it looked hung to Joe.
+
+      ## Acceptance
+      - AC1: list reads PR states in one batched forge query (GraphQL `nodes` or `gh pr list --state all --json number,state` filtered to the marker PRs), or with bounded parallelism, never one sequential call per marker.
+      - AC2: dropped on 2026-12-24 by the advisor: with batched reads a memory of merged PRs is not needed.
+      - AC3: 300 markers list in under 10 s on a normal link; tested on GitHub with a stub that counts the calls for PR states: at most ceil(N/100). A PR missing from a batched answer, or a batch that fails, shows as unknown, never as stale. GitLab keeps one read per marker.
+      - AC4: output and --json unchanged.
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
