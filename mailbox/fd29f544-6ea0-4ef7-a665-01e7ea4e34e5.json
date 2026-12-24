@@ -1,0 +1,21 @@
+{
+  "id": "fd29f544-6ea0-4ef7-a665-01e7ea4e34e5",
+  "thread_id": "fd29f544-6ea0-4ef7-a665-01e7ea4e34e5",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798133689897,
+  "body": "Handoff-Id: ho-493c9de2\nKind: request\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nLow priority, a misleading message. 'aida edit <SPEC> --status approved' without a role says: 'promoting a Draft spec to Approved needs advisor authority (advisor role or an interactive session)'. Joe got it on 2026-12-24 as a person at a real terminal (aida 1e6767dd0ee). advisor_authority_from in aida-cli-lib/src/gate/role_authority.rs ignores is_tty on purpose, so an interactive session is not enough. The recovery hint also named the last-used role (integrator), which would not help. Wanted: say 'advisor role' only, and name 'aida role enter advisor'. The text is in requirements_cli.rs near line 9041. Every new user meets this at the first spec. Your decision whether to file it.\n",
+  "subject": "[handoff from aida-extensions:advisor] Low priority, a misleading message. 'aida edit <SPEC> --status approved'",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}

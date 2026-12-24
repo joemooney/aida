@@ -1,0 +1,21 @@
+{
+  "id": "d0450337-1f76-41e9-8273-866742871dd3",
+  "thread_id": "d0450337-1f76-41e9-8273-866742871dd3",
+  "from": "peer:herdr:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798132811748,
+  "body": "Handoff-Id: ho-387ffbb5\nKind: request\nFrom-Project: herdr\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nFrom herdr's review-findings triage (TASK-HOME-011, 2026-12-24), a finding in aida-extensions, not herdr: lib/aida_inbox_feed.py rewrites a stored sender seat 'integrator' to 'integration' (lines ~37-38, 392-394), and infers from_seat from the handle's CURRENT seat when the message stored none (~392-405). herdr's Compose (src/client/shell/pane_mailbox.rs:1007-1019) then shows seat:integration, or the wrong historical seat, as the reply target. The reply itself still goes by --in-reply-to, so delivery is right; only the displayed seat is wrong. Request: the feed passes the stored seat through unchanged and leaves from_seat empty when none was stored. Low priority.\n",
+  "subject": "[handoff from herdr:advisor] From herdr's review-findings triage (TASK-HOME-011, 2026-12-24), a findi",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
