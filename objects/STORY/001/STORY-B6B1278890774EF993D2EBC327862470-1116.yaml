@@ -8,12 +8,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T20:23:44.493315886Z
+modified_at: 2026-12-24T20:29:12.212676002Z
 req_type: Story
 tags:
 - cli
 - config
 - containment
+- deferred-comment:finding-hash:324d7e7c
+- deferred-comment:finding-hash:36c8d978
 - deferred-comment:finding-hash:493611b6
 - deferred-comment:finding-hash:4f76f159
 - deferred-comment:finding-hash:61e7b289
@@ -180,6 +182,30 @@ comments:
   created_at: 2026-12-24T20:23:44.493303338Z
   modified_at: 2026-12-24T20:23:44.493303338Z
   session_id: 01a2a97a147c
+- id: 01a2a9be-51d3-7742-b323-6202da2b46dd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:324d7e7c
+
+    from-review:PR-6538
+    Reviewed sha: 6d7f7541efebec5c8eb5839ed9f1991a7df8f19d
+
+    STORY-4487. The new setter can return failure after committing a persistent permission change. With a valid user file and a project role unrelated to advisor containing a string instead of a boolean, confirm uncontained --role advisor. config_cmd.rs:1524 saves false before the full role inventory at 1527 fails. The launch reader checks only advisor, so the opt-out is effective despite the failed command. Pinned main 6d90955de722ec85263d68c6666b4a1c4ff712e6 never runs this role write. Validate the target's effective setting before publication or report a committed change separately from a readback warning. Test an unrelated invalid role and the target's actual launch setting.
+  created_at: 2026-12-24T20:29:12.019478832Z
+  modified_at: 2026-12-24T20:29:12.019478832Z
+  session_id: 01a2a9bb239a
+- id: 01a2a9be-5294-7111-b870-7543e78b50c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36c8d978
+
+    from-review:PR-6538
+    Reviewed sha: 6d7f7541efebec5c8eb5839ed9f1991a7df8f19d
+
+    STORY-4487 AC1 says “(and 'contained --role <role>') writes only the user file, requires a human at the terminal like the other permission sets”. The PR explicitly implements both commands. With stdin and stdout redirected, contained --role advisor writes immediately because config_cmd.rs:1482 gates only Uncontained. The test at 6752–6754 asserts this behavior. The literal criterion requires a terminal for both commands. Main 6d90955de722ec85263d68c6666b4a1c4ff712e6 permits the general contained tier without a TTY but has no role option. Clarify the intended exception with the spec owner or require a terminal for both role commands. The title and sole commit use (Refs STORY-4487) and the spec is Approved.
+  created_at: 2026-12-24T20:29:12.212671893Z
+  modified_at: 2026-12-24T20:29:12.212671893Z
+  session_id: 01a2a9bb239a
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
