@@ -541,6 +541,7 @@ fn sample() -> WhoamiView {
             path: "/home/joe/ai/aida".into(),
             branch: Some("main".into()),
         },
+        launch: None,
     }
 }
 
@@ -979,4 +980,59 @@ fn story_4484_a_delivered_read_is_taken_without_time_left() {
         take_in_time(&rx, Some(std::time::Duration::from_secs(5))),
         Ok(2)
     );
+}
+
+// trace:STORY-4484 | ai:claude — the launch's own order; an unreadable file: unknown
+#[test]
+fn story_4484_launch_line_states_the_settings_in_the_launch_order() {
+    let (dir, _store) = project();
+    let home = tempdir().unwrap();
+    let mut env = clean_env();
+    env.set_key("AIDA_HOME", home.path());
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let view = |user: &str, project: &str| {
+        for (root, body) in [(home.path(), user), (dir.path(), project)] {
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            std::fs::write(root.join(".aida/agents.toml"), body).unwrap();
+        }
+        let at = "2026-12-21T00:00:00Z".parse().unwrap();
+        collect_with(dir.path(), dir.path(), &facts, quiet_inputs(), at)
+    };
+    let toml = |setting: &str| setting.replacen("] ", "]\n", 1) + "\n";
+    let c = "[agents] contained = true";
+    let b = "[agents] bypass = true";
+    let r = "[agents.roles.implementer] contained = false";
+    let (tc, tb, tr) = (toml(c), toml(b), toml(r));
+    let both = format!("{tc}bypass = true\n");
+    let (both_r, c_r) = (format!("{both}{tr}"), format!("{tc}{tr}"));
+    let keep = tr.replace("false", "true");
+    let out = format!("uncontained · {r} (not for --spec or --bg)");
+    let in_c = format!("contained · {c}");
+    let by = format!("permissions bypassed · {b}");
+    let k = "conflict · [agents] bypass and contained are both true";
+    let rows: [(&str, &str, &str, Option<&str>, &str); 7] = [
+        ("", "", "native", None, "the agent's own settings"),
+        (&tc, "", "contained", Some(c), &in_c),
+        (&tb, "", "bypass", Some(b), &by),
+        (&tr, "", "uncontained", Some(r), &out),
+        (&both, "", "conflict", Some("[agents]"), k),
+        (&both_r, "", "uncontained", Some(r), &out),
+        (&c_r, &keep, "contained", Some(c), &in_c),
+    ];
+    for (user, project, state, source, text) in rows {
+        let view = view(user, project);
+        let error = (state == "conflict").then_some(POSTURE_CONFLICT);
+        let json = serde_json::json!({"state": state, "source": source, "error": error});
+        let (got, toon) = (serde_json::to_value(&view).unwrap(), view.render_toon());
+        assert_eq!(got["launch"], json, "{user}");
+        let line = format!("\ngrant: none\nlaunch: {text}\n");
+        assert!(toon.contains(&line), "{toon}");
+        let human = format!("\nlaunch:   {text} · details: aida config permissions show\n");
+        assert!(view.render_human().contains(&human), "{user}");
+    }
+    let human = view("[agents\n", "").render_human();
+    let got = serde_json::to_value(view("[agents\n", "")).unwrap()["launch"].clone();
+    assert!(got["source"].is_null() && got["state"] == "unknown");
+    assert!(human.contains("\nlaunch:   unknown · ") && human.contains("\nworktree: "));
+    assert!(include_str!("../launch_defaults.rs").contains(POSTURE_CONFLICT));
 }

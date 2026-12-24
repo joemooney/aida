@@ -16,6 +16,7 @@ use chrono::{DateTime, Utc};
 use colored::Colorize;
 use serde::Serialize;
 
+use crate::agent_config::POSTURE_CONFLICT;
 use crate::gate::seat_authority as auth;
 use crate::gate::seat_authority::{format_remaining, grant_status, GrantStatusGrant};
 use crate::MailIdentityFacts;
@@ -52,6 +53,30 @@ pub(crate) struct WhoamiView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub goal: Option<GoalLine>,
     pub worktree: WorktreeLine,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub launch: Option<LaunchLine>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(crate) struct LaunchLine {
+    pub state: &'static str,
+    pub source: Option<String>,
+    pub error: Option<String>,
+}
+// trace:STORY-4484 | ai:claude — the settings and their source, one read
+fn launch_line(worktree: &Path, role: &str) -> LaunchLine {
+    let root = crate::agent_launch_project_root_from(worktree);
+    let read = crate::agent_config::ContainmentSettings::read(&root, Some(role));
+    let (state, source, error) = match read.map(|settings| settings.launch_state(role)) {
+        Ok(("conflict", source)) => ("conflict", source, Some(POSTURE_CONFLICT.into())),
+        Ok((state, source)) => (state, source, None),
+        Err(error) => ("unknown", None, Some(format!("{error:#}"))),
+    };
+    LaunchLine {
+        state,
+        source,
+        error,
+    }
 }
 
 /// This clone's node: canonical id, its current label, and whether it holds
@@ -382,6 +407,7 @@ pub(crate) fn collect_with(
         let seats = take_in_time(&seats_rx, left()).ok().flatten();
         line.map(|line| line.with_delegates(seats))
     });
+    let launch = Some(launch_line(worktree, &role)); // after the grant wait: delays neither
     WhoamiView {
         handle: resolved_handle(facts),
         role,
@@ -398,6 +424,7 @@ pub(crate) fn collect_with(
             path: worktree.display().to_string(),
             branch: head_branch(worktree),
         },
+        launch,
     }
 }
 
@@ -646,6 +673,26 @@ impl WhoamiView {
         self.role == "advisor"
     }
 
+    // The launch line; the human block adds where the details are. trace:STORY-4484 | ai:claude
+    fn launch_text(&self, human: bool) -> Option<String> {
+        let launch = self.launch.as_ref()?;
+        let shown = |text: Option<&str>| text.unwrap_or_default().escape_debug().to_string();
+        let source = shown(launch.source.as_deref());
+        let error = shown(launch.error.as_deref().and_then(|e| e.lines().next()));
+        let text = match launch.state {
+            "uncontained" => format!("uncontained · {source} (not for --spec or --bg)"),
+            "contained" => format!("contained · {source}"),
+            "bypass" => format!("permissions bypassed · {source}"),
+            "conflict" => "conflict · [agents] bypass and contained are both true".into(),
+            "native" => "the agent's own settings".into(),
+            _ => format!("unknown · {error}"),
+        };
+        Some(match human && launch.state != "unknown" {
+            true => format!("{text} · details: aida config permissions show"),
+            false => text,
+        })
+    }
+
     fn grant_text(&self) -> String {
         let Some(grant) = &self.grant else {
             if self.grant_unavailable {
@@ -724,6 +771,10 @@ impl WhoamiView {
         ));
         out.push_str(&format!("working:  {}\n", self.working_text()));
         out.push_str(&format!("grant:    {}\n", self.grant_text()));
+        out.extend(
+            self.launch_text(true)
+                .map(|text| format!("launch:   {text}\n")),
+        );
         if let Some(mandate) = self.mandate_text() {
             out.push_str(&format!("mandate:  {mandate}\n"));
         }
@@ -754,6 +805,10 @@ impl WhoamiView {
         lines.push(format!("mail: {} → {MAIL_READ_COMMAND}", self.mail_text()));
         lines.push(format!("working: {}", self.working_text()));
         lines.push(format!("grant: {}", self.grant_text()));
+        lines.extend(
+            self.launch_text(false)
+                .map(|text| format!("launch: {text}")),
+        );
         if let Some(mandate) = self.mandate_text() {
             lines.push(format!("mandate: {mandate}"));
         }
