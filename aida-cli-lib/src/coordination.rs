@@ -1928,6 +1928,7 @@ thread_local! {
     static AFTER_PRUNE_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
     static AFTER_PRUNE_FETCH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
     static AFTER_PRUNE_REFRESH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+    static AFTER_PRUNE_PROBE: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
 }
 
 /// The store checkout a release works on. The fetch and each later step run
@@ -2023,6 +2024,10 @@ pub(crate) fn release_stale_foreign_claim(
     if probe_session_liveness(expected, &hostname()) {
         return Ok(StaleClaim::Changed);
     }
+    #[cfg(test)]
+    if let Some(after_probe) = AFTER_PRUNE_PROBE.take() {
+        after_probe();
+    }
     let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
     if claim_entry_at_tip(store_root, &tip, &rel)?.is_empty() {
         if !expected.review_verb {
@@ -2050,6 +2055,9 @@ pub(crate) fn release_stale_foreign_claim(
     }
     // trace:BUG-2902 | ai:claude
     let hub = git::store_pull_remote(store_root, "origin", &branch);
+    if expected.review_verb && reviewer_still_live(expected)? {
+        return Ok(StaleClaim::Changed);
+    }
     match git::push_exact_outcome(store_root, "origin", &commit, &branch) {
         Ok(PushOutcome::Pushed) => Ok(StaleClaim::Released(hub)),
         other => Err(unreleased_claim_error(other)),
@@ -2127,6 +2135,9 @@ fn remove_local_only_claim_with(
         );
         let bytes = std::fs::read(path)?;
         let mode = std::fs::metadata(path)?.permissions();
+        if reviewer_still_live(expected)? {
+            return Ok(StaleClaim::Changed);
+        }
         std::fs::remove_file(path)?;
         let msg = format!(
             "chore(coordination): remove unpublished stale lease {} (BUG-2902)",
@@ -2138,6 +2149,19 @@ fn remove_local_only_claim_with(
         }
         Ok(StaleClaim::RemovedHere)
     })
+}
+
+// trace:BUG-2989 | ai:codex
+fn reviewer_still_live(claim: &Claim) -> Result<bool> {
+    let host = hostname();
+    let local = !host.is_empty() && claim.host == host;
+    if local && !claim.process_backed && !claim.clone_path.is_empty() {
+        let root = Path::new(&claim.clone_path);
+        crate::leases::list_leases_strict(root, &[&claim.scope]).map_err(|why| {
+            anyhow::anyhow!("the claim was not removed because its sessions cannot be read: {why}")
+        })?;
+    }
+    Ok(probe_session_liveness(claim, &host))
 }
 
 /// Recreate the removed claim file only if nothing took its place: a claim
@@ -6135,6 +6159,52 @@ ttl_secs = 1800
         AFTER_PRUNE_REFRESH.set(Some(Box::new(move || bug_2989_lease(&code, "REVIEW-9"))));
         let outcome = release_stale_foreign_claim(&store, &review).unwrap();
         assert!(matches!(outcome, StaleClaim::Changed) && path.exists());
+    }
+
+    fn bug_2989_second_look(published: bool, inject: fn(&Path, &str)) -> Result<StaleClaim> {
+        let (dir, store, mut review) = bug_2902_fixture();
+        (review.scope, review.review_verb) = ("REVIEW-9".into(), true);
+        let path = claim_path(&store, &review.scope);
+        if published {
+            bug_2902_seed(&store, &review);
+        } else {
+            std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
+            bug_2902_git(&store, &["add", LEASES_SUBDIR]);
+            bug_2902_git(&store, &["commit", "-m", "review claim"]);
+        }
+        let rel = path.strip_prefix(&store).unwrap().to_str().unwrap();
+        let before = bug_2902_claim_state(dir.path(), &store, &path, rel);
+        let code = PathBuf::from(&review.clone_path);
+        AFTER_PRUNE_PROBE.set(Some(Box::new(move || inject(&code, "REVIEW-9"))));
+        let result = release_stale_foreign_claim(&store, &review);
+        assert!(path.is_file());
+        let after = bug_2902_claim_state(dir.path(), &store, &path, rel);
+        assert_eq!(after, before);
+        result
+    }
+
+    #[test]
+    fn bug_2989_second_look_local() {
+        let outcome = bug_2989_second_look(false, bug_2989_lease).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+    }
+
+    #[test]
+    fn bug_2989_second_look_published() {
+        let outcome = bug_2989_second_look(true, bug_2989_lease).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+    }
+
+    #[test]
+    fn bug_2989_second_look_unreadable() {
+        let error = bug_2989_second_look(false, |root, scope| {
+            let dir = crate::leases::leases_dir(root);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("broken.toml"), format!("scope = \"{scope}\"\n[")).unwrap();
+        })
+        .unwrap_err()
+        .to_string();
+        assert!(error.contains("claim was not removed") && error.contains("does not parse"));
     }
 
     /// `partition_claims` is the single entry point every reporting surface

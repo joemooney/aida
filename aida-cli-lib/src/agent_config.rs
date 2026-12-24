@@ -835,7 +835,25 @@ impl ContainmentSettings {
             bypass: load_agents_bypass(project_root)?,
         })
     }
+
+    /// A launch's state for `role` and the setting that decides it, role table first.
+    // trace:STORY-4484 | ai:claude
+    pub(crate) fn launch_state(&self, role: &str) -> (&'static str, Option<String>) {
+        let off = format!("[agents.roles.{role}] contained = false");
+        let (state, source) = match (self.role_uncontained, self.bypass, self.contained) {
+            (true, ..) => ("uncontained", off),
+            (_, true, true) => ("conflict", "[agents]".into()),
+            (_, false, true) => ("contained", "[agents] contained = true".into()),
+            (_, true, false) => ("bypass", "[agents] bypass = true".into()),
+            _ => return ("native", None),
+        };
+        (state, Some(source))
+    }
 }
+
+/// What a launch says when `[agents] bypass` and `contained` are both true.
+pub(crate) const POSTURE_CONFLICT: &str =
+    "[agents] bypass and [agents] contained are mutually exclusive launch postures";
 
 /// The line for a seat that started with `started` and is relaunched while the
 /// settings are `now`; none when nothing changed. The relaunch keeps the old
