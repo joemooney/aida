@@ -5,3 +5,20 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6519.
+
+  land #6528 (the reconciler shows BLOCKED: wait) (#6528 is approved at 632a07ef and has not landed for 25 min (approved at 632a07ef7e86))
+due_since: 2026-12-24T14:47:00.894631551Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-24T14:47:00Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6519.
+
+    land #6528 (the reconciler shows BLOCKED: wait) (#6528 is approved at 632a07ef and has not landed for 25 min (approved at 632a07ef7e86))
