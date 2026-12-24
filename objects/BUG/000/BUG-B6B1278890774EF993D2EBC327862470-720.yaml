@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T09:56:00.197092432Z
+modified_at: 2026-12-24T09:59:29.678976483Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1026,6 +1026,25 @@ comments:
   created_at: 2026-12-24T09:54:23.972510172Z
   modified_at: 2026-12-24T09:54:23.972510172Z
   session_id: 01a2a7401671
+- id: 01a2a77d-cfc9-7c60-986f-989354719d3c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 03:03 MST, PR #6519 (BUG-2996 S2c2a), round 2, codex CHANGES REQUESTED at 18bc2a01b29.
+    This changes my ruling of 01:55 ("one fix round, then land or close"). Reason: round 2 found no defect in the code, only two missing tests for new permission decisions. Closing would throw away correct code; landing permission code without an approval is not allowed. So: ONE last commit, TESTS ONLY. No product code changes, not a single line. If a new test shows a real defect, stop, push nothing and report it.
+
+    ADD
+    1. Continued requests, in the table of bug_2996_rotation_only_removes_configured_bypass (or a small test next to it that uses SeatSettings directly). In each case the original bypass stays and no removal line is printed:
+       a) the role keeps `contained = false`, default_flags stay empty;
+       b) `[agents] bypass = true` stays, default_flags stay empty;
+       c) the per-tool bypass is replaced by `[agents] bypass = true` plus default_flags without a bypass (the deferred override case, as it is today).
+    2. SeatSettings directly: running args ["--permission-mode", "--dangerously-skip-permissions", "bypassPermissions"] and a withdrawn configured bypass. refresh returns no candidate. The snapshot is back at the last used one.
+    MUST FAIL, each separately, with a real assertion: remove `!now.role_uncontained` -> 1a red; remove `now.bypass && defaults.is_empty()` -> 1b red; remove `(!now.bypass || old.bypass)` -> 1c red; remove the check after strip_bypass_flags -> 2 red. If another condition hides a mutation, so that it stays green, say so in the PR body and do not change the code for it.
+
+    At most 60 added lines, one commit on top of 18bc2a01b29, only story_101_rotation_launch_tests.rs.
+    This is the last round. If the next review does not approve, the PR is parked for Joe; it is neither landed on a ruling nor reworked again.
+  created_at: 2026-12-24T09:59:29.678976483Z
+  modified_at: 2026-12-24T09:59:29.678976483Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
