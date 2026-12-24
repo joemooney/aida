@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T14:21:05.497770239Z
+modified_at: 2026-12-24T14:22:03.564652193Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07a512e7
@@ -199,6 +199,13 @@ comments:
   created_at: 2026-12-24T14:21:05.497761976Z
   modified_at: 2026-12-24T14:21:05.497761976Z
   session_id: 01a2a86b41b5
+- id: 01a2a86e-31ee-7330-89f1-cc196554ce66
+  author: joe
+  content: 'OPEN QUESTION FOR JOE, 2026-12-24 (product and advisor agree on the recommendation; the advisor ruled that only Joe drops his own criterion). Criterion 1, second sentence: the grant line names the source of defaulted delegations (built-in, user config, narrowed by the project). No slice has it. The grant record does not store the origin; only ''aida role enter'' knows it, and prints it once. A later guess from today''s config could name a wrong source. Recommendation: drop the sentence, because ''aida role enter'' prints the source when the grant is made and STORY-4485 will show every seat''s defaults with their source in ''aida config show''. The alternative is a new field in the grant record (gate code). The spec stays open until Joe decides. Also wanted, one small slice after #6528: the launch line must name the setting that really decided, and read each file once.'
+  created_at: 2026-12-24T14:22:03.564652193Z
+  modified_at: 2026-12-24T14:22:03.564652193Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
