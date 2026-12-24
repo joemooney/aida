@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-15T23:12:21.400981342Z
+modified_at: 2026-12-24T19:27:08.910554348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
@@ -223,6 +223,12 @@ comments:
   modified_at: 2026-12-15T23:12:04.450945467Z
   session_id: 01a27bf6-0720-7850-b458-0b8ac86cc329
   harness_version: 2.1.348 (Claude Code)
+- id: 01a2a985-83e9-7132-b7b1-d8f8499d88bb
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Practically never seen: 1 of 1191 lane logs. `aida session reap` does the job by hand.'
+  created_at: 2026-12-24T19:27:08.910554348Z
+  modified_at: 2026-12-24T19:27:08.910554348Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
