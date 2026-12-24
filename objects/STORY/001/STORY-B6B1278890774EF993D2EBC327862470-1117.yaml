@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1117
 agreed_id: STORY-4486
 title: aida agent new defaults --role to the role this shell entered (no role menu); another role only by naming a delegated seat
 description: 'Joe 2026-12-22: after ''aida role enter advisor'', ''aida agent new claude --role advisor'' repeats the role. Ruling (advisor): default, don''t mandate. Acceptance: (1) in a shell that holds an entered-role grant, ''aida agent new <vendor>'' with no --role uses that role, prints ''role: <role> (from aida role enter)'', and shows no menu. (2) --role X with X different from the entered role is allowed only when X is in the grant''s delegated seats (as today), and is refused otherwise with the role enter command that would allow it. Lanes, reviewers and dispatch are unchanged. (3) The defaulted role counts as an explicit role for [agents.roles.<role>] contained (STORY-HOME-1113), which closes that story''s menu-picked gap. (4) Outside an entered-role shell, behavior is unchanged. Tests for (1) to (4).'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T15:24:49.334195559Z
+modified_at: 2026-12-24T15:25:36.147468351Z
 req_type: Story
 tags:
 - launch
@@ -61,6 +61,15 @@ history:
   session_id: 01a2a86cf036
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2a8a8-5e13-7e61-a5fa-e89d92dfc849
+  author: joe
+  timestamp: 2026-12-24T15:25:36.147463457Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
