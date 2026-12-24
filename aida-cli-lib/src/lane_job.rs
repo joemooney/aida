@@ -1665,7 +1665,8 @@ pub(crate) fn seed_lane_target_with(lane: &LaneJobs, unshare: &str) -> SeedNote 
     };
     #[cfg(unix)]
     {
-        match overlay_for(lane, main_target, &target, unshare) {
+        let mut report = String::new();
+        let mut seed = match overlay_for(lane, main_target, &target, unshare, &mut report) {
             Ok(overlay) => {
                 let mut note = SeedNote::new(
                     Some(&target),
@@ -1676,7 +1677,9 @@ pub(crate) fn seed_lane_target_with(lane: &LaneJobs, unshare: &str) -> SeedNote 
                 note
             }
             Err(why) => SeedNote::cold(Some(&target), &format!("{reflink_why}; overlay: {why}")),
-        }
+        };
+        seed.note.push_str(&report);
+        seed
     }
     #[cfg(not(unix))]
     {
@@ -1694,13 +1697,15 @@ fn overlay_for(
     main_target: &Path,
     target: &Path,
     unshare: &str,
+    report: &mut String,
 ) -> std::result::Result<crate::seat_target_overlay::LaneOverlay, String> {
     use crate::seat_target_overlay as ov;
     use crate::seat_target_seed::{LOCK_WAIT, SEED_PROFILES};
     let profile = SEED_PROFILES[0];
     let generation = ov::snapshot(main_target, profile, &lane.lease_id, LOCK_WAIT)?;
-    if let Some(main_root) = lane_main_root(lane) {
-        ov::gc(main_target, main_root, Some(&generation.dir), LOCK_WAIT);
+    if let Some(root) = lane_main_root(lane) {
+        let keep = Some(generation.dir.as_path());
+        ov::gc(main_target, root, keep, LOCK_WAIT, ov::GC_LIMIT, report);
     }
     let overlay = ov::prepare_lane(main_target, target, profile, &lane.lease_id, &generation)?;
     ov::probe(unshare, &overlay)?;

@@ -6,6 +6,10 @@ use super::*;
 use std::collections::HashSet;
 use std::os::unix::fs::MetadataExt;
 
+fn gc(target: &Path, main: &Path, keep: Option<&Path>, wait: Duration) -> Vec<PathBuf> {
+    super::gc(target, main, keep, wait, GC_LIMIT, &mut String::new())
+}
+
 // trace:TASK-3121 | ai:codex
 #[test]
 fn task_3121_gc_removes_mode_zero_work_and_preserves_live_overlays_and_links() {
@@ -252,8 +256,17 @@ fn a_snapshot_waits_for_the_primary_build_lock() {
 // still exists; a live pin or the kept generation survives.
 #[test]
 fn generations_no_live_lease_pins_are_collected() {
+    generation_fixture(false);
+}
+// trace:BUG-3002 | ai:codex
+#[test]
+fn bug_3002_salvage() {
+    generation_fixture(true);
+}
+
+fn generation_fixture(salvage: bool) {
     let tmp = tempfile::tempdir().unwrap();
-    let main = tmp.path();
+    let main = &tmp.path().join("main");
     let target = main.join("target");
     let make = |id: &str, leases: &[&str]| {
         let generation = Generation {
@@ -280,6 +293,36 @@ fn generations_no_live_lease_pins_are_collected() {
     for d in [&live_overlay, &dead_overlay] {
         std::fs::create_dir_all(d.join("upper")).unwrap();
     }
+    std::fs::write(live_overlay.join(GENERATION_RECORD), &pinned.id).unwrap();
+    if salvage {
+        fs::create_dir(tmp.path().join("aida-seat-old")).unwrap();
+        fs::create_dir(lane_overlay_dir(&target, "empty")).unwrap();
+        let named = make("agent-named", &[]);
+        let base = target.join(LANE_BASE);
+        fs::create_dir(base.join("other")).unwrap();
+        std::os::unix::fs::symlink(&sessions, base.join("agent-x")).unwrap();
+        let pins = unpinned.dir.join(PINS);
+        let run = |t, s: &mut String| super::gc(&target, main, Some(&kept.dir), GC_LIMIT, t, s);
+        fs::remove_dir(&pins).unwrap();
+        let file = dead_overlay.join("upper/file");
+        for path in [&sessions.join("gone.toml"), &file, &pins] {
+            fs::write(path, "").unwrap();
+            let mut note = String::new();
+            assert!(run(GC_LIMIT, &mut note).is_empty());
+            assert!(dead.dir.join(".pins/gone").exists() && unpinned.dir.exists());
+            assert!(note.contains("refused"), "{note}");
+            assert!(path != &file || note.contains(dead_overlay.to_str().unwrap()));
+            fs::remove_file(path).unwrap();
+        }
+        fs::write(dead_overlay.join(GENERATION_RECORD), &named.id).unwrap();
+        filetime_set(&dead.dir, std::time::UNIX_EPOCH);
+        assert_eq!(run(Duration::ZERO, &mut String::new()), [dead.dir]);
+        assert_eq!(run(GC_LIMIT, &mut String::new()), [unpinned.dir]);
+        assert!(pinned.dir.exists() && kept.dir.exists());
+        assert!(named.dir.exists() && dead_overlay.exists());
+        assert!(base.join("other").exists() && base.join("agent-x/live.toml").exists());
+        return;
+    }
     let mut removed = gc(&target, main, Some(&kept.dir), Duration::from_secs(5));
     removed.sort();
     assert_eq!(
@@ -294,6 +337,7 @@ fn generations_no_live_lease_pins_are_collected() {
         "dead pins are pruned"
     );
     std::fs::remove_file(sessions.join("live.toml")).unwrap();
+    std::fs::remove_file(live_overlay.join(GENERATION_RECORD)).unwrap();
     let mut removed = gc(&target, main, None, Duration::from_secs(5));
     removed.sort();
     assert_eq!(

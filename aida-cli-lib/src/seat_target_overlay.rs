@@ -39,6 +39,7 @@
 //! snapshot and its pin.
 // trace:BUG-2383 | ai:claude
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -592,32 +593,25 @@ fn pin(base: &Path, generation: &Generation, lease_id: &str) -> Result<(), Strin
     Ok(())
 }
 
-/// Under the lane-base lock (waiting at most `lock_wait`, else collecting
-/// nothing), remove every generation under `<main_target>/lane-base` that no
-/// live lease pins, except `keep`, and every lane overlay under
-/// `<main_target>/lane-overlay` whose lease is gone. A lease is live while
-/// `<main_root>/.aida/sessions/<lease id>.toml` exists. Returns the removed
-/// directories.
-// trace:BUG-2383 | ai:claude
+// trace:BUG-3002 | ai:codex
+// Starting lanes wait for collection under the snapshot lock.
+pub(crate) const GC_LIMIT: Duration = Duration::from_secs(20);
 pub(crate) fn gc(
     main_target: &Path,
     main_root: &Path,
     keep: Option<&Path>,
     lock_wait: Duration,
+    limit: Duration,
+    report: &mut String,
 ) -> Vec<PathBuf> {
+    use anyhow::{ensure, Context};
     let sessions = main_root.join(".aida").join("sessions");
-    let live = |lease: &str| {
-        !matches!(
-            std::fs::symlink_metadata(sessions.join(format!("{lease}.toml"))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound
-        )
+    let present = |path: &Path| match fs::symlink_metadata(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        result => result.map(Some).with_context(|| path.display().to_string()),
     };
+    let live = |id: &str| present(&sessions.join(format!("{id}.toml"))).map(|m| m.is_some());
     let mut removed = Vec::new();
-    // Retained clones can still need both an upper and its pinned generation.
-    // trace:BUG-2651 | ai:codex
-    if crate::worktree_lifecycle_gc::overlays_retained_for_salvage(main_root).unwrap_or(true) {
-        return removed;
-    }
     let base = main_target.join(LANE_BASE);
     let Ok(base_lock) = open_lock(&base.join(".lock")) else {
         return removed;
@@ -625,24 +619,93 @@ pub(crate) fn gc(
     if !lock_within(&base_lock, lock_wait) {
         return removed;
     }
-    for entry in std::fs::read_dir(&base).into_iter().flatten().flatten() {
-        let dir = entry.path();
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') || !dir.is_dir() || Some(dir.as_path()) == keep {
-            continue;
-        }
-        let pins = dir.join(PINS);
-        let mut pinned = false;
-        for pin in std::fs::read_dir(&pins).into_iter().flatten().flatten() {
-            if live(&pin.file_name().to_string_lossy()) {
-                pinned = true;
+    let (mut dead, mut candidates) = (Vec::new(), Vec::new());
+    let (mut leases, mut overlays) = (0, 0);
+    let mut decide = || -> anyhow::Result<()> {
+        let entries = |path: &Path| -> anyhow::Result<Vec<fs::DirEntry>> {
+            let Some(meta) = present(path)? else {
+                return Ok(Vec::new());
+            };
+            ensure!(meta.is_dir(), "invalid directory {}", path.display());
+            let read = || fs::read_dir(path)?.collect::<std::io::Result<_>>();
+            read().with_context(|| path.display().to_string())
+        };
+        let mut records = std::collections::HashSet::new();
+        for entry in entries(&main_target.join(LANE_OVERLAY))? {
+            let dir = entry.path();
+            let kind = entry.file_type()?;
+            ensure!(!kind.is_symlink(), "symlink {}", dir.display());
+            let path = dir.join(GENERATION_RECORD);
+            if let Some(meta) = present(&path)? {
+                ensure!(meta.is_file(), "invalid {}", path.display());
+                let id = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
+                ensure!(!id.trim().is_empty(), "empty {}", path.display());
+                records.insert(id.trim().to_owned());
             } else {
-                let _ = std::fs::remove_file(pin.path());
+                let preparing = live(&entry.file_name().to_string_lossy())?;
+                ensure!(!preparing, "{} still preparing", dir.display());
+                for child in entries(&dir)? {
+                    let allowed = matches!(child.file_name().to_str(), Some("upper" | "work"));
+                    let empty = entries(&child.path())?.is_empty();
+                    ensure!(allowed && empty, "nonempty {}", dir.display());
+                }
             }
         }
-        if !pinned && std::fs::remove_dir_all(&dir).is_ok() {
-            removed.push(dir);
+        for entry in entries(&base)? {
+            let dir = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let retry = name.starts_with(".gc-agent-");
+            let eligible = retry || name.starts_with("agent-");
+            if !eligible || !entry.file_type()?.is_dir() || Some(dir.as_path()) == keep {
+                continue;
+            }
+            let mut pinned = false;
+            for pin in entries(&dir.join(PINS))? {
+                if live(&pin.file_name().to_string_lossy())? {
+                    pinned = true;
+                } else {
+                    dead.push(pin.path());
+                }
+            }
+            let named = records.contains(&name);
+            leases += usize::from(pinned);
+            overlays += usize::from(named);
+            if !pinned && !named {
+                candidates.push((entry.metadata()?.modified()?, dir, retry));
+            }
         }
+        Ok(())
+    };
+    let refusal = decide().err();
+    if refusal.is_none() {
+        for pin in dead {
+            let _ = fs::remove_file(pin);
+        }
+        candidates.sort();
+        let start = std::time::Instant::now();
+        for (_, dir, retry) in &candidates {
+            if !removed.is_empty() && start.elapsed() >= limit {
+                break;
+            }
+            let name = dir.file_name().unwrap().to_string_lossy();
+            let pending = base.join(format!(".gc-{name}"));
+            let path = if *retry { dir } else { &pending };
+            let ready = *retry || (!pending.exists() && fs::rename(dir, path).is_ok());
+            if !ready || fs::remove_dir_all(path).is_err() {
+                break;
+            }
+            removed.push(dir.clone());
+        }
+    }
+    if !removed.is_empty() || refusal.is_some() {
+        let reason = refusal.map_or(String::new(), |e| format!(" refused: {e:#}"));
+        let n = removed.len();
+        let left = candidates.len() - n;
+        *report = format!("\nGC removed {n} live {leases} overlay {overlays} left {left}{reason}");
+    }
+    // trace:BUG-2651 | ai:codex
+    if crate::worktree_lifecycle_gc::overlays_retained_for_salvage(main_root).unwrap_or(true) {
+        return removed;
     }
     for entry in std::fs::read_dir(main_target.join(LANE_OVERLAY))
         .into_iter()
@@ -650,7 +713,7 @@ pub(crate) fn gc(
         .flatten()
     {
         let lease = entry.file_name().to_string_lossy().into_owned();
-        if !live(&lease) {
+        if !live(&lease).unwrap_or(true) {
             match remove_any(&entry.path()) {
                 Ok(()) => removed.push(entry.path()),
                 Err(error) => eprintln!(
