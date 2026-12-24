@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T15:25:36.147468351Z
+modified_at: 2026-12-24T15:27:51.398774885Z
 req_type: Story
 tags:
 - launch
@@ -41,6 +41,21 @@ comments:
   created_at: 2026-12-24T15:24:49.334192348Z
   modified_at: 2026-12-24T15:24:49.334192348Z
   session_id: 01a2a86cf036
+- id: 01a2a8aa-6f36-7bf2-be0b-0cdef6d490a0
+  author: joe
+  content: |-
+    ADVISOR RULING, #6530 (STORY-4486), fix round 1 of 1, head d658ff6dd433663062ef65e9832639774b6bbb60.
+    The codex finding (p1) is correct; I checked it in the code. `aida agent new codex --bg TASK-12` passes its spec as a positional argument (AgentNewCommand::Codex.spec_positional). The new default looks only at common.spec, so with an entered advisor role this launch gets `advisor` and agent_codex_background::validate_request refuses it. On main it derives implementer (or reviewer for a PR scope). That breaks "lanes, reviewers and dispatch are unchanged".
+
+    FIX, nothing else:
+    1. The entered-role default does not apply when the command has a spec in EITHER form: `--spec` or the positional spec of codex. Decide it once in dispatch_agent_new, from the command, before the default, and pass the result to agent_new_role_and_posture. The role is then None as on main and the lane derives it from its scope. The posture rule does not change.
+    2. No other launch form changes. If you find another argument that carries a spec or a PR scope past common.spec, cover it in the same way and name it in the PR body.
+    TEST: parse the real command lines (positional and --spec, a TASK and a PR scope) with an entered direct advisor grant and no --role, at a terminal: the role stays None and the lane derives implementer or reviewer and validate_request accepts it. `aida agent new codex` without a spec still gets advisor.
+    MUST FAIL, with a real assertion: only common.spec considered -> the positional rows red.
+    Adds at most 45 lines, tests included. New commit on the same branch, no force push. Same last test command as the brief, plus story_2254. Lands on a clean approval only.
+  created_at: 2026-12-24T15:27:51.398774885Z
+  modified_at: 2026-12-24T15:27:51.398774885Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
