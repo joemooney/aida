@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1116
 agreed_id: STORY-4487
 title: aida config permissions set/show know the per-role containment setting ([agents.roles.<role>] contained)
 description: 'Asked by the aida-extensions advisor 2026-12-22 for STORY-48 (aida-extensions#STORY-48, seat setup). STORY-HOME-1113 added [agents.roles.<role>] contained = false in ~/.aida/agents.toml, but ''aida config permissions set'' has no role option and ''permissions show'' doesn''t report the role setting, so setup tools have to edit agents.toml by hand. Acceptance: (1) ''aida config permissions set uncontained --role <role>'' (and ''contained --role <role>'') writes only the user file, requires a human at the terminal like the other permission sets, keeps a backup, and refuses to write a duplicate table. (2) ''aida config permissions show'' lists each role''s setting and its effect (which launches it applies to: explicit --role, not --spec, not --bg). (3) Tests for set, show and the human check. Then aida-extensions STORY-48 calls this instead of editing the file.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T10:03:05.139224211Z
+modified_at: 2026-12-24T10:22:32.457644896Z
 req_type: Story
 tags:
 - cli
@@ -141,6 +141,11 @@ comments:
     A reference merge (commit 67a8d03a9044, `(Refs STORY-4487)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T10:03:05.139216203Z
   modified_at: 2026-12-24T10:03:05.139216203Z
+- id: 01a2a792-e809-77f1-b3d1-5db748f90b2c
+  author: lane-recovery
+  content: Reference merge `67a8d03a9044dda0e744b6537ce2dcfee4884a3d` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-24T10:22:32.457633972Z
+  modified_at: 2026-12-24T10:22:32.457633972Z
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
@@ -211,6 +216,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a792-e809-77f1-b3d1-5dc78675ab43
+  author: lane-recovery
+  timestamp: 2026-12-24T10:22:32.457642837Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
