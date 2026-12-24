@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T18:14:52.153025095Z
+modified_at: 2026-12-24T18:15:10.137388539Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1137,6 +1137,20 @@ comments:
   content: 'Advisor ruling: PR 6519 r4, advisor 2026-12-24 (ruling c01f1552eda5): the refusals in rotation_settings.rs refresh (positional bypass, exposed bypass, dontAsk) give no candidate plus one line and Ok(now); only a read or parse error restores the old files. At most 60 added lines. Follow the brief.'
   created_at: 2026-12-24T18:14:51.900156640Z
   modified_at: 2026-12-24T18:14:51.900156640Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a943-9940-7b50-82b7-2ec28e6c5fd8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6519):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5ee85cb8d4c8
+    Recorded: 2026-12-24T11:17:06.867686462+00:00
+    Findings:
+    1. BUG-2996 regression at rotation_settings.rs:46-98. Extend the existing positional case with parent AIDA_QUIET=1 and initial [agents] inherit_env=['AIDA_QUIET'] plus [agents.claude] default_flags=['--','--dangerously-skip-permissions']. Replace the file with empty valid TOML before generation 2. The positional argument should survive and AIDA_QUIET should be stripped. On main 7ffee5129464b523d44709a0411cad8583e55c78 agent_launch.rs:7888,8002 refreshes successfully and line 8343 applies the new empty keep list. In the merge-base diff from 08ffef44 the positional refusal at rotation_settings.rs:80 returns an error inside AgentsSnapshot::refresh. agent_config.rs:85 restores all last-used files, so agent_launch.rs:8369 reads the old opt-in and passes AIDA_QUIET again. The same rollback occurs for the exposed-bypass refusal. Return a no-change argv decision with a diagnostic for unsafe subtraction while retaining the successfully read settings. Check both argv and the child's environment. Previous head 18bc2a01b29ff7a44afa8d1beb871e25b6f4b0e5: yes, identical refresh closure and rollback.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T18:15:09.376352484Z
+  modified_at: 2026-12-24T18:15:09.376352484Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
