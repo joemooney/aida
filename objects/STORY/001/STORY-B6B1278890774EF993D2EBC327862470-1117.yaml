@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789Z
-modified_at: 2026-12-24T16:47:20.269675959Z
+modified_at: 2026-12-24T16:48:04.676657164Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:92ad0631
 - launch
 - roles
 - ux
@@ -113,6 +114,18 @@ comments:
   modified_at: 2026-12-24T16:45:46.299322Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8f3-e044-78a1-897e-df36ccab8056
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:92ad0631
+
+    from-review:PR-6530
+    Reviewed sha: bd2c718c37f3a342636f451804b374d7584d6593
+
+    STORY-4486 deferred follow-up. The test in story_4486_entered_role_tests.rs computes spec.is_some() itself. A regression that ignores spec_positional only in dispatch_agent_new at agent_launch.rs:1365–1373 could leave the test green. Exercise the production command-to-scope decision with both TASK and PR inputs in both forms.
+  created_at: 2026-12-24T16:48:04.676653376Z
+  modified_at: 2026-12-24T16:48:04.676653376Z
+  session_id: 01a2a8f1d04b
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
