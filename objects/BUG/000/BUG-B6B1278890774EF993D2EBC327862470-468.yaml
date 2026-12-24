@@ -15,14 +15,15 @@ description: |
   - AC2: a head whose only new commit is a merge of the base, while such a lane is live, is never reviewed; once the lane exits, the newest head is reviewed.
   - AC3: when the lane-host state cannot be read, review-watch defers for a bounded time (a setting, default 20 min) and then reviews, logging why.
   - Regressions for AC1-AC3 with a fake foreign lane host.
-status: InProgress
+status: Rejected
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T20:43:55.025623Z
-modified_at: 2026-12-24T19:39:50.954819236Z
+modified_at: 2026-12-24T19:39:57.534406870Z
 req_type: Bug
 tags:
+- groom-2026-12-24
 - lanes
 - linked:STORY-2705
 - review-watch
@@ -743,6 +744,22 @@ history:
   timestamp: 2026-12-24T19:39:51.489468117Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a991-3a08-7a83-8104-66b147319d69
+  author: joe
+  timestamp: 2026-12-24T19:39:56.808128371Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Rejected
+- id: 01a2a991-3cde-7b43-a808-08390a20d926
+  author: joe
+  timestamp: 2026-12-24T19:39:57.534404880Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: lanes, linked:STORY-2705, review-watch, throughput
+    new_value: groom-2026-12-24, lanes, linked:STORY-2705, review-watch, throughput
 execution_mode: drain
 filed_at:
   code_sha: 719aa4947d0673e6507e823e43e47b20b07422c8
