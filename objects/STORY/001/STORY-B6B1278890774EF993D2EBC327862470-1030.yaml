@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T01:18:09.505003004Z
-modified_at: 2026-12-18T23:59:15.463435524Z
+modified_at: 2026-12-24T19:28:17.735607011Z
 req_type: Story
 tags:
 - area:review-engine
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-13T19:07:45.689910127Z
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2a986-90c3-7572-b4fd-2db35d68e853
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): No gain was measured, and the review engine leaves this repository (STORY-3963). The branch stays.'
+  created_at: 2026-12-24T19:28:17.735607011Z
+  modified_at: 2026-12-24T19:28:17.735607011Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a262af-2b36-7363-a146-3dd2d33bd59f
   author: joe
