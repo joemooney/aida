@@ -1,0 +1,40 @@
+id: 01a2a996-ddf0-7f12-a1dd-89c62b288a13
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1144
+title: A stricter or looser containment setting takes effect at a rotation
+description: |
+  Follow-up of BUG-2996, taken out of it on 2026-12-24. Deferred until Joe asks for it.
+
+  TODAY
+  A rotating seat (`aida agent new ... --rotate`) announces that its containment settings changed in agents.toml, and a removed bypass request takes effect at its next relaunch. Every other change needs a relaunch by hand, one command, which the seat names itself.
+
+  WANTED
+  A stricter or looser containment setting takes effect at a rotation.
+
+  ## Parts
+  1. Stricter (called S2c2b in BUG-2996): a newly requested `contained = true` is applied at the next relaunch of a Claude seat, only when the result is strictly tighter with no single key looser. Includes the case deferred in PR 6519: a per-tool default_flags replaced and `[agents] bypass = true` added in the same edit.
+  2. Stricter for Codex (S2c3): native sandbox and a fresh AIDA write set. A signed brief and a reference patch exist from 2026-12-23.
+  3. The label in `aida agent ls` names the containment that such a relaunch gave the seat.
+  4. Looser (for example a role's `contained = false`): only with a person's consent. Whether and how that is asked is Joe's decision.
+
+  ## Acceptance
+  - [ ] A setting tightened between two generations is applied at the next relaunch, for Claude and for Codex, and one line names the change.
+  - [ ] A setting loosened between two generations is never applied without a person's consent.
+  - [ ] Settings that cannot be read change nothing, as today.
+
+  COST: containment code. The smallest part (removal of bypass flags) took four review rounds.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T19:46:06.448440618Z
+modified_at: 2026-12-24T19:46:06.448440618Z
+req_type: Story
+filed_at:
+  code_sha: 798821226a53a1a68011075ef033e9e6cfee3539
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 798821226a5
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
