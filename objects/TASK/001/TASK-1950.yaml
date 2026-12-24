@@ -55,7 +55,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-19T15:54:06.715648703Z
-modified_at: 2026-12-24T19:32:49.465805463Z
+modified_at: 2026-12-24T19:32:55.731652995Z
 req_type: Task
 tags:
 - operator-held
@@ -133,6 +133,12 @@ comments:
   content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): A collection of small remarks on the regeneration scorer and on relay_stall; none has hurt since October. A remark that matters gets its own bug.'
   created_at: 2026-12-24T19:29:09.235623082Z
   modified_at: 2026-12-24T19:29:09.235623082Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a98a-cf3d-7062-92d9-5ea17c127174
+  author: joe
+  content: 'ADVISOR 2026-12-24: the rejection of today is withdrawn, it was my mistake: a ruling by Joe on this spec keeps it deferred. State as before: approved and deferred.'
+  created_at: 2026-12-24T19:32:55.731652995Z
+  modified_at: 2026-12-24T19:32:55.731652995Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a154df-05cd-7ef1-8733-3a5f82cb6119
