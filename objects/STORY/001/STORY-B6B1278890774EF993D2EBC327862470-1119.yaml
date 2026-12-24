@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1119
 agreed_id: STORY-4484
 title: aida whoami's grant line shows the delegated seats and the containment posture
 description: 'Joe 2026-12-22: the grant line says only ''grant: advisor · valid · 23h38m left''. Acceptance: (1) the grant line lists the grant''s delegated seats, for example ''grant: advisor · valid · 23h38m left · delegates: advisor, implementer, integrator, reviewer'', with ''delegates: none'' when empty. (The source of a default set was dropped on 2026-12-24: the grant record does not store it; `aida config show` names it.) (2) A ''launch:'' line says how ''aida agent new'' would start this role here: contained, or uncontained via [agents.roles.<role>] contained = false (STORY-HOME-1113), so the operator can see both without reading agents.toml. (3) --format json carries the same fields, and tests cover both.'
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T17:10:20.760989404Z
+modified_at: 2026-12-24T17:41:32.847832440Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07a512e7
@@ -258,6 +258,11 @@ comments:
   modified_at: 2026-12-24T17:10:20.760985371Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a924-d42f-7761-8305-49d009ccdf68
+  author: lane-recovery
+  content: Reference merge `fa80853b596024df1202db13bae24633f94c8021` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-24T17:41:32.847824208Z
+  modified_at: 2026-12-24T17:41:32.847824208Z
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
@@ -420,6 +425,13 @@ history:
   - field_name: description
     old_value: 'Joe 2026-12-22: the grant line says only ''grant: advisor · valid · 23h38m left''. Acceptance: (1) the grant line lists the grant''s delegated seats, for example ''grant: advisor · valid · 23h38m left · delegates: advisor, implementer, integrator, reviewer'', with ''delegates: none'' when empty. When the set came from defaults, it names the source (built-in, ~/.aida/config.toml [seat.default_delegations], or narrowed by the project). (2) A ''launch:'' line says how ''aida agent new'' would start this role here: contained, or uncontained via [agents.roles.<role>] contained = false (STORY-HOME-1113), so the operator can see both without reading agents.toml. (3) --format json carries the same fields, and tests cover both.'
     new_value: 'Joe 2026-12-22: the grant line says only ''grant: advisor · valid · 23h38m left''. Acceptance: (1) the grant line lists the grant''s delegated seats, for example ''grant: advisor · valid · 23h38m left · delegates: advisor, implementer, integrator, reviewer'', with ''delegates: none'' when empty. (The source of a default set was dropped on 2026-12-24: the grant record does not store it; `aida config show` names it.) (2) A ''launch:'' line says how ''aida agent new'' would start this role here: contained, or uncontained via [agents.roles.<role>] contained = false (STORY-HOME-1113), so the operator can see both without reading agents.toml. (3) --format json carries the same fields, and tests cover both.'
+- id: 01a2a924-d42f-7761-8305-49ecff97694c
+  author: lane-recovery
+  timestamp: 2026-12-24T17:41:32.847832368Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
