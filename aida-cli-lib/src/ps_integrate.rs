@@ -1319,7 +1319,8 @@ pub(crate) fn pid_start_time(pid: u32) -> Option<chrono::DateTime<chrono::Utc>> 
     use sysinfo::{Pid, ProcessRefreshKind, System};
     let target = Pid::from_u32(pid);
     let mut sys = System::new();
-    sys.refresh_pids_specifics(&[target], ProcessRefreshKind::new());
+    // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+    sys.refresh_process_specifics(target, ProcessRefreshKind::new());
     let start = sys.process(target)?.start_time();
     if start == 0 {
         return None;
@@ -3966,3 +3967,29 @@ pub(crate) static INTEGRATE: crate::cmdkit::CommandReg = crate::cmdkit::CommandR
 #[cfg(test)]
 #[path = "tests/story_2254_ps_detached_codex_tests.rs"]
 mod story_2254_ps_detached_codex_tests;
+
+// trace:STORY-4484 | ai:claude — a one-process read gives the same answers.
+#[cfg(all(test, unix))]
+mod story_4484_pid_lookup_tests {
+    #[test]
+    fn one_process_lookups_keep_their_answers() {
+        let (me, chain) = (
+            std::process::id(),
+            crate::gate::review_authority::live_ancestry(),
+        );
+        assert_eq!(chain[0].pid, me);
+        assert!(
+            !chain[0].name.is_empty() && chain[0].start.is_some(),
+            "{}",
+            chain[0].name
+        );
+        assert_eq!(chain[1].pid, std::os::unix::process::parent_id());
+        assert!(aida_core::liveness::process_start_time(me).is_some());
+        assert!(super::pid_start_time(me).is_some());
+        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let pid = child.id();
+        child.wait().unwrap();
+        assert_eq!(aida_core::liveness::process_start_time(pid), None);
+        assert_eq!(super::pid_start_time(pid), None);
+    }
+}

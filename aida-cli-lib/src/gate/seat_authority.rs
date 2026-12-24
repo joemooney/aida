@@ -2935,8 +2935,9 @@ fn probe_bind_target(pid: u32) -> Option<BindTarget> {
     use sysinfo::{ProcessRefreshKind, System, UpdateKind};
     let spid = sysinfo::Pid::from_u32(pid);
     let mut sys = System::new();
-    sys.refresh_pids_specifics(
-        &[spid],
+    // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+    sys.refresh_process_specifics(
+        spid,
         ProcessRefreshKind::new()
             .with_cmd(UpdateKind::Always)
             .with_user(UpdateKind::Always),
