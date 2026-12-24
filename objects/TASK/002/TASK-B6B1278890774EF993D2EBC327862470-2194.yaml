@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T09:44:43.431164492Z
+modified_at: 2026-12-24T10:22:14.999189654Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -338,6 +338,13 @@ comments:
   created_at: 2026-12-24T08:52:38.725603760Z
   modified_at: 2026-12-24T08:52:38.725603760Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a792-a3d7-7201-ae75-27227e40552a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4406-preflight-hint` at head `f2b79b11edf64ac9dc695c868f04e4b63a53e79d`.'
+  created_at: 2026-12-24T10:22:14.999184762Z
+  modified_at: 2026-12-24T10:22:14.999184762Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
