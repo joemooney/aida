@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T06:01:54.783456814Z
+modified_at: 2026-12-24T06:15:49.713621389Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -876,6 +876,17 @@ comments:
   created_at: 2026-12-24T06:00:00.293378158Z
   modified_at: 2026-12-24T06:00:00.293378158Z
   session_id: 01a2a6680314
+- id: 01a2a6b1-09aa-7680-a62c-cc745a5c6137
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-23 23:18 MST: PR 6514 lands at 6ada2676f6b WITHOUT an approval. The codex review at this head is CHANGES REQUESTED (round 2, one finding, rated P1).
+    Finding: a launcher-registered Codex row has no containment label before, or without, SessionStart, because the reservation has no recorded ID yet. On main (0f3462d576b) such a row does get the label, by comparing start times.
+    Why it lands: the code only feeds the `aida agent ls` display (rotation_census and ls_rotation_note have no other caller); it enforces nothing. The label is left out, never put on the wrong row, and that is what the 12-23 ruling asked for ("Nothing recorded: no row gets the containment label"). Basis: Joe's rules of 2026-12-06 (one fix round, then land, shrink or close) and his goal of 2026-12-23 23:11, as relayed by the product seat: better to ship with known bugs than a cycle of inaction.
+    Condition: full-tier CI green at this exact head (run 51524626315).
+    STILL OPEN on BUG-2996: the launcher should record the registry ID in the reservation when it registers the child, so that a Codex row is labeled before SessionStart. This spec stays open for it.
+  created_at: 2026-12-24T06:15:49.713621389Z
+  modified_at: 2026-12-24T06:15:49.713621389Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
