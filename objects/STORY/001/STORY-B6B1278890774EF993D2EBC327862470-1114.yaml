@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-24T16:39:34.571447325Z
+modified_at: 2026-12-24T16:43:44.628226135Z
 req_type: Story
 tags:
 - cli
@@ -21,6 +21,7 @@ tags:
 - deferred-comment:finding-hash:4109d036
 - deferred-comment:finding-hash:52ffd93a
 - deferred-comment:finding-hash:573652e3
+- deferred-comment:finding-hash:731675c5
 - deferred-comment:finding-hash:77543759
 - deferred-comment:finding-hash:83ef1888
 - deferred-comment:finding-hash:88b149f1
@@ -405,6 +406,18 @@ comments:
   modified_at: 2026-12-24T16:39:34.571443407Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8ef-e874-7611-91bc-1ff499b15718
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:731675c5
+
+    from-review:PR-6532
+    Reviewed sha: 6e00b4d1735d92fc15cdddeff4582907faf26ba5
+
+    STORY-4482 AC1 requires “at a terminal, every type-to-confirm prompt shows the exact text to type on its own line, in bold or color” and “plain when not a terminal”. With color variables unset, a human running aida doctor heal repair-reservations --attest with stdout redirected and stdin/stderr on the terminal gets plain text for the ID. With stdout on the terminal and stderr redirected, the prompt instead puts ANSI escapes in the file. output_policy.rs:179–187 sends text.bold() to stderr, while colored::control::ShouldColorize::from_env checks stdout.is_terminal(). The same mismatch affects the two /dev/tty prompts. Pinned main 1e6767dd0eea already printed plain text in the first case. The second changes presentation only. Use the prompt destination for automatic color and cover split streams.
+  created_at: 2026-12-24T16:43:44.628222720Z
+  modified_at: 2026-12-24T16:43:44.628222720Z
+  session_id: 01a2a8edfc9b
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
