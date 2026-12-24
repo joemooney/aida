@@ -1352,28 +1352,18 @@ pub(crate) fn rotation_status(
 pub(crate) fn rotation_census(
     project_root: &Path,
 ) -> std::collections::BTreeMap<String, RotationStatus> {
-    use crate::relay_mail::{controller_liveness, list_runs, ControllerLiveness};
-
-    list_runs(project_root)
-        .unwrap_or_default()
-        .into_iter()
+    let (runs, _warnings) = crate::relay_mail::accepting_runs(project_root);
+    runs.into_iter()
         .filter_map(|run| {
-            if run.terminal.is_some()
-                || controller_liveness(&run.controller) == ControllerLiveness::Dead
-            {
+            let record = crate::relay_mail::load_run(project_root, &run.run_id).ok()??;
+            // trace:BUG-2996 | ai:codex
+            let reservation = crate::agent_handle::load_reservation(project_root, &run.label)?;
+            if reservation.recipient_id != run.run_id {
                 return None;
             }
-            let mut status = rotation_status(&run.children)?;
-            // trace:BUG-2996 | ai:codex
-            if let Some(reservation) =
-                crate::agent_handle::load_reservation(project_root, &run.label)
-            {
-                if reservation.recipient_id != run.run_id {
-                    return None;
-                }
-                status.registry_id = reservation.registry_id;
-                status.native_session_id = reservation.native_session_id;
-            }
+            let mut status = rotation_status(&record.children)?;
+            status.registry_id = reservation.registry_id;
+            status.native_session_id = reservation.native_session_id;
             Some((run.label, status))
         })
         .collect()
