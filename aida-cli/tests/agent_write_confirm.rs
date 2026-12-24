@@ -329,6 +329,21 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
     );
 }
 
+// `aida init --force` on a store with requirements: another answer keeps it.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_the_reset_prompt_shows_reset_alone_and_no_keeps_the_store() {
+    let (_base, repo, home) = init_repo();
+    let run = |args: &[&str], reply: &str| typing(aida(&repo, &home).args(args), reply);
+    assert!(run(&["add", "Kept"], "").status.success());
+    let init = "init --force --no-skills --no-hooks --no-agent-config --no-roles";
+    let init: Vec<&str> = init.split(' ').collect();
+    let to = "To confirm the destructive reset (anything else cancels), type exactly:";
+    let want = format!("{to}\n\n    reset\n\n> Cancelled. Store untouched.\n");
+    assert_eq!(from_prompt(&run(&init, "no\n")), want);
+    assert!(String::from_utf8_lossy(&run(&["list"], "").stdout).contains("Kept"));
+}
+
 // trace:STORY-4482 | ai:claude
 #[test]
 fn story_4482_role_delete_asks_and_n_keeps_the_role() {
