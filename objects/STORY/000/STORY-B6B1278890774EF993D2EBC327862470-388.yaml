@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T15:39:15.141070572Z
-modified_at: 2026-12-10T19:50:34.030247721Z
+modified_at: 2026-12-24T19:26:13.496096246Z
 req_type: Story
 tags:
 - area:containment
@@ -237,6 +237,13 @@ comments:
   modified_at: 2026-12-10T19:50:34.030247721Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2a984-ac01-7d61-9250-4d2fc61297ae
+  author: joe
+  content: 'Pointer (product, 2026-12-24): agy lanes sometimes stop with ''Output retries exhausted'' and nothing classifies or counts it. That was BUG-2969, rejected today because no agy lanes run. Capture the evidence at the first occurrence once they run again.'
+  created_at: 2026-12-24T19:26:13.496096246Z
+  modified_at: 2026-12-24T19:26:13.496096246Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a1a739-849a-7023-b534-bbe543e4ef1f
   author: joe
