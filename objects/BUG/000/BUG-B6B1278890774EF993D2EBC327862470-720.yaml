@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-23T23:36:35.630802493Z
+modified_at: 2026-12-24T00:19:40.370932560Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -796,6 +796,25 @@ comments:
   modified_at: 2026-12-23T23:37:28.072085517Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a56a-f738-7df3-baaf-9c3a04ce8c80
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: adc4ee3ea0355c1137c27c72e6a24127c7ec1921 and the native worktree diff. The branch is based on origin/main, with three tracked changes and no untracked additions for publication.
+
+    - A [evidence: behavioral-test] The command test places the registered child's start before the bind and the crashed row's start after it. The timestamp mutation exited 101 because it withheld the live label.
+    - B [evidence: behavioral-test] The command labels a sole unended row without identity and withholds the label from both rows when two unended rows share the handle and the reservation cannot be decoded. The permissive fallback mutation exited 101.
+    - C [evidence: behavioral-test] The seeded Claude hook leaves the reservation's registry ID unset and preserves its native session ID. Removing native-session matching exited 101.
+    - D [evidence: behavioral-test] The token-bound Codex SessionStart hook writes the registered row ID into the reservation, as asserted before listing.
+
+    Handle trimming follows the existing rotation display lookup. Registry and native IDs use exact equality. The census skips a readable reservation owned by another run and uses the identity-free fallback when a reservation read fails. Counts precede display filters, so filtering out a stale sibling cannot make a row unique. The changes only affect display, and the generation and rotation timestamp tests retain their assertions.
+
+    Final test evidence: 363 passed, 0 failed, 1 ignored. The lane recorded frozen tree `bd3e3b08c8b9a5d27902a4804fc7abe382c38fd3` with exit 0. The production check, CLI build, both CI-guard runs, formatting, structural checks, ratchet manifest, and all 51 fast gates passed.
+  created_at: 2026-12-24T00:19:40.370932560Z
+  modified_at: 2026-12-24T00:19:40.370932560Z
+  session_id: 01a2a54346b0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
