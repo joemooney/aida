@@ -1287,16 +1287,17 @@ fn ask_open_questions(
 // trace:STORY-4486 | ai:codex
 fn agent_new_role_and_posture(
     options: &AgentNewOptions,
+    has_spec: bool,
     terminal: bool,
 ) -> Result<(Option<String>, bool)> {
-    let grant = if options.role.is_none() && options.spec.is_none() && terminal {
+    let grant = if options.role.is_none() && !has_spec && terminal {
         let root = child_role_project_root(options.cwd.as_deref())?;
         crate::gate::seat_authority::current_grant(&root)
     } else {
         None
     };
     let typed = options.role.as_deref();
-    let role = role::agent_new_role(typed, options.spec.is_some(), terminal, grant.as_ref());
+    let role = role::agent_new_role(typed, has_spec, terminal, grant.as_ref());
     if let (None, Some(entered)) = (typed, &role) {
         eprintln!("role: {entered} (from aida role enter)");
     }
@@ -1361,8 +1362,15 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         branch,
         base,
     } = options;
+    let codex_bg = match cmd {
+        AgentNewCommand::Codex {
+            spec_positional, ..
+        } if *bg => Some(spec_positional),
+        _ => None,
+    };
+    let has_spec = spec.is_some() || codex_bg.is_some_and(Option::is_some);
     let (role, role_uncontained) =
-        agent_new_role_and_posture(options, std::io::stdin().is_terminal())?;
+        agent_new_role_and_posture(options, has_spec, std::io::stdin().is_terminal())?;
     if role_uncontained {
         eprintln!(
             "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
@@ -1415,11 +1423,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             description.clone(),
             *bg,
         ),
-        AgentNewCommand::Codex {
-            spec_positional, ..
-        } if *bg => {
+        _ if codex_bg.is_some() => {
             // trace:STORY-2254 | ai:claude
-            let spec = match (spec.clone(), spec_positional.clone()) {
+            let spec = match (spec.clone(), codex_bg.unwrap().clone()) {
                 (Some(flag), Some(positional)) if flag != positional => anyhow::bail!(
                     "conflicting specs: --spec {flag} and positional {positional}; give one"
                 ),

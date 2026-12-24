@@ -10,7 +10,8 @@ fn direct_interactive_grant_defaults_role_before_posture() {
     let home = root.join("home");
     let extra = [("AIDA_HOME", home.to_str())];
     let mut env = AmbientGuard::hermetic_and(root, None, &extra);
-    let id = mint_grant_for(root, &current_user_id(None), "advisor", &[]);
+    let seats = &["implementer", "reviewer"];
+    let id = mint_grant_for(root, &current_user_id(None), "advisor", seats);
     env.set_key(GRANT_ENV, id);
     let direct = current_grant(root).unwrap();
     let mut child = direct.clone();
@@ -39,11 +40,43 @@ fn direct_interactive_grant_defaults_role_before_posture() {
     std::fs::create_dir_all(&config).unwrap();
     let settings = "[agents.roles.advisor]\ncontained = false\n";
     std::fs::write(config.join("agents.toml"), settings).unwrap();
-    let mut options = AgentNewOptions::default();
-    options.cwd = Some(root.into());
-    let entered = agent_new_role_and_posture(&options, true).unwrap();
+    #[rustfmt::skip]
+    let parse = |args: &[&str]| {
+        let mut argv = vec!["aida", "agent", "new", "codex"];
+        argv.extend_from_slice(args);
+        let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
+        match cli.command.registered::<AgentArgs>().inner {
+            AgentCommand::New { command: Some(AgentNewCommand::Codex { mut common, spec_positional }), .. } => {
+                common.cwd = Some(root.into());
+                (common, spec_positional)
+            }
+            _ => unreachable!(),
+        }
+    };
+    let (mut options, _) = parse(&[]);
+    let entered = agent_new_role_and_posture(&options, false, true).unwrap();
     options.role = Some("advisor".into());
-    let typed = agent_new_role_and_posture(&options, true).unwrap();
+    let typed = agent_new_role_and_posture(&options, false, true).unwrap();
     assert_eq!(typed, (options.role, true));
     assert_eq!(entered, typed);
+
+    for (scope, expected) in [("TASK-12", "implementer"), ("PR-12", "reviewer")] {
+        for args in [vec!["--bg", "--spec", scope], vec!["--bg", scope]] {
+            let (opts, positional) = parse(&args);
+            let spec = opts.spec.as_ref().or(positional.as_ref());
+            let (role, _) = agent_new_role_and_posture(&opts, spec.is_some(), true).unwrap();
+            assert_eq!(role, None, "{args:?}");
+            assert_eq!(agent_new_scope_role(spec.unwrap()), expected);
+            #[rustfmt::skip]
+            let request = agent_codex_background::CodexBgRequest {
+                role, spec: spec.cloned(), force: false, cwd: None, bypass_sandbox: false,
+                context: AgentContextOptions::new(true, false), noexec: false, show_prompt: false, verbose: false,
+                prompt: AgentPromptOptions::new(None, false),
+                resume: AgentResumeOptions::new(false, None, false, true),
+                flag_options: AgentDefaultFlagOptions::new(true, Vec::new(), None),
+                name: None, description: None, no_mail_wake: false, branch: None, base: None,
+            };
+            agent_codex_background::validate_request(&request).unwrap();
+        }
+    }
 }
