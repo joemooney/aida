@@ -2096,20 +2096,7 @@ fn render_permission_posture_report(report: &PermissionPostureReport, verbose: b
         }
     }
     // trace:STORY-4487 | ai:claude
-    if !report.roles.is_empty() || report.roles_error.is_some() {
-        println!("  {}", "Roles:".cyan());
-    }
-    for role in &report.roles {
-        let state = if role.uncontained {
-            "uncontained"
-        } else {
-            "no override"
-        };
-        println!("    {:<12} {:<12} {}", role.role, state, role_effect(role));
-    }
-    if let Some(error) = &report.roles_error {
-        println!("    {} {error}", "error:".red());
-    }
+    role_lines(report).iter().for_each(|l| println!("{l}"));
     if verbose && report.findings.is_empty() {
         println!();
         println!(
@@ -2119,19 +2106,36 @@ fn render_permission_posture_report(report: &PermissionPostureReport, verbose: b
     }
 }
 
+// trace:STORY-4487 | ai:claude — names and errors come from agents.toml: escaped.
+fn role_lines(report: &PermissionPostureReport) -> Vec<String> {
+    let rows = report.roles.iter().map(|r| {
+        let state = ["no override", "uncontained"][usize::from(r.uncontained)];
+        let (name, effect) = (r.role.escape_debug().to_string(), role_effect(r));
+        format!("    {name:<12} {state:<12} {effect}")
+    });
+    let mut lines: Vec<_> = rows.collect();
+    let error = report.roles_error.as_deref().map(str::escape_debug);
+    lines.extend(error.map(|e| format!("    error: {e}")));
+    let heading = (!lines.is_empty()).then(|| format!("  {}", "Roles:".cyan()));
+    heading.into_iter().chain(lines).collect()
+}
+
 // trace:STORY-4487 | ai:claude
 fn role_effect(role: &crate::agent_config::RoleContainment) -> String {
-    let name = &role.role;
+    let name = role.role.escape_debug();
+    let ask = format!("asks for uncontained launches with `aida agent new <vendor> --role {name}` (not with --spec, --bg, --sandbox, --permission-mode or --no-default-flags); a contained parent can still refuse it");
     match (role.uncontained, role.user, role.project) {
-        (true, ..) => format!(
-            "applies to `aida agent new <vendor> --role {name}`; not with --spec, --bg, \
-             --sandbox, --permission-mode or --no-default-flags"
-        ),
-        (false, Some(false), Some(true)) => "kept contained by the project".to_string(),
+        (true, _, Some(false)) => {
+            format!("{ask}; the user's file sets it, the project's `false` is ignored")
+        }
+        (true, ..) => ask,
+        (false, Some(false), Some(true)) => {
+            "project `true` overrides it; follows the general setting".into()
+        }
         (false, _, Some(false)) => "project `contained = false` ignored: only \
-             ~/.aida/agents.toml can turn containment off"
+             ~/.aida/agents.toml can turn containment off; follows the general setting"
             .to_string(),
-        _ => "contained".to_string(),
+        _ => "follows the general setting".to_string(),
     }
 }
 
@@ -5638,7 +5642,7 @@ mod bug_533_config_show_tests {
             project,
             uncontained,
         };
-        write(home.path(), "[agents.roles.advisor]\ncontained = false\n[agents.roles.product]\ncontained = false\n");
+        write(home.path(), "[agents.roles.advisor]\ncontained = false\n[agents.roles.implementer]\ncontained = true\n[agents.roles.product]\ncontained = false\n");
         write(dir.path(), "[agents.roles.product]\ncontained = true\n[agents.roles.reviewer]\ncontained = false\n");
         let report = permission_posture_report(dir.path());
         assert_eq!(report.roles_error, None);
@@ -5646,17 +5650,24 @@ mod bug_533_config_show_tests {
             report.roles,
             vec![
                 row("advisor", Some(false), None, true),
+                row("implementer", Some(true), None, false),
                 row("product", Some(false), Some(true), false),
                 row("reviewer", None, Some(false), false),
             ]
         );
-        assert_eq!(
-            role_effect(&report.roles[1]),
-            "kept contained by the project"
-        );
-        assert!(role_effect(&report.roles[2]).contains("ignored"));
-        write(dir.path(), "[agents.roles.product]\ncontained = \"no\"\n");
+        assert_eq!(role_effect(&report.roles[1]), "follows the general setting");
+        assert!(role_effect(&report.roles[2]).contains("project `true` overrides it"));
+        assert!(role_effect(&report.roles[3]).contains("ignored"));
+        write(home.path(), "[agents.roles.both]\ncontained = false\n[agents.roles.\"e\\u001b]0;x\\u0007\"]\ncontained = false\n");
+        write(dir.path(), "[agents.roles.both]\ncontained = false\n");
         let report = permission_posture_report(dir.path());
+        assert!(role_effect(&report.roles[0]).ends_with("the project's `false` is ignored"));
+        let raw = |r: &PermissionPostureReport, s| role_lines(r).join("\n").contains(s);
+        assert!(!raw(&report, "e\u{1b}") && raw(&report, r"e\u{1b}]0;x"));
+        let bad = "[agents.roles.\"p\\u001b\"]\ncontained = \"no\"\n";
+        write(dir.path(), bad);
+        let report = permission_posture_report(dir.path());
+        assert!(!raw(&report, "p\u{1b}") && raw(&report, r"p\u{1b}"));
         assert!(report
             .roles_error
             .as_deref()
