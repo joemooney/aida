@@ -14,12 +14,12 @@ description: |-
   A private XDG_RUNTIME_DIR: the host's cargo slot locks live there (lane_job.rs, HOST_ENV_ALLOWED), and without them jobs skip the limit of builds on the host. A project that needs a writable runtime folder sets the variable for its test process.
 
   Sandbox code: clean approval only.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-24T22:20:46.238448047Z
+modified_at: 2026-12-24T22:21:23.367722582Z
 req_type: Bug
 comments:
 - id: 01a2aa24-72f9-7c82-b1f6-e1699cf314bc
@@ -67,6 +67,15 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2aa25-0827-7e92-aec1-71beb0639d43
+  author: aida-session-start
+  timestamp: 2026-12-24T22:21:23.367721113Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 6d90955de722ec85263d68c6666b4a1c4ff712e6
   branch: main
