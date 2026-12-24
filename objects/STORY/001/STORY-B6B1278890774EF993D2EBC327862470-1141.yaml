@@ -1,5 +1,6 @@
 id: 01a2a922-e03c-7732-b136-b5848c9d51fb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1141
+agreed_id: STORY-4519
 title: 'Review PR-6534: [AI:claude] fix(cli): shipping a batch and the destructive reset show the text to type on its own line (Refs STORY-4482)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a906`) for branch `story-4482-last-prompts`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T17:40:05.474017740Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a941-f73d-79f3-bd46-48283f4facff
+  author: joe
+  timestamp: 2026-12-24T18:13:22.365323489Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:

@@ -1,5 +1,6 @@
 id: 01a2a925-d4ca-7350-9fbd-670641baee63
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1142
+agreed_id: STORY-4520
 title: 'Review PR-6535: [AI:claude] chore(config): the watchdog allows 14 context compactions a day in this project (Refs STORY-1462)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a90d`) for branch `story-1462-compaction-limit`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T17:43:06.127485306Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a941-f831-72f0-9872-f1ca4650371f
+  author: joe
+  timestamp: 2026-12-24T18:13:22.609777502Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
