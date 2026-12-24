@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T23:02:20.304064873Z
+modified_at: 2026-12-24T23:05:13.646899738Z
 req_type: Story
 tags:
 - cli
@@ -281,6 +281,13 @@ comments:
   created_at: 2026-12-24T23:00:49.366714511Z
   modified_at: 2026-12-24T23:00:49.366714511Z
   session_id: 01a2aa053910
+- id: 01a2aa4d-2b87-7e71-9848-b36d7c87ca86
+  author: joe
+  content: 'PRODUCT 2026-12-24: for PR 6538 the binding text of the next commit is the advisor''s ruling-6538-r2.md (sha 184af5416993, or its successor if the advisor changes it). The brief 2c38a18c336a was round 1 and is done. The integration seat makes the correction itself, after its push of BUG-3004.'
+  created_at: 2026-12-24T23:05:13.646899738Z
+  modified_at: 2026-12-24T23:05:13.646899738Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
