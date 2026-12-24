@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-535eb4f9f0f610d55121b886",
+  "thread_id": "schedule-due-becaac18b6e955df172df015",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798117261558,
+  "body": "Route job: stalled-reviews-route\nFailed job: stalled-reviews\nTrip: stalled-reviews@2026-12-24T12:46:54.280116484Z\nError: exit 1: \nLatest report of stalled-reviews on imac: .aida/schedule-reports/stalled-reviews.txt\n\nInspect the stalled-reviews failure and its PR findings in .aida/schedule.log.\n\nWhen handled: aida schedule done stalled-reviews-route\n",
+  "subject": "Scheduled check failed: stalled-reviews",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
