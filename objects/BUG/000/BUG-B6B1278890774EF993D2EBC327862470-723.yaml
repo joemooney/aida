@@ -10,12 +10,12 @@ description: |
   - AC2: dropped on 2026-12-24 by the advisor: with batched reads a memory of merged PRs is not needed.
   - AC3: 300 markers list in under 10 s on a normal link; tested on GitHub with a stub that counts the calls for PR states: at most ceil(N/100). A PR missing from a batched answer, or a batch that fails, shows as unknown, never as stale. GitLab keeps one read per marker.
   - AC4: output and --json unchanged.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-24T21:42:30.351007630Z
+modified_at: 2026-12-24T21:44:08.168214559Z
 req_type: Bug
 comments:
 - id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
@@ -86,6 +86,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2aa02-ece8-7af0-bacb-50893c3c6c2b
+  author: joe
+  timestamp: 2026-12-24T21:44:08.168208245Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
