@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-20T17:17:45.032744607Z
-modified_at: 2026-11-25T21:03:18.702694804Z
+modified_at: 2026-12-24T19:40:25.970887905Z
 req_type: Task
 tags:
 - landing
@@ -556,6 +556,12 @@ comments:
       LANE-OUTCOME reads the lane receipts under .aida/lane-results/ of the checkout the guard runs in (aida-cli-lib/src/land_stalls_lanes.rs lane_outcome_facts). Receipts are host-local, so a lane launched on dell1 is reported only by a scheduled throughput-guard run on dell1. If only the primary host runs the scheduler, exits of lanes on other hosts are never reported. Options: run the throughput-guard job on every lane host, or publish the terminal lane result to the shared store so one run sees all hosts. Also in the same area: STALE-CLAIM judges a claim recorded on another host only after stale_claim_remote_mins (12 h), because its holder cannot be looked at from here. Raised by the implement
   created_at: 2026-11-25T21:03:18.702694804Z
   modified_at: 2026-11-25T21:03:18.702694804Z
+- id: 01a2a991-ad6f-74c1-bcb9-bf786d430a6a
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): #4381 closed under the round cap, and nobody has missed these three classes since. It is lock and claim code; a claim size bound would have to fail closed.'
+  created_at: 2026-12-24T19:40:25.970887905Z
+  modified_at: 2026-12-24T19:40:25.970887905Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1f9f8-1463-7951-b97b-2403e64ce72e
   author: joe
