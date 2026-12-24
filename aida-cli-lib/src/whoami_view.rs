@@ -66,8 +66,9 @@ pub(crate) struct LaunchLine {
 // trace:STORY-4484 | ai:claude — the settings and their source, one read
 fn launch_line(worktree: &Path, role: &str) -> LaunchLine {
     let root = crate::agent_launch_project_root_from(worktree);
-    let read = crate::agent_config::ContainmentSettings::read(&root, Some(role));
-    let (state, source, error) = match read.map(|settings| settings.launch_state(role)) {
+    let _settings = crate::agent_config::AgentsSnapshot::start(); // each file read once
+    let read = crate::agent_config::ContainmentSettings::read_with_alias(&root, Some(role));
+    let (state, source, error) = match read.map(|(s, alias)| s.launch_state(role, alias)) {
         Ok(("conflict", source)) => ("conflict", source, Some(POSTURE_CONFLICT.into())),
         Ok((state, source)) => (state, source, None),
         Err(error) => ("unknown", None, Some(format!("{error:#}"))),
@@ -683,7 +684,10 @@ impl WhoamiView {
             "uncontained" => format!("uncontained · {source} (not for --spec or --bg)"),
             "contained" => format!("contained · {source}"),
             "bypass" => format!("permissions bypassed · {source}"),
-            "conflict" => "conflict · [agents] bypass and contained are both true".into(),
+            "conflict" if source == "[agents]" => {
+                "conflict · [agents] bypass and contained are both true".into()
+            }
+            "conflict" => format!("conflict · {source} are both true"), // trace:STORY-4484 | ai:claude
             "native" => "the agent's own settings".into(),
             _ => format!("unknown · {error}"),
         };

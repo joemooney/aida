@@ -1036,3 +1036,59 @@ fn story_4484_launch_line_states_the_settings_in_the_launch_order() {
     assert!(human.contains("\nlaunch:   unknown · ") && human.contains("\nworktree: "));
     assert!(include_str!("../launch_defaults.rs").contains(POSTURE_CONFLICT));
 }
+
+// trace:STORY-4484 | ai:claude — `[contained] enable` named when it decided; each file read once.
+#[test]
+fn story_4484_the_launch_line_names_the_setting_that_decided() {
+    let (dir, _store) = project();
+    let home = tempdir().unwrap();
+    let mut env = clean_env();
+    env.set_key("AIDA_HOME", home.path());
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let at = "2026-12-21T00:00:00Z".parse().unwrap();
+    let line = || {
+        let view = collect_with(dir.path(), dir.path(), &facts, quiet_inputs(), at);
+        let json = serde_json::to_value(&view).unwrap();
+        (view.render_toon(), json["launch"]["source"].clone())
+    };
+    let write = |path: &std::path::Path, text: &str| std::fs::write(path, text).unwrap();
+    let agents = dir.path().join(".aida/agents.toml");
+    let config = dir.path().join(".aida/config.toml");
+    for d in [dir.path(), home.path()] {
+        std::fs::create_dir_all(d.join(".aida")).unwrap();
+    }
+    let on = "[contained] enable = true in .aida/config.toml";
+    let both = "[agents] bypass and [contained] enable";
+    let (c, k) = (
+        format!("contained · {on}"),
+        format!("conflict · {both} are both true"),
+    );
+    let own = "the agent's own settings";
+    for (file, enable, source, text) in [
+        ("", true, Some(on), &c),
+        ("contained = false", true, Some(on), &c),
+        ("contained = true", false, None, &own.to_string()),
+        ("bypass = true", true, Some(both), &k),
+    ] {
+        write(&agents, &format!("[agents]\n{file}\n"));
+        write(&config, &format!("[contained]\nenable = {enable}\n"));
+        let contained = crate::agent_config::load_agents_contained(dir.path());
+        assert_eq!(contained.unwrap(), enable, "{file}");
+        let (toon, json) = line();
+        assert_eq!(json.as_str(), source, "{toon}");
+        assert!(toon.contains(&format!("\nlaunch: {text}\n")), "{toon}");
+    }
+    let user = home.path().join(".aida/agents.toml");
+    write(&agents, "");
+    write(&config, "");
+    write(&user, "[agents]\ncontained = true\n");
+    let (rewrite, both) = (user.clone(), "[agents]\ncontained = true\nbypass = true\n");
+    let then = move || std::fs::write(rewrite, both).unwrap();
+    crate::agent_config::AFTER_READING.set(Some((user, Box::new(then))));
+    let (toon, _) = line();
+    assert!(
+        toon.contains("\nlaunch: contained · [agents] contained = true\n"),
+        "{toon}"
+    );
+    assert!(crate::agent_config::AFTER_READING.take().is_none());
+}
