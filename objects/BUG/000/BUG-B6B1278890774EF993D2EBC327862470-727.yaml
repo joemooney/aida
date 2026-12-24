@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:55:19.539496904Z
+modified_at: 2026-12-24T18:55:25.750858172Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -89,6 +89,23 @@ comments:
   content: 'Advisor ruling: PR 6537 r1, advisor 2026-12-24: the ruling file ruling-6537-r1.md, sha 34d227bca3e6, is the brief. Text only, at most 45 added lines. Taken by the integration seat, no lane.'
   created_at: 2026-12-24T18:55:07.086437419Z
   modified_at: 2026-12-24T18:55:07.086437419Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a968-772c-7040-8b76-53f400e7d88a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6537):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 288bce87a73d
+    Recorded: 2026-12-24T18:52:22.694903453+00:00
+    Findings:
+    1. BUG-3003 AC2 says “A refusal that needs advisor authority never recommends entering another role.” With an expired or revoked integrator grant, `aida edit TASK-1 --status approved` should identify the grant and recommend only advisor. The new role.rs:381–391 helper forwards the entire rejection from gate/seat_authority.rs:906–929, so requirements_cli.rs:9047 appends `Re-enter it at a terminal: aida role enter integrator` after the advisor command. The same path serves queue advance and rework. Keep the grant prefix, seat and reason, but omit the generic renewal command on advisor refusals. Cover a rejected non-advisor grant and preserve the dispatch hint.
+    2. BUG-3003 AC2 says “A rejected grant (expired, revoked) is still named.” With an expired advisor grant, `aida edit TASK-1 --mode drive` and `aida add --status approved --queue` should identify the rejected grant and reason. The changed messages at requirements_cli.rs:8884–8887 and :3941–3947 supply only the advisor instruction and, for edit, a clause for a valid seat. Neither renders the rejection. Include the advisor-specific diagnostic on both paths and check the actual refusal text with expired and revoked grants.
+    3. BUG-3003 triage skill recovery regresses for a raw CLI user. At aida-core/templates/skills/aida-triage.md:26 the new bare `aida role enter advisor` prints shell code without installing the grant in the calling shell. For an interactive user switching from integrator with advisor on the roster, the old command installed the advisor grant. The new command revokes the current grant and emits shell code (role_cmd.rs:418–454). The next approval refuses. Restore the working `eval "$(aida role enter advisor)"` example from main 798821226a53a1a68011075ef033e9e6cfee3539 and show the short form for shell-init users, as in docs/cli/06-roles-sessions.md:29. Clarify the adjacent line 24 wording about non-interactive callers while editing.
+    4. BUG-3003 informational scope follow-up. `aida queue rework --help` still says to run as advisor or from an interactive terminal, explicitly extending that advice to edit and queue add (aida-cli-lib/src/queue_cmd_args.rs:1304–1306). Replace it with the advisor command to match docs/cli/04-git-lifecycle.md:874. Also cover the separate creation-time `aida add --mode drive` refusal at requirements_cli.rs:3155, which lacks the command.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T18:55:25.484465076Z
+  modified_at: 2026-12-24T18:55:25.484465076Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
