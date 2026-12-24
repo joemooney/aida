@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1119
 agreed_id: STORY-4484
 title: aida whoami's grant line shows the delegated seats and the containment posture
 description: 'Joe 2026-12-22: the grant line says only ''grant: advisor · valid · 23h38m left''. Acceptance: (1) the grant line lists the grant''s delegated seats, for example ''grant: advisor · valid · 23h38m left · delegates: advisor, implementer, integrator, reviewer'', with ''delegates: none'' when empty. When the set came from defaults, it names the source (built-in, ~/.aida/config.toml [seat.default_delegations], or narrowed by the project). (2) A ''launch:'' line says how ''aida agent new'' would start this role here: contained, or uncontained via [agents.roles.<role>] contained = false (STORY-HOME-1113), so the operator can see both without reading agents.toml. (3) --format json carries the same fields, and tests cover both.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T09:06:43.316651865Z
+modified_at: 2026-12-24T09:07:26.759700486Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
@@ -126,6 +126,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a74e-27a7-7d63-9991-8100056b263d
+  author: aida-session-start
+  timestamp: 2026-12-24T09:07:26.759699365Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
