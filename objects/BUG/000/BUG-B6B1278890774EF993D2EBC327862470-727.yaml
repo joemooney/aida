@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:52:38.377355179Z
+modified_at: 2026-12-24T18:53:16.330808898Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -68,6 +68,22 @@ comments:
   created_at: 2026-12-24T18:52:38.377350628Z
   modified_at: 2026-12-24T18:52:38.377350628Z
   session_id: 01a2a9637da9
+- id: 01a2a966-7ff2-7590-b7e6-01d08d0aa1b6
+  author: joe
+  content: |-
+    ADVISOR RULING on PR #6537 (BUG-3003), after the review of 288bce87a73d3e36e02603b2155c75fddb331c1a. All four findings are correct; I checked them in the code. One fix round, text only, at most 45 added lines without mirrors and snapshots, tests included. Who may approve does not change; no change under gate/.
+
+    1. `advisor_recovery_sentence` (role.rs) never recommends another role (finding 1). A rejected grant of the ADVISOR seat keeps the whole sentence of `rejection_sentence()`, because its recovery is right there. A rejected grant of any other seat, or of an unknown one, gives only: which grant (8-character prefix), its seat, and the reason. Build this in role.rs from the fields of the verdict; `rejection_sentence()` itself stays as it is for `queue add`.
+    2. The same tail also goes on the two refusals that lack it (finding 2): `--mode` in edit (about 8884) and `--status approved --queue` at filing (about 3941).
+    3. aida-triage.md:26 (finding 3): the working form comes back beside the short one: `aida role enter advisor`, or `eval "$(aida role enter advisor)"` without the AIDA shell integration. Line 24: "non-advisor / non-interactive callers" becomes "callers without advisor authority". Then make sync-templates and make check-templates.
+    4. Finding 4: the help of `aida queue rework` (queue_cmd_args.rs, about 1304) says "run as advisor" and nothing about an interactive terminal; update the help snapshot if a test holds one. `aida add --mode` (requirements_cli.rs, about 3155) names the command like the others, with the same tail.
+
+    TESTS, in the existing test: a rejected integrator grant (expired) at `--status approved` and at `--mode drive`: the text names the grant and the reason, has `aida role enter advisor`, and does not have `aida role enter integrator`. The existing test with an expired grant and the `queue add` hint stay green.
+    MUST FAIL: the full rejection sentence back in the helper -> red; the tail taken away from `--mode` -> red.
+    Search once more for "interactive terminal" and "interactive session" beside "advisor" in help texts and docs, so that no fifth place comes back in the next review.
+  created_at: 2026-12-24T18:53:16.330808898Z
+  modified_at: 2026-12-24T18:53:16.330808898Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a921-97d3-74a0-868c-9cb2ff5f7655
   author: joe
