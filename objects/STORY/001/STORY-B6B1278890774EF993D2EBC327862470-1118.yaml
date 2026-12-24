@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1118
 agreed_id: STORY-4485
 title: Every seat delegates itself by default on aida role enter (product→product, implementer→implementer, reviewer→reviewer, integrator→integrator)
 description: 'Proposed by the aida-extensions advisor at Joe''s request, 2026-12-22. Today builtin_default_delegations (gate/seat_authority.rs, from STORY-HOME-1112) gives the advisor its four seats and every other seat none, so ''aida agent new claude --role product --rotate'' is refused unless the operator remembered --delegate-seat product. A seat that starts its own kind gains no role it doesn''t already hold. Acceptance: (1) the built-in defaults are: advisor gets advisor, implementer, integrator and reviewer (unchanged); every other seat gets itself only. (2) No cross-seat defaults: implementer never gets reviewer, advisor or integrator, because an author must not brief its own reviewer or merger; test that. (3) The roster intersection, the project narrow-only rule and the lane and session limits are unchanged; test that a project config can still remove the self-entry. (4) aida config menu''s policy view and aida config show list every seat''s defaults, not just the advisor''s. Joe''s global config already has the four self-entries on this machine, so this makes the built-in default match.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:13:58.426271256Z
-modified_at: 2026-12-24T14:44:15.115035671Z
+modified_at: 2026-12-24T15:07:23.994518773Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:000c960a
@@ -118,6 +118,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a897-b3da-7793-9aa3-163515fb1222
+  author: joe
+  timestamp: 2026-12-24T15:07:23.994513728Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
