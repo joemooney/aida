@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T09:05:34.138548395Z
+modified_at: 2026-12-24T09:06:09.954964537Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
@@ -75,6 +75,26 @@ comments:
   created_at: 2026-12-24T09:05:34.138543470Z
   modified_at: 2026-12-24T09:05:34.138543470Z
   session_id: 01a2a74a25be
+- id: 01a2a74c-fc95-7040-8db8-d7c49b0643d2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 02:12 MST, PR #6520 (STORY-4484 tests), round 1, codex CHANGES REQUESTED at 100f4952b76.
+    One fix round, then land or close. Only the slow test changes; the new test stays as it is.
+
+    FIX (finding 1, retry state): no flag is ever reset between tries. Each try has a number.
+    - A static counter TRY; the caller raises it before each run.
+    - The grant reader of this test runs on the worker thread before the delegates reader. It stores TRY in a thread-local ticket. This is exact: a worker whose grant reader runs only after its own try has ended is past its deadline, and whoami_view.rs returns before the delegates reader.
+    - The delegates reader waits until the static RELEASED (a number, raised with fetch_max) is at least its ticket, or until the 30 s guard, which sets GUARD_FIRED.
+    - After each run the caller asserts that GUARD_FIRED is false and raises RELEASED to this try's number. No waiting for the worker, no STARTED: with the grant line present and the list absent, the reader cannot have answered, because it was not released.
+    - The accepted result is `slow == (line, null)`. A try without the grant line (busy machine) is repeated, up to ten times, as now.
+    If you see a schedule in which this is wrong, tell me before you push; do not patch around it.
+
+    DEFERRED, do not touch (finding 2): a try can pass without entering the delegates receive when the deadline passes between the two receives. Recorded for STORY-4484 slice 2.
+
+    MUST FAIL again: seats_rx.recv() without the limit -> red. Then 20 repeats green. This round adds at most 30 lines. One commit on top of 100f4952b76, same file.
+  created_at: 2026-12-24T09:06:09.954964537Z
+  modified_at: 2026-12-24T09:06:09.954964537Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
