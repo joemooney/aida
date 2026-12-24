@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: On a GitLab project, landing-drought either reports a real drought from its merge requests, or says once that the check is unsupported there and exits 0. It does not fail for the missing GitHub repository. Tested with a GitLab origin.
   - AC2: GitHub projects behave as before.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T14:02:19.893839463Z
-modified_at: 2026-12-24T19:17:26.383279598Z
+modified_at: 2026-12-24T20:02:16.414681607Z
 req_type: Bug
 history:
 - id: 01a2a97c-9eef-7020-8e69-db454c3c38a0
@@ -26,6 +26,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2a9a5-aade-7361-82ff-4df1c644d393
+  author: aida-session-start
+  timestamp: 2026-12-24T20:02:16.414679218Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
