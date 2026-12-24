@@ -1,0 +1,36 @@
+id: 01a2a95f-7bb2-73a2-895b-8330659b1045
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1143
+title: 'Review PR-6537: [AI:claude] fix(cli): a refused approval names the advisor role and how to enter it (Refs BUG-3003)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a928`) for branch `bug-3003-advisor-hint`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6537>
+  - Branch: `bug-3003-advisor-hint` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3003
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6537` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T18:45:36.818994528Z
+modified_at: 2026-12-24T18:45:36.818994528Z
+req_type: Story
+filed_at:
+  code_sha: 288bce87a73d3e36e02603b2155c75fddb331c1a
+  branch: bug-3003-advisor-hint
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c8404056d6e
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
