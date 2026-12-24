@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:28:42.607973239Z
-modified_at: 2026-12-19T12:29:22.306529800Z
+modified_at: 2026-12-24T19:34:11.463285484Z
 req_type: Story
 comments:
 - id: 01a28d0f-a2a5-7c03-b030-2485dc767eb2
@@ -72,6 +72,12 @@ comments:
   content: Product wire boundary control at 5048ddcae781. A Codex request with an intentionally invalid zero deadline and JSON padding to exactly 16 MiB reached deadline validation. One extra byte was refused by the request-size check. Duplicate schema fields in either order were refused by the decoder. Every case returned one ten-field schema-1 refusal, null vendor/program and exit 10. When adding an opt-in version, select its envelope only after the entire framed request passes the byte cap and has one unambiguous schema field. A prefix or last-value-wins parser would change that contract. Cover both limit edges and duplicate field orders without launching a vendor.
   created_at: 2026-12-19T12:29:22.306529800Z
   modified_at: 2026-12-19T12:29:22.306529800Z
+- id: 01a2a98b-f63f-7832-8757-e4315e22108b
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Usage numbers that nobody waits for.'
+  created_at: 2026-12-24T19:34:11.463285484Z
+  modified_at: 2026-12-24T19:34:11.463285484Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a28a3f-ea12-75b3-961e-30e5d469a877
   author: joe
