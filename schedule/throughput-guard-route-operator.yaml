@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 3 stall(s): [STUCK-MERGE] #6423 is approved at 03064cc0 and has not landed for 735 min (approved at 03064cc04766); [STUCK-MERGE] #6442 is approved at 530d19e1 and has not landed for 740 min (approved at 530d19e1a046); [STUCK-MERGE] #6443 is approved at bbe30bb0 and has not landed for 726 min (approved at bbe30bb0831d)'
+note: 'no landing for 120 min with 1 stall(s): [STUCK-REVIEW] #6514 at cec0e7cc has had no verdict and no reviewer for 258 min'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-22T19:22:07Z
+  trip_id: throughput-guard-route-operator@2026-12-24T04:39:26Z
   job: throughput-guard
-  error: 'no landing for 120 min with 3 stall(s): [STUCK-MERGE] #6423 is approved at 03064cc0 and has not landed for 735 min (approved at 03064cc04766); [STUCK-MERGE] #6442 is approved at 530d19e1 and has not landed for 740 min (approved at 530d19e1a046); [STUCK-MERGE] #6443 is approved at bbe30bb0 and has not landed for 726 min (approved at bbe30bb0831d)'
+  error: 'no landing for 120 min with 1 stall(s): [STUCK-REVIEW] #6514 at cec0e7cc has had no verdict and no reviewer for 258 min'
