@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T17:03:08.387596518Z
+modified_at: 2026-12-24T18:14:52.153025095Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1132,6 +1132,13 @@ comments:
   created_at: 2026-12-24T17:03:08.387596518Z
   modified_at: 2026-12-24T17:03:08.387596518Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a943-54fc-77b0-818d-706c0a980440
+  author: joe
+  content: 'Advisor ruling: PR 6519 r4, advisor 2026-12-24 (ruling c01f1552eda5): the refusals in rotation_settings.rs refresh (positional bypass, exposed bypass, dontAsk) give no candidate plus one line and Ok(now); only a read or parse error restores the old files. At most 60 added lines. Follow the brief.'
+  created_at: 2026-12-24T18:14:51.900156640Z
+  modified_at: 2026-12-24T18:14:51.900156640Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
