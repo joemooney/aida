@@ -25,16 +25,15 @@ description: |
   ## Evidence
 
   Source: the aida-host regenerability pilot (EPIC-20 in /home/joe/ai/aida-host), docs/regeneration/aida-feedback.md at commit e9521ab; results in docs/regeneration/results-2026-10-11-round2.md and -round3.md. Round 3: from the AIDA store, 6 of 8 models across Anthropic, OpenAI and Google regenerate the system to 86-96% of discriminating oracle checks; two checks fail for every model.
-status: Rejected
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-12T00:42:09.445577574Z
-modified_at: 2026-12-24T19:29:29.689048533Z
+modified_at: 2026-12-24T19:33:00.463367907Z
 req_type: Story
 tags:
 - from:aida-host
-- groom-2026-12-24
 - groom:approve
 - groomed:night
 - regenerability
@@ -173,6 +172,22 @@ history:
   - field_name: tags
     old_value: from:aida-host, groom:approve, groomed:night, regenerability
     new_value: from:aida-host, groom-2026-12-24, groom:approve, groomed:night, regenerability
+- id: 01a2a98a-dcf1-7952-b5c6-ebf61d31afdc
+  author: joe
+  timestamp: 2026-12-24T19:32:59.761543643Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Rejected
+    new_value: Approved
+- id: 01a2a98a-dfaf-7f11-a9fd-2ed55eefd33a
+  author: joe
+  timestamp: 2026-12-24T19:33:00.463358781Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: from:aida-host, groom-2026-12-24, groom:approve, groomed:night, regenerability
+    new_value: from:aida-host, groom:approve, groomed:night, regenerability
 filed_at:
   code_sha: 95f15a20d4026a49dee5cbb31d3c4e3c974f0ecf
   branch: main
