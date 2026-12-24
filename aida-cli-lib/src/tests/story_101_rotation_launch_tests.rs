@@ -1289,6 +1289,61 @@ fn bug_2996_round1_malformed_flags_keep_the_running_bypass() {
     }
 }
 
+// trace:BUG-2996 | ai:codex
+#[test]
+fn bug_2996_round2_keeps_the_running_bypass() {
+    use crate::agent_config::load_agent_default_flags;
+    use crate::rotation_settings::SeatSettings;
+
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            !printed.contains("containment: removing bypass flags"),
+            "{printed}"
+        );
+        return;
+    }
+    let fx = fixture("");
+    let home = fx._tmp.path().join("home");
+    std::fs::create_dir_all(home.join(".aida")).unwrap();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&["AIDA_HOME", "HOME"]);
+    env.set_key("AIDA_HOME", &home);
+    env.set_key("HOME", &home);
+    let user = home.join(".aida/agents.toml");
+    let mut running = claude_config(None);
+    running.default_args = tool_bypass_flags(running.agent_type);
+
+    const ROLE: &str = "[agents.roles.advisor]\ncontained = false\n";
+    const GLOBAL: &str = "[agents]\nbypass = true\n";
+    const TOOL: &str = "[agents.claude]\ndefault_flags = ['--dangerously-skip-permissions']\n";
+    const OVERRIDE: &str =
+        "[agents]\nbypass = true\n[agents.claude]\ndefault_flags = ['--verbose']\n";
+    for (case, initial, next, role) in [
+        ("role retained", ROLE, ROLE, Some("advisor")),
+        ("global retained", GLOBAL, GLOBAL, None),
+        ("global replaces tool", TOOL, OVERRIDE, None),
+    ] {
+        std::fs::write(&user, initial).unwrap();
+        let mut seat = SeatSettings::new(&fx.project, role, true);
+        seat.child_started(None);
+        std::fs::write(&user, next).unwrap();
+        assert!(seat.refresh(&running, true).is_none(), "{case}");
+    }
+
+    running
+        .default_args
+        .insert(1, "--dangerously-skip-permissions".into());
+    std::fs::write(&user, TOOL).unwrap();
+    let mut seat = SeatSettings::new(&fx.project, None, true);
+    seat.child_started(None);
+    std::fs::write(&user, "").unwrap();
+    assert!(seat.refresh(&running, true).is_none(), "exposed bypass");
+    assert_eq!(
+        load_agent_default_flags(&fx.project, running.agent_type).unwrap(),
+        ["--dangerously-skip-permissions"]
+    );
+}
+
 #[test]
 fn bug_2996_round1_extra_argument_completes_an_explicit_bypass() {
     let options = AgentDefaultFlagOptions::new(true, vec!["bypassPermissions".into()], None);
