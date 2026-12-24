@@ -5,4 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: All unread mail read 00:0x; the 4 named handoffs answered; the inbox had hidden them earlier (partial view)
+note: 'advisor: unread [handoff] from peer:herdr:advisor, 58m old: [handoff from herdr:advisor] Lane test builds time out in the implementer sandbo…'
+due_since: 2026-12-24T09:28:27.003464748Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-24T09:28:27Z
+  job: mail-backlog
+  error: 'advisor: unread [handoff] from peer:herdr:advisor, 58m old: [handoff from herdr:advisor] Lane test builds time out in the implementer sandbo…'
