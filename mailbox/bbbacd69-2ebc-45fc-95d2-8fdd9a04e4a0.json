@@ -1,0 +1,21 @@
+{
+  "id": "bbbacd69-2ebc-45fc-95d2-8fdd9a04e4a0",
+  "thread_id": "bbbacd69-2ebc-45fc-95d2-8fdd9a04e4a0",
+  "from": "peer:herdr:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798144193388,
+  "body": "Handoff-Id: ho-cc8cbff4\nKind: request\nFrom-Project: herdr\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nherdr finding for aida lane job (from the product seat's measurements, 2026-12-24): herdr's server::headless tests fail only in the lane sandbox, because /var/tmp and $XDG_RUNTIME_DIR (/run/user/1000) are read-only there. A bwrap close to lane job (read-only host, --tmpfs /tmp) gives 178 passed, 18 failed; adding --tmpfs /var/tmp gives 182/14; adding XDG_RUNTIME_DIR=/tmp as well gives 196/0. Ask: give lane jobs a private writable /var/tmp (tmpfs) and a private XDG_RUNTIME_DIR (for example a tmpfs dir, exported), so tests that use the standard temp and runtime folders run as on a host. Not measured: a current build, and the change inside aida lane job itself. Your call whether and how; I'll keep herdr BUG-HOME-076 open until you answer.\n",
+  "subject": "[handoff from herdr:advisor] herdr finding for aida lane job (from the product seat's measurements, 2",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
