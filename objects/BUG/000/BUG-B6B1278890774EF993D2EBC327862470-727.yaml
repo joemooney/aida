@@ -1,0 +1,31 @@
+id: 01a2a920-625f-7553-9d7d-ced79ec65966
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-727
+agreed_id: BUG-3003
+title: Refused approval says an interactive session is enough and recommends the last-used role instead of advisor
+description: |
+  Reported by a person at a real terminal on 2026-12-24 (handoff ho-493c9de2 from aida-extensions). `aida edit <SPEC> --status approved` in a shell without a role is refused with: needs advisor authority (advisor role or an interactive session). The person IS in an interactive session, so the text is wrong: since seat grants, a terminal alone gives no authority (advisor_authority_from). The hint after it names the last-used role (for example integrator), which would not help either. A new user meets this at the first spec.
+
+  Places on main: requirements_cli.rs three times (`aida add --queue`, `aida edit --mode`, `aida edit --status`), and aida-core/templates/skills/aida-triage.md. The refusals of `aida queue advance` and `aida queue rework` already have a correct sentence, but the same wrong last-used-role hint follows it.
+
+  Text only: who may approve does not change.
+
+  ## Acceptance criteria
+  - [ ] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
+  - [ ] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
+  - [ ] Tests assert the text of the refusals with integrator as the last-used role.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T17:36:41.567375021Z
+modified_at: 2026-12-24T17:36:41.567375021Z
+req_type: Bug
+filed_at:
+  code_sha: 514bef63efc29bdd5154d3e12fdd5a194f1dd2a5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1e6767dd0ee
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
