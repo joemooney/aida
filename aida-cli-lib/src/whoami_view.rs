@@ -264,6 +264,21 @@ impl SessionInputs {
     }
 }
 
+/// Waits for a read while the budget lasts; once it is spent, a value the
+/// worker already delivered is still taken, and an empty channel is a timeout.
+// trace:STORY-4484 | ai:claude
+fn take_in_time<T>(
+    rx: &std::sync::mpsc::Receiver<T>,
+    left: Option<std::time::Duration>,
+) -> Result<T, std::sync::mpsc::RecvTimeoutError> {
+    match left {
+        Some(left) => rx.recv_timeout(left),
+        None => rx
+            .try_recv()
+            .map_err(|_| std::sync::mpsc::RecvTimeoutError::Timeout),
+    }
+}
+
 /// Gather the view. `main_root` is the main checkout (registry, leases,
 /// store, cache); `worktree` is the checkout this process runs in.
 pub(crate) fn collect(
@@ -363,12 +378,8 @@ pub(crate) fn collect_with(
     );
 
     let left = || limits.deadline.checked_duration_since(Instant::now());
-    let grant = match left() {
-        Some(left) => rx.recv_timeout(left),
-        None => Err(std::sync::mpsc::RecvTimeoutError::Timeout),
-    };
-    let grant = grant.map(|line| {
-        let seats = left().and_then(|left| seats_rx.recv_timeout(left).ok().flatten());
+    let grant = take_in_time(&rx, left()).map(|line| {
+        let seats = take_in_time(&seats_rx, left()).ok().flatten();
         line.map(|line| line.with_delegates(seats))
     });
     WhoamiView {
