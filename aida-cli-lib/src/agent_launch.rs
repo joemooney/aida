@@ -1397,7 +1397,8 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 .rotating(*rotate)
                 .seated(seat.clone())
                 .delegating(delegate_seats.clone())
-                .declaring_git_policy(git_read_only),
+                .declaring_git_policy(git_read_only)
+                .role_bypassing(role_uncontained),
             name.clone(),
             description.clone(),
             *bg,
@@ -2002,6 +2003,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
     pub(crate) uncontained: Option<bool>,
+    role_bypass: bool,
 }
 
 impl AgentDefaultFlagOptions {
@@ -2020,7 +2022,20 @@ impl AgentDefaultFlagOptions {
             seat: None,
             declared_git_read_only: None,
             uncontained: None,
+            role_bypass: false,
         }
+    }
+
+    // trace:BUG-2996 | ai:codex
+    fn role_bypassing(mut self, role_bypass: bool) -> Self {
+        self.role_bypass = role_bypass;
+        self
+    }
+
+    fn can_drop_bypass(&self, explicit_permission: bool) -> bool {
+        self.use_config_defaults
+            && (!explicit_permission || self.role_bypass)
+            && !bypass_confirm::args_have_bypass(&self.extra_flags)
     }
 
     pub(crate) fn with_effort(mut self, effort: Option<String>) -> Self {
@@ -3424,6 +3439,8 @@ pub(crate) fn agent_new_with_config_wake(
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
     let explicit_args = config.default_args.len();
+    // trace:BUG-2996 | ai:codex
+    let can_drop_bypass = flag_options.can_drop_bypass(explicit_permission);
     // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
     let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
@@ -3775,7 +3792,10 @@ pub(crate) fn agent_new_with_config_wake(
         description,
         title,
         verbose,
-        launch_wake.state,
+        Some(ForegroundLaunchOptions {
+            mail_wake: launch_wake.state,
+            can_drop_bypass,
+        }),
         rotate,
         || {
             started.set(true);
@@ -7623,6 +7643,13 @@ fn hung_up() -> bool {
     seen
 }
 
+// trace:BUG-2996 | ai:codex
+#[derive(Default)]
+struct ForegroundLaunchOptions {
+    mail_wake: Option<agent_registry::MailWake>,
+    can_drop_bypass: bool,
+}
+
 // trace:BUG-2188 | ai:codex
 // why: preserves the existing launch flags while handing ownership over at spawn.
 #[allow(clippy::too_many_arguments)]
@@ -7635,10 +7662,14 @@ fn run_tracked_agent_after_spawn(
     description: Option<String>,
     title: bool,
     verbose: bool,
-    mail_wake: Option<agent_registry::MailWake>,
+    options: Option<ForegroundLaunchOptions>,
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
+    let ForegroundLaunchOptions {
+        mail_wake,
+        can_drop_bypass,
+    } = options.unwrap_or_default();
     // Caught from before the first spawn on; not under --rotate yet. trace:TASK-4361 | ai:claude
     #[cfg(unix)]
     let hangup = native_post_exit_spec(config, plan).and_then(|_| {
@@ -7666,6 +7697,7 @@ fn run_tracked_agent_after_spawn(
             verbose,
             mail_wake,
             supervision,
+            can_drop_bypass,
             on_spawn,
         )? {
             crate::agent_rotation::RotationOutcome::Exited(status) => status,
@@ -7808,6 +7840,7 @@ fn run_rotating_agent(
     verbose: bool,
     mail_wake: Option<agent_registry::MailWake>,
     supervision: crate::agent_rotation::Supervision<'_>,
+    can_drop_bypass: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<crate::agent_rotation::RotationOutcome> {
     use crate::agent_rotation::{self, RotationDecision, RotationOutcome};
@@ -7853,16 +7886,16 @@ fn run_rotating_agent(
     let mut previous_session: Option<String> = None;
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
-    // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
+    // trace:BUG-2996 | ai:codex
     let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
     let settings_root = plan.project_root.clone();
-    // What the launch itself went by, if it has a snapshot.
-    let snapshot = crate::agent_config::AgentsSnapshot::start();
-    let read_settings =
-        || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
-    let started_with = read_settings();
-    // The settings error that this seat has already printed.
-    let mut told: Option<String> = None;
+    let mut settings = crate::rotation_settings::SeatSettings::new(
+        &settings_root,
+        settings_role.as_deref(),
+        can_drop_bypass
+            && plan.current_spec.is_none()
+            && config.agent_type == crate::vendors::claude_profile().launch_name,
+    );
     loop {
         // trace:BUG-2996 | ai:claude
         let containment = generation_containment(&config, &plan.launch_cwd);
@@ -7883,20 +7916,19 @@ fn run_rotating_agent(
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
-            // Either gate can hold for hours. With an invalid file, the seat
-            // goes on with those of its last child. trace:BUG-2996 | ai:claude
-            if let Some(Err(error)) = (generation > 1).then(|| snapshot.refresh(read_settings)) {
-                let error = format!("{error:#}");
-                if told.as_ref() != Some(&error) {
-                    eprintln!("settings: this seat keeps the last valid ones: {error}");
+            let mut attempt_config = config.clone();
+            let mut changed = None;
+            if generation > 1 {
+                if let Some((now, args)) = settings.refresh(&config, true) {
+                    attempt_config.default_args = args;
+                    changed = Some(now);
                 }
-                told = Some(error);
             }
             let spawned_at = chrono::Utc::now();
             let first_spawn = on_spawn.take();
             let attempt = run_agent_generation(
                 binary,
-                &config,
+                &attempt_config,
                 &plan,
                 launch_context.filter(|_| generation == 1),
                 if generation == 1 {
@@ -7925,7 +7957,8 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => {
-                    snapshot.mark_used();
+                    config = attempt_config;
+                    settings.child_started(changed);
                     break (exit, spawned_at);
                 }
                 // trace:BUG-2653 | ai:codex
@@ -7999,16 +8032,7 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(status));
         };
         // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
-        let refreshed = snapshot.refresh(read_settings);
-        told = refreshed.as_ref().err().map(|error| format!("{error:#}"));
-        let notice = crate::agent_config::containment_notice(
-            &started_with,
-            &refreshed,
-            settings_role.as_deref(),
-        );
-        if let Some(notice) = notice {
-            eprintln!("{notice}");
-        }
+        settings.refresh(&config, false);
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
             return Ok(cancel_rotation(&mut run, &plan));
         }

@@ -766,9 +766,9 @@ pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -
 // trace:BUG-2996 | ai:claude
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ContainmentSettings {
-    contained: bool,
-    role_uncontained: bool,
-    bypass: bool,
+    pub(crate) contained: bool,
+    pub(crate) role_uncontained: bool,
+    pub(crate) bypass: bool,
 }
 
 // trace:BUG-2996 | ai:claude

@@ -131,6 +131,7 @@ fn supervise_ticking(
             on_gap,
             tick,
         },
+        false,
         || {},
     )
     .unwrap()
@@ -972,6 +973,7 @@ fn supervise_agy(fx: &Fixture, body: &str) -> usize {
         false,
         None,
         supervision,
+        true,
         || {},
     )
     .unwrap();
