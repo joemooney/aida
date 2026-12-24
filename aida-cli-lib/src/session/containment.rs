@@ -2292,6 +2292,22 @@ pub(crate) fn lane_job_bwrap_argv(
     args: Vec<String>,
 ) -> Vec<String> {
     let mut full = bwrap_confinement_args_inner(seat, rw, read_allowlist);
+    // trace:BUG-3004 | ai:claude — a private writable /var/tmp, directly after
+    // the private /tmp and BEFORE the seat's --bind and the --bind-try paths, so
+    // a writable path below /var/tmp is mounted on top of it and stays visible.
+    // Today's arguments stay (a) for a seat below /var/tmp (canonical where it
+    // resolves): an empty /var/tmp would hide what lies beside the seat without
+    // being mounted (its main checkout and shared Git objects, the job's
+    // program, the cargo home); and (b) when the host's /var/tmp is no real
+    // folder (missing or a link, never followed): bubblewrap cannot mount there.
+    let var_tmp = Path::new("/var/tmp");
+    let real = std::fs::symlink_metadata(var_tmp).is_ok_and(|m| m.is_dir());
+    let canonical = seat.canonicalize().unwrap_or_else(|_| seat.to_path_buf());
+    if real && !canonical.starts_with(var_tmp) {
+        let tmp = full.windows(2).position(|w| w == ["--tmpfs", "/tmp"]);
+        let at = tmp.expect("bwrap_confinement_args_inner mounts a private /tmp") + 2;
+        full.splice(at..at, ["--tmpfs".to_string(), "/var/tmp".to_string()]);
+    }
     // Keep host PID identity: the shared Cargo slot queue checks ticket
     // liveness with kill -0 and names tickets using the wrapper's PID.
     // trace:STORY-2641 | ai:codex

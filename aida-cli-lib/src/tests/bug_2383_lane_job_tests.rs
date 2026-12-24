@@ -885,6 +885,69 @@ fn bug_2383_bwrap_targeted_test_mounts_frozen_tree() {
     assert_eq!(read_rc(&lane.results, "frozen"), Some(0), "{output}");
 }
 
+// BUG-3004: a real job gets an empty, writable /var/tmp of its own; the
+// fixture lies in the cargo target folder, outside /tmp and /var/tmp.
+// trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
+    use crate::seat_clone::seat_publish_tests::bwrap_live_or_skip;
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() || !bwrap_live_or_skip() {
+        return;
+    }
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let env = aida_core::exec_context::Environment::capture();
+    let target = workspace.join(env.get("CARGO_TARGET_DIR").unwrap_or("target".as_ref()));
+    std::fs::create_dir_all(&target).unwrap();
+    let base = tempfile::tempdir_in(&target).unwrap();
+    let mut lane = fixture_lane(base.path());
+    lane.sandbox = Sandbox::BwrapDefaultOn;
+    aida_testkit::test_git::commit_fixture(&lane.seat);
+    let probe = format!("/var/tmp/bug-3004-{}", uuid::Uuid::new_v4());
+    crate::test_exec::write_executable(Path::new(&lane.program), &format!(
+        "#!/bin/sh -e\ntest -z \"$(ls -A /var/tmp)\"\necho probe > {probe}\ntest \"$(cat {probe})\" = probe\n"
+    ));
+    let (stop, tally) = (AtomicBool::new(false), Tally::default());
+    let note = SeedNote::new(None, "fixture".into(), false);
+    let request = Ok(job(&["cargo", "test", "--profile", "agent", "--lib"]));
+    run_one_timed(&lane, "vartmp", request, &stop, &tally, &note, |_, _| {
+        Duration::from_secs(10)
+    });
+    let output = std::fs::read_to_string(out_path(&lane.results, "vartmp")).unwrap();
+    assert_eq!(read_rc(&lane.results, "vartmp"), Some(0), "{output}");
+    assert!(
+        !Path::new(&probe).exists(),
+        "the job's /var/tmp is not the host's"
+    );
+}
+
+// The arguments: the new pair once, right after the private /tmp and before
+// the first --bind; without it, the list of today. A seat below /var/tmp keeps
+// today's list. trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_var_tmp_is_mounted_before_the_binds_except_for_a_seat_below_it() {
+    use crate::session::{bwrap_confinement_args_inner, lane_job_bwrap_argv};
+    assert!(std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir()));
+    let rw = [PathBuf::from("/var/tmp/aida-cache-bug-3004")];
+    for seat in ["/srv/aida-seat-bug-3004", "/var/tmp/aida-seat-bug-3004"] {
+        let mut today = bwrap_confinement_args_inner(Path::new(seat), &rw, &[]);
+        today.extend(["prog".to_string(), "arg".to_string()]);
+        let mut argv = lane_job_bwrap_argv(Path::new(seat), &rw, &[], "prog", vec!["arg".into()]);
+        if seat.starts_with("/srv") {
+            let at = argv
+                .windows(2)
+                .position(|w| w == ["--tmpfs", "/tmp"])
+                .unwrap()
+                + 2;
+            assert_eq!(argv[at..at + 2], ["--tmpfs", "/var/tmp"], "{argv:?}");
+            assert!(argv.iter().position(|a| a == "--bind").unwrap() > at + 1);
+            argv.drain(at..at + 2);
+        }
+        assert_eq!(argv, today, "{seat}");
+    }
+}
+
 // Round-3 advisor ruling: a job inside the real bubblewrap profile cannot
 // change a host dependency's build.rs in registry/src/ or git/checkouts/,
 // while it can still write its seat. Skipped where bubblewrap cannot run
