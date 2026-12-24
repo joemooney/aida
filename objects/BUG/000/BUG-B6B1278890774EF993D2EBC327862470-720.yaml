@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T20:00:34.832277678Z
+modified_at: 2026-12-24T21:11:19.690289278Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1193,6 +1193,13 @@ comments:
     A reference merge (commit 6d90955de722, `(Refs BUG-2996)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T20:00:34.832270493Z
   modified_at: 2026-12-24T20:00:34.832270493Z
+- id: 01a2a9e4-e4a4-7670-b67c-ca43b1e59339
+  author: joe
+  content: 'PRODUCT 2026-12-24: landed as PR 6519 (6d90955de72) and part of the live build 19cd92b78ce. What a rotating seat does now: it reads agents.toml again at each relaunch, says when containment settings changed, and a Claude seat outside a spec lane drops bypass flags that its launch settings supplied and no longer request. It never takes on a looser posture. EVIDENCE: the rotation tests in CI. NOT seen live: starting a rotating seat needs a grant given by a person, which I did not work around; whoever next changes the setting under a running seat should see the ''containment:'' line. TAKEN OUT on purpose: re-containing a running seat (it needs a new start; the seat says so), the display label, and any loosening while a seat runs, which stays with Joe. The rest is the deferred draft STORY-HOME-1144. Completed.'
+  created_at: 2026-12-24T21:11:19.690289278Z
+  modified_at: 2026-12-24T21:11:19.690289278Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
