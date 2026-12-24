@@ -11,11 +11,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T09:06:27.587006751Z
-modified_at: 2026-12-24T06:10:10.502938743Z
+modified_at: 2026-12-24T06:10:27.031367657Z
 req_type: Task
 tags:
 - architecture
 - containment
+- operator-held
 - vendor:codex
 - vertical-slice
 relationships:
@@ -1314,6 +1315,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a6ac-1e58-7193-a203-6f18b6ba5830
+  author: joe
+  timestamp: 2026-12-24T06:10:27.544074942Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T06:10:27.031367657Z
+deferred_until: manual:joe
+deferred_reason: AC2 needs an operator-run live evidence session on installed Linux; child TASK-3219 is completed
 filed_at:
   code_sha: 4ce0af750fcb68d4adf57496e4e002aefd8ace77
   branch: main
