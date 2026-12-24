@@ -10,15 +10,15 @@ description: |
   Text only: who may approve does not change.
 
   ## Acceptance criteria
-  - [ ] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
-  - [ ] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
-  - [ ] Tests assert the text of the refusals with integrator as the last-used role.
+  - [x] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
+  - [x] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
+  - [x] Tests assert the text of the refusals with integrator as the last-used role.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T21:11:14.914271029Z
+modified_at: 2026-12-24T21:12:43.291864347Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -190,6 +190,35 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a9e6-2a1b-7ea0-8228-bdfa5fc36415
+  author: joe
+  timestamp: 2026-12-24T21:12:43.291527402Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Reported by a person at a real terminal on 2026-12-24 (handoff ho-493c9de2 from aida-extensions). `aida edit <SPEC> --status approved` in a shell without a role is refused with: needs advisor authority (advisor role or an interactive session). The person IS in an interactive session, so the text is wrong: since seat grants, a terminal alone gives no authority (advisor_authority_from). The hint after it names the last-used role (for example integrator), which would not help either. A new user meets this at the first spec.
+
+      Places on main: requirements_cli.rs three times (`aida add --queue`, `aida edit --mode`, `aida edit --status`), and aida-core/templates/skills/aida-triage.md. The refusals of `aida queue advance` and `aida queue rework` already have a correct sentence, but the same wrong last-used-role hint follows it.
+
+      Text only: who may approve does not change.
+
+      ## Acceptance criteria
+      - [ ] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
+      - [ ] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
+      - [ ] Tests assert the text of the refusals with integrator as the last-used role.
+    new_value: |
+      Reported by a person at a real terminal on 2026-12-24 (handoff ho-493c9de2 from aida-extensions). `aida edit <SPEC> --status approved` in a shell without a role is refused with: needs advisor authority (advisor role or an interactive session). The person IS in an interactive session, so the text is wrong: since seat grants, a terminal alone gives no authority (advisor_authority_from). The hint after it names the last-used role (for example integrator), which would not help either. A new user meets this at the first spec.
+
+      Places on main: requirements_cli.rs three times (`aida add --queue`, `aida edit --mode`, `aida edit --status`), and aida-core/templates/skills/aida-triage.md. The refusals of `aida queue advance` and `aida queue rework` already have a correct sentence, but the same wrong last-used-role hint follows it.
+
+      Text only: who may approve does not change.
+
+      ## Acceptance criteria
+      - [x] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
+      - [x] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
+      - [x] Tests assert the text of the refusals with integrator as the last-used role.
 execution_mode: drive
 filed_at:
   code_sha: 514bef63efc29bdd5154d3e12fdd5a194f1dd2a5
