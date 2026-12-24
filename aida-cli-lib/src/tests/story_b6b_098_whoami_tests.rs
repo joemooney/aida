@@ -855,12 +855,21 @@ fn story_4484_grant_line_lists_delegated_seats() {
 // trace:STORY-4484 | ai:claude
 #[test]
 fn story_4484_slow_delegates_read_never_costs_the_grant_line() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+    // Nothing is reset between tries: each try has a number, and its worker
+    // takes it as a ticket in the grant reader, before the delegates reader.
+    static TRY: AtomicUsize = AtomicUsize::new(0);
+    static RELEASED: AtomicUsize = AtomicUsize::new(0);
+    static GUARD_FIRED: AtomicBool = AtomicBool::new(false);
+    thread_local!(static TICKET: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
     let (dir, _store) = project();
     let _env = clean_env();
     let facts = crate::mailbox_view::observed_unbound_facts();
     let run = |delegates: fn() -> Option<Vec<String>>| {
-        let grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>> =
-            Some(|now| Some(GrantLine::observed(grant_fixture(), now, || None)));
+        let grant: Option<fn(DateTime<Utc>) -> Option<GrantLine>> = Some(|now| {
+            TICKET.set(TRY.load(SeqCst));
+            Some(GrantLine::observed(grant_fixture(), now, || None))
+        });
         let inputs = SessionInputs {
             grant,
             delegates: Some(delegates),
@@ -871,16 +880,85 @@ fn story_4484_slow_delegates_read_never_costs_the_grant_line() {
         let json = serde_json::to_value(&view).unwrap()["grant"]["delegates"].clone();
         (view.grant_text(), json)
     };
-    let line = "product · valid · 18h22m left";
-    let slow = run(|| {
-        std::thread::sleep(std::time::Duration::from_secs(1));
+    // Waits until the test releases this try, or 30 s (then a regression fails).
+    let blocked = || {
+        let guard = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while RELEASED.load(SeqCst) < TICKET.get() {
+            if std::time::Instant::now() > guard {
+                GUARD_FIRED.store(true, SeqCst);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         Some(vec!["reviewer".into()])
-    });
-    assert_eq!(slow, (line.into(), serde_json::Value::Null));
+    };
+    let line = "product · valid · 18h22m left";
     // A busy machine can miss the budget now and then; one try in ten is enough.
+    assert!((0..10).any(|_| {
+        let this = TRY.fetch_add(1, SeqCst) + 1;
+        let slow = run(blocked);
+        assert!(!GUARD_FIRED.load(SeqCst), "waited for the read");
+        RELEASED.fetch_max(this, SeqCst);
+        // Not released, so the reader cannot have answered.
+        assert_eq!(slow.1, serde_json::Value::Null);
+        slow.0 == line
+    }));
     let quick = (
         format!("{line} · delegates: reviewer"),
         serde_json::json!(["reviewer"]),
     );
     assert!((0..10).any(|_| run(|| Some(vec!["reviewer".into()])) == quick));
+}
+
+// STORY-4484: `observed()` reads the delegated seats from this session's own grant.
+// trace:STORY-4484 | ai:claude
+#[test]
+fn story_4484_observed_delegates_come_from_this_sessions_grant() {
+    let (dir, _store) = project();
+    let home = tempdir().unwrap();
+    let mut env = clean_env();
+    let child = "00000000-0000-4000-8000-0000000000c1";
+    let parent = "00000000-0000-4000-8000-0000000000a1";
+    env.set_key("AIDA_HOME", home.path());
+    env.set_key("AIDA_SESSION_GRANT", child);
+    let grants = crate::gate::seat_authority::grant_dir().unwrap();
+    std::fs::create_dir_all(&grants).unwrap();
+    for (id, up, seats) in [(child, Some(parent), "reviewer"), (parent, None, "advisor")] {
+        let record = crate::gate::seat_authority::SeatGrant {
+            id: id.into(),
+            principal: "p".into(),
+            subject: "p".into(),
+            session_id: String::new(),
+            seat: "product".into(),
+            tty_issued_at: Utc::now(),
+            delegable_seats: vec![seats.into()],
+            parent_grant_id: up.map(Into::into),
+            issued_at: Utc::now(),
+            expires_at: Utc::now(),
+            revoked_at: None,
+            binding: Vec::new(),
+            origin: None,
+            launch_capability: None,
+            launch_expiry_cap: None,
+            launch_cap_recorded: false,
+        };
+        let path = grants.join(format!("{id}.json"));
+        std::fs::write(path, serde_json::to_vec(&record).unwrap()).unwrap();
+    }
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let quick = (
+        "product · valid · 18h22m left · delegates: reviewer".to_string(),
+        serde_json::json!(["reviewer"]),
+    );
+    assert!((0..10).any(|_| {
+        let inputs = SessionInputs {
+            grant: Some(|now| Some(GrantLine::observed(grant_fixture(), now, || None))),
+            delegates: SessionInputs::observed().delegates,
+            ..quiet_inputs()
+        };
+        let at = "2026-12-21T00:00:00Z".parse().unwrap();
+        let view = collect_with(dir.path(), dir.path(), &facts, inputs, at);
+        let json = serde_json::to_value(&view).unwrap()["grant"]["delegates"].clone();
+        (view.grant_text(), json) == quick
+    }));
 }
