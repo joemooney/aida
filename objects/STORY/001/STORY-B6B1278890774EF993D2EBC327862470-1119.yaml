@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T13:10:53.830357021Z
+modified_at: 2026-12-24T13:11:33.878545615Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
@@ -151,6 +151,14 @@ comments:
   modified_at: 2026-12-24T13:10:53.830353049Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a82d-a7d2-79d2-8fdc-3cc6a4e454bf
+  author: joe
+  content: |2-
+
+    ADVISOR ADDITION 2026-12-24 06:13 to brief 29b4ebb09db5: sixth state "conflict" when [agents] bypass and contained are both true. Text `launch: conflict · [agents] bypass and contained are both true`; JSON state "conflict", source "[agents]", error = message of launch_defaults.rs. "unknown" only for unreadable or unparsable files. A role contained = false that decides first in the launch decides here too.
+  created_at: 2026-12-24T13:11:33.878545615Z
+  modified_at: 2026-12-24T13:11:33.878545615Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
