@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-24T14:19:56.087083828Z
+modified_at: 2026-12-24T14:51:05.645513429Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -620,6 +620,13 @@ comments:
   created_at: 2026-12-24T14:19:56.087079211Z
   modified_at: 2026-12-24T14:19:56.087079211Z
   session_id: 01a2a86a46db
+- id: 01a2a888-c6e5-7fb1-9bbb-ef6d2e1b3883
+  author: joe
+  content: 'Complete, 2026-12-24. Landed: #6445 (a20fdf1a571) and #6527 (367f09f4fb2). A1: bug_2989_partition_reads_each_recorded_path_once. A2: bug_2989_partition_matches_a_fresh_read_per_claim. A2b: bug_2989_a_live_reviewer_is_not_pruned and bug_2989_second_look_local, _published and _unreadable; three must-fail runs were red, final run 137 passed, full CI green. A3, aida team --json: 0.21 to 0.35 s on the workstation (2,769 claims, 167 session files besides manifests) and 0.75 to 1.75 s on the lane host under load 9 (2,769 claims, 104 session files). The report does not name its machine, so both were measured; both are under 3 s, and it was 16 s. The measured builds do not contain #6527 yet; it adds work only when a claim is removed. Known and ruled ''will not do'' by the advisor: if the strict read of the session files succeeds and the second read milliseconds later fails with an I/O error, a live holder could be missed; no worse than before. A small window between the last look and the removal itself remains.'
+  created_at: 2026-12-24T14:51:05.645513429Z
+  modified_at: 2026-12-24T14:51:05.645513429Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
