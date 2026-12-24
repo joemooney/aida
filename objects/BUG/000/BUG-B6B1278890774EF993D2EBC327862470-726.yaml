@@ -25,8 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T18:14:18.197335120Z
+modified_at: 2026-12-24T18:16:13.835186289Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1b1aa171
+- deferred-comment:finding-hash:b2317443
 relationships:
 - rel_type:
     custom: relates
@@ -65,6 +68,30 @@ comments:
   created_at: 2026-12-24T18:12:29.730468550Z
   modified_at: 2026-12-24T18:12:29.730468550Z
   session_id: 01a2a8fa0922
+- id: 01a2a944-944b-7f63-94fc-79ba6a36eb54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b1aa171
+
+    from-review:PR-6536
+    Reviewed sha: d260fcab7fd7259eeacef6e383b158947b7b9ae7
+
+    A3. “When a pin, a lease or an overlay record cannot be read, nothing is collected in that pass.” With no retained seats and an ended overlay whose generation file is unreadable, seat_target_overlay.rs:641–642 refuses the scan but lines 703–719 still call remove_any on that overlay and lose the evidence. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d also removed ended overlays, so this is a claimed refusal gap. The new test checks only the salvage path, where the separate guard masks this. Stop the pass on refusal and test without salvage. Also scan the explicit keep's pins before pruning other generations. Line 659 currently skips even an unreadable .pins there.
+  created_at: 2026-12-24T18:16:13.643741003Z
+  modified_at: 2026-12-24T18:16:13.643741003Z
+  session_id: 01a2a9418b2e
+- id: 01a2a944-950b-7151-9406-b10a54534625
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b2317443
+
+    from-review:PR-6536
+    Reviewed sha: d260fcab7fd7259eeacef6e383b158947b7b9ae7
+
+    A4. “The pass reports how many generations it removed, and how many it kept for which reason.” seat_target_overlay.rs:659,673–676,697–701 excludes the explicit keep, counts dual reasons twice and emits no report when all generations are protected or the first deletion fails. With one kept generation and one named generation, the seed receives an empty report. Main c8404056d6e8f25fb90419aa21e709f80fc82a3d lacked counts. Report zero-removal passes, distinguish failure from budget deferral, and account for the explicit keep and overlapping reasons. Assert the actual seed report in the fixture.
+  created_at: 2026-12-24T18:16:13.835176607Z
+  modified_at: 2026-12-24T18:16:13.835176607Z
+  session_id: 01a2a9418b2e
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
