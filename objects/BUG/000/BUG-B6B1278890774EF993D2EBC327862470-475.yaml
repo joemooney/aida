@@ -14,15 +14,16 @@ description: |
   - AC2: At ship, the merge and the fix commits are pushed together in one push, so the first new PR head after a rework round always contains the round's fix.
   - AC3: A lane whose only new commit is the merge pushes nothing and reports "no fix commits; nothing published".
   - AC4: A regression test drives a rework pickup whose base needs a main merge and asserts the remote branch head is unchanged until ship, then equals the merge-plus-fix tip.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T20:28:46.424573080Z
-modified_at: 2026-12-24T19:40:15.042928077Z
+modified_at: 2026-12-24T19:40:22.244003551Z
 req_type: Bug
 tags:
 - fasttrack
+- groom-2026-12-24
 - lanes
 - review-watch
 - rework
@@ -233,6 +234,12 @@ comments:
   created_at: 2026-12-24T19:40:05.718549269Z
   modified_at: 2026-12-24T19:40:05.718549269Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a991-9bcb-79d0-8291-779b603efd1a
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-2714 AC1 and AC4 pass source review. Pickup keeps the merge local and the fixtures observe origin before and after ship. AC2 and AC3 have remaining publication and no-change gaps. Hosted FAST compile and source gates passed. Reviewed the landed diff against 6be38166be85 without running local tests.. No triage reason was given.'
+  created_at: 2026-12-24T19:40:21.835243038Z
+  modified_at: 2026-12-24T19:40:21.835243038Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a20502-2124-7e30-a3eb-e4ec2c83842d
   author: aida-session-start
@@ -338,6 +345,22 @@ history:
   timestamp: 2026-12-24T19:40:15.702153047Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a991-9bcb-79d0-8291-7786ec416fbb
+  author: joe
+  timestamp: 2026-12-24T19:40:21.835223859Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
+- id: 01a2a991-9d63-76a0-970b-4dee8cbf1ada
+  author: joe
+  timestamp: 2026-12-24T19:40:22.243993825Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: fasttrack, lanes, review-watch, rework
+    new_value: fasttrack, groom-2026-12-24, lanes, review-watch, rework
 filed_at:
   code_sha: aa567732958f669b69ec5848863ea0b13c800db5
   branch: main
@@ -345,11 +368,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: aa567732958
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: BUG-2714 AC1 and AC4 pass source review. Pickup keeps the merge local and the fixtures observe origin before and after ship. AC2 and AC3 have remaining publication and no-change gaps. Hosted FAST compile and source gates passed. Reviewed the landed diff against 6be38166be85 without running local tests.
-  recovery_hint: address the review findings, move BUG-2714 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-11-23T01:05:22.237191885Z
