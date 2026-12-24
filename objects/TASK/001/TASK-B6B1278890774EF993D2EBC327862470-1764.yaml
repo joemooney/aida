@@ -7,17 +7,18 @@ description: |-
   Reviewed sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
 
   landing_drought.rs:736-738 gives each dry-run child min(20s/n, 5s): 5s for one PR, 2s for ten. A real `aida pr train --dry-run N` does forge and ledger reads plus mergeability checks, and nothing shows it finishes in that budget. The only test is a fake `sh` fixture (landing_drought_preserves_dry_run_refusal_and_names_timeout). With several waiting PRs, the diagnosis may routinely read 'timed out after N ms' instead of the refusal reason. This is not silent, but it weakens AC2's value. Follow-up: measure real dry-run latency, or run the dry-runs concurrently inside the 60s job ceiling.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T05:28:01.716815743Z
-modified_at: 2026-12-24T19:24:58.932837282Z
+modified_at: 2026-12-24T19:25:05.211545932Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
 - finding-hash:a55d5a7f
 - from-review:STORY-3131
+- groom-2026-12-24
 relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
@@ -73,6 +74,22 @@ history:
   timestamp: 2026-12-24T19:24:59.630976401Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a983-9ae4-7573-af8e-51f6a44e590d
+  author: joe
+  timestamp: 2026-12-24T19:25:04.100921105Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a983-9f3b-7562-b58f-0e89e4325448
+  author: joe
+  timestamp: 2026-12-24T19:25:05.211535896Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: carried-from:STORY-3131, finding-hash:a55d5a7f, from-review:STORY-3131
+    new_value: carried-from:STORY-3131, finding-hash:a55d5a7f, from-review:STORY-3131, groom-2026-12-24
 execution_mode: drain
 filed_at:
   code_sha: c3e9f0d9a3ff202211b8ea3cbaa076803b55f024
