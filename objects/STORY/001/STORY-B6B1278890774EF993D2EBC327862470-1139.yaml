@@ -1,5 +1,6 @@
 id: 01a2a8be-ea8f-79f1-b242-761fb240005a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1139
+agreed_id: STORY-4516
 title: 'Review PR-6532: [AI:claude] fix(cli): the text to type at a confirmation stands out on its own line (Refs STORY-4482)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a856`) for branch `story-4482-type-exactly`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T15:50:32.120327095Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a8f2-f683-7523-8917-2bea6eb96756
+  author: joe
+  timestamp: 2026-12-24T16:47:04.835215099Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:

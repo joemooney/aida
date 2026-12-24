@@ -1,5 +1,6 @@
 id: 01a2a8b4-e125-7b93-93a4-f91386171ea4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1138
+agreed_id: STORY-4517
 title: 'Review PR-6531: [AI:claude] fix(config): the config menu shows each seat''s own default delegations (Refs STORY-4485)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a897`) for branch `story-4485-menu-default`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2a8f2-f729-7c70-953a-ad54e0f9152f
+  author: joe
+  timestamp: 2026-12-24T16:47:05.001372731Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d4bc8a038c56991b701362dcced13c8ba98ab093
   branch: story-4485-menu-default
