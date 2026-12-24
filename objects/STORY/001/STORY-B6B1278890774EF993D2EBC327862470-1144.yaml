@@ -27,8 +27,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-24T19:46:06.448440618Z
-modified_at: 2026-12-24T19:46:06.448440618Z
+modified_at: 2026-12-24T19:47:05.183175466Z
 req_type: Story
+tags:
+- operator-held
+history:
+- id: 01a2a997-c53b-72c1-92b9-b326b21f2807
+  author: joe
+  timestamp: 2026-12-24T19:47:05.659628699Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T19:47:05.183175466Z
+deferred_until: manual:joe
+deferred_reason: 'Advisor 2026-12-24: left over from BUG-2996; a containment change at a rotation needs Joe''s decision, above all the loosening'
 filed_at:
   code_sha: 798821226a53a1a68011075ef033e9e6cfee3539
   branch: main
