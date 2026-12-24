@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T21:46:56.527755365Z
+modified_at: 2026-12-24T22:51:02.932073960Z
 req_type: Story
 tags:
 - cli
@@ -252,6 +252,29 @@ comments:
   modified_at: 2026-12-24T21:44:50.872031438Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa40-3111-7322-b755-b541a3a01ac7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD b52ac33c33ad6864859e383a6ea88c61a6c4bc1f and the native worktree diff for PR 6538. config_cmd.rs, agent_config.rs and the two required store-writers.toml entries total 90 additions, no untracked files. The inventory records the user-only destination and existing gates without granting canonical store authority.
+
+    AC1: [evidence: behavioral-test] config_cmd.rs:1461–1565 and story_4487_set_role at 6741 cover terminal confirmation, immediate containment, user-only backups, malformed and duplicate tables, target-only policy validation, error escaping, modes, concurrent updates and changed bytes. Each of four separate mutations failed at its intended assertion.
+    AC2: [evidence: behavioral-test] config_cmd.rs:2252, 5834 and 5889 cover display, explicit launch scope, escaped diagnostics and linked roots. agent_config.rs:765 and 916 supply the launch precedence and single-role reader.
+    AC3: [evidence: behavioral-test] The set and show tests cover negative terminal cases, refusal and success. The CLI help snapshot and registry checks cover the original option.
+
+    Probes in order
+    1. The setter and launcher share exact role lookup and precedence. The option and help agree.
+    2. Quoted strings fail boolean validation. The setter preserves the existing comment and refuses duplicate tables.
+    3. Missing user file, one role, multiple roles and unrelated invalid roles are exercised.
+    4. ESC, dotted and empty names, a foreign edit and 20 concurrent pairs exercise failure paths. The lock rejects symlinks and multiply linked files. A writer ignoring the lock can still race between the last read and rename.
+    5. Only the explicit uncontained role path accepts a request for less containment. It requires interactive stdin and stdout and yes. Project true prevails, adoption ownership is checked ahead of backup, and a failed lock or stale snapshot refuses publication. Launch admission remains with the existing launcher. No test was weakened or ignored.
+    6. No changed inline contract clauses.
+
+    Validation on the final tree passed cargo check, cargo fmt, 441-test ratchet manifest, 11 structural tests, make check-ci-fast, 58 CI guard tests, 81 gate-path and registry tests, and 99 targeted tests. The fast gate initially requested the two writer rows and passed after regeneration. The lane reported GitHub DNS diagnostics during the fast gate. Host publication and independent review follow this handoff.
+  created_at: 2026-12-24T22:51:02.932073960Z
+  modified_at: 2026-12-24T22:51:02.932073960Z
+  session_id: 01a2aa053910
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
