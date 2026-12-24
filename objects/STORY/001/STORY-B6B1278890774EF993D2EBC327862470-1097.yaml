@@ -35,13 +35,15 @@ description: |-
   - Spawned agent environment exports `AIDA_CHANNEL`, `AIDA_CHANNEL_TRANSPORT`, and (for `msg`) `AIDA_MSG_CHANNEL`.
   - Launch prompt includes the matching transport brief and trust-boundary rules.
   - Unit tests cover spec parsing, transport auto-selection, validation errors, env propagation, and prompt injection.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-24T19:34:02.700657587Z
+modified_at: 2026-12-24T19:34:08.943205156Z
 req_type: Story
+tags:
+- groom-2026-12-24
 comments:
 - id: 01a28d0f-998f-77d0-bb65-5212f5fd6b74
   author: joe
@@ -156,6 +158,22 @@ history:
   session_id: 01a28a48-084b-7ba0-a494-a0c28691f551
   harness_version: 2.1.352 (Claude Code)
   changes: []
+- id: 01a2a98b-e44b-7a41-bfbd-bd41917e88e7
+  author: joe
+  timestamp: 2026-12-24T19:34:07.179687624Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98b-eb2f-7fd0-91c9-1bb2ed133e0e
+  author: joe
+  timestamp: 2026-12-24T19:34:08.943204165Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: 31b96cd0f8ba85a11998fd51e1619219d296822f
   branch: main
