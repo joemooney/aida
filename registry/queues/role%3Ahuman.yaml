@@ -230,13 +230,6 @@
   added_at: 2026-12-05T18:24:11.833558162Z
   for_role: human
 - user_id: role:human
-  requirement_id: 01a0deff-ff18-7be3-91e4-382e8b28c388
-  position: 65000
-  added_by: aida:defer-resurface
-  note: 'operator hold retained; date:2026-12-08: met (today is 2026-12-08)'
-  added_at: 2026-12-08T00:57:45.733317960Z
-  for_role: human
-- user_id: role:human
   requirement_id: 01a1e7d2-aa46-7561-acf3-d274302640dc
   position: 69000
   added_by: aida:defer-resurface
