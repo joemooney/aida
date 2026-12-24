@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:40:46.638235480Z
-modified_at: 2026-12-05T05:53:43.807102861Z
+modified_at: 2026-12-24T19:25:33.698016833Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -41,6 +41,12 @@ comments:
   modified_at: 2026-12-05T05:49:41.668819444Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2a984-0ffe-7c50-8474-77ec2017317a
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): No longer true on main: the event sync uses the project root it was given.'
+  created_at: 2026-12-24T19:25:33.698016833Z
+  modified_at: 2026-12-24T19:25:33.698016833Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a23eb8-1616-7b51-9ff6-412fd782c0fe
   author: joe
