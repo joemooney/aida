@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T00:29:52.507340161Z
+modified_at: 2026-12-24T04:52:45.968242804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:82e53ab3
 - deferred-comment:finding-hash:838b7780
 - deferred-comment:finding-hash:8a221344
+- deferred-comment:finding-hash:9513a9a2
 - deferred-comment:finding-hash:96696caa
 - deferred-comment:finding-hash:a456a1f4
 - deferred-comment:finding-hash:a5c8c886
@@ -827,6 +828,18 @@ comments:
   created_at: 2026-12-24T00:29:52.507337034Z
   modified_at: 2026-12-24T00:29:52.507337034Z
   session_id: 01a2a54346b0
+- id: 01a2a664-fd10-74c2-9164-f70a7f28e218
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9513a9a2
+
+    from-review:PR-6514
+    Reviewed sha: cec0e7cc084899b49495acc61b493f00f25556c7
+
+    F3. The listing tests never exercise the ordering requirement at agent_registry_root.rs:207–229. Each call in assert_containment_rows passes show_all=true, so moving the unended-row count after the display filter would still pass. Add a default-list assertion with a visible row and a stale unended sibling under the same handle and no bound IDs. The visible row should still be treated as ambiguous.
+  created_at: 2026-12-24T04:52:45.968239041Z
+  modified_at: 2026-12-24T04:52:45.968239041Z
+  session_id: 01a2a661ab26
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
