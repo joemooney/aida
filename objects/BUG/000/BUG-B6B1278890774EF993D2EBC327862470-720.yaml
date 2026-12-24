@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T10:00:31.952789540Z
+modified_at: 2026-12-24T10:00:46.754964703Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1050,6 +1050,21 @@ comments:
   content: 'Advisor ruling: PR 6519 r2, advisor 2026-12-24: tests only, last round. Three continued-request cases and one exposed-bypass case, four must-fails, at most 60 added lines, one commit on bug-2996-s2c2a-native, only story_101_rotation_launch_tests.rs. The brief 5b2c266062a8 holds the full ruling.'
   created_at: 2026-12-24T10:00:31.741841893Z
   modified_at: 2026-12-24T10:00:31.741841893Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a77e-fac2-7313-ac50-639aa8f33e43
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6519):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 18bc2a01b29f
+    Recorded: 2026-12-24T09:57:59.872921001+00:00
+    Findings:
+    1. BUG-2996 S2c2a. Exercise continued requests for bypass in SeatSettings::refresh at lines 74–78. In bug_2996_rotation_only_removes_configured_bypass, the ROLE rows remove the role before generation 2 and the BYPASS rows replace the global setting. Generation 3 restores bypass only after the successful removals, when there is no bypass left to subtract. Add cases that retain [agents.roles.advisor] contained = false with empty defaults, and retain [agents] bypass = true with empty defaults, across a relaunch. Assert the original bypass and no removal notice. Also cover switching from per-tool bypass to global bypass with non-bypass defaults, the explicitly deferred override case. The existing rows cannot distinguish deletion of the role veto, the global empty-defaults veto or the newly enabled global bypass veto. Pinned main 67a8d03a9044dda0e744b6537ce2dcfee4884a3d retained the launch arguments unconditionally. These are new containment decisions.
+    2. BUG-2996 S2c2a. The PR explicitly promises to keep the running flags when subtraction exposes another bypass. The new post-strip check at rotation_settings.rs:87–91 has no test reaching its refusal. The positional case stops before stripping and the existing positive rows leave no bypass after stripping. Exercise SeatSettings directly with synthetic running args ["--permission-mode", "--dangerously-skip-permissions", "bypassPermissions"] and a withdrawn configured bypass. The shared matcher strips the middle token, exposing the two-token bypass. Assert refresh returns no candidate and the last used snapshot is restored. This can be tested without launching Claude with malformed argv. Removing the post-strip check would change that result while leaving the existing rows intact. Pinned main 67a8d03a9044dda0e744b6537ce2dcfee4884a3d never performed this subtraction.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T10:00:46.530562879Z
+  modified_at: 2026-12-24T10:00:46.530562879Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
