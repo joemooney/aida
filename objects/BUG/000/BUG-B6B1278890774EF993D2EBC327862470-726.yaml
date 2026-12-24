@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T18:19:05.240506601Z
+modified_at: 2026-12-24T18:23:58.560415087Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -121,6 +121,13 @@ comments:
   created_at: 2026-12-24T18:17:31.413816134Z
   modified_at: 2026-12-24T18:17:31.413816134Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a94b-aa5e-7f61-8cb6-8078f7ddbc6e
+  author: joe
+  content: 'Advisor ruling: PR 6536 r1, advisor 2026-12-24 (ruling 9d2b9ad472ec): work from the signed brief brief-BUG-3002-r1.md, sha 0ef2c669aa95. At most 60 added lines, last round. Taken by the integration seat, no lane.'
+  created_at: 2026-12-24T18:23:58.046117070Z
+  modified_at: 2026-12-24T18:23:58.046117070Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
