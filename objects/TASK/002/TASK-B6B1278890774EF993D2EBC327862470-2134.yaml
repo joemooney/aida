@@ -18,7 +18,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:09:03.098964992Z
-modified_at: 2026-12-19T10:42:08.413755540Z
+modified_at: 2026-12-24T19:35:12.484326940Z
 req_type: Task
 tags:
 - decomposed
@@ -56,6 +56,12 @@ comments:
     Product checked a binding control for any future #4130 regression. BUG-2517's existing test records WAITING and APPROVED against a spec label at the same head with two change claims, then verifies that neither change ledger nor its claim is updated. That is correct for spec-local review and cannot substitute for a transition on one change. Pin both historical verdict events to the same canonical change key in the future fixture and add an unbound same-head approval and a second change sharing the spec as negative controls. Compare the selected record and approval authority before comparing the three readers' projected action. The original #4130 change ledger was unavailable in this checkout, so the original disagreement remains historical evidence. Retire the standalone extraction under the recorded STORY-2868 ruling unless a fresh pinned discrepancy warrants a bug.
   created_at: 2026-12-19T10:42:08.413755540Z
   modified_at: 2026-12-19T10:42:08.413755540Z
+- id: 01a2a98c-e4ef-7b72-b83b-b5f48e7e3589
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Mostly landed with STORY-2893.'
+  created_at: 2026-12-24T19:35:12.484326940Z
+  modified_at: 2026-12-24T19:35:12.484326940Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a24c6b-267b-7a13-a62b-376c1b319fd0
   author: joe
