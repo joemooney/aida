@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:26.337447Z
-modified_at: 2026-12-24T14:17:53.007809168Z
+modified_at: 2026-12-24T14:19:56.087083828Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06af08ea
@@ -30,6 +30,7 @@ tags:
 - deferred-comment:finding-hash:1ffe33e9
 - deferred-comment:finding-hash:2200a3cc
 - deferred-comment:finding-hash:6581f2fe
+- deferred-comment:finding-hash:6873bb43
 - deferred-comment:finding-hash:72e5dfed
 - deferred-comment:finding-hash:89ab64f1
 - deferred-comment:finding-hash:caf43264
@@ -607,6 +608,18 @@ comments:
   created_at: 2026-12-24T14:16:32.391951828Z
   modified_at: 2026-12-24T14:16:32.391951828Z
   session_id: 01a2a83ae501
+- id: 01a2a86c-3f37-7663-aa47-eed2870bc601
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6873bb43
+
+    from-review:PR-6527
+    Reviewed sha: e797d1180bd9ca4b98fa0711101f6f25cf4ec12f
+
+    BUG-2989 A2b requires “A live holder, for example a running reviewer, is never pruned.” Both new removal checks in coordination.rs:2058,2138 call reviewer_still_live at 2155. Inject a live REVIEW-9 lease after AFTER_PRUNE_PROBE, let list_leases_strict read it successfully, then return EIO opening that same file on the next scan. The helper discards the positive evidence. probe_session_liveness calls list_leases (leases.rs:846), which silently skips the failed read. The helper returns false and permits unlink or push despite the live lease. The PR promises to retain the claim and report unreadable evidence. Classify the strict snapshot directly using the existing freshest-scope and liveness rules, propagating errors. Exercise both paths with a read failure at the final observation.
+  created_at: 2026-12-24T14:19:56.087079211Z
+  modified_at: 2026-12-24T14:19:56.087079211Z
+  session_id: 01a2a86a46db
 history:
 - id: 01a29a10-29b8-7fb2-9848-77929f3d919e
   author: joe
