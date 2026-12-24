@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:15:41.901877318Z
-modified_at: 2026-12-19T09:36:19.282630849Z
+modified_at: 2026-12-24T19:36:27.986359376Z
 req_type: Task
 tags:
 - mass-change
@@ -43,6 +43,12 @@ comments:
     For the revived parent, exercise a candidate that waits for host capacity and then receives a reservation after its route becomes stale. Refuse before starting a child, release that attempt's reservation, and preserve the prior pending brief. Add an in-budget success control and a late reservation or late probe control. Count gate, capacity and transport elapsed time against the same budget. Current source gives a local slot primitive and capacity fixture to reuse after the design is signed. Preserve the STORY-2660 trigger.
   created_at: 2026-12-19T09:36:19.282630849Z
   modified_at: 2026-12-19T09:36:19.282630849Z
+- id: 01a2a98e-0be0-7783-83a2-82fe8bdc1446
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Leftover remarks of the closed PR #4373.'
+  created_at: 2026-12-24T19:36:27.986359376Z
+  modified_at: 2026-12-24T19:36:27.986359376Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a205b3-434c-7140-ab83-ae5e234a3448
   author: joe
