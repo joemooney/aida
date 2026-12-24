@@ -10,13 +10,15 @@ description: |
   3. Test against disposable local remotes. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave every remote untouched. Cover a different fetch and push URL, a pushInsteadOf rewrite, multiple push URLs and an unexpected extra ref. Assert the preview reports earlier commits using the push endpoint. A push rejection leaves the local commit and prints a credential-redacted retry hint anchored to the project.
 
   An unattended push flag requires its own follow-up decision and is outside this slice.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T02:22:12.795356524Z
-modified_at: 2026-12-24T19:36:08.194193096Z
+modified_at: 2026-12-24T19:36:14.000989729Z
 req_type: Story
+tags:
+- groom-2026-12-24
 relationships:
 - rel_type: BlockedBy
   target_id: 01a22f93-31bf-7fc0-9a41-db73a6441f05
@@ -103,6 +105,22 @@ history:
       3. Test against disposable local remotes. Yes publishes the confirmed tip and sets its upstream. Decline, missing or ambiguous destination, non-TTY use, failed scaffold commit and a changed candidate leave every remote untouched. Cover a different fetch and push URL, a pushInsteadOf rewrite, multiple push URLs and an unexpected extra ref. Assert the preview reports earlier commits using the push endpoint. A push rejection leaves the local commit and prints a credential-redacted retry hint anchored to the project.
 
       An unattended push flag requires its own follow-up decision and is outside this slice.
+- id: 01a2a98d-ce72-7b73-8e3d-0ef13ab9bc2a
+  author: joe
+  timestamp: 2026-12-24T19:36:12.658830425Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98d-d3af-7b60-964b-add8c1964ac4
+  author: joe
+  timestamp: 2026-12-24T19:36:14.000987185Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: 072269e46b340cbb325cea2b8c9293fa203b80c8
   branch: main
