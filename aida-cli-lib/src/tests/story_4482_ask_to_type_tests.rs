@@ -27,6 +27,7 @@ fn the_text_to_type_is_alone_on_its_line_on_stderr() {
             .args(["--ignored", "--exact", "--nocapture"])
             .arg(format!("{module}::{child}"))
             .env("NO_COLOR", "1")
+            .env_remove("CLICOLOR_FORCE") // it wins over NO_COLOR
             .output()
             .unwrap();
         assert!(shown.status.success());
