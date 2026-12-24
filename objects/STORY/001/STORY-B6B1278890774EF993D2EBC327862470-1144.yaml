@@ -1,5 +1,6 @@
 id: 01a2a996-ddf0-7f12-a1dd-89c62b288a13
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1144
+agreed_id: STORY-4523
 title: A stricter or looser containment setting takes effect at a rotation
 description: |
   Follow-up of BUG-2996, taken out of it on 2026-12-24. Deferred until Joe asks for it.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T19:47:05.659628699Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2a9b8-86d5-7fc0-a28a-ebcd556c938c
+  author: joe
+  timestamp: 2026-12-24T20:22:52.373127129Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 deferred: true
 deferred_at: 2026-12-24T19:47:05.183175466Z
