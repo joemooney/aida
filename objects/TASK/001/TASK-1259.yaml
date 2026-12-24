@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-17T19:50:15.101376618Z
-modified_at: 2026-11-08T15:08:10.417630461Z
+modified_at: 2026-12-24T19:29:01.460555005Z
 req_type: Task
 tags:
 - followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-11-07T20:26:50.677931864Z
   session_id: 01a1b76b-2fe7-7dd2-88d0-356fc8d96d04
   harness_version: 2.1.319 (Claude Code)
+- id: 01a2a987-3b55-7831-a720-02620597ea6d
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Regeneration line: deferred for a month until 2026-12-08, not taken up again. TASK-1523 (the measurement) stays.'
+  created_at: 2026-12-24T19:29:01.460555005Z
+  modified_at: 2026-12-24T19:29:01.460555005Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1a465-6cd4-7a80-8fa3-7e077b7c6420
   author: joe
