@@ -7,17 +7,18 @@ description: |-
   Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
 
   Lines 3–52 and maintenance_schedule_tests.rs:2814–2833. The test resets the input cursor to at(11) on every attempt and races callers behind the same test-acquired lock, so it cannot detect a retry lost from persisted scheduler state or exercise independent schedulers contending for the same trip. Wildcard delivery to a synthetic operator inbox masks dropped explicit recipients. The fixture never verifies the job name and trip ID in the delivered message, the actual due route report, or a production-shaped non-Doctor JSON report. Extend the existing regression through these paths, including retry with the original event unavailable, and add AC1, AC2 and applicable AC4 criterion-level traces. The reporting coverage gap overlaps the existing TASK-b6b1278890774ef993d2ebc327862470-1949.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:29:49.435321716Z
-modified_at: 2026-12-24T19:26:11.205519160Z
+modified_at: 2026-12-24T19:26:17.835919145Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
 - finding-hash:af30ff31
 - from-review:STORY-3321
+- groom-2026-12-24
 relationships:
 - rel_type: References
   target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
@@ -73,6 +74,22 @@ history:
   timestamp: 2026-12-24T19:26:12.493249908Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a984-b7f3-7f13-942b-ce2a38d87d46
+  author: joe
+  timestamp: 2026-12-24T19:26:17.075786937Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a984-baeb-7921-9f49-a9e2dbfab22c
+  author: joe
+  timestamp: 2026-12-24T19:26:17.835918010Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: carried-from:STORY-3321, finding-hash:af30ff31, from-review:STORY-3321
+    new_value: carried-from:STORY-3321, finding-hash:af30ff31, from-review:STORY-3321, groom-2026-12-24
 execution_mode: drain
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
