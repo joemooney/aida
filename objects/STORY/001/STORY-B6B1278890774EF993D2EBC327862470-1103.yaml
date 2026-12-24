@@ -22,12 +22,12 @@ description: |-
   - [ ] `aida hook dispatch` supports user-scoped in-agent extension hooks under `.../in-agent/<canonical-event>.d/*` using one vendor-independent JSON contract across Claude, Codex, and Antigravity.
   - [ ] Repo-local `.aida/` hook directories are never auto-executed; `AIDA_NO_HOOKS=1` skips all user/extension hooks cleanly.
   - [ ] Unit/integration tests cover worktree drop-in hooks, JSON stdin payload schema, cross-vendor canonical fan-out, and timeout/error isolation.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:39.483426888Z
-modified_at: 2026-12-24T23:59:06.835879934Z
+modified_at: 2026-12-24T23:59:13.427947346Z
 req_type: Story
 tags:
 - agent
@@ -96,6 +96,14 @@ history:
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a2aa7e-9a13-76b2-b7b7-672e290be803
+  author: joe
+  timestamp: 2026-12-24T23:59:13.427937562Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
