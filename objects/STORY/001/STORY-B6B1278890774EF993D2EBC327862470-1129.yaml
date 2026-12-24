@@ -1,5 +1,6 @@
 id: 01a2a6e3-f3cb-70b2-bc60-a620b5efa14d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1129
+agreed_id: STORY-4503
 title: 'Review PR-6517: [AI:claude] feat(config): permissions show lists each role''s containment setting (Refs STORY-4487)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a6cc`) for branch `story-4487-show-roles`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T07:11:51.205112241Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a723-4048-7dc3-8d91-9d3e65807d32
+  author: joe
+  timestamp: 2026-12-24T08:20:35.016899870Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
