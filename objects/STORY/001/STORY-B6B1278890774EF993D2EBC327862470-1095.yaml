@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:15.715206695Z
-modified_at: 2026-12-19T12:28:47.352474383Z
+modified_at: 2026-12-24T19:34:19.078852698Z
 req_type: Story
 comments:
 - id: 01a28d0f-5405-7953-844c-46d91e81ce40
@@ -46,6 +46,12 @@ comments:
   content: Product early-refusal control at 5048ddcae781. Isolated empty PATH and HOME let the real CLI check a recognized but missing Codex program without launching anything. It exited 10 with vendor=codex, program failed, sandbox and sign_in not_checked in both layouts. The unknown-vendor control returned the same stage states and exit 10 but vendor=null. Preserve that distinction and the existing ready/can_run flags. Additive applied-run evidence stays unknown in both controls. No vendor, sandbox or sign-in probe executed.
   created_at: 2026-12-19T12:28:47.352474383Z
   modified_at: 2026-12-19T12:28:47.352474383Z
+- id: 01a2a98c-1449-7471-a8ac-36667f0a41dc
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Display only; `aida whoami` shows the containment now.'
+  created_at: 2026-12-24T19:34:19.078852698Z
+  modified_at: 2026-12-24T19:34:19.078852698Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a28a3f-e92b-7ef1-be7b-8faad6608ba0
   author: joe
