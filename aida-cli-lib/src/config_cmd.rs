@@ -4058,16 +4058,20 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             seat::MANDATE_MAX_TTL_KEY,
             crate::gate::mandate::MAX_TTL.num_hours() as u32,
         );
-        let advisor_delegations = seat::resolve_default_delegations(Some(project_root), "advisor");
-        let advisor_delegations_value = if advisor_delegations.seats.is_empty() {
-            "(none)".to_string()
-        } else {
-            advisor_delegations.seats.join(", ")
-        };
-        let advisor_delegations_source = match advisor_delegations.source {
-            CapSource::Default => PolicySource::Default,
-            CapSource::Global => PolicySource::GlobalConfig,
-            CapSource::Project => PolicySource::ProjectConfig,
+        // trace:STORY-4485 | ai:claude — every seat that has a built-in default.
+        let seats = "advisor product implementer integrator reviewer".split(' ');
+        let delegation = |key: &'static str| {
+            let resolved = seat::resolve_default_delegations(Some(project_root), key);
+            let value = match resolved.seats.is_empty() {
+                true => "(none)".to_string(),
+                false => resolved.seats.join(", "),
+            };
+            let source = match resolved.source {
+                CapSource::Default => PolicySource::Default,
+                CapSource::Global => PolicySource::GlobalConfig,
+                CapSource::Project => PolicySource::ProjectConfig,
+            };
+            PolicyRow { key, value, source }
         };
         sections.push(PolicySection {
             section: "seat",
@@ -4090,11 +4094,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             section: "seat.default_delegations",
             header: "[seat.default_delegations] — default delegated seats on `aida role enter`"
                 .to_string(),
-            rows: vec![PolicyRow {
-                key: "advisor",
-                value: advisor_delegations_value,
-                source: advisor_delegations_source,
-            }],
+            rows: seats.map(delegation).collect(),
         });
         sections.push(PolicySection {
             section: "mandate",
@@ -5400,6 +5400,35 @@ mod bug_533_config_show_tests {
             value.starts_with("invalid") && value.contains("refuse-on-conflict"),
             "{value}"
         );
+    }
+
+    // trace:STORY-4485 | ai:claude
+    #[test]
+    fn story_4485_config_show_lists_the_default_delegations_of_every_seat() {
+        let (dir, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let rows = || {
+            let section = policy_registry(dir.path()).into_iter();
+            let mut found = section.filter(|s| s.section == "seat.default_delegations");
+            let rows = found.next().expect("the section is shown").rows.into_iter();
+            rows.map(|r| format!("{} = {} ({:?})", r.key, r.value, r.source))
+                .collect::<Vec<_>>()
+        };
+        let own = |seat: &str| format!("{seat} = {seat} (Default)");
+        let mut want =
+            vec!["advisor = advisor, implementer, integrator, reviewer (Default)".into()];
+        want.extend(["product", "implementer", "integrator", "reviewer"].map(own));
+        assert_eq!(rows(), want);
+        let entry = |root: &std::path::Path, line: &str| {
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            let body = format!("[seat.default_delegations]\n{line}\n");
+            std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+        };
+        entry(home.path(), "product = []");
+        entry(dir.path(), "implementer = [\"reviewer\"]");
+        want[1] = "product = (none) (GlobalConfig)".into();
+        want[2] = "implementer = (none) (ProjectConfig)".into();
+        assert_eq!(rows(), want);
     }
 
     #[test]
