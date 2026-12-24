@@ -173,11 +173,18 @@ pub(crate) fn apply_color_mode(mode: &str) {
     }
 }
 
-/// Ask on stderr for exact text: what typing it does, then the text on its own
-/// line.
+/// The question for exact text: what typing it does, then the text alone on
+/// its line, bold where colour is on (`--color`, `NO_COLOR`).
+// trace:STORY-4482 | ai:claude
+pub(crate) fn type_exactly(action: &str, text: &str) -> String {
+    use colored::Colorize;
+    format!("To {action}, type exactly:\n\n    {}\n\n> ", text.bold())
+}
+
+/// Ask on stderr for exact text, as [`type_exactly`] words it.
 // trace:STORY-4482 | ai:claude
 pub(crate) fn ask_to_type(action: &str, text: &str) {
-    eprint!("To {action}, type exactly:\n\n    {text}\n\n> ");
+    eprint!("{}", type_exactly(action, text));
 }
 
 #[cfg(test)]

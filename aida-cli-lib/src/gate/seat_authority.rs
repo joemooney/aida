@@ -2057,7 +2057,9 @@ fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
             {
                 return None;
             }
-            write!(&mut input, "Type {word} to confirm: ").ok()?;
+            // trace:STORY-4482 | ai:claude — the word to type alone on its line, as ask_to_type.
+            let word = colored::Colorize::bold(word);
+            write!(&mut input, "To confirm, type exactly:\n\n    {word}\n\n> ").ok()?;
             if unsafe { libc::poll(&mut poll, 1, timeout_ms) } != 1
                 || poll.revents != libc::POLLIN
                 || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }

@@ -950,11 +950,15 @@ fn task_4292_confirmation_must_be_typed_at_terminal() {
             .args(["--ctty", "/bin/sh", "-c", script, "test", pipe_input])
             .arg(crate::aida_bin::current_executable_path().unwrap())
             .arg(&test)
+            .env("NO_COLOR", "1")
+            .env_remove("CLICOLOR_FORCE") // it wins over NO_COLOR
             .stdin(slave)
             .spawn()
             .unwrap();
-        terminal.read_until(b':', &mut output).unwrap();
-        assert!(output.ends_with(b"to confirm:"));
+        terminal.read_until(b'>', &mut output).unwrap();
+        let shown = String::from_utf8_lossy(&output).replace('\r', ""); // trace:STORY-4482 | ai:claude
+        let want = "To confirm, type exactly:\n\n    uncontained\n\n>"; // the child's plain text
+        assert!(shown.ends_with(want), "{shown}");
         if late {
             terminal.get_mut().write_all(b"uncontained\n").unwrap();
         }
