@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-24T15:20:04.914684182Z
-modified_at: 2026-12-19T11:48:20.086699320Z
+modified_at: 2026-12-24T19:35:14.767078046Z
 req_type: Doc
 tags:
 - exposition
@@ -138,7 +138,13 @@ history:
   session_id: 01a1bbab-762f-7cd2-8a36-4ea9f209afce
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a2a98c-ef52-7662-a156-9c446571ca13
+  author: joe
+  timestamp: 2026-12-24T19:35:15.538739709Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-11-04T02:43:06.226097764Z
-deferred_until: date:2026-12-08
-deferred_reason: 'Operator 2026-11-08 08:07 MST: defer the regeneration / north-star line for a month; revisit the stop/continue ruling then.'
+deferred_until: manual:joe
+deferred_reason: 'Joe 2026-11-05: the regeneration / north-star line stays deferred; again when Joe reopens it'
