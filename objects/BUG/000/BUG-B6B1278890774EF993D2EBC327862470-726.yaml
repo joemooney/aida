@@ -25,8 +25,14 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T15:18:39.622429521Z
+modified_at: 2026-12-24T15:18:44.593288067Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: relates
+  target_id: 01a1ee73-c4de-77e3-a774-4c401f9c7784
+  created_at: 2026-12-24T15:18:44.402089638Z
+  created_by: joe
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
@@ -71,6 +77,12 @@ history:
       - [ ] A5. Lane overlays are handled exactly as today.
 
       OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
+- id: 01a2a8a2-23ee-7611-9ee4-fd1e11b7f792
+  author: joe
+  timestamp: 2026-12-24T15:18:48.046932445Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4c79cc2606196d6a85d6c07d41433ea044be92bd
   branch: main
