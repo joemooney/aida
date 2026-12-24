@@ -1,0 +1,19 @@
+{
+  "id": "f4537db8-82fe-4f89-9de0-866681f9f169",
+  "thread_id": "f4537db8-82fe-4f89-9de0-866681f9f169",
+  "from": "dispatch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798087658503,
+  "body": "Dispatch request 9cf08315-6b7a-4f30-be85-47de81656e05 (review PR #6514) failed: failed review PR #6514: worker (pid Some(57523)) exited unexpectedly without recording completion (process 57523 no longer exists)\nreason: worker (pid Some(57523)) exited unexpectedly without recording completion (process 57523 no longer exists)\nlog: logs/9cf08315-6b7a-4f30-be85-47de81656e05.log",
+  "subject": "dispatch review PR #6514: failed (9cf08315)",
+  "urgent": true,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "dispatch"
+}
