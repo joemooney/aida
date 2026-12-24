@@ -8,10 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T09:26:45.483339684Z
+modified_at: 2026-12-24T09:31:00.209255147Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
+- deferred-comment:finding-hash:1f11983b
 - deferred-comment:finding-hash:c5470769
 - deferred-comment:finding-hash:cd255d71
 - seat-grant
@@ -102,6 +103,18 @@ comments:
   modified_at: 2026-12-24T09:26:45.483334073Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a763-b8f1-7ea3-87d6-56be6d69c19f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f11983b
+
+    from-review:PR-6520
+    Reviewed sha: 9d832de30c834a79507ba13dde0d599ffba82afc
+
+    Deferred follow-up c5470769, test-gap, reporting. If the deadline expires between receives in whoami_view.rs:365-372, the slow test can pass without entering the delegates receive. Pinned main also misses this case. Already recorded on STORY-4484 for slice 2. Establish entry into the receive with time remaining.
+  created_at: 2026-12-24T09:31:00.209243366Z
+  modified_at: 2026-12-24T09:31:00.209243366Z
+  session_id: 01a2a761fe7a
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
