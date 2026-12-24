@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T20:59:48.939462853Z
+modified_at: 2026-12-24T21:11:14.914271029Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -134,6 +134,13 @@ comments:
     A reference merge (commit 19cd92b78ce2, `(Refs BUG-3003)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T20:59:48.939452660Z
   modified_at: 2026-12-24T20:59:48.939452660Z
+- id: 01a2a9e4-d22a-7ab1-964f-a01a121f7693
+  author: joe
+  content: 'PRODUCT 2026-12-24: seen in the live build 19cd92b78ce, in a throwaway project without a role: ''edit --status approved'' (also on a terminal) and ''edit --mode drive'' are refused, name ''aida role enter advisor'', no longer offer ''an interactive session'' or the last-used role, and the spec stays a draft. Landed as PR 6537. Completed.'
+  created_at: 2026-12-24T21:11:14.914271029Z
+  modified_at: 2026-12-24T21:11:14.914271029Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a921-97d3-74a0-868c-9cb2ff5f7655
   author: joe
