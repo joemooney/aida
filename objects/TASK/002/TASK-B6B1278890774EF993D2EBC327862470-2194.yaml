@@ -22,11 +22,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T13:34:51.298021669Z
+modified_at: 2026-12-24T13:37:47.728854307Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
 - deferred-comment:finding-hash:1879dc51
+- deferred-comment:finding-hash:3fadffa8
 - deferred-comment:finding-hash:7b4e6c4c
 - deferred-comment:finding-hash:a7ea22d4
 - deferred-comment:finding-hash:b3085024
@@ -393,6 +394,18 @@ comments:
   modified_at: 2026-12-24T13:34:51.298016283Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a845-aad0-7b01-9480-94d38627971e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fadffa8
+
+    from-review:PR-6526
+    Reviewed sha: 7c3c9b07cb4e8f865c44820db89f29ebae73177d
+
+    Deferred follow-up for TASK-4406. The claimed “whole dispatch advice” and “matching `aida dispatch request impl` command with the spec, branch, vendor and brief already given” fail for a valid brief path containing LF. Use a regular brief named a\nb.md (literal LF) with a denied implementer bind. brief.rs read_explicit accepts it and lane_admission.rs shell-quotes it. The new agent_errors.rs lines() splits --brief='a and b.md' into separate help items, so neither contains the complete command. The pinned base 60912e5df7c56fe15edb112ba1227874988a0bdb omitted the command entirely. Pass logical advice items separately to the TOON encoder and test the escaped command as one item.
+  created_at: 2026-12-24T13:37:47.728850017Z
+  modified_at: 2026-12-24T13:37:47.728850017Z
+  session_id: 01a2a843b16f
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
