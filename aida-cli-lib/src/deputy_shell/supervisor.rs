@@ -40,9 +40,15 @@ pub(crate) fn record_exit(q: &Queue, reason: &str) -> Result<()> {
 }
 
 pub(crate) fn write_status(q: &Queue, out: &mut dyn Write) -> Result<()> {
-    let state = std::fs::read(q.root.join("loop.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<State>(&b).ok());
+    // trace:TASK-4407 | ai:codex
+    let state = match std::fs::read(q.root.join("loop.json")) {
+        Ok(bytes) => match serde_json::from_slice::<State>(&bytes) {
+            Ok(state) => Some(state),
+            Err(_) => return Ok(writeln!(out, "loop: unknown (invalid loop.json)")?),
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Ok(writeln!(out, "loop: unknown (cannot read loop.json: {e})")?),
+    };
     if let Some(s) = state.filter(|s| {
         // Informational status requires the recorded boot and PID coordinates.
         // Legacy/incomplete records cannot establish a live loop.
@@ -214,7 +220,7 @@ mod tests {
         .unwrap();
         let mut out = Vec::new();
         write_status(&q, &mut out).unwrap();
-        assert_eq!(out, b"loop: off\n");
+        assert_eq!(out, b"loop: unknown (invalid loop.json)\n");
     }
 
     #[test]
