@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T18:20:25.943756248Z
-modified_at: 2026-12-19T06:51:28.077214198Z
+modified_at: 2026-12-24T19:36:43.355104053Z
 req_type: Story
 tags:
 - leases
@@ -47,10 +47,16 @@ history:
   author: joe
   timestamp: 2026-11-25T21:20:22.636040758Z
   changes: []
+- id: 01a2a98e-4fe0-7f20-9c60-a1216d8248db
+  author: joe
+  timestamp: 2026-12-24T19:36:45.792074601Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-11-25T21:20:22.543473400Z
-deferred_until: date:2026-12-09
-deferred_reason: 'advisor backlog pass 2026-11-25: off the current throughput path'
+deferred_until: manual:advisor
+deferred_reason: Again when an authority design for it is signed (review 2026-12-18)
 filed_at:
   code_sha: aa567732958f669b69ec5848863ea0b13c800db5
   branch: main
