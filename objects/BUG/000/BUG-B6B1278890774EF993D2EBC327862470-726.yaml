@@ -20,12 +20,12 @@ description: |
   - [ ] A5. Lane overlays are handled exactly as today.
 
   OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T21:37:01.661330469Z
+modified_at: 2026-12-24T23:00:19.713045319Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -167,6 +167,11 @@ comments:
   modified_at: 2026-12-24T21:37:01.661324960Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa48-ae81-72a3-8703-0d879d1ee408
+  author: lane-recovery
+  content: Reference merge `29fe58dfe4c47301fef6886645fece1a66de1496` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-24T23:00:19.713031855Z
+  modified_at: 2026-12-24T23:00:19.713031855Z
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
@@ -311,6 +316,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2aa48-ae81-72a3-8703-0d93e7f94d58
+  author: lane-recovery
+  timestamp: 2026-12-24T23:00:19.713045205Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 4c79cc2606196d6a85d6c07d41433ea044be92bd
