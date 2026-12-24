@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-23T00:20:17.711916760Z
+modified_at: 2026-12-24T19:27:24.319411785Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0cfad66d
@@ -968,6 +968,13 @@ comments:
     A reference merge (commit 03594e3a2f8c, `(Refs TASK-4359)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T00:20:17.711913253Z
   modified_at: 2026-12-23T00:20:17.711913253Z
+- id: 01a2a985-c063-7752-9850-230c726d7fa1
+  author: joe
+  content: 'PRODUCT 2026-12-24: completed. Criteria 1 to 3 are met on main by #6387, #6400, #6404, #6409, #6412, #6418 and #6431; I read the tests and did not run them again. 1: task_4359_generated_stop_relay (the generated Stop hook, payload without hook_event_name, one relay, no-pipe control) and task_4359_stop_evidence_matches_launch_session_and_time (valid, expired, malformed, other launch, other session). 2: task_4359_report_stop_launch_pty (TERM, KILL, changed terminal modes, late Stop). 3: task_4359_report_stop_wins_rotation. NOT seen live: the code is dormant until TASK-4362 gives launch_sequence::run a production caller. The six findings of #6431 remain preconditions on TASK-4362 (advisor ruling 2026-12-22 16:25).'
+  created_at: 2026-12-24T19:27:24.319411785Z
+  modified_at: 2026-12-24T19:27:24.319411785Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2555b-89d3-7fd2-b9b4-6640fc0d84f4
   author: joe
