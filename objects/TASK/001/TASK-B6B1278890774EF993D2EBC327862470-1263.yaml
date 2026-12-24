@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-23T19:52:13.251872149Z
-modified_at: 2026-12-19T11:23:48.811236636Z
+modified_at: 2026-12-24T19:36:42.587848672Z
 req_type: Task
 tags:
 - ci
@@ -45,6 +45,12 @@ comments:
   content: Product interpreter-routing control at 5048ddcae781. Python 3.12.3 loaded the FAST plan, which lists the Ratchet-set manifest source check. run_gate passes selected shell commands through its configured bash argv with the child environment. A standalone control using that shell argv showed a versioned Python 3.12 parent can still select a temporary child python3 on PATH. Record the actual interpreter and parser at each affected WORK entry point and nested command. The checked-in GitLab verify script invokes a different Python test and neither of the two reported scripts, so it cannot identify the historical WORK job. The supported runner, original command and dependency availability remain open. No gate or workflow was started.
   created_at: 2026-12-19T11:23:48.811236636Z
   modified_at: 2026-12-19T11:23:48.811236636Z
+- id: 01a2a98e-45c9-7e13-8f8a-7a11f6823a3c
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): No supported host needs it.'
+  created_at: 2026-12-24T19:36:42.587848672Z
+  modified_at: 2026-12-24T19:36:42.587848672Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a209fb-a4e2-7612-8a2f-3ab7f1fa6d7f
   author: joe
