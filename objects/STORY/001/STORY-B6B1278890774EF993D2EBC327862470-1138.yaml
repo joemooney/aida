@@ -1,0 +1,36 @@
+id: 01a2a8b4-e125-7b93-93a4-f91386171ea4
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1138
+title: 'Review PR-6531: [AI:claude] fix(config): the config menu shows each seat''s own default delegations (Refs STORY-4485)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a897`) for branch `story-4485-menu-default`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6531>
+  - Branch: `story-4485-menu-default` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4485
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6531` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T15:39:16.133360957Z
+modified_at: 2026-12-24T15:39:16.133360957Z
+req_type: Story
+filed_at:
+  code_sha: d4bc8a038c56991b701362dcced13c8ba98ab093
+  branch: story-4485-menu-default
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fa80853b596
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
