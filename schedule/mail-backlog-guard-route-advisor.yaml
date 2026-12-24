@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-22T04:21:24.446044931Z
+last_run: 2026-12-24T05:52:20.296283583Z
 last_by:
   seat: advisor
-  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [request] from peer:aida-extensions:advisor, 8h52m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 7h37m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 7h19m old: [handoff from herdr:advisor] pong ping-8ff19a'
-due_since: 2026-12-22T21:08:04.424448425Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-23T04:22:21Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from peer:aida-extensions:advisor, 8h52m old: [comms-check] aida-extensions:advisor <-> aida:advisor (ping-264d79); advisor: unread [request] from peer:herdr:advisor, 7h37m old: [comms-check] herdr:advisor <-> aida:advisor (ping-936d6f); advisor: unread [handoff] from peer:herdr:advisor, 7h19m old: [handoff from herdr:advisor] pong ping-8ff19a'
+note: Inbox read 22:49 and again 22:52; no unread mail shown, but the mail view reports itself partial
