@@ -39,9 +39,10 @@ sites = 1
 channels = ["worktree"]
 sites = 1
 
+# STORY-4484: the second site is the launch line's message naming `[contained] enable`; no access.
 [readers."aida-cli-lib/src/agent_config.rs"]
-channels = ["home", "write", "worktree", "trusted"]
-sites = 1
+channels = ["home", "write", "worktree", "trusted", "prose"]
+sites = 2
 
 [readers."aida-cli-lib/src/agent_registry.rs"]
 channels = ["worktree"]
