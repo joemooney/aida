@@ -5,4 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: Inbox read 22:49 and again 22:52; no unread mail shown, but the mail view reports itself partial
+note: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 46m old: [handoff from aida-extensions:advisor] Finding for your disposition, no rush. On…; advisor: unread [handoff] from peer:aida-extensions:advisor, 40m old: [handoff from aida-extensions:advisor] Second finding, no rush. While a product …; advisor: unread [handoff] from peer:aida-extensions:advisor, 34m old: [handoff from aida-extensions:advisor] Request for an independent ruling (I sign…; advisor: unread [handoff] from peer:aida-extensions:advisor, 34m old: [handoff from aida-extensions:advisor] Withdrawn: no ruling needed on aida-exten…'
+due_since: 2026-12-24T06:59:07.759809925Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-24T06:59:07Z
+  job: mail-backlog
+  error: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 46m old: [handoff from aida-extensions:advisor] Finding for your disposition, no rush. On…; advisor: unread [handoff] from peer:aida-extensions:advisor, 40m old: [handoff from aida-extensions:advisor] Second finding, no rush. While a product …; advisor: unread [handoff] from peer:aida-extensions:advisor, 34m old: [handoff from aida-extensions:advisor] Request for an independent ruling (I sign…; advisor: unread [handoff] from peer:aida-extensions:advisor, 34m old: [handoff from aida-extensions:advisor] Withdrawn: no ruling needed on aida-exten…'
