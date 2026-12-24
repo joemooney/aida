@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-24T21:30:48.892396781Z
+modified_at: 2026-12-24T21:42:09.459866238Z
 req_type: Bug
 comments:
 - id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-24T21:30:48.892396781Z
   session_id: 01a2a9bd60da
   harness_version: codex-cli 0.167.0
+- id: 01a2aa01-1d33-7312-b3b3-10835b75a9e2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2999-hold-list-batch` at head `aaa46504728d376c311db0c0e7b92233e8b6482d`.'
+  created_at: 2026-12-24T21:42:09.459861648Z
+  modified_at: 2026-12-24T21:42:09.459861648Z
+  session_id: 01a2a9bd60da
 history:
 - id: 01a2a97c-8923-7e01-be53-468e96765c93
   author: joe
