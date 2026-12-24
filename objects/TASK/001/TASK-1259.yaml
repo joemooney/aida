@@ -3,16 +3,15 @@ spec_id: TASK-1259
 agreed_id: TASK-1259
 title: Slice 4 blocking mode (`[harvest] gate = "block"`) once precision is proven
 description: 'Follow-up from the STORY-1178 plan: a blocking harvest gate ([harvest] gate = "block") that refuses a merge when confirmed candidates are unlanded. ADR-45 made v1 advisory on purpose; blocking is design-bearing (false positives would block merges) and must wait on measured precision of the propose-only ledgers. Not drain work.'
-status: Rejected
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-17T19:50:15.101376618Z
-modified_at: 2026-12-24T19:29:06.962899908Z
+modified_at: 2026-12-24T19:32:29.997984129Z
 req_type: Task
 tags:
 - followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
-- groom-2026-12-24
 relationships:
 - rel_type: Child
   target_id: 01a0ada5-5fc2-70f0-b98c-53947dba5c67
@@ -116,3 +115,19 @@ history:
   - field_name: tags
     old_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
     new_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md, groom-2026-12-24
+- id: 01a2a98a-644f-7153-922e-de924ac31562
+  author: joe
+  timestamp: 2026-12-24T19:32:28.879357940Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Rejected
+    new_value: Approved
+- id: 01a2a98a-68ad-7f81-a053-e853391e4a1c
+  author: joe
+  timestamp: 2026-12-24T19:32:29.997975230Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md, groom-2026-12-24
+    new_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
