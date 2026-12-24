@@ -1,5 +1,6 @@
 id: 01a2a868-8398-7131-aae5-1b8a658e0029
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1136
+agreed_id: STORY-4512
 title: 'Review PR-6528: [AI:claude] feat(whoami): a launch line says what agents.toml sets for this role''s containment (Refs STORY-4484)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a84a`) for branch `story-4484-launch-line`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T14:16:44.101465669Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a86a-2601-78f0-b2b5-a852f361259d
+  author: joe
+  timestamp: 2026-12-24T14:17:38.561343250Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
