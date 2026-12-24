@@ -318,75 +318,126 @@ fn the_rotation_run_keeps_one_recipient_across_generations() {
     assert!(crate::relay_mail::run_holding(&root, &gen2).is_none());
 }
 
-/// `aida agent ls` itself puts the containment on the row of the session that
-/// runs now, and not on a crashed one that had the same handle before.
-// trace:BUG-2996 | ai:claude
+// trace:BUG-2996 | ai:codex
 #[test]
 fn bug_2996_the_list_shows_the_containment_on_the_current_row_only() {
-    let handle = "claude-advisor-08";
+    assert_containment_rows("codex", None, false, false);
+}
+
+#[test]
+fn bug_2996_the_list_leaves_the_sole_crashed_row_unlabeled_after_rebind() {
+    assert_containment_rows("codex", None, true, false);
+}
+
+#[test]
+fn bug_2996_the_list_matches_a_seeded_native_session_id() {
+    assert_containment_rows("claude", Some("seeded-child"), false, false);
+}
+
+#[test]
+fn bug_2996_the_list_omits_rotation_when_the_reservation_is_corrupt() {
+    assert_containment_rows("codex", None, false, true);
+}
+
+fn assert_containment_rows(
+    vendor: &str,
+    session: Option<&str>,
+    without_identity: bool,
+    corrupt_reservation: bool,
+) {
+    use crate::{agent_handle, agent_registry};
+
+    let handle = format!("{vendor}-advisor-08");
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
-        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-        let row = |description: &str| {
-            let mut rows = stdout
-                .lines()
-                .filter(|line| line.starts_with(handle) && line.contains(description));
-            let row = rows.next().unwrap_or_else(|| panic!("{stdout}"));
-            assert!(rows.next().is_none(), "{stdout}");
-            row.to_string()
-        };
-        let (current, crashed) = (row("runs-now"), row("crashed-before"));
-        assert!(
-            current.contains("  containment:aida  rotated "),
-            "{current}"
-        );
-        assert!(!crashed.contains("containment:"), "{crashed}");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let rows: Vec<_> = stdout
+            .lines()
+            .filter(|line| line.starts_with(&handle))
+            .collect();
+        assert_eq!(rows.len(), if without_identity { 1 } else { 2 }, "{stdout}");
+        let crashed_rows = rows.iter().filter(|row| row.contains("crashed-before"));
+        assert_eq!(crashed_rows.count(), 1, "{stdout}");
+        for row in rows {
+            let count = row[handle.len()..].split_whitespace().next();
+            assert_eq!(
+                count.filter(|cell| cell.starts_with('#')),
+                (!corrupt_reservation).then_some("#2"),
+                "{row}"
+            );
+            assert_eq!(row.contains("  rotated "), !corrupt_reservation, "{row}");
+            let labeled = row.contains("runs-now") && !without_identity && !corrupt_reservation;
+            assert_eq!(row.contains("  containment:"), labeled, "{row}");
+            if labeled {
+                assert!(row.contains("  containment:aida  rotated "), "{row}");
+            }
+        }
         return;
     }
+
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     std::fs::create_dir_all(root.join(".aida")).unwrap();
     std::fs::write(root.join(".aida/config.toml"), "").unwrap();
-    let _ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
-    let row = |pid: u32, description: &str| crate::agent_registry::AgentRegistryEntry {
-        id: format!("claude-{pid}"),
-        agent_type: "claude".into(),
-        pid,
-        pid_start: None,
-        pid_namespace: crate::agent_registry::current_pid_namespace(),
-        name: Some(handle.into()),
-        description: Some(description.into()),
-        tty: None,
-        terminal: None,
-        started_at: Utc::now(),
-        last_active_at: Utc::now(),
-        role: Some("advisor".into()),
-        seat: None,
-        current_spec: None,
-        worktree_path: root.clone(),
-        source: "agent-launcher".into(),
-        binary_version: None,
-        build_sha: None,
-        availability: Default::default(),
-        paused_since: None,
-        paused_reason: None,
-        expected_back: None,
-        native_session_id: None,
-        claude_session_id: None,
-        ended_at: None,
-        resumed_from: None,
-        spec_status_at_end: None,
-        mail_wake: None,
-        grant_key: None,
-        delegate_seats: Vec::new(),
-    };
-    let crashed = row(i32::MAX as u32, "crashed-before");
-    let mut run = RotationRun::bind(&root, handle).unwrap();
+    let run = RotationRun::bind(&root, &handle).unwrap();
     run.bind_child(None, "none").unwrap();
-    run.bind_child(None, "aida").unwrap();
-    crate::agent_registry::write_entry(&root, &crashed).unwrap();
-    crate::agent_registry::write_entry(&root, &row(std::process::id(), "runs-now")).unwrap();
+    if !without_identity {
+        run.bind_child(session, "aida").unwrap();
+    }
+    let bound = agent_handle::load_reservation(&root, &handle).unwrap();
+    let mut current = {
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[
+            ("AIDA_AGENT_TYPE", Some(vendor)),
+            (agent_handle::HANDLE_ENV, Some(&handle)),
+            (
+                agent_handle::LAUNCH_TOKEN_ENV,
+                bound.launch_token.as_deref(),
+            ),
+        ]);
+        let binary = agent_registry::AgentBinaryIdentity::new("0.0.0".into(), "test".into());
+        let session_id = Some(session.unwrap_or("token-child"));
+        let row =
+            agent_registry::touch_session_start_agent(&root, &root, session_id, &binary).unwrap();
+        assert_eq!(row.name.as_deref(), Some(handle.as_str()));
+        let registered = agent_handle::load_reservation(&root, &handle).unwrap();
+        assert_eq!(
+            registered.registry_id.as_deref(),
+            session.is_none().then_some(row.id.as_str())
+        );
+        assert_eq!(registered.native_session_id.as_deref(), session_id);
+        row
+    };
+    current.description = Some("runs-now".into());
+    let step = chrono::Duration::seconds(1);
+    current.started_at = bound.reserved_at - step;
+    let mut crashed = current.clone();
+    crashed.pid = i32::MAX as u32;
+    crashed.id = format!("{vendor}-{}", crashed.pid);
+    crashed.pid_start = None;
+    crashed.description = Some("crashed-before".into());
+    crashed.started_at = bound.reserved_at + if without_identity { -step } else { step };
+    if without_identity {
+        // The rebind's local PID cleanup cannot observe the crashed row's namespace.
+        crashed.pid_namespace = current.pid_namespace.map(|namespace| namespace + 1);
+    }
+    crashed.native_session_id = None;
+    crashed.claude_session_id = None;
+    agent_registry::write_entry(&root, &crashed).unwrap();
+    if without_identity {
+        std::fs::remove_file(agent_registry::registry_path(&root, &current.id)).unwrap();
+        run.bind_child(None, "aida").unwrap();
+        let rebound = agent_handle::load_reservation(&root, &handle).unwrap();
+        assert_eq!(rebound.recipient_id, run.run_id);
+        assert!(rebound.launch_token.is_some());
+        assert!(rebound.registry_id.is_none() && rebound.native_session_id.is_none());
+    } else {
+        agent_registry::write_entry(&root, &current).unwrap();
+    }
+    if corrupt_reservation {
+        let path = agent_handle::handles_dir(&root).join(format!("{handle}.toml"));
+        std::fs::write(path, "invalid reservation").unwrap();
+    }
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
     crate::agent_registry_root::agent_ls_in(&root, true, false, false).unwrap();
-    run.end(crate::relay_mail::TerminalReason::Exit);
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-101.acb71b7b | ai:claude

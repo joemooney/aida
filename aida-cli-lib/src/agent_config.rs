@@ -761,6 +761,54 @@ pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -
     user == Some(false) && project != Some(true)
 }
 
+/// One role named under `[agents.roles]` in either agents.toml.
+// trace:STORY-4487 | ai:claude
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub(crate) struct RoleContainment {
+    pub role: String,
+    pub user: Option<bool>,
+    pub project: Option<bool>,
+    pub uncontained: bool,
+}
+
+/// Every role the user's or the project's agents.toml names, sorted, with what
+/// each file says and whether the role launches uncontained. Prints nothing.
+// trace:STORY-4487 | ai:claude
+pub(crate) fn role_containment_rows(
+    project_root: &std::path::Path,
+) -> Result<Vec<RoleContainment>> {
+    // trace:STORY-4487 | ai:claude — each file is parsed once, here: [user, project].
+    let read = |path: Option<std::path::PathBuf>| {
+        path.map(|p| parse_agents_toml(&p).map(|value| (p, value)))
+            .transpose()
+    };
+    let files = [
+        read(aida_home_dir().map(|home| home.join(".aida/agents.toml")))?,
+        read(Some(project_root.join(".aida/agents.toml")))?,
+    ];
+    let roles: std::collections::BTreeSet<_> = (files.iter().flatten())
+        .filter_map(|(_, value)| value.as_ref()?.get("agents")?.get("roles")?.as_table())
+        .flat_map(|table| table.keys().cloned())
+        .collect();
+    roles
+        .into_iter()
+        .map(|role| {
+            let [user, project] = files.each_ref().map(|file| match file {
+                Some((path, value)) => role_contained_value(value.as_ref(), path, &role),
+                None => Ok(None),
+            });
+            let (user, project) = (user?, project?);
+            let uncontained = role_uncontained_from(user, project);
+            Ok(RoleContainment {
+                role,
+                user,
+                project,
+                uncontained,
+            })
+        })
+        .collect()
+}
+
 /// What agents.toml says about containment, for a supervisor that relaunches
 /// a seat with the settings it read at its own start.
 // trace:BUG-2996 | ai:claude
@@ -828,11 +876,18 @@ pub(crate) fn containment_notice(
 
 // trace:STORY-HOME-1113 | ai:claude
 fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
-    let Some(value) = parse_agents_toml(path)? else {
-        return Ok(None);
-    };
+    role_contained_value(parse_agents_toml(path)?.as_ref(), path, role)
+}
+
+/// `[agents.roles.<role>] contained` in the already parsed `value` of `path`.
+// trace:STORY-4487 | ai:claude
+fn role_contained_value(
+    value: Option<&toml::Value>,
+    path: &std::path::Path,
+    role: &str,
+) -> Result<Option<bool>> {
     let Some(found) = value
-        .get("agents")
+        .and_then(|value| value.get("agents"))
         .and_then(|agents| agents.get("roles"))
         .and_then(|roles| roles.get(role))
         .and_then(|entry| entry.get("contained"))

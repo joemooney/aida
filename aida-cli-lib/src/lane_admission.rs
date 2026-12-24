@@ -266,18 +266,26 @@ pub(crate) fn with_dispatch_hint(
     let spec = spec.unwrap_or("<SPEC>");
     let mut name = crate::cast_recording::slugify_str(spec);
     name.truncate(55);
-    let fresh = branch.filter(|(root, branch)| {
-        ["refs/heads", "refs/remotes/origin"].iter().all(|prefix| {
-            aida_core::git_ops::host_fetch_git_command(root)
-                .env("LC_ALL", "C")
-                .args(["show-ref", "--exists", &format!("{prefix}/{branch}")])
-                .output()
-                .is_ok_and(|out| {
-                    out.status.code() == Some(2)
-                        && out.stderr == b"error: reference does not exist\n"
-                })
-        })
+    // trace:TASK-4406 | ai:claude
+    let refused = branch.and_then(|(root, name)| {
+        crate::gate::dispatch_authority::validate_branch(root, name)
+            .err()
+            .map(|reason| format!("\nThe branch `{name}` cannot be used: {reason:#}"))
     });
+    let fresh = branch
+        .filter(|_| refused.is_none())
+        .filter(|(root, branch)| {
+            ["refs/heads", "refs/remotes/origin"].iter().all(|prefix| {
+                aida_core::git_ops::host_fetch_git_command(root)
+                    .env("LC_ALL", "C")
+                    .args(["show-ref", "--exists", &format!("{prefix}/{branch}")])
+                    .output()
+                    .is_ok_and(|out| {
+                        out.status.code() == Some(2)
+                            && out.stderr == b"error: reference does not exist\n"
+                    })
+            })
+        });
     let branch = shell_quote(fresh.map_or("<NEW-BRANCH>", |(_, name)| name));
     let branch_note = fresh.is_none()
         .then_some("\nThis command starts a new branch from the project's default branch, so choose a name that does not already exist.")
@@ -291,7 +299,8 @@ pub(crate) fn with_dispatch_hint(
         .then_some("\nThe operator must first start a mandate that covers dispatch.")
         .unwrap_or_default();
     anyhow::anyhow!(
-        "{cause}{mandate}{branch_note}{brief_note}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
+        "{cause}{mandate}{}{branch_note}{brief_note}\n  aida dispatch request impl --name impl-{name} --branch {branch} --spec {} --brief={brief} --vendor {}",
+        refused.unwrap_or_default(),
         shell_quote(spec),
         shell_quote(vendor),
     )
@@ -742,6 +751,13 @@ mod tests {
         let error = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
         let brief = Path::new("-advisor's brief.md");
         let repo = crate::test_git::submodule::repo();
+        let git = |args: &[&str]| crate::test_git::submodule::git(repo.path(), args);
+        git(&["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+        git(&[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/trunk",
+        ]);
         let message = with_dispatch_hint(
             error,
             "implementer",
@@ -775,6 +791,22 @@ mod tests {
         assert_eq!(args.get_one::<String>("branch").unwrap(), "fix/lane");
         assert_eq!(vendor, Some(&DispatchVendor::Claude));
         assert_eq!(args.get_one::<std::path::PathBuf>("brief").unwrap(), brief);
+
+        // trace:TASK-4406 | ai:claude
+        let error = slot_bind_error(ErrorKind::PermissionDenied.into(), "test.0".into());
+        let branch = Some((repo.path(), "fix/widget+docs"));
+        let refused =
+            with_dispatch_hint(error, "implementer", None, branch, "codex", None, |_| true)
+                .to_string();
+        assert!(refused.contains("--branch '<NEW-BRANCH>'"), "{refused}");
+        assert!(
+            refused.contains("choose a name that does not already exist"),
+            "{refused}"
+        );
+        assert!(
+            refused.contains("The branch `fix/widget+docs` cannot be used: invalid branch `fix/widget+docs`: only `[A-Za-z0-9._/-]` characters are allowed"),
+            "{refused}"
+        );
     }
 
     #[test]
