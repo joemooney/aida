@@ -9,12 +9,12 @@ description: |
   AC1: Each real ref use in those four files resolves the project's default branch through crate::default_branch, the same way the landed reports slice (c057459a874) did. Messages say "the default branch" or name the resolved ref. Comments may stay. One test per file sets up a repo whose default branch is 'trunk' and shows the view reads origin/trunk.
 
   Scope: read-only views only. Ship, land, gc, lease, gate, mandate, trusted-config and rebase code stay out; they are later drive slices. At most 300 changed lines.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-13T19:01:09.489858813Z
-modified_at: 2026-12-24T19:29:57.239647663Z
+modified_at: 2026-12-24T19:30:06.845811016Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02c910ea
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:8f2c87ec
 - deferred-comment:finding-hash:eeb6970f
 - deferred-comment:finding-hash:f78313d0
+- groom-2026-12-24
 - integration-feeder
 - track:integration
 relationships:
@@ -658,6 +659,22 @@ history:
   timestamp: 2026-12-24T19:29:57.849532450Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a988-381b-70f3-85d8-40fde9bccd9a
+  author: joe
+  timestamp: 2026-12-24T19:30:06.491210134Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a988-397d-7702-a410-b0e2f34dddc7
+  author: joe
+  timestamp: 2026-12-24T19:30:06.845806304Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:02c910ea, deferred-comment:finding-hash:066c6128, deferred-comment:finding-hash:23b03820, deferred-comment:finding-hash:2c6f2017, deferred-comment:finding-hash:4093550e, deferred-comment:finding-hash:4bac7e70, deferred-comment:finding-hash:8f2c87ec, deferred-comment:finding-hash:eeb6970f, deferred-comment:finding-hash:f78313d0, integration-feeder, track:integration
+    new_value: deferred-comment:finding-hash:02c910ea, deferred-comment:finding-hash:066c6128, deferred-comment:finding-hash:23b03820, deferred-comment:finding-hash:2c6f2017, deferred-comment:finding-hash:4093550e, deferred-comment:finding-hash:4bac7e70, deferred-comment:finding-hash:8f2c87ec, deferred-comment:finding-hash:eeb6970f, deferred-comment:finding-hash:f78313d0, groom-2026-12-24, integration-feeder, track:integration
 execution_mode: drain
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
