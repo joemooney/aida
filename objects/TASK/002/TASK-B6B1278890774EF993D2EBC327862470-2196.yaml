@@ -16,12 +16,12 @@ description: |
   - [x] A3. The help line of "has no JSON projection" names a form that works.
 
   OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T13:52:07.058945687Z
+modified_at: 2026-12-24T13:52:09.559676467Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -953,6 +953,15 @@ history:
       - [x] A3. The help line of "has no JSON projection" names a form that works.
 
       OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
+- id: 01a2a852-d157-7072-977b-4f6889a23ce2
+  author: joe
+  timestamp: 2026-12-24T13:52:09.559670790Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
@@ -963,3 +972,6 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-24T13:52:09.416941061Z
