@@ -1,5 +1,6 @@
 id: 01a2a748-3c4a-70b0-ac51-780cc6fb65a2
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1130
+agreed_id: STORY-4505
 title: 'Review PR-6520: [AI:claude] test(whoami): the delegated seats are read from the session''s own grant (Refs STORY-4484)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a6e5`) for branch `story-4484-delegates-tests`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T09:01:39.084032647Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a77a-6641-72a2-81a0-49f12c82a669
+  author: joe
+  timestamp: 2026-12-24T09:55:46.369863641Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:

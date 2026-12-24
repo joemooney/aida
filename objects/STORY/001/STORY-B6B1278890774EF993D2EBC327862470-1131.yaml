@@ -1,5 +1,6 @@
 id: 01a2a76e-8d75-7eb0-9925-ee2be7cefebc
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1131
+agreed_id: STORY-4506
 title: 'Review PR-6521: [AI:claude] fix(config): permissions show reads role settings from the launcher''s project root, once (Refs STORY-4487)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a757`) for branch `story-4487-roles-root`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T09:43:08.244625600Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a77a-6738-7020-a6d1-73a370405624
+  author: joe
+  timestamp: 2026-12-24T09:55:46.616253810Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
