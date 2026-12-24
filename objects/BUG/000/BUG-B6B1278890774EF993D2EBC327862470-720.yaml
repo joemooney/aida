@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T08:52:22.617063314Z
+modified_at: 2026-12-24T09:43:02.966561195Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1000,6 +1000,26 @@ comments:
   modified_at: 2026-12-24T08:50:16.525334052Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a76e-c0a0-7033-9756-5baec57795fc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2716b9cf765f9ddab79465a22ab9ae057c499df6 and the native seat's pending three-file patch. I inspected the merge-base diff, the pending diff and untracked status. The launcher merge is present. The round adds 90 lines and removes 15.
+
+    AC1: [evidence: behavioral-test] The S2c2a removal path in rotation_settings.rs:41 and agent_launch.rs:2036 keeps the running arguments when the operator supplies the value of a split permission mode. The first extra token can complete a bare option. The shared matcher still checks every extra token for a complete bypass. The foreground regression at story_101_rotation_launch_tests.rs:1299 checks both generations.
+
+    AC2: [evidence: behavioral-test] rotation_settings.rs:49 checks the user's and project's snapshot for the running tool. Missing fields and empty arrays are valid. A scalar or any non-string element returns an error before subtraction. agent_config.rs:85 restores the last used snapshot and rotation_settings.rs emits the existing deduplicated error notice. The regression at story_101_rotation_launch_tests.rs:1279 covers the malformed project values. The same loop handles the user's file. The new test checks the candidate result. I inspected the notice path for the error count.
+
+    AC3: [evidence: behavioral-test] The existing bug_2996_each_generation_records_its_containment covers the generation census. The supervisor still records native Claude containment as none before and after a bypass removal.
+
+    AC4: [evidence: behavioral-test] All three round 1 regressions passed together. The separate mutations each exited 101 on their intended assertion. The malformed edit produced a removal candidate, the explicit token became removable, and the role-only case logged two bypass values instead of one. I corrected the wiring fixture's initial confirmation refusal by creating a local main commit and setting the fixture user's confirmation preference.
+
+    The probes covered exact option spelling, split and joined forms, positional arguments after the delimiter, missing and mixed-type TOML values, role precedence, repeated settings reads and retries after refusal. Initial launch permission checks and child grants remain in the foreground path. The rotation code can only subtract recognized bypass flags from a clone and commits that change after spawn. The existing tests retain their assertions. No gate or grant code changed. S2c2b retains the deferred per-tool override case and the transition into containment.
+  created_at: 2026-12-24T09:43:02.966561195Z
+  modified_at: 2026-12-24T09:43:02.966561195Z
+  session_id: 01a2a7401671
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
