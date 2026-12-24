@@ -18,7 +18,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T06:54:16.951675962Z
-modified_at: 2026-12-15T11:06:46.541956875Z
+modified_at: 2026-12-24T19:26:17.848229763Z
 req_type: Story
 tags:
 - architecture
@@ -113,6 +113,13 @@ comments:
   modified_at: 2026-12-15T11:06:46.541956875Z
   session_id: 01a27913-7b05-7051-a921-2c3feb026878
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2a984-bc5c-73f3-806f-7cdfba282a20
+  author: joe
+  content: 'Pointer (product, 2026-12-24): two ideas for the reviewer''s new home, both rejected for core today with no measured gain: STORY-3935 (lookup for production code before test-only batches; trial on branch bench/candidate-v5) and TASK-4313 (a cross-file refutation must bring evidence).'
+  created_at: 2026-12-24T19:26:17.848229763Z
+  modified_at: 2026-12-24T19:26:17.848229763Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263ed-60e3-70f2-ac4b-73731b407585
   author: joe
