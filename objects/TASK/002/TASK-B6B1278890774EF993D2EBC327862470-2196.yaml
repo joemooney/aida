@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T11:17:50.954836970Z
+modified_at: 2026-12-24T12:10:44.377747880Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -637,6 +637,32 @@ comments:
   created_at: 2026-12-24T06:33:21.581014876Z
   modified_at: 2026-12-24T06:33:21.581014876Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a7f5-f8e3-7883-9b4b-eed019fb11b9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7ffee5129464b523d44709a0411cad8583e55c78 plus the native seat working diff. The merge-base diff is empty before host commit. No untracked additions. 133 insertions and 13 deletions across the three files.
+
+    AC1: [evidence: behavioral-test] deputy_shell_cmd.rs:991 opens the queue before any output. task_4407_unreadable_queue and task_4407_list_json_missing_queue cover denial and absence. Restoring exists() returned Ok and failed tests.rs:3935.
+    AC2: [evidence: behavioral-test] supervisor.rs:42 and :223 distinguish missing, unreadable, malformed, and mismatched identities. task_4407_loop_status and story_2775_status_requires_matching_process_identity passed. Restoring the .ok() chain failed tests.rs:3950.
+    AC3: [evidence: behavioral-test] tests.rs:67 and :3957 check the serialized runner and running job including the null fields.
+    AC4: [evidence: behavioral-test] deputy_shell_cmd.rs:838 and tests.rs:3976 share the live list forecast path with injected probes. Replacing !a.json with true leaked both test markers and failed tests.rs:3994. All three mutation runs compiled and exited 101 with one failing test each.
+    AC5: [evidence: manual-inspection] deputy_shell_cmd.rs:1095 uses the existing legacy judgment for display without writing the job. The legacy status and runner start paths retain recovery. The existing manual still describes persistence on list, outside the allowed files.
+
+    Probes checked text and JSON consistency, empty and malformed records, zero and multiple rows, and errors before output. The directory open is a point-in-time check. A later concurrent change remains possible. No authority or contract changes. Earlier deferred findings are outside this slice.
+    Gates on the restored tree:
+    cargo check --profile agent -p aida-cli-lib: Finished agent profile in 22.86s, rc=0.
+    cargo fmt --all -- --check: ok Check formatting (16.2s) in make check-ci-fast, rc=0. 51 checks passed.
+    python3 scripts/check-ratchets.py --only-set: the manifest matches the 441 tests cargo would run (no build).
+    python3 -m unittest tests/test_ci_structural_guards.py: Ran 11 tests, OK.
+    aida-ci-guards --lib: test result: ok. 58 passed; 0 failed.
+    story_1888_gate_paths_tests story_1728_command_registry_tests: test result: ok. 81 passed; 0 failed.
+    Final AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_4407 story_2775 deputy_shell: test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 16833 filtered out; finished in 30.02s.
+    git log --format=%s origin/main..HEAD returned empty before host publication. Host should include the single subject after committing.
+  created_at: 2026-12-24T12:10:44.377747880Z
+  modified_at: 2026-12-24T12:10:44.377747880Z
+  session_id: 01a2a7c54635
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
