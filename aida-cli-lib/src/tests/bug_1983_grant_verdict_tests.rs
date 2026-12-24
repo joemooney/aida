@@ -478,10 +478,15 @@ fn spec_status(store: &Path) -> aida_core::models::RequirementStatus {
 /// through the real command handler: the Draft->Approved advisor gate.
 // trace:BUG-1983 | ai:claude
 fn edit_gate_refusal(store: &Path) -> String {
+    edit_refusal(store, &["--status", "approved"])
+}
+
+fn edit_refusal(store: &Path, args: &[&str]) -> String {
     use clap::Parser;
-    let cli = crate::TEST_CLI
-        .try_parse_from(["aida", "edit", SPEC, "--status", "approved"])
-        .unwrap();
+    let argv = ["aida", "edit", SPEC]
+        .into_iter()
+        .chain(args.iter().copied());
+    let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
     let err = crate::git_backend_cmd::handle_git_backend_command(store, &cli.command)
         .expect_err("the Draft->Approved gate must refuse");
     assert_eq!(
@@ -585,6 +590,39 @@ fn the_edit_gate_names_an_expired_grant_not_no_active_role() {
     let message = queue_gate_refusal(&store);
     assert!(message.contains("needs dispatch authority"), "{message}");
     assert_names_rejection("queue add", &message, &id, &sentence, "expired at");
+}
+
+/// With no grant and integrator as the last-used role, the advisor refusals
+/// name `aida role enter advisor` and nothing else; the queue dispatch
+/// refusal keeps its last-used hint.
+// trace:BUG-3003 | ai:claude
+#[test]
+fn bug_3003_advisor_refusals_name_the_advisor_role_not_the_last_used() {
+    let (tmp, store) = draft_project();
+    let roles = tmp.path().join(".aida/roles");
+    std::fs::create_dir_all(&roles).unwrap();
+    let at = "2099-01-01T00:00:00Z";
+    let role = format!("name = \"integrator\"\ncreated_at = \"{at}\"\nlast_active_at = \"{at}\"\n");
+    std::fs::write(roles.join("integrator.toml"), role).unwrap();
+    let refusals = |named: &[&str]| {
+        for args in [&["--status", "approved"][..], &["--mode", "drive"]] {
+            let message = edit_refusal(&store, args);
+            assert!(message.contains("needs advisor authority"), "{message}");
+            assert!(message.contains("aida role enter advisor"), "{message}");
+            let stale = ["interactive session", "aida role enter integrator"];
+            assert!(!stale.iter().any(|s| message.contains(s)), "{message}");
+            assert!(named.iter().all(|s| message.contains(s)), "{message}");
+        }
+    };
+    let ambient = AmbientGuard::hermetic(tmp.path(), None);
+    refusals(&[]);
+    let message = queue_gate_refusal(&store);
+    assert!(message.contains("aida role enter integrator"), "{message}");
+    drop(ambient);
+    let id = mint_grant_for(tmp.path(), HERMETIC_TEST_USER, "integrator", &[]);
+    edit(&id, |g| g.expires_at = past());
+    let _ambient = AmbientGuard::hermetic_with_grant(tmp.path(), Some("integrator"), &id);
+    refusals(&[&id[..8], "(integrator) was rejected", "expired at"]);
 }
 
 /// Blocking review item 2 (AC3 / sketch T2): one rejection table drives BOTH
@@ -738,7 +776,9 @@ fn one_rejection_table_drives_the_edit_gate_and_review_record() {
                 let sentence = grant_check(root)
                     .rejection_sentence()
                     .unwrap_or_else(|| panic!("{case}: the fixture must be rejected"));
-                assert_names_rejection(case, &edit_message, &id, &sentence, phrase);
+                let other_seat = !sentence.contains("(advisor)");
+                let s = sentence.split(" Re-enter").next().filter(|_| other_seat);
+                assert_names_rejection(case, &edit_message, &id, s.unwrap_or(&sentence), phrase);
                 let review_message = format!(
                     "{:#}",
                     review.expect_err("review record must refuse a rejected grant")

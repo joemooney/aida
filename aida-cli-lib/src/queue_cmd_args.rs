@@ -1302,8 +1302,8 @@ pub enum QueueCommand {
     ///   Superseded       no flip              no flip
     ///
     ///   (advisor) — promoting an un-triaged Draft or a punted
-    ///     NeedsAttention spec is an advisor act; run as advisor or from an
-    ///     interactive terminal, exactly as with `aida edit` and `queue add`.
+    ///     NeedsAttention spec is an advisor act; run as advisor (`aida role
+    ///     enter advisor`), exactly as with `aida edit` and `queue add`.
     ///   Completed and Rejected additionally require `--force`, since
     ///     re-opening closed work is usually a mistake.
     ///   Reworking an already-InProgress spec WARNS and proceeds; `--force`

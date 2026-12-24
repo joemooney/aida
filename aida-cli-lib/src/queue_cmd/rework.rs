@@ -724,7 +724,7 @@ pub(crate) fn handle_queue_rework(
                 display_id.bold(),
                 current_status,
                 new_status,
-                roleless_recovery_sentence()
+                crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
             );
             return Ok(());
         }
