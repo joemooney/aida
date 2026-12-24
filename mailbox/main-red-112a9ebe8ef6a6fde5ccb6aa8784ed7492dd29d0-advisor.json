@@ -1,0 +1,18 @@
+{
+  "id": "main-red-112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0-advisor",
+  "thread_id": "main-red-112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798154606627,
+  "body": "Main is red at 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 ([AI:claude] fix(doctor): landing-drought and stalled-reviews say that a GitLab project is not supported instead of failing (Refs BUG-2998) (#6540)).\nPR: #6540\nSpecs: BUG-2998\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/51681641442/job/159769870279)\n  failed steps: Require every CI lane\n  | 2026-12-24T23:19:20.6311329Z ##[error]Process completed with exit code 1.\n- CI (lib-1) (https://github.com/joemooney/aida/actions/runs/51681641442/job/159758345864)\n  failed steps: Run tests\n  | 2026-12-24T22:56:29.8368564Z   printf '::error::install-action: %s\\n' \"$*\"\n  | 2026-12-24T23:03:14.2130570Z     test containment::tests::task_2705_trusted_snapshot_cannot_execute_stored_shell ... FAILED\n  | 2026-12-24T23:03:14.2134331Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16943 filtered out; finished in 0.66s\n  | 2026-12-24T23:03:14.2137840Z     thread 'containment::tests::task_2705_trusted_snapshot_cannot_execute_stored_shell' (36618) panicked at aida-cli-lib/src/containment/tests.rs:325:13:\n  | 2026-12-24T23:03:14.2139715Z     assertion `left == right` failed: verify owned namespace teardown: Permission denied (os error 13)\n  | 2026-12-24T23:19:07.9130386Z     test containment::tests::task_2705_trusted_snapshot_cannot_execute_stored_shell ... FAILED\n  | 2026-12-24T23:19:07.9132169Z     test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16943 filtered out; finished in 0.66s\n  | 2026-12-24T23:19:07.9134101Z     thread 'containment::tests::task_2705_trusted_snapshot_cannot_execute_stored_shell' (36618) panicked at aida-cli-lib/src/containment/tests.rs:325:13:\n  | 2026-12-24T23:19:07.9135679Z     assertion `left == right` failed: verify owned namespace teardown: Permission denied (os error 13)\n  | 2026-12-24T23:19:07.9439026Z error: test run failed\n  | 2026-12-24T23:19:07.9618343Z ##[error]Process completed with exit code 1.\n  | 2026-12-24T23:19:09.1118829Z (node:638125) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\nThe live binary stays on the last green commit, 13135493b8e3.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 112a9ebe8ef6: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
