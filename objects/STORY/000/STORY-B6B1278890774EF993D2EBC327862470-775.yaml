@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-16T03:59:44.396486907Z
-modified_at: 2026-12-19T11:11:29.300588273Z
+modified_at: 2026-12-24T19:38:14.361255066Z
 req_type: Story
 tags:
 - area:portability
@@ -98,10 +98,16 @@ history:
   author: joe
   timestamp: 2026-11-25T21:20:29.062468308Z
   changes: []
+- id: 01a2a98f-ac5f-7301-8194-cfcf5e8e5ed4
+  author: joe
+  timestamp: 2026-12-24T19:38:15.007982210Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-11-25T21:20:28.935177600Z
-deferred_until: date:2026-12-09
-deferred_reason: 'advisor backlog pass 2026-11-25: off the current throughput path'
+deferred_until: manual:joe
+deferred_reason: Again when Joe gives input on project standing orders, default schedules and fleet policy (review 2026-12-18)
 filed_at:
   code_sha: 086a68f26f104969b2401f8fc06b124225f51ae1
   branch: main
