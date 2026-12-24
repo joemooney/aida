@@ -71,15 +71,16 @@ description: |
   ## Evidence
 
   Source: the aida-host regenerability pilot (EPIC-20 in /home/joe/ai/aida-host), feedback file docs/regeneration/aida-feedback.md at commit f2b8d2d; results in docs/regeneration/results-2026-10-11.md. Headline numbers: a blind agent rebuilt the 1,600-line system from the curated store at 93.9-95.5% of discriminating oracle checks (3 replicates), 22.7% without the 3 contract rows, 11.4% from the store as it stood before regenerability work; an AfterVibe Prompt A.1 spec distilled from the transcript reached 97.7%.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:30.005895096Z
-modified_at: 2026-12-24T19:29:36.492703259Z
+modified_at: 2026-12-24T19:29:45.330471499Z
 req_type: Story
 tags:
 - from:aida-host
+- groom-2026-12-24
 - groom:needs-decision
 - regenerability
 relationships:
@@ -205,6 +206,22 @@ history:
   timestamp: 2026-12-24T19:29:37.313924905Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a987-e21c-72d2-b993-19a52ab3db1d
+  author: joe
+  timestamp: 2026-12-24T19:29:44.476411755Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a987-e572-7c03-b866-36a676356499
+  author: joe
+  timestamp: 2026-12-24T19:29:45.330462857Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: from:aida-host, groom:needs-decision, regenerability
+    new_value: from:aida-host, groom-2026-12-24, groom:needs-decision, regenerability
 filed_at:
   code_sha: 18428db14cad4164704357aa5006bb5482039c62
   branch: main
