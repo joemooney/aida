@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T12:08:50.110114615Z
+modified_at: 2026-12-24T13:08:58.190473597Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -372,6 +372,13 @@ comments:
   content: Reference merge `21b60447cd3a4cc9dd65b54fa727acd8e24fc531` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-24T12:08:50.110105161Z
   modified_at: 2026-12-24T12:08:50.110105161Z
+- id: 01a2a82b-478b-77c0-8855-6a19818c0659
+  author: joe
+  content: 'Live check 2026-12-24 06:08 with build 7b829cd0e98 in a sandboxed shell: NOT complete. The launch is refused and a terminal shows the full advice with ''aida dispatch request impl'', but the agent output mode prints only the first line, so an agent does not see the advice. Cause: agent_error_block keeps the first line plus the first command in backticks. One small slice left; the spec stays open until an agent-mode check shows the command.'
+  created_at: 2026-12-24T13:08:58.190473597Z
+  modified_at: 2026-12-24T13:08:58.190473597Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
