@@ -76,11 +76,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:30.005895096Z
-modified_at: 2026-12-24T19:33:13.215796547Z
+modified_at: 2026-12-24T19:33:16.148868741Z
 req_type: Story
 tags:
 - from:aida-host
 - groom:needs-decision
+- operator-held
 - regenerability
 relationships:
 - rel_type: Child
@@ -237,6 +238,15 @@ history:
   - field_name: tags
     old_value: from:aida-host, groom-2026-12-24, groom:needs-decision, regenerability
     new_value: from:aida-host, groom:needs-decision, regenerability
+- id: 01a2a98b-2090-7600-8e2a-5b914d7f2a35
+  author: joe
+  timestamp: 2026-12-24T19:33:17.072040663Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T19:33:16.148868741Z
+deferred_until: manual:operator
+deferred_reason: 'Operator ruling 2026-11-05: the regeneration / north-star line is KEPT DEFERRED, neither continued nor stopped'
 filed_at:
   code_sha: 18428db14cad4164704357aa5006bb5482039c62
   branch: main
