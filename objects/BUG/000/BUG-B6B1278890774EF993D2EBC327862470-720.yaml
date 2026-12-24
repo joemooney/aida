@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T09:59:29.678976483Z
+modified_at: 2026-12-24T10:00:31.952789540Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1045,6 +1045,13 @@ comments:
   created_at: 2026-12-24T09:59:29.678976483Z
   modified_at: 2026-12-24T09:59:29.678976483Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a77e-c0fd-7552-81d0-d1c3ff68ab49
+  author: joe
+  content: 'Advisor ruling: PR 6519 r2, advisor 2026-12-24: tests only, last round. Three continued-request cases and one exposed-bypass case, four must-fails, at most 60 added lines, one commit on bug-2996-s2c2a-native, only story_101_rotation_launch_tests.rs. The brief 5b2c266062a8 holds the full ruling.'
+  created_at: 2026-12-24T10:00:31.741841893Z
+  modified_at: 2026-12-24T10:00:31.741841893Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
