@@ -8,12 +8,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T07:15:48.969245979Z
+modified_at: 2026-12-24T07:18:08.708098185Z
 req_type: Story
 tags:
 - cli
 - config
 - containment
+- deferred-comment:finding-hash:493611b6
+- deferred-comment:finding-hash:61e7b289
+- deferred-comment:finding-hash:8533b230
+- deferred-comment:finding-hash:e5481c04
 comments:
 - id: 01a2a6e4-be87-79c2-aefa-417c1e5974c6
   author: lane-recovery
@@ -22,6 +26,54 @@ comments:
   modified_at: 2026-12-24T07:12:18.567402231Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a6ea-1469-7b00-bcbe-d35fa6aea72c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e5481c04
+
+    from-review:PR-6517
+    Reviewed sha: 3e3176240d4d84c4697d33dbfa1fe9ae155860fc
+
+    STORY-4487 requires show to list each role's setting and 'its effect'. In aida-cli-lib/src/config_cmd.rs:2123–2135, a named role with no role-level opt-out prints 'contained' even if global containment is disabled, and a project true over user false prints 'kept contained by the project' under the same conditions. The unchanged launch path only suppresses the role's bypass in these cases and otherwise follows the normal vendor posture (agent_launch.rs:1335–1365 and launch_defaults.rs:40–47). An otherwise ordinary explicit-role launch can thus run without AIDA containment despite the new text. The opt-out text should also describe a request for bypass because the existing contained-parent guard can refuse it. Describe the role's effect on the baseline without guaranteeing launch posture. Pinned main a39f6360d739f5653dccd3d9b660a8a31a3cd2de emitted no role-specific claim.
+  created_at: 2026-12-24T07:18:08.233977061Z
+  modified_at: 2026-12-24T07:18:08.233977061Z
+  session_id: 01a2a6e68326
+- id: 01a2a6ea-14fe-7ea3-8c4c-d14506281d16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:493611b6
+
+    from-review:PR-6517
+    Reviewed sha: 3e3176240d4d84c4697d33dbfa1fe9ae155860fc
+
+    STORY-4487 requires show to list each role's setting and 'its effect'. In a linked worktree with its own .aida/config.toml and project role contained = true, an uninitialized primary worktree, and user role contained = false, the new role report uses the primary via config_cmd.rs:1346 and reports the role as uncontained. The explicit-role launcher uses agent_launch_project_root_from (agent_launch.rs:1348, agent_registry_root.rs:1202–1211), falls back to the initialized linked checkout, and honors its true value. Resolve the project file for role reporting through the launcher's root selection or report that the roots differ. Pinned main a39f6360d739f5653dccd3d9b660a8a31a3cd2de had no role-specific claim.
+  created_at: 2026-12-24T07:18:08.382630089Z
+  modified_at: 2026-12-24T07:18:08.382630089Z
+  session_id: 01a2a6e68326
+- id: 01a2a6ea-159c-7ea0-ad55-42d22cba802a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61e7b289
+
+    from-review:PR-6517
+    Reviewed sha: 3e3176240d4d84c4697d33dbfa1fe9ae155860fc
+
+    Report the ignored project false even when the user also configured false. With both files setting the same role to false, config_cmd.rs:2125–2134 takes the uncontained arm before the ignored-project arm. The PR description and docs/cli/07-project-setup.md:859 say project false is shown as ignored, and the existing launch emits that note even when the user independently opts out (agent_config.rs:734–741). Keep the opt-out effect and show which source supplies it.
+  created_at: 2026-12-24T07:18:08.540372350Z
+  modified_at: 2026-12-24T07:18:08.540372350Z
+  session_id: 01a2a6e68326
+- id: 01a2a6ea-1644-79d1-a608-1e64feeb15eb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8533b230
+
+    from-review:PR-6517
+    Reviewed sha: 3e3176240d4d84c4697d33dbfa1fe9ae155860fc
+
+    Read each agents.toml once per role inventory. agent_config.rs:777–804 first parses both files to enumerate role keys, then parses both again for every key through role_contained and role_contained_in. The report has no active AgentsSnapshot. A file with N role entries is parsed N+1 times, yielding quadratic work as the file grows and allowing the inventory and settings to come from different reads during an edit. The shared report also adds that work to existing doctor, setup and config-menu callers that discard the role data. At pinned main a39f6360d739f5653dccd3d9b660a8a31a3cd2de those callers made no role-count-dependent reads. Reuse the two parsed values with the shared role-value validation and avoid role reporting work in callers that only use vendor findings or rows.
+  created_at: 2026-12-24T07:18:08.708084796Z
+  modified_at: 2026-12-24T07:18:08.708084796Z
+  session_id: 01a2a6e68326
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
