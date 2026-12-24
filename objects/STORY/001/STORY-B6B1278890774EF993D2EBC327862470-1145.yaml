@@ -1,5 +1,6 @@
 id: 01a2aa22-9c0d-7270-8c60-3e282ddf4538
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1145
+agreed_id: STORY-4527
 title: 'Review PR-6540: [AI:claude] fix(doctor): landing-drought and stalled-reviews say that a GitLab project is not supported instead of failing (Refs BUG-2998)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2a9a5`) for branch `bug-2998-drought-not-supported`.
@@ -51,6 +52,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2aa4a-5fdf-7641-a451-d8b1144879ce
+  author: joe
+  timestamp: 2026-12-24T23:02:10.655901823Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 19cd92b78ce2732ca1b1f4c5b6d31084332214d2
   branch: main
