@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T08:50:03.508079771Z
+modified_at: 2026-12-24T08:50:15.079752761Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -974,6 +974,23 @@ comments:
   content: 'Advisor ruling: PR 6519 r1, advisor 2026-12-24: malformed default_flags at a relaunch keeps the running flags; a bypass completed by an operator argument is never removed; one wiring test through dispatch_agent_new. At most 90 added lines, one commit on bug-2996-s2c2a-native. The brief daef26c72d82 holds the full ruling.'
   created_at: 2026-12-24T08:50:03.307181721Z
   modified_at: 2026-12-24T08:50:03.307181721Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a73e-6891-7c40-afe8-7d854f96a8b7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6519):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 731ffd3c6a83
+    Recorded: 2026-12-24T08:24:14.197643672+00:00
+    Findings:
+    1. BUG-2996 — Preserve explicit passthrough arguments when a split bypass option crosses the config/CLI boundary. With [agents] mcp = 'native', no configured model, [agents.claude] default_flags = ['--permission-mode'], and --extra-flag bypassPermissions, launch_defaults.rs:310–320 assembles a valid two-token mode. The new can_drop_bypass at agent_launch.rs:2035 scans the extra tokens in isolation, so it marks that mixed-source pair as removable. If the configured token is deleted between children, rotation_settings.rs:58–74 strips the operator-supplied value as well. Pinned main fda4477233e55d099e05b05eb587c25e38657784 preserves the explicit argument and original mode on the same rotation. Carry source ownership into the assembled argv and preserve any pair that includes an explicit token.
+    2. BUG-2996 — A malformed Claude default_flags edit silently changes the next child's argv. Start with default_flags = ['--permission-mode=bypassPermissions'] and replace it before rotation with default_flags = '…' or default_flags = [true]. agent_config.rs:172–190 turns the invalid value into an empty flags vector when no other defaults are present. rotation_settings.rs:58–74 then interprets that as withdrawing bypass and prints a removal instead of keeping the last valid flags and identifying the wrong type. Pinned main fda4477233e55d099e05b05eb587c25e38657784 leaves the running flags intact on this edit. Validate the field and each element before treating the refreshed settings as authority to remove flags.
+    3. BUG-2996 AC1, deferred follow-up — The covered promise is that a standalone Claude seat can remove a configured bypass which the current settings no longer request. Start with a bypass in Claude default_flags and with the global knob unset. Before rotation, replace those flags with ['--verbose'] and set [agents] bypass = true in the same edit. launch_defaults.rs:197–220 gives the nonempty per-tool flags precedence, so the refreshed Claude settings request no bypass and the child should drop its configured bypass. rotation_settings.rs:56 vetoes the candidate on the raw boolean transition before checking the effective precedence. Pinned main fda4477233e55d099e05b05eb587c25e38657784 also keeps bypass here, so this misses the slice's claimed behavior without regressing main. Decide using the effective configuration.
+    4. BUG-2996 AC4 / ADR-76 — The new test invokes .role_bypassing(role), computes can_drop_bypass, and passes it directly to run_rotating_agent (story_101_rotation_launch_tests.rs:1433–1458). It bypasses the new wiring at agent_launch.rs:1401, 3443, 3795 and 7700. Dropping any of the production propagation steps can leave all new behavioral assertions green while real Claude starts retain bypass. Pinned main fda4477233e55d099e05b05eb587c25e38657784 had no such transition or wiring, so this is a new untested containment path. Exercise the normal foreground launch entry with a controlled child and assert the config-only role bypass disappears while an explicit override survives.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T08:50:14.801772241Z
+  modified_at: 2026-12-24T08:50:14.801772241Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
