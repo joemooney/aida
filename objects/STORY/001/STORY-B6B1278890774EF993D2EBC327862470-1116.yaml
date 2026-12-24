@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T21:44:49.475645898Z
+modified_at: 2026-12-24T21:44:51.210987873Z
 req_type: Story
 tags:
 - cli
@@ -243,6 +243,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-24T21:44:49.192561530Z
   modified_at: 2026-12-24T21:44:49.192561530Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa03-93b8-7873-9d04-0b519cd16cdc
+  author: joe
+  content: 'PR 6538 r1: check before writing, owner-only mode, one lock'
+  created_at: 2026-12-24T21:44:50.872031438Z
+  modified_at: 2026-12-24T21:44:50.872031438Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
