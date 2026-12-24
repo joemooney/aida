@@ -46,6 +46,25 @@ impl<'a> SeatSettings<'a> {
         let mut candidate = None;
         let now = self.snapshot.refresh(|| {
             let now = ContainmentSettings::read(self.root, self.role)?;
+            // trace:BUG-2996 | ai:codex
+            let tool = running.agent_type;
+            let paths = crate::aida_home_dir()
+                .map(|home| home.join(".aida/agents.toml"))
+                .into_iter()
+                .chain([self.root.join(".aida/agents.toml")]);
+            for path in paths {
+                let value = crate::agent_config::parse_agents_toml(&path)?;
+                let flags = value
+                    .as_ref()
+                    .and_then(|v| v.get("agents")?.get(tool)?.get("default_flags"));
+                anyhow::ensure!(
+                    flags.is_none_or(|f| f
+                        .as_array()
+                        .is_some_and(|a| a.iter().all(toml::Value::is_str))),
+                    "[agents.{tool}] default_flags must be a list of strings in {}",
+                    path.display()
+                );
+            }
             if let Ok(old) = &self.started_with {
                 if self.can_drop_bypass
                     && !running.contained

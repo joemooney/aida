@@ -2032,10 +2032,14 @@ impl AgentDefaultFlagOptions {
         self
     }
 
+    // trace:BUG-2996 | ai:codex
     fn can_drop_bypass(&self, explicit_permission: bool) -> bool {
         self.use_config_defaults
             && (!explicit_permission || self.role_bypass)
             && !bypass_confirm::args_have_bypass(&self.extra_flags)
+            && !self.extra_flags.first().is_some_and(|arg| {
+                bypass_confirm::args_have_bypass(&["--permission-mode".into(), arg.clone()])
+            })
     }
 
     pub(crate) fn with_effort(mut self, effort: Option<String>) -> Self {

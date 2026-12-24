@@ -683,11 +683,9 @@ exit 0
 #[cfg(unix)]
 #[test]
 fn bug_2996_a_launch_goes_by_one_reading_of_its_settings() {
-    use crate::gate::seat_authority::{test_support, GRANT_ENV};
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let _serial = crate::agent_rotation::supervisor_test_lock();
     let fx = fixture(
         r#"
 echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
@@ -695,10 +693,26 @@ echo "quiet=${AIDA_QUIET:-}" >> "$AIDA_PROJECT_ROOT/quiet.log"
 exit 0
 "#,
     );
-    let base = fx._tmp.path().canonicalize().unwrap();
-    std::fs::rename(&fx.binary, base.join("claude")).unwrap();
     let agents_config = fx.project.join(".aida/agents.toml");
     std::fs::write(&agents_config, "").unwrap();
+    // Changed as soon as the launch has read the file for the first time.
+    let edited = agents_config.clone();
+    let edit = move || {
+        std::fs::write(edited, "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n").unwrap();
+    };
+    crate::agent_config::AFTER_READING.set(Some((agents_config, Box::new(edit))));
+    launch_foreground_rotation(&fx, None);
+    assert!(crate::agent_config::AFTER_READING.take().is_none());
+    // The relaunch reads the settings again.
+    let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
+    assert_eq!(quiet, "quiet=\nquiet=1\n");
+}
+
+fn launch_foreground_rotation(fx: &Fixture, extra: Option<&str>) {
+    use crate::gate::seat_authority::{test_support, GRANT_ENV};
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let base = fx._tmp.path().canonicalize().unwrap();
+    std::fs::rename(&fx.binary, base.join("claude")).unwrap();
     let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
         "AIDA_USER",
         "AIDA_HOME",
@@ -716,17 +730,11 @@ exit 0
         test_support::mint_grant_for(&fx.project, "launch-operator", "advisor", &["implementer"]);
     env.set_key(GRANT_ENV, &grant);
 
-    // Changed as soon as the launch has read the file for the first time.
-    let edited = agents_config.clone();
-    let edit = move || {
-        std::fs::write(edited, "[agents]\ninherit_env = [\"AIDA_QUIET\"]\n").unwrap();
-    };
-    crate::agent_config::AFTER_READING.set(Some((agents_config, Box::new(edit))));
     let project = fx.project.to_str().unwrap();
     let argv = "aida agent new claude --role implementer --rotate --no-title --no-context \
                 --no-prompt --cwd";
     let cli = crate::TEST_CLI
-        .try_parse_from(argv.split(' ').chain([project]))
+        .try_parse_from(argv.split(' ').chain([project]).chain(extra))
         .unwrap();
     let AgentArgs {
         inner: AgentCommand::New {
@@ -738,10 +746,6 @@ exit 0
         panic!("expected agent new");
     };
     dispatch_agent_new(&command, false).unwrap();
-    assert!(crate::agent_config::AFTER_READING.take().is_none());
-    // The relaunch reads the settings again.
-    let quiet = std::fs::read_to_string(fx.project.join("quiet.log")).unwrap();
-    assert_eq!(quiet, "quiet=\nquiet=1\n");
 }
 
 // trace:BUG-2653 | ai:codex
@@ -1269,6 +1273,54 @@ exit 0
         posture.iter().all(|line| *line == posture[0]),
         "{posture:?}"
     );
+}
+
+#[test]
+fn bug_2996_round1_malformed_flags_keep_the_running_bypass() {
+    let fx = fixture("");
+    let path = fx.project.join(".aida/agents.toml");
+    let mut running = claude_config(None);
+    running.default_args = tool_bypass_flags(running.agent_type);
+    for malformed in ["'invalid'", "[true]"] {
+        let mut settings = crate::rotation_settings::SeatSettings::new(&fx.project, None, true);
+        let body = format!("[agents.claude]\ndefault_flags = {malformed}");
+        std::fs::write(&path, body).unwrap();
+        assert!(settings.refresh(&running, true).is_none(), "{malformed}");
+    }
+}
+
+#[test]
+fn bug_2996_round1_extra_argument_completes_an_explicit_bypass() {
+    let options = AgentDefaultFlagOptions::new(true, vec!["bypassPermissions".into()], None);
+    assert!(!options.can_drop_bypass(false));
+}
+
+#[test]
+fn bug_2996_round1_foreground_rotation_distinguishes_role_and_explicit_bypass() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for extra in [None, Some("--extra-flag=--dangerously-skip-permissions")] {
+        let fx = fixture(
+            r#"printf '%s\n' "$@" | sed -n '/bypassPermissions\|dangerously-skip-permissions/p' >> "$AIDA_PROJECT_ROOT/bypass.log"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && rm "$AIDA_PROJECT_ROOT/../home/.aida/agents.toml" && handoff "continue"
+exit 0
+"#,
+        );
+        let home = fx._tmp.path().join("home/.aida");
+        std::fs::create_dir_all(&home).unwrap();
+        let role = "[agents.roles.implementer]\ncontained = false";
+        std::fs::write(home.join("agents.toml"), role).unwrap();
+        std::fs::write(home.join("config.toml"), "[agents]\nconfirm_bypass=false").unwrap();
+        crate::test_git::commit_fixture(&fx.project);
+        launch_foreground_rotation(&fx, extra);
+        assert_eq!(generations(&fx).len(), 2);
+        let log = std::fs::read_to_string(fx.project.join("bypass.log")).unwrap();
+        let expected = if extra.is_some() { (2, 2) } else { (1, 0) };
+        let role = log.matches("bypassPermissions").count();
+        let explicit = log.matches("--dangerously-skip-permissions").count();
+        assert_eq!((role, explicit), expected, "{log}");
+    }
 }
 
 /// Each generation is recorded with the containment it was launched with, which
