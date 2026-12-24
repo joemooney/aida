@@ -3,13 +3,15 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-419
 agreed_id: STORY-2493
 title: 'Cross-machine review from an untrusted (work) node: verdict and finding envelopes over the aida-intent channel'
 description: 'Deferred (operator 2026-11-04: do the trusted-node case STORY-2492 first). When the reviewing node must not write to the home store, findings come back as content, not IDs. Add kind=review-verdict (fixed fields: PR, head SHA, decision, blocking finding digests, reviewer node; no free text, automatic) and kind=finding (severity, blocking, title, body, home file/line; free text, so it passes the validator and sensitive-pattern check and needs operator sign-off at work) to the STORY-2479 envelope format, carried over the STORY-2480 return channel. Home processes findings into specs and receipts map digest → home ID. Merge stays blocked while a blocking digest is unprocessed or open. Depends on STORY-2479, STORY-2480, STORY-2492.'
-status: Approved
+status: Rejected
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T04:41:25.538710401Z
-modified_at: 2026-12-24T19:30:30.580961281Z
+modified_at: 2026-12-24T19:30:38.939236974Z
 req_type: Story
+tags:
+- groom-2026-12-24
 relationships:
 - rel_type: Supersedes
   target_id: 01a1bad5-a558-7a80-bb46-43406ce5c34e
@@ -803,6 +805,22 @@ history:
   timestamp: 2026-12-24T19:30:31.084428992Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a988-b4c1-7e81-a773-196a26319a7c
+  author: joe
+  timestamp: 2026-12-24T19:30:38.401368053Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a988-b6db-7ec3-a91e-1a3d6068be64
+  author: joe
+  timestamp: 2026-12-24T19:30:38.939235821Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: d561213a36febec31d45921d3d43d4dc7590135e
   branch: main
