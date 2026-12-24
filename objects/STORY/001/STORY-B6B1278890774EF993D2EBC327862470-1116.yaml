@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T20:31:35.309227728Z
+modified_at: 2026-12-24T20:34:13.169587465Z
 req_type: Story
 tags:
 - cli
@@ -211,6 +211,13 @@ comments:
   content: 'PRODUCT 2026-12-24: criterion 1 corrected on the advisor''s ruling b9ca1e6d84c2 (PR 6538 round 1). Only ''uncontained'' needs a person at the terminal; ''contained'' only takes access away and is written at once, as the general ''contained'' is today.'
   created_at: 2026-12-24T20:31:35.309227728Z
   modified_at: 2026-12-24T20:31:35.309227728Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a9c2-ecab-76f1-a3d4-657d8bf195fa
+  author: joe
+  content: 'PRODUCT 2026-12-24: the binding text for PR 6538 round 1 is the signed brief 2c38a18c336a. The ruling b9ca1e6d84c2 named in my comment before this one was withdrawn by the advisor; the corrected criterion 1 stays.'
+  created_at: 2026-12-24T20:34:13.169587465Z
+  modified_at: 2026-12-24T20:34:13.169587465Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
