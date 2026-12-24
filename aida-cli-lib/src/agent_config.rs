@@ -761,6 +761,49 @@ pub(crate) fn role_uncontained_from(user: Option<bool>, project: Option<bool>) -
     user == Some(false) && project != Some(true)
 }
 
+/// One role named under `[agents.roles]` in either agents.toml.
+// trace:STORY-4487 | ai:claude
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub(crate) struct RoleContainment {
+    pub role: String,
+    pub user: Option<bool>,
+    pub project: Option<bool>,
+    pub uncontained: bool,
+}
+
+/// Every role the user's or the project's agents.toml names, sorted, with what
+/// each file says and whether the role launches uncontained. Prints nothing.
+// trace:STORY-4487 | ai:claude
+pub(crate) fn role_containment_rows(
+    project_root: &std::path::Path,
+) -> Result<Vec<RoleContainment>> {
+    let user_file = aida_home_dir().map(|home| home.join(".aida/agents.toml"));
+    let mut roles = std::collections::BTreeSet::new();
+    for path in user_file
+        .into_iter()
+        .chain([project_root.join(".aida/agents.toml")])
+    {
+        let value = parse_agents_toml(&path)?;
+        let table = value
+            .as_ref()
+            .and_then(|v| v.get("agents")?.get("roles")?.as_table());
+        roles.extend(table.into_iter().flat_map(|t| t.keys().cloned()));
+    }
+    roles
+        .into_iter()
+        .map(|role| {
+            let (user, project) = role_contained(project_root, &role)?;
+            let uncontained = role_uncontained_from(user, project);
+            Ok(RoleContainment {
+                role,
+                user,
+                project,
+                uncontained,
+            })
+        })
+        .collect()
+}
+
 /// What agents.toml says about containment, for a supervisor that relaunches
 /// a seat with the settings it read at its own start.
 // trace:BUG-2996 | ai:claude
