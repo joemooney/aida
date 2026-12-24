@@ -204,6 +204,18 @@ pub(crate) fn agent_ls_in(
     let observer = agent_registry::PidObserver::current();
     let (mut agents, errors, unobservable) =
         agent_list_inputs(&project_root, ended_only, output_format_is_json(), observer);
+    // trace:BUG-2996 | ai:codex
+    // Count unended rows before display filters can hide a stale sibling.
+    let mut unended_by_handle = std::collections::BTreeMap::new();
+    if !output_format_is_json() && !ended_only {
+        for agent in agents.iter().filter(|agent| agent.ended_at.is_none()) {
+            if let Some(handle) = agent.name.as_deref() {
+                *unended_by_handle
+                    .entry(handle.trim().to_owned())
+                    .or_insert(0) += 1;
+            }
+        }
+    }
     if !show_all || stale_only || ended_only {
         agents.retain(|agent| {
             let is_stale = agent.status == agent_registry::AgentStatus::Stale;
@@ -276,7 +288,8 @@ pub(crate) fn agent_ls_in(
             now,
             agent.last_active_at,
         ));
-        let rotation = agent.name.as_deref().and_then(|n| rotations.get(n.trim()));
+        let handle = agent.name.as_deref().map(str::trim);
+        let rotation = handle.and_then(|name| rotations.get(name));
         let identity = crate::agent_rotation::ls_handle_label(
             &ls_handle_cell(agent.name.as_deref()),
             rotation,
@@ -301,10 +314,14 @@ pub(crate) fn agent_ls_in(
         // trace:BUG-2625 | ai:codex
         let seat = agent.seat.as_deref().unwrap_or("(none)");
         paused_note.push_str(&format!("  seat:{seat}"));
-        // A crashed row can still hold the handle that a later session took
-        // over: it started before that session was bound. trace:BUG-2996 | ai:claude
         let current = agent.ended_at.is_none()
-            && rotation.is_some_and(|status| agent.started_at >= status.bound_at);
+            && rotation.is_some_and(|status| {
+                match (&status.registry_id, &status.native_session_id) {
+                    (Some(id), _) => &agent.id == id,
+                    (None, Some(session)) => agent.native_session_id.as_ref() == Some(session),
+                    (None, None) => handle.and_then(|name| unended_by_handle.get(name)) == Some(&1),
+                }
+            });
         paused_note.push_str(&crate::agent_rotation::ls_rotation_note(
             rotation, current, now,
         ));
