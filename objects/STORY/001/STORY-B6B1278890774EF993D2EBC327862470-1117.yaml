@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1117
 agreed_id: STORY-4486
 title: aida agent new defaults --role to the role this shell entered (no role menu); another role only by naming a delegated seat
 description: 'Joe 2026-12-22: after ''aida role enter advisor'', ''aida agent new claude --role advisor'' repeats the role. Ruling (advisor): default, don''t mandate. Acceptance: (1) in a shell that holds an entered-role grant, ''aida agent new <vendor>'' with no --role uses that role, prints ''role: <role> (from aida role enter)'', and shows no menu. (2) --role X with X different from the entered role is allowed only when X is in the grant''s delegated seats (as today), and is refused otherwise with the role enter command that would allow it. Lanes, reviewers and dispatch are unchanged. (3) The defaulted role counts as an explicit role for [agents.roles.<role>] contained (STORY-HOME-1113), which closes that story''s menu-picked gap. (4) Outside an entered-role shell, behavior is unchanged. Tests for (1) to (4).'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-23 00:54:17.749789+00:00
-modified_at: 2026-12-24 16:36:05.329164+00:00
+created_at: 2026-12-23T00:54:17.749789Z
+modified_at: 2026-12-24T16:47:20.269675959Z
 req_type: Story
 tags:
 - launch
@@ -17,148 +17,125 @@ tags:
 comments:
 - id: 01a2a899-a65e-7d83-8444-b4d704c1a805
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 4c79cc2606196d6a85d6c07d41433ea044be92bd and the native worktree diff including the new test. PASS.
-
     AC1: [evidence: behavioral-test] role.rs:933 and agent_launch.rs:1288–1302 select a direct seat and print the requested notice. The direct table case and posture fixture return advisor. resolve_child_role returns a supplied role before the picker.
-
     AC2: [evidence: behavioral-test] The typed case preserves reviewer. a_grant_that_does_not_delegate_keeps_the_bug_052_refusal verifies the refusal and widening command. Delegation still runs at the existing preflight.
-
     AC3: [evidence: behavioral-test] agent_launch.rs:1305 and story_4486_entered_role_tests.rs:39–48 return the same uncontained decision for both advisor launches. Moving selection below posture failed the equality assertion.
-
     AC4: [evidence: behavioral-test] The table covers absent, expired, parent, origin, spec and pipe cases. Expiry uses grant_check_at at the actual deadline. Removing either the parent or terminal guard failed its own assertion. The CLI paragraph at 06-roles-sessions.md:533 describes the fallback.
-
-    Probes: The role is passed verbatim, including case and whitespace. One validated grant supplies one seat. The existing TOML reader handles comments, duplicate keys and project precedence. Missing, expired or refused grants leave selection to the existing path. A child with no origin and an inline grant with no parent both fall back. The launch continues through the same delegation and containment checks. No contract clauses or existing tests changed. The fixture now pins its home before minting. Terminal input is simulated at the decision boundary.'
-  created_at: 2026-12-24 15:09:31.473126+00:00
-  modified_at: 2026-12-24 15:09:31.473126+00:00
+    Probes: The role is passed verbatim, including case and whitespace. One validated grant supplies one seat. The existing TOML reader handles comments, duplicate keys and project precedence. Missing, expired or refused grants leave selection to the existing path. A child with no origin and an inline grant with no parent both fall back. The launch continues through the same delegation and containment checks. No contract clauses or existing tests changed. The fixture now pins its home before minting. Terminal input is simulated at the decision boundary.
+  created_at: 2026-12-24T15:09:31.473126Z
+  modified_at: 2026-12-24T15:09:31.473126Z
   session_id: 01a2a86cf036
   harness_version: codex-cli 0.167.0
 - id: 01a2a8a7-557f-72a0-ad19-42972c51d580
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4486-entered-role` at head `d658ff6dd433663062ef65e9832639774b6bbb60`.'
-  created_at: 2026-12-24 15:24:28.415613+00:00
-  modified_at: 2026-12-24 15:24:28.415613+00:00
+  created_at: 2026-12-24T15:24:28.415613Z
+  modified_at: 2026-12-24T15:24:28.415613Z
   session_id: 01a2a86cf036
 - id: 01a2a8a7-a736-79e2-b53c-fd38c94fda62
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4486-entered-role` at head `unavailable`.'
-  created_at: 2026-12-24 15:24:49.334192+00:00
-  modified_at: 2026-12-24 15:24:49.334192+00:00
+  created_at: 2026-12-24T15:24:49.334192Z
+  modified_at: 2026-12-24T15:24:49.334192Z
   session_id: 01a2a86cf036
 - id: 01a2a8aa-6f36-7bf2-be0b-0cdef6d490a0
   author: joe
-  content: 'ADVISOR RULING, #6530 (STORY-4486), fix round 1 of 1, head d658ff6dd433663062ef65e9832639774b6bbb60.
-
+  content: |-
+    ADVISOR RULING, #6530 (STORY-4486), fix round 1 of 1, head d658ff6dd433663062ef65e9832639774b6bbb60.
     The codex finding (p1) is correct; I checked it in the code. `aida agent new codex --bg TASK-12` passes its spec as a positional argument (AgentNewCommand::Codex.spec_positional). The new default looks only at common.spec, so with an entered advisor role this launch gets `advisor` and agent_codex_background::validate_request refuses it. On main it derives implementer (or reviewer for a PR scope). That breaks "lanes, reviewers and dispatch are unchanged".
 
-
     FIX, nothing else:
-
     1. The entered-role default does not apply when the command has a spec in EITHER form: `--spec` or the positional spec of codex. Decide it once in dispatch_agent_new, from the command, before the default, and pass the result to agent_new_role_and_posture. The role is then None as on main and the lane derives it from its scope. The posture rule does not change.
-
     2. No other launch form changes. If you find another argument that carries a spec or a PR scope past common.spec, cover it in the same way and name it in the PR body.
-
     TEST: parse the real command lines (positional and --spec, a TASK and a PR scope) with an entered direct advisor grant and no --role, at a terminal: the role stays None and the lane derives implementer or reviewer and validate_request accepts it. `aida agent new codex` without a spec still gets advisor.
-
     MUST FAIL, with a real assertion: only common.spec considered -> the positional rows red.
-
-    Adds at most 45 lines, tests included. New commit on the same branch, no force push. Same last test command as the brief, plus story_2254. Lands on a clean approval only.'
-  created_at: 2026-12-24 15:27:51.398774+00:00
-  modified_at: 2026-12-24 15:27:51.398774+00:00
+    Adds at most 45 lines, tests included. New commit on the same branch, no force push. Same last test command as the brief, plus story_2254. Lands on a clean approval only.
+  created_at: 2026-12-24T15:27:51.398774Z
+  modified_at: 2026-12-24T15:27:51.398774Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 - id: 01a2a8ae-9ca3-7843-9d32-f156f02aec33
   author: joe
   content: 'Advisor ruling: PR 6530 r1, advisor 2026-12-24 (ruling 2a9361f39b6d): the entered-role default does not apply when the command has a spec in either form, --spec or the positional one; parse-level tests; at most 45 added lines, one commit on story-4486-entered-role. The brief 48f6663ae6a9 holds the full ruling.'
-  created_at: 2026-12-24 15:32:25.379094+00:00
-  modified_at: 2026-12-24 15:32:25.379094+00:00
+  created_at: 2026-12-24T15:32:25.379094Z
+  modified_at: 2026-12-24T15:32:25.379094Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2a8ae-cc8f-7df0-a702-0960eb3a6b6e
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6530):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6530):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: d658ff6dd433
-
     Recorded: 2026-12-24T15:27:14.352693694+00:00
-
     Findings:
-
     1. STORY-4486 AC2 — p1 regression, class unmet-claimed-ac. “Lanes, reviewers and dispatch are unchanged.” In a terminal with a valid direct advisor grant delegating implementer and reviewer, run `aida agent new codex --bg TASK-12` with no --role. Pinned main 4a56f8ceaf738ef67b89e24245adfcc148a964e5 passes role None and the positional spec to agent_codex_background.rs:147–160, which derives implementer and passes role validation. The PR’s agent_launch.rs:1292–1299 and 1364 look only at common.spec, so role.rs:933 supplies advisor before dispatch reads spec_positional at 1419–1429. Validation now refuses advisor before setup. A positional PR scope likewise loses reviewer inference. Resolve the effective spec before applying the default or exclude detached Codex lanes from this default. Exercise both positional and --spec forms with an entered grant and no role through dispatch, asserting the scope-derived seat.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-24 15:32:37.647949+00:00
-  modified_at: 2026-12-24 15:32:37.647949+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T15:32:37.647949Z
+  modified_at: 2026-12-24T15:32:37.647949Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2a8ae-d1a6-7433-b704-75dc170d28a7
   author: joe
   content: 'PR 6530 r1: a positional spec must not get the entered role'
-  created_at: 2026-12-24 15:32:38.950945+00:00
-  modified_at: 2026-12-24 15:32:38.950945+00:00
+  created_at: 2026-12-24T15:32:38.950945Z
+  modified_at: 2026-12-24T15:32:38.950945Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2a8e8-e6c7-7621-9a18-aa1817c67fd2
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 172c9aefa60021e64bf0d759c5d3be31ff06c67e and the native working tree. Reviewed the merge-base diff and checked for untracked additions.
-
     AC1: [evidence: behavioral-test] Parsed foreground Codex with a direct advisor grant returns advisor and the same posture as the explicit seat. The role notice remains in agent_launch.rs.
-
     AC2: [evidence: behavioral-test] The original default returned advisor on positional TASK-12. Both forms for TASK-12 and PR-12 now exercise scope-derived roles and validate_request. The existing nondelegated refusal test is a_grant_that_does_not_delegate_keeps_the_bug_052_refusal.
-
     AC3: [evidence: behavioral-test] The existing comparison against explicit advisor with contained = false exercises role_uncontained. Dispatch retains its background and --spec exclusions.
-
     AC4: [evidence: behavioral-test] The table still checks absent, expired, child, inline and nonterminal grants.
-
     Reviewed explicit roles, case and whitespace handling in the shared scope parser, empty and duplicate inputs, matching and conflicting spec forms, and the grant lookup boundary. Only the Codex background variant carries a positional scope. The conflict and delegation checks remain in their existing paths. The tests exercise the default and validation functions directly. No live vendor was launched.
-
     test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 16852 filtered out; finished in 3.10s
-
-    The two-file patch has 51 insertions, six above the cap. The test supplies the parsed scope flag to the helper and does not invoke dispatch_agent_new itself.'
-  created_at: 2026-12-24 16:36:05.329164+00:00
-  modified_at: 2026-12-24 16:36:05.329164+00:00
+    The two-file patch has 51 insertions, six above the cap. The test supplies the parsed scope flag to the helper and does not invoke dispatch_agent_new itself.
+  created_at: 2026-12-24T16:36:05.329164Z
+  modified_at: 2026-12-24T16:36:05.329164Z
   session_id: 01a2a8b0a0e4
   harness_version: codex-cli 0.167.0
 - id: 01a2a8f1-90de-7d73-8ef5-3af2c9991b80
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4486-entered-role` at head `bd2c718c37f3a342636f451804b374d7584d6593`.'
-  created_at: 2026-12-24 16:45:33.278454+00:00
-  modified_at: 2026-12-24 16:45:33.278454+00:00
+  created_at: 2026-12-24T16:45:33.278454Z
+  modified_at: 2026-12-24T16:45:33.278454Z
   session_id: 01a2a8b0a0e4
 - id: 01a2a8f1-c475-7351-867e-07620486f454
   author: joe
   content: 'Test gap and evidence for PR 6530 at bd2c718c37f (advisor ruling 2026-12-24 09:45: not held for it, no new spec). (1) Must-fail of the fix round, missing in the PR body: dell1 lane job j20261224T154735815, with only common.spec considered the row ["--bg", "TASK-12"] is red, left Some("advisor"), right None. (2) Gap: story_4486_entered_role_tests computes has_spec itself and passes it to agent_new_role_and_posture; the lines in dispatch_agent_new that decide it (codex_bg, has_spec) are read and correct, but no test runs them. A later change there should move the decision into one function that takes the command and test that.'
-  created_at: 2026-12-24 16:45:46.299322+00:00
-  modified_at: 2026-12-24 16:45:46.299322+00:00
+  created_at: 2026-12-24T16:45:46.299322Z
+  modified_at: 2026-12-24T16:45:46.299322Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
-  timestamp: 2026-12-23 01:38:39.632390+00:00
+  timestamp: 2026-12-23T01:38:39.632390Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
   changes: []
 - id: 01a2a86d-37f3-7551-b82a-f5c013be8f82
   author: aida-session-start
-  timestamp: 2026-12-24 14:20:59.763787+00:00
+  timestamp: 2026-12-24T14:20:59.763787Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2a86d-cb4e-77c3-a931-8a5fa8e4d592
   author: dirtlab
-  timestamp: 2026-12-24 14:21:37.486945+00:00
+  timestamp: 2026-12-24T14:21:37.486945Z
   session_id: 01a2a86cf036
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a2a8a8-5e13-7e61-a5fa-e89d92dfc849
   author: joe
-  timestamp: 2026-12-24 15:25:36.147463+00:00
+  timestamp: 2026-12-24T15:25:36.147463Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -167,11 +144,20 @@ history:
     new_value: Approved
 - id: 01a2a8b0-ed6f-7f53-aefd-62b2ac136aae
   author: aida-session-start
-  timestamp: 2026-12-24 15:34:57.135764+00:00
+  timestamp: 2026-12-24T15:34:57.135764Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a8f3-32cd-7cb1-a847-37075ad4c825
+  author: joe
+  timestamp: 2026-12-24T16:47:20.269667495Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
