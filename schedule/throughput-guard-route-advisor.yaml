@@ -1,7 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-24T05:29:17.281789023Z
+last_run: 2026-12-24T05:52:24.004573723Z
 last_by:
   seat: advisor
-  session: 01a2a656-aa86-7d63-b2d3-f2790af5b335
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: '#6514 has a changes-requested verdict; fix round r1 running on dell1'
