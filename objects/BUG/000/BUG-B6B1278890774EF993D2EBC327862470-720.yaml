@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T11:18:12.708216221Z
+modified_at: 2026-12-24T11:18:16.100228354Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -57,6 +57,7 @@ tags:
 - deferred-comment:finding-hash:e687ca82
 - deferred-comment:finding-hash:ef1c2a4f
 - deferred-comment:finding-hash:f5cc2009
+- operator-held
 comments:
 - id: 01a2a30d-1a60-7722-a5a3-56917a5894ab
   author: joe
@@ -1241,6 +1242,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a7c5-ee47-7f90-9794-3cb2ffb3b02d
+  author: joe
+  timestamp: 2026-12-24T11:18:16.391602385Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T11:18:16.100228354Z
+deferred_until: manual:joe
+deferred_reason: 'PR #6519 parked after codex round 3: Joe decides on one more round (about 10 lines) or close and re-slice; see the comment of 2026-12-24 04:20'
 filed_at:
   code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
   branch: main
