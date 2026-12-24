@@ -18,15 +18,16 @@ description: |
   - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
 
   Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:02:00.300016053Z
-modified_at: 2026-12-24T19:34:59.830383412Z
+modified_at: 2026-12-24T19:35:06.463449407Z
 req_type: Task
 tags:
 - decomposed
+- groom-2026-12-24
 relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
@@ -250,6 +251,22 @@ history:
       - Exercise seat-clone and scheduled/headless refusal with unchanged fixture state. Assert the scheduler allow-list excludes umbrella apply.
 
       Size estimate: ~280 lines. Depends on S1 and S2. Vendor: Codex with supervised pickup and independent review.
+- id: 01a2a98c-c9eb-7b51-9d6c-b48b7b83aa98
+  author: joe
+  timestamp: 2026-12-24T19:35:05.963800357Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98c-cbdf-7493-ab41-14b391020c3c
+  author: joe
+  timestamp: 2026-12-24T19:35:06.463444630Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: decomposed
+    new_value: decomposed, groom-2026-12-24
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
