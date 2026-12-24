@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T11:13:31.410482270Z
+modified_at: 2026-12-24T11:18:12.708216221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1096,6 +1096,20 @@ comments:
   created_at: 2026-12-24T11:13:31.410479019Z
   modified_at: 2026-12-24T11:13:31.410479019Z
   session_id: 01a2a7820c62
+- id: 01a2a7c5-e0b2-7c90-9f2e-5663dabfbd7f
+  author: joe
+  content: |-
+    ADVISOR 2026-12-24 04:20 MST: PR #6519 (BUG-2996 S2c2a) is PARKED FOR JOE at 5ee85cb8d4c. Codex round 3: CHANGES REQUESTED, one P1. As ruled at 03:03: no landing on a ruling (containment code), no further round tonight.
+
+    The finding is correct (read in the code by the advisor and by product). In rotation_settings.rs the two refusals, "a bypass spelling after --" and "removing bypass flags would expose another bypass", are errors inside snapshot.refresh. An error there restores ALL last-used agents.toml files, so an unrelated valid edit made at the same time is undone. Example: inherit_env is emptied, and the relaunched seat still gets the variable. On main the new list applies. It needs an unusual default_flags value. The same code was in 18bc2a01b29.
+    Part of the cause is the advisor's round 2 ruling, point 2: it asked for a test that asserts this rollback. That point is withdrawn.
+
+    Proposed fix, about 10 lines: both refusals give "no candidate" plus a line that says why, and Ok(now) is returned, so only a real read or parse error rolls back. The positional test also checks the child's environment, and the exposed-bypass test no longer expects the old settings back.
+
+    JOE'S DECISION: (a) one more round with exactly this fix, then review and landing as usual (the advisor's recommendation), or (b) close #6519 and re-slice. S2c2b and the display label wait for it.
+  created_at: 2026-12-24T11:18:12.708216221Z
+  modified_at: 2026-12-24T11:18:12.708216221Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
