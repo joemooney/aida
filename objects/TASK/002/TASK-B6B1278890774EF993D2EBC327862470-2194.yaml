@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T13:11:51.616849931Z
+modified_at: 2026-12-24T13:34:51.298021669Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -386,6 +386,13 @@ comments:
     A reference merge (commit 7b829cd0e980, `(Refs TASK-4406)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T13:11:03.497669623Z
   modified_at: 2026-12-24T13:11:03.497669623Z
+- id: 01a2a842-f9a2-7a63-99d9-3d1ee80731ce
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4406-agent-text` at head `7c3c9b07cb4e8f865c44820db89f29ebae73177d`.'
+  created_at: 2026-12-24T13:34:51.298016283Z
+  modified_at: 2026-12-24T13:34:51.298016283Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
