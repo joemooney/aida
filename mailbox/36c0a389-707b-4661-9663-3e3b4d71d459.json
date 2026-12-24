@@ -1,0 +1,18 @@
+{
+  "id": "36c0a389-707b-4661-9663-3e3b4d71d459",
+  "thread_id": "36c0a389-707b-4661-9663-3e3b4d71d459",
+  "from": "[aida lane launcher]",
+  "to": {
+    "kind": "agent",
+    "agent": "person:joe"
+  },
+  "timestamp": 1798129503624,
+  "body": "STORY-4482 was refused before its lane started: `STORY-4482` is genuinely unqueued (no user's queue holds it), but status is In Progress.\n  The lease may have been lost. Inspect with `aida queue list --all` or `aida queue list --all-users`.\n  To re-queue: `aida queue add STORY-4482 --for <role>`. Later refusals of STORY-4482 for the same reason will not be mailed.",
+  "subject": "Lane refused before start",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
