@@ -620,7 +620,7 @@ pub(crate) fn gc(
         return removed;
     }
     let (mut dead, mut candidates) = (Vec::new(), Vec::new());
-    let (mut leases, mut overlays) = (0, 0);
+    let (mut leases, mut overlays, mut attempts, mut failed) = (0, 0, 0, Vec::new());
     let mut decide = || -> anyhow::Result<()> {
         let entries = |path: &Path| -> anyhow::Result<Vec<fs::DirEntry>> {
             let Some(meta) = present(path)? else {
@@ -642,8 +642,9 @@ pub(crate) fn gc(
                 ensure!(!id.trim().is_empty(), "empty {}", path.display());
                 records.insert(id.trim().to_owned());
             } else {
-                let preparing = live(&entry.file_name().to_string_lossy())?;
-                ensure!(!preparing, "{} still preparing", dir.display());
+                // No lease check (BUG-3002): `snapshot` pins the generation for the
+                // lease under this lock before `prepare_lane` creates the folder, so
+                // a lane being prepared is kept by its pin.
                 for child in entries(&dir)? {
                     let allowed = matches!(child.file_name().to_str(), Some("upper" | "work"));
                     let empty = entries(&child.path())?.is_empty();
@@ -654,7 +655,7 @@ pub(crate) fn gc(
         for entry in entries(&base)? {
             let dir = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            let retry = name.starts_with(".gc-agent-");
+            let retry = name.strip_prefix(".gc-").is_some_and(slot_name);
             let eligible = retry || name.starts_with("agent-");
             if !eligible || !entry.file_type()?.is_dir() || Some(dir.as_path()) == keep {
                 continue;
@@ -669,7 +670,7 @@ pub(crate) fn gc(
             }
             let named = records.contains(&name);
             leases += usize::from(pinned);
-            overlays += usize::from(named);
+            overlays += usize::from(named && !pinned);
             if !pinned && !named {
                 candidates.push((entry.metadata()?.modified()?, dir, retry));
             }
@@ -682,26 +683,33 @@ pub(crate) fn gc(
             let _ = fs::remove_file(pin);
         }
         candidates.sort();
+        // trace:BUG-3002 | ai:claude — a failure never stops the loop; one attempt always.
         let start = std::time::Instant::now();
         for (_, dir, retry) in &candidates {
-            if !removed.is_empty() && start.elapsed() >= limit {
+            if attempts > 0 && start.elapsed() >= limit {
                 break;
             }
+            attempts += 1;
             let name = dir.file_name().unwrap().to_string_lossy();
             let pending = base.join(format!(".gc-{name}"));
             let path = if *retry { dir } else { &pending };
-            let ready = *retry || (!pending.exists() && fs::rename(dir, path).is_ok());
-            if !ready || fs::remove_dir_all(path).is_err() {
-                break;
+            let moved = match () {
+                _ if *retry => Ok(()),
+                _ if pending.exists() => Err(std::io::ErrorKind::AlreadyExists.into()),
+                _ => fs::rename(dir, path),
+            };
+            match moved.and_then(|()| fs::remove_dir_all(path)) {
+                Ok(()) => removed.push(dir.clone()),
+                Err(e) => failed.push(format!("{}: {e}", dir.display())),
             }
-            removed.push(dir.clone());
         }
     }
-    if !removed.is_empty() || refusal.is_some() {
+    let left = candidates.len() - attempts;
+    if !removed.is_empty() || refusal.is_some() || !failed.is_empty() || left > 0 {
         let reason = refusal.map_or(String::new(), |e| format!(" refused: {e:#}"));
         let n = removed.len();
-        let left = candidates.len() - n;
-        *report = format!("\nGC removed {n} live {leases} overlay {overlays} left {left}{reason}");
+        let (k, first) = (failed.len(), failed.first().map_or("", String::as_str));
+        *report = format!("\nGC removed {n} live {leases} overlay {overlays} left {left} failed {k} {first}{reason}");
     }
     // trace:BUG-2651 | ai:codex
     if crate::worktree_lifecycle_gc::overlays_retained_for_salvage(main_root).unwrap_or(true) {
@@ -724,6 +732,15 @@ pub(crate) fn gc(
         }
     }
     removed
+}
+
+/// A name [`slots`] writes: `agent-`, 16 lower-case hex digits, `-r<n>` for a slot.
+fn slot_name(name: &str) -> bool {
+    let rest = name.strip_prefix("agent-").unwrap_or_default();
+    let (id, slot) = (rest.get(..16).unwrap_or(""), rest.get(16..).unwrap_or(""));
+    let hex = id.len() == 16 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    let n: Option<usize> = slot.strip_prefix("-r").and_then(|n| n.parse().ok());
+    hex && (slot.is_empty() || n.is_some_and(|n| (1..MAX_SLOTS).contains(&n)))
 }
 
 /// `<main_target>/lane-overlay/<lease_id>`: the host-only home of a lane's

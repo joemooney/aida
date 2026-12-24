@@ -293,7 +293,6 @@ fn generation_fixture(salvage: bool) {
     for d in [&live_overlay, &dead_overlay] {
         std::fs::create_dir_all(d.join("upper")).unwrap();
     }
-    std::fs::write(live_overlay.join(GENERATION_RECORD), &pinned.id).unwrap();
     if salvage {
         fs::create_dir(tmp.path().join("aida-seat-old")).unwrap();
         fs::create_dir(lane_overlay_dir(&target, "empty")).unwrap();
@@ -305,7 +304,7 @@ fn generation_fixture(salvage: bool) {
         let run = |t, s: &mut String| super::gc(&target, main, Some(&kept.dir), GC_LIMIT, t, s);
         fs::remove_dir(&pins).unwrap();
         let file = dead_overlay.join("upper/file");
-        for path in [&sessions.join("gone.toml"), &file, &pins] {
+        for path in [&file, &pins] {
             fs::write(path, "").unwrap();
             let mut note = String::new();
             assert!(run(GC_LIMIT, &mut note).is_empty());
@@ -316,8 +315,26 @@ fn generation_fixture(salvage: bool) {
         }
         fs::write(dead_overlay.join(GENERATION_RECORD), &named.id).unwrap();
         filetime_set(&dead.dir, std::time::UNIX_EPOCH);
-        assert_eq!(run(Duration::ZERO, &mut String::new()), [dead.dir]);
-        assert_eq!(run(GC_LIMIT, &mut String::new()), [unpinned.dir]);
+        // The oldest cannot be moved: one attempt at limit zero, then the younger goes.
+        let blocker = base.join(format!(".gc-{}", dead.id));
+        fs::write(&blocker, "").unwrap();
+        let mut note = String::new();
+        assert!(run(Duration::ZERO, &mut note).is_empty() && unpinned.dir.exists());
+        assert!(note.contains(" failed 1 "), "{note}");
+        assert_eq!(run(GC_LIMIT, &mut note), [unpinned.dir]);
+        assert!(
+            note.contains(&format!(" failed 1 {}", dead.dir.display())),
+            "{note}"
+        );
+        fs::remove_file(&blocker).unwrap();
+        let retry = base.join(".gc-agent-00000000000000ff");
+        for d in [&retry, &base.join(".gc-agent-backup")] {
+            fs::create_dir_all(d.join("x")).unwrap();
+        }
+        let mut removed = run(GC_LIMIT, &mut String::new());
+        removed.sort();
+        assert_eq!(removed, [retry, dead.dir.clone()]);
+        assert!(base.join(".gc-agent-backup/x").exists());
         assert!(pinned.dir.exists() && kept.dir.exists());
         assert!(named.dir.exists() && dead_overlay.exists());
         assert!(base.join("other").exists() && base.join("agent-x/live.toml").exists());
@@ -337,7 +354,6 @@ fn generation_fixture(salvage: bool) {
         "dead pins are pruned"
     );
     std::fs::remove_file(sessions.join("live.toml")).unwrap();
-    std::fs::remove_file(live_overlay.join(GENERATION_RECORD)).unwrap();
     let mut removed = gc(&target, main, None, Duration::from_secs(5));
     removed.sort();
     assert_eq!(
