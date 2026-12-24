@@ -499,10 +499,8 @@ pub(crate) fn handle_merge_hold(action: &crate::cli::MergeHoldAction) -> Result<
             // divergence. trace:TASK-1455 trace:TASK-189 | ai:claude
             let forge_kind = forge::resolve_forge_kind(&root);
             let fetch_all = |holds: &[(u64, String)]| {
-                holds
-                    .iter()
-                    .map(|(pr, _)| (*pr, merge_hold::fetch_pinned_change(&root, forge_kind, *pr)))
-                    .collect::<std::collections::HashMap<_, _>>()
+                let prs: Vec<_> = holds.iter().map(|(pr, _)| *pr).collect();
+                merge_hold::fetch_pinned_changes(&root, forge_kind, &prs)
             };
             let mut facts = fetch_all(&holds);
             // BUG-1541: merged AND closed-unmerged are both terminal.
