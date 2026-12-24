@@ -327,14 +327,22 @@ fn generation_fixture(salvage: bool) {
             "{note}"
         );
         fs::remove_file(&blocker).unwrap();
-        let retry = base.join(".gc-agent-00000000000000ff");
-        for d in [&retry, &base.join(".gc-agent-backup")] {
+        let name = |slot: &str| base.join(format!(".gc-agent-00000000000000ff{slot}"));
+        let (retry, slot, odd) = (name(""), name("-r1"), ["-r01", "-r+1"].map(name));
+        for d in [
+            &retry,
+            &slot,
+            &base.join(".gc-agent-backup"),
+            &odd[0],
+            &odd[1],
+        ] {
             fs::create_dir_all(d.join("x")).unwrap();
         }
         let mut removed = run(GC_LIMIT, &mut String::new());
         removed.sort();
-        assert_eq!(removed, [retry, dead.dir.clone()]);
+        assert_eq!(removed, [retry, slot, dead.dir.clone()]);
         assert!(base.join(".gc-agent-backup/x").exists());
+        assert!(odd.iter().all(|d| d.join("x").exists()), "{odd:?}");
         assert!(pinned.dir.exists() && kept.dir.exists());
         assert!(named.dir.exists() && dead_overlay.exists());
         assert!(base.join("other").exists() && base.join("agent-x/live.toml").exists());

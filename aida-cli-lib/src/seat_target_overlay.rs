@@ -739,8 +739,7 @@ fn slot_name(name: &str) -> bool {
     let rest = name.strip_prefix("agent-").unwrap_or_default();
     let (id, slot) = (rest.get(..16).unwrap_or(""), rest.get(16..).unwrap_or(""));
     let hex = id.len() == 16 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-    let n: Option<usize> = slot.strip_prefix("-r").and_then(|n| n.parse().ok());
-    hex && (slot.is_empty() || n.is_some_and(|n| (1..MAX_SLOTS).contains(&n)))
+    hex && (slot.is_empty() || (1..MAX_SLOTS).any(|n| slot == format!("-r{n}")))
 }
 
 /// `<main_target>/lane-overlay/<lease_id>`: the host-only home of a lane's
