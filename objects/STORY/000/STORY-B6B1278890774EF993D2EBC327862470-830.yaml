@@ -20,9 +20,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-24T07:43:35.038039690Z
+modified_at: 2026-12-24T07:47:49.449032795Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:1ce40dea
+- deferred-comment:finding-hash:5ef7138f
+- deferred-comment:finding-hash:afd92e34
 - landing
 - scheduler
 - throughput
@@ -988,6 +991,42 @@ comments:
     A reference merge (commit 74ec62298395, `(Refs STORY-3131)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T08:00:25.201729275Z
   modified_at: 2026-12-23T08:00:25.201729275Z
+- id: 01a2a705-4248-76b0-bc0d-62dfd4e6c63c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afd92e34
+
+    from-review:PR-6518
+    Reviewed sha: 337dbc3d9aeabdc36d176576e5cddeaf604a9389
+
+    Deferred follow-up (p2) at docs/plans/2026-12-23-landing-gap-1653-2306.md:23. The recovery procedure promises a 24-hour inventory, but --count=20 drops every branch below the twentieth by tip committer date, even if all 21 tips are within the window. The independent --limit 40 can also omit the matching PR and make an already-published branch look unpublished. Enumerate the full relevant ref window, exclude origin/HEAD and the default branch, and use complete PR results or exact head-branch lookups before assigning owners.
+  created_at: 2026-12-24T07:47:49.448974123Z
+  modified_at: 2026-12-24T07:47:49.448974123Z
+  session_id: 01a2a70339ab
+- id: 01a2a705-4249-7962-b06c-c0208b73e1ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ce40dea
+
+    from-review:PR-6518
+    Reviewed sha: 337dbc3d9aeabdc36d176576e5cddeaf604a9389
+
+    Deferred follow-up (p3) at docs/plans/2026-12-23-landing-gap-1653-2306.md:15. The reported 258-minute age at 21:39 does not reconcile with the forge creation time of 17:27:58 MST for #6514, which gives about 251 minutes. Identify the guard's time origin or quote and label its raw age as a differing metric, so this incident timeline can be reproduced.
+  created_at: 2026-12-24T07:47:49.449004787Z
+  modified_at: 2026-12-24T07:47:49.449004787Z
+  session_id: 01a2a70339ab
+- id: 01a2a705-4249-7962-b06c-c036e84a4543
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ef7138f
+
+    from-review:PR-6518
+    Reviewed sha: 337dbc3d9aeabdc36d176576e5cddeaf604a9389
+
+    Deferred follow-up (p3) at docs/plans/2026-12-23-landing-gap-1653-2306.md:30. The manual fallback says to request review for every open head without a verdict. This includes drafts and heads with a live review already in progress, which also have no verdict. Limit requests to eligible, non-draft heads without a current verdict or in-flight review, matching the ordinary review-watch eligibility posture.
+  created_at: 2026-12-24T07:47:49.449031885Z
+  modified_at: 2026-12-24T07:47:49.449031885Z
+  session_id: 01a2a70339ab
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
