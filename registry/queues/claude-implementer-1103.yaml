@@ -10,7 +10,7 @@
   requirement_id: 01a2a7f3-5150-71b1-a07b-4348bdd575f3
   position: 2000
   added_by: claude-implementer-1103
-  note: auto-queued by `aida pr` (01a2a796); covers 0 specs
-  added_at: 2026-12-24T12:08:09.677505259Z
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-24T12:08:53.738557825Z
   for_role: reviewer
   added_by_machine: imac
