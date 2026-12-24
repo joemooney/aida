@@ -962,3 +962,21 @@ fn story_4484_observed_delegates_come_from_this_sessions_grant() {
         (view.grant_text(), json) == quick
     }));
 }
+
+// STORY-4484: a read delivered in time is shown, also once the view's budget is spent.
+// trace:STORY-4484 | ai:claude
+#[test]
+fn story_4484_a_delivered_read_is_taken_without_time_left() {
+    use std::sync::mpsc::RecvTimeoutError::Timeout;
+    let (tx, rx) = std::sync::mpsc::channel();
+    tx.send(1).unwrap();
+    assert_eq!(take_in_time(&rx, None), Ok(1));
+    let start = std::time::Instant::now();
+    assert_eq!(take_in_time(&rx, None), Err(Timeout));
+    assert!(start.elapsed() < std::time::Duration::from_millis(100));
+    tx.send(2).unwrap();
+    assert_eq!(
+        take_in_time(&rx, Some(std::time::Duration::from_secs(5))),
+        Ok(2)
+    );
+}
