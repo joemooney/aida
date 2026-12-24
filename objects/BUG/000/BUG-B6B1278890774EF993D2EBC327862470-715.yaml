@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-24T19:34:14.402064181Z
+modified_at: 2026-12-24T19:34:19.592061612Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5050907a
@@ -315,6 +315,13 @@ comments:
   content: 'PRODUCT 2026-12-24: A1 and A3 are on main (#6452, #6459, #6462); boxes ticked. Read, not re-run: story2691_alert_once_per_failure_episode_survives_restart sends no notice for three waits and one for repeated real failures; bug2991_train_wait_preserves_full_failure_ledger drives the refusal by a manual train; ''aida advisor loops status'' names the last wait in the live build. OPEN: A2. The same test expects a second notice for a second episode. Next step for A2 is a sketch.'
   created_at: 2026-12-24T19:25:01.069716414Z
   modified_at: 2026-12-24T19:25:01.069716414Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a98c-1644-7391-b4fd-d85905074b96
+  author: joe
+  content: 'PRODUCT 2026-12-24: A2 dropped by the advisor (one notice per episode is acceptable). A1 and A3 are on main, see my comment of today. Completed.'
+  created_at: 2026-12-24T19:34:19.592061612Z
+  modified_at: 2026-12-24T19:34:19.592061612Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
