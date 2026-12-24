@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:14:53.489586279Z
-modified_at: 2026-12-19T08:50:53.495782669Z
+modified_at: 2026-12-24T19:36:16.624849323Z
 req_type: Task
 tags:
 - mass-change
@@ -43,6 +43,12 @@ comments:
     Product evidence refresh at origin/main 5048ddcae781. PR #4381 closed unmerged. The current generic lease reader opens nonblocking and checks that the opened file is regular. Its list path still supplies u64::MAX as the size limit and skips failed reads. A separate strict lease reader supplies a 1 MiB cap and no-follow. The landing report takes host counts from the pass's local and foreign lanes. Its landing-history failure currently forwards Git stderr into the report's unknown detail, with surrounding whitespace trimmed. If TASK-3827 is reopened, audit the actual owner-read path against the eight retained findings. Acceptance should distinguish absent from uncertain ownership, bound bytes and enumeration work, and render landing-history failure as a safe diagnostic while preserving Unknown. This evidence carries forward with the parked parent.
   created_at: 2026-12-19T08:50:53.495782669Z
   modified_at: 2026-12-19T08:50:53.495782669Z
+- id: 01a2a98d-df2d-74b2-9759-a1a466b2aa6f
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Leftover remarks of the closed PR #4381.'
+  created_at: 2026-12-24T19:36:16.624849323Z
+  modified_at: 2026-12-24T19:36:16.624849323Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a205bc-a332-7490-ac80-486306049ffa
   author: joe
