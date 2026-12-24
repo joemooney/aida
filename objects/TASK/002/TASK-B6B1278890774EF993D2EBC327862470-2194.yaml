@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T07:35:55.751457842Z
+modified_at: 2026-12-24T08:52:38.725603760Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -324,6 +324,21 @@ comments:
     A reference merge (commit 21b60447cd3a, `(Refs TASK-4406)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T07:35:55.751450546Z
   modified_at: 2026-12-24T07:35:55.751450546Z
+- id: 01a2a740-9ba8-78d2-b1b7-f726e6ea7a15
+  author: joe
+  content: |-
+    LIVE CHECK 2026-12-24 01:22 (live build fda4477233e, contains 21b60447cd3): the reported problem is only partly solved. Run from a sandboxed seat (abstract AF_UNIX bind denied):
+      aida queue work TASK-4406 --role implementer --no-human --vendor codex --base main --branch <any> --brief <file>
+    The launch is refused BEFORE the slot socket and the branch rule are reached, with the same text for each branch:
+      FAIL bubblewrap: UsernsBlocked { hint: "sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0" }
+      error: "lane host containment checks failed; run `aida doctor --lane-host --fix` on the host before retrying"
+      help: aida doctor --lane-host --fix
+    This does not say that a sandboxed session cannot launch, and does not name `aida dispatch request impl`. On this host the lanes launched outside the sandbox work, so the advice is also misleading here.
+    Remaining work, ADVISOR 2026-12-24 01:53: one small slice; that refusal prints the same hint through the existing function. The spec stays open for it. The three acceptance points about the denied socket are on main with tests.
+  created_at: 2026-12-24T08:52:38.725603760Z
+  modified_at: 2026-12-24T08:52:38.725603760Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
