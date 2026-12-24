@@ -22,12 +22,12 @@ description: |-
   - [ ] Antigravity `PreInvocation` cleanly separates `invocationNum == 0` (`TurnStart`) from follow-up invocations (`ModelPreInvocation`), emits valid strict protojson on every path (including errors/no-ops as `{}`), and replaces deprecated `ephemeralMessage` with `systemMessage`.
   - [ ] Cross-vendor relays (`mail-notice`, `grant-expiry`, `activity-heartbeat`, `rotation-turn`) are routed through `aida hook dispatch`, eliminating inline shell JSON escaping in `aida-core/templates/antigravity-hooks.json`.
   - [ ] Unit tests cover codec round-trips for Claude, Codex, and Antigravity payloads (including malformed/empty stdin, timeouts, and fail-open advisory behavior).
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:09.271513666Z
-modified_at: 2026-12-24T23:58:50.752393211Z
+modified_at: 2026-12-24T23:59:10.615489736Z
 req_type: Story
 tags:
 - agent
@@ -80,6 +80,14 @@ history:
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
+- id: 01a2aa7e-8f17-7be0-a53c-c33da151aac0
+  author: joe
+  timestamp: 2026-12-24T23:59:10.615468992Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
   branch: main
