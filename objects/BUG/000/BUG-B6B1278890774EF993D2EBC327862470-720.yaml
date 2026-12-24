@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T11:18:16.100228354Z
+modified_at: 2026-12-24T17:01:11.453695378Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1110,6 +1110,22 @@ comments:
     JOE'S DECISION: (a) one more round with exactly this fix, then review and landing as usual (the advisor's recommendation), or (b) close #6519 and re-slice. S2c2b and the display label wait for it.
   created_at: 2026-12-24T11:18:12.708216221Z
   modified_at: 2026-12-24T11:18:12.708216221Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a8ff-e251-7c63-9665-858abab9659a
+  author: joe
+  content: |-
+    ADVISOR RULING, PR #6519 (BUG-2996 S2c2a), fix round 4, the last one, from head 5ee85cb8d4c8114083e00c5b25c8f20b0b1b4cd8.
+    Joe left this decision to the advisor on 2026-12-24 10:00 ("whatever you think best", in answer to the list that recommended one more round). Option (a) of the parking note applies.
+    FIX in rotation_settings.rs, nothing else:
+    1. The two refusals inside snapshot.refresh ("a bypass spelling after --" and "removing bypass flags would expose another bypass") are no longer errors. They give "no candidate" (the arguments stay as they were) plus one printed line that says why, and the closure returns Ok(now). So a valid edit of agents.toml made at the same time is kept.
+    2. Only a real read or parse error still restores the last-used files (AC2).
+    3. A refusal never loosens anything: the relaunch keeps the posture it had, and a tightening that was read successfully still applies.
+    TESTS: the positional case with codex's scenario (parent AIDA_QUIET=1, inherit_env = ["AIDA_QUIET"], default_flags = ["--", "--dangerously-skip-permissions"], then an empty valid file): the positional argument survives AND the child no longer gets AIDA_QUIET. The exposed-bypass case the same way; it no longer expects the old settings back. A parse error still keeps the old settings.
+    MUST FAIL, with a real assertion: one refusal back to an error -> its case red.
+    At most 45 added lines, tests included. New commit on the same branch, no force push. Containment code: lands on a clean codex approval only, never on a ruling. If this round is not approved, the PR is closed and re-sliced.
+    Point 2 of the advisor's round 2 ruling (a test that asserts the rollback) stays withdrawn.
+  created_at: 2026-12-24T17:01:11.453695378Z
+  modified_at: 2026-12-24T17:01:11.453695378Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
