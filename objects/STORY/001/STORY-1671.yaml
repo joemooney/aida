@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:13:00.283963835Z
-modified_at: 2026-12-19T09:28:43.100975480Z
+modified_at: 2026-12-24T19:36:01.669612963Z
 req_type: Story
 tags:
 - from:aida-host
@@ -166,10 +166,16 @@ history:
   session_id: 01a1bbab-762f-7cd2-8a36-4ea9f209afce
   harness_version: 2.1.319 (Claude Code)
   changes: []
+- id: 01a2a98d-a9c1-7d72-aa76-3205487a5fb9
+  author: joe
+  timestamp: 2026-12-24T19:36:03.265661483Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 deferred: true
 deferred_at: 2026-11-04T02:44:26.700405281Z
-deferred_until: date:2026-12-08
-deferred_reason: 'Operator 2026-11-08 08:07 MST: defer the regeneration / north-star line for a month; revisit the stop/continue ruling then.'
+deferred_until: manual:joe
+deferred_reason: 'Joe 2026-11-05: the regeneration / north-star line stays deferred; again when Joe reopens it'
 filed_at:
   code_sha: 18428db14cad4164704357aa5006bb5482039c62
   branch: main
