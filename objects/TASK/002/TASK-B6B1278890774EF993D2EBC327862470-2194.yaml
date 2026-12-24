@@ -17,12 +17,12 @@ description: |
   1. A test with a denied socket sees the plain cause and a command that parses with the real argument parser. Other socket errors keep their present text.
   2. The same denial with no dispatch mandate names the mandate.
   3. No limit, slot rule, sandbox rule or authority changes, and nothing is launched or queued automatically.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T10:27:35.227363047Z
+modified_at: 2026-12-24T10:27:40.594573601Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -497,6 +497,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a797-9bb2-74b1-8cfe-00d0bc7ac837
+  author: joe
+  timestamp: 2026-12-24T10:27:40.594563570Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
