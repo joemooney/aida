@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T21:44:36.149429870Z
+modified_at: 2026-12-24T21:44:49.475645898Z
 req_type: Story
 tags:
 - cli
@@ -225,6 +225,24 @@ comments:
   content: 'Advisor ruling: PR 6538 r1, brief signed by the advisor 2026-12-24 13:33: brief 2c38a18c336a. At most 90 added lines. Follow the brief.'
   created_at: 2026-12-24T21:44:35.891047879Z
   modified_at: 2026-12-24T21:44:35.891047879Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa03-8d28-7030-8f76-3dd5ad2f99e8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6538):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6d7f7541efeb
+    Recorded: 2026-12-24T20:28:59.335674237+00:00
+    Findings:
+    1. STORY-4487. The new write_role_posture readback at config_cmd.rs:1527 propagates untrusted project diagnostics directly. Use the existing show fixture at line 5841 in project .aida/agents.toml, [agents.roles."p\u001b"] with contained = "no", then set contained --role advisor in a human terminal. role_containment_rows visits p even though advisor is the target. agent_config.rs:935 interpolates the decoded role into the error and cli_entry.rs:239–280 prints the raw ESC. A project can supply terminal control sequences here. Pinned main 6d90955de722ec85263d68c6666b4a1c4ff712e6 escapes this error in role_lines and has no such setter. Escape the full diagnostic at the setter boundary and add a regression for the setter's human failure output using the existing fixture.
+    2. STORY-4487. The new role writer at config_cmd.rs:1523–1524 uses backup_file and save_edit_doc, both ultimately using fs_atomic.rs:110 write_atomic. In a group-accessible home with umask 002, a private 0600 agents.toml becomes 0664 on even a noninteractive contained --role advisor edit. The backup is also created with the process umask. A group member can subsequently change the user-only containment flag that agent_config.rs:765 trusts without the setter's confirmation. Pinned main 6d90955de722ec85263d68c6666b4a1c4ff712e6 rejects the role command and leaves the private file intact. Use an owner-only or suitably restrictive mode for both writes while preserving the adoption check. Exercise the mode on both files under a permissive umask.
+    3. STORY-4487. config_cmd.rs:1505–1524 saves an old snapshot of the whole user file. Start with advisor and product both false. Two simultaneous contained commands for those different roles can both load that version. If advisor saves first, product backs up the new file but saves its stale document, restoring advisor=false. Both commands can report success and the next advisor launch can again request bypass. Main 6d90955de722ec85263d68c6666b4a1c4ff712e6 has no role setter that can lose a successful role edit this way. Serialize the read, backup and replacement across user-file writers or refuse a stale edit. Cover two concurrent role updates and verify both survive.
+    4. STORY-4487. The new setter can return failure after committing a persistent permission change. With a valid user file and a project role unrelated to advisor containing a string instead of a boolean, confirm uncontained --role advisor. config_cmd.rs:1524 saves false before the full role inventory at 1527 fails. The launch reader checks only advisor, so the opt-out is effective despite the failed command. Pinned main 6d90955de722ec85263d68c6666b4a1c4ff712e6 never runs this role write. Validate the target's effective setting before publication or report a committed change separately from a readback warning. Test an unrelated invalid role and the target's actual launch setting.
+    5. STORY-4487 AC1 says “(and 'contained --role <role>') writes only the user file, requires a human at the terminal like the other permission sets”. The PR explicitly implements both commands. With stdin and stdout redirected, contained --role advisor writes immediately because config_cmd.rs:1482 gates only Uncontained. The test at 6752–6754 asserts this behavior. The literal criterion requires a terminal for both commands. Main 6d90955de722ec85263d68c6666b4a1c4ff712e6 permits the general contained tier without a TTY but has no role option. Clarify the intended exception with the spec owner or require a terminal for both role commands. The title and sole commit use (Refs STORY-4487) and the spec is Approved.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-24T21:44:49.192561530Z
+  modified_at: 2026-12-24T21:44:49.192561530Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
