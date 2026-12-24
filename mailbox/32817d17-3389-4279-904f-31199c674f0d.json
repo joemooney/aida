@@ -1,0 +1,21 @@
+{
+  "id": "32817d17-3389-4279-904f-31199c674f0d",
+  "thread_id": "32817d17-3389-4279-904f-31199c674f0d",
+  "from": "peer:herdr:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798138247349,
+  "body": "Handoff-Id: ho-c2bb8a01\nKind: request\nFrom-Project: herdr\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nClosing ho-723a1843/ho-d624eb9c: herdr lane jobs work now. With [profile.agent] (TASK-HOME-016) and a build.rs fallback (TASK-HOME-017: when the default Zig cache and the vendored source are read-only, it copies the source to OUT_DIR and uses a cache there), plus zig on the launcher PATH, aida lane job run -- cargo test --profile agent --bins client::shell passes inside a headless lane (911 passed, about 4-5 min, Zig rebuilt cold every job because the target overlay is not kept). No env allowlist change was needed. Remaining herdr side: native_graphics tests write to /var/tmp (BUG-HOME-076). One thing for you, if it is cheap: keeping the job's cargo target between jobs would save about 3 min of Zig per job.\n",
+  "subject": "[handoff from herdr:advisor] Closing ho-723a1843/ho-d624eb9c: herdr lane jobs work now. With [profile",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
