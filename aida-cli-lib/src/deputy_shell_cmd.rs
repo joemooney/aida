@@ -1096,9 +1096,9 @@ pub(crate) fn list_with(
             view.state.state.as_str()
         )?;
     }
-    // Show orphaned legacy jobs without rewriting their records.
-    // trace:BUG-2625 TASK-4407 | ai:codex
-    let mut fate = None;
+    // Legacy bash-runner jobs: recovered first when that runner is dead.
+    // trace:BUG-2625 | ai:claude
+    ds::legacy::recover(q, Utc::now());
     for id in q.legacy_job_ids().into_iter().rev() {
         if shown >= a.limit {
             break;
@@ -1106,16 +1106,7 @@ pub(crate) fn list_with(
         let Some(meta) = q.read_legacy_meta(&id) else {
             continue;
         };
-        let mut status = ds::legacy::legacy_status(&meta).unwrap_or_else(|| "unknown".into());
-        if status == "running" {
-            let runner = fate.get_or_insert_with(|| q.legacy_runner_fate());
-            if matches!(
-                ds::legacy::judge(runner, q.legacy_written(&id, &meta)),
-                ds::legacy::LegacyJobFate::Orphaned { .. }
-            ) {
-                status = ds::legacy::ABANDONED.into();
-            }
-        }
+        let status = ds::legacy::legacy_status(&meta).unwrap_or_else(|| "unknown".into());
         if want.as_deref().is_some_and(|w| w != status) {
             continue;
         }

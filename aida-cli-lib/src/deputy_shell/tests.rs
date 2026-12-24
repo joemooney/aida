@@ -3416,11 +3416,8 @@ fn bug_2625_status_leaves_a_live_or_unknown_legacy_runner_job_running() {
 
 // Kill a real legacy-form runner mid-job; the next native start recovers
 // its job without running anything from it.
-// trace:BUG-2625 | ai:claude
-#[test]
-fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
+fn running_legacy_job(f: &Fixture, id: &str) -> Reaped {
     use std::process::{Command, Stdio};
-    let f = Fixture::new("t");
     let script = f.root().join("aida-deputy-shell");
     std::fs::write(&script, "read -r line\n").unwrap();
     let mut child = Reaped(
@@ -3434,8 +3431,17 @@ fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
     let pid = child.0.id();
     std::fs::write(f.q.root.join("runner.pid"), format!("{pid}\n")).unwrap();
     wait_for_legacy_runner(&f.q, &mut child.0);
+    legacy_job(f, id, "running");
+    child
+}
+
+// trace:BUG-2625 | ai:claude
+#[test]
+fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
+    let f = Fixture::new("t");
     let id = "20261115T205449-810af4";
-    legacy_job(&f, id, "running");
+    let mut child = running_legacy_job(&f, id);
+    let pid = child.0.id();
     let mut cfg = f.default_cfg();
     cfg.max_rounds = Some(1);
 
@@ -3870,6 +3876,29 @@ fn task_4407_list(q: &Queue, json: bool, state: Option<&str>, limit: usize) -> S
     let mut out = Vec::new();
     list_with(q, &args, &mut out, &|_| "will run".into()).unwrap();
     String::from_utf8(out).unwrap()
+}
+
+// trace:TASK-4407 | ai:codex
+#[test]
+fn task_4407_list_records_abandoned_legacy_job() {
+    let f = Fixture::new("t");
+    let id = "20261115T205449-810af4";
+    let mut child = running_legacy_job(&f, id);
+    child.0.kill().unwrap();
+    child.0.wait().unwrap();
+
+    let text = task_4407_list(&f.q, false, None, 20);
+    let meta = legacy_meta(&f, id);
+    assert_eq!(meta["status"], legacy::ABANDONED);
+    assert!(meta["finished_at"].is_string());
+    assert_eq!(events(&f.q), ["orphaned"]);
+    assert!(text.contains(&format!("{id}  abandoned")));
+
+    let json: Value = from_str(&task_4407_list(&f.q, true, None, 20)).unwrap();
+    assert_eq!(json["jobs"][0]["id"], id);
+    assert_eq!(json["jobs"][0]["state"], legacy::ABANDONED);
+    assert_eq!(legacy_meta(&f, id), meta);
+    assert_eq!(events(&f.q), ["orphaned"]);
 }
 
 #[test]
