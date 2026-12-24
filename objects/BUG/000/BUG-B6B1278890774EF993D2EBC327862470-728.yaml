@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-24T23:43:57.219416246Z
+modified_at: 2026-12-24T23:46:57.039867043Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a57aa12
@@ -55,6 +55,13 @@ comments:
   content: 'PRODUCT 2026-12-24: criterion 1 follows the review of PR 6541: the private /var/tmp is used only when nothing the job is given lies below it. Binding text of the fix round: ruling-6541-r1.md, sha eae7d2011a0f, plus two additions agreed with the advisor: the live test fails instead of skipping when AIDA_REQUIRE_BWRAP_LIVE is set, and the PR body names as a known rest a tool that cargo finds through PATH below /var/tmp.'
   created_at: 2026-12-24T23:43:57.219416246Z
   modified_at: 2026-12-24T23:43:57.219416246Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa73-5e52-7463-8429-8daf5eba9483
+  author: joe
+  content: 'PRODUCT 2026-12-24: the red test bug_2783_bwrap_confined_codex_never_reads_the_canary in one final run is a race between tests, not this change: codex sandbox puts an empty placeholder .git into TMPDIR for under a second (seen 4 times in one run), and start_repository then takes TMPDIR for the start repository. Alone the test is green.'
+  created_at: 2026-12-24T23:46:57.039867043Z
+  modified_at: 2026-12-24T23:46:57.039867043Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
