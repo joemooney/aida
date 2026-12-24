@@ -1,0 +1,36 @@
+id: 01a2a76e-8d75-7eb0-9925-ee2be7cefebc
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1131
+title: 'Review PR-6521: [AI:claude] fix(config): permissions show reads role settings from the launcher''s project root, once (Refs STORY-4487)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a757`) for branch `story-4487-roles-root`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6521>
+  - Branch: `story-4487-roles-root` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4487
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6521` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T09:42:49.973545287Z
+modified_at: 2026-12-24T09:42:49.973545287Z
+req_type: Story
+filed_at:
+  code_sha: 44a6bba72675b101c7a5c0221fbcbe3f9491ff5b
+  branch: story-4487-roles-root
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: fda4477233e
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
