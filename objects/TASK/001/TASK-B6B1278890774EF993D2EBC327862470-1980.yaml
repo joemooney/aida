@@ -12,13 +12,12 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:29:49.435321716Z
-modified_at: 2026-12-24T19:26:06.014028404Z
+modified_at: 2026-12-24T19:26:11.205519160Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
 - finding-hash:af30ff31
 - from-review:STORY-3321
-- operator-held
 relationships:
 - rel_type: References
   target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
@@ -69,10 +68,11 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-05T05:56:23.891922313Z
-deferred_until: spec:STORY-3321=completed
-deferred_reason: STORY-3321 has zero commits on main; the follow-up's target does not exist yet. Revisit when STORY-3321 completes.
+- id: 01a2a984-a60d-7593-9db3-3b85a3fc3816
+  author: joe
+  timestamp: 2026-12-24T19:26:12.493249908Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
