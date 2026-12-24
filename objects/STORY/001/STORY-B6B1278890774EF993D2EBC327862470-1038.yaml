@@ -24,10 +24,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:17:26.311014737Z
-modified_at: 2026-12-11T07:21:35.607577703Z
+modified_at: 2026-12-24T19:25:43.968955268Z
 req_type: Story
 tags:
 - operator-decision
+- operator-held
 - privacy
 - store
 comments:
@@ -126,6 +127,15 @@ history:
 
       Earlier work to read first: EPIC-44, BUG-714, STORY-760, SPIKE-79.
       Slices: (1) the document: all dependants, every literal "origin" sorted into store, code or forge, and AC6; (2a) the resolving function, no change of behaviour; (2b) the declaration; (3) the index, beside today's gates until both agree for a week; (4) push guard and hook; (5) rehearsal; (6) the switch, with Joe; (7) deletion, on Joe's word. Only slice 1 may start. Slices 2b, 4 and the server fence need a clean review; gate/ files are merged by Joe.
+- id: 01a2a984-41f2-75c0-a7b3-d056c80e5ed9
+  author: joe
+  timestamp: 2026-12-24T19:25:46.866497336Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T19:25:43.968955268Z
+deferred_until: manual:joe
+deferred_reason: 'Advisor 2026-12-24: goes with the private repository plan of 2026-12-20, Joe''s decision'
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
   branch: main
