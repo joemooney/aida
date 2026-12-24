@@ -100,6 +100,13 @@ comments:
   modified_at: 2026-12-24T16:36:05.329164751Z
   session_id: 01a2a8b0a0e4
   harness_version: codex-cli 0.167.0
+- id: 01a2a8f1-c475-7351-867e-07620486f454
+  author: joe
+  content: 'Test gap and evidence for PR 6530 at bd2c718c37f (advisor ruling 2026-12-24 09:45: not held for it, no new spec). (1) Must-fail of the fix round, missing in the PR body: dell1 lane job j20261224T154735815, with only common.spec considered the row ["--bg", "TASK-12"] is red, left Some("advisor"), right None. (2) Gap: story_4486_entered_role_tests computes has_spec itself and passes it to agent_new_role_and_posture; the lines in dispatch_agent_new that decide it (codex_bg, has_spec) are read and correct, but no test runs them. A later change there should move the decision into one function that takes the command and test that.'
+  created_at: 2026-12-24T16:45:46.299322885Z
+  modified_at: 2026-12-24T16:45:46.299322885Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-eb90-76b1-9a6a-9c1328badcd9
   author: joe
