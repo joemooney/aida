@@ -1,13 +1,8 @@
 job: controller-health-guard-route
-last_run: 2026-12-21T00:54:12.382865272Z
+last_run: 2026-12-24T06:46:57.816339638Z
 last_by:
   seat: advisor
-  session: 01a29611-8f5f-7c93-831b-5759aadb7937
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-due_since: 2026-12-22T07:58:06.091973591Z
-due_reason: on CronJobFailed:controller-health-guard
-due_failure:
-  trip_id: controller-health-guard@2026-12-24T06:19:19.309802089Z
-  job: controller-health-guard
-  error: 'exit 1: '
+note: Rebound 23:46 to this seat; doctor reports controller and supervisor Healthy for both; review-watch pass 23:46:38
