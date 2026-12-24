@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-24T05:52:24.004573723Z
+last_run: 2026-12-24T09:04:53.641336050Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6517 is approved at ebce2762 but held, and has not landed for 34 min: rework hold: CHANGES REQUESTED for PR-6517 at 3e3176240d4d (covered specs are missing; human clear required) -> rule on the hold on #6517, then land it; [STUCK-REWORK] #6519 has changes requested at 731ffd3c (round 1) and no lane or session on it for 38 min -> route rework of #6519 to a lane'
-due_since: 2026-12-24T09:03:07.490243483Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-24T09:03:07Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6517 is approved at ebce2762 but held, and has not landed for 34 min: rework hold: CHANGES REQUESTED for PR-6517 at 3e3176240d4d (covered specs are missing; human clear required) -> rule on the hold on #6517, then land it; [STUCK-REWORK] #6519 has changes requested at 731ffd3c (round 1) and no lane or session on it for 38 min -> route rework of #6519 to a lane'
