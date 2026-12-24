@@ -330,7 +330,12 @@ pub(crate) fn load_agents_tool_bool(
 
 // trace:STORY-567 | ai:codex
 pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bool> {
-    let mut contained = false;
+    Ok(contained_and_alias(project_root)?.0)
+}
+
+// trace:STORY-4484 | ai:claude — also whether `[contained] enable` set it last.
+fn contained_and_alias(project_root: &std::path::Path) -> Result<(bool, bool)> {
+    let (mut contained, mut alias) = (false, false);
     if let Some(home) = aida_home_dir() {
         if let Some(v) = read_agents_bool_from_file(&home.join(".aida/agents.toml"), "contained")? {
             contained = v;
@@ -353,7 +358,7 @@ pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bo
     // trace:BUG-2146 | ai:claude
     if let Some(found) = config_lookup(cfg.as_ref(), "contained", "enable") {
         match found.as_bool() {
-            Some(v) => contained = v,
+            Some(v) => (contained, alias) = (v, true),
             None => anyhow::bail!(
                 "`[contained] enable` in {} must be a boolean (true or false), but is {} — \
                  fix the value (or remove the key) and retry",
@@ -362,7 +367,7 @@ pub(crate) fn load_agents_contained(project_root: &std::path::Path) -> Result<bo
             ),
         }
     }
-    Ok(contained)
+    Ok((contained, alias))
 }
 
 // trace:TASK-1482 | ai:claude
@@ -777,22 +782,27 @@ pub(crate) struct RoleContainment {
 pub(crate) fn role_containment_rows(
     project_root: &std::path::Path,
 ) -> Result<Vec<RoleContainment>> {
-    let user_file = aida_home_dir().map(|home| home.join(".aida/agents.toml"));
-    let mut roles = std::collections::BTreeSet::new();
-    for path in user_file
-        .into_iter()
-        .chain([project_root.join(".aida/agents.toml")])
-    {
-        let value = parse_agents_toml(&path)?;
-        let table = value
-            .as_ref()
-            .and_then(|v| v.get("agents")?.get("roles")?.as_table());
-        roles.extend(table.into_iter().flat_map(|t| t.keys().cloned()));
-    }
+    // trace:STORY-4487 | ai:claude — each file is parsed once, here: [user, project].
+    let read = |path: Option<std::path::PathBuf>| {
+        path.map(|p| parse_agents_toml(&p).map(|value| (p, value)))
+            .transpose()
+    };
+    let files = [
+        read(aida_home_dir().map(|home| home.join(".aida/agents.toml")))?,
+        read(Some(project_root.join(".aida/agents.toml")))?,
+    ];
+    let roles: std::collections::BTreeSet<_> = (files.iter().flatten())
+        .filter_map(|(_, value)| value.as_ref()?.get("agents")?.get("roles")?.as_table())
+        .flat_map(|table| table.keys().cloned())
+        .collect();
     roles
         .into_iter()
         .map(|role| {
-            let (user, project) = role_contained(project_root, &role)?;
+            let [user, project] = files.each_ref().map(|file| match file {
+                Some((path, value)) => role_contained_value(value.as_ref(), path, &role),
+                None => Ok(None),
+            });
+            let (user, project) = (user?, project?);
             let uncontained = role_uncontained_from(user, project);
             Ok(RoleContainment {
                 role,
@@ -818,8 +828,17 @@ pub(crate) struct ContainmentSettings {
 impl ContainmentSettings {
     /// `role` is the seat's role, if its table applies to this launch.
     pub(crate) fn read(project_root: &std::path::Path, role: Option<&str>) -> Result<Self> {
-        Ok(Self {
-            contained: load_agents_contained(project_root)?,
+        Ok(Self::read_with_alias(project_root, role)?.0)
+    }
+
+    /// Also whether `[contained] enable` decided `contained`; never compared.
+    pub(crate) fn read_with_alias(
+        project_root: &std::path::Path,
+        role: Option<&str>,
+    ) -> Result<(Self, bool)> {
+        let (contained, alias) = contained_and_alias(project_root)?;
+        let settings = Self {
+            contained,
             role_uncontained: match role {
                 Some(role) => {
                     let (user, project) = role_contained(project_root, role)?;
@@ -828,9 +847,33 @@ impl ContainmentSettings {
                 None => false,
             },
             bypass: load_agents_bypass(project_root)?,
-        })
+        };
+        Ok((settings, alias))
+    }
+
+    /// A launch's state for `role` and the setting that decides it, role table first.
+    // trace:STORY-4484 | ai:claude
+    pub(crate) fn launch_state(&self, role: &str, alias: bool) -> (&'static str, Option<String>) {
+        let off = format!("[agents.roles.{role}] contained = false");
+        let on = "[contained] enable = true in .aida/config.toml"; // trace:STORY-4484 | ai:claude
+        let (state, source) = match (self.role_uncontained, self.bypass, self.contained) {
+            (true, ..) => ("uncontained", off),
+            (_, true, true) if alias => {
+                ("conflict", "[agents] bypass and [contained] enable".into())
+            }
+            (_, true, true) => ("conflict", "[agents]".into()),
+            (_, false, true) if alias => ("contained", on.into()),
+            (_, false, true) => ("contained", "[agents] contained = true".into()),
+            (_, true, false) => ("bypass", "[agents] bypass = true".into()),
+            _ => return ("native", None),
+        };
+        (state, Some(source))
     }
 }
+
+/// What a launch says when `[agents] bypass` and `contained` are both true.
+pub(crate) const POSTURE_CONFLICT: &str =
+    "[agents] bypass and [agents] contained are mutually exclusive launch postures";
 
 /// The line for a seat that started with `started` and is relaunched while the
 /// settings are `now`; none when nothing changed. The relaunch keeps the old
@@ -871,11 +914,18 @@ pub(crate) fn containment_notice(
 
 // trace:STORY-HOME-1113 | ai:claude
 fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
-    let Some(value) = parse_agents_toml(path)? else {
-        return Ok(None);
-    };
+    role_contained_value(parse_agents_toml(path)?.as_ref(), path, role)
+}
+
+/// `[agents.roles.<role>] contained` in the already parsed `value` of `path`.
+// trace:STORY-4487 | ai:claude
+fn role_contained_value(
+    value: Option<&toml::Value>,
+    path: &std::path::Path,
+    role: &str,
+) -> Result<Option<bool>> {
     let Some(found) = value
-        .get("agents")
+        .and_then(|value| value.get("agents"))
         .and_then(|agents| agents.get("roles"))
         .and_then(|roles| roles.get(role))
         .and_then(|entry| entry.get("contained"))

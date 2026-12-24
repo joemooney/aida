@@ -831,12 +831,22 @@ pub(crate) fn write_runner_status(status: ds::RunnerStatus, out: &mut dyn Write)
 }
 
 pub(crate) fn list(q: &Queue, a: &ShellListArgs, out: &mut dyn Write) -> Result<()> {
+    list_with_probes(q, a, out, ds::attribution::Probes::live())
+}
+
+// trace:TASK-4407 | ai:codex
+pub(crate) fn list_with_probes(
+    q: &Queue,
+    a: &ShellListArgs,
+    out: &mut dyn Write,
+    probes: ds::attribution::Probes,
+) -> Result<()> {
     let seats = q
         .live_runner()
         .map(|r| r.submit_seats)
         .unwrap_or_else(ds::default_submit_seats);
     // trace:BUG-2945 | ai:claude
-    let forecast = ListForecast::new(ds::attribution::Probes::live());
+    let forecast = ListForecast::new(probes);
     // The verdict probes pids and reads the runner's seats as the runner
     // does, which only works where the runner can be observed.
     let blind = forecast_blind(&q.runner_status());
@@ -978,9 +988,15 @@ pub(crate) fn list_with(
     out: &mut dyn Write,
     forecast: &dyn Fn(&ds::ShellJob) -> String,
 ) -> Result<()> {
+    // trace:TASK-4407 | ai:codex
+    let path = q.root.display();
     let mut output = ShellListOutput {
         deputy: &q.name,
-        queue_exists: q.root.exists(),
+        queue_exists: match std::fs::read_dir(&q.root) {
+            Ok(_) => true,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+            Err(e) => bail!("Queue state unknown for {path}: {e}"),
+        },
         runner: None,
         paused: false,
         jobs: Vec::new(),

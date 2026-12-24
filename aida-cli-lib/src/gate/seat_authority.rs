@@ -2057,7 +2057,9 @@ fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
             {
                 return None;
             }
-            write!(&mut input, "Type {word} to confirm: ").ok()?;
+            // trace:STORY-4482 | ai:claude — the word to type alone on its line, as ask_to_type.
+            let word = colored::Colorize::bold(word);
+            write!(&mut input, "To confirm, type exactly:\n\n    {word}\n\n> ").ok()?;
             if unsafe { libc::poll(&mut poll, 1, timeout_ms) } != 1
                 || poll.revents != libc::POLLIN
                 || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }
@@ -2935,8 +2937,9 @@ fn probe_bind_target(pid: u32) -> Option<BindTarget> {
     use sysinfo::{ProcessRefreshKind, System, UpdateKind};
     let spid = sysinfo::Pid::from_u32(pid);
     let mut sys = System::new();
-    sys.refresh_pids_specifics(
-        &[spid],
+    // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+    sys.refresh_process_specifics(
+        spid,
         ProcessRefreshKind::new()
             .with_cmd(UpdateKind::Always)
             .with_user(UpdateKind::Always),

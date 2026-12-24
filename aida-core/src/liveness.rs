@@ -489,7 +489,8 @@ pub fn process_start_time(pid: u32) -> Option<chrono::DateTime<chrono::Utc>> {
     use sysinfo::Pid;
     let target = Pid::from_u32(pid);
     let mut sys = System::new();
-    sys.refresh_pids_specifics(&[target], ProcessRefreshKind::new());
+    // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+    sys.refresh_process_specifics(target, ProcessRefreshKind::new());
     match sys.process(target)?.start_time() {
         0 => None,
         secs => chrono::DateTime::<chrono::Utc>::from_timestamp(secs as i64, 0),

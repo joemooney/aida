@@ -64,7 +64,11 @@ fn runner_status_preserves_native_identity_checks_and_legacy_fallback() {
         submit_seats: vec!["advisor".into()],
         started_at: Utc::now(),
     };
+    let list = || from_str::<Value>(&task_4407_list(&f.q, true, None, 20)).unwrap();
+    let runner = |state| serde_json::json!({"state": state, "detail": null});
+    assert_eq!(list()["runner"], runner("not_running"));
     std::fs::write(f.q.runner_json(), serde_json::to_vec(&info).unwrap()).unwrap();
+    assert_eq!(list()["runner"], runner("running"));
     assert_eq!(
         f.q.runner_status_with(Path::new("/proc"), host_observer()),
         RunnerStatus::Live(info.clone())
@@ -3412,11 +3416,8 @@ fn bug_2625_status_leaves_a_live_or_unknown_legacy_runner_job_running() {
 
 // Kill a real legacy-form runner mid-job; the next native start recovers
 // its job without running anything from it.
-// trace:BUG-2625 | ai:claude
-#[test]
-fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
+fn running_legacy_job(f: &Fixture, id: &str) -> Reaped {
     use std::process::{Command, Stdio};
-    let f = Fixture::new("t");
     let script = f.root().join("aida-deputy-shell");
     std::fs::write(&script, "read -r line\n").unwrap();
     let mut child = Reaped(
@@ -3430,8 +3431,17 @@ fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
     let pid = child.0.id();
     std::fs::write(f.q.root.join("runner.pid"), format!("{pid}\n")).unwrap();
     wait_for_legacy_runner(&f.q, &mut child.0);
+    legacy_job(f, id, "running");
+    child
+}
+
+// trace:BUG-2625 | ai:claude
+#[test]
+fn bug_2625_next_start_abandons_a_killed_legacy_runners_job() {
+    let f = Fixture::new("t");
     let id = "20261115T205449-810af4";
-    legacy_job(&f, id, "running");
+    let mut child = running_legacy_job(&f, id);
+    let pid = child.0.id();
     let mut cfg = f.default_cfg();
     cfg.max_rounds = Some(1);
 
@@ -3852,16 +3862,43 @@ fn bug2830_reap_inherited_reaps_only_our_zombie() {
     live.wait().unwrap();
 }
 
-fn task_4407_list(q: &Queue, json: bool, state: Option<&str>, limit: usize) -> String {
-    let args = ShellListArgs {
+fn list_args(q: &Queue, json: bool, state: Option<&str>, limit: usize) -> ShellListArgs {
+    ShellListArgs {
         name: q.name.clone(),
         state: state.map(str::to_owned),
         limit,
         json,
-    };
+    }
+}
+
+fn task_4407_list(q: &Queue, json: bool, state: Option<&str>, limit: usize) -> String {
+    let args = list_args(q, json, state, limit);
     let mut out = Vec::new();
     list_with(q, &args, &mut out, &|_| "will run".into()).unwrap();
     String::from_utf8(out).unwrap()
+}
+
+// trace:TASK-4407 | ai:codex
+#[test]
+fn task_4407_list_records_abandoned_legacy_job() {
+    let f = Fixture::new("t");
+    let id = "20261115T205449-810af4";
+    let mut child = running_legacy_job(&f, id);
+    child.0.kill().unwrap();
+    child.0.wait().unwrap();
+
+    let text = task_4407_list(&f.q, false, None, 20);
+    let meta = legacy_meta(&f, id);
+    assert_eq!(meta["status"], legacy::ABANDONED);
+    assert!(meta["finished_at"].is_string());
+    assert_eq!(events(&f.q), ["orphaned"]);
+    assert!(text.contains(&format!("{id}  abandoned")));
+
+    let json: Value = from_str(&task_4407_list(&f.q, true, None, 20)).unwrap();
+    assert_eq!(json["jobs"][0]["id"], id);
+    assert_eq!(json["jobs"][0]["state"], legacy::ABANDONED);
+    assert_eq!(legacy_meta(&f, id), meta);
+    assert_eq!(events(&f.q), ["orphaned"]);
 }
 
 #[test]
@@ -3910,4 +3947,85 @@ fn task_4407_list_json_runner_states() {
     assert_eq!(state(Legacy(4242)), ("running", None));
     assert_eq!(state(NotRunning), ("not_running", None));
     assert_eq!(state(Unknown("hidden")), ("unknown", Some("hidden")));
+}
+
+#[test]
+fn task_4407_unreadable_queue() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new("t");
+    let root = &f.q.root;
+    let original = root.metadata().unwrap().permissions();
+    for json in [false, true] {
+        let args = list_args(&f.q, json, None, 20);
+        let mut out = Vec::new();
+        std::fs::set_permissions(root, std::fs::Permissions::from_mode(0)).unwrap();
+        let result = crate::deputy_shell_cmd::list(&f.q, &args, &mut out);
+        std::fs::set_permissions(root, original.clone()).unwrap();
+        let error = result.unwrap_err().to_string();
+        assert!(out.is_empty());
+        assert!(error.contains("unknown") && error.contains(root.to_str().unwrap()));
+        assert!(error.contains(&std::io::Error::from_raw_os_error(libc::EACCES).to_string()));
+        assert!(!error.contains("has no queue yet") && !error.contains("queue_exists"));
+    }
+}
+
+#[test]
+fn task_4407_loop_status() {
+    let f = Fixture::new("t");
+    let path = f.q.root.join("loop.json");
+    let list = || task_4407_list(&f.q, false, None, 20);
+    assert!(list().contains("loop: off\n"));
+    std::fs::write(&path, b"{").unwrap();
+    assert!(list().contains("loop: unknown (invalid loop.json)"));
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(path).unwrap();
+    assert!(list().contains("loop: unknown (cannot read loop.json"));
+}
+
+#[test]
+fn task_4407_json_running_job() {
+    let f = Fixture::new("t");
+    let job = f.submit("true");
+    std::fs::create_dir(f.q.job_dir(&job.id)).unwrap();
+    std::fs::rename(f.q.accepted_job(&job.id), f.q.job_json(&job.id)).unwrap();
+    let mut state = ShellState::queued(job.created_at);
+    state.state = JobState::Running;
+    state.started_at = Some(Utc::now());
+    f.q.write_state(&job.id, &state).unwrap();
+    let output: Value = from_str(&task_4407_list(&f.q, true, None, 20)).unwrap();
+    let row = &output["jobs"][0];
+    assert_eq!(row["id"], job.id);
+    assert_eq!(row["state"], "running");
+    assert_eq!(row["started_at"], serde_json::json!(state.started_at));
+    assert_eq!(row.get("exit_code"), Some(&Value::Null));
+    assert_eq!(row.get("forecast"), Some(&Value::Null));
+}
+
+#[test]
+fn task_4407_json_hides_grant_detail() {
+    let f = Fixture::new("t");
+    f.submit("true");
+    let marker = "binding-4407-marker";
+    let list = |json| {
+        let reason = GrantRejection::PresenterNotBound {
+            bound_to: marker.into(),
+        };
+        let world = probes(&[], &[(&advisor().id, reason)], &[]);
+        let args = list_args(&f.q, json, None, 20);
+        let mut out = Vec::new();
+        crate::deputy_shell_cmd::list_with_probes(&f.q, &args, &mut out, world).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    let text = list(false);
+    let json = list(true);
+    for secret in ["22222222", marker] {
+        assert!(text.contains(secret), "{text}");
+        assert!(!json.contains(secret), "{json}");
+    }
+    let output: Value = from_str(&json).unwrap();
+    let forecast = &output["jobs"][0]["forecast"];
+    assert_eq!(
+        forecast,
+        "claim unknown: this process cannot check the submitter's grant"
+    );
 }

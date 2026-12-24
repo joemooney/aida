@@ -637,7 +637,7 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
     KnobSpec {
         section: "seat.default_delegations",
         key: "*",
-        doc: "Default child seats delegated by `aida role enter <seat>` when neither `--delegate-seat` nor `--no-delegate` is passed (advisor defaults to advisor, implementer, integrator, reviewer; always intersected with your team roster). Global ~/.aida/config.toml sets or widens defaults; project .aida/config.toml may only narrow them.",
+        doc: "Default child seats delegated by `aida role enter <seat>` when neither `--delegate-seat` nor `--no-delegate` is passed (advisor defaults to advisor, implementer, integrator, reviewer, every other seat to itself; always intersected with your team roster). Global ~/.aida/config.toml sets or widens defaults; project .aida/config.toml may only narrow them.",
         default: "advisor = [\"advisor\", \"implementer\", \"integrator\", \"reviewer\"]",
         edit: EditSafety::ReadOnly {
             reason: "seat delegation policy — edit ~/.aida/config.toml deliberately",
@@ -1343,8 +1343,7 @@ pub(crate) fn handle_config_permissions_command(cmd: &ConfigPermissionsCommand) 
             }
         }
         ConfigPermissionsCommand::Show { json, verbose } => {
-            let project_root = main_worktree_root_from(&find_project_root()?);
-            let report = permission_posture_report(&project_root);
+            let report = permission_posture_show_report(&find_project_root()?);
             if *json || output_format_is_json() || aida_agent_output_truthy() {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {
@@ -2011,19 +2010,26 @@ pub(crate) fn permission_posture_report(project_root: &std::path::Path) -> Permi
         .flat_map(|a| a.findings.iter().cloned())
         .collect();
     let confirm = crate::bypass_confirm::load(project_root);
-    // trace:STORY-4487 | ai:claude
-    let (roles, roles_error) = match crate::agent_config::role_containment_rows(project_root) {
-        Ok(roles) => (roles, None),
-        Err(error) => (Vec::new(), Some(format!("{error:#}"))),
-    };
     PermissionPostureReport {
         agents,
         findings,
-        roles,
-        roles_error,
+        roles: Vec::new(),
+        roles_error: None,
         confirm_bypass: if confirm.on { "on" } else { "off" }.to_string(),
         confirm_bypass_source: confirm.source,
     }
+}
+
+/// `show`'s report for `found`; only here, roles from the root a launch uses.
+// trace:STORY-4487 | ai:claude
+pub(crate) fn permission_posture_show_report(found: &std::path::Path) -> PermissionPostureReport {
+    let mut report = permission_posture_report(&main_worktree_root_from(found));
+    let launch_root = crate::agent_launch_project_root_from(found);
+    match crate::agent_config::role_containment_rows(&launch_root) {
+        Ok(roles) => report.roles = roles,
+        Err(error) => report.roles_error = Some(format!("{error:#}")),
+    }
+    report
 }
 
 // trace:TASK-3779 | ai:codex
@@ -4052,16 +4058,17 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             seat::MANDATE_MAX_TTL_KEY,
             crate::gate::mandate::MAX_TTL.num_hours() as u32,
         );
-        let advisor_delegations = seat::resolve_default_delegations(Some(project_root), "advisor");
-        let advisor_delegations_value = if advisor_delegations.seats.is_empty() {
-            "(none)".to_string()
-        } else {
-            advisor_delegations.seats.join(", ")
-        };
-        let advisor_delegations_source = match advisor_delegations.source {
-            CapSource::Default => PolicySource::Default,
-            CapSource::Global => PolicySource::GlobalConfig,
-            CapSource::Project => PolicySource::ProjectConfig,
+        // trace:STORY-4485 | ai:claude — every seat that has a built-in default.
+        let seats = "advisor product implementer integrator reviewer".split(' ');
+        let delegation = |key: &'static str| {
+            let resolved = seat::resolve_default_delegations(Some(project_root), key);
+            let value = seat_list_text(&resolved.seats);
+            let source = match resolved.source {
+                CapSource::Default => PolicySource::Default,
+                CapSource::Global => PolicySource::GlobalConfig,
+                CapSource::Project => PolicySource::ProjectConfig,
+            };
+            PolicyRow { key, value, source }
         };
         sections.push(PolicySection {
             section: "seat",
@@ -4084,11 +4091,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             section: "seat.default_delegations",
             header: "[seat.default_delegations] — default delegated seats on `aida role enter`"
                 .to_string(),
-            rows: vec![PolicyRow {
-                key: "advisor",
-                value: advisor_delegations_value,
-                source: advisor_delegations_source,
-            }],
+            rows: seats.map(delegation).collect(),
         });
         sections.push(PolicySection {
             section: "mandate",
@@ -4182,6 +4185,14 @@ fn config_knob_doc(section: &str, key: &str) -> (&'static str, &'static str) {
     }
 }
 
+// trace:STORY-4485 | ai:claude — a list of seats as `config show` and the menu print it.
+fn seat_list_text(seats: &[String]) -> String {
+    seats
+        .is_empty()
+        .then(|| "(none)".into())
+        .unwrap_or_else(|| seats.join(", "))
+}
+
 /// `aida config menu` — assemble the configurable-item rows from the live
 /// policy registry (the same source `aida config show` walks) and launch the
 /// navigable TUI. Read + navigate only for this slice; inline editing is a
@@ -4225,10 +4236,15 @@ pub(crate) fn handle_config_menu_command() -> Result<()> {
 // trace:STORY-661
 #[cfg(feature = "tui")]
 fn build_config_menu_items(project_root: &std::path::Path) -> Vec<aida_tui::ConfigMenuItem> {
+    use crate::gate::seat_authority::builtin_default_delegations;
     let mut items = Vec::new();
     for section in policy_registry(project_root) {
         for row in &section.rows {
             let (explanation, default) = config_knob_doc(section.section, row.key);
+            let default = match section.section {
+                "seat.default_delegations" => seat_list_text(&builtin_default_delegations(row.key)),
+                _ => default.to_string(), // trace:STORY-4485 | ai:claude — a seat's own default
+            };
             let edit = config_knob_edit_kind(section.section, row.key);
             let read_only_reason = config_knob_readonly_reason(section.section, row.key);
             items.push(aida_tui::ConfigMenuItem {
@@ -5396,6 +5412,62 @@ mod bug_533_config_show_tests {
         );
     }
 
+    // trace:STORY-4485 | ai:claude
+    #[test]
+    fn story_4485_config_show_lists_the_default_delegations_of_every_seat() {
+        let (dir, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let rows = || {
+            let section = policy_registry(dir.path()).into_iter();
+            let mut found = section.filter(|s| s.section == "seat.default_delegations");
+            let rows = found.next().expect("the section is shown").rows.into_iter();
+            rows.map(|r| format!("{} = {} ({:?})", r.key, r.value, r.source))
+                .collect::<Vec<_>>()
+        };
+        let own = |seat: &str| format!("{seat} = {seat} (Default)");
+        let mut want =
+            vec!["advisor = advisor, implementer, integrator, reviewer (Default)".into()];
+        want.extend(["product", "implementer", "integrator", "reviewer"].map(own));
+        assert_eq!(rows(), want);
+        let entry = |root: &std::path::Path, line: &str| {
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            let body = format!("[seat.default_delegations]\n{line}\n");
+            std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+        };
+        entry(home.path(), "product = []");
+        entry(dir.path(), "implementer = [\"reviewer\"]");
+        want[1] = "product = (none) (GlobalConfig)".into();
+        want[2] = "implementer = (none) (ProjectConfig)".into();
+        assert_eq!(rows(), want);
+    }
+
+    #[cfg(feature = "tui")]
+    #[test]
+    fn story_4485_the_menu_shows_each_seats_own_built_in_default() {
+        // trace:STORY-4485 | ai:claude
+        let (dir, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let items = || build_config_menu_items(dir.path()).into_iter();
+        let rows = || {
+            let rows = items().filter(|i| i.section == "seat.default_delegations");
+            rows.map(|i| format!("{}: {} / {} ({})", i.name, i.value, i.default, i.scope))
+                .collect::<Vec<_>>()
+        };
+        let own = |seat: &str| format!("{seat}: {seat} / {seat} (default)");
+        let four = "advisor, implementer, integrator, reviewer";
+        let mut want = vec![format!("advisor: {four} / {four} (default)")];
+        want.extend(["product", "implementer", "integrator", "reviewer"].map(own));
+        assert_eq!(rows(), want);
+        std::fs::create_dir_all(home.path().join(".aida")).unwrap();
+        let body = "[seat.default_delegations]\nproduct = []\n";
+        std::fs::write(home.path().join(".aida/config.toml"), body).unwrap();
+        want[1] = "product: (none) / product (~/.aida/config.toml)".into();
+        assert_eq!(rows(), want);
+        let inline = items().find(|i| i.name == "inline_grant_max_hours");
+        let registry = config_knob_spec("seat", "inline_grant_max_hours").unwrap();
+        assert_eq!(inline.unwrap().default, registry.default);
+    }
+
     #[test]
     fn policy_registry_emits_only_known_sections() {
         let dir = tempfile::tempdir().unwrap();
@@ -5633,7 +5705,7 @@ mod bug_533_config_show_tests {
         let write = |root: &std::path::Path, body: &str| {
             std::fs::write(root.join(".aida/agents.toml"), body).unwrap()
         };
-        let empty = serde_json::to_value(permission_posture_report(dir.path())).unwrap();
+        let empty = serde_json::to_value(permission_posture_show_report(dir.path())).unwrap();
         assert_eq!(empty["roles"], serde_json::json!([]));
         assert!(empty.get("roles_error").is_none());
         let row = |role: &str, user, project, uncontained| RoleContainment {
@@ -5644,7 +5716,7 @@ mod bug_533_config_show_tests {
         };
         write(home.path(), "[agents.roles.advisor]\ncontained = false\n[agents.roles.implementer]\ncontained = true\n[agents.roles.product]\ncontained = false\n");
         write(dir.path(), "[agents.roles.product]\ncontained = true\n[agents.roles.reviewer]\ncontained = false\n");
-        let report = permission_posture_report(dir.path());
+        let report = permission_posture_show_report(dir.path());
         assert_eq!(report.roles_error, None);
         assert_eq!(
             report.roles,
@@ -5660,19 +5732,43 @@ mod bug_533_config_show_tests {
         assert!(role_effect(&report.roles[3]).contains("ignored"));
         write(home.path(), "[agents.roles.both]\ncontained = false\n[agents.roles.\"e\\u001b]0;x\\u0007\"]\ncontained = false\n");
         write(dir.path(), "[agents.roles.both]\ncontained = false\n");
-        let report = permission_posture_report(dir.path());
+        let report = permission_posture_show_report(dir.path());
         assert!(role_effect(&report.roles[0]).ends_with("the project's `false` is ignored"));
         let raw = |r: &PermissionPostureReport, s| role_lines(r).join("\n").contains(s);
         assert!(!raw(&report, "e\u{1b}") && raw(&report, r"e\u{1b}]0;x"));
         let bad = "[agents.roles.\"p\\u001b\"]\ncontained = \"no\"\n";
         write(dir.path(), bad);
-        let report = permission_posture_report(dir.path());
+        let report = permission_posture_show_report(dir.path());
         assert!(!raw(&report, "p\u{1b}") && raw(&report, r"p\u{1b}"));
         assert!(report
             .roles_error
             .as_deref()
             .is_some_and(|e| e.contains("must be a boolean")));
         assert_eq!(report.agents.len(), 3);
+    }
+
+    // Main checkout without `.aida/config.toml`: a launch, so the list, reads `linked`.
+    // trace:STORY-4487 | ai:claude
+    #[test]
+    fn permission_posture_roles_come_from_the_launch_root() {
+        let (repo, home) = (
+            crate::test_git::submodule::repo(),
+            tempfile::tempdir().unwrap(),
+        );
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let linked = home.path().join("linked");
+        let git = |args: &[&str]| crate::test_git::submodule::git(repo.path(), args);
+        git(&["worktree", "add", "-q", linked.to_str().unwrap()]);
+        for dir in [linked.join(".aida"), home.path().join(".aida")] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        let role = |contained| format!("[agents.roles.advisor]\ncontained = {contained}\n");
+        std::fs::write(linked.join(".aida/config.toml"), "").unwrap();
+        std::fs::write(linked.join(".aida/agents.toml"), role(true)).unwrap();
+        std::fs::write(home.path().join(".aida/agents.toml"), role(false)).unwrap();
+        let report = permission_posture_show_report(&linked);
+        let one_contained = matches!(report.roles.as_slice(), [r] if !r.uncontained);
+        assert!(one_contained, "{report:?}");
     }
 
     #[test]

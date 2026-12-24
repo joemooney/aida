@@ -183,6 +183,8 @@ fn typing_within(cmd: &mut Command, reply: &str, limit: Duration) -> (bool, std:
     let (stdout, stderr) = (dir.path().join("out"), dir.path().join("err"));
     let mut child = cmd
         .env("AIDA_AGENT_OUTPUT", "0")
+        .env("NO_COLOR", "1") // the prompts are compared as plain text
+        .env_remove("CLICOLOR_FORCE")
         .stdin(slave)
         .stdout(std::fs::File::create(&stdout).unwrap())
         .stderr(std::fs::File::create(&stderr).unwrap())
@@ -325,6 +327,21 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
         list_out.contains("scratch"),
         "the role must still exist after the refused delete:\n{list_out}"
     );
+}
+
+// `aida init --force` on a store with requirements: another answer keeps it.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_the_reset_prompt_shows_reset_alone_and_no_keeps_the_store() {
+    let (_base, repo, home) = init_repo();
+    let run = |args: &[&str], reply: &str| typing(aida(&repo, &home).args(args), reply);
+    assert!(run(&["add", "Kept"], "").status.success());
+    let init = "init --force --no-skills --no-hooks --no-agent-config --no-roles";
+    let init: Vec<&str> = init.split(' ').collect();
+    let to = "To confirm the destructive reset (anything else cancels), type exactly:";
+    let want = format!("{to}\n\n    reset\n\n> Cancelled. Store untouched.\n");
+    assert_eq!(from_prompt(&run(&init, "no\n")), want);
+    assert!(String::from_utf8_lossy(&run(&["list"], "").stdout).contains("Kept"));
 }
 
 // trace:STORY-4482 | ai:claude
