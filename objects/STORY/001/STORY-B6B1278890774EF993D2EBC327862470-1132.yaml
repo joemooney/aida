@@ -1,5 +1,6 @@
 id: 01a2a791-8e0c-7ff3-988f-bb0129eabbc3
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1132
+agreed_id: STORY-4507
 title: 'Review PR-6522: [AI:claude] fix(launch): a sandboxed lane launch names aida dispatch before the host checks refuse it (Refs TASK-4406)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a76f`) for branch `task-4406-preflight-hint`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T10:21:29.728426775Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a7c1-026f-76f3-9b43-98793dc8f6b8
+  author: joe
+  timestamp: 2026-12-24T11:12:53.871528634Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
