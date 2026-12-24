@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a8a1-75f7-7711-b27b-e7e0f68437dc
+  position: -2600000
+  added_by: role:implementer
+  note: 'PR 6536 r1: one folder that cannot be removed must not stop the collection'
+  added_at: 2026-12-24T18:24:29.525303935Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a309-3d06-7ea2-a2a1-32ca9ecbdf5e
   position: -2599000
   added_by: role:implementer
