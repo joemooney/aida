@@ -266,7 +266,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-19T10:39:19.881277450Z
+modified_at: 2026-12-24T19:36:00.460832186Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -493,6 +493,12 @@ comments:
     Product verified 821e508b on current main and queued a dedicated draft under 01a28de2-4ee1-7aa3-9703-0744e7221d58. The existing BUG-2829 tests establish local precedence but no forge-call bound. The draft keeps a canonical writer-boundary check and requires zero injected forge metadata calls for a verified local refusal, an ordinary fallback when no local source exists, and unchanged behavior if the identity becomes missing or ambiguous. Remote observations stay outside the store writer lock. Other routing-disagreement and cross-destination retry findings stay separate. Source inspection only.
   created_at: 2026-12-19T10:39:19.881277450Z
   modified_at: 2026-12-19T10:39:19.881277450Z
+- id: 01a2a98d-a016-7252-bafe-38084ce2c178
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): A sweep of non-blocking remarks; the last open one (821e508b) is a needless forge call, a matter of speed only.'
+  created_at: 2026-12-24T19:36:00.460832186Z
+  modified_at: 2026-12-24T19:36:00.460832186Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2551a-2d2f-7503-9bd8-b5554ab4ad82
   author: joe
