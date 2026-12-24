@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T07:18:08.708098185Z
+modified_at: 2026-12-24T07:18:58.508065582Z
 req_type: Story
 tags:
 - cli
@@ -74,6 +74,19 @@ comments:
   created_at: 2026-12-24T07:18:08.708084796Z
   modified_at: 2026-12-24T07:18:08.708084796Z
   session_id: 01a2a6e68326
+- id: 01a2a6ea-da31-7743-8997-4e9e8f9ba8e8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 00:21 MST, the one fix round on PR 6517 @3e3176240d4 (codex: changes requested). It goes into the SAME single commit as the wording correction that the product seat asked for.
+    1. BINDING (codex, blocking): role names and roles_error come from a project file and are printed raw, so a file can send terminal control sequences. In the human output, escape both with `escape_debug()`, as config_cmd.rs:1223 already does, also where role_effect puts the name in the command. JSON stays as it is.
+    2. BINDING (product): a role without an override is never shown as "contained" in a way that claims protection while containment is off overall. Say that it follows the general setting.
+    3. BINDING (finding 61e7b289, two lines): with both files set to false, say that the user's file supplies it and that the project's false is ignored.
+    Tests: a role name with an ESC byte -> no raw ESC in the rendered text; one assertion each for points 2 and 3. MUST FAIL: remove the escape -> red.
+    FOLLOW-UPS, not in this round: 493611b6 (a linked worktree can resolve another root than the launcher) and 8533b230 (the files are read once per role). Both stay on STORY-4487 for slice 2.
+    This round adds at most 45 lines, same three files. After it: land, or close.
+  created_at: 2026-12-24T07:18:58.508065582Z
+  modified_at: 2026-12-24T07:18:58.508065582Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
