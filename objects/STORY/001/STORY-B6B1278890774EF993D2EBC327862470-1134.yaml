@@ -1,5 +1,6 @@
 id: 01a2a82c-12df-77c3-bf5d-1c887aa80ccf
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1134
+agreed_id: STORY-4510
 title: 'Review PR-6525: [AI:claude] fix(whoami): a grant that was read in time is shown, also when the rest of the view was slow (Refs STORY-4484)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a81e`) for branch `story-4484-late-read`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T13:10:18.681057965Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a836-34bf-7372-b8e9-368a5208ebf5
+  author: joe
+  timestamp: 2026-12-24T13:20:54.463453789Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
