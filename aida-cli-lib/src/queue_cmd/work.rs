@@ -10384,6 +10384,22 @@ pub(super) fn handle_queue_command(
                     session::headless_vendor_named(),
                     &|body| crate::vendor_outage::mail_operator(&root, body),
                 )?;
+                // trace:TASK-4406 | ai:claude — a shell that cannot bind gets the
+                // dispatch command, not host fixes it cannot apply.
+                if !crate::session::process_contained() {
+                    let one_spec = !*drain && batch.is_none() && batches.is_none();
+                    crate::lane_admission::probe_slot_bind().map_err(|error| {
+                        crate::lane_admission::with_dispatch_hint(
+                            error,
+                            role.as_deref().unwrap_or("implementer"),
+                            id.as_deref().filter(|_| one_spec),
+                            branch.as_deref().map(|branch| (root.as_path(), branch)),
+                            lane_vendor.as_str(),
+                            brief.as_deref(),
+                            crate::dispatch::dispatch_record_active,
+                        )
+                    })?;
+                }
                 crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
                 Some(lane_vendor)
             } else {

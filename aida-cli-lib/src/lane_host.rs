@@ -1386,6 +1386,30 @@ mod tests {
                 std::fs::rename(&hidden, &bwrap).unwrap();
             }
         }
+        // trace:TASK-4406 | ai:claude — a shell that cannot bind is named dispatch
+        // before any host check, and nothing changes.
+        crate::lane_admission::DENY_NEXT_BIND.set(true);
+        let home_before = snapshot(home.path());
+        let cli =
+            crate::TEST_CLI.try_parse_from(["aida", "queue", "work", "TASK-2642", "--no-human"]);
+        let args = cli
+            .unwrap()
+            .command
+            .registered::<crate::queue_cmd::QueueArgs>();
+        let store = root.path().join(".aida-store");
+        let err =
+            crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store).unwrap_err();
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("aida dispatch request impl --name impl-task-2642"),
+            "{err}"
+        );
+        assert!(!err.contains("doctor --lane-host"), "{err}");
+        assert_eq!(
+            (before, home_before),
+            (snapshot(root.path()), snapshot(home.path()))
+        );
+        assert!(!store.exists());
         for preview in ["--dry-run", "--no-launch", "--list-sessions"] {
             let cli = crate::TEST_CLI
                 .try_parse_from(["aida", "queue", "work", "TASK-2642", "--no-human", preview])

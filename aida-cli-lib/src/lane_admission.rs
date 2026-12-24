@@ -236,6 +236,31 @@ fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
     Ok(None)
 }
 
+/// Before the host checks: can this shell bind a slot socket at all? One
+/// `bind_addr` call (socket creation and bind) on a name of its own, dropped at
+/// once. Only a denial is an error, the kind [`with_dispatch_hint`] knows;
+/// anything else passes, so it never refuses a launch that works today.
+// trace:TASK-4406 | ai:claude
+pub(crate) fn probe_slot_bind() -> Result<()> {
+    let name = format!("aida-lane-probe.{}", std::process::id());
+    #[cfg(test)]
+    if DENY_NEXT_BIND.replace(false) {
+        return probe_result(Err(ErrorKind::PermissionDenied.into()), name);
+    }
+    let address = SocketAddr::from_abstract_name(&name);
+    probe_result(address.and_then(|a| UnixDatagram::bind_addr(&a)), name)
+}
+
+// trace:TASK-4406 | ai:claude
+fn probe_result(bound: std::io::Result<UnixDatagram>, name: String) -> Result<()> {
+    match bound {
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => {
+            Err(slot_bind_error(error, name))
+        }
+        _ => Ok(()),
+    }
+}
+
 fn slot_bind_error(error: std::io::Error, slot: String) -> anyhow::Error {
     anyhow::Error::new(error).context(SlotBind(slot))
 }
@@ -806,6 +831,20 @@ mod tests {
         assert!(
             refused.contains("The branch `fix/widget+docs` cannot be used: invalid branch `fix/widget+docs`: only `[A-Za-z0-9._/-]` characters are allowed"),
             "{refused}"
+        );
+    }
+
+    // trace:TASK-4406 | ai:claude
+    #[test]
+    fn the_bind_probe_refuses_only_a_denial() {
+        let name = || "probe".to_string();
+        assert!(probe_result(Err(ErrorKind::Unsupported.into()), name()).is_ok());
+        assert!(probe_result(Err(ErrorKind::AddrInUse.into()), name()).is_ok());
+        let denied = probe_result(Err(ErrorKind::PermissionDenied.into()), name()).unwrap_err();
+        let hint = with_dispatch_hint(denied, "implementer", None, None, "codex", None, |_| true);
+        assert!(
+            hint.to_string().contains("aida dispatch request impl"),
+            "{hint}"
         );
     }
 
