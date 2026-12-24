@@ -929,6 +929,21 @@ impl RoleInstanceKind {
     }
 }
 
+// trace:STORY-4486 | ai:codex
+pub(crate) fn agent_new_role(
+    role: Option<&str>,
+    has_spec: bool,
+    terminal: bool,
+    grant: Option<&crate::gate::seat_authority::SeatGrant>,
+) -> Option<String> {
+    if role.is_some() || has_spec || !terminal {
+        return role.map(str::to_owned);
+    }
+    grant
+        .filter(|g| g.parent_grant_id.is_none() && g.origin.is_none())
+        .map(|g| g.seat.clone())
+}
+
 /// TASK-646/TASK-1462: resolve the role for a SPAWNED CHILD agent. ADR-2
 /// ordering:
 ///   1. `--role X` → use X (no prompt).
