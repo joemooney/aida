@@ -17,15 +17,16 @@ description: |
   ## Acceptance
   1. When an agy lane ends with "Output retries exhausted", the lane log records a classified line with the time, spec, agy version and whether output had started, so the occurrences can be counted with grep.
   2. The launcher (or lane-run) treats that ending as a transient: it salvages the seat diff and requeues the same brief once. A second occurrence on the same spec is marked for a Claude fallback, not retried on agy.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T08:54:58.031000443Z
-modified_at: 2026-12-24T19:27:40.459121986Z
+modified_at: 2026-12-24T19:27:59.485747637Z
 req_type: Bug
 tags:
 - agy
+- groom-2026-12-24
 - herdr
 - lanes
 comments:
@@ -76,6 +77,22 @@ history:
   timestamp: 2026-12-24T19:27:41.194081650Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a986-42ab-7363-aace-05d99a44a444
+  author: joe
+  timestamp: 2026-12-24T19:27:58.123624190Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a986-47fd-7c22-9324-582f3f0216f8
+  author: joe
+  timestamp: 2026-12-24T19:27:59.485746401Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: agy, herdr, lanes
+    new_value: agy, groom-2026-12-24, herdr, lanes
 execution_mode: drive
 filed_at:
   code_sha: 1c9a5f2e08fa5198d73df4297d92dc2ba13590d7
