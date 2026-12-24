@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-19T11:56:51.898617341Z
+modified_at: 2026-12-24T07:00:20.380229613Z
 req_type: Story
 tags:
 - area:forge
@@ -64,6 +64,12 @@ comments:
   content: 'Product classification fixture detail. The checked provider reader handles valid TOML table, inline-table and dotted-key forms; the separate legacy scanner recognizes section text. Before selecting callers for the new read-only host classifier, run equivalent explicit providers through all three valid TOML forms and assert the same result against a conflicting remote hint. Also pin the existing pure-git exception as its own compatibility control: checked resolution can prefer a recognized origin while leaving the saved config unchanged. Decide separately how an operator-configured exact-host hint participates in that exception. Source review only; no forge or credential lookup ran.'
   created_at: 2026-12-19T11:56:51.898617341Z
   modified_at: 2026-12-19T11:56:51.898617341Z
+- id: 01a2a6d9-ca91-77c1-a838-ef83caa58324
+  author: joe
+  content: 'Finding from the aida-extensions advisor (ho-f955bc3c), confirmed by reading main a39f6360d73: review_watch_forge.rs Repository::load decides the forge only from the origin URL (detect_forge_kind) and ignores the configured [forge] provider. On a GitLab host whose name lacks ''gitlab'', with provider = "gitlab", ''aida pr ship N --dry-run'' plans with glab, but ''aida land stalls'' and review-watch refuse with ''needs a recognized GitHub or GitLab origin''. Seen in a throwaway project, not on a real host. Same subject: BUG-2998. Not urgent.'
+  created_at: 2026-12-24T07:00:20.380229613Z
+  modified_at: 2026-12-24T07:00:20.380229613Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe
