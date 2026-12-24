@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a29a0d-9901-7d00-a95e-58821c7abc94
+  position: -2597000
+  added_by: role:implementer
+  note: 'PR 6524 r1: list must keep recovering legacy jobs'
+  added_at: 2026-12-24T12:27:00.272903520Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a250a7-d89a-76c1-9324-25662bc23112
   position: -2596000
   added_by: role:implementer
