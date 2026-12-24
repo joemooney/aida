@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-12T00:42:09.445577574Z
-modified_at: 2026-12-24T19:33:02.785581447Z
+modified_at: 2026-12-24T19:33:08.247748568Z
 req_type: Story
 tags:
 - from:aida-host
@@ -96,6 +96,12 @@ comments:
   content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Regeneration line: deferred for a month until 2026-12-08, not taken up again. TASK-1523 (the measurement) stays.'
   created_at: 2026-12-24T19:29:20.746705497Z
   modified_at: 2026-12-24T19:29:20.746705497Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a98b-0012-7993-8de2-1e2460c014da
+  author: joe
+  content: 'ADVISOR 2026-12-24: the rejection of today is withdrawn, it was my mistake: a ruling by Joe on this spec keeps it deferred. State as before: approved and deferred.'
+  created_at: 2026-12-24T19:33:08.247748568Z
+  modified_at: 2026-12-24T19:33:08.247748568Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1309d-5152-7d63-926c-6f3c5330af02
