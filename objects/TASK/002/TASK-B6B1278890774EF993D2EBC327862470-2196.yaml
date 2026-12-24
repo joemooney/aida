@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T13:21:19.367076701Z
+modified_at: 2026-12-24T13:50:34.122080513Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -754,6 +754,13 @@ comments:
   created_at: 2026-12-24T13:19:50.564284496Z
   modified_at: 2026-12-24T13:19:50.564284496Z
   session_id: 01a2a806acaa
+- id: 01a2a851-5d47-7f91-8380-793042e72ae0
+  author: joe
+  content: 'Complete, 2026-12-24. Landed: #6443 (db status --json), #6453 (the help of a refused --format json names a form that works), #6512 (deputy shell list --json), #6524 as c2b85e0d34c (an unreadable queue or loop record is reported as unknown, never as absent or off). Evidence: A1 tests task_4407_* on main, among them the running, stopped, missing and unreadable queue and task_4407_json_hides_grant_detail for the secret; in the round of #6524 four must-fail runs were red and the final run had 89 passed; full CI green. Live today: valid JSON for running, stopped and missing deputies; db status --json valid; the help line of ''has no JSON projection'' names --format toon. The live build is 60912e5df7c, so the last slice itself is proven by tests and CI, not yet live. Known and deferred: a queue folder with mode 0400 (listable, not enterable) shows no jobs, as before.'
+  created_at: 2026-12-24T13:50:34.122080513Z
+  modified_at: 2026-12-24T13:50:34.122080513Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29a0f-b6ef-7ad3-b3e3-7ea17c61db0b
   author: joe
