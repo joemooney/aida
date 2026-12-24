@@ -11,12 +11,11 @@ description: |
 
   WANTED
   1. A pass that waits because another train holds admission, or because the loop's authority has ended, is recorded as waiting, not as a failure, and shows as such in `aida advisor loops status`.
-  2. At most one unread "repeated service failure" notice per service: a new episode updates the open notice instead of sending another one.
+  2. (dropped 2026-12-24 by the advisor: one notice per episode is acceptable.)
   3. A real failure still sends its notice, as today.
 
   ## Acceptance
   - [x] A1. Three passes refused by a cooperative manual train send no notice; status names the wait.
-  - [ ] A2. Two failure episodes with a success between them, while the first notice is unread, leave one unread notice that names both.
   - [x] A3. Three real failures in a row still send one notice.
 
   OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
@@ -25,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T21:47:28.965327324Z
-modified_at: 2026-12-24T19:25:01.069716414Z
+modified_at: 2026-12-24T19:34:14.402064181Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5050907a
@@ -391,6 +390,48 @@ history:
       ## Acceptance
       - [x] A1. Three passes refused by a cooperative manual train send no notice; status names the wait.
       - [ ] A2. Two failure episodes with a success between them, while the first notice is unread, leave one unread notice that names both.
+      - [x] A3. Three real failures in a row still send one notice.
+
+      OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
+- id: 01a2a98c-0082-74d3-8cfd-8b6958ec5914
+  author: joe
+  timestamp: 2026-12-24T19:34:14.402057004Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      Reported by the operator on 2026-12-21: the advisor inbox is about half "repeated service failure" notices. Counted by the advisor on 2026-12-21: 2,172 from auto-train and 821 from review-watch in .aida/mailbox, from 2026-11-15 to today, none archived.
+
+      CAUSE (advisor_loop_service.rs, record_outcome_with_push): a notice is sent per failure episode (three failures in a row), and one success starts a new episode. Two outcomes that are not faults count as failures and keep opening episodes:
+      - auto-train: "not running: admission is not held (admission busy ... purpose cooperative manual train)": every deputy-run train makes the loop "fail".
+      - review-watch: "advisor loop deputy authority ended or its heartbeat is stale": a seat grant ending or being renewed.
+
+      WANTED
+      1. A pass that waits because another train holds admission, or because the loop's authority has ended, is recorded as waiting, not as a failure, and shows as such in `aida advisor loops status`.
+      2. At most one unread "repeated service failure" notice per service: a new episode updates the open notice instead of sending another one.
+      3. A real failure still sends its notice, as today.
+
+      ## Acceptance
+      - [x] A1. Three passes refused by a cooperative manual train send no notice; status names the wait.
+      - [ ] A2. Two failure episodes with a success between them, while the first notice is unread, leave one unread notice that names both.
+      - [x] A3. Three real failures in a row still send one notice.
+
+      OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
+    new_value: |
+      Reported by the operator on 2026-12-21: the advisor inbox is about half "repeated service failure" notices. Counted by the advisor on 2026-12-21: 2,172 from auto-train and 821 from review-watch in .aida/mailbox, from 2026-11-15 to today, none archived.
+
+      CAUSE (advisor_loop_service.rs, record_outcome_with_push): a notice is sent per failure episode (three failures in a row), and one success starts a new episode. Two outcomes that are not faults count as failures and keep opening episodes:
+      - auto-train: "not running: admission is not held (admission busy ... purpose cooperative manual train)": every deputy-run train makes the loop "fail".
+      - review-watch: "advisor loop deputy authority ended or its heartbeat is stale": a seat grant ending or being renewed.
+
+      WANTED
+      1. A pass that waits because another train holds admission, or because the loop's authority has ended, is recorded as waiting, not as a failure, and shows as such in `aida advisor loops status`.
+      2. (dropped 2026-12-24 by the advisor: one notice per episode is acceptable.)
+      3. A real failure still sends its notice, as today.
+
+      ## Acceptance
+      - [x] A1. Three passes refused by a cooperative manual train send no notice; status names the wait.
       - [x] A3. Three real failures in a row still send one notice.
 
       OUT OF SCOPE: archiving the existing notices (a one-time cleanup, decided separately), and the loops' own work.
