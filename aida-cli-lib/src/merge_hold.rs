@@ -900,6 +900,79 @@ pub(crate) fn fetch_pinned_change(
     fetch_pinned_change_with(project_root, &pin, pr, run_forge_cli_stdout).map(Some)
 }
 
+// trace:BUG-2999 | ai:codex
+type HoldFacts = std::collections::HashMap<u64, Result<Option<PinnedChange>, String>>;
+
+pub(crate) fn fetch_pinned_changes(
+    root: &Path,
+    kind: crate::forge::ForgeKind,
+    prs: &[u64],
+) -> HoldFacts {
+    let pin = if kind == crate::forge::ForgeKind::GitHub && !prs.is_empty() {
+        resolve_pinned_repo(root, kind)
+    } else {
+        Ok(None)
+    };
+    fetch_pinned_changes_with(root, pin, prs, run_forge_cli_stdout, |pr| {
+        fetch_pinned_change(root, kind, pr)
+    })
+}
+
+fn fetch_pinned_changes_with(
+    root: &Path,
+    pin: Result<Option<PinnedRepo>, String>,
+    prs: &[u64],
+    runner: impl Fn(&Path, &str, &[String]) -> Result<(bool, String), String>,
+    single: impl Fn(u64) -> Result<Option<PinnedChange>, String>,
+) -> HoldFacts {
+    let pin = match pin {
+        Ok(Some(pin)) => pin,
+        Err(e) => return prs.iter().map(|&pr| (pr, Err(e.clone()))).collect(),
+        Ok(None) => return prs.iter().map(|&pr| (pr, single(pr))).collect(),
+    };
+    let (owner, name) = pin.path.split_once('/').expect("pinned owner/repo");
+    let owner = serde_json::json!(owner);
+    let name = serde_json::json!(name);
+    let mut args = vec!["api".into(), "graphql".into(), "-f".into(), String::new()];
+    if !pin.host_is_alias() {
+        args.extend(["--hostname".into(), pin.host.clone()]);
+    }
+    let mut facts = HoldFacts::new();
+    for batch in prs.chunks(100) {
+        let fields: String = batch.iter().map(|pr| format!(
+            "p{pr}: pullRequest(number: {pr}) {{ number url state headRefOid labels(first: 100) {{ nodes {{ name }} pageInfo {{ hasNextPage }} }} }} "
+        )).collect();
+        args[3] = format!("query={{ repository(owner: {owner}, name: {name}) {{ {fields} }} }}");
+        // gh returns usable sibling data alongside a nonzero exit for a missing PR.
+        let response = runner(root, "gh", &args).and_then(|(_, stdout)| {
+            serde_json::from_str::<serde_json::Value>(&stdout)
+                .map_err(|e| format!("could not parse forge response: {e}"))
+        });
+        for &pr in batch {
+            let fact = response.as_ref().map_err(Clone::clone).and_then(|data| {
+                let mut entry = data["data"]["repository"][format!("p{pr}")].clone();
+                let labels = &entry["labels"];
+                if entry["number"].as_u64() != Some(pr)
+                    || labels["pageInfo"]["hasNextPage"].as_bool() != Some(false)
+                    || !labels["nodes"]
+                        .as_array()
+                        .is_some_and(|nodes| nodes.iter().all(|n| n["name"].is_string()))
+                {
+                    return Err(format!("incomplete forge answer for #{pr}"));
+                }
+                entry["labels"] = labels["nodes"].clone();
+                let change = parse_pinned_change(&pin, pr, &entry.to_string())?;
+                if change.state == ChangeState::Unknown || change.head_sha.is_none() {
+                    return Err(format!("incomplete forge answer for #{pr}"));
+                }
+                Ok(Some(change))
+            });
+            facts.insert(pr, fact);
+        }
+    }
+    facts
+}
+
 /// Reuse the saved merge-attempt intent. Each try resolves its own origin pin.
 // trace:STORY-3181 | ai:codex
 pub(crate) fn fetch_pinned_change_at_transport(
