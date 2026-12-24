@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-24T16:12:57.661194145Z
+modified_at: 2026-12-24T16:25:22.787306481Z
 req_type: Story
 tags:
 - cli
@@ -384,6 +384,20 @@ comments:
   modified_at: 2026-12-24T16:12:57.661189944Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8df-1923-7600-b508-b4bdbafca93c
+  author: joe
+  content: |-
+    ADVISOR RULING, #6532 (STORY-4482), CI repair at head 23a4a7ad06896040cd62490cd3e8f3f9e7b2b6e1 (approved by codex, CI (cli-1) red).
+    Cause, deterministic: aida-cli/tests/support/repair_attestation.py (run by bug_2722_real_cli_terminal_attestation) drives the real binary in a pseudo-terminal and waits for `type exactly:\r\n\r\n    <id>\r\n`. In a terminal the text is now bold, so the bytes are `\x1b[1m<id>\x1b[0m`. The program does what the spec wants; the test waits for the old bytes. Our local filters did not run this test.
+    FIX, tests only: the environment these cases give to the binary gets NO_COLOR=1 and has no CLICOLOR_FORCE, set in one place (`confirming`, on a copy of env), so the wanted prompt stays the exact plain text. Nothing else in the file changes.
+    SEARCH: look at every test that drives the binary or a prompt in a pseudo-terminal (openpty, --ctty) and waits for a type-exactly text; correct one that has the same weakness, name what you checked in the PR body.
+    PROOF: bug_2722_real_cli_terminal_attestation green with the binary of this branch; it was red before in CI, run 51622343598, no separate must-fail needed. check-ci-fast green.
+    At most 8 added lines. New commit on the same branch, no force push, lease ended after the push. The gate/ program files stay byte for byte as approved. A clean approval at the new head is still needed.
+    The CI run of the old head goes on, so that the other jobs can show a second failure of this kind before you push; I send you any I see.
+    For the last-prompts brief: run the terminal tests in aida-cli/tests too, before the push.
+  created_at: 2026-12-24T16:25:22.787306481Z
+  modified_at: 2026-12-24T16:25:22.787306481Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
