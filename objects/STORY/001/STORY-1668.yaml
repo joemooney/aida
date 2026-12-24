@@ -76,7 +76,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-11T20:12:30.005895096Z
-modified_at: 2026-12-24T19:33:16.148868741Z
+modified_at: 2026-12-24T19:33:22.089732449Z
 req_type: Story
 tags:
 - from:aida-host
@@ -145,6 +145,12 @@ comments:
   content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): STORY-4465 covers contracts in specs, with evidence from the Review Workbench pilot.'
   created_at: 2026-12-24T19:29:32.424565441Z
   modified_at: 2026-12-24T19:29:32.424565441Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a98b-3623-7412-aea6-e351fa9f4548
+  author: joe
+  content: 'ADVISOR 2026-12-24: the rejection of today is withdrawn, it was my mistake: a ruling by Joe on this spec keeps it deferred. State as before: approved and deferred.'
+  created_at: 2026-12-24T19:33:22.089732449Z
+  modified_at: 2026-12-24T19:33:22.089732449Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a130a2-cbc4-7be3-8d67-334f77826cb8
