@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T21:12:43.291864347Z
+modified_at: 2026-12-24T21:12:47.125124260Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -139,6 +139,13 @@ comments:
   content: 'PRODUCT 2026-12-24: seen in the live build 19cd92b78ce, in a throwaway project without a role: ''edit --status approved'' (also on a terminal) and ''edit --mode drive'' are refused, name ''aida role enter advisor'', no longer offer ''an interactive session'' or the last-used role, and the spec stays a draft. Landed as PR 6537. Completed.'
   created_at: 2026-12-24T21:11:14.914271029Z
   modified_at: 2026-12-24T21:11:14.914271029Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a9e6-3a13-74d1-b50d-51a2465e383e
+  author: joe
+  content: 'PRODUCT 2026-12-24, evidence per criterion on main 19cd92b78ce (CI green). (1) Searched the code, the templates and docs/cli, docs/advanced, docs/agents: no refusal, skill or document offers an interactive session for approving, setting a mode or queueing at filing. The remaining hits are other commands where an operator at a terminal really is accepted (admission drain, review-watch pause) and four internal code comments (requirements_cli.rs 389 and 9018, status_policy.rs 37, triage_lease.rs 5). (2) The refusals use advisor_recovery_sentence; a rejected grant is named, without advice to enter its seat again. (3) Test bug_3003_advisor_refusals_name_the_advisor_role_not_the_last_used, with integrator as the last-used role and with a rejected integrator grant. Approving and --mode were seen live; --queue at filing only through the test.'
+  created_at: 2026-12-24T21:12:47.125124260Z
+  modified_at: 2026-12-24T21:12:47.125124260Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
