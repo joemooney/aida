@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T09:07:26.759700486Z
+modified_at: 2026-12-24T09:26:45.483339684Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:10357537
@@ -95,6 +95,13 @@ comments:
   created_at: 2026-12-24T09:06:09.954964537Z
   modified_at: 2026-12-24T09:06:09.954964537Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a75f-d5eb-7420-a5fd-b801881774be
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4484-delegates-tests` at head `9d832de30c834a79507ba13dde0d599ffba82afc`.'
+  created_at: 2026-12-24T09:26:45.483334073Z
+  modified_at: 2026-12-24T09:26:45.483334073Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
