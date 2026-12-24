@@ -8,13 +8,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T14:18:08.911132353Z
+modified_at: 2026-12-24T14:21:05.497770239Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:07a512e7
 - deferred-comment:finding-hash:10357537
 - deferred-comment:finding-hash:1f11983b
 - deferred-comment:finding-hash:c5470769
 - deferred-comment:finding-hash:cd255d71
+- deferred-comment:finding-hash:da0c116c
 - seat-grant
 - ux
 - whoami
@@ -173,6 +175,30 @@ comments:
   modified_at: 2026-12-24T14:18:08.911125438Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a86d-4dca-7ab0-9e28-33c046c743b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da0c116c
+
+    from-review:PR-6528
+    Reviewed sha: 632a07ef7e863e6028b09ea029485daca7d5b3f2
+
+    STORY-4484 agent_config.rs:843–849 and whoami_view.rs:launch_text report [agents] contained = true even when only .aida/config.toml has [contained] enable = true and both agents.toml files are absent. load_agents_contained at lines 344–356 applies that override. Preserve the winning key for text and JSON and cover an override of agents.toml in the launch-line test.
+  created_at: 2026-12-24T14:21:05.354340994Z
+  modified_at: 2026-12-24T14:21:05.354340994Z
+  session_id: 01a2a86b41b5
+- id: 01a2a86d-4e59-7c80-ab4e-bbb38aed5bb3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07a512e7
+
+    from-review:PR-6528
+    Reviewed sha: 632a07ef7e863e6028b09ea029485daca7d5b3f2
+
+    STORY-4484 whoami_view.rs:69 calls ContainmentSettings::read once, but agent_config.rs:825–835 reads each agents.toml separately for contained, role and bypass. Unlike agent_launch.rs:1293, whoami has no AgentsSnapshot. Replacing a file containing only contained = true with one containing only bypass = true between reads can produce a conflict absent from either version. Use a scoped snapshot and exercise the existing AFTER_READING hook.
+  created_at: 2026-12-24T14:21:05.497761976Z
+  modified_at: 2026-12-24T14:21:05.497761976Z
+  session_id: 01a2a86b41b5
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
