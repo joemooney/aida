@@ -3,15 +3,16 @@ spec_id: TASK-1257
 agreed_id: TASK-1257
 title: '`reconstitutable` lifecycle flag earned by passing the probe'
 description: 'Follow-up from the STORY-1178 plan: a lifecycle flag (reconstitutable) a spec earns by passing aida reconstitute at a threshold score. Design-bearing: needs the probe''s precision to be trusted first (score is heuristic, agent-judged) and a decision on where the flag lives (status vs view-flag like archived/deferred). Not drain work.'
-status: Approved
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-17T19:49:56.148171627Z
-modified_at: 2026-12-24T19:28:45.905138507Z
+modified_at: 2026-12-24T19:28:49.356303255Z
 req_type: Task
 tags:
 - followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
+- groom-2026-12-24
 relationships:
 - rel_type: Child
   target_id: 01a0ada5-5fc2-70f0-b98c-53947dba5c67
@@ -99,3 +100,19 @@ history:
   timestamp: 2026-12-24T19:28:46.574764467Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a987-08ce-7ff0-ab3a-4bb2c8ab0521
+  author: joe
+  timestamp: 2026-12-24T19:28:48.846821573Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a987-0acc-7d72-a606-4f014e08e3ba
+  author: joe
+  timestamp: 2026-12-24T19:28:49.356294328Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md
+    new_value: followup-src:docs/plans/2026-09-16-story-1178-reconstitution-loop-v1.md, groom-2026-12-24
