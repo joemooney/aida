@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T18:56:55.667721781Z
+modified_at: 2026-12-24T19:59:35.995634696Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -114,6 +114,13 @@ comments:
   created_at: 2026-12-24T18:55:26.982635466Z
   modified_at: 2026-12-24T18:55:26.982635466Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a9a3-383b-7c41-ae18-f1255d116546
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3003-advisor-hint` at head `c14988cc1dba5abc393563e06f0b0439f58ae6e8`.'
+  created_at: 2026-12-24T19:59:35.995626037Z
+  modified_at: 2026-12-24T19:59:35.995626037Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a921-97d3-74a0-868c-9cb2ff5f7655
