@@ -13,12 +13,12 @@ description: |
   - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
 
   Size <=300 changed lines. Vendor: codex.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-24T19:31:50.363381702Z
+modified_at: 2026-12-24T19:31:57.679968146Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -34,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:e395c95e
 - deferred-comment:finding-hash:e4d24288
 - deferred-comment:finding-hash:fb6e0feb
+- groom-2026-12-24
 relationships:
 - rel_type: Child
   target_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
@@ -589,6 +590,22 @@ history:
   timestamp: 2026-12-24T19:31:51.124125237Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a989-e84e-7e51-a896-8db1f9533c8c
+  author: joe
+  timestamp: 2026-12-24T19:31:57.134425723Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a989-ea6f-76f0-ab44-7aae882a3073
+  author: joe
+  timestamp: 2026-12-24T19:31:57.679958811Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:1bf7eb60, deferred-comment:finding-hash:370aa1d8, deferred-comment:finding-hash:58c2371b, deferred-comment:finding-hash:88c8dbe8, deferred-comment:finding-hash:8c71bb19, deferred-comment:finding-hash:b518a63c, deferred-comment:finding-hash:b6f0ce77, deferred-comment:finding-hash:c8671079, deferred-comment:finding-hash:c9e7edff, deferred-comment:finding-hash:ce798b1b, deferred-comment:finding-hash:e395c95e, deferred-comment:finding-hash:e4d24288, deferred-comment:finding-hash:fb6e0feb
+    new_value: deferred-comment:finding-hash:1bf7eb60, deferred-comment:finding-hash:370aa1d8, deferred-comment:finding-hash:58c2371b, deferred-comment:finding-hash:88c8dbe8, deferred-comment:finding-hash:8c71bb19, deferred-comment:finding-hash:b518a63c, deferred-comment:finding-hash:b6f0ce77, deferred-comment:finding-hash:c8671079, deferred-comment:finding-hash:c9e7edff, deferred-comment:finding-hash:ce798b1b, deferred-comment:finding-hash:e395c95e, deferred-comment:finding-hash:e4d24288, deferred-comment:finding-hash:fb6e0feb, groom-2026-12-24
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
