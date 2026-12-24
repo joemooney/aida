@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:23:03.199396656Z
-modified_at: 2026-12-24T20:28:27.492055642Z
+modified_at: 2026-12-24T21:30:48.892396781Z
 req_type: Bug
 comments:
 - id: 01a2a44e-2f77-7a93-9639-9039518d7fb5
@@ -25,6 +25,16 @@ comments:
   modified_at: 2026-12-23T19:08:36.875305735Z
   session_id: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2a9f6-bbab-78b0-a923-57835789fe1f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6d90955de722ec85263d68c6666b4a1c4ff712e6 and the three uncommitted native-seat changes. The merge-base diff is empty before host commit. AC1 [evidence: behavioral-test] merge_hold.rs:903 and tests/merge_hold_tests.rs:7 show 250 PRs in three pinned calls. AC2 dropped. AC3 [evidence: behavioral-test] partial results, failed middle batch, foreign URL, missing and null aliases, invalid state and paginated labels checked. GitLab argv checked at tests/merge_hold_tests.rs:643. Live link timing unmeasured. AC4 [evidence: manual-inspection] merge_hold_cmd.rs:501 reuses the same facts map for both reads, with unknowns kept live at line 131. Rendering and clearance are untouched.
+    Probes checked pinned path and number agreement, escaped GraphQL strings, malformed JSON, empty and multiple batches, partial data and incomplete labels. Fixed the test stub to match complete aliases. All three mutation runs failed as intended. No authority changes or weakened contracts. Carry-over can still query per-refusal metadata. The patch exceeds the approximate cap at 159 additions including 84 test lines. Focused tests, production check, formatting, structural checks, ratchets, fast gate and CI guards passed. Both final merge_hold runs had 106 passes and the same unrelated failure at story_1917_dispatch_exec_tests.rs:1350 because sandbox mail retention could not read a host executable. Applying the brief’s publication exception with full CI and independent approval pending.
+  created_at: 2026-12-24T21:30:48.892396781Z
+  modified_at: 2026-12-24T21:30:48.892396781Z
+  session_id: 01a2a9bd60da
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a97c-8923-7e01-be53-468e96765c93
   author: joe
