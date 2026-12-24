@@ -15,8 +15,8 @@ description: |
   ## Acceptance
   - [ ] A1. With a seat clone that has no lease, a generation that no live lease pins and no lane overlay names is collected.
   - [ ] A2. A generation stays when a live lease pins it, or when any existing lane overlay names it in its generation record. (A mounted overlay is never removed, so its record also protects a generation in use.)
-  - [ ] A3. When a pin, a lease or an overlay record cannot be read, nothing is collected in that pass.
-  - [ ] A4. The pass reports how many generations it removed, and how many it kept for which reason.
+  - [ ] A3. When a pin, a lease or an overlay record cannot be read, no GENERATION is collected in that pass. Overlays of ended lanes go as today.
+  - [ ] A4. A pass that removed, left or failed something reports it, with the reasons: how many were removed, kept (pinned or named by an overlay), left for the next pass, and failed. A pass with nothing to say prints no line.
   - [ ] A5. Lane overlays are handled exactly as today.
 
   OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T18:17:31.413816134Z
+modified_at: 2026-12-24T18:19:05.240506601Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1b1aa171
@@ -195,6 +195,49 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a947-3298-75b2-83a5-cdee0e845d97
+  author: joe
+  timestamp: 2026-12-24T18:19:05.240500728Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      PROBLEM
+      Build cache generations of the lanes (`target/lane-base/agent-<id>`) are never collected on a lane host that keeps old seat clones. Seen on 2026-12-24: 350 generations, 214 GB, grown since 2026-12-06, while 15 were referenced by a lane overlay. Free space fell to the floor at which no lane may start.
+
+      CAUSE
+      `seat_target_overlay::gc` returns without collecting anything when `overlays_retained_for_salvage` is true. That is true as soon as ONE `aida-seat-*` folder has no lease; the host had 496 such folders. BUG-2681 corrected the same global flag for the lane overlays, not for the generations.
+
+      WANTED
+      A generation is kept for a reason of its own, not because some unrelated clone exists.
+
+      ## Acceptance
+      - [ ] A1. With a seat clone that has no lease, a generation that no live lease pins and no lane overlay names is collected.
+      - [ ] A2. A generation stays when a live lease pins it, or when any existing lane overlay names it in its generation record. (A mounted overlay is never removed, so its record also protects a generation in use.)
+      - [ ] A3. When a pin, a lease or an overlay record cannot be read, nothing is collected in that pass.
+      - [ ] A4. The pass reports how many generations it removed, and how many it kept for which reason.
+      - [ ] A5. Lane overlays are handled exactly as today.
+
+      OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
+    new_value: |
+      PROBLEM
+      Build cache generations of the lanes (`target/lane-base/agent-<id>`) are never collected on a lane host that keeps old seat clones. Seen on 2026-12-24: 350 generations, 214 GB, grown since 2026-12-06, while 15 were referenced by a lane overlay. Free space fell to the floor at which no lane may start.
+
+      CAUSE
+      `seat_target_overlay::gc` returns without collecting anything when `overlays_retained_for_salvage` is true. That is true as soon as ONE `aida-seat-*` folder has no lease; the host had 496 such folders. BUG-2681 corrected the same global flag for the lane overlays, not for the generations.
+
+      WANTED
+      A generation is kept for a reason of its own, not because some unrelated clone exists.
+
+      ## Acceptance
+      - [ ] A1. With a seat clone that has no lease, a generation that no live lease pins and no lane overlay names is collected.
+      - [ ] A2. A generation stays when a live lease pins it, or when any existing lane overlay names it in its generation record. (A mounted overlay is never removed, so its record also protects a generation in use.)
+      - [ ] A3. When a pin, a lease or an overlay record cannot be read, no GENERATION is collected in that pass. Overlays of ended lanes go as today.
+      - [ ] A4. A pass that removed, left or failed something reports it, with the reasons: how many were removed, kept (pinned or named by an overlay), left for the next pass, and failed. A pass with nothing to say prints no line.
+      - [ ] A5. Lane overlays are handled exactly as today.
+
+      OUT OF SCOPE: old seat clones, seat targets, the hourly hygiene job, a size limit.
 execution_mode: drive
 filed_at:
   code_sha: 4c79cc2606196d6a85d6c07d41433ea044be92bd
