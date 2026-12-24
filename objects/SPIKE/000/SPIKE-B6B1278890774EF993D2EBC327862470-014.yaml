@@ -17,14 +17,15 @@ description: |
   - The recorded format and its version dependence.
   - A go or no-go for a Claude adapter.
   - If go, the flush owner and a sketch outline.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T19:55:46.293898454Z
-modified_at: 2026-12-24T19:34:27.857093814Z
+modified_at: 2026-12-24T19:34:37.787612294Z
 req_type: Spike
 tags:
+- groom-2026-12-24
 - mail-wake
 - spike
 relationships:
@@ -65,6 +66,22 @@ history:
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
   changes: []
+- id: 01a2a98c-5a31-78d0-9fc6-9734f8534f22
+  author: joe
+  timestamp: 2026-12-24T19:34:37.361401167Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98c-5bdb-7e82-aa29-9b4784c12442
+  author: joe
+  timestamp: 2026-12-24T19:34:37.787611571Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: mail-wake, spike
+    new_value: groom-2026-12-24, mail-wake, spike
 filed_at:
   code_sha: 251614e16d48cbc27e5fb767571ace61aabc3be1
   branch: main
