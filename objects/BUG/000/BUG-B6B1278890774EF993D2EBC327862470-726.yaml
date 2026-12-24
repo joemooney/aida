@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T15:18:03.511083227Z
-modified_at: 2026-12-24T16:55:03.745727180Z
+modified_at: 2026-12-24T18:01:48.520288248Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -33,6 +33,26 @@ relationships:
   target_id: 01a1ee73-c4de-77e3-a774-4c401f9c7784
   created_at: 2026-12-24T15:18:44.402089638Z
   created_by: joe
+comments:
+- id: 01a2a937-6153-7852-9963-26d25d5ced40
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1e6767dd0eea0371c69996632051db81c9e9a5ed and the native worktree diff. No untracked additions. The pickup brief governs this round.
+
+    A1: [evidence: behavioral-test] bug_3002_salvage in bug_2383_seat_target_overlay_tests.rs:263 collected the dead-pinned and free generations despite a retained seat. The zero budget left the second generation for the next pass.
+    A2: [evidence: behavioral-test] The same fixture kept the named generation, live pin, explicit keep, symlink target and unrelated directory. Omitting record protection removed agent-named.
+    A3: [evidence: behavioral-test] The fixture checked live preparation, a populated upper and a regular .pins file before any pruning. The empty ended folder allowed collection. The scan at seat_target_overlay.rs:624 propagates read failures before the mutation boundary at line 679.
+    A4: [evidence: behavioral-test] The test checks the refusal line and overlay path. Reviewed the success counts at seat_target_overlay.rs:700 and the seed note at lane_job.rs:1668. The lane output path was inspected without exercising a live mount.
+    A5: [evidence: behavioral-test] Original overlay assertions passed. The existing fixture now writes the live record before collection and removes it at lease end to reconcile the new refusal rule with the original expectations.
+
+    Probes covered trimmed record IDs, missing and empty records, multiple pins, symlink boundaries, and reuse after partial deletion. The hidden .gc-agent- prefix lies outside reusable slots and snapshot temporary names. A single deletion can exceed the time budget. No grant or gate changes. The fast gate required one writer inventory entry for the rename.
+
+    The non-test build, formatting, structural checks, 51 fast gates, 58 CI guards, 81 registry and gate-path tests and BUG-3002 passed. Four independent mutations failed assertions. The final filter twice reported 106 passed, 14 failed and 2 ignored. Twelve fixtures hit EROFS, one lacked the matching CLI and the isolated signal test survived HUP in the lane. Inherited ignored HUP is consistent with the runner behavior. Full CI remains necessary.
+  created_at: 2026-12-24T18:01:48.520288248Z
+  modified_at: 2026-12-24T18:01:48.520288248Z
+  session_id: 01a2a8fa0922
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a8a2-0306-7e52-9201-03fc9f406f05
   author: joe
