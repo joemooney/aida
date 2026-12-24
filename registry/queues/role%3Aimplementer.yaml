@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a309-3d06-7ea2-a2a1-32ca9ecbdf5e
+  position: -2599000
+  added_by: role:implementer
+  note: 'PR 6519 r4: a refused removal of bypass flags must keep other valid settings changes'
+  added_at: 2026-12-24T18:15:16.350698772Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a064-4d95-7aa3-9692-ce6f82e84ece
   position: -2598000
   added_by: role:implementer
