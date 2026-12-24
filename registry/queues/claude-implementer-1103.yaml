@@ -1,12 +1,4 @@
 - user_id: claude-implementer-1103
-  requirement_id: 01a2a925-d4ca-7350-9fbd-670641baee63
-  position: 4000
-  added_by: claude-implementer-1103
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-24T17:44:29.491168809Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1103
   requirement_id: 01a2a95f-7bb2-73a2-895b-8330659b1045
   position: 5000
   added_by: claude-implementer-1103
