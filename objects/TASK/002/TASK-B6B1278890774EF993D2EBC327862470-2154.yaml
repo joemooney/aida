@@ -261,12 +261,12 @@ description: |
   ### finding-hash:961b9237
 
   Signed sketch §4 calls for refusal if the `A` or `C` path is unpinnable, including a symlink. At worktree_git.rs:97–111, if main/.git is a symlink to C and the worktree records canonical C/worktrees/<name> as its admin directory with a valid backlink, canonicalization erases the symlink before the exactness checks and the classifier returns grants. Apply the signed check to the supplied common-dir spelling. This remaining part of round 1 F5 is established by source inspection. Pinned main keeps linked-worktree Git metadata read-only.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-08T09:42:39.218543047Z
-modified_at: 2026-12-24T19:36:00.460832186Z
+modified_at: 2026-12-24T19:36:07.903855885Z
 req_type: Task
 tags:
 - carried-finding:PR-5443:531d841d
@@ -397,6 +397,7 @@ tags:
 - from-review:PR-5590
 - from-review:PR-5638
 - from-review:PR-5982
+- groom-2026-12-24
 - kind:finding-sweep
 comments:
 - id: 01a26210-11c1-7151-beaf-84f112888429
@@ -581,6 +582,22 @@ history:
   timestamp: 2026-12-13T23:40:39.604149016Z
   session_id: 01a271c4fcde
   changes: []
+- id: 01a2a98d-b14f-7cb2-bd63-5c226d2f5205
+  author: joe
+  timestamp: 2026-12-24T19:36:05.199304520Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98d-bbdf-77f2-9068-c4fbcba1c669
+  author: joe
+  timestamp: 2026-12-24T19:36:07.903846785Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: carried-finding:PR-5443:531d841d, carried-finding:PR-5443:5c9e8ae5, carried-finding:PR-5443:821e508b, carried-finding:PR-5443:a0d9c7c3, carried-finding:PR-5451:2449792b, carried-finding:PR-5467:18a8e0e5, carried-finding:PR-5467:1c95b721, carried-finding:PR-5467:29384c01, carried-finding:PR-5467:412dcdc9, carried-finding:PR-5467:50970615, carried-finding:PR-5467:5727531b, carried-finding:PR-5467:7e2e21f0, carried-finding:PR-5467:9773fac3, carried-finding:PR-5467:cb8f4201, carried-finding:PR-5467:d7a73543, carried-finding:PR-5467:de8af0b4, carried-finding:PR-5473:661e57dc, carried-finding:PR-5473:c245e93b, carried-finding:PR-5482:3115b788, carried-finding:PR-5482:d0c1db39, carried-finding:PR-5482:f56e0119, carried-finding:PR-5483:56303425, carried-finding:PR-5483:de4c1c93, carried-finding:PR-5483:eaedfdf4, carried-finding:PR-5490:190a5fe7, carried-finding:PR-5490:8a5e4686, carried-finding:PR-5490:a2ce8c27, carried-finding:PR-5490:cb6e5ba3, carried-finding:PR-5495:9d389260, carried-finding:PR-5512:143a945c, carried-finding:PR-5515:3bd4087a, carried-finding:PR-5515:490d0c99, carried-finding:PR-5515:9e0bebb6, carried-finding:PR-5529:24e455e7, carried-finding:PR-5529:5722512e, carried-finding:PR-5529:8b94885b, carried-finding:PR-5529:b27ad8fd, carried-finding:PR-5529:b2a4cd90, carried-finding:PR-5552:056df529, carried-finding:PR-5552:5e4f7756, carried-finding:PR-5552:5ed8b819, carried-finding:PR-5552:83a7a0fc, carried-finding:PR-5552:8f7c61ce, carried-finding:PR-5590:2d24624f, carried-finding:PR-5590:bff50fa7, carried-finding:PR-5638:12641a3d, carried-finding:PR-5638:7bea3409, carried-finding:PR-5982:4d9c3f19, carried-finding:PR-5982:961b9237, carried-from:PR-5443, carried-from:PR-5451, carried-from:PR-5467, carried-from:PR-5473, carried-from:PR-5482, carried-from:PR-5483, carried-from:PR-5490, carried-from:PR-5495, carried-from:PR-5512, carried-from:PR-5515, carried-from:PR-5529, carried-from:PR-5552, carried-from:PR-5590, carried-from:PR-5638, carried-from:PR-5982, finding-hash:056df529, finding-hash:12641a3d, finding-hash:143a945c, finding-hash:18a8e0e5, finding-hash:190a5fe7, finding-hash:1c95b721, finding-hash:2449792b, finding-hash:24e455e7, finding-hash:29384c01, finding-hash:2d24624f, finding-hash:3115b788, finding-hash:3bd4087a, finding-hash:412dcdc9, finding-hash:490d0c99, finding-hash:4d9c3f19, finding-hash:50970615, finding-hash:531d841d, finding-hash:56303425, finding-hash:5722512e, finding-hash:5727531b, finding-hash:5c9e8ae5, finding-hash:5e4f7756, finding-hash:5ed8b819, finding-hash:661e57dc, finding-hash:7bea3409, finding-hash:7e2e21f0, finding-hash:821e508b, finding-hash:83a7a0fc, finding-hash:8a5e4686, finding-hash:8b94885b, finding-hash:8f7c61ce, finding-hash:961b9237, finding-hash:9773fac3, finding-hash:9d389260, finding-hash:9e0bebb6, finding-hash:a0d9c7c3, finding-hash:a2ce8c27, finding-hash:b27ad8fd, finding-hash:b2a4cd90, finding-hash:bff50fa7, finding-hash:c245e93b, finding-hash:cb6e5ba3, finding-hash:cb8f4201, finding-hash:d0c1db39, finding-hash:d7a73543, finding-hash:de4c1c93, finding-hash:de8af0b4, finding-hash:eaedfdf4, finding-hash:f56e0119, from-review:PR-5443, from-review:PR-5451, from-review:PR-5467, from-review:PR-5473, from-review:PR-5482, from-review:PR-5483, from-review:PR-5490, from-review:PR-5495, from-review:PR-5512, from-review:PR-5515, from-review:PR-5529, from-review:PR-5552, from-review:PR-5590, from-review:PR-5638, from-review:PR-5982, kind:finding-sweep
+    new_value: carried-finding:PR-5443:531d841d, carried-finding:PR-5443:5c9e8ae5, carried-finding:PR-5443:821e508b, carried-finding:PR-5443:a0d9c7c3, carried-finding:PR-5451:2449792b, carried-finding:PR-5467:18a8e0e5, carried-finding:PR-5467:1c95b721, carried-finding:PR-5467:29384c01, carried-finding:PR-5467:412dcdc9, carried-finding:PR-5467:50970615, carried-finding:PR-5467:5727531b, carried-finding:PR-5467:7e2e21f0, carried-finding:PR-5467:9773fac3, carried-finding:PR-5467:cb8f4201, carried-finding:PR-5467:d7a73543, carried-finding:PR-5467:de8af0b4, carried-finding:PR-5473:661e57dc, carried-finding:PR-5473:c245e93b, carried-finding:PR-5482:3115b788, carried-finding:PR-5482:d0c1db39, carried-finding:PR-5482:f56e0119, carried-finding:PR-5483:56303425, carried-finding:PR-5483:de4c1c93, carried-finding:PR-5483:eaedfdf4, carried-finding:PR-5490:190a5fe7, carried-finding:PR-5490:8a5e4686, carried-finding:PR-5490:a2ce8c27, carried-finding:PR-5490:cb6e5ba3, carried-finding:PR-5495:9d389260, carried-finding:PR-5512:143a945c, carried-finding:PR-5515:3bd4087a, carried-finding:PR-5515:490d0c99, carried-finding:PR-5515:9e0bebb6, carried-finding:PR-5529:24e455e7, carried-finding:PR-5529:5722512e, carried-finding:PR-5529:8b94885b, carried-finding:PR-5529:b27ad8fd, carried-finding:PR-5529:b2a4cd90, carried-finding:PR-5552:056df529, carried-finding:PR-5552:5e4f7756, carried-finding:PR-5552:5ed8b819, carried-finding:PR-5552:83a7a0fc, carried-finding:PR-5552:8f7c61ce, carried-finding:PR-5590:2d24624f, carried-finding:PR-5590:bff50fa7, carried-finding:PR-5638:12641a3d, carried-finding:PR-5638:7bea3409, carried-finding:PR-5982:4d9c3f19, carried-finding:PR-5982:961b9237, carried-from:PR-5443, carried-from:PR-5451, carried-from:PR-5467, carried-from:PR-5473, carried-from:PR-5482, carried-from:PR-5483, carried-from:PR-5490, carried-from:PR-5495, carried-from:PR-5512, carried-from:PR-5515, carried-from:PR-5529, carried-from:PR-5552, carried-from:PR-5590, carried-from:PR-5638, carried-from:PR-5982, finding-hash:056df529, finding-hash:12641a3d, finding-hash:143a945c, finding-hash:18a8e0e5, finding-hash:190a5fe7, finding-hash:1c95b721, finding-hash:2449792b, finding-hash:24e455e7, finding-hash:29384c01, finding-hash:2d24624f, finding-hash:3115b788, finding-hash:3bd4087a, finding-hash:412dcdc9, finding-hash:490d0c99, finding-hash:4d9c3f19, finding-hash:50970615, finding-hash:531d841d, finding-hash:56303425, finding-hash:5722512e, finding-hash:5727531b, finding-hash:5c9e8ae5, finding-hash:5e4f7756, finding-hash:5ed8b819, finding-hash:661e57dc, finding-hash:7bea3409, finding-hash:7e2e21f0, finding-hash:821e508b, finding-hash:83a7a0fc, finding-hash:8a5e4686, finding-hash:8b94885b, finding-hash:8f7c61ce, finding-hash:961b9237, finding-hash:9773fac3, finding-hash:9d389260, finding-hash:9e0bebb6, finding-hash:a0d9c7c3, finding-hash:a2ce8c27, finding-hash:b27ad8fd, finding-hash:b2a4cd90, finding-hash:bff50fa7, finding-hash:c245e93b, finding-hash:cb6e5ba3, finding-hash:cb8f4201, finding-hash:d0c1db39, finding-hash:d7a73543, finding-hash:de4c1c93, finding-hash:de8af0b4, finding-hash:eaedfdf4, finding-hash:f56e0119, from-review:PR-5443, from-review:PR-5451, from-review:PR-5467, from-review:PR-5473, from-review:PR-5482, from-review:PR-5483, from-review:PR-5490, from-review:PR-5495, from-review:PR-5512, from-review:PR-5515, from-review:PR-5529, from-review:PR-5552, from-review:PR-5590, from-review:PR-5638, from-review:PR-5982, groom-2026-12-24, kind:finding-sweep
 filed_at:
   code_sha: 7de4e4e6bc680fcff13cae4506c0ea5ace2a907b
   branch: pr-5443
