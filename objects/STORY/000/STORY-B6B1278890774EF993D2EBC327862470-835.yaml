@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-23T07:01:05.651363129Z
+modified_at: 2026-12-24T19:26:07.569368735Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:03a897e2
@@ -3423,6 +3423,13 @@ comments:
     A reference merge (commit 9a4156dfea21, `(Refs STORY-3181)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T07:01:05.651356789Z
   modified_at: 2026-12-23T07:01:05.651356789Z
+- id: 01a2a984-94ed-7720-8484-f57bee80696d
+  author: joe
+  content: 'Pointer (product, 2026-12-24): before auto-train may land promotions, the train must check that every PR inside a promotion is approved at its merged head. That was STORY-2805, rejected today only because the advisor lands promotions by hand.'
+  created_at: 2026-12-24T19:26:07.569368735Z
+  modified_at: 2026-12-24T19:26:07.569368735Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
