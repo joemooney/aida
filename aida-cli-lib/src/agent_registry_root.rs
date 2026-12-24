@@ -301,10 +301,15 @@ pub(crate) fn agent_ls_in(
         // trace:BUG-2625 | ai:codex
         let seat = agent.seat.as_deref().unwrap_or("(none)");
         paused_note.push_str(&format!("  seat:{seat}"));
-        // A crashed row can still hold the handle that a later session took
-        // over: it started before that session was bound. trace:BUG-2996 | ai:claude
+        // trace:BUG-2996 | ai:codex
         let current = agent.ended_at.is_none()
-            && rotation.is_some_and(|status| agent.started_at >= status.bound_at);
+            && rotation.is_some_and(|status| {
+                match (&status.registry_id, &status.native_session_id) {
+                    (Some(id), _) => &agent.id == id,
+                    (None, Some(session)) => agent.native_session_id.as_ref() == Some(session),
+                    (None, None) => false,
+                }
+            });
         paused_note.push_str(&crate::agent_rotation::ls_rotation_note(
             rotation, current, now,
         ));

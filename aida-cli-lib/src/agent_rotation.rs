@@ -1322,8 +1322,8 @@ impl Drop for RotationRun {
 pub(crate) struct RotationStatus {
     /// The generation now bound (1 for the first child).
     pub generation: u64,
-    /// When the current generation was bound, just before it started.
-    pub bound_at: DateTime<Utc>,
+    pub registry_id: Option<String>,
+    pub native_session_id: Option<String>,
     /// When the current generation replaced the previous one.
     pub last_rotated_at: Option<DateTime<Utc>>,
     /// What contains the current generation; `None` when an older supervisor
@@ -1341,7 +1341,8 @@ pub(crate) fn rotation_status(
     let generation = last.generation.saturating_sub(1).max(1);
     Some(RotationStatus {
         generation,
-        bound_at: last.bound_at,
+        registry_id: None,
+        native_session_id: None,
         last_rotated_at: (generation >= 2).then_some(last.bound_at),
         containment: last.containment.clone(),
     })
@@ -1355,7 +1356,15 @@ pub(crate) fn rotation_census(
     runs.into_iter()
         .filter_map(|run| {
             let record = crate::relay_mail::load_run(project_root, &run.run_id).ok()??;
-            Some((run.label, rotation_status(&record.children)?))
+            // trace:BUG-2996 | ai:codex
+            let reservation = crate::agent_handle::load_reservation(project_root, &run.label)?;
+            if reservation.recipient_id != run.run_id {
+                return None;
+            }
+            let mut status = rotation_status(&record.children)?;
+            status.registry_id = reservation.registry_id;
+            status.native_session_id = reservation.native_session_id;
+            Some((run.label, status))
         })
         .collect()
 }
