@@ -1,0 +1,36 @@
+id: 01a2a6ca-1c95-7790-ac44-106f08697e5b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1128
+title: 'Review PR-6516: [AI:claude] fix(launch): a refused lane launch offers only a branch name that dispatch accepts (Refs TASK-4406)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a6af`) for branch `task-4406-branch-rule`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6516>
+  - Branch: `task-4406-branch-rule` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4406
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6516` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T06:43:13.173218144Z
+modified_at: 2026-12-24T06:43:13.173218144Z
+req_type: Story
+filed_at:
+  code_sha: bc492c30a665d5369d06c1b7c97b3637f63fa62b
+  branch: task-4406-branch-rule
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f3462d576b
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
