@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-22T07:58:06.091973591Z
 due_reason: on CronJobFailed:controller-health-guard
 due_failure:
-  trip_id: controller-health-guard@2026-12-24T04:34:50.431041430Z
+  trip_id: controller-health-guard@2026-12-24T05:00:44.613167801Z
   job: controller-health-guard
   error: 'exit 1: '
