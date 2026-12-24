@@ -72,9 +72,9 @@ Evaluate the requirement against these quality criteria:
 5. **Feasibility**: Is it realistic and achievable?
 
 6. **Contract Completeness & Hostile-Implementation Check** (<!-- trace:STORY-4465 | ai:antigravity -->):
-   - Are both happy (`Ok`/`Some`) and error/empty (`Err`/`None`) outcomes specified in `ensures` / acceptance criteria?
-   - If the requirement touches files, `.aida-store`, network, or external tools, are side-effect bounds (`allows`) and external assumptions (`assumes`) stated?
-   - Could a degenerate stub (always returning `Err`, empty output, or silently ignoring errors) pass the stated criteria? Flag as an `incomplete` / `untestable` issue if so. See `.aida/discipline/contracts-discipline.md`.
+   - For every requirement (the general testability check): could a degenerate stub (always returning `Err`, empty output, or silently ignoring errors) pass the stated acceptance criteria? Flag as an `incomplete` / `untestable` issue if so. Ordinary acceptance criteria are enough when they rule such stubs out.
+   - Only when the spec has a `## Contract` section, or it is a boundary that warrants one (a security boundary, an untrusted-input parser, a state-machine transition, a cross-component API), ask the clause questions: are both happy (`Ok`/`Some`) and error/empty (`Err`/`None`) outcomes specified in `ensures`, and are the relevant side-effect bounds (`allows`) and external assumptions (`assumes`) stated? A simple file operation with adequate acceptance and no relevant external assumption needs no `allows` or `assumes`. <!-- trace:STORY-4465 | ai:claude -->
+   - See `.aida/discipline/contracts-discipline.md`.
 
 ### Step 4: Generate Evaluation Response
 
