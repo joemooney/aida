@@ -40,7 +40,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T18:01:21.621605371Z
-modified_at: 2026-12-19T11:57:38.437896574Z
+modified_at: 2026-12-24T19:34:02.700657587Z
 req_type: Story
 comments:
 - id: 01a28d0f-998f-77d0-bb65-5212f5fd6b74
@@ -87,6 +87,12 @@ comments:
   content: Product transport compatibility control using a disposable local Git hub and synthetic default/routed messages. With AIDA_MSG_CHANNEL set, aida msg brief selected that channel, while aida msg list still returned both messages. Applying an explicit channel selector returned only its message. Environment projection plus a matching brief is therefore not evidence that normal message commands stay on the chosen route. If the operator selects route-bound launch, verify the actual scoped command path and refuse unsupported route evidence. If launch supplies routing hints, document their scope and name the explicit selector in the brief. Leave standalone command behavior as it is. No production hub, mailbox, peer or launch was used.
   created_at: 2026-12-19T11:57:38.437896574Z
   modified_at: 2026-12-19T11:57:38.437896574Z
+- id: 01a2a98b-d4df-7531-85ae-27d0c81e2ca4
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Explicit peer links and AIDA_MSG_CHANNEL do this in aida-extensions.'
+  created_at: 2026-12-24T19:34:02.700657587Z
+  modified_at: 2026-12-24T19:34:02.700657587Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a28a53-bba9-7db2-a020-7bdbca078dc9
   author: joe
