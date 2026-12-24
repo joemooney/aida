@@ -12,14 +12,15 @@ description: |
 
   ## Acceptance
   - AC1: Each finding above is fixed with a regression test that fails before the fix, or explicitly closed with advisor sign-off as not applicable to the landed code.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:15:41.901877318Z
-modified_at: 2026-12-24T19:36:31.925935421Z
+modified_at: 2026-12-24T19:36:38.762674460Z
 req_type: Task
 tags:
+- groom-2026-12-24
 - mass-change
 - review-follow-up
 comments:
@@ -58,6 +59,22 @@ history:
   timestamp: 2026-12-24T19:36:33.097754227Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a98e-2938-7ee2-a9f0-f9a954c02742
+  author: joe
+  timestamp: 2026-12-24T19:36:35.896735055Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98e-346a-7451-94b9-39186b61ec60
+  author: joe
+  timestamp: 2026-12-24T19:36:38.762673492Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: mass-change, review-follow-up
+    new_value: groom-2026-12-24, mass-change, review-follow-up
 filed_at:
   code_sha: aa567732958f669b69ec5848863ea0b13c800db5
   branch: main
