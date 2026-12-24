@@ -15,13 +15,15 @@ description: |
   - AC1: The scaffolder exposes a single inventory of the AIDA-managed paths it writes (files and managed regions such as the CLAUDE.md import). The doctor check derives its path set from that inventory only; there is no separate hand list.
   - AC2: A test fails if init writes a path that the inventory does not list (scaffold a fresh repo, then compare the written paths with the inventory).
   - AC3: .claude/settings.json is compared by its AIDA-managed hook entries only. A user edit elsewhere in the file does not trigger the warning (scaffolding/mod.rs ~1125-1134 classifies it as user-shared).
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T06:37:35.287083569Z
-modified_at: 2026-12-24T19:34:50.071122432Z
+modified_at: 2026-12-24T19:34:55.401261215Z
 req_type: Task
+tags:
+- groom-2026-12-24
 relationships:
 - rel_type: References
   target_id: 01a22071-b29a-7260-90f7-7c98efdfb663
@@ -113,6 +115,22 @@ history:
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
   changes: []
+- id: 01a2a98c-9e84-7371-82de-39ac7dc7fe81
+  author: joe
+  timestamp: 2026-12-24T19:34:54.852475557Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98c-a0a9-7140-aef5-aa73a153a2c2
+  author: joe
+  timestamp: 2026-12-24T19:34:55.401260422Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
   branch: main
