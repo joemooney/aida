@@ -1284,6 +1284,40 @@ fn ask_open_questions(
     Ok(true)
 }
 
+// trace:STORY-4486 | ai:codex
+fn agent_new_role_and_posture(
+    options: &AgentNewOptions,
+    has_spec: bool,
+    terminal: bool,
+) -> Result<(Option<String>, bool)> {
+    let grant = if options.role.is_none() && !has_spec && terminal {
+        let root = child_role_project_root(options.cwd.as_deref())?;
+        crate::gate::seat_authority::current_grant(&root)
+    } else {
+        None
+    };
+    let typed = options.role.as_deref();
+    let role = role::agent_new_role(typed, has_spec, terminal, grant.as_ref());
+    if let (None, Some(entered)) = (typed, &role) {
+        eprintln!("role: {entered} (from aida role enter)");
+    }
+    // Explicit posture flags and lanes take precedence over role settings.
+    // trace:STORY-HOME-1113 | ai:claude
+    let role_uncontained = !options.no_default_flags
+        && !options.sandbox
+        && options.permission_mode.is_none()
+        && !options.bg
+        && options.spec.is_none()
+        && if let Some(r) = &role {
+            let base = options.cwd.clone().map_or_else(std::env::current_dir, Ok)?;
+            let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+            crate::agent_config::load_role_uncontained(&root, r)?
+        } else {
+            false
+        };
+    Ok((role, role_uncontained))
+}
+
 /// TASK-837: dispatch a resolved `AgentNewCommand` to its launcher. Factored
 /// out of `handle_agent_command` so both the explicit `aida agent new <type>`
 /// path and the interactive picker share one code path.
@@ -1291,10 +1325,11 @@ fn ask_open_questions(
 pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> Result<()> {
     // trace:BUG-2996 | ai:claude
     let _settings = crate::agent_config::AgentsSnapshot::start();
+    let options = cmd.options();
     let AgentNewOptions {
         permission_mode,
         rotate,
-        role,
+        role: _,
         delegate_seats,
         spec,
         force,
@@ -1326,30 +1361,16 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         no_mail_wake,
         branch,
         base,
-    } = cmd.options();
-    // An explicit --role whose user config marks it uncontained launches as an
-    // explicit bypass would. Both posture inputs are set: each vendor's arm
-    // reads only its own (Claude --permission-mode, Codex and agy
-    // --bypass-sandbox). Explicit posture flags and --no-default-flags win.
-    // trace:STORY-HOME-1113 | ai:claude
-    let role_uncontained = !*no_default_flags
-        && !*sandbox
-        && permission_mode.is_none()
-        && !*bg
-        // A launch with --spec is a lane: lanes stay contained whatever the role says.
-        // trace:STORY-HOME-1113 | ai:claude
-        && spec.is_none()
-        && match role.as_deref() {
-            Some(r) => {
-                let base = match cwd {
-                    Some(dir) => dir.clone(),
-                    None => std::env::current_dir()?,
-                };
-                let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
-                crate::agent_config::load_role_uncontained(&root, r)?
-            }
-            None => false,
-        };
+    } = options;
+    let codex_bg = match cmd {
+        AgentNewCommand::Codex {
+            spec_positional, ..
+        } if *bg => Some(spec_positional),
+        _ => None,
+    };
+    let has_spec = spec.is_some() || codex_bg.is_some_and(Option::is_some);
+    let (role, role_uncontained) =
+        agent_new_role_and_posture(options, has_spec, std::io::stdin().is_terminal())?;
     if role_uncontained {
         eprintln!(
             "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
@@ -1402,11 +1423,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             description.clone(),
             *bg,
         ),
-        AgentNewCommand::Codex {
-            spec_positional, ..
-        } if *bg => {
+        _ if codex_bg.is_some() => {
             // trace:STORY-2254 | ai:claude
-            let spec = match (spec.clone(), spec_positional.clone()) {
+            let spec = match (spec.clone(), codex_bg.unwrap().clone()) {
                 (Some(flag), Some(positional)) if flag != positional => anyhow::bail!(
                     "conflicting specs: --spec {flag} and positional {positional}; give one"
                 ),
@@ -9323,6 +9342,9 @@ fn agent_containment_posture(config: &AgentLaunchConfig) -> &'static str {
 #[cfg(test)]
 #[path = "tests/story_2215_inline_grant_env_tests.rs"]
 mod story_2215_inline_grant_env_tests;
+#[cfg(test)]
+#[path = "tests/story_4486_entered_role_tests.rs"]
+mod story_4486_entered_role_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_2385_vendor_routing_tests.rs"]
