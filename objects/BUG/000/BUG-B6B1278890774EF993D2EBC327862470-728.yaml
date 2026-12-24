@@ -19,8 +19,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-24T23:38:59.792205938Z
+modified_at: 2026-12-24T23:42:12.645452732Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3a57aa12
 comments:
 - id: 01a2aa24-72f9-7c82-b1f6-e1699cf314bc
   author: joe
@@ -36,6 +38,18 @@ comments:
   modified_at: 2026-12-24T23:38:59.792201504Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa6f-06a5-74d0-974a-a63791ee2b1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a57aa12
+
+    from-review:PR-6541
+    Reviewed sha: a814c7bff2f8937e4c6ccb9b849deaaf75202600
+
+    BUG-3004 AC1 says “/var/tmp is private, writable and empty at the start; nothing written there reaches the host”. With a seat outside /var/tmp and an existing seat target /var/tmp/build, lane_job.rs:1236–1254 supplies that directory as rw. The new order at session/containment.rs:2309 leaves the later --bind-try visible. The job starts with build present and writes under it reach the host. This is an existing write grant, but the claimed empty/private result has only two stated exceptions. Resolve the scope with product and cover the actual mount behavior.
+  created_at: 2026-12-24T23:42:12.645449442Z
+  modified_at: 2026-12-24T23:42:12.645449442Z
+  session_id: 01a2aa6d34bd
 history:
 - id: 01a2aa24-6597-7d12-bed3-7c63186c5dac
   author: joe
