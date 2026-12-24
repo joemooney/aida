@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:28:37.253521601Z
-modified_at: 2026-12-17T10:22:40.167296850Z
+modified_at: 2026-12-24T19:31:45.491174961Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1bf7eb60
@@ -447,6 +447,12 @@ comments:
   modified_at: 2026-12-17T10:22:38.000492879Z
   session_id: 01a2831f-89d8-7ae3-8c56-aac7d37a8084
   harness_version: 2.1.351 (Claude Code)
+- id: 01a2a989-bcd0-7aa0-aed9-19168e7e95d3
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Three rejected designs. What is still missing is written on TASK-3743, its parent; a new design starts there.'
+  created_at: 2026-12-24T19:31:45.491174961Z
+  modified_at: 2026-12-24T19:31:45.491174961Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a24478-48a9-7b42-bcdd-b99d31b27455
   author: joe
