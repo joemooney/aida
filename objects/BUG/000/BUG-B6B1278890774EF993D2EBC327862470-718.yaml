@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T00:08:05.659193179Z
-modified_at: 2026-12-23T07:18:02.674230620Z
+modified_at: 2026-12-24T19:25:54.573780425Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd539a4
@@ -21,6 +21,7 @@ tags:
 - deferred-comment:finding-hash:e008a96e
 - handshake
 - mailbox
+- operator-held
 comments:
 - id: 01a2a049-3b9c-7a60-9513-587d19236ad7
   author: joe
@@ -294,6 +295,16 @@ comments:
   modified_at: 2026-12-23T07:18:02.674230620Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
+history:
+- id: 01a2a984-6242-7df2-ace5-aeab7d151d34
+  author: joe
+  timestamp: 2026-12-24T19:25:55.138112303Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+deferred: true
+deferred_at: 2026-12-24T19:25:54.573780425Z
+deferred_until: manual:advisor
+deferred_reason: 'Advisor 2026-12-24: the alarm is fixed; what is left is prevention, only a sketch. Reopen when .aida/mailbox/.source-id goes missing again'
 filed_at:
   code_sha: 153c1173422a855f584c08fdab3800e1679b253e
   branch: main
