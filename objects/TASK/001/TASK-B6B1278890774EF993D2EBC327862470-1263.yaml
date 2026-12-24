@@ -13,13 +13,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-23T19:52:13.251872149Z
-modified_at: 2026-12-24T19:36:42.587848672Z
+modified_at: 2026-12-24T19:36:47.273937925Z
 req_type: Task
 tags:
 - ci
 - from-work-ci
 - gate
-- operator-held
 comments:
 - id: 01a28d12-1c6e-7060-8f59-26277807ddf4
   author: joe
@@ -56,10 +55,11 @@ history:
   author: joe
   timestamp: 2026-11-23T19:56:56.418080971Z
   changes: []
-deferred: true
-deferred_at: 2026-11-23T19:56:56.341123421Z
-deferred_until: date:2026-12-15
-deferred_reason: 'advisor-122 12:56: no supported host (imac, dell1, GitHub runners all Python 3.12) lacks tomllib; revisit if one appears. NOTE (product-15): the item came from Joe''s WORK CI report, so the work CI host may run Python < 3.11; if so, un-defer: main, strict, drive.'
+- id: 01a2a98e-5963-77f2-8411-f59472529d8f
+  author: joe
+  timestamp: 2026-12-24T19:36:48.227633245Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: f1a50179e5a3640451b4232e08f2e589df93e7d5
   branch: main
