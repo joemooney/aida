@@ -22,7 +22,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-14T08:54:58.031000443Z
-modified_at: 2026-12-15T23:05:13.635555032Z
+modified_at: 2026-12-24T19:27:32.085371033Z
 req_type: Bug
 tags:
 - agy
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-15T23:03:28.802802316Z
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
   harness_version: 2.1.348 (Claude Code)
+- id: 01a2a985-ddf8-76c0-8bde-dd71ac1b17ac
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): No agy lanes run, so it cannot occur. If STORY-2460 brings them back, classify ''Output retries exhausted'' there.'
+  created_at: 2026-12-24T19:27:32.085371033Z
+  modified_at: 2026-12-24T19:27:32.085371033Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a273c3-a11d-7cf0-827e-1b1afccc5d30
   author: joe
