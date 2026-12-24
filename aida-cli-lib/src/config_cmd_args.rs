@@ -158,7 +158,12 @@ pub enum ConfigPermissionsCommand {
     // trace:BUG-1667 | ai:claude
     Set {
         /// Permission posture to write.
-        tier: ConfigPermissionTier,
+        tier: ConfigPermissionSetTier,
+
+        /// Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation.
+        // trace:STORY-4487 | ai:codex
+        #[clap(long, value_name = "ROLE")]
+        role: Option<String>,
 
         /// Write user-global files under `~/.aida` and `~/.codex`.
         #[clap(long, conflicts_with = "local")]
@@ -168,6 +173,15 @@ pub enum ConfigPermissionsCommand {
         #[clap(long)]
         local: bool,
     },
+}
+
+// trace:STORY-4487 | ai:codex
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum ConfigPermissionSetTier {
+    Contained,
+    Native,
+    Bypass,
+    Uncontained,
 }
 
 // trace:STORY-1128 | ai:codex

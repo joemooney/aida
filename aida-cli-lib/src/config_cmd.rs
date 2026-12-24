@@ -1350,14 +1350,37 @@ pub(crate) fn handle_config_permissions_command(cmd: &ConfigPermissionsCommand) 
                 render_permission_posture_report(&report, *verbose);
             }
         }
-        ConfigPermissionsCommand::Set { tier, user, local } => {
+        ConfigPermissionsCommand::Set {
+            tier,
+            local,
+            role: Some(role),
+            ..
+        } => set_role_posture(
+            &crate::agent_launch_project_root_from(&find_project_root()?),
+            *tier,
+            role,
+            *local,
+            &mut std::io::stdin().lock(),
+            &mut std::io::stdout(),
+        )?,
+        ConfigPermissionsCommand::Set {
+            tier, user, local, ..
+        } => {
+            let tier = match tier {
+                ConfigPermissionSetTier::Contained => ConfigPermissionTier::Contained,
+                ConfigPermissionSetTier::Native => ConfigPermissionTier::Native,
+                ConfigPermissionSetTier::Bypass => ConfigPermissionTier::Bypass,
+                ConfigPermissionSetTier::Uncontained => {
+                    anyhow::bail!("Use `aida config permissions set uncontained --role <ROLE>`.")
+                }
+            };
             let project_root = main_worktree_root_from(&find_project_root()?);
             let scope = PermissionPostureScope::from_flags(*user, *local)?;
             // trace:BUG-1667 | ai:claude
             let stdin = std::io::stdin();
             let Some(result) = set_permission_posture_gated(
                 &project_root,
-                *tier,
+                tier,
                 scope,
                 bypass_confirm_terminal(),
                 &mut stdin.lock(),
@@ -1423,11 +1446,90 @@ fn confirm_bypass_at_terminal(
         scope.label()
     );
     let _ = out.flush();
+    confirmed_yes(input)
+}
+
+fn confirmed_yes(input: &mut dyn std::io::BufRead) -> bool {
     let mut answer = String::new();
     match input.read_line(&mut answer) {
         Ok(0) | Err(_) => false,
         Ok(_) => matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes"),
     }
+}
+
+// trace:STORY-4487 | ai:codex
+fn set_role_posture(
+    root: &std::path::Path,
+    tier: ConfigPermissionSetTier,
+    role: &str,
+    local: bool,
+    input: &mut dyn std::io::BufRead,
+    out: &mut dyn std::io::Write,
+) -> Result<()> {
+    use ConfigPermissionSetTier::*;
+    if local || !matches!(tier, Contained | Uncontained) {
+        anyhow::bail!("Use `aida config permissions set <contained|uncontained> --role <ROLE>` for the user's file.");
+    }
+    if role.is_empty()
+        || !role
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'))
+    {
+        anyhow::bail!(
+            "Use a nonempty role name with only lowercase ASCII letters, digits, - and _."
+        );
+    }
+    if tier == Uncontained {
+        if !bypass_confirm_terminal() {
+            anyhow::bail!("Setting an uncontained role requires a person at an interactive terminal on stdin and stdout.");
+        }
+        write!(out, "Later `aida agent new --role {role}` launches will run without the sandbox and without permission prompts. Allow this for {role}? [y/N]: ")?;
+        out.flush()?;
+        if !confirmed_yes(input) {
+            writeln!(out, "Role unchanged, nothing was written.")?;
+            return Ok(());
+        }
+    }
+    write_role_posture(root, role, tier == Contained, out)
+}
+
+fn write_role_posture(
+    root: &std::path::Path,
+    role: &str,
+    contained: bool,
+    out: &mut dyn std::io::Write,
+) -> Result<()> {
+    let path = aida_home_dir()
+        .context("cannot resolve home directory")?
+        .join(".aida/agents.toml");
+    let mut doc = load_edit_doc(&path)?;
+    let mut table = doc.as_table_mut();
+    for key in ["agents", "roles", role] {
+        if table.contains_key(key) && !table.contains_table(key) {
+            anyhow::bail!("{}: expected a table for {key}", path.display());
+        }
+        table = ensure_child_table(table, key);
+    }
+    let item = table.entry("contained").or_insert(value(contained));
+    let Some(old) = item.as_value_mut().filter(|v| v.is_bool()) else {
+        anyhow::bail!(
+            "{}: expected a boolean for {role}.contained",
+            path.display()
+        );
+    };
+    let mut updated = toml_edit::Value::from(contained);
+    *updated.decor_mut() = old.decor().clone();
+    *old = updated;
+    let backup = backup_file(&path)?;
+    save_edit_doc(&path, &doc)?;
+    writeln!(out, "  wrote {}", path.display())?;
+    writeln!(out, "  backup {}", backup.display())?;
+    let row = crate::agent_config::role_containment_rows(root)?
+        .into_iter()
+        .find(|row| row.role == role)
+        .context("role missing after write")?;
+    writeln!(out, "  {role}: {}", role_effect(&row))?;
+    Ok(())
 }
 
 /// `config permissions set <tier>` with the human gate on the bypass tier.
@@ -6590,9 +6692,88 @@ mod bug_1667_bypass_gate_tests {
 
     fn set_cmd(tier: ConfigPermissionTier, user: bool) -> ConfigPermissionsCommand {
         ConfigPermissionsCommand::Set {
-            tier,
+            tier: match tier {
+                ConfigPermissionTier::Contained => ConfigPermissionSetTier::Contained,
+                ConfigPermissionTier::Native => ConfigPermissionSetTier::Native,
+                ConfigPermissionTier::Bypass => ConfigPermissionSetTier::Bypass,
+            },
+            role: None,
             user,
             local: !user,
+        }
+    }
+
+    #[test]
+    fn story_4487_set_role() {
+        use ConfigPermissionSetTier::*;
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let home = tempfile::tempdir().unwrap();
+        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        seed(root);
+        seed(home.path());
+        let path = home.path().join(".aida/agents.toml");
+        let backup = backup_path(&path);
+        let original =
+            "[agents.roles.advisor]\ncontained = true # keep\n[agents.roles.other]\nkey = 1\n";
+        std::fs::write(&path, original).unwrap();
+        let read = |path: &std::path::Path| std::fs::read_to_string(path).unwrap();
+        let run = |tier, role: &str, local, answer: &str| {
+            let mut out = Vec::new();
+            set_role_posture(root, tier, role, local, &mut answer.as_bytes(), &mut out)?;
+            Ok::<_, anyhow::Error>(String::from_utf8(out).unwrap())
+        };
+        for (stdin, stdout) in [(true, false), (false, true)] {
+            let _seam = Seam::pin(root, stdin, stdout);
+            assert!(run(Uncontained, "advisor", false, "y").is_err());
+            assert_eq!(read(&path), original);
+            assert!(!backup.exists());
+        }
+        let _seam = Seam::pin(root, true, true);
+        for answer in ["n", "\n", ""] {
+            let out = run(Uncontained, "advisor", false, answer).unwrap();
+            assert!(out.contains("nothing was written"));
+            assert_eq!(read(&path), original);
+            assert!(!backup.exists());
+        }
+        let out = run(Uncontained, "advisor", false, "y").unwrap();
+        assert!(out.contains("without the sandbox and without permission prompts"));
+        assert_eq!(read(&backup), original);
+        assert_eq!(read(&path), original.replace("true", "false"));
+        let active = |role| crate::agent_config::load_role_uncontained(root, role).unwrap();
+        assert!(active("advisor"));
+        assert!(!active("other"));
+        let project_file = root.join(".aida/agents.toml");
+        std::fs::write(&project_file, original).unwrap();
+        let out = run(Uncontained, "advisor", false, "yes").unwrap();
+        assert!(out.contains("project `true` overrides it"));
+        assert!(!active("advisor"));
+        let _seam = Seam::pin(root, false, false);
+        let out = run(Contained, "advisor", false, "").unwrap();
+        assert!(out.contains("follows the general setting"));
+        assert_eq!(read(&path), original);
+        assert_eq!(read(&project_file), original);
+        assert_eq!(read(&home.path().join(".codex/config.toml")), SEEDED_CODEX);
+        let prior = read(&backup);
+        for tier in [Native, Bypass] {
+            assert!(run(tier, "advisor", false, "y").is_err());
+        }
+        assert!(run(Contained, "advisor", true, "").is_err());
+        assert!(run(Contained, "a.b", false, "").is_err());
+        assert!(run(Contained, "", false, "").is_err());
+        let cmd = ConfigPermissionsCommand::Set {
+            tier: Uncontained,
+            role: None,
+            user: true,
+            local: false,
+        };
+        assert!(handle_config_permissions_command(&cmd).is_err());
+        assert_eq!(read(&path), original);
+        for body in ["[agents]\nroles = { other = {} }", "[agents]\n[agents]\n"] {
+            std::fs::write(&path, body).unwrap();
+            assert!(run(Contained, "advisor", false, "").is_err());
+            assert_eq!(read(&path), body);
+            assert_eq!(read(&backup), prior);
         }
     }
 
