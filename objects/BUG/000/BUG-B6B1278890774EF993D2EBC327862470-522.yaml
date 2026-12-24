@@ -8,17 +8,18 @@ description: |
   ## Acceptance
   - AC1: `aida queue rework` / a lane-run resume ADOPTS an existing retained clone + journal entry for the SAME spec/PR (no force-claim, no salvage, no attestation) and continues from its staged merge, verifying the tree matches the journal (original_head, conflict paths) before adopting; any mismatch → refuse with guidance.
   - AC2: A test where a punted conflict lane (staged merge + journal entry + retained lease) is resumed by the next dispatch, which finishes the merge in the same seat.
-status: Approved
+status: Rejected
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-24T19:26:57.089515550Z
+modified_at: 2026-12-24T19:27:04.010707378Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:49b9e1d5
 - deferred-comment:finding-hash:df3716eb
 - deferred-comment:finding-hash:e40731c6
+- groom-2026-12-24
 - lanes
 - repair
 - strict
@@ -1507,6 +1508,22 @@ history:
   timestamp: 2026-12-24T19:26:57.690741158Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a985-6ca6-76f1-a79c-3852940cbdec
+  author: joe
+  timestamp: 2026-12-24T19:27:03.334275703Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a985-6f4a-7d23-a51d-bf27772609c1
+  author: joe
+  timestamp: 2026-12-24T19:27:04.010698839Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:49b9e1d5, deferred-comment:finding-hash:df3716eb, deferred-comment:finding-hash:e40731c6, lanes, repair, strict
+    new_value: deferred-comment:finding-hash:49b9e1d5, deferred-comment:finding-hash:df3716eb, deferred-comment:finding-hash:e40731c6, groom-2026-12-24, lanes, repair, strict
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
   branch: main
