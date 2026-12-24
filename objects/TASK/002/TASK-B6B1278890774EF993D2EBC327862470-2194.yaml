@@ -17,12 +17,12 @@ description: |
   1. A test with a denied socket sees the plain cause and a command that parses with the real argument parser. Other socket errors keep their present text.
   2. The same denial with no dispatch mandate names the mandate.
   3. No limit, slot rule, sandbox rule or authority changes, and nothing is launched or queued automatically.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T13:37:47.728854307Z
+modified_at: 2026-12-24T14:15:39.871387331Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -406,6 +406,11 @@ comments:
   created_at: 2026-12-24T13:37:47.728850017Z
   modified_at: 2026-12-24T13:37:47.728850017Z
   session_id: 01a2a843b16f
+- id: 01a2a868-565f-7222-bfe6-b0b6314d24a2
+  author: lane-recovery
+  content: Reference merge `7b829cd0e980baede88a45bff1ea062bfc27aa2d` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-24T14:15:39.871372722Z
+  modified_at: 2026-12-24T14:15:39.871372722Z
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
@@ -583,6 +588,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2a868-565f-7222-bfe6-b0c55daf9756
+  author: lane-recovery
+  timestamp: 2026-12-24T14:15:39.871387261Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: cefb88d812b8ce662c45a528cebcfd1c2d7efe77
