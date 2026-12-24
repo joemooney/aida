@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-24T15:50:58.460840674Z
+modified_at: 2026-12-24T15:54:41.694664593Z
 req_type: Story
 tags:
 - cli
@@ -363,6 +363,20 @@ comments:
   modified_at: 2026-12-24T15:50:58.460832175Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8c3-0157-7711-923a-28cd53f60a6b
+  author: joe
+  content: |-
+    ADVISOR RULING, #6532 (STORY-4482), fix round 1 of 1, head 0ea74bdce9593d4a41a240574ae120612ed0a4d7.
+    The codex finding is correct: task_4292_confirmation_must_be_typed_at_terminal compares the child's plain text (NO_COLOR=1) with type_exactly rendered under the PARENT's colour policy. Run from a colour terminal, the test fails; in CI it is green. The product code has no finding.
+    FIX, tests only:
+    1. In that test the expected text is the plain literal ending: "To confirm, type exactly:\n\n    uncontained\n\n>". The child also gets env_remove("CLICOLOR_FORCE"), because that variable wins over NO_COLOR.
+    2. The same env_remove for the child in story_4482_ask_to_type_tests.rs, which has the same weakness.
+    3. The solo test compares two texts of the same process and stays, unless you see it change between the two calls.
+    PROOF: the story_4482 and task_4292 tests once without a terminal and once under a pseudo-terminal (`script -qec "<test binary> <filter>" /dev/null`) with NO_COLOR, CLICOLOR and CLICOLOR_FORCE unset, both green; the old assertion under the pseudo-terminal red. check-ci-fast is needed again before the push. No repeat of the earlier must-fails: the product code is unchanged.
+    At most 10 added lines. New commit on the same branch, no force push, lease ended after the push. Lands on a clean approval only.
+  created_at: 2026-12-24T15:54:41.694664593Z
+  modified_at: 2026-12-24T15:54:41.694664593Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
