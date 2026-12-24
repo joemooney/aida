@@ -8,7 +8,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-07T19:00:59.333302288Z
-modified_at: 2026-12-24T19:33:36.732452567Z
+modified_at: 2026-12-24T19:33:44.421120630Z
 req_type: Spike
 tags:
 - operator-held
@@ -25,6 +25,12 @@ comments:
   content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Joe''s own decision after SPIKE-711; not taken up since 2026-11-21. Taken as "no for now" on his word of 2026-12-24 to thin out the backlog; he has been told.'
   created_at: 2026-12-24T19:31:28.733382731Z
   modified_at: 2026-12-24T19:31:28.733382731Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a98b-8cc5-7962-9194-95dab5e8ce64
+  author: joe
+  content: 'ADVISOR 2026-12-24: the rejection of today is withdrawn, it was my mistake: a ruling by Joe on this spec keeps it deferred. State as before: approved and deferred.'
+  created_at: 2026-12-24T19:33:44.421120630Z
+  modified_at: 2026-12-24T19:33:44.421120630Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1b762-d51a-7e60-9a90-b0d7b2833703
