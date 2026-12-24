@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:04:55.056345984Z
-modified_at: 2026-12-24T14:15:39.871387331Z
+modified_at: 2026-12-24T15:08:31.907539250Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0a56a41f
@@ -411,6 +411,13 @@ comments:
   content: Reference merge `7b829cd0e980baede88a45bff1ea062bfc27aa2d` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-24T14:15:39.871372722Z
   modified_at: 2026-12-24T14:15:39.871372722Z
+- id: 01a2a898-bdde-7f01-b966-ac22bc90b23b
+  author: joe
+  content: 'Complete, 2026-12-24. Landed: #6423, #6516, #6522, #6526 (4c79cc26061). LIVE at 08:08 on the installed build 4c79cc26061, from inside a real agent sandbox: the refusal says ''This shell runs in a sandbox that does not let it start a lane. Nothing was started.'', and its help holds the whole ''aida dispatch request impl'' command with spec, branch, vendor and brief, also for an invalid branch and for main. No lane, branch or dispatch request came out of the check. Criterion 1: denied_bind_suggests_a_parseable_dispatch_request (the printed command goes through a shell and the real argument parser) and other_bind_errors_keep_the_host_slot_message. Criterion 2: the same test without a mandate expects ''The operator must first start a mandate that covers dispatch.'' in the text and in the agent output. Criterion 3: only messages and their order changed, checked in the reviews. The advisor''s role text names aida dispatch request impl, and its help says ''the project''s default branch''. Known and not planned: a brief file whose NAME contains a line break has its command split over two help items for an agent.'
+  created_at: 2026-12-24T15:08:31.907539250Z
+  modified_at: 2026-12-24T15:08:31.907539250Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29995-f045-77c1-90a2-05690b86f45a
   author: joe
