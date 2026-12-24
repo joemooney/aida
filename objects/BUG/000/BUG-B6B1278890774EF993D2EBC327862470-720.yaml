@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T18:15:10.137388539Z
+modified_at: 2026-12-24T18:15:13.892609230Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1151,6 +1151,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-24T18:15:09.376352484Z
   modified_at: 2026-12-24T18:15:09.376352484Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a943-a88a-75b0-9f3f-fead03efefef
+  author: joe
+  content: 'PR 6519 r4: a refused removal of bypass flags must keep other valid settings changes'
+  created_at: 2026-12-24T18:15:13.290803123Z
+  modified_at: 2026-12-24T18:15:13.290803123Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
