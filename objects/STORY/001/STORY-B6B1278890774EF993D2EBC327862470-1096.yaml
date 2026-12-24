@@ -9,13 +9,15 @@ description: |
   - Accept short sequence numbers (e.g. `411` or `#411`, scoped by `--channel` when specified) in `aida msg show`, `aida msg save`, and `aida msg reply`.
   - Fail closed with an explicit ambiguity list if the same sequence number matches messages from multiple senders/branches, prompting the user to add `--from` or the full ID.
   - Preserve full-ID lookup in all three commands and the existing `show --last` behavior.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-18T17:29:46.783834794Z
-modified_at: 2026-12-24T19:33:56.264851603Z
+modified_at: 2026-12-24T19:34:00.275002598Z
 req_type: Story
+tags:
+- groom-2026-12-24
 comments:
 - id: 01a28d0f-6b0b-7a02-ba99-b6e4a90c1e79
   author: joe
@@ -103,6 +105,22 @@ history:
       - Accept short sequence numbers (e.g. `411` or `#411`, scoped by `--channel` when specified) in `aida msg show`, `aida msg save`, and `aida msg reply`.
       - Fail closed with an explicit ambiguity list if the same sequence number matches messages from multiple senders/branches, prompting the user to add `--from` or the full ID.
       - Preserve full-ID lookup in all three commands and the existing `show --last` behavior.
+- id: 01a2a98b-c743-7a61-b36f-b4b1f6407bcf
+  author: joe
+  timestamp: 2026-12-24T19:33:59.747634884Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2a98b-c952-76f0-a9bc-8b64ffe2b49c
+  author: joe
+  timestamp: 2026-12-24T19:34:00.275001166Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 filed_at:
   code_sha: 97f47459e01748aef5cbd2a1bbbb8301ce4f935a
   branch: main
