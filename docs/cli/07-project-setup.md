@@ -854,8 +854,8 @@ retains the complete structured report regardless of verbosity.
 When either `~/.aida/agents.toml` or the project's `.aida/agents.toml` names a
 role under `[agents.roles]`, `show` adds a "Roles:" section: each role is
 `uncontained` or `no override`, with its effect. An uncontained role asks for uncontained
-launches with `aida agent new <vendor> --role <role>` (not with `--spec`, `--bg`, `--sandbox`,
-`--permission-mode` or `--no-default-flags`); a contained parent can still refuse it. A project
+launches with `aida agent new <vendor> --role <role>` (not for a spec launch, a background launch,
+or one that sets its own sandbox or permission options); a contained parent can still refuse it. A project
 `contained = false` is shown as ignored, because only `~/.aida/agents.toml` can
 turn containment off. JSON has `roles` (always) and `roles_error` (on a bad value).
 <!-- trace:STORY-4487 | ai:claude -->
