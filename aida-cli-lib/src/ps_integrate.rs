@@ -3983,7 +3983,10 @@ mod story_4484_pid_lookup_tests {
             "{}",
             chain[0].name
         );
-        assert_eq!(chain[1].pid, std::os::unix::process::parent_id());
+        // live_ancestry stops before PID 1, so a child of PID 1 has no second entry.
+        let parent = std::os::unix::process::parent_id();
+        let second = chain.get(1).map(|entry| entry.pid);
+        assert_eq!(second, (parent != 1).then_some(parent), "{}", chain.len());
         assert!(aida_core::liveness::process_start_time(me).is_some());
         assert!(super::pid_start_time(me).is_some());
         let mut child = std::process::Command::new("true").spawn().unwrap();
