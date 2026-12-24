@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T04:53:48.124239076Z
-modified_at: 2026-12-24T19:26:41.351043952Z
+modified_at: 2026-12-24T19:33:48.636990192Z
 req_type: Story
 comments:
 - id: 01a22acf-e58b-7021-930d-851cc88b5bd2
@@ -83,6 +83,12 @@ comments:
   content: Product report-shape clarification for the signed design. The current human preview separately lists recommendations and planned additions. The handler JSON serializes AllowlistReport, without the PlannedEdit list. If the independent preview-format defect is repaired, a machine client still cannot use a recommended setting as proof of a planned addition or successful write. The transaction acceptance should label recommendations, changed keys and per-document outcomes explicitly. In a later-file read error, any already-published earlier document must remain visible in the result. The current generic nothing-was-written wording can describe only the failed file unless whole-batch atomicity is proven. Source only; no write mode ran.
   created_at: 2026-12-19T11:54:30.341189928Z
   modified_at: 2026-12-19T11:54:30.341189928Z
+- id: 01a2a98b-9d2f-7d11-b456-2d56f99d3200
+  author: joe
+  content: 'REJECTED by the advisor, 2026-12-24 (thinning out the backlog, Joe''s word of 12:20; it can be reopened): Closed after six rounds, and no harm was seen.'
+  created_at: 2026-12-24T19:33:48.636990192Z
+  modified_at: 2026-12-24T19:33:48.636990192Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a22ad2-4b9e-7400-a20b-35514fb835e5
   author: joe
