@@ -13,12 +13,12 @@ description: |
   - [x] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
   - [x] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
   - [x] Tests assert the text of the refusals with integrator as the last-used role.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T17:36:41.567375021Z
-modified_at: 2026-12-24T21:12:47.125124260Z
+modified_at: 2026-12-24T21:12:52.320509889Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4160547e
@@ -226,6 +226,15 @@ history:
       - [x] No refusal, skill or document says that an interactive session is enough to approve, to set a mode or to queue at filing; each names the advisor role and the command `aida role enter advisor`.
       - [x] A refusal that needs advisor authority never recommends entering another role. A rejected grant (expired, revoked) is still named.
       - [x] Tests assert the text of the refusals with integrator as the last-used role.
+- id: 01a2a9e6-4d60-79f3-8fad-d9a9a182b281
+  author: joe
+  timestamp: 2026-12-24T21:12:52.320501057Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 514bef63efc29bdd5154d3e12fdd5a194f1dd2a5
@@ -236,3 +245,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-24T21:12:52.146386418Z
