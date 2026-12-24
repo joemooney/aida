@@ -20,11 +20,10 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-22T19:14:53.489586279Z
-modified_at: 2026-12-24T19:36:16.624849323Z
+modified_at: 2026-12-24T19:36:20.839722760Z
 req_type: Task
 tags:
 - mass-change
-- operator-held
 - review-follow-up
 comments:
 - id: 01a205b9-e87d-7891-92cf-ef6a6f3c6a40
@@ -54,10 +53,11 @@ history:
   author: joe
   timestamp: 2026-11-23T00:09:38.354441253Z
   changes: []
-deferred: true
-deferred_at: 2026-11-23T00:09:38.224020560Z
-deferred_until: date:2026-12-15
-deferred_reason: Follow-ups of TASK-3827 (#4381 closed under the round cap); resurfaces with TASK-3827 after BUG-2715
+- id: 01a2a98d-f055-7303-9155-47c0f21b3d3d
+  author: joe
+  timestamp: 2026-12-24T19:36:21.333415144Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: aa567732958f669b69ec5848863ea0b13c800db5
   branch: main
