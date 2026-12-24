@@ -1,0 +1,36 @@
+id: 01a2a6e3-f3cb-70b2-bc60-a620b5efa14d
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1129
+title: 'Review PR-6517: [AI:claude] feat(config): permissions show lists each role''s containment setting (Refs STORY-4487)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a6cc`) for branch `story-4487-show-roles`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6517>
+  - Branch: `story-4487-show-roles` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4487
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6517` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T07:11:26.667265544Z
+modified_at: 2026-12-24T07:11:26.667265544Z
+req_type: Story
+filed_at:
+  code_sha: 3e3176240d4d84c4697d33dbfa1fe9ae155860fc
+  branch: story-4487-show-roles
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f3462d576b
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
