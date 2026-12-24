@@ -1242,6 +1242,10 @@ pub(crate) struct PermissionPostureReport {
     pub confirm_bypass_source: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub findings: Vec<PermissionPostureFinding>,
+    // trace:STORY-4487 | ai:claude
+    pub roles: Vec<crate::agent_config::RoleContainment>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roles_error: Option<String>,
 }
 
 // trace:STORY-1127 | ai:codex
@@ -2007,9 +2011,16 @@ pub(crate) fn permission_posture_report(project_root: &std::path::Path) -> Permi
         .flat_map(|a| a.findings.iter().cloned())
         .collect();
     let confirm = crate::bypass_confirm::load(project_root);
+    // trace:STORY-4487 | ai:claude
+    let (roles, roles_error) = match crate::agent_config::role_containment_rows(project_root) {
+        Ok(roles) => (roles, None),
+        Err(error) => (Vec::new(), Some(format!("{error:#}"))),
+    };
     PermissionPostureReport {
         agents,
         findings,
+        roles,
+        roles_error,
         confirm_bypass: if confirm.on { "on" } else { "off" }.to_string(),
         confirm_bypass_source: confirm.source,
     }
@@ -2084,12 +2095,43 @@ fn render_permission_posture_report(report: &PermissionPostureReport, verbose: b
             );
         }
     }
+    // trace:STORY-4487 | ai:claude
+    if !report.roles.is_empty() || report.roles_error.is_some() {
+        println!("  {}", "Roles:".cyan());
+    }
+    for role in &report.roles {
+        let state = if role.uncontained {
+            "uncontained"
+        } else {
+            "no override"
+        };
+        println!("    {:<12} {:<12} {}", role.role, state, role_effect(role));
+    }
+    if let Some(error) = &report.roles_error {
+        println!("    {} {error}", "error:".red());
+    }
     if verbose && report.findings.is_empty() {
         println!();
         println!(
             "  {}Consistency check: no dangerous permission-posture inconsistencies detected (see launch readiness above)",
             crate::glyphs::terminal_marker(crate::glyph(crate::glyphs::Glyph::Check)).green()
         );
+    }
+}
+
+// trace:STORY-4487 | ai:claude
+fn role_effect(role: &crate::agent_config::RoleContainment) -> String {
+    let name = &role.role;
+    match (role.uncontained, role.user, role.project) {
+        (true, ..) => format!(
+            "applies to `aida agent new <vendor> --role {name}`; not with --spec, --bg, \
+             --sandbox, --permission-mode or --no-default-flags"
+        ),
+        (false, Some(false), Some(true)) => "kept contained by the project".to_string(),
+        (false, _, Some(false)) => "project `contained = false` ignored: only \
+             ~/.aida/agents.toml can turn containment off"
+            .to_string(),
+        _ => "contained".to_string(),
     }
 }
 
@@ -5573,6 +5615,53 @@ mod bug_533_config_show_tests {
             .headless_flags
             .windows(2)
             .any(|w| w[0] == "--permission-mode" && w[1] == "dontAsk"));
+    }
+
+    // trace:STORY-4487 | ai:claude
+    #[test]
+    fn permission_posture_lists_role_containment() {
+        use crate::agent_config::RoleContainment;
+        let dir = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
+        std::fs::create_dir_all(home.path().join(".aida")).unwrap();
+        let write = |root: &std::path::Path, body: &str| {
+            std::fs::write(root.join(".aida/agents.toml"), body).unwrap()
+        };
+        let empty = serde_json::to_value(permission_posture_report(dir.path())).unwrap();
+        assert_eq!(empty["roles"], serde_json::json!([]));
+        assert!(empty.get("roles_error").is_none());
+        let row = |role: &str, user, project, uncontained| RoleContainment {
+            role: role.into(),
+            user,
+            project,
+            uncontained,
+        };
+        write(home.path(), "[agents.roles.advisor]\ncontained = false\n[agents.roles.product]\ncontained = false\n");
+        write(dir.path(), "[agents.roles.product]\ncontained = true\n[agents.roles.reviewer]\ncontained = false\n");
+        let report = permission_posture_report(dir.path());
+        assert_eq!(report.roles_error, None);
+        assert_eq!(
+            report.roles,
+            vec![
+                row("advisor", Some(false), None, true),
+                row("product", Some(false), Some(true), false),
+                row("reviewer", None, Some(false), false),
+            ]
+        );
+        assert_eq!(
+            role_effect(&report.roles[1]),
+            "kept contained by the project"
+        );
+        assert!(role_effect(&report.roles[2]).contains("ignored"));
+        write(dir.path(), "[agents.roles.product]\ncontained = \"no\"\n");
+        let report = permission_posture_report(dir.path());
+        assert!(report
+            .roles_error
+            .as_deref()
+            .is_some_and(|e| e.contains("must be a boolean")));
+        assert_eq!(report.agents.len(), 3);
     }
 
     #[test]
