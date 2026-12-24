@@ -33,7 +33,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-23T01:51:28.894424654Z
-modified_at: 2026-12-24T17:15:22.637372922Z
+modified_at: 2026-12-24T17:15:28.375388205Z
 req_type: Story
 tags:
 - closure:pending
@@ -65,6 +65,12 @@ comments:
   content: 'Merge reconciliation: GitHub PR #2150 is MERGED, and merge commit 27a2a394ead4c7aae3ff6fe370a23ca5b93e513e is an ancestor of origin/main at 1e594926d8c8a7246caa07afc93ac003e83f0f0b. This spec was Done; the legacy batch subject lacked the required trailing (SPEC-ID) trailer, so aida pull did not auto-complete it. Marking Completed based on the verified integration.'
   created_at: 2026-09-28T15:07:18.713385804Z
   modified_at: 2026-09-28T15:07:18.713385804Z
+- id: 01a2a90c-f5b9-7702-ad5c-010747cf7b1c
+  author: joe
+  content: 'ADVISOR 2026-12-24 10:17: reopened for one config line only: [watchdog] max_compactions_per_day = 14 in this project (brief-STORY-1462-compactions.md). Reason: compaction now comes at about 366k tokens instead of 967k. The spec''s work itself is finished; product sets it back to Completed when that PR has landed. The merge carries (Refs STORY-1462).'
+  created_at: 2026-12-24T17:15:28.375388205Z
+  modified_at: 2026-12-24T17:15:28.375388205Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a0d23e-abc5-7370-a49d-f07da3a56217
   author: aida-auto-bump
