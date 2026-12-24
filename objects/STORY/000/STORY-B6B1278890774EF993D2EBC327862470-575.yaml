@@ -117,13 +117,15 @@ description: |
   S3: Receipt v2 (producer, processor, store namespace); `list --json` reports refs, writer ids, and unknown when a receipt branch is unavailable.
   S4: relay alignment (R7).
   S5 (optional): AC8 and multi-producer fixtures.
-status: Approved
+status: Rejected
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T00:35:39.542243859Z
-modified_at: 2026-12-24T19:30:45.114202586Z
+modified_at: 2026-12-24T19:30:49.113711884Z
 req_type: Story
+tags:
+- groom-2026-12-24
 comments:
 - id: 01a1b895-7815-78d0-ba38-bbf9fe9f1533
   author: joe
@@ -397,6 +399,22 @@ history:
   timestamp: 2026-12-24T19:30:45.843123831Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a988-db9c-7b00-a642-90ab9cd3d3e9
+  author: joe
+  timestamp: 2026-12-24T19:30:48.348996984Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a988-de99-7913-a629-5f878f8f073c
+  author: joe
+  timestamp: 2026-12-24T19:30:49.113703038Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: ''
+    new_value: groom-2026-12-24
 execution_mode: drive
 filed_at:
   code_sha: 2782389cd8ad9240672ea95d0f2209c7f193700b
