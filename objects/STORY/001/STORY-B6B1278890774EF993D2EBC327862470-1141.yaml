@@ -1,0 +1,36 @@
+id: 01a2a922-e03c-7732-b136-b5848c9d51fb
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1141
+title: 'Review PR-6534: [AI:claude] fix(cli): shipping a batch and the destructive reset show the text to type on its own line (Refs STORY-4482)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2a906`) for branch `story-4482-last-prompts`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6534>
+  - Branch: `story-4482-last-prompts` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4482
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6534` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T17:39:24.860746681Z
+modified_at: 2026-12-24T17:39:24.860746681Z
+req_type: Story
+filed_at:
+  code_sha: df6b5956841eab83a293fc8193d84feec2ec1fed
+  branch: story-4482-last-prompts
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 514bef63efc
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
