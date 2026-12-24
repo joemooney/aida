@@ -1,0 +1,29 @@
+id: 01a2aa75-030c-7f22-8233-fc43ddab6f28
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-729
+agreed_id: BUG-3005
+title: A contained launch is refused when the sandbox's first process vanishes during the teardown check
+description: |
+  ## Why
+  After a contained probe or launch the supervisor checks that the sandbox's first process is gone, by reading /proc/<pid>/ns/pid (`require_namespace_gone` in containment/supervisor.rs). It accepts only "not found" as gone; every other error refuses at once. When the process vanishes during the read, the kernel answers EACCES or ESRCH for a moment. Then the launch is refused although all is well: "verify owned namespace teardown: Permission denied (os error 13)".
+
+  Seen: main's CI at 112a9ebe8ef was red with it (task_2705_trusted_snapshot_cannot_execute_stored_shell), and red main stops the promotion of new builds. Measured on Linux 7.0 with a small program: of 11300 vanishing processes 161 answered EACCES and 58 ESRCH first, then "not found".
+
+  ## Acceptance
+  - [ ] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
+  - [ ] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-24T23:48:44.940981034Z
+modified_at: 2026-12-24T23:48:44.940981034Z
+req_type: Bug
+filed_at:
+  code_sha: 13135493b8e3b4db9686aa6930b69546ca36aed8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 13135493b8e
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
