@@ -8,16 +8,18 @@ description: |
   Observed 2026-12-23: the aida-review-workbench advisor's supervisor started about 13:00 on 12-22, and Joe set advisor `contained = false` at 18:23. Its 22:51 generation still launched sandboxed with allowUnsandboxedCommands=false, so it couldn't reach the script deputy or fetch from GitLab, and every operator step bounced to Joe as a pasted command.
 
   ## Acceptance
-  - AC1: Before each relaunch, the supervisor re-reads the role's containment and permission settings. If they differ from the running generation's, it relaunches with the new ones only after the same consent the first launch needed (the bypass confirmation where configured), and prints one line naming the change.
+  - AC1: A change of the containment settings in agents.toml is announced to the running rotating seat in one line, and a bypass request that was removed there takes effect at the next relaunch.
   - AC2: If the settings can't be read at relaunch, the supervisor keeps the previous generation's (stricter-or-equal) settings and says so. It never loosens on a read failure.
   - AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation.
-  - AC4: Tests: a setting tightened between generations is applied; a setting loosened is applied only after consent; an unreadable agents.toml keeps the old settings.
+  - AC4: Tests: a removed bypass request is applied at the next relaunch; nothing a re-read file says adds a bypass; an unreadable agents.toml keeps the old settings.
+
+  Reduced on 2026-12-24 to what landed. What was taken out is named in the closing comment and in the follow-up draft.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T19:12:08.391461814Z
+modified_at: 2026-12-24T19:46:04.218491702Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1346,6 +1348,35 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a996-d53a-7b03-821e-d7122d977c73
+  author: joe
+  timestamp: 2026-12-24T19:46:04.218482471Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      A rotating Claude/Codex supervisor (`aida agent new … --rotate`, or `[agents.<vendor>] rotate = true`) reads containment and permission settings once, at start. Every relaunched generation keeps them, so a change to `~/.aida/agents.toml` (for example `[agents.roles.advisor] contained = false`) never reaches a seat whose supervisor started earlier.
+
+      Observed 2026-12-23: the aida-review-workbench advisor's supervisor started about 13:00 on 12-22, and Joe set advisor `contained = false` at 18:23. Its 22:51 generation still launched sandboxed with allowUnsandboxedCommands=false, so it couldn't reach the script deputy or fetch from GitLab, and every operator step bounced to Joe as a pasted command.
+
+      ## Acceptance
+      - AC1: Before each relaunch, the supervisor re-reads the role's containment and permission settings. If they differ from the running generation's, it relaunches with the new ones only after the same consent the first launch needed (the bypass confirmation where configured), and prints one line naming the change.
+      - AC2: If the settings can't be read at relaunch, the supervisor keeps the previous generation's (stricter-or-equal) settings and says so. It never loosens on a read failure.
+      - AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation.
+      - AC4: Tests: a setting tightened between generations is applied; a setting loosened is applied only after consent; an unreadable agents.toml keeps the old settings.
+    new_value: |
+      A rotating Claude/Codex supervisor (`aida agent new … --rotate`, or `[agents.<vendor>] rotate = true`) reads containment and permission settings once, at start. Every relaunched generation keeps them, so a change to `~/.aida/agents.toml` (for example `[agents.roles.advisor] contained = false`) never reaches a seat whose supervisor started earlier.
+
+      Observed 2026-12-23: the aida-review-workbench advisor's supervisor started about 13:00 on 12-22, and Joe set advisor `contained = false` at 18:23. Its 22:51 generation still launched sandboxed with allowUnsandboxedCommands=false, so it couldn't reach the script deputy or fetch from GitLab, and every operator step bounced to Joe as a pasted command.
+
+      ## Acceptance
+      - AC1: A change of the containment settings in agents.toml is announced to the running rotating seat in one line, and a bypass request that was removed there takes effect at the next relaunch.
+      - AC2: If the settings can't be read at relaunch, the supervisor keeps the previous generation's (stricter-or-equal) settings and says so. It never loosens on a read failure.
+      - AC3: `aida agent ls` shows each rotating seat's effective containment for its current generation.
+      - AC4: Tests: a removed bypass request is applied at the next relaunch; nothing a re-read file says adds a bypass; an unreadable agents.toml keeps the old settings.
+
+      Reduced on 2026-12-24 to what landed. What was taken out is named in the closing comment and in the follow-up draft.
 filed_at:
   code_sha: 1ff4d3fde0a901f6cadf4cee50591ca525fd4187
   branch: main
