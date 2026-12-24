@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:54:17.749789903Z
-modified_at: 2026-12-24T15:32:37.866573736Z
+modified_at: 2026-12-24T15:32:39.187219917Z
 req_type: Story
 tags:
 - launch
@@ -75,6 +75,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-24T15:32:37.647949430Z
   modified_at: 2026-12-24T15:32:37.647949430Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2a8ae-d1a6-7433-b704-75dc170d28a7
+  author: joe
+  content: 'PR 6530 r1: a positional spec must not get the entered role'
+  created_at: 2026-12-24T15:32:38.950945004Z
+  modified_at: 2026-12-24T15:32:38.950945004Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
