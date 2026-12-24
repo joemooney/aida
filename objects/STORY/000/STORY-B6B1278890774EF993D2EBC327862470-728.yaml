@@ -11,12 +11,11 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T10:27:58.135719171Z
-modified_at: 2026-12-24T19:30:10.787446625Z
+modified_at: 2026-12-24T19:30:16.071410861Z
 req_type: Story
 tags:
 - gate
 - integration
-- operator-held
 - track:main
 relationships:
 - rel_type: Child
@@ -85,10 +84,11 @@ history:
   session_id: 01a27b94-2202-7860-92fa-ccda3377382b
   harness_version: 2.1.348 (Claude Code)
   changes: []
-deferred: true
-deferred_at: 2026-12-15T23:05:20.835938236Z
-deferred_until: manual:advisor
-deferred_reason: the advisor lands promotions by hand; reopen when auto-train may land them
+- id: 01a2a988-6005-7812-92a9-b4f206c5e953
+  author: joe
+  timestamp: 2026-12-24T19:30:16.709095898Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: e81b5754d976b81d044bb5aff1f29ba97aeaa730
   branch: main
