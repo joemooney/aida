@@ -1,5 +1,6 @@
 id: 01a2a698-d8ab-7240-94d6-012ff6f8748c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1127
+agreed_id: STORY-4501
 title: 'Review PR-6515: [AI:claude] docs(templates): aida-evaluate asks contract clause questions only where a contract applies (Refs STORY-4465)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a1d5e4`) for branch `docs/story-4465-evaluate-scope`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T05:49:51.067949897Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2a6a3-de59-7d30-8542-6c74ed60a085
+  author: joe
+  timestamp: 2026-12-24T06:01:26.873581176Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
