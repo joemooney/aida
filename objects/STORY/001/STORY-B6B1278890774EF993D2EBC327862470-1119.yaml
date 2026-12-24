@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T17:01:19.685259624Z
+modified_at: 2026-12-24T17:01:20.726411958Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07a512e7
@@ -237,6 +237,12 @@ comments:
     At most 4 added lines, new commit, same branch, lease ended after the push. A clean approval at the new head is needed. The other CI jobs of the old head go on until the push, to show any further failure.
   created_at: 2026-12-24T16:58:34.260876645Z
   modified_at: 2026-12-24T16:58:34.260876645Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2a900-0695-7682-a150-ec2282c2de5e
+  author: joe
+  content: 'ADVISOR 2026-12-24 10:03: Joe left the open question to the advisor ("whatever you think best"). Criterion 1, second sentence (name the source of default delegations on the grant line) is DROPPED. The grant record does not store where its set came from, and aida config show lists each seat''s default with its source since #6529. When PR 6533 has landed, this spec is complete.'
+  created_at: 2026-12-24T17:01:20.726411958Z
+  modified_at: 2026-12-24T17:01:20.726411958Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
