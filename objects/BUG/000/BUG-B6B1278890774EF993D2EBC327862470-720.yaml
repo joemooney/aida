@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T10:04:25.305133431Z
+modified_at: 2026-12-24T10:44:11.981892761Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -1074,6 +1074,22 @@ comments:
   modified_at: 2026-12-24T10:00:48.088225829Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2a7a6-bcb9-7511-90e5-06fafd7e6bba
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 61d91100964cfea3e6d0c7aadeb5b83bc9faa265 and the native worktree diff for PR 6519. The launcher merge follows 18bc2a01b29. The round adds only the test at aida-cli-lib/src/tests/story_101_rotation_launch_tests.rs:1294.
+
+    AC1 [evidence: behavioral-test] The S2c2a tightening slice rechecks settings before the attempt at agent_launch.rs:7925. The continued requests at lines 1322–1330 keep the running flags and produce no removal notice. Consent for a looser launch remains deferred.
+    AC2 [evidence: behavioral-test] The existing malformed and unreadable cases at lines 1279 and 1424 cover refusal. The new test at lines 1333–1344 checks the last used defaults after stripping would expose a bypass.
+    AC3 [evidence: behavioral-test] Generation containment reporting is outside this round. Existing coverage starts at line 1386.
+    AC4 [evidence: behavioral-test] The targeted test passed. Independently removing the role, empty-default, newly enabled global, and post-strip checks failed the corresponding assertions at lines 1330 and 1340. All product edits were restored.
+
+    The shared matcher handles paired and single flags. The fixtures use valid TOML with empty and populated defaults and a temporary home. The synthetic middle token probes a newly adjacent pair. The existing tests cover positional and explicit bypasses and malformed settings. Only eligible foreground Claude rotations outside a spec lane can request subtraction. The existing launch checks still govern consent and grants. Invalid settings retain the prior launch. No existing test or contract was weakened. The four cases exercise the seat directly and leave the broader consent behavior deferred.
+  created_at: 2026-12-24T10:44:11.981892761Z
+  modified_at: 2026-12-24T10:44:11.981892761Z
+  session_id: 01a2a7820c62
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
