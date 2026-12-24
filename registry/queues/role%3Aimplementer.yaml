@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a064-4d95-7aa3-9692-ce6f82e84ece
+  position: -2598000
+  added_by: role:implementer
+  note: 'PR 6530 r1: a positional spec must not get the entered role'
+  added_at: 2026-12-24T15:32:41.251162390Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a29a0d-9901-7d00-a95e-58821c7abc94
   position: -2597000
   added_by: role:implementer
