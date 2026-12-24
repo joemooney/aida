@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T01:27:55.011055182Z
-modified_at: 2026-12-24T15:33:46.295399Z
+modified_at: 2026-12-24T16:52:06.723785486Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:07a512e7
@@ -220,6 +220,13 @@ comments:
     A reference merge (commit fa80853b5960, `(Refs STORY-4484)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-24T15:33:46.295393300Z
   modified_at: 2026-12-24T15:33:46.295393300Z
+- id: 01a2a8f7-91c3-73e2-9a07-cc68b3d929ff
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4484-launch-source` at head `b62642aefdedbb0a1b0333d99de7c116b36ba19d`.'
+  created_at: 2026-12-24T16:52:06.723780941Z
+  modified_at: 2026-12-24T16:52:06.723780941Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-e97d-74c3-964c-886580cbc7f1
   author: joe
