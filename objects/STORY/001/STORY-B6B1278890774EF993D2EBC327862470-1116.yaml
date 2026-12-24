@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1116
 agreed_id: STORY-4487
 title: aida config permissions set/show know the per-role containment setting ([agents.roles.<role>] contained)
 description: 'Asked by the aida-extensions advisor 2026-12-22 for STORY-48 (aida-extensions#STORY-48, seat setup). STORY-HOME-1113 added [agents.roles.<role>] contained = false in ~/.aida/agents.toml, but ''aida config permissions set'' has no role option and ''permissions show'' doesn''t report the role setting, so setup tools have to edit agents.toml by hand. Acceptance: (1) ''aida config permissions set uncontained --role <role>'' (and ''contained --role <role>'') writes only the user file, requires a human at the terminal like the other permission sets, keeps a backup, and refuses to write a duplicate table. (2) ''aida config permissions show'' lists each role''s setting and its effect (which launches it applies to: explicit --role, not --spec, not --bg). (3) Tests for set, show and the human check. Then aida-extensions STORY-48 calls this instead of editing the file.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-24T09:17:20.146875451Z
+modified_at: 2026-12-24T09:18:13.842152911Z
 req_type: Story
 tags:
 - cli
@@ -188,6 +188,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a758-0752-7c70-a9e0-4d16af0ec9d0
+  author: aida-session-start
+  timestamp: 2026-12-24T09:18:13.842149280Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 03594e3a2f8c85db23c83ad51b3335cd11c84c9b
   branch: main
