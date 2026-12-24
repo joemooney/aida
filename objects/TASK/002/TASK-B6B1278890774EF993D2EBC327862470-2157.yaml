@@ -8,12 +8,12 @@ description: |
   1. When a launch has an authenticated report pipe, the Codex Stop hook records end-of-turn evidence even without --rotate. For this path, a fresh Stop with the matching launch and native session can end the child without a rotation notice or handoff. Cover valid, stale, malformed, wrong-launch and wrong-session evidence. Exercise the generated Codex Stop hook entry, using a fake child with a valid report pipe and no rotation-generation variable. Include a valid managed payload without hook_event_name. Verify that Stop reaches the launcher once without relying on a goal reminder or refreshing human presence, and that the descriptor environment setting by itself cannot enable the behavior. The Stop hook itself never signals the child.
   2. On valid evidence, the launcher ends only the pinned child with the existing rotation sequence (TERM, followed by KILL after the two-second grace period if needed) and restores the terminal. With a foreground PTY, cover a child that handles TERM, exits normally and leaves modified terminal modes, and a child requiring escalation. Assert restoration when the launcher still owns the foreground. Keep an ordinary no-pipe launch as a compatibility control. If the child has already exited, finishing the launch consumes no late Stop as a signal request.
   3. Keep ordinary rotation's notice and fresh-handoff checks. If both rotation and report-pipe handling can be active in the same launch, verify one shutdown sequence for a matching Stop.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T11:11:57.138304Z
-modified_at: 2026-12-24T19:27:24.319411785Z
+modified_at: 2026-12-24T19:27:29.667146336Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0cfad66d
@@ -1295,6 +1295,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a985-d383-7d92-bc43-ab5d003cb793
+  author: joe
+  timestamp: 2026-12-24T19:27:29.667139952Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: e24018d0d2afdabd39f4478d83a6d42b0d48d16e
@@ -1305,3 +1314,6 @@ filed_at:
   vendor: claude
   session: 01a25552-a9aa-7122-84a1-716473fdb176
   harness_version: 2.1.339 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-24T19:27:29.441352987Z
