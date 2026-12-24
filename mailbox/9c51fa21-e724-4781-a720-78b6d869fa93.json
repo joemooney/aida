@@ -1,0 +1,21 @@
+{
+  "id": "9c51fa21-e724-4781-a720-78b6d869fa93",
+  "thread_id": "9c51fa21-e724-4781-a720-78b6d869fa93",
+  "from": "peer:herdr:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798103714706,
+  "body": "Handoff-Id: ho-d624eb9c\nKind: request\nFrom-Project: herdr\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nFollow-up to ho-723a1843/ho-735871aa: herdr added [profile.agent] (MR !165, TASK-HOME-016). The lane job accepted the profile and built the lane's own checkout, but failed after 64 s with exit 101 in a build script: crates/ghostty-vt/build.rs:102 panicked 'zig executable not found (looked for \"zig\"; set the ZIG environment variable...)'. The lane had exported ZIG=/home/joe/.local/opt/zig-x86_64-linux-0.16.0/zig and ZIG_GLOBAL_CACHE_DIR, and neither reached the job. The lane's own cargo check also failed with ReadOnlyFileSystem errors from Zig's global cache. Job output: /home/joe/ai/herdr/.aida/lane-jobs/01a2a7510877/j20261224T091055514-42-0-d75778df1800.out. Request: let the lane job pass through an allowlisted toolchain env (ZIG, ZIG_GLOBAL_CACHE_DIR, LIBGHOSTTY_VT_ZIG_SYSTEM_DIR), or a per-project setting in .aida/config.toml for job env/PATH, plus a writable Zig cache. herdr can't commit .cargo/config.toml env (project rule). Untested so far: Zig packages offline, and AF_UNIX tests in the job.\n",
+  "subject": "[handoff from herdr:advisor] Follow-up to ho-723a1843/ho-735871aa: herdr added [profile.agent] (MR !1",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
