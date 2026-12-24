@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T13:13:41.382330363Z
-modified_at: 2026-12-24T08:24:24.506893094Z
+modified_at: 2026-12-24T08:48:48.053466298Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00b22fed
@@ -951,6 +951,24 @@ comments:
   created_at: 2026-12-24T08:24:24.506888757Z
   modified_at: 2026-12-24T08:24:24.506888757Z
   session_id: 01a2a722fc9b
+- id: 01a2a73d-16a6-70c2-a597-59b6fa4d5ea1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-24 01:55 MST, PR #6519 (BUG-2996 S2c2a), round 1, codex CHANGES REQUESTED at 731ffd3c6a8.
+    One fix round, then land or close. Not landed with known bugs: this is permission code, which needs a reviewer's approval, although no finding loosens a seat.
+
+    FIX (three points, nothing else):
+    1. Malformed settings (finding 2): when a relaunch evaluates the settings again, `[agents.<tool>] default_flags` in the user's or the project's agents.toml that is not a list of strings is an ERROR. The seat keeps its running flags and prints the error once (point 9 of the brief). Do this only on the relaunch path; what a normal launch does with such a value stays unchanged.
+    2. Mixed source (finding 1): a bypass that is completed by an operator's extra argument counts as explicit and is never removed. Suggested small form: `can_drop_bypass` is also false when the extra flags, read with a bare `--permission-mode` in front of them, contain a bypass. When in doubt, keep the flags.
+    3. Wiring test (finding 4): one test through the normal foreground launch entry with a controlled child. A bypass that comes only from the role's setting disappears at the relaunch after the setting is taken back; an explicit one survives.
+    Tests: one for 1 (a string and a list with a non-string), one for 2, one for 3. MUST FAIL, each separately: drop the check of 1; drop the check of 2; drop `.role_bypassing(role_uncontained)` in dispatch_agent_new -> the test of 3 is red. A link or compile error is not a valid must-fail.
+
+    DEFERRED, do not touch: the per-tool override case (default_flags replaced and `[agents] bypass = true` in the same edit). The seat keeps its bypass there, exactly as main does today. It goes to S2c2b.
+
+    This round adds at most 90 lines, tests included, on top of 731ffd3c6a8, in the files the PR already changes. One commit. The PR body lists the three must-fail results.
+  created_at: 2026-12-24T08:48:48.053466298Z
+  modified_at: 2026-12-24T08:48:48.053466298Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a30e-7d7a-7133-a656-846cd0a9cf61
   author: joe
