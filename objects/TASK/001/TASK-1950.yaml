@@ -50,15 +50,14 @@ description: |-
   - Installer stderr is over-redacted on mapped runs.
   - The GAPS.toml read has no size cap (adapter.rs:178).
   - The AGENTS.md paragraph is misplaced (prepended above the first line).
-status: Rejected
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-10-19T15:54:06.715648703Z
-modified_at: 2026-12-24T19:29:17.596280929Z
+modified_at: 2026-12-24T19:32:45.969884075Z
 req_type: Task
 tags:
-- groom-2026-12-24
 - regen
 - relay
 - sweep
@@ -256,6 +255,22 @@ history:
   - field_name: tags
     old_value: regen, relay, sweep
     new_value: groom-2026-12-24, regen, relay, sweep
+- id: 01a2a98a-a385-7053-a655-96fc5fdb69e9
+  author: joe
+  timestamp: 2026-12-24T19:32:45.061399748Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Rejected
+    new_value: Approved
+- id: 01a2a98a-a711-7e22-894e-4505d555be2c
+  author: joe
+  timestamp: 2026-12-24T19:32:45.969878900Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: groom-2026-12-24, regen, relay, sweep
+    new_value: regen, relay, sweep
 filed_at:
   code_sha: 6d590ed914dea5135a126f7dae6abb403adec66d
   branch: main
