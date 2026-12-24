@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T23:31:54.603358683Z
-modified_at: 2026-12-24T18:16:40.173243923Z
+modified_at: 2026-12-24T19:10:16.322318164Z
 req_type: Story
 tags:
 - cli
@@ -450,6 +450,13 @@ comments:
   content: Reference merge `514bef63efc29bdd5154d3e12fdd5a194f1dd2a5` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-24T18:16:40.173237479Z
   modified_at: 2026-12-24T18:16:40.173237479Z
+- id: 01a2a976-1025-7a61-a435-cc0d40a54390
+  author: joe
+  content: 'Completed with PRs 6532 and 6534; seen in the live build 798821226a5 on 2026-12-24. At a terminal the reset prompt of aida init --force shows ''reset'' alone on its line in bold, another answer cancels and the store stays; aida doctor heal without a category lists the categories. The batch prompts of aida pr ship-batch were not run live, they are covered by their test. KNOWN LIMIT, by the advisor''s ruling not part of this story: bold follows stdout, like every coloured CLI message, not the stream the prompt is written to. With stdout redirected the prompt is plain; with only stderr redirected the codes go into that file.'
+  created_at: 2026-12-24T19:10:16.322318164Z
+  modified_at: 2026-12-24T19:10:16.322318164Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a02b-91d6-7722-8352-10e2fdf31cf3
   author: joe
