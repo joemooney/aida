@@ -9,15 +9,16 @@ description: |
   - AC1: recover-launch judges an attempt alive only from evidence bound to that attempt (its recorded launcher/worker PID plus start identity, or a process whose cmdline/env carries the attempt token), not from any process whose cwd is the attempt's path, and never from cwd alone when that path is the primary checkout.
   - AC2: When it refuses, it names the PID, command and why that PID was treated as the attempt's holder.
   - AC3: A regression test: a dead launcher's attempt whose recorded worktree is the primary, with an unrelated live shell in the primary, is recoverable.
-status: Approved
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-24T19:26:31.764196449Z
+modified_at: 2026-12-24T19:26:40.673838693Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b0232c82
+- groom-2026-12-24
 - recovery
 - review-watch
 relationships:
@@ -568,6 +569,22 @@ history:
   timestamp: 2026-12-24T19:26:32.409655953Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2a985-11f2-7f11-ad5d-50cd7765c5bb
+  author: joe
+  timestamp: 2026-12-24T19:26:40.114997367Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
+- id: 01a2a985-1421-7710-a083-edb6099da1d1
+  author: joe
+  timestamp: 2026-12-24T19:26:40.673828030Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: tags
+    old_value: deferred-comment:finding-hash:b0232c82, recovery, review-watch
+    new_value: deferred-comment:finding-hash:b0232c82, groom-2026-12-24, recovery, review-watch
 execution_mode: drive
 filed_at:
   code_sha: 215313b8d3a8089240cc87b0210136d9d5831fb1
