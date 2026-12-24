@@ -1493,16 +1493,40 @@ fn set_role_posture(
     write_role_posture(root, role, tier == Contained, out)
 }
 
+// trace:STORY-4487 | ai:codex
 fn write_role_posture(
     root: &std::path::Path,
     role: &str,
     contained: bool,
     out: &mut dyn std::io::Write,
 ) -> Result<()> {
-    let path = aida_home_dir()
-        .context("cannot resolve home directory")?
-        .join(".aida/agents.toml");
-    let mut doc = load_edit_doc(&path)?;
+    use crate::agent_config::{role_contained_in, role_uncontained_from, RoleContainment};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+    use std::time::{Duration, Instant};
+    let home = aida_home_dir().context("cannot resolve home directory")?;
+    let path = home.join(".aida/agents.toml");
+    std::fs::create_dir_all(path.parent().unwrap())?;
+    let lock = std::fs::File::options()
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path.with_extension("toml.lock"))?;
+    crate::gate::kernel_deps::lock_exclusive_until(&lock, Instant::now() + Duration::from_secs(3))?;
+    anyhow::ensure!(lock.metadata()?.nlink() == 1, "linked agents.toml.lock");
+    lock.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    let read = || match std::fs::read_to_string(&path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    };
+    let original = read()?;
+    let body = original.as_deref().unwrap_or_default();
+    let mut doc = body.parse::<DocumentMut>()?;
+    let mode = match original {
+        Some(_) => path.metadata()?.permissions().mode() & !0o022,
+        None => 0o600,
+    };
     let mut table = doc.as_table_mut();
     for key in ["agents", "roles", role] {
         if table.contains_key(key) && !table.contains_table(key) {
@@ -1520,14 +1544,24 @@ fn write_role_posture(
     let mut updated = toml_edit::Value::from(contained);
     *updated.decor_mut() = old.decor().clone();
     *old = updated;
-    let backup = backup_file(&path)?;
-    save_edit_doc(&path, &doc)?;
+    let project = role_contained_in(&root.join(".aida/agents.toml"), role)
+        .map_err(|e| anyhow::anyhow!("{}", format!("{e:#}").escape_debug()))?;
+    let row = RoleContainment {
+        role: role.into(),
+        user: Some(contained),
+        project,
+        uncontained: role_uncontained_from(Some(contained), project),
+    };
+    aida_core::adoption_projection::refuse_owned_write(&path)?;
+    let backup = backup_path(&path);
+    aida_core::write_atomic_mode(&backup, body, mode)?;
+    if read()? != original {
+        anyhow::bail!("{} changed during the edit", path.display());
+    }
+    aida_core::write_atomic_mode(&path, doc.to_string(), mode)?;
+    drop(lock);
     writeln!(out, "  wrote {}", path.display())?;
     writeln!(out, "  backup {}", backup.display())?;
-    let row = crate::agent_config::role_containment_rows(root)?
-        .into_iter()
-        .find(|row| row.role == role)
-        .context("role missing after write")?;
     writeln!(out, "  {role}: {}", role_effect(&row))?;
     Ok(())
 }
@@ -6736,6 +6770,8 @@ mod bug_1667_bypass_gate_tests {
             assert_eq!(read(&path), original);
             assert!(!backup.exists());
         }
+        let project_file = root.join(".aida/agents.toml");
+        std::fs::write(&project_file, "[agents.roles.product]\ncontained = 'no'").unwrap();
         let out = run(Uncontained, "advisor", false, "y").unwrap();
         assert!(out.contains("without the sandbox and without permission prompts"));
         assert_eq!(read(&backup), original);
@@ -6743,11 +6779,27 @@ mod bug_1667_bypass_gate_tests {
         let active = |role| crate::agent_config::load_role_uncontained(root, role).unwrap();
         assert!(active("advisor"));
         assert!(!active("other"));
-        let project_file = root.join(".aida/agents.toml");
         std::fs::write(&project_file, original).unwrap();
         let out = run(Uncontained, "advisor", false, "yes").unwrap();
         assert!(out.contains("project `true` overrides it"));
         assert!(!active("advisor"));
+        std::fs::write(&backup, "prior").unwrap();
+        for invalid in ["[agents.roles.advisor]\ncontained = 'no'", "bad = \x1b"] {
+            std::fs::write(&project_file, invalid).unwrap();
+            let error = run(Contained, "advisor", false, "").unwrap_err();
+            assert!(!error.to_string().chars().any(char::is_control));
+            assert_eq!(read(&path), original.replace("true", "false"));
+            assert_eq!(read(&backup), "prior");
+        }
+        std::fs::write(&project_file, original).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        for (before, after) in [(0o664, 0o644), (0o600, 0o600)] {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(before)).unwrap();
+            run(Uncontained, "advisor", false, "y").unwrap();
+            for file in [&path, &backup] {
+                assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, after);
+            }
+        }
         let _seam = Seam::pin(root, false, false);
         let out = run(Contained, "advisor", false, "").unwrap();
         assert!(out.contains("follows the general setting"));
@@ -6775,6 +6827,30 @@ mod bug_1667_bypass_gate_tests {
             assert_eq!(read(&path), body);
             assert_eq!(read(&backup), prior);
         }
+        std::fs::remove_file(&path).unwrap();
+        run(Contained, "advisor", false, "").unwrap();
+        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+
+        for _ in 0..20 {
+            std::fs::write(&path, "").unwrap();
+            let start = std::sync::Barrier::new(2);
+            let set = |role| {
+                start.wait();
+                run(Contained, role, false, "").unwrap();
+            };
+            std::thread::scope(|scope| {
+                scope.spawn(|| set("advisor"));
+                set("product");
+            });
+            let has = |role| read(&path).contains(&format!("roles.{role}]\ncontained = true"));
+            assert!(has("advisor") && has("product"), "{}", read(&path));
+        }
+
+        let foreign = path.clone();
+        let edit = move || std::fs::write(foreign, "# foreign").unwrap();
+        crate::agent_config::AFTER_READING.set(Some((project_file, Box::new(edit))));
+        assert!(run(Contained, "advisor", false, "").is_err());
+        assert_eq!(read(&path), "# foreign");
     }
 
     /// The terminal check needs BOTH stdin and stdout to be terminals.

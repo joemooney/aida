@@ -913,7 +913,7 @@ pub(crate) fn containment_notice(
 }
 
 // trace:STORY-HOME-1113 | ai:claude
-fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
+pub(crate) fn role_contained_in(path: &std::path::Path, role: &str) -> Result<Option<bool>> {
     role_contained_value(parse_agents_toml(path)?.as_ref(), path, role)
 }
 
