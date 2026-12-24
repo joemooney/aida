@@ -16,12 +16,12 @@ description: |
   - [ ] A3. The help line of "has no JSON projection" names a form that works.
 
   OUT OF SCOPE: a stored history of synchronisations, and JSON for other commands.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T19:21:52.129392660Z
-modified_at: 2026-12-24T12:26:58.239274180Z
+modified_at: 2026-12-24T12:29:25.088399999Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:05c9e092
@@ -859,6 +859,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2a807-10e0-7cf2-84a0-013d0b50cbb2
+  author: aida-session-start
+  timestamp: 2026-12-24T12:29:25.088399139Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: da6d1ed13c8a379b363be28b03793987a232fd5c
