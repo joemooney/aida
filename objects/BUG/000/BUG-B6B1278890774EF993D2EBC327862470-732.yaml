@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T22:20:56.952904852Z
+modified_at: 2026-12-25T22:21:42.531106468Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -491,6 +491,12 @@ comments:
   created_at: 2026-12-25T22:20:57.312037457Z
   modified_at: 2026-12-25T22:20:57.312037457Z
   session_id: 01a2af486acb
+- id: 01a2af4b-b000-7161-87b8-c01e0b7958a5
+  author: joe
+  content: 'Advisor: PR 6571 is closed after fix round 2, branch bug-3008-scan-window kept at 3bc0526e931f. Open point: the older lookup must match every spelling the parser accepts, leading zeros included. A new slice should avoid the whole class: match older commits by a loose pattern and let extract_pr_number_from_commit_subject decide, or take no PR-number evidence at all from the extended range (direct trailers only) and say so in the criteria. Until then a full ''aida db reconcile-status'' completes specs left at Done.'
+  created_at: 2026-12-25T22:21:42.531106468Z
+  modified_at: 2026-12-25T22:21:42.531106468Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
