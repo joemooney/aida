@@ -1,0 +1,16 @@
+pid_namespace = 4026531836
+claim_id = "d433d909-f5e5-45cc-be1d-a4a4906f5d29"
+scope = "STORY-B6B1278890774EF993D2EBC327862470-1158"
+node_id = "b6b1278890774ef993d2ebc327862470"
+clone_path = "/home/joe/ai/aida"
+checkout_is_primary = true
+host = "imac"
+pid = 975222
+pid_start_time = "linux-starttime:15049631"
+agent = "implementer"
+started_at = "2026-12-25T23:31:25.774042449+00:00"
+heartbeat_at = "2026-12-25T23:31:25.774042449+00:00"
+ttl_secs = 1800
+process_backed = false
+review_verb = false
+lease_id = "01a2af8b82f0"
