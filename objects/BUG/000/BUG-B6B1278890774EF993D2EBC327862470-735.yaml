@@ -23,12 +23,12 @@ description: |
   - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
   - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
   - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-25T23:44:42.338793637Z
+modified_at: 2026-12-25T23:47:14.797165651Z
 req_type: Bug
 comments:
 - id: 01a2aeca-245c-7783-962c-73a8f1b27120
@@ -212,6 +212,12 @@ comments:
   created_at: 2026-12-25T23:44:42.338789463Z
   modified_at: 2026-12-25T23:44:42.338789463Z
   session_id: 01a2af4c3e73
+- id: 01a2af99-feed-7373-a3e5-d547e4195949
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The required completing trailer (BUG-3011 BUG-3010) was refused by native publication. BUG-3010 is neither lease spec BUG-3011 nor a spec folded into this lane. Advisor authorization for a folded lane is needed. The tested worktree, PR body and validation evidence are in the handoff comment.. No triage reason was given.'
+  created_at: 2026-12-25T23:47:14.797157053Z
+  modified_at: 2026-12-25T23:47:14.797157053Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
@@ -248,6 +254,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2af99-feed-7373-a3e5-d538e2c0f67e
+  author: joe
+  timestamp: 2026-12-25T23:47:14.797147416Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -258,8 +272,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The required completing trailer (BUG-3011 BUG-3010) was refused by native publication. BUG-3010 is neither lease spec BUG-3011 nor a spec folded into this lane. Advisor authorization for a folded lane is needed. The tested worktree, PR body and validation evidence are in the handoff comment.
-  raised_by: implementer
-  raised_at: 2026-12-25T23:43:25.478932978Z
