@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T04:07:30.409164676Z
+modified_at: 2026-12-25T04:11:01.423096875Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-25T04:06:43.475044496Z
   modified_at: 2026-12-25T04:06:43.475044496Z
   session_id: 01a2ab057bd5
+- id: 01a2ab65-2126-7f83-8ad3-e734c1c63eb4
+  author: joe
+  content: 'Advisor ruling: PR 6547: fix round 1 by the INTEGRATION SEAT, ruling .aida/tmp/ruling-6547-r1.md sha 5f9bceb7b532, branch bug-2709-exact-ship-target, clean approval only. No dell1 lane and no timer takes this round.'
+  created_at: 2026-12-25T04:11:01.286840257Z
+  modified_at: 2026-12-25T04:11:01.286840257Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a20e83-7063-7501-817b-37b14154af70
   author: joe
