@@ -133,6 +133,68 @@ fn classify_handles_no_done_items() {
     assert!(b.stuck.is_empty() && b.awaiting.is_empty() && b.no_commit.is_empty());
 }
 
+// trace:BUG-3007 | ai:codex
+fn bug_3007_history(root: &std::path::Path) {
+    commit(root, "a", "1", "old (BUG-1) (#6)");
+    commit(root, "a", "2", "merged (BUG-1) (#7)");
+    git(root, &["checkout", "-qb", "feature"]);
+    commit(
+        root,
+        "b",
+        "1",
+        "shared (BUG-12)\n\nBody\u{1f} (BUG-2) (bug-3)",
+    );
+    git(root, &["checkout", "-q", "main"]);
+}
+
+#[test]
+fn bug_3007_first_literal_match() {
+    let (_tmp, root) = init_repo();
+    bug_3007_history(&root);
+    let specs = [req("BUG-1"), req("BUG-12"), req("BUG-3"), req("BUG-2")];
+    let b = classify_in_flight_specs(&specs.iter().collect::<Vec<_>>(), &root);
+    assert_eq!(b.stuck.len(), 1);
+    assert_eq!(b.stuck[0].0, "BUG-1");
+    assert_eq!(b.stuck[0].1, Some(7));
+    assert_eq!(b.awaiting.len(), 1);
+    assert_eq!(b.awaiting["feature"], ["BUG-12", "BUG-2"]);
+    assert_eq!(b.no_commit, ["BUG-3"]);
+    assert!(b.reopened.is_empty());
+}
+
+#[test]
+fn bug_3007_counts_git_calls() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = init_repo();
+    bug_3007_history(&root);
+    let bin = tempfile::tempdir().unwrap();
+    let calls = bin.path().join("calls");
+    crate::test_exec::write_executable(
+        &bin.path().join("git"),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nPATH=${{PATH#*:}} exec git \"$@\"\n",
+            calls.display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+    let specs = [
+        req("BUG-1"),
+        req("BUG-12"),
+        req("BUG-3"),
+        req("BUG-2"),
+        req("BUG-4"),
+    ];
+    classify_in_flight_specs(&specs.iter().collect::<Vec<_>>(), &root);
+    let log = std::fs::read_to_string(calls).unwrap();
+    assert_eq!(
+        log.lines().filter(|line| line.contains(" --grep ")).count(),
+        1
+    );
+    assert_eq!(log.matches(" branch --all --contains ").count(), 1);
+}
+
 // STORY-553: `aida review <SPEC>` surface classification. Pure — drives
 // off a constructed GitLinkage + ChangeLookup, no repo needed.
 fn linkage(
