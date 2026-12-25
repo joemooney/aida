@@ -19,12 +19,12 @@ description: |
 
   ## Origin
   Request of the aida-extensions advisor, 2026-12-25, handoff ho-dcbe47eb (their BUG-56). It lets them delete their own copy of the rules.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T23:08:35.130156386Z
+modified_at: 2026-12-25T23:17:18.932412626Z
 req_type: Story
 comments:
 - id: 01a2adb6-5307-7701-8d4c-cc1adc88b7bc
@@ -62,6 +62,12 @@ comments:
   modified_at: 2026-12-25T23:08:35.130156386Z
   session_id: 01a2af11880b
   harness_version: codex-cli 0.167.0
+- id: 01a2af7e-97d4-7e71-ae7c-490b18db1dd2
+  author: aida-publication-done
+  content: Implementer push ea1dc86ea8da declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-25T23:17:18.932409257Z
+  modified_at: 2026-12-25T23:17:18.932409257Z
+  session_id: 01a2af11880b
 history:
 - id: 01a2adde-40eb-7312-ae57-49bf752b294b
   author: joe
@@ -98,6 +104,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2af7e-97d4-7e71-ae7c-48f6d4c62b84
+  author: aida-publication-done
+  timestamp: 2026-12-25T23:17:18.932407260Z
+  session_id: 01a2af11880b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 0f3fb870334e9ebb7f9a1da4889d0f08d4e12460
