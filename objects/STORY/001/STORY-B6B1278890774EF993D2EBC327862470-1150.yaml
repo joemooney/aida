@@ -1,0 +1,34 @@
+id: 01a2ab83-4abf-7422-9fbb-1aaa3dcc760e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1150
+title: 'Review PR-6548: [AI:claude] fix(coordination): the claim refusal says when the claim''s heartbeat expires (BUG-3000)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2ab6a`) for branch `bug-3000-claim-expiry-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6548>
+  - Branch: `bug-3000-claim-expiry-text` → `main`
+
+  ## Covers
+
+  - BUG-3000
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6548` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T04:43:58.015881776Z
+modified_at: 2026-12-25T04:43:58.015881776Z
+req_type: Story
+filed_at:
+  code_sha: a5c9f8bead3924a246d46d69e09f22d4cf230fb5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a5c9f8bead3
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
