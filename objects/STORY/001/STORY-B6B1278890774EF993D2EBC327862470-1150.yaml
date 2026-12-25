@@ -1,5 +1,6 @@
 id: 01a2ab83-4abf-7422-9fbb-1aaa3dcc760e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1150
+agreed_id: STORY-4535
 title: 'Review PR-6548: [AI:claude] fix(coordination): the claim refusal says when the claim''s heartbeat expires (BUG-3000)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2ab6a`) for branch `bug-3000-claim-expiry-text`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-25T04:44:41.410865585Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ab87-c1d5-7641-84b9-05aeca5494b3
+  author: joe
+  timestamp: 2026-12-25T04:48:50.645798747Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
