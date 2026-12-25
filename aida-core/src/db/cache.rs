@@ -3274,7 +3274,9 @@ impl Cache {
                 parents.entry(child).or_default().push(id);
             }
         }
-        parents.values_mut().for_each(|ids| ids.sort());
+        parents
+            .values_mut()
+            .for_each(|ids| ids.sort_by(|a, b| crate::id_order::natural_id_cmp(a, b)));
         Ok(parents)
     }
 }
@@ -7486,6 +7488,31 @@ mod tests {
             "Completed",
             "Decision+Approved must be resolved for epic rollups"
         );
+    }
+
+    #[test]
+    fn story_3962_parent_ids_use_natural_order_and_native_labels() {
+        let dir = tempdir().unwrap();
+        let cache = Cache::open(dir.path().join("cache.db")).unwrap();
+        let mut store = RequirementsStore::new();
+        let child = sample_req("STORY-1", "child");
+        let child_id = child.id;
+        store.requirements.push(child);
+        let mut native = HashSet::new();
+        for id in ["EPIC-10", "EPIC-2", "EPIC-3"] {
+            let mut epic = sample_req(id, "parent");
+            epic.req_type = RequirementType::Epic;
+            epic.relationships
+                .push(rel(RelationshipType::Parent, child_id));
+            if id == "EPIC-3" {
+                epic.agreed_id = Some("EPIC-10".into());
+                native.insert(epic.id);
+            }
+            store.requirements.push(epic);
+        }
+        cache.rebuild_from_store(&store, "head").unwrap();
+        let parents = cache.parent_ids(&native).unwrap();
+        assert_eq!(parents[&child_id], ["EPIC-2", "EPIC-3", "EPIC-10"]);
     }
 
     // BUG-1535: an agreed_id that equals another object's native spec_id makes
