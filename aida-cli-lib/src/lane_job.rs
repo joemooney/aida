@@ -1910,9 +1910,6 @@ fn run_one_timed(
     run_one_authorized(lane, id, job, stop, tally, seed, timeout, false, None).1
 }
 
-// Only the host calls this with a trusted command; seat submissions retain validate().
-// trace:BUG-2512 | ai:codex
-#[allow(clippy::too_many_arguments)]
 /// Every path a job is given: the seat, its program, absolute arguments, writable
 /// and allowed paths, and each absolute part of every environment value.
 // trace:BUG-3004 | ai:claude
@@ -1935,6 +1932,9 @@ pub(crate) fn job_given_paths(
     given
 }
 
+// Only the host calls this with a trusted command; seat submissions retain validate().
+// trace:BUG-2512 | ai:codex
+#[allow(clippy::too_many_arguments)]
 fn run_one_authorized(
     lane: &LaneJobs,
     id: &str,
