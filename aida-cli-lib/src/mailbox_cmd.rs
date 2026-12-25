@@ -1018,15 +1018,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 .into_iter()
                 .map(|role| role.name)
                 .collect();
-            let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, &merged);
-            // The other rows get their full reading time. trace:BUG-2986 | ai:claude
-            let evidence = mailbox_store::ReadEvidence::load(project_root)?;
-            let summaries = aida_core::mailbox::agent_summaries_read_by(
-                &merged,
-                &evidence.watermarks,
-                known_agents.iter().map(String::as_str),
-                |agent, m| evidence.list_read_by(agent, m, &reads),
-            );
+            let (summaries, partial, evidence) =
+                list_summaries(project_root, store_root, &merged, &known_agents)?;
             if partial {
                 eprintln!("{}", mailbox_store::PARTIAL_EVIDENCE_NOTE);
             } else {
@@ -1804,6 +1797,31 @@ fn archive_mailbox_older_than(
 /// Say on stderr when an inspection's read evidence is partial, so a count
 /// that may include read mail is never shown as exact.
 // trace:STORY-1843 | ai:claude
+/// The `mailbox list` overview as it is counted: seat reads first, then
+/// each agent's summary. Prints nothing.
+// trace:BUG-2986 | ai:claude
+pub(crate) fn list_summaries(
+    project_root: &std::path::Path,
+    store_root: &std::path::Path,
+    merged: &[aida_core::mailbox::Message],
+    known_agents: &[String],
+) -> Result<(
+    Vec<aida_core::mailbox::AgentMailSummary>,
+    bool,
+    mailbox_store::ReadEvidence,
+)> {
+    let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, merged);
+    // The other rows get their full reading time. trace:BUG-2986 | ai:claude
+    let evidence = mailbox_store::ReadEvidence::load(project_root)?;
+    let summaries = aida_core::mailbox::agent_summaries_read_by(
+        merged,
+        &evidence.watermarks,
+        known_agents.iter().map(String::as_str),
+        |agent, m| evidence.list_read_by(agent, m, &reads),
+    );
+    Ok((summaries, partial, evidence))
+}
+
 fn warn_partial_evidence(evidence: &mailbox_store::ReadEvidence) {
     if evidence.partial() {
         eprintln!(
