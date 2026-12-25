@@ -23,13 +23,22 @@ description: |
   - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
   - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
   - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-25T19:59:13.742501945Z
+modified_at: 2026-12-25T20:00:05.692677287Z
 req_type: Bug
+history:
+- id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
+  author: joe
+  timestamp: 2026-12-25T20:00:05.692671133Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
   branch: main
