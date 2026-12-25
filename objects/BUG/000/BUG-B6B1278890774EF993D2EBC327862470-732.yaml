@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:16:03.752574840Z
+modified_at: 2026-12-25T21:18:19.708088826Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -390,6 +390,35 @@ comments:
   created_at: 2026-12-25T21:16:03.752567044Z
   modified_at: 2026-12-25T21:16:03.752567044Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af11-a7b2-71a1-b01d-ec19ec45006b
+  author: joe
+  content: |-
+    Advisor ruling: PR 6571: # Advisor ruling, PR 6571 (BUG-3008), fix round 2. LAST round: then clean approval, or the PR is closed.
+    Head reviewed: a7b8b785ed013cf66a550df7ddc86a23a68cb69b. Adds at most 40 lines (production about 18, test about 22).
+    Why a second round: finding 1 is correct against criterion 4, and the advisor had excluded it in round 1 without changing that criterion. This replaces the point "NOT IN THIS ROUND: no-complete commit at the checkpoint" of round 1.
+
+    CAUSE: `non_completing_prs` is the only thing the scan collects that can be decided by an OLDER commit. The extended range `base..head` ends at the last confirmed scan, so a veto at or before `base` for the same PR number is not seen, and the covers path (BUG-106) completes the covered specs.
+
+    FIX in `auto_bump_scan`, db_reconcile.rs:
+    - After the loop over the records, only if `extended` and `pr_to_sha` is not empty: ONE more `git log` over the history of `base` (the recorded SHA, not `base..head`), same format, `--fixed-strings` and one `--grep=(#N)` per PR number in `pr_to_sha`.
+    - For each record whose SUBJECT carries a PR number that is in `pr_to_sha`: apply the same three veto conditions as the loop (`commit_declares_non_completing`, `slice_subject_withholds_completion`, `subject_only_references`) and, if one holds, add the number to `non_completing_prs`. Put the condition into one small function or closure used by both places; no second copy.
+    - These older records add nothing else: no candidates, no `refs_landed`, no `pr_to_sha`, no `pr_subject_refs`.
+    - If this git call fails: `Ok((Vec::new(), false))`, nothing is completed and the record stays.
+    - No call when the scan is not extended or there is no PR number. Landing side (`Landed`) unchanged.
+
+    TEST, with `seed_cluster_pr_review_story` (own test function):
+    - a commit `fix: cluster (#44)` with the no-complete body, then a scan that records it; then `chore: follow-up (#44)` and `fix: cluster (#45)`, 53 unrelated commits; Done review stories for 44 and 45 covering TASK-9204 and TASK-9205.
+    - extended scan: TASK-9204 stays Done, TASK-9205 is Completed (positive control beyond 50 commits).
+    - full-range control on the same history: a scan with `pre` = the first commit does not flip TASK-9204 either.
+    - once more with the veto commit OLDER than the recorded scan (a further commit between them), not only exactly at it.
+    MUST FAIL: the lookup left out -> red, TASK-9204 Completed. Red output in the PR body.
+
+    PR TITLE stays "(BUG-3008)": with this fix criterion 4 is met and the PR completes the spec, so finding 2 falls away. Finding 3 concerns only a partial landing. PR body: remove the "known limit" about this case, say what the older lookup does, and give the time of one extended scan with it, measured on this repository.
+    Final test and gate as in the brief. One commit on the existing branch, no amend.
+  created_at: 2026-12-25T21:18:19.570521373Z
+  modified_at: 2026-12-25T21:18:19.570521373Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
