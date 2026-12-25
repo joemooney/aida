@@ -1352,20 +1352,11 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
             }
             // trace:TASK-3820 | ai:claude — the mandate is renewed first; then
             // every covered grant is extended up to its new expiry.
-            let grants = renew_covered_grants(&m, audit_root.as_deref());
-            let mut audit = renewal.clone();
-            audit.changes.extend(grant_audit_lines(&grants));
-            // trace:STORY-2346 | ai:claude
-            if let Some(old_id) = &revived_from {
-                if let Some(root) = &audit_root {
-                    emit_revived(root, &m, old_id, &audit);
-                }
-                println!("{}", revived_message(old_id, &m, &renewal));
+            // trace:STORY-4458 | ai:claude — the renewal is said before that.
+            let line = if let Some(old_id) = &revived_from {
+                revived_message(old_id, &m, &renewal)
             } else {
-                if let Some(root) = &audit_root {
-                    emit_renewed(root, &m, &audit);
-                }
-                println!(
+                format!(
                     "Mandate {} renewed until {} (was {}); {}; protected paths: {} (renewal {}).",
                     m.id,
                     renewal.expires_at.to_rfc3339(),
@@ -1377,7 +1368,19 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
                     },
                     m.include_gate_paths,
                     m.renewals.len()
-                );
+                )
+            };
+            let (mut out, mut err) = (std::io::stdout(), std::io::stderr());
+            let grants = announce_then(&mut out, &mut err, &line, || {
+                renew_covered_grants(&m, audit_root.as_deref())
+            });
+            let mut audit = renewal.clone();
+            audit.changes.extend(grant_audit_lines(&grants));
+            // trace:STORY-2346 | ai:claude
+            match (&revived_from, &audit_root) {
+                (Some(old_id), Some(root)) => emit_revived(root, &m, old_id, &audit),
+                (None, Some(root)) => emit_renewed(root, &m, &audit),
+                _ => {}
             }
             grants_outcome(&grants)
         }
@@ -1424,6 +1427,24 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
             Ok(())
         }
     }
+}
+
+const EXTENDING: &str = "Now extending your session grants; this can take several minutes. \
+    If you stop it here, the mandate stays renewed, but some grants may keep their old end; \
+    run the same command again to extend them.";
+
+/// Prints `line` and the warning, flushed, before the grants are touched; a
+/// failing write (a closed pipe) never stops the extension.
+// trace:STORY-4458 | ai:claude
+fn announce_then<R>(
+    out: &mut dyn std::io::Write,
+    err: &mut dyn std::io::Write,
+    line: &str,
+    extend: impl FnOnce() -> R,
+) -> R {
+    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
+    let _ = writeln!(err, "{EXTENDING}").and_then(|()| err.flush());
+    extend()
 }
 
 /// TASK-3820: extend the operator's covered grants up to the renewed
@@ -1825,3 +1846,57 @@ mod task_3820_tests {
 #[cfg(test)]
 #[path = "tests/bug_2704_conflict_version_tests.rs"]
 mod bug_2704_conflict_version_tests;
+
+#[cfg(test)]
+mod story_4458_tests {
+    use super::*;
+    use std::{cell::RefCell, io::Write, rc::Rc};
+
+    /// One journal for both streams: each write and each flush, in order;
+    /// with `fail`, every call fails as on a closed pipe.
+    struct Journal(Rc<RefCell<String>>, bool);
+    impl Write for Journal {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            if self.1 {
+                return Err(std::io::ErrorKind::BrokenPipe.into());
+            }
+            self.0.borrow_mut().push_str(&String::from_utf8_lossy(buf));
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            if self.1 {
+                return Err(std::io::ErrorKind::BrokenPipe.into());
+            }
+            self.0.borrow_mut().push_str("<flush>");
+            Ok(())
+        }
+    }
+
+    // trace:STORY-4458 | ai:claude
+    #[test]
+    fn story_4458_the_renewal_is_said_and_flushed_before_the_grants() {
+        let (tmp, now, ok) = (tempfile::tempdir().unwrap(), Utc::now(), || Ok(()));
+        let (d, hour, scopes) = (tmp.path(), chrono::Duration::hours(1), [Scope::ShipHeld]);
+        start_with_scopes(d, &ok, "joe", hour, None, false, false, scopes.into(), now).unwrap();
+        let (m, renewal, _) = renew_reporting_revival(d, &ok, "joe", None, now).unwrap();
+        let renewed = format!("Mandate {} renewed until {}", m.id, m.expires_at);
+        let revived = revived_message("old-id", &m, &renewal);
+        let journal = Rc::new(RefCell::new(String::new()));
+        let writer = |fail| Journal(journal.clone(), fail);
+        for line in [renewed, revived] {
+            journal.borrow_mut().clear();
+            let (mut out, mut err) = (writer(false), writer(false));
+            let seen = announce_then(&mut out, &mut err, &line, || journal.borrow().clone());
+            assert_eq!(seen, format!("{line}\n<flush>{EXTENDING}\n<flush>"));
+            let refused: Result<()> = announce_then(&mut out, &mut err, &line, || bail!("no"));
+            assert_eq!(refused.unwrap_err().to_string(), "no");
+        }
+        // A closed stdout stops neither the warning nor the extension.
+        journal.borrow_mut().clear();
+        let (mut out, mut err) = (writer(true), writer(false));
+        let seen = announce_then(&mut out, &mut err, "x", || journal.borrow().clone());
+        assert_eq!(seen, format!("{EXTENDING}\n<flush>"));
+        let mut err = writer(true);
+        assert_eq!(announce_then(&mut out, &mut err, "x", || 7), 7);
+    }
+}
