@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-25T14:21:24.199578225Z
+modified_at: 2026-12-25T14:25:41.875183649Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1578bfb5
@@ -825,6 +825,12 @@ comments:
     A reference merge (commit a0f00553f838, `(Refs BUG-2986)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T14:21:24.199570265Z
   modified_at: 2026-12-25T14:21:24.199570265Z
+- id: 01a2ad97-e390-7832-9a49-ac5769ea680f
+  author: joe
+  content: 'Finding from the aida-extensions advisor (2026-12-25, handoff ho-996fe11b), confirmed by the advisor on main: list_read_by and seat_reads (aida-cli-lib/src/mailbox_store.rs) credit a holder''s read only for recipients that start with seat:. Mail to the bare role (advisor, product) read under a session ID stays unread. Measured there: advisor 232 shown as unread, 3 really unread. Here: advisor 3035 of 4268. Decision: one more slice for criterion 1. Mail to a bare role that is also a seat counts as read in the list once a session that held that role has read it; same evidence as for seat: mail, no new source; the unread count used for delivery and for the backlog alarm is not changed in this slice.'
+  created_at: 2026-12-25T14:25:41.875183649Z
+  modified_at: 2026-12-25T14:25:41.875183649Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
