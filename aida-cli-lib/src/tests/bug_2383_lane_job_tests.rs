@@ -899,6 +899,14 @@ fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
     let env = aida_core::exec_context::Environment::capture();
     let target = workspace.join(env.get("CARGO_TARGET_DIR").unwrap_or("target".as_ref()));
     std::fs::create_dir_all(&target).unwrap();
+    let target = target.canonicalize().unwrap();
+    let real = std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir());
+    if !real || ["/tmp", "/var/tmp"].iter().any(|t| target.starts_with(t)) {
+        let required = env.get("AIDA_REQUIRE_BWRAP_LIVE");
+        assert!(required.is_none(), "AIDA_REQUIRE_BWRAP_LIVE but {target:?}");
+        eprintln!("SKIP (no real /var/tmp, or the cargo target lies below /tmp or /var/tmp)");
+        return;
+    }
     let base = tempfile::tempdir_in(&target).unwrap();
     let mut lane = fixture_lane(base.path());
     lane.sandbox = Sandbox::BwrapDefaultOn;
@@ -921,30 +929,52 @@ fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
     );
 }
 
-// The arguments: the new pair once, right after the private /tmp and before
-// the first --bind; without it, the list of today. A seat below /var/tmp keeps
-// today's list. trace:BUG-3004 | ai:claude
+// One rule: the pair once, after the private /tmp and before the first bind,
+// unless something the job is given lies below /var/tmp. trace:BUG-3004 | ai:claude
 #[cfg(unix)]
 #[test]
-fn bug_3004_var_tmp_is_mounted_before_the_binds_except_for_a_seat_below_it() {
+fn bug_3004_var_tmp_stays_shared_when_the_job_is_given_a_path_below_it() {
     use crate::session::{bwrap_confinement_args_inner, lane_job_bwrap_argv};
-    assert!(std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir()));
-    let rw = [PathBuf::from("/var/tmp/aida-cache-bug-3004")];
-    for seat in ["/srv/aida-seat-bug-3004", "/var/tmp/aida-seat-bug-3004"] {
-        let mut today = bwrap_confinement_args_inner(Path::new(seat), &rw, &[]);
-        today.extend(["prog".to_string(), "arg".to_string()]);
-        let mut argv = lane_job_bwrap_argv(Path::new(seat), &rw, &[], "prog", vec!["arg".into()]);
-        if seat.starts_with("/srv") {
-            let at = argv
-                .windows(2)
-                .position(|w| w == ["--tmpfs", "/tmp"])
-                .unwrap()
-                + 2;
-            assert_eq!(argv[at..at + 2], ["--tmpfs", "/var/tmp"], "{argv:?}");
-            assert!(argv.iter().position(|a| a == "--bind").unwrap() > at + 1);
-            argv.drain(at..at + 2);
+    let real = std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir());
+    let (srv, below) = ("/srv/aida-bug-3004", "/var/tmp/aida-bug-3004");
+    for at in [None, Some(0), Some(1), Some(2), Some(3), Some(4)] {
+        let pick = |n| if at == Some(n) { below } else { srv };
+        let (seat, rw, allow) = (Path::new(pick(0)), [pick(3).into()], [pick(4).into()]);
+        let mut today = bwrap_confinement_args_inner(seat, &rw, &allow);
+        today.extend([pick(1).to_string(), "-v".into(), pick(2).to_string()]);
+        if at.is_none() && real {
+            let p = today.iter().position(|a| a == "/tmp").unwrap() + 1;
+            today.splice(p..p, ["--tmpfs".into(), "/var/tmp".into()]);
         }
-        assert_eq!(argv, today, "{seat}");
+        let args = vec!["-v".into(), pick(2).into()];
+        assert_eq!(
+            lane_job_bwrap_argv(seat, &rw, &allow, pick(1), args),
+            today,
+            "{at:?}"
+        );
+    }
+}
+
+// The folder as a parameter: missing, a link or a file keeps the arguments;
+// a real folder gets the pair. trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_only_a_real_folder_is_mounted_private() {
+    let base = tempfile::tempdir().unwrap();
+    let at = |name| base.path().join(name);
+    std::fs::create_dir(at("dir")).unwrap();
+    std::os::unix::fs::symlink(at("dir"), at("link")).unwrap();
+    std::fs::write(at("file"), "").unwrap();
+    let today = ["--tmpfs", "/tmp", "--bind", "/s", "/s"]
+        .map(String::from)
+        .to_vec();
+    for name in ["missing", "link", "file", "dir"] {
+        let (mut full, mut want) = (today.clone(), today.clone());
+        crate::session::mount_private_folder(&mut full, &at(name), &[Path::new("/s")]);
+        if name == "dir" {
+            want.splice(2..2, ["--tmpfs".into(), at(name).display().to_string()]);
+        }
+        assert_eq!(full, want, "{name}");
     }
 }
 

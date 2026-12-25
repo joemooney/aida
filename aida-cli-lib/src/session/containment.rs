@@ -2292,28 +2292,30 @@ pub(crate) fn lane_job_bwrap_argv(
     args: Vec<String>,
 ) -> Vec<String> {
     let mut full = bwrap_confinement_args_inner(seat, rw, read_allowlist);
-    // trace:BUG-3004 | ai:claude — a private writable /var/tmp, directly after
-    // the private /tmp and BEFORE the seat's --bind and the --bind-try paths, so
-    // a writable path below /var/tmp is mounted on top of it and stays visible.
-    // Today's arguments stay (a) for a seat below /var/tmp (canonical where it
-    // resolves): an empty /var/tmp would hide what lies beside the seat without
-    // being mounted (its main checkout and shared Git objects, the job's
-    // program, the cargo home); and (b) when the host's /var/tmp is no real
-    // folder (missing or a link, never followed): bubblewrap cannot mount there.
-    let var_tmp = Path::new("/var/tmp");
-    let real = std::fs::symlink_metadata(var_tmp).is_ok_and(|m| m.is_dir());
-    let canonical = seat.canonicalize().unwrap_or_else(|_| seat.to_path_buf());
-    if real && !canonical.starts_with(var_tmp) {
-        let tmp = full.windows(2).position(|w| w == ["--tmpfs", "/tmp"]);
-        let at = tmp.expect("bwrap_confinement_args_inner mounts a private /tmp") + 2;
-        full.splice(at..at, ["--tmpfs".to_string(), "/var/tmp".to_string()]);
-    }
+    // trace:BUG-3004 | ai:claude — a private /var/tmp unless the job is given a path below it.
+    let mut given: Vec<&Path> = vec![seat, Path::new(program)];
+    given.extend(args.iter().map(Path::new).filter(|p| p.is_absolute()));
+    given.extend(rw.iter().map(PathBuf::as_path).chain(read_allowlist.iter().map(Path::new)));
+    mount_private_folder(&mut full, Path::new("/var/tmp"), &given);
     // Keep host PID identity: the shared Cargo slot queue checks ticket
     // liveness with kill -0 and names tickets using the wrapper's PID.
     // trace:STORY-2641 | ai:codex
     full.push(program.to_string());
     full.extend(args);
     full
+}
+
+/// `folder` empty and writable right after the private /tmp, if it is a real
+/// folder (no link) and nothing `given` lies below it, as given or canonical.
+// trace:BUG-3004 | ai:claude
+pub(crate) fn mount_private_folder(full: &mut Vec<String>, folder: &Path, given: &[&Path]) {
+    let below = |p: &&Path| p.canonicalize().is_ok_and(|c| c.starts_with(folder));
+    let real = std::fs::symlink_metadata(folder).is_ok_and(|m| m.is_dir());
+    if real && !given.iter().any(|p| p.starts_with(folder) || below(p)) {
+        let tmp = full.windows(2).position(|w| w == ["--tmpfs", "/tmp"]);
+        let at = tmp.expect("bwrap_confinement_args_inner mounts a private /tmp") + 2;
+        full.splice(at..at, ["--tmpfs".to_string(), folder.display().to_string()]);
+    }
 }
 
 /// `mkdir -p` with mode 0700 for every directory it creates.
