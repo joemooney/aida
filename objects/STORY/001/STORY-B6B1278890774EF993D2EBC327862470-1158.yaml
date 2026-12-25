@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-25T20:54:48.724241823Z
+modified_at: 2026-12-25T21:20:32.469974181Z
 req_type: Story
 tags:
 - grants
@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-25T20:52:56.805455718Z
   modified_at: 2026-12-25T20:52:56.805455718Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af13-aed5-7883-9ad2-d5e467308e67
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-1158-s3-first-generation` at head `efdc1ee323e1608a9ad86401ef1e7cc5ddd95313`.'
+  created_at: 2026-12-25T21:20:32.469969177Z
+  modified_at: 2026-12-25T21:20:32.469969177Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
