@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T17:23:20.423948260Z
+modified_at: 2026-12-25T17:23:28.486428648Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -99,6 +99,13 @@ comments:
     Proposal: complete.
   created_at: 2026-12-25T17:23:20.423948260Z
   modified_at: 2026-12-25T17:23:20.423948260Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ae3a-a531-76f2-b00d-ca0478b3e4d0
+  author: joe
+  content: 'Correction to my measurement comment: slice 1 (one history search) is PR #6558 (9a4667f219c), slice 2 (lookups four at a time) is PR #6564 (aed49391b25). The numbers stand.'
+  created_at: 2026-12-25T17:23:28.486428648Z
+  modified_at: 2026-12-25T17:23:28.486428648Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
