@@ -16,12 +16,12 @@ description: |
   - [ ] 1. `aida human` with a warm index starts no full-history search per spec, and lists the same reviews as before. If the index cannot answer, the old search still runs. A test counts the searches, not seconds.
   - [ ] 2. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches.
   - [ ] 3. Measured on the same repository, three runs each, before and after: `aida human` under 30 s after criterion 1, `aida queue list` under 15 s after criterion 2. What is left is measured and written here.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T12:18:40.548479031Z
+modified_at: 2026-12-25T12:19:53.422932210Z
 req_type: Bug
 comments:
 - id: 01a2ad23-9724-7681-af4e-e2eba0aeb8b2
@@ -49,6 +49,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ad24-b3ce-7b00-835c-0aa52730817f
+  author: joe
+  timestamp: 2026-12-25T12:19:53.422924877Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2
