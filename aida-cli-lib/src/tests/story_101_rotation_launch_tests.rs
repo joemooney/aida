@@ -15,10 +15,13 @@ case "$1" in --version) echo "2.0.0 (Claude Code)"; exit 0;; esac
 sid=""
 prev=""
 for a in "$@"; do
-  [ "$prev" = "--session-id" ] && sid="$a"
+  case "$prev" in --session-id|--resume) sid="$a";; esac
   prev="$a"
 done
-echo "gen=$AIDA_ROTATION_GENERATION name=$AIDA_AGENT_NAME sid=$sid seat=${AIDA_ROTATION_SEAT:-} lease=${AIDA_SESSION_ID:-} cwd=$PWD handoff=${AIDA_ROTATION_HANDOFF:-} stamp=${AIDA_ROTATION_HANDOFF_STAMP:-} previous=${AIDA_ROTATION_PREVIOUS_SESSION:-}" >> "$AIDA_PROJECT_ROOT/generations.log"
+# codex: `resume <id>` as the first argument after the `-c` pairs.
+codex_sid() { while [ "$1" = -c ]; do shift 2; done; [ "$1" = resume ] && echo "$2"; }
+[ -n "$(codex_sid "$@")" ] && sid=$(codex_sid "$@")
+echo "gen=$AIDA_ROTATION_GENERATION name=$AIDA_AGENT_NAME sid=$sid seat=${AIDA_ROTATION_SEAT:-} lease=${AIDA_SESSION_ID:-} cwd=$PWD handoff=${AIDA_ROTATION_HANDOFF:-} stamp=${AIDA_ROTATION_HANDOFF_STAMP:-} previous=${AIDA_ROTATION_PREVIOUS_SESSION:-} args=$*" >> "$AIDA_PROJECT_ROOT/generations.log"
 handoff() {
   d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
   mkdir -p "$d"
@@ -1610,5 +1613,169 @@ exit 0
             assert!(quiet.starts_with("quiet=1\nquiet=\n"), "{quiet}");
         }
         assert_eq!(argv(3), expected, "{initial} -> {next} -> {BYPASS}");
+    }
+}
+
+// STORY-HOME-1158 slice 3: generation 1 of a plan with `resumed_from`
+// resumes `native_session_id`; every later generation starts fresh.
+// trace:STORY-HOME-1158 | ai:claude
+const RESUMED: &str = "11111111-1111-4111-8111-111111111111";
+const GEN1_HANDOFF: &str = "[ \"$AIDA_ROTATION_GENERATION\" = 1 ] && handoff x\nexit 0\n";
+
+/// `assert_eq!` that counts a failure in `$failed` and lets the next case
+/// run, so that each case shows its own red.
+macro_rules! case_eq {
+    ($failed:ident, $($args:tt)*) => {
+        let unwind = std::panic::AssertUnwindSafe(|| assert_eq!($($args)*));
+        $failed += usize::from(std::panic::catch_unwind(unwind).is_err());
+    };
+}
+
+#[rustfmt::skip]
+fn resume(
+    fx: &Fixture,
+    vendor: &'static str,
+    defaults: &[&str],
+    plan: AgentLaunchPlan,
+) -> Result<RotationOutcome> {
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let mut config = claude_config(None);
+    (config.agent_type, config.binary) = (vendor, vendor);
+    config.default_args = defaults.iter().map(|a| a.to_string()).collect();
+    let (on_gap, tick) = (&mut |_| {}, &mut || panic!("no relaunch wait"));
+    let supervision = Supervision { policy: quick(), on_gap, tick };
+    run_rotating_agent(
+        &fx.binary, &config, &plan, None, &["first prompt".into()], None,
+        false, false, None, supervision, false, || {},
+    )
+}
+
+fn resuming(fx: &Fixture) -> AgentLaunchPlan {
+    let mut plan = plan(&fx.project, None, None);
+    (plan.native_session_id, plan.resumed_from) = (Some(RESUMED.into()), Some("row-1".into()));
+    plan
+}
+
+/// A generation's arguments, without the environment that codex's
+/// finalizer puts first as `-c` pairs.
+fn args(line: &str) -> &str {
+    let mut args = line.split_once(" args=").map_or("", |(_, args)| args);
+    while let Some(rest) = args.strip_prefix("-c shell_environment_policy.set.") {
+        args = rest.split_once(' ').map_or("", |(_, rest)| rest);
+    }
+    args
+}
+
+#[cfg(unix)]
+#[test]
+fn story_1158_generation_one_resumes_and_generation_two_starts_fresh() {
+    let claude = ["--session-id", RESUMED, "--effort", "high"];
+    let codex = ["--effort", "high", "--no-daemon"];
+    let mut failed = 0;
+    for (vendor, defaults, first, second) in [
+        (
+            "claude",
+            &claude[..],
+            format!("--resume {RESUMED} --effort high"),
+            "--effort high --session-id FRESH",
+        ),
+        (
+            "codex",
+            &codex[..],
+            format!("resume {RESUMED} --no-daemon --effort high"),
+            "--effort high --no-daemon",
+        ),
+    ] {
+        let fx = fixture(GEN1_HANDOFF);
+        resume(&fx, vendor, defaults, resuming(&fx)).unwrap();
+        let lines = generations(&fx);
+        let relaunch = relaunch_prompt_args(&claude_config(None), vendor).join(" ");
+        let second = format!(
+            "{} {relaunch}",
+            second.replace("FRESH", field(&lines[1], "sid"))
+        );
+        case_eq! { failed, args(&lines[0]), format!("{first} first prompt"), "{vendor}" }
+        case_eq! { failed, (lines.len(), args(&lines[1])), (2, second.as_str()), "{vendor}" }
+    }
+    assert_eq!(failed, 0, "failed cases");
+}
+
+#[cfg(unix)]
+#[test]
+fn story_1158_only_a_fresh_handoff_of_the_resumed_conversation_relaunches() {
+    let early = fixture("exit 0\n");
+    let dir = early.project.join(".aida/handoff/claude");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("gen0.md"), "<!-- seat handoff -->\nx\n").unwrap();
+    let ts = (chrono::Utc::now() - chrono::Duration::seconds(5)).to_rfc3339();
+    let path = ".aida/handoff/claude/gen0.md";
+    let record = serde_json::json!({"ts": ts, "seat": "claude", "event": "handoff", "path": path,
+        "handle": "claude-advisor-08", "native_session_id": RESUMED});
+    std::fs::write(dir.join("log.jsonl"), format!("{record}\n")).unwrap();
+    let other =
+        fixture("[ \"$AIDA_ROTATION_GENERATION\" = 1 ] && sid=other && handoff x\nexit 0\n");
+    let crash = fixture("exit 3\n");
+    let mut failed = 0;
+    for (fx, case) in [
+        (&early, "before the spawn"),
+        (&other, "another conversation"),
+        (&crash, "crash"),
+    ] {
+        let outcome = resume(fx, "claude", &[], resuming(fx)).unwrap();
+        case_eq! { failed, generations(fx).len(), 1, "{case}: {:?}", generations(fx) }
+        let code = match outcome {
+            RotationOutcome::Exited(status) => status.code(),
+            _ => None,
+        };
+        let want = (Some(if case == "crash" { 3 } else { 0 }), true);
+        case_eq! { failed, (code, handle_released(&fx.project)), want, "{case}" }
+    }
+    assert_eq!(failed, 0, "failed cases");
+    let fx = fixture(GEN1_HANDOFF);
+    resume(&fx, "claude", &[], resuming(&fx)).unwrap();
+    let mut rows: Vec<_> = agent_registry::load_entries(&fx.project)
+        .into_iter()
+        .map(|(_, e)| e)
+        .collect();
+    rows.sort_by_key(|e| e.started_at);
+    let lines = generations(&fx);
+    let fresh = field(&lines[1], "sid");
+    let row = |e: &agent_registry::AgentRegistryEntry| {
+        (e.resumed_from.clone(), e.native_session_id.clone())
+    };
+    let want = [
+        (Some("row-1".into()), Some(RESUMED.into())),
+        (None, Some(fresh.to_string())),
+    ];
+    assert_eq!(rows.iter().map(row).collect::<Vec<_>>(), want, "the rows");
+    assert_eq!(
+        (fresh != RESUMED, field(&lines[1], "previous")),
+        (true, RESUMED)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn story_1158_an_unsupported_vendor_or_a_missing_id_is_refused_before_anything_is_written() {
+    for (vendor, id, words) in [
+        ("antigravity", Some(RESUMED), "cannot be resumed"),
+        ("claude", None, "no conversation id"),
+    ] {
+        let fx = fixture("exit 0\n");
+        let mut plan = resuming(&fx);
+        plan.native_session_id = id.map(str::to_string);
+        let refused = resume(&fx, vendor, &[], plan)
+            .map(|_| ())
+            .unwrap_err()
+            .to_string();
+        let written = std::fs::read_dir(fx.project.join(".aida"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name());
+        let written: Vec<_> = written.collect();
+        assert!(
+            refused.contains(words) && generations(&fx).is_empty(),
+            "{vendor}: {refused}"
+        );
+        assert_eq!(written, ["config.toml"], "{vendor}: nothing is written");
     }
 }
