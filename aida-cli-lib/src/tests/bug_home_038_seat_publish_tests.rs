@@ -6633,6 +6633,47 @@ fn prepare_leased_rework_merge(
     prepare_rework_merge_fixture(main, tree, branch, resume, pr, lane)
 }
 
+#[test]
+fn bug_3000_edit_publishes_committed_seat() {
+    use crate::ship_from_seat::*;
+    use clap::Parser;
+    // trace:BUG-3000 | ai:claude — the edit also runs from a linked worktree.
+    for (status, linked) in [("approved", 0), ("in-progress", 0), ("approved", 1)] {
+        let fx = fixture();
+        let main = &fx.main;
+        let clone = seat_with_publication_pending(&fx, "return", "c0ffee300001", "work");
+        let tip = test_commit(main, &clone, "work", "fix: change (BUG-1)").unwrap();
+        seed_lane_spec(&fx, aida_core::RequirementStatus::NeedsAttention);
+        let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
+        test_punt(main, "BUG-1", "BUG-1");
+        test_punt(&clone, "BUG-1", "BUG-1");
+        let deps = crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+            after_open: &|_, _| {},
+        };
+        let ship = || run_from(main, opts(&clone, false, true), &deps);
+        assert!(ship().unwrap_err().to_string().contains("PUBLISH SKIPPED"));
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "edit", "BUG-1", "--status", status])
+            .unwrap();
+        let edit = crate::git_backend_cmd::handle_git_backend_command;
+        let tree = main.parent().unwrap().join("linked-bug-3000");
+        if linked == 1 {
+            let path = tree.to_string_lossy();
+            git_ok(main, &["worktree", "add", "-q", "-b", "linked", &path]);
+            crate::worktree_gc::link_worktree_runtime_state(main, &tree).unwrap();
+        }
+        edit(&[main, &tree][linked].join(".aida-store"), &cli.command).unwrap();
+        ship().unwrap();
+        let remote = git_ok(&fx.origin, &["rev-parse", "refs/heads/work"]);
+        assert_eq!(remote, tip.unwrap());
+        let gone = |root: &Path| !crate::punt::signal_path(root, "BUG-1").exists();
+        assert!(gone(main) && gone(&clone), "{linked}");
+    }
+}
+
 // trace:BUG-2648 | ai:codex
 #[test]
 fn bug_2648_wrapper_cannot_publish_or_commit_after_punt() {

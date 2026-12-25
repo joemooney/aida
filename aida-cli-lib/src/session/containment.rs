@@ -2300,6 +2300,19 @@ pub(crate) fn lane_job_bwrap_argv(
     full
 }
 
+/// `folder` empty and writable right after the private /tmp, if it is a real
+/// folder (no link) and nothing `given` lies below it, as given or canonical.
+// trace:BUG-3004 | ai:claude
+pub(crate) fn mount_private_folder(full: &mut Vec<String>, folder: &Path, given: &[&Path]) {
+    let below = |p: &&Path| p.canonicalize().is_ok_and(|c| c.starts_with(folder));
+    let real = std::fs::symlink_metadata(folder).is_ok_and(|m| m.is_dir());
+    if real && !given.iter().any(|p| p.starts_with(folder) || below(p)) {
+        let tmp = full.windows(2).position(|w| w == ["--tmpfs", "/tmp"]);
+        let at = tmp.expect("bwrap_confinement_args_inner mounts a private /tmp") + 2;
+        full.splice(at..at, ["--tmpfs".to_string(), folder.display().to_string()]);
+    }
+}
+
 /// `mkdir -p` with mode 0700 for every directory it creates.
 // trace:TASK-2772 | ai:claude
 fn create_private_dir_all(path: &Path) -> std::io::Result<()> {

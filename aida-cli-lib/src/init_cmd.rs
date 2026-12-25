@@ -533,7 +533,49 @@ fn scaffold_summary_rows(root: &std::path::Path, paths: &[String]) -> Vec<String
 // trace:TASK-3952 | ai:claude
 // trace:TASK-3580 | ai:codex
 fn git_add_hint_paths(paths: &[String]) -> String {
-    paths.join(" ")
+    let quote = |e: String| crate::cast_recording::shell_quote(&e);
+    let mut words = paths.to_vec();
+    words.extend(backup_exclusions(paths).into_iter().map(quote));
+    words.join(" ")
+}
+
+/// One `:(exclude)` pathspec per posture backup that lies below one of `paths`,
+/// so staging a folder such as `.codex` never stages the user's old settings.
+// trace:STORY-3315 | ai:claude
+fn backup_exclusions(paths: &[String]) -> Vec<String> {
+    let below = |b: &String| paths.iter().any(|p| std::path::Path::new(b).starts_with(p));
+    let backups = crate::config_cmd::local_posture_backup_paths();
+    let spec = |b| format!(":(exclude){b}");
+    backups.into_iter().filter(below).map(spec).collect()
+}
+
+/// Why the commit must stop: a posture backup staged now that was not staged
+/// `before`, or git could not tell (before or after the add).
+// trace:STORY-3315 | ai:claude
+fn backup_staged_since(root: &std::path::Path, before: Option<&[String]>) -> Option<String> {
+    let (Some(before), Some(now)) = (before, staged_backups(root)) else {
+        return Some("init could not check for a staged backup of your private settings".into());
+    };
+    let new = now.into_iter().find(|b| !before.contains(b))?;
+    Some(format!("{new} holds your earlier private settings and is staged. Unstage it with `git restore --staged {new}`, then commit the rest"))
+}
+
+/// The posture backups that are staged now (index differs from HEAD), or
+/// `None` when git cannot tell: that is never "nothing staged".
+// trace:STORY-3315 | ai:claude
+fn staged_backups(root: &std::path::Path) -> Option<Vec<String>> {
+    let backups = crate::config_cmd::local_posture_backup_paths();
+    let mut git = aida_core::git_ops::host_git_command(root);
+    let diff = ["diff", "--cached", "--name-only", "--"];
+    let out = git.args(diff).args(&backups).output().ok();
+    let text = String::from_utf8(out.filter(|o| o.status.success())?.stdout).ok()?;
+    Some(text.lines().map(String::from).collect())
+}
+
+/// The printed `git add -f` for ignored scaffold paths, with the same exclusions.
+// trace:STORY-3315 | ai:claude
+fn force_add_hint(ignored: &[String]) -> String {
+    format!("git add -f {}", git_add_hint_paths(ignored))
 }
 
 /// BUG-565: split scaffold paths into `(to_stage, ignored)` by asking git which
@@ -1645,9 +1687,9 @@ fn commit_init_scaffolding(
             eprintln!("    {}", p.yellow());
         }
         eprintln!(
-            "  {} un-ignore a path and re-stage it manually with `git add -f {}` if you want it tracked.",
+            "  {} un-ignore a path and re-stage it manually with `{}` if you want it tracked.",
             "→".dimmed(),
-            ignored.join(" "),
+            force_add_hint(&ignored),
         );
     }
 
@@ -1661,13 +1703,21 @@ fn commit_init_scaffolding(
         return Ok(false);
     }
 
-    let path_refs: Vec<&str> = to_stage.iter().map(|s| s.as_str()).collect();
+    let staged_before = staged_backups(root);
+    let pathspecs = [to_stage.clone(), backup_exclusions(&to_stage)].concat();
+    let path_refs: Vec<&str> = pathspecs.iter().map(|s| s.as_str()).collect();
     if let Err(e) = git_ops::add(root, &path_refs) {
         eprintln!(
             "  {} could not stage scaffolding paths: {}",
             "Warning:".yellow().bold(),
             e
         );
+        return Ok(false);
+    }
+    // A backup staged by this `git add` would put the user's earlier private
+    // settings in the commit: refuse, whatever the exclusions did. trace:STORY-3315 | ai:claude
+    if let Some(why) = backup_staged_since(root, staged_before.as_deref()) {
+        eprintln!("  {} not committed: {why}.", "Warning:".yellow().bold());
         return Ok(false);
     }
     match git_ops::commit(root, "chore: scaffold AIDA") {
@@ -1864,7 +1914,7 @@ fn complete_init_scaffolding(
                 println!(
                     "  {} wrote memory-lane AIDA setup and left it uncommitted — commit deliberately with `git add {} && git commit` if you want it on this clone's branch.",
                     "Note:".dimmed(),
-                    paths.join(" "),
+                    git_add_hint_paths(&paths),
                 );
             }
             false
@@ -1910,7 +1960,7 @@ fn complete_init_scaffolding(
                 println!(
                     "  {} wrote minimal AIDA setup and left it uncommitted — commit deliberately with `git add {} && git commit` if you want it on this clone's branch.",
                     "Note:".dimmed(),
-                    paths.join(" "),
+                    git_add_hint_paths(&paths),
                 );
             }
             false
@@ -2505,7 +2555,7 @@ fn complete_init_scaffolding(
             println!(
                 "  {} wrote AIDA scaffold files and left them uncommitted — commit deliberately with `git add {} && git commit` if you want them on this clone's branch.",
                 "Note:".dimmed(),
-                paths.join(" "),
+                git_add_hint_paths(&paths),
             );
         }
         false
@@ -3101,6 +3151,11 @@ mod task_510_init_scaffold_task_tests;
 #[cfg(test)]
 #[path = "tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs"]
 mod task_631_init_self_commit_tests;
+
+// trace:STORY-3315 | ai:claude
+#[cfg(test)]
+#[path = "tests/init_cmd_story_3315_backup_tests.rs"]
+mod story_3315_backup_tests;
 
 /// The `[deployment]` head of a sibling-store `.aida/config.toml`. The
 /// store path goes through [`aida_core::toml_quote::toml_string`] so an
