@@ -1,5 +1,6 @@
 id: 01a2acee-8643-70c0-8802-a532fd626b62
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1155
+agreed_id: STORY-4545
 title: 'Review PR-6557: [AI:claude] feat(mailbox): at a terminal the list leaves out old lane agents and counts them in one line (Refs BUG-2986)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-list-short`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T11:21:02.513286255Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2acf0-3cdf-78d1-9448-787bef29461e
+  author: joe
+  timestamp: 2026-12-25T11:22:35.103715805Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
