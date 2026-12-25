@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T14:02:19.893839463Z
-modified_at: 2026-12-24T22:18:26.893519741Z
+modified_at: 2026-12-25T00:42:33.710266674Z
 req_type: Bug
 comments:
 - id: 01a2aa22-56cd-7912-be21-ff7030cf8e11
@@ -24,6 +24,13 @@ comments:
   created_at: 2026-12-24T22:18:26.893514036Z
   modified_at: 2026-12-24T22:18:26.893514036Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aaa6-488f-76c2-a8b8-7eb555404614
+  author: joe
+  content: 'PRODUCT 2026-12-24: seen in the live build 112a9ebe8ef. AC1: in a throwaway project with a GitLab origin ''aida doctor check landing-drought --fail-on-findings'' and the same for stalled-reviews say once ''not supported on GitLab projects'' and exit 0; --json carries it in the field ''unsupported''. AC2: in this GitHub project both checks answer without that field. Landed as PR 6540. Completed.'
+  created_at: 2026-12-25T00:42:33.710266674Z
+  modified_at: 2026-12-25T00:42:33.710266674Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a97c-9eef-7020-8e69-db454c3c38a0
