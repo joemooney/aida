@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T06:36:56.302018017Z
+modified_at: 2026-12-25T06:50:08.989011877Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4869164b
@@ -79,6 +79,13 @@ comments:
   created_at: 2026-12-25T06:36:56.302010215Z
   modified_at: 2026-12-25T06:36:56.302010215Z
   session_id: 01a2abe880d0
+- id: 01a2abf6-d04d-7282-b300-8cf05512b860
+  author: joe
+  content: 'Advisor ruling: PR 6551: fix round 1 by the INTEGRATION SEAT, ruling .aida/tmp/ruling-6551-r1.md sha ec5b8a38a87d, same branch. The approval of cf8e729ad1b must not land. No dell1 lane and no timer takes this round.'
+  created_at: 2026-12-25T06:50:08.845261070Z
+  modified_at: 2026-12-25T06:50:08.845261070Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
