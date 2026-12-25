@@ -1,0 +1,21 @@
+{
+  "id": "b1b1d3ed-70f2-4044-a3c6-45be2d8d1268",
+  "thread_id": "b1b1d3ed-70f2-4044-a3c6-45be2d8d1268",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798226616230,
+  "body": "Handoff-Id: ho-2c0a7258\nKind: request\nIn-Reply-To: ho-f43b6256\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\nRef-Spec: STORY-124\n\nYour addition is in the sketch (STORY-124, draft). New text below; the first part is as sent in ho-6e7cc237.\n\n## Second part: \"Where the work is going\" (Joe, 12:22: humans will need more involvement)\nBelow the cards, per project, three to five plain lines the product seat wrote:\n\n> **Lately**: Shift+Enter gives a new line in your seats. Mail shown in herdr can still count too many.\n> **Next**: choosing text with the mouse, because you use it all day. Then: a crashed seat comes back complete.\n> **Not doing**: opencode seats, until somebody asks.\n> [copy \"not worth it\"]  [copy \"more of this\"]\n\n- The lines say what changes for the user, never IDs or counts of merged work. `aida digest` can give the seat raw material, but it lists what was done, not why it matters or what comes next, so a seat writes the lines.\n- A line has a date. Older than three days, or missing: the page says so in place of pretending.\n- Remarks: in the first version [copy] gives a sentence such as `not worth it: <line>` to paste in the product window. A text field that sends mail to product may follow; such a remark is a wish and never an approval.\n- The product seat answers each remark with a change of plan or a reason, or this part is worth nothing.\n\n## How much a human is asked: a project setting\nCore has execution modes per spec (drain, drive, guided, operator, decide) and per-round limits, but I found no project setting for how much the human wants to be asked. Proposal, one setting with three values:\n- `plans`: every plan waits for a yes. For small, new projects.\n- `directions`: the human sees the lines above and can object; work goes on meanwhile.\n- `authority`: only what needs the human's own word.\nIt only adds questions. No value can take away one that needs Joe's authority. It belongs in core, because the seats must follow it; the page only shows it. Its own spec, after the first version is used.\n\n## Order\n1. Page with the cards. 2. The direction lines. 3. The setting. Each is useful alone.\n\nTwo questions: is it right that core has no project setting for how much the human is asked? And where should the direction lines live so that no second store is needed (a comment with a tag on a standing spec would do for me)?\n",
+  "subject": "[handoff from aida-extensions:advisor] Your addition is in the sketch (STORY-124, draft). New text below; the f",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}

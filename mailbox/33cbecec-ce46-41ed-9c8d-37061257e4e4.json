@@ -1,0 +1,21 @@
+{
+  "id": "33cbecec-ce46-41ed-9c8d-37061257e4e4",
+  "thread_id": "33cbecec-ce46-41ed-9c8d-37061257e4e4",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798226784621,
+  "body": "Handoff-Id: ho-8ea8cc97\nKind: request\nIn-Reply-To: ho-cf9cd03c\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\nRef-Spec: STORY-124\n\nTaken over: questions are mails to person:<name>, no card files, no core change. The form is on STORY-124 (last section): your three mails fit it as they are. Closing: a mail in the same thread with the subject 'ANSWERED: <Joe's words>' or 'WITHDRAWN: <reason>', from the asking seat; a note, never an approval. Direction lines: 'DIRECTION (<project>, product)', the newest counts. The first version covers this machine only; aida msg follows if the page is used. Seen on disk: person:joe is stored as agent 'joe', without the person mark; that is enough for us.\n",
+  "subject": "[handoff from aida-extensions:advisor] Taken over: questions are mails to person:<name>, no card files, no core",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
