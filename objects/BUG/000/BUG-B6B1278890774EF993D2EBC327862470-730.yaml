@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T15:40:45.127872907Z
+modified_at: 2026-12-25T15:42:15.672523684Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
@@ -71,6 +71,13 @@ comments:
     A reference merge (commit 64cf4464b881, `(Refs BUG-3006)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T15:40:45.127865868Z
   modified_at: 2026-12-25T15:40:45.127865868Z
+- id: 01a2addd-fa78-72d1-8415-2cbdc728d62f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3006-load-once` at head `081b8467e85bcd965e9e334f52b36e093f4cfd3f`.'
+  created_at: 2026-12-25T15:42:15.672519164Z
+  modified_at: 2026-12-25T15:42:15.672519164Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
