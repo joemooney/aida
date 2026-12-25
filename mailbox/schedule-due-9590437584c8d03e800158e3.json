@@ -1,0 +1,18 @@
+{
+  "id": "schedule-due-9590437584c8d03e800158e3",
+  "thread_id": "schedule-due-5ea2730b9ef8f27a69c48b0c",
+  "from": "schedule",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798184545939,
+  "body": "Route job: session-hygiene-route\nFailed job: session-hygiene\nTrip: session-hygiene@2026-12-25T07:18:48.429536093Z\nError: exit 1: Error: session hygiene kept 1 item(s) that need the advisor: session 01a1abbf in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658: dirty state unknown: seat clone .git is not a real directory — restore probe access, then retry `aida session hygiene` before cleanup\nLatest report of session-hygiene on imac: .aida/schedule-reports/session-hygiene.txt\n\nThe hourly hygiene pass kept something it must not touch on its own. The routed trip evidence names each item and the act it needs: salvage or discard uncommitted work in a dead session's worktree, activate mail retention so a finished session can be reaped, or rerun a failed step by hand. Never force-reap or delete a dirty worktree to clear it.\n\nWhen handled: aida schedule done session-hygiene-route\n",
+  "subject": "Scheduled check failed: session-hygiene",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
