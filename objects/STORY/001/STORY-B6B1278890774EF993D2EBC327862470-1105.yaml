@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T06:50:49.718082875Z
+modified_at: 2026-12-25T07:34:11.744349731Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4869164b
@@ -85,6 +85,13 @@ comments:
   created_at: 2026-12-25T06:50:08.845261070Z
   modified_at: 2026-12-25T06:50:08.845261070Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ac1f-2420-7eb3-bf54-2d39fd9ca8c8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4458-renew-says-so` at head `804f2825b28328f70f640383e325c4d2bde90d00`.'
+  created_at: 2026-12-25T07:34:11.744345270Z
+  modified_at: 2026-12-25T07:34:11.744345270Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
