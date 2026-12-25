@@ -6637,7 +6637,8 @@ fn prepare_leased_rework_merge(
 fn bug_3000_edit_publishes_committed_seat() {
     use crate::ship_from_seat::*;
     use clap::Parser;
-    for status in ["approved", "in-progress"] {
+    // trace:BUG-3000 | ai:claude — the edit also runs from a linked worktree.
+    for (status, linked) in [("approved", 0), ("in-progress", 0), ("approved", 1)] {
         let fx = fixture();
         let main = &fx.main;
         let clone = seat_with_publication_pending(&fx, "return", "c0ffee300001", "work");
@@ -6658,10 +6659,18 @@ fn bug_3000_edit_publishes_committed_seat() {
             .try_parse_from(["aida", "edit", "BUG-1", "--status", status])
             .unwrap();
         let edit = crate::git_backend_cmd::handle_git_backend_command;
-        edit(&main.join(".aida-store"), &cli.command).unwrap();
+        let tree = main.parent().unwrap().join("linked-bug-3000");
+        if linked == 1 {
+            let path = tree.to_string_lossy();
+            git_ok(main, &["worktree", "add", "-q", "-b", "linked", &path]);
+            crate::worktree_gc::link_worktree_runtime_state(main, &tree).unwrap();
+        }
+        edit(&[main, &tree][linked].join(".aida-store"), &cli.command).unwrap();
         ship().unwrap();
         let remote = git_ok(&fx.origin, &["rev-parse", "refs/heads/work"]);
         assert_eq!(remote, tip.unwrap());
+        let gone = |root: &Path| !crate::punt::signal_path(root, "BUG-1").exists();
+        assert!(gone(main) && gone(&clone), "{linked}");
     }
 }
 

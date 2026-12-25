@@ -458,7 +458,7 @@ pub fn emit_requeued(
 
 // trace:BUG-3000 | ai:codex
 pub(crate) fn consume_returned_punt(
-    main: &std::path::Path,
+    root: &std::path::Path,
     req: &Requirement,
     ctx: &ReturnCtx,
     outcome: &ReturnOutcome,
@@ -482,11 +482,15 @@ pub(crate) fn consume_returned_punt(
         .into_iter()
         .flatten()
         .filter(|id| !id.is_empty() && !id.contains('/'));
+    let main = punt_main(root);
+    let main = main.as_path();
     let leases = crate::leases::list_leases(main);
     let trees = leases
         .iter()
         .filter(|lease| ids.clone().any(|id| id.eq_ignore_ascii_case(&lease.scope)));
-    let trees = std::iter::once(main).chain(trees.map(|l| l.worktree_path.as_path()));
+    let trees = trees.map(|l| l.worktree_path.as_path());
+    let mains = std::iter::once(main).chain((main != root).then_some(root));
+    let trees = mains.chain(trees);
     let mut paths = Vec::new();
     for tree in trees.clone() {
         paths.extend(ids.clone().map(|id| crate::punt::signal_path(tree, id)));
@@ -515,6 +519,19 @@ pub(crate) fn consume_returned_punt(
     if removed {
         eprintln!("Cleared punt markers for {}", req.friendly_id());
     }
+}
+
+/// From a linked worktree sharing the main checkout's `.aida-store` folder, the
+/// main checkout; else (a seat clone, a store of its own) `root` itself.
+// trace:BUG-3000 | ai:claude
+fn punt_main(root: &std::path::Path) -> std::path::PathBuf {
+    if crate::seat_clone::main_for(root) != crate::seat_clone::MainFor::NotAClone {
+        return root.to_path_buf();
+    }
+    let main = crate::main_worktree_root_from(root);
+    let store = |tree: &std::path::Path| tree.join(".aida-store").canonicalize().ok();
+    let shared = main != root && store(&main).is_some_and(|s| Some(s) == store(root));
+    shared.then_some(main).unwrap_or_else(|| root.to_path_buf())
 }
 
 /// The user-facing line for a return that changed nothing. `None` for an
@@ -898,6 +915,37 @@ mod tests {
                 assert!(crate::punt::signal_path(roots[newer], id).exists());
                 assert!(refuse_publication_veto(roots[0], roots[1], id).is_err());
             }
+        }
+    }
+
+    // Linked worktree: a newer main marker keeps both; own store: main's stays.
+    // trace:BUG-3000 | ai:claude
+    #[test]
+    fn bug_3000_linked_worktree_markers() {
+        use {crate::ship_from_seat::test_punt, RequirementStatus::*};
+        let tmp = tempfile::tempdir().unwrap();
+        let [main, linked, own] = ["main", "linked", "own"].map(|n| tmp.path().join(n));
+        std::fs::create_dir_all(main.join(".aida-store")).unwrap();
+        crate::test_git::commit_fixture(&main);
+        for tree in ["../linked", "../own"] {
+            crate::seat_clone::seat_publish_tests::git_ok(&main, &["worktree", "add", "-q", tree]);
+        }
+        crate::worktree_gc::link_worktree_runtime_state(&main, &linked).unwrap();
+        std::fs::create_dir(own.join(".aida-store")).unwrap();
+        for tree in [&linked, &own] {
+            let (id, mut req, is_linked) = ("BUG-2633", shelved_req(), tree == &linked);
+            req.spec_id = Some(id.into());
+            let (marker, kept) = (test_punt(&main, id, id), test_punt(tree, id, id));
+            let outcome = return_to_flight(&mut req, &NeedsAttention, &Approved, &ctx(None));
+            if let (true, ReturnOutcome::Returned { decided_at, .. }) = (is_linked, &outcome) {
+                let later = *decided_at + std::time::Duration::from_secs(1);
+                std::fs::File::open(&marker)
+                    .unwrap()
+                    .set_modified(later)
+                    .unwrap();
+            }
+            consume_returned_punt(tree, &req, &ctx(None), &outcome);
+            assert!(marker.exists() && kept.exists() == is_linked, "{tree:?}");
         }
     }
 
