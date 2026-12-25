@@ -1,0 +1,32 @@
+id: 01a2af7e-f0fb-7381-bb32-10a17b9c735d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-730
+title: 'Review PR-6573: [AI:codex] feat(mailbox): report unread message IDs and recipient counts as JSON (STORY-4555)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2af11`) for branch `story-1161-list-json`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6573>
+  - Branch: `story-1161-list-json` → `main`
+
+  ## Covers
+
+  - STORY-4555
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6573` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T23:17:41.755229266Z
+modified_at: 2026-12-25T23:17:41.755229266Z
+req_type: Story
+filed_at:
+  code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e684001f648
+  session: 01a2af11880b
