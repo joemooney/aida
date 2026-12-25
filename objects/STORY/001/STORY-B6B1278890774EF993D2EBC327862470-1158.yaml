@@ -26,9 +26,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-25T23:21:12.059278742Z
+modified_at: 2026-12-25T23:28:31.779194059Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:475b3eb9
+- deferred-comment:finding-hash:94b6e42d
 - grants
 - rotation
 - seats
@@ -160,6 +162,30 @@ comments:
   modified_at: 2026-12-25T23:21:12.059272509Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2af88-db16-7c10-8eca-6b28f3bc5424
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94b6e42d
+
+    from-review:PR-6574
+    Reviewed sha: 62c5d8abfbc06f61ac6d5ebe5701adc09c185672
+
+    STORY-HOME-1158 criterion 3 says 'A session whose old process is still alive, or whose state cannot be determined, is never resumed.' Proof 2 at agent_launch.rs:7923-7930 discards the row returned by agent_restore_proof.rs:212-230. Registry IDs are vendor plus PID (agent_registry.rs:745,1234-1244,1552), and displacement moves the old row to a different ID. Between proofs, replace the chosen dead row with a dead row at the reused ID for another handle, role and conversation, and add a live row holding the original conversation under another handle and role. The proof checks the replacement's relations, skips the live holder and launches the original plan's conversation. Refuse when the freshly proven row differs from the seat and conversation being launched. Exercise replacement in AFTER_BIND and assert release and no spawn. The pinned base had no second proof and refused CLI rotation with resume.
+  created_at: 2026-12-25T23:28:31.510373074Z
+  modified_at: 2026-12-25T23:28:31.510373074Z
+  session_id: 01a2af83d7c7
+- id: 01a2af88-dc23-7d01-951b-9b4d57d47f75
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:475b3eb9
+
+    from-review:PR-6574
+    Reviewed sha: 62c5d8abfbc06f61ac6d5ebe5701adc09c185672
+
+    STORY-HOME-1158 rule 6 requires 'the command that works today without rotation'. agent_restore_proof.rs:178-185,218-229 recommends plain --resume by handle even for unended rows. In the new search test the living newest prod-1 has no ended_at, so the suggested aida agent new claude --resume prod-1 fails with no ended resumable agent. With an older ended prod-1 it instead selects that different conversation. Two ended rows with that handle give an ambiguity error. See agent_launch.rs:2615-2630 and agent_registry.rs:2452-2506 on both heads. Give a row-specific command when eligible, explain the ended-row prerequisite otherwise, and distinguish GC marking a resumable row ended from clearing the missing identity. Default GC retains the row (agent_registry.rs:1962-2010), so it still blocks rotation. Cover these cases in refusal tests.
+  created_at: 2026-12-25T23:28:31.779189860Z
+  modified_at: 2026-12-25T23:28:31.779189860Z
+  session_id: 01a2af83d7c7
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
