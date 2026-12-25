@@ -243,4 +243,75 @@ mod tests {
         let said = judge(&[bare], 10, Alive).unwrap_err().to_string();
         assert_eq!(said, format!("{own} has no complete process identity"));
     }
+
+    #[test]
+    fn e_a_related_row_without_identity_is_refused_unasked() {
+        let chosen = row("a", 10, "claude-product-1", "product");
+        for cut_start in [true, false] {
+            let mut other = row("b", 20, "claude-product-2", "product");
+            other.ended_at = Some(other.started_at);
+            other.pid_start = other.pid_start.filter(|_| !cut_start);
+            other.pid_namespace = other.pid_namespace.filter(|_| cut_start);
+            let asked = std::cell::Cell::new(false);
+            let refused = prove_holder_gone(&[chosen.clone(), other], &chosen, |r| {
+                asked.set(asked.get() || r.pid == 20);
+                Dead(Exited)
+            });
+            let gone = Err((Relation::SameSeat, NotGone::NoProcessIdentity));
+            assert_eq!(refused.map_err(|e| (e.relation, e.why)), gone);
+            assert!(!asked.get(), "observe was asked for a row without identity");
+        }
+    }
+
+    #[test]
+    fn f_every_conversation_pairing_and_the_seat_of_the_chosen_row_relate() {
+        let put = |r: &mut AgentRegistryEntry, native: bool| match native {
+            true => r.native_session_id = Some("c-9".into()),
+            false => r.claude_session_id = Some("c-9".into()),
+        };
+        for (mine, theirs) in [(true, true), (true, false), (false, true), (false, false)] {
+            let (mut a, mut b) = (row("a", 10, "h-1", "implementer"), row("b", 20, "h-2", "x"));
+            put(&mut a, mine);
+            put(&mut b, theirs);
+            let related = Some((Relation::SameConversation, NotGone::Alive));
+            assert_eq!(why(&[a, b], 20, Alive), related, "{mine} {theirs}");
+        }
+        let mut chosen = row("a", 10, "h-1", "implementer");
+        chosen.seat = Some("Product".into());
+        let mut by_seat = row("b", 20, "h-2", "implementer");
+        by_seat.seat = Some("product".into());
+        for other in [row("b", 20, "h-2", "product"), by_seat] {
+            let related = Some((Relation::SameSeat, NotGone::Alive));
+            assert_eq!(why(&[chosen.clone(), other], 20, Alive), related);
+        }
+    }
+
+    #[test]
+    fn h_the_first_blocking_row_in_order_is_named_after_the_chosen_one() {
+        let [chosen, b, c] =
+            [("a", 10), ("b", 20), ("c", 30)].map(|(id, pid)| row(id, pid, id, "product"));
+        for verdict in [Alive, ForeignUnknown(OtherNode)] {
+            let named = judge(&[chosen.clone(), b.clone(), c.clone()], 30, verdict);
+            assert_eq!(named.map_err(|e| e.id), Err("c".into()));
+        }
+        let seen = std::cell::RefCell::new(vec![]);
+        let alive = std::cell::RefCell::new(vec![20, 30]);
+        let observe = |r: &AgentRegistryEntry| {
+            seen.borrow_mut().push(r.pid);
+            match alive.borrow().contains(&r.pid) {
+                true => Alive,
+                false => Dead(Exited),
+            }
+        };
+        let named = prove_holder_gone(&[chosen.clone(), c.clone(), b.clone()], &chosen, &observe);
+        let first = (named.map_err(|e| e.id), seen.take()[0]);
+        assert_eq!(first, (Err("c".into()), 10), "the chosen row first");
+        alive.borrow_mut().clear();
+        let late = [b, chosen.clone()];
+        assert_eq!(prove_holder_gone(&late, &chosen, &observe), Ok(()));
+        assert_eq!(seen.take(), [10, 20], "the chosen row once, first");
+        *alive.borrow_mut() = vec![10];
+        let refused = prove_holder_gone(&late, &chosen, &observe).map_err(|e| e.relation);
+        assert_eq!((refused, seen.take()), (Err(Relation::Chosen), vec![10]));
+    }
 }
