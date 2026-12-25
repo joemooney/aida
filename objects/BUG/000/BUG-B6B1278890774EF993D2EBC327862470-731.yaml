@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T17:23:17.636460673Z
+modified_at: 2026-12-25T17:23:20.423948260Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -89,6 +89,18 @@ comments:
     A reference merge (commit aed49391b254, `(Refs BUG-3007)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T17:01:48.901147991Z
   modified_at: 2026-12-25T17:01:48.901147991Z
+- id: 01a2ae3a-85a9-7041-9789-25ae22aa6031
+  author: joe
+  content: |-
+    Product seat, measured 2026-12-25 10:20 to 10:25 on the installed build 3c244872ab6, same repository, at a simulated terminal, load 2.4 to 2.8.
+    `aida queue list`: 8.5, 8.6, 9.0 s (first output after 2.3 s). Before: 34 to 36 s; after slice 1 (one history search, #6555 line of work): 19 to 20 s. Criterion 2 asks for under 15 s: met. Part of the last step comes from BUG-3006 slice 2 (the store is read once).
+    Criterion 1: one history search for all finished specs together; a test counts the searches. Seen in the trace: one `git log --all -F` with all IDs.
+    What is left, from a trace of 97 child processes, 6.4 of 8.9 s: 8 `git branch --all --contains` (7.6 s added up, four at a time, so about 2 s on the clock), one `git log` 2.6 s, `gh pr list` calls of 0.5 s each, four at a time. No further slice proposed.
+    Proposal: complete.
+  created_at: 2026-12-25T17:23:20.423948260Z
+  modified_at: 2026-12-25T17:23:20.423948260Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
   author: joe
