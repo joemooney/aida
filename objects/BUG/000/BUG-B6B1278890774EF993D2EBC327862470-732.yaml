@@ -20,8 +20,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T20:10:14.333560772Z
+modified_at: 2026-12-25T20:12:29.110069668Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:7cad1de5
+- deferred-comment:finding-hash:a42ee552
+- deferred-comment:finding-hash:e679d775
+- deferred-comment:finding-hash:eb734aa6
 relationships:
 - rel_type:
     custom: implemented-by
@@ -213,6 +218,54 @@ comments:
   created_at: 2026-12-25T20:10:14.333557364Z
   modified_at: 2026-12-25T20:10:14.333557364Z
   session_id: 01a2ae6bcf3c
+- id: 01a2aed5-5e7a-79e0-b068-ff1aa8a352aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7cad1de5
+
+    from-review:BUG-3008
+    Reviewed sha: 7a3fa24a371952e735340001dba24d46188af024
+
+    BUG-3008 BUG-b6b1278890774ef993d2ebc327862470-732.acc1494a and .acf8c455 — “or the command says that its scan was cut off and names the command that finishes the job.” With a synced store, no checkpoint, a Done spec and 53 unrelated commits after its landing, db_cmd.rs:783 passes None. db_reconcile.rs:2513-2556 scans only 50, then scan_and_share:2389 records HEAD as covered. The spec stays Done silently, even on another sync. The new bug_3008_window_and_replay explicitly asserts this for BUG-3009 and then repairs it manually. Main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a had the same silent 50-commit limit. The new checkpoint fixes only a known gap. A checkpoint already past the landing when the spec becomes Done, a rejected checkpoint or a failed gap read can also leave a truncated scan. Report incomplete coverage and name aida db reconcile-status, with --since <landing>^ for history beyond its default 200 commits, or actually cover the missing history. Test the command output and status on first use.
+  created_at: 2026-12-25T20:12:28.666496542Z
+  modified_at: 2026-12-25T20:12:28.666496542Z
+  session_id: 01a2aed2753f
+- id: 01a2aed5-5f0e-7ed1-89a2-ff0d732d58f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb734aa6
+
+    from-review:BUG-3008
+    Reviewed sha: 7a3fa24a371952e735340001dba24d46188af024
+
+    BUG-3008 BUG-b6b1278890774ef993d2ebc327862470-732.ac156465 — “No spec is completed that today's rules would not complete with a full scan.” On main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a, a full live scan adds every no-complete PR number to non_completing_prs and skips the covers path. Put fix: slice (#44) with body aida: no-complete at the checkpoint, then a separate chore: follow-up (#44) with no spec trailer, then 53 unrelated commits. Seed a Done Review PR-44 implementing a Done TASK-9204, with no other landing or open PR. The changed db_reconcile.rs:2533-2555 walks only the recent 50 and checkpoint..HEAD. It sees the repeated suffix but loses the veto at the checkpoint, so lines 2890-2930 can complete TASK-9204. The full scan keeps it Done and the old 50-commit fallback sees neither suffix. Preserve the full-scan veto when extending coverage and compare results with a full-range control using the existing non_completing_merge_does_not_complete_review_story_covered_specs fixture.
+  created_at: 2026-12-25T20:12:28.814981116Z
+  modified_at: 2026-12-25T20:12:28.814981116Z
+  session_id: 01a2aed2753f
+- id: 01a2aed5-5fa2-7803-9a15-5aa121f207d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a42ee552
+
+    from-review:BUG-3008
+    Reviewed sha: 7a3fa24a371952e735340001dba24d46188af024
+
+    BUG-3008 BUG-b6b1278890774ef993d2ebc327862470-732.ac0b3972 — The supplied untraced list includes the short-history case. The diff has no positive completion assertion in a repo with fewer than 50 commits. The existing BUG-94 test covers a two-commit cold scan. Extend the new test to assert completion with a valid checkpoint in a short repo as well.
+  created_at: 2026-12-25T20:12:28.962164874Z
+  modified_at: 2026-12-25T20:12:28.962164874Z
+  session_id: 01a2aed2753f
+- id: 01a2aed5-6036-78c1-a4da-8500ad19b748
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e679d775
+
+    from-review:BUG-3008
+    Reviewed sha: 7a3fa24a371952e735340001dba24d46188af024
+
+    BUG-3008 — aida show reports Done. Ask the advisor to return the spec to in-progress before a partial landing. Under BUG-2696, db_reconcile.rs:2806-2825 can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-25T20:12:29.110066146Z
+  modified_at: 2026-12-25T20:12:29.110066146Z
+  session_id: 01a2aed2753f
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
