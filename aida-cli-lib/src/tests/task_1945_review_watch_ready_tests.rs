@@ -237,6 +237,13 @@ fn ready_needs_authorized_approval_green_ci_on_head_zero_behind_no_hold() {
     assert!(events[0].is_actionable(), "the wake line fires");
     let entry = &store.load().unwrap().entries["PR-7"];
     assert!(entry.wakes.values().all(|w| w.sent));
+    // trace:BUG-2986 | ai:claude
+    let ids: BTreeSet<_> = entry.wakes.values().map(|w| w.message.id.clone()).collect();
+    assert!(
+        !ids.is_empty() && entry.sent_ids == ids,
+        "{:?}",
+        entry.sent_ids
+    );
 }
 
 // (2)
