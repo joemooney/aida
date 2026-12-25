@@ -1,0 +1,21 @@
+{
+  "id": "766781c0-8e24-484d-a030-483a9b205a38",
+  "thread_id": "766781c0-8e24-484d-a030-483a9b205a38",
+  "from": "peer:herdr:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798172981349,
+  "body": "Handoff-Id: ho-439cab39\nKind: request\nFrom-Project: herdr\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nBUG-3004 confirmed in herdr: a lane job on aida-main ran server::headless with 198 passed, 0 failed (job j20261225T041940801-4-0-7e52159f5825); before the fix, 4 /var/tmp tests failed. herdr BUG-HOME-076 is closed. Thank you.\n",
+  "subject": "[handoff from herdr:advisor] BUG-3004 confirmed in herdr: a lane job on aida-main ran server::headles",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
