@@ -20,8 +20,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T15:12:13.258928501Z
+modified_at: 2026-12-25T15:13:51.551536625Z
 req_type: Bug
+comments:
+- id: 01a2adc3-fa96-7473-be66-c135da6d29cd
+  author: joe
+  content: 'Tested with build 64cf4464b88 in a throwaway project: 53 commits arrive by git pull; aida db sync --pull leaves the landed spec on done and prints nothing about its limit of 50 commits; aida db reconcile-status (no flag) then completes it. So the slice is a line in the sync output that says the scan was cut off and names that command.'
+  created_at: 2026-12-25T15:13:51.551536625Z
+  modified_at: 2026-12-25T15:13:51.551536625Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 execution_mode: guided
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
