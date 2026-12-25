@@ -1113,16 +1113,53 @@ pub(crate) fn collect_git_linkage_opts(
     collect_git_linkage_inner(project_root, ids, scan_trace, None, None, None).0
 }
 
-/// [`collect_git_linkage_opts`] without the tree walk; its commit scan asks the
-/// BUG-2221 index first while `index_answers` holds. The first unanswered ask
-/// clears it: then this and every later scan run the original, full budget.
+/// [`collect_git_linkage_opts`] without the tree walk. `raw`, when given, is
+/// this spec's share of [`combined_commit_log`] and replaces its own commit
+/// search; `None` runs the original search.
 // trace:BUG-3006 | ai:claude
-pub(crate) fn collect_git_linkage_indexed(
+pub(crate) fn collect_git_linkage_prefetched(
     project_root: &std::path::Path,
     ids: &[String],
-    index_answers: &mut bool,
+    raw: Option<String>,
 ) -> GitLinkage {
-    collect_git_linkage_inner(project_root, ids, false, None, None, Some(index_answers)).0
+    collect_git_linkage_inner(project_root, ids, false, None, None, raw).0
+}
+
+/// The referencing-commit search, built once: one `--grep` per ID.
+// trace:BUG-3006 | ai:claude
+fn commit_log_command(root: &std::path::Path, ids: &[String]) -> std::process::Command {
+    let format = "--pretty=format:%H\u{1f}%h\u{1f}%s\u{1f}%B%x1e";
+    let mut cmd = std::process::Command::new("git");
+    cmd.arg("-C")
+        .arg(root)
+        .args(["log", "--all", "-F", "--date-order", format]);
+    for id in ids {
+        cmd.args(["--grep", id.as_str()]);
+    }
+    cmd
+}
+
+/// One commit search for all `ids`, with LINKAGE_COMMIT_LOG_TIMEOUT per ID,
+/// at most 30 s. `None` on no IDs, a failure or a timeout.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn combined_commit_log(root: &std::path::Path, ids: &[String]) -> Option<String> {
+    let n = u32::try_from(ids.len()).ok().filter(|n| *n > 0)?;
+    let budget = (LINKAGE_COMMIT_LOG_TIMEOUT * n).min(std::time::Duration::from_secs(30));
+    match command_output_with_timeout_detail(commit_log_command(root, ids), budget) {
+        BoundedCommandOutput::Completed(o) if o.status.success() => {
+            Some(String::from_utf8_lossy(&o.stdout).into_owned())
+        }
+        _ => None,
+    }
+}
+
+/// The records of a combined search whose full message holds `id` literally
+/// (case-sensitive, as `-F --grep`), in the search's order.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn records_for(log: &str, id: &str) -> String {
+    let has = |r: &&str| r.splitn(4, '\u{1f}').nth(3).is_some_and(|m| m.contains(id));
+    let kept: String = log.split_inclusive('\u{1e}').filter(has).collect();
+    kept.trim_end().to_string()
 }
 
 /// What the referencing-commit scan produced: the original query's raw
@@ -1145,7 +1182,7 @@ fn collect_git_linkage_inner(
     scan_trace: bool,
     deadline: Option<std::time::Instant>,
     drift: Option<Option<&aida_core::FilingProvenance>>,
-    index_answers: Option<&mut bool>,
+    prefetched: Option<String>,
 ) -> (GitLinkage, Option<String>) {
     use std::process::Command as PCmd;
     // BUG-1993: a per-call budget, clipped to the show deadline when there is one.
@@ -1273,29 +1310,10 @@ fn collect_git_linkage_inner(
                     shared_budget_end = Some(log_deadline);
                 }
                 // trace:BUG-3006 | ai:claude
-                if let Some(answers) = index_answers.filter(|a| **a) {
-                    let log_deadline = std::time::Instant::now() + LINKAGE_COMMIT_LOG_TIMEOUT;
-                    match crate::linkage_index::query_linkage_index(project_root, ids, log_deadline)
-                    {
-                        crate::linkage_index::IndexAnswer::Answered(commits) => {
-                            return (LogOutput::Indexed(commits), false, None);
-                        }
-                        _ => *answers = false,
-                    }
+                if let Some(raw) = prefetched {
+                    return (LogOutput::Raw(raw), false, None);
                 }
-                let mut args: Vec<&str> = vec![
-                    "log",
-                    "--all",
-                    "-F",
-                    "--date-order",
-                    "--pretty=format:%H\u{1f}%h\u{1f}%s\u{1f}%B%x1e",
-                ];
-                for id in ids {
-                    args.push("--grep");
-                    args.push(id.as_str());
-                }
-                let mut log_cmd = PCmd::new("git");
-                log_cmd.arg("-C").arg(project_root).args(&args);
+                let log_cmd = commit_log_command(project_root, ids);
                 let budget = match shared_budget_end {
                     Some(end) => end.saturating_duration_since(std::time::Instant::now()),
                     None => cap(LINKAGE_COMMIT_LOG_TIMEOUT),
