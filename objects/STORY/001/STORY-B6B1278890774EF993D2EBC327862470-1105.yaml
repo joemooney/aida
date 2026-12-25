@@ -20,12 +20,12 @@ description: |
   2. A retired grant is refused exactly like an expired one, never as valid, and a record with a valid descendant is not retired. A move that races a renewal or a revocation loses nothing.
   3. Which grants are valid, and how far a renewal extends them, does not change.
   Changes under gate/: needs a sketch and the advisor's signed exception.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T05:59:50.818889443Z
+modified_at: 2026-12-25T06:00:42.239580251Z
 req_type: Story
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
@@ -72,6 +72,15 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2abc9-8bff-74a3-81af-ed462682bb2a
+  author: aida-session-start
+  timestamp: 2026-12-25T06:00:42.239578820Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: guided
 filed_at:
   code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
