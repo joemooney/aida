@@ -4339,7 +4339,7 @@ impl GrantInventory {
         }
         if omitted > 0 {
             out.push_str(&format!(
-                "  Omitted {omitted} from text. See all with `aida mandate status --json`.\n"
+                "  Omitted {omitted} from text. See all with `aida mandate status --json --all`.\n"
             ));
         }
         if !groups.is_empty() {
@@ -4351,6 +4351,17 @@ impl GrantInventory {
             out.push_str(&format!("  diagnostic: {diagnostic}\n"));
         }
         out
+    }
+}
+
+impl GrantInventory {
+    /// Leaves out the grants the text leaves out, never a valid one, and
+    /// returns how many. `diagnostics` stay complete.
+    // trace:STORY-4458 | ai:claude
+    pub(crate) fn drop_older(&mut self) -> usize {
+        let before = self.grants.len();
+        self.grants.retain(|g| g.valid || !g.omit_from_text);
+        before - self.grants.len()
     }
 }
 

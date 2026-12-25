@@ -1334,7 +1334,9 @@ readable record meets either condition. Inline agent-new roots are outside this
 inventory. This read-only report does
 not renew grants or establish that the reader may present them. JSON carries
 these rows under `grant_inventory`, plus `mandate_diagnostics` with the effective
-mandate cap, its origin and rejected-record warnings. Lowering a mandate cap
+mandate cap, its origin and rejected-record warnings. The JSON leaves out the
+same grants as the text, never a valid one, and counts them in
+`grant_inventory.older_omitted`; `--json --all` lists every grant. Lowering a mandate cap
 continues to reject records whose lifetime exceeds it; status does not
 grandfather them.
 

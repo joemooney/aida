@@ -7644,6 +7644,9 @@ Options:
       --json
           Print JSON
 
+      --all
+          With --json, list every grant ever issued
+
       --line
           Print one line while a mandate is active, nothing otherwise
 
@@ -41706,6 +41709,11 @@ Working on aida itself
     ],
     "about": "Show the current mandate, if any",
     "flags": [
+      {
+        "name": "all",
+        "takes_value": false,
+        "help": "With --json, list every grant ever issued"
+      },
       {
         "name": "canonical-ids",
         "takes_value": false,
