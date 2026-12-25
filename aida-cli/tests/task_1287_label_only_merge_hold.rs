@@ -44,6 +44,7 @@ fn serve_origin_locally(root: &Path, repo: &Path) {
         repo,
         &["clone", "-q", "--bare", ".", origin.to_str().unwrap()],
     );
+    git(&origin, &["symbolic-ref", "HEAD", "refs/heads/main"]);
     let key = format!("url.{}.insteadOf", origin.display());
     for url in [
         "https://github.com/acme/aida-fixture.git",
@@ -301,6 +302,7 @@ case "$*" in
     printf '%s\n' merge >> "$state/events"
     printf 'HTTP/2.0 200 OK\n\n%s\n' '{"state":"merged"}' ;;
   *"merge_requests/1287"*)
+    if [ -f "$state/incomplete" ]; then echo '{"state":"opened"}'; exit 0; fi
     printf '%s\n' '{"iid":1287,"state":"opened","detailed_merge_status":"mergeable","title":"fixture","source_branch":"task-1287-fixture","target_branch":"main","sha":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12","web_url":"https://gitlab.test/merge_requests/1287"}' ;;
   *"merge_requests"*) printf '%s\n' '[]' ;;
   *) printf 'unexpected fake glab call: %s\n' "$*" >&2; exit 2 ;;
@@ -562,6 +564,18 @@ fn ship_still_rejects_required_informational_and_unlisted_failures() {
         let calls = std::fs::read_to_string(fixture.state.join("calls")).unwrap();
         assert!(!calls.contains("pr merge"), "{calls}");
     }
+}
+
+// trace:BUG-2709 | ai:codex
+#[test]
+fn bug_2709_gitlab_incomplete_metadata_refuses() {
+    let fixture = Fixture::new(false);
+    fixture.use_gitlab("");
+    std::fs::write(fixture.state.join("incomplete"), "").unwrap();
+    let output = fixture.ship();
+    assert!(!output.status.success());
+    assert!(output_text(&output).contains("PR 1287 could not be read completely"));
+    assert!(!fixture.state.join("events").exists());
 }
 
 // trace:TASK-1331 | ai:codex

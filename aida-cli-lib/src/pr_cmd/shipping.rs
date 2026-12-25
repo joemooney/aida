@@ -883,25 +883,57 @@ pub(crate) fn open_child_prs(project_root: &std::path::Path, branch: &str) -> Ve
         .collect()
 }
 
-/// BUG-733: best-effort metadata lookup for an explicit ship target. `aida pr
-/// ship <N>` can be invoked from `main`; the branch deletion guard still needs
-/// PR-N's head branch, not the current checkout branch. The existing forge list
-/// call returns head/base for open changes on GitHub and GitLab; failures and
-/// already-merged changes degrade to the pre-fix current-branch behavior.
-// trace:BUG-733 | ai:codex
-pub(crate) fn open_change_by_number(
-    project_root: &std::path::Path,
+// trace:BUG-2709 | ai:codex
+pub(super) fn explicit_ship_target(
+    root: &std::path::Path,
     number: u64,
-) -> Option<crate::forge::ChangeRef> {
-    let filter = crate::forge::ChangeFilter {
-        base: None,
-        open_only: true,
+) -> Result<(Option<forge::ChangeRef>, bool)> {
+    use crate::forge_observed::Observed;
+    use forge::ChangeState;
+
+    // One confirmed read: a train-landed closed PR reads as Merged, a MERGED
+    // answer that git contradicts as unconfirmed. trace:BUG-2709 | ai:claude
+    let mut sink = network_retry::NoopSink;
+    let forge = forge::forge_for(root);
+    let observed =
+        crate::forge_confirmation::metadata_for(root, forge.as_ref(), number, &mut sink, |m| {
+            m.state == ChangeState::Merged || m.state == ChangeState::Closed
+        });
+    let incomplete = |field: &str| {
+        anyhow::anyhow!("PR {number} could not be read completely or its state could not be confirmed ({field}), nothing was merged and no hold was released, please try again.")
     };
-    crate::forge::forge_for(project_root)
-        .list_changes(filter)
-        .ok()?
-        .into_iter()
-        .find(|c| c.id == number)
+    let Observed::Known(meta) = observed else {
+        return Err(incomplete(
+            "could not verify title, head branch, base, head SHA or state",
+        ));
+    };
+    if meta.state == ChangeState::Closed {
+        anyhow::bail!("PR {number} is closed, nothing was merged and no hold was released.")
+    }
+    let already_merged = meta.state == ChangeState::Merged;
+    for (valid, field) in [
+        (!meta.head_ref.trim().is_empty(), "head branch"),
+        (already_merged || !meta.title.trim().is_empty(), "title"),
+        (already_merged || !meta.base_ref.trim().is_empty(), "base"),
+        (
+            already_merged || forge::is_full_commit_sha(&meta.head_sha),
+            "head SHA",
+        ),
+    ] {
+        if !valid {
+            return Err(incomplete(field));
+        }
+    }
+    Ok((
+        Some(forge::ChangeRef {
+            id: number,
+            url: String::new(),
+            branch: meta.head_ref,
+            base: meta.base_ref,
+            title: Some(meta.title),
+        }),
+        already_merged,
+    ))
 }
 
 pub(crate) fn branch_in_sibling_worktree(

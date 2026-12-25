@@ -91,6 +91,7 @@ def check(binary):
             # trace:TASK-3849 | ai:codex
             remote = root / 'origin.git'
             git('clone', '--bare', '.', str(remote))
+            git('--git-dir', str(remote), 'symbolic-ref', 'HEAD', 'refs/heads/main')  # trace:BUG-2709 | ai:claude
             # Keep a forge-shaped origin for label reads, with local-only Git transport.
             ssh = bins / 'ssh'
             ssh.write_text('#!/bin/sh\nexec git-upload-pack "$SHIP_REMOTE"\n')

@@ -2712,6 +2712,13 @@ struct NativeShip {
 
 fn native_ship(pr: u64, held: bool) -> NativeShip {
     let mut f = native_fixture(true);
+    // The unheld control needs a drainable spec once ship reads its title.
+    if !held {
+        let mut task = plain_req("TASK-100");
+        task.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        write_spec(&f.store, "TASK-100", &task);
+        git(&f.store, &["commit", "-qam", "unheld task"]);
+    }
     std::fs::write(
         f.root.join(".aida/config.toml"),
         "store_path = \".aida-store\"\n\n[forge]\nprovider = \"github\"\n",
@@ -3225,7 +3232,7 @@ if verb == "pr view":
     emit(doc)
 if verb == "pr list":
     # The PR itself is the one open change; nothing is stacked on its branch.
-    if opt("--base") is not None:
+    if opt("--base") is not None or os.path.exists({view:?} + ".empty"):
         emit([])
     emit([{{"number": doc0["number"], "url": doc0["url"],
             "headRefName": doc0["headRefName"], "baseRefName": doc0["baseRefName"]}}])
@@ -3345,6 +3352,10 @@ sys.exit(1)
 
         /// The real, unattended `pr ship` (no mandate, no terminal).
         fn ship(&self) -> anyhow::Result<()> {
+            self.run(false, false)
+        }
+
+        fn run(&self, dry_run: bool, cleanup: bool) -> anyhow::Result<()> {
             crate::with_review_pr_subject(
                 crate::ReviewPrSubject {
                     head_ref: BRANCH.into(),
@@ -3354,8 +3365,8 @@ sys.exit(1)
                     crate::pr_cmd::pr_ship_with_method_and_dispatch_ctx(
                         Some(PR),
                         true,
-                        true,
-                        false,
+                        !cleanup,
+                        dry_run,
                         false,
                         None,
                         None,
@@ -3382,6 +3393,135 @@ sys.exit(1)
                 .lines()
                 .filter(|l| l.starts_with("pr merge "))
                 .count()
+        }
+    }
+
+    // trace:BUG-2709 | ai:codex
+    #[test]
+    fn bug_2709_empty_list_preserves_supervision() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (s, _, _) = UnsetShip::new(true, false);
+        let view = s.f._tmp.path().join("pr-view.json");
+        git(&s.f.root, &["branch", "topic", BRANCH]);
+        git(&s.f.root, &["push", "-q", "origin", "topic"]);
+        let doc = std::fs::read_to_string(&view)
+            .unwrap()
+            .replace(BRANCH, "topic");
+        std::fs::write(&view, doc).unwrap();
+        std::fs::write(view.with_extension("json.empty"), "").unwrap();
+        let err = s.ship().unwrap_err();
+        assert!(
+            err.to_string().contains("awaiting independent review"),
+            "{err:#}"
+        );
+        assert_eq!(s.merges(), 0);
+    }
+
+    #[test]
+    fn bug_2709_failed_read_refuses() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (s, _, _) = UnsetShip::new(false, false);
+        std::fs::remove_file(s.f._tmp.path().join("pr-view.json")).unwrap();
+        let err = s.ship().unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("PR 9884 could not be read completely"),
+            "{err:#}"
+        );
+        assert_eq!(s.merges(), 0);
+        assert!(!s.calls().contains("--remove-label"));
+    }
+
+    #[test]
+    fn bug_2709_incomplete_fields_refuse() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (s, _, _) = UnsetShip::new(false, false);
+        let view = s.f._tmp.path().join("pr-view.json");
+        let full: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&view).unwrap()).unwrap();
+        for (key, field, value) in [
+            ("title", "title", ""),
+            ("baseRefName", "base", ""),
+            ("headRefName", "head branch", ""),
+            ("headRefOid", "head SHA", ""),
+            ("headRefOid", "head SHA", "abc"),
+        ] {
+            let mut doc = full.clone();
+            doc[key] = value.into();
+            std::fs::write(&view, doc.to_string()).unwrap();
+            let err = s.run(true, false).unwrap_err();
+            assert!(err.to_string().contains(field), "{key}: {err:#}");
+        }
+        assert_eq!(s.merges(), 0);
+    }
+
+    // A terminal state counts only once git confirms it: a train receipt or a
+    // real landing recovers; anything else refuses before any cleanup.
+    // trace:BUG-2709 | ai:claude
+    #[test]
+    fn bug_2709_terminal_states_need_confirmation() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let unconfirmed = Some("its state could not be confirmed");
+        for (state, land, branch, refusal) in [
+            ("MERGED", "", BRANCH, unconfirmed),
+            ("MERGED", "landing", "  ", Some("confirmed (head branch)")),
+            ("CLOSED", "receipt", BRANCH, None),
+            ("CLOSED", "", BRANCH, Some("is closed")),
+            ("MERGED", "landing", BRANCH, None),
+        ] {
+            let (s, _, head) = UnsetShip::new(false, false);
+            let root = &s.f.root;
+            if land == "receipt" {
+                let msg = format!("land (#{PR})\n\nAida-Train-Member: #{PR} at {head}");
+                git(root, &["commit", "-q", "--allow-empty", "-m", &msg]);
+                git(root, &["push", "-q", "origin", "main"]);
+            } else if land == "landing" {
+                git(root, &["push", "-q", "origin", &format!("{BRANCH}:main")]);
+            }
+            let lease = (land.is_empty() && state == "MERGED").then(|| {
+                let text = format!(
+                    "id = \"01a2709d0000\"\nscope = \"BUG-100\"\nslug = \"bug-100\"\nowner = \"t\"\n\
+                     worktree_path = '{}'\nbranch = \"{BRANCH}\"\nstarted_at = \"2026-12-24T00:00:00Z\"\n\
+                     hostname = \"{}\"\n",
+                    root.display(),
+                    crate::coordination::hostname()
+                );
+                let path = crate::lease_path(root, "01a2709d0000");
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, text).unwrap();
+                path
+            });
+            let view = s.f._tmp.path().join("pr-view.json");
+            let mut doc: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&view).unwrap()).unwrap();
+            (doc["state"], doc["headRefName"]) = (state.into(), branch.into());
+            std::fs::write(&view, doc.to_string()).unwrap();
+            let result = s.run(false, true);
+            let log = std::fs::read_to_string(root.join(".aida/advisor-activity.jsonl"));
+            let log = log.unwrap_or_default();
+            assert_eq!(s.merges(), 0, "{state} {land}");
+            match refusal {
+                None => assert!(
+                    result.is_ok() && log.contains(&format!("no lease for branch {BRANCH}")),
+                    "{state} {land}: {result:?} {log}"
+                ),
+                Some(why) => {
+                    let err = result.unwrap_err().to_string();
+                    assert!(
+                        err.contains(why) && !log.contains("pr-cleanup"),
+                        "{err} {log}"
+                    );
+                }
+            }
+            assert!(lease.is_none_or(|path| path.exists()), "{state} {land}");
         }
     }
 
