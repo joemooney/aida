@@ -1043,7 +1043,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 let own = crate::mailbox_view::own_audience_in(project_root);
                 let operator = own.keys().map(crate::mail_key).collect();
                 let now = chrono::Utc::now();
-                short_list(&summaries, &known_agents, live.as_ref(), &operator, now)
+                let roles = protected_roles(&known_agents);
+                short_list(&summaries, &roles, live.as_ref(), &operator, now)
             } else {
                 (summaries.iter().collect(), None)
             };
@@ -1851,13 +1852,22 @@ fn live_agents(root: &std::path::Path) -> Option<std::collections::HashSet<Strin
     )
 }
 
+/// The roles the short list never hides: the role files and the built-in
+/// roles, as mail keys.
+// trace:BUG-2986 | ai:claude
+fn protected_roles(names: &[String]) -> std::collections::HashSet<String> {
+    let mut keys: std::collections::HashSet<_> = names.iter().map(|n| crate::mail_key(n)).collect();
+    keys.extend(crate::AGENT_ROLES.iter().map(|r| crate::mail_key(r)));
+    keys
+}
+
 /// At a terminal the list leaves out recipients whose newest mail has a known
 /// time a week old or older and who are no role, seat, person, operator or
 /// live agent, and counts them in one line. `live: None` leaves out nothing.
 // trace:BUG-2986 | ai:claude
 fn short_list<'a>(
     rows: &'a [Summary],
-    roles: &[String],
+    roles: &std::collections::HashSet<String>,
     live: Option<&std::collections::HashSet<String>>,
     operator: &std::collections::HashSet<String>,
     now: chrono::DateTime<chrono::Utc>,
@@ -2166,6 +2176,7 @@ mod tests {
         };
         let week = 7 * 24;
         let kept = ["advisor", "seat:advisor", "person:joe", "joe", "lane-live"];
+        let kept = [&kept[..], &["BuildQA", "reviewer"]].concat();
         let mut rows: Vec<_> = kept.iter().map(|a| row(a, ago(week))).collect();
         rows.extend([
             row("recent", ago(week - 1)),
@@ -2173,7 +2184,8 @@ mod tests {
             row("lane-x", ago(week)),
         ]);
         let (live, operator) = (["lane-live".into()].into(), ["joe".into()].into());
-        let roles = ["advisor".to_string()];
+        // A role file with capitals, and the built-in `reviewer` given by no file.
+        let roles = protected_roles(&["advisor".to_string(), "BuildQA".to_string()]);
         let run = |rows: &[Summary], live| {
             let (shown, line) = short_list(rows, &roles, live, &operator, now);
             let names: Vec<_> = shown.iter().map(|s| s.agent.clone()).collect();
@@ -2184,7 +2196,7 @@ mod tests {
         let want = "1 more recipients without new mail for 7 days (2 unread, 1 urgent). \
                     All of them: aida mailbox list | less";
         assert_eq!(line.as_deref(), Some(want));
-        assert_eq!(run(&rows[..7], Some(&live)), (shown, None));
+        assert_eq!(run(&rows[..kept.len() + 2], Some(&live)), (shown, None));
         let tmp = tempfile::tempdir().unwrap();
         let registry = crate::agent_registry::agents_dir(tmp.path());
         std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
