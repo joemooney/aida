@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-25T04:15:39.140838261Z
+modified_at: 2026-12-25T04:15:41.691274780Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a57aa12
@@ -118,6 +118,13 @@ comments:
     A reference merge (commit bfd4559dede5, `(Refs BUG-3004)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T03:32:46.542690883Z
   modified_at: 2026-12-25T03:32:46.542690883Z
+- id: 01a2ab69-6945-7993-828c-e9697e5cfc04
+  author: joe
+  content: 'PRODUCT 2026-12-24: landed as PR 6541 (bfd4559dede), full CI green. Seen live on the lane host in a real lane job of STORY-4483 (installed build 9b4ac96679f, 21:14): inside the job /var/tmp is its own tmpfs, mounted read-write, owned by the job''s user, and empty; the host''s /var/tmp had 20 entries before and 20 a minute later, none new. The write itself was not tried by hand; the test through a real job writes and reads back. AC2: the review compared the arguments, and deliberate breaks were red. Completed.'
+  created_at: 2026-12-25T04:15:41.691274780Z
+  modified_at: 2026-12-25T04:15:41.691274780Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2aa24-6597-7d12-bed3-7c63186c5dac
   author: joe
