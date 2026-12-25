@@ -26,7 +26,18 @@ feature: Uncategorized
 created_at: 2026-12-25T13:18:19.063819845Z
 modified_at: 2026-12-25T13:18:19.063819845Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a2a038-7d1c-70b3-a278-dc465c05a533
+  created_at: 2026-12-25T13:18:47.154311912Z
+  created_by: dirtlab
 history:
+- id: 01a2ad5a-ae00-75d2-977f-db657750b355
+  author: dirtlab
+  timestamp: 2026-12-25T13:18:50.880436267Z
+  session_id: 01a2ad202618
+  changes: []
 - id: 01a2ad5a-bf80-7e81-be0b-c1ef9ef8bc07
   author: joe
   timestamp: 2026-12-25T13:18:55.360862544Z
