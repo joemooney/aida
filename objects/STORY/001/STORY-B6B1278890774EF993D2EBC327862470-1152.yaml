@@ -1,5 +1,6 @@
 id: 01a2ac4f-a07e-7082-8352-b82136b7d5c9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1152
+agreed_id: STORY-4541
 title: 'Review PR-6553: [AI:claude] fix(review-watch): save the ID of every notice sent, for archiving at closure (Refs BUG-2986)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-review-watch-archive`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T08:27:37.326804611Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ac60-a375-7d22-a334-62ba7ee93512
+  author: joe
+  timestamp: 2026-12-25T08:45:44.181412313Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
