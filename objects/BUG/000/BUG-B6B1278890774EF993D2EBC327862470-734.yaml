@@ -1,0 +1,33 @@
+id: 01a2aec8-e31e-7092-998e-4a86c4035a07
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-734
+agreed_id: BUG-3010
+title: aida show says shipped=false when commits name the spec by its node form
+description: |
+  `aida show` says `shipped=false commits=0` for a spec whose work is on main, if the commits name it by its node form (STORY-HOME-1158) and the spec has a short ID as well. An agent can do the work again, or take a landed slice for missing.
+
+  SEEN 2026-12-25 12:58, build ba3023b8b2d: `aida show STORY-HOME-1158 --full` says `linkage: shipped=false commits=0 files=0 checked=origin/main`. On origin/main: d668fa233f0 (PR 6566) and 4c287527f11, both with "(Refs STORY-HOME-1158)". The spec has agreed ID STORY-4549 and a long spec ID.
+
+  CAUSE (read, not proved by a test): `spec_lookup_ids` in `shipped_linkage.rs` gives the display ID, the agreed ID and the long ID. The git search is a fixed-string `--grep` for these; the text "STORY-HOME-1158" contains none of them, so the commit is never found. `landing_line_matches` would expand the node form, but it does not get to see the commit. `trace.rs` uses the same kind of prefilter; not checked.
+
+  REPRODUCE: a spec with a node alias and an agreed ID; a commit on main "(Refs TYPE-ALIAS-N)"; `aida show` in text form.
+
+  ACCEPTANCE
+  - [ ] 1. A commit on the default branch that names the spec by its node form counts like one with the short or the long ID, in the text line and in `--format json`.
+  - [ ] 2. The warning of `aida edit --status completed` uses the same IDs and does not appear for such a spec.
+  - [ ] 3. The number of git processes stays the same; a project without node aliases runs the same search as today.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T19:58:50.654456222Z
+modified_at: 2026-12-25T19:58:50.654456222Z
+req_type: Bug
+filed_at:
+  code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ba3023b8b2d
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
