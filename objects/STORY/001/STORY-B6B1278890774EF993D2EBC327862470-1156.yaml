@@ -1,5 +1,6 @@
 id: 01a2ad22-cbcd-78f2-a945-6ee590332316
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1156
+agreed_id: STORY-4547
 title: 'Review PR-6559: [AI:claude] perf(human): aida human reads open specs'' commits from the linkage index (Refs BUG-3006)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3006-human-index`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T12:18:08.664531131Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ad24-7e7d-7fd3-b246-c3078d5a93fe
+  author: joe
+  timestamp: 2026-12-25T12:19:39.773257934Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
