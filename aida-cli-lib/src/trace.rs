@@ -1049,7 +1049,7 @@ pub fn collect_git_linkage_until(
     ids: &[String],
     deadline: std::time::Instant,
 ) -> GitLinkage {
-    collect_git_linkage_inner(project_root, ids, true, Some(deadline), None).0
+    collect_git_linkage_inner(project_root, ids, true, Some(deadline), None, None).0
 }
 
 /// [`collect_git_linkage_until`] plus the [`filing_drift_hint_until`] answer,
@@ -1064,7 +1064,14 @@ pub(crate) fn collect_git_linkage_with_drift_until(
     filed_at: Option<&aida_core::FilingProvenance>,
     deadline: std::time::Instant,
 ) -> (GitLinkage, Option<String>) {
-    collect_git_linkage_inner(project_root, ids, true, Some(deadline), Some(filed_at))
+    collect_git_linkage_inner(
+        project_root,
+        ids,
+        true,
+        Some(deadline),
+        Some(filed_at),
+        None,
+    )
 }
 
 /// The orphan git-canonical requirements-store branch name (see CLAUDE.md
@@ -1103,7 +1110,19 @@ pub(crate) fn collect_git_linkage_opts(
     ids: &[String],
     scan_trace: bool,
 ) -> GitLinkage {
-    collect_git_linkage_inner(project_root, ids, scan_trace, None, None).0
+    collect_git_linkage_inner(project_root, ids, scan_trace, None, None, None).0
+}
+
+/// [`collect_git_linkage_opts`] without the tree walk; its commit scan asks the
+/// BUG-2221 index first while `index_answers` holds. The first unanswered ask
+/// clears it: then this and every later scan run the original, full budget.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn collect_git_linkage_indexed(
+    project_root: &std::path::Path,
+    ids: &[String],
+    index_answers: &mut bool,
+) -> GitLinkage {
+    collect_git_linkage_inner(project_root, ids, false, None, None, Some(index_answers)).0
 }
 
 /// What the referencing-commit scan produced: the original query's raw
@@ -1126,6 +1145,7 @@ fn collect_git_linkage_inner(
     scan_trace: bool,
     deadline: Option<std::time::Instant>,
     drift: Option<Option<&aida_core::FilingProvenance>>,
+    index_answers: Option<&mut bool>,
 ) -> (GitLinkage, Option<String>) {
     use std::process::Command as PCmd;
     // BUG-1993: a per-call budget, clipped to the show deadline when there is one.
@@ -1251,6 +1271,17 @@ fn collect_git_linkage_inner(
                         return (LogOutput::Raw(String::new()), true, None);
                     }
                     shared_budget_end = Some(log_deadline);
+                }
+                // trace:BUG-3006 | ai:claude
+                if let Some(answers) = index_answers.filter(|a| **a) {
+                    let log_deadline = std::time::Instant::now() + LINKAGE_COMMIT_LOG_TIMEOUT;
+                    match crate::linkage_index::query_linkage_index(project_root, ids, log_deadline)
+                    {
+                        crate::linkage_index::IndexAnswer::Answered(commits) => {
+                            return (LogOutput::Indexed(commits), false, None);
+                        }
+                        _ => *answers = false,
+                    }
                 }
                 let mut args: Vec<&str> = vec![
                     "log",

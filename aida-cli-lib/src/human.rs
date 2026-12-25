@@ -6,7 +6,7 @@ use crate::{
     agent_registry, all_queued_requirement_ids, auto_complete, awaiting_you, burndown,
     change_lookup_for_branch, clarify_default_specs, classify_human_review_bucket,
     classify_review_surface, cli, collect_decision_requests, collect_findings_by_spec,
-    collect_git_linkage_opts, collect_open_facts, collect_open_prs, contains_any,
+    collect_git_linkage_indexed, collect_open_facts, collect_open_prs, contains_any,
     copy_to_clipboard, extract_referenced_spec_ids_from_commit, extract_spec_ids_from_commit,
     extract_trace_line_spec_ids, find_project_root, findings, glyph, human_audit,
     human_routed_spec_ids, in_flight_lease_role_map, in_flight_lease_scopes, is_implementable_type,
@@ -515,7 +515,7 @@ pub(crate) fn reviews_awaiting_human(
     // To keep this hot, offline command fast even with the wider set, a single
     // `git log` (`specs_with_unmerged_commits`) names the specs that actually
     // have unmerged commits; the per-spec linkage probe — and its skip of the
-    // source-tree walk via `collect_git_linkage_opts(.., false)` — then runs
+    // source-tree walk via `collect_git_linkage_indexed` — then runs
     // ONLY for those. Active specs with nothing in flight cost nothing beyond
     // the one shared log pass. trace:BUG-550 | ai:claude
     let candidates: Vec<aida_core::Requirement> = match backend.list_requirements(false) {
@@ -535,6 +535,8 @@ pub(crate) fn reviews_awaiting_human(
     let unmerged = specs_with_unmerged_commits(project_root);
     let open_prs = collect_open_prs(project_root);
     let mut out = Vec::new();
+    // trace:BUG-3006 | ai:claude
+    let mut index_answers = true;
     for req in &candidates {
         let Some(spec_id) = req.spec_id.clone().or_else(|| req.agreed_id.clone()) else {
             continue;
@@ -547,7 +549,7 @@ pub(crate) fn reviews_awaiting_human(
             continue;
         }
         let ids = vec![spec_id.clone()];
-        let linkage = collect_git_linkage_opts(project_root, &ids, false);
+        let linkage = collect_git_linkage_indexed(project_root, &ids, &mut index_answers);
         let change = linkage
             .branch
             .as_deref()

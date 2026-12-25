@@ -515,3 +515,40 @@ fn parser_version_ratchet() {
         "the linkage resolver changed: bump PARSER_VERSION and re-pin this hash"
     );
 }
+
+/// BUG-3006: the indexed read equals the original for a merged, an open and an
+/// uncommitted spec, cold and warm (a), and when the index cannot answer (b).
+// trace:BUG-3006 | ai:claude
+fn same_as_original(repo: &Path, id: &str, answers: &mut bool) {
+    let got = crate::collect_git_linkage_indexed(repo, &ids(&[id]), answers);
+    let want = crate::collect_git_linkage_opts(repo, &ids(&[id]), false);
+    assert!(!want.commits.is_empty() || id == "TASK-3", "{id}: fixture");
+    assert_eq!(got.commits, want.commits, "{id}");
+    assert_eq!(got.branch, want.branch, "{id}");
+    assert_eq!(got.shipped, want.shipped, "{id}");
+    assert_eq!(got.shipped_pr, want.shipped_pr, "{id}");
+}
+
+#[test]
+fn bug_3006_indexed_linkage_matches_the_original() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = init_repo(tmp.path());
+    commit_at(&repo, T, "fix: merged (TASK-1)");
+    git(&repo, &["checkout", "-q", "-b", "task-2-work"]);
+    commit_at(&repo, T + 1, "fix: open (TASK-2)");
+    git(&repo, &["checkout", "-q", "main"]);
+    for round in ["cold", "warm"] {
+        for id in ["TASK-1", "TASK-2", "TASK-3"] {
+            let mut answers = true;
+            same_as_original(&repo, id, &mut answers);
+            assert!(answers, "{round} {id}: the index answered");
+        }
+        assert!(ns(&repo).join("meta").exists(), "{round}: index built");
+    }
+    // (b) A shallow marker at the root disables the index; history is the same.
+    let root = git(&repo, &["rev-list", "--max-parents=0", "main"]);
+    std::fs::write(repo.join(".git/shallow"), root + "\n").unwrap();
+    let mut answers = true;
+    same_as_original(&repo, "TASK-2", &mut answers);
+    assert!(!answers, "the refusal is remembered");
+}

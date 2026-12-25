@@ -67,7 +67,7 @@ fn git_shim(dir: &Path, slow_arg: &str) -> PathBuf {
     let shim_dir = dir.join(format!("shim{slow_arg}"));
     std::fs::create_dir_all(&shim_dir).unwrap();
     let script = format!(
-        "#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = \"{slow_arg}\" ] && sleep 20; done\nexec {} \"$@\"\n",
+        "#!/bin/sh\n[ -n \"$GIT_CALLS\" ] && echo \"$*\" >> \"$GIT_CALLS\"\nfor a in \"$@\"; do [ \"$a\" = \"{slow_arg}\" ] && sleep 20; done\nexec {} \"$@\"\n",
         real_git().display()
     );
     let path = shim_dir.join("git");
@@ -219,4 +219,69 @@ fn linkage_timeouts_render_unknown_not_unshipped() {
         l["shipped"].is_null(),
         "shipped must be null when default-branch resolution times out: {l}"
     );
+}
+
+/// BUG-3006: with a warm index, `aida human` starts no full `log --all
+/// --date-order --grep` search, and the three open reviews are listed (c).
+/// An index that refuses (a shallow marker) is asked once per run, and the
+/// original search answers all three (d).
+// trace:BUG-3006 | ai:claude
+#[test]
+fn bug_3006_human_asks_the_index_not_the_history() {
+    let base = tempfile::tempdir().expect("tempdir");
+    let base_dir = base.path().canonicalize().expect("canonicalize tempdir");
+    let (repo, home) = (base_dir.join("repo"), base_dir.join("home"));
+    let mut specs = vec![fixture(&repo, &home)];
+    let grant = support::ensure_seat(&home, &repo, "advisor", &[]).expect("grant");
+    for _ in 0..2 {
+        let mut add = aida(&repo, &home);
+        add.env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_SESSION_GRANT", &grant);
+        let out = run_ok(add.args(["add", "--type", "bug", "--title", "human fixture"]));
+        let id = out
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .find(|t| t.starts_with("BUG-"));
+        specs.push(id.expect("spec id").to_string());
+    }
+    for spec in &specs {
+        let branch = format!("{}-work", spec.to_lowercase());
+        git(&repo, &["checkout", "-qb", &branch]);
+        git(
+            &repo,
+            &["commit", "-q", "--allow-empty", "-m", &format!("({spec})")],
+        );
+        git(&repo, &["checkout", "-q", "main"]);
+    }
+    show_json(&repo, &home, &specs[0], None);
+    let (shim, calls) = (git_shim(&base_dir, "--unused"), base_dir.join("calls"));
+    let human = |calls: &Path| {
+        let mut cmd = aida(&repo, &home);
+        with_shim(cmd.env("GIT_CALLS", calls), &shim);
+        let out = run_ok(cmd.arg("human"));
+        let log = std::fs::read_to_string(calls).unwrap_or_default();
+        let n = |a: &[&str]| {
+            log.lines()
+                .filter(|l| a.iter().all(|x| l.contains(x)))
+                .count()
+        };
+        (
+            out,
+            n(&["--all", "--date-order", "--grep"]),
+            n(&["rev-list", "--all", "--no-walk"]),
+        )
+    };
+    let (out, full, _) = human(&calls);
+    assert_eq!(full, 0, "full searches with a warm index");
+    for spec in &specs {
+        assert!(out.contains(&format!("    {spec} ")), "{out}");
+    }
+    let root = std::process::Command::new(real_git())
+        .current_dir(&repo)
+        .args(["rev-list", "--max-parents=0", "main"])
+        .output()
+        .unwrap();
+    std::fs::write(repo.join(".git/shallow"), root.stdout).unwrap();
+    let (again, full, asks) = human(&base_dir.join("calls2"));
+    assert_eq!((full, asks), (3, 1), "asked once:\n{again}");
+    assert_eq!(again, out);
 }
