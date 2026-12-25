@@ -12,12 +12,12 @@ description: |-
   ACCEPTANCE
   - [x] 1. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches, not seconds.
   - [x] 2. Measured on the same repository, before and after: under 15 s. What is left is written down here.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T17:23:28.486428648Z
+modified_at: 2026-12-25T17:23:53.243471375Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -198,6 +198,14 @@ history:
       ACCEPTANCE
       - [x] 1. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches, not seconds.
       - [x] 2. Measured on the same repository, before and after: under 15 s. What is left is written down here.
+- id: 01a2ae3b-051b-7f52-a6ab-7b76d3b5b57c
+  author: joe
+  timestamp: 2026-12-25T17:23:53.243463872Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2
@@ -208,3 +216,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-25T17:23:53.099843562Z
