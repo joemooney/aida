@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T07:55:26.378687994Z
+modified_at: 2026-12-25T08:27:37.237751157Z
 req_type: Story
 tags:
 - cli
@@ -176,6 +176,13 @@ comments:
   modified_at: 2026-12-25T07:53:40.224184447Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ac50-0dfc-7080-9513-79c0573aee9c
+  author: dirtlab
+  content: "## Implementer self-review\nReviewed HEAD: 7b650751259afa76e805bc1ca1e72de0d0ef0400 and the pending native-seat diff against HEAD. Reviewed origin/main...HEAD and checked for untracked additions. Scope is schedule list and status in slice 2.\n\nAC1: [evidence: behavioral-test] The shared mode check in human_table.rs:4 and agent_registry_root.rs:191 retains terminal and pin dispatch. The schedule JSON branches precede table printing in maintenance_schedule.rs:2245 and :2310. The list fixture checks the original text at :2359. \nAC2: [evidence: behavioral-test] The 80-column list assertion reproduced the shortened name on the old code. The new checks at maintenance_schedule.rs:2390 cover full names, width, hint, disabled status and the 32/60 fallback. The sizing at :2201 reclaims three columns for the omitted Schedule. The empty result at :2145 selects the original output. Both 100-column tables matched the failing run byte for byte. The 160-column checks passed.\nAC3: [evidence: behavioral-test] The test at agent_registry_root.rs:1347 covers the agent list mode check. Agent list layout changes belong to slice 1.\nAC4: [evidence: behavioral-test] The pure table test at maintenance_schedule.rs:2343 exercises explicit widths. The terminal width lookup remains at :2144. Style settings and other commands are outside this slice.\n\nProbes covered title order and indices, control cleanup and local timestamp conversion, empty jobs, a single disabled row and multiple rows with a shared prefix. The sizing and renderer use the same cleaned Unicode display widths. Oversized fixed fields select the original lines. The old lines can wrap at very narrow widths by design. The patch touches no grants or contract clauses. No untracked additions or actionable defects found."
+  created_at: 2026-12-25T08:27:37.237751157Z
+  modified_at: 2026-12-25T08:27:37.237751157Z
+  session_id: 01a2ac32505f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
