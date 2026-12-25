@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T04:11:13.210566076Z
+modified_at: 2026-12-25T04:33:32.234359908Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -92,6 +92,13 @@ comments:
   content: 'PR 6547: two blocking findings at 7bd16e895b0 (train-landed closed PR refused; unconfirmed MERGED believed)'
   created_at: 2026-12-25T04:11:12.960118210Z
   modified_at: 2026-12-25T04:11:12.960118210Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab79-bf11-7490-9749-ddeb9f06c382
+  author: joe
+  content: 'Ruling for PR 6547 round 1 is now .aida/tmp/ruling-6547-r1.md with sha 1559e35feb40; it supersedes 5f9bceb7b532 in the queued rework. Added: one line in the fixture of tests/test_pr_ship_preflight.py (HEAD of the bare remote), no assertion changes. Done by the integration seat.'
+  created_at: 2026-12-25T04:33:32.234359908Z
+  modified_at: 2026-12-25T04:33:32.234359908Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
