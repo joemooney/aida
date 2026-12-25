@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T01:15:46.245763558Z
+modified_at: 2026-12-25T01:18:26.632169901Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -163,6 +163,19 @@ comments:
   created_at: 2026-12-25T01:14:51.151343259Z
   modified_at: 2026-12-25T01:14:51.151343259Z
   session_id: 01a2aa8f2078
+- id: 01a2aac7-2229-7371-8977-7cd1d1da399f
+  author: joe
+  content: |-
+    PRODUCT 2026-12-24: the four must-fails of PR 6543, read from the lane's job outputs on the lane host (the PR text lacks them). Each run separately, real assertions, rc=101, test bug_3005_namespace_teardown:
+    1. Retry for EACCES removed (job 002047876): tests.rs:12:52, unwrap on Err "verify owned namespace teardown", caused by: Permission denied (os error 13).
+    2. Retry for ESRCH removed (job 003149216): tests.rs:12:52, the same, caused by: No such process (os error 3).
+    3. At the limit treated as gone (job 003547799): tests.rs:20:68, unwrap_err on an Ok value.
+    4. EPERM retried too (job 004024565): tests.rs:24:13, left 6, right 1 (number of reads).
+    Which break belongs to which run is concluded from the message; it is not recorded in the outputs. After restoring: 92 passed, 0 failed.
+  created_at: 2026-12-25T01:18:26.632169901Z
+  modified_at: 2026-12-25T01:18:26.632169901Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2aa75-acae-7ee2-86bf-42be0ce877e3
   author: joe
