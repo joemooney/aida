@@ -1,0 +1,42 @@
+id: 01a2ad54-e940-7b13-b410-c70ed9a644ab
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1158
+title: 'Resume a crashed seat completely: conversation, role, grant and rotation'
+description: |
+  Joe, 2026-12-25 06:06 and 06:10 MST (typed in the aida-extensions advisor seat, received as handoff ho-faf77ad5): "I want a session to be back in the same state with the rotation and grant still functioning, not just the agent session conversation", and "yes, full seat restore".
+
+  ## Problem
+  After a crash or reboot a person gets either the conversation or the rotation, not both. `aida agent new claude --rotate --resume ...` is refused (`refuse_rotating_resume`, aida-cli-lib/src/agent_rotation.rs), and with `[agents.claude] rotate = true` a resume prints "rotation: off for a resumed session" (agent_launch.rs).
+
+  ## Wanted
+  A resumed session becomes the first generation of a rotating relay.
+
+  ## Acceptance
+  1. A person at a terminal with a valid parent grant resumes a dead seat and gets the same conversation, role, handle and rotation, for Claude and for codex. If one vendor cannot do it, the command says so and names what works.
+  2. The seat's grant is a new one, derived from the parent grant in that shell. Nothing is minted automatically after a reboot; without a parent grant the command refuses and names the command to run first.
+  3. A session whose old process is still alive, or whose state cannot be determined, is never resumed.
+  4. If the conversation cannot be resumed, the command refuses clearly. It never starts a fresh session silently.
+  5. A handoff written before the resume never triggers a rotation. Later generations behave as today, including the relaunch limits.
+  6. Callers can detect the support without starting anything (the refusal text goes, and the help names it).
+
+  ## Rules
+  Grant and claims code: sketch on this spec and advisor sign-off before implementation; lands only on a clean independent approval. Slices of at most 300 changed lines. Related: STORY-2141 (rotation), STORY-991 (resume offer), BUG-2625 (resumed advisor held no seat), BUG-2585 (relay died with the parent grant), STORY-3501 (renew in place). Caller: `aida seats up` in aida-extensions (STORY-120 there).
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T13:12:32.832594007Z
+modified_at: 2026-12-25T13:12:32.832594007Z
+req_type: Story
+tags:
+- grants
+- rotation
+- seats
+execution_mode: guided
+filed_at:
+  code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b927a2be7cd
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
