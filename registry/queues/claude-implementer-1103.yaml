@@ -18,7 +18,7 @@
   requirement_id: 01a2ab15-c462-7261-b44a-b6882f7b2911
   position: 7000
   added_by: claude-implementer-1103
-  note: auto-queued by `session end` (01a2aacc); covers 0 specs
-  added_at: 2026-12-25T02:45:42.732553575Z
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-25T02:46:10.113552383Z
   for_role: reviewer
   added_by_machine: imac
