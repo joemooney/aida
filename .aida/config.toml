@@ -804,3 +804,8 @@ name = "seat-health-guard"
 command = "notify check"
 every = "5m"
 enabled = true
+
+# Mail stays on this machine: the store branch is on a public repository.
+# trace:TASK-b6b1278890774ef993d2ebc327862470-2197
+[mailbox]
+autosync = false

@@ -175,6 +175,33 @@ fn publish_for_sync_honors_the_opt_out() {
     assert!(mailbox_autosync_enabled(proj.path()));
 }
 
+// Session end and drain end honor the opt-out too; the default still copies.
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
+#[test]
+fn best_effort_digest_honors_the_opt_out() {
+    let mut autosync_env = crate::test_env::EnvVarGuard::set("AIDA_MAILBOX_AUTOSYNC", "0");
+    let copied = |config: Option<&str>| {
+        let (proj, store_root) = project_with_store();
+        if let Some(config) = config {
+            std::fs::create_dir_all(proj.path().join(".aida")).unwrap();
+            std::fs::write(proj.path().join(".aida/config.toml"), config).unwrap();
+        }
+        mailbox_store::write_message(proj.path(), &msg("a")).unwrap();
+        maybe_digest_mailbox_best_effort(&store_root, "test");
+        mailbox_store::read_canonical_messages(&store_root)
+            .unwrap()
+            .len()
+    };
+    let env_off = copied(None);
+    autosync_env.reset_unset();
+    let got = [
+        env_off,
+        copied(Some("[mailbox]\nautosync = false\n")),
+        copied(None),
+    ];
+    assert_eq!(got, [0, 0, 1], "env 0, config false, default on");
+}
+
 // trace:STORY-1843 | ai:claude — the digest admits its canonical publication
 // before the store lock, takes no Lifecycle lock inside the store-writer
 // transaction, and its permit row is gone once the transaction returns.
