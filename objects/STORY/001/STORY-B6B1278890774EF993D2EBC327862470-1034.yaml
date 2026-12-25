@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-25T05:44:53.219181965Z
+modified_at: 2026-12-25T06:15:58.461808990Z
 req_type: Story
 tags:
 - architecture
@@ -1753,6 +1753,22 @@ comments:
     A reference merge (commit 3ca17a63b08a, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-21T19:24:23.079300437Z
   modified_at: 2026-12-21T19:24:23.079300437Z
+- id: 01a2abd7-8778-7462-8371-85dc6284835b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 89044ae34ae03ea56b5d613896650947336e2658 plus the native seat's pending four-file diff. The merge-base diff is empty and there are no untracked additions. This is a Refs-only slice.
+
+    AC1: [evidence: behavioral-test] cache.rs:3279 and :7494 use natural ordering after native relabelling. The text-sort mutation failed with EPIC-10 first. The fixture also checks EPIC-3 survives its agreed-ID collision.
+    AC2: [evidence: behavioral-test] requirements_cli.rs:4577–4586 and :5713–5718 cover all four format decisions. Unconditional reads failed the grouped-tree assertion. Inspection at :4674, :5866 and :6109 confirms both JSON entry points share the parent projection and the grouped renderer remains intact.
+    AC3: [evidence: documentation-inspection] OVERVIEW.md:1142 ends the paragraph at parent cleanliness.
+    AC4: [evidence: documentation-inspection] The writer inventory at line 68 matches score.rs:839–853, including the lock, directory, exclusive file creation, staging and commit.
+
+    Probes checked the shared comparator and format flags, field validation before dispatch, and empty, single and multiple parent lists. Case, spacing, escaping and ID parsing still use existing paths. The mixed-width IDs, colliding labels and JSON with tree exercise the main edge cases. The documentation edits preserve the enclosing paragraph and table structure. No actionable findings or changed authority or contract clauses. The existing multi-read snapshot limitation remains outside this slice. The helper test covers read selection and the renderer was checked by inspection. Independent review and full CI follow publication.
+  created_at: 2026-12-25T06:15:58.461808990Z
+  modified_at: 2026-12-25T06:15:58.461808990Z
+  session_id: 01a2abbab1b7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
