@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T01:18:21.389854945Z
+modified_at: 2026-12-25T02:13:33.548741915Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -92,6 +92,22 @@ comments:
   modified_at: 2026-12-25T01:16:31.419340573Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aaf9-9918-7552-a762-d133480874a8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1be44c699f2026e5f5d255c923abc32e5aa2b3d5 and the native working-tree diff against that head. The host will create the round's commit.
+    AC1: [evidence: behavioral-test] bug_3000_edit_publishes_committed_seat checks both copies, refusal before edit and the origin tip after each advisor edit. queue_rework_tests.rs covers both return paths and matching leases.
+    AC2: [evidence: behavioral-test] bug_3000_unresolved_returns_keep_punts checks both placements of a later marker and refusal. bug_3000_refusal_uses_lookup_id checks mismatched and shell-unsafe payloads in each location, and a command-free fallback for an unsafe lookup.
+    AC3: N/A for this slice. Claim recovery remains open.
+    Checked the merge-base diff, the native diff and untracked files. Both return doors pass the outcome from the transition. The host and seat use the lookup ID for the command and retain the JSON reason. The preflight covers each ID and matching lease before any removal. Equal or unreadable timestamps retain all markers, including a copy made after the decision. The existing authority and pending-decision checks precede cleanup. No contract clauses changed.
+    Residual risk: a write between the metadata check and unlink can still be lost. The accepted window is too short for a new attempt to start, punt and be mirrored.
+    The three independent mutations failed on marker removal, the wrong ID and the In Progress publication veto. All four BUG-3000 tests passed. The full fixture run's single unrelated failure at bug_home_038_seat_publish_tests.rs:6140 came from the lane Cargo wrapper overriding the negative control's rustc-wrapper. With that test excluded, the final run passed 134 tests with one ignored. Production check, 58 CI guards, 81 gate and registry tests, format, structural checks and ratchets passed.
+    make check-ci-fast passed all 51 gates. The lane reported an overlay-stale warning after builds. The final test job executed the restored tree.
+  created_at: 2026-12-25T02:13:33.548741915Z
+  modified_at: 2026-12-25T02:13:33.548741915Z
+  session_id: 01a2aac6c90c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
