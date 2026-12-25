@@ -1619,6 +1619,7 @@ exit 0
 // STORY-HOME-1158 slice 3: generation 1 of a plan with `resumed_from`
 // resumes `native_session_id`; every later generation starts fresh.
 // trace:STORY-HOME-1158 | ai:claude
+use crate::agent_restore_proof::tests::{store, talking};
 const RESUMED: &str = "11111111-1111-4111-8111-111111111111";
 const GEN1_HANDOFF: &str = "[ \"$AIDA_ROTATION_GENERATION\" = 1 ] && handoff x\nexit 0\n";
 
@@ -1650,7 +1651,14 @@ fn resume(
     )
 }
 
+/// A plan restoring the crashed row `row-1` of conversation [`RESUMED`].
 fn resuming(fx: &Fixture) -> AgentLaunchPlan {
+    let mut row = talking("row-1", 99_999_901, "claude-advisor-08", "advisor", -60);
+    row.native_session_id = Some(RESUMED.into());
+    // A day old: the test row's pid namespace is not this machine's, so the
+    // handle check cannot verify its process and falls back to the heartbeat.
+    row.last_active_at -= chrono::Duration::days(1);
+    store(&fx.project, &[row], &[]);
     let mut plan = plan(&fx.project, None, None);
     (plan.native_session_id, plan.resumed_from) = (Some(RESUMED.into()), Some("row-1".into()));
     plan
@@ -1744,6 +1752,7 @@ fn story_1158_only_a_fresh_handoff_of_the_resumed_conversation_relaunches() {
         (e.resumed_from.clone(), e.native_session_id.clone())
     };
     let want = [
+        (None, Some(RESUMED.into())),
         (Some("row-1".into()), Some(RESUMED.into())),
         (None, Some(fresh.to_string())),
     ];
@@ -1768,7 +1777,7 @@ fn story_1158_an_unsupported_vendor_or_a_missing_id_is_refused_before_anything_i
             .map(|_| ())
             .unwrap_err()
             .to_string();
-        let written = std::fs::read_dir(fx.project.join(".aida"))
+        let written = std::fs::read_dir(fx.project.join(".aida/agents"))
             .unwrap()
             .map(|e| e.unwrap().file_name());
         let written: Vec<_> = written.collect();
@@ -1776,6 +1785,22 @@ fn story_1158_an_unsupported_vendor_or_a_missing_id_is_refused_before_anything_i
             refused.contains(words) && generations(&fx).is_empty(),
             "{vendor}: {refused}"
         );
-        assert_eq!(written, ["config.toml"], "{vendor}: nothing is written");
+        assert_eq!(written, ["row-1.toml"], "{vendor}: nothing is written");
     }
+}
+
+#[test]
+#[rustfmt::skip]
+fn story_1158_proof_two_reads_the_rows_after_the_bind_and_releases_the_run() {
+    let (fx, alive) = (fixture("exit 0\n"), aida_core::proc_identity::Verdict::Alive);
+    let plan = resuming(&fx);
+    let (project, live) = (fx.project.clone(), talking("r2", 99_999_902, "x", "advisor", 0));
+    let hook = move || store(&project, &[live], &[(99_999_902, alive)]);
+    super::AFTER_BIND.with(|after| after.set(Some(Box::new(hook))));
+    let refused = resume(&fx, "claude", &[], plan).map(|_| ()).unwrap_err().to_string();
+    let locks = agent_registry::agents_dir(&fx.project).join("rotation-locks");
+    let locks = std::fs::read_dir(locks).map_or(0, |dir| dir.count());
+    let got = (generations(&fx).len(), locks, handle_released(&fx.project));
+    assert_eq!(got, (0, 0, true), "{refused}");
+    assert!(refused.contains("x (pid 99999902) holds the same seat"), "{refused}");
 }

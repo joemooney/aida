@@ -2130,7 +2130,7 @@ pub(crate) fn load_entries(project_root: &Path) -> Vec<(PathBuf, AgentRegistryEn
 }
 
 type RegistryRows = Vec<(PathBuf, AgentRegistryEntry)>;
-fn load_entries_counted(dir: &Path, errors: &mut usize) -> RegistryRows {
+pub(crate) fn load_entries_counted(dir: &Path, errors: &mut usize) -> RegistryRows {
     let mut out = load_entries_in(dir, errors, true);
     let mut ids: std::collections::HashSet<_> = out.iter().map(|(_, e)| e.id.clone()).collect();
     out.extend(

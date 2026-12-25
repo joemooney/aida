@@ -5,9 +5,9 @@
 use crate::agent_registry::{is_repo_scoped_role, AgentRegistryEntry};
 use crate::mailbox_root::mail_key;
 use aida_core::proc_identity::{UnknownReason, Verdict};
+use std::path::Path;
 
 /// How a refused row relates to the row chosen for the restore.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, used from slice 4
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Relation {
     Chosen,
@@ -17,7 +17,6 @@ pub(crate) enum Relation {
 }
 
 /// Why a row is not proven gone.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, used from slice 4
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NotGone {
     Alive,
@@ -26,7 +25,6 @@ pub(crate) enum NotGone {
 }
 
 /// The first row that keeps the old holder from being proven gone.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, used from slice 4
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct HolderNotGone {
     pub(crate) id: String,
@@ -71,7 +69,6 @@ fn unknown_words(reason: &UnknownReason) -> String {
 ///
 /// Pure: the caller owes the rows. A row file that cannot be read must be a
 /// refusal before this function, which cannot see what is missing.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, used from slice 4
 pub(crate) fn prove_holder_gone(
     rows: &[AgentRegistryEntry],
     chosen: &AgentRegistryEntry,
@@ -103,7 +100,6 @@ pub(crate) fn prove_holder_gone(
 }
 
 /// The relation of `row` to `chosen`, if any; a missing value never matches.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, used from slice 4
 fn relation(row: &AgentRegistryEntry, chosen: &AgentRegistryEntry) -> Option<Relation> {
     let key = |value: &Option<String>| value.as_deref().map(mail_key);
     if key(&row.name).is_some_and(|name| key(&chosen.name) == Some(name)) {
@@ -127,14 +123,141 @@ fn relation(row: &AgentRegistryEntry, chosen: &AgentRegistryEntry) -> Option<Rel
         .then_some(Relation::SameSeat)
 }
 
+/// The conversation a row can be resumed with.
+fn conversation(row: &AgentRegistryEntry) -> Option<&str> {
+    let ids = [&row.native_session_id, &row.claude_session_id];
+    ids.into_iter()
+        .flatten()
+        .map(|id| id.trim())
+        .find(|id| !id.is_empty())
+}
+
+/// The row a restore takes: rows of `vendor` with a conversation, ended or
+/// not. `target` is a row ID, a handle, or `latest` (within `role` if given);
+/// the newest by `started_at` wins, a living one included.
+#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
+pub(crate) fn find_restore_row<'a>(
+    rows: &'a [AgentRegistryEntry],
+    vendor: &str,
+    target: &str,
+    role: Option<&str>,
+) -> Result<&'a AgentRegistryEntry, String> {
+    let key = |value: Option<&str>| value.map(mail_key);
+    let wanted = |row: &&AgentRegistryEntry| match target {
+        "latest" => role.is_none_or(|role| key(row.role.as_deref()) == key(Some(role))),
+        _ => row.id == target || key(row.name.as_deref()) == key(Some(target)),
+    };
+    let rows = rows
+        .iter()
+        .filter(|row| row.agent_type == vendor && conversation(row).is_some());
+    rows.filter(wanted)
+        .max_by_key(|row| row.started_at)
+        .ok_or_else(|| format!("no {vendor} session with a conversation matches `{target}`"))
+}
+
+/// What a restore asks besides its target; each differing value refuses.
+#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
+#[derive(Debug, Default)]
+pub(crate) struct RestoreAsk<'a> {
+    pub(crate) role: Option<&'a str>,
+    pub(crate) spec: bool,
+    pub(crate) bg: bool,
+    pub(crate) cwd: Option<&'a Path>,
+    pub(crate) name: Option<&'a str>,
+    pub(crate) seat: Option<&'a str>,
+}
+
+/// Refuses what a restore does not cover, saying what works instead.
+#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
+pub(crate) fn refuse_outside(
+    row: &AgentRegistryEntry,
+    vendor: &str,
+    ask: &RestoreAsk<'_>,
+) -> Result<(), String> {
+    let who = row.name.as_deref().unwrap_or(&row.id);
+    let plain = format!("resume it without rotation: `aida agent new {vendor} --resume {who}`");
+    let differs = |asked: Option<&str>, own: Option<&str>| {
+        asked.is_some_and(|asked| Some(mail_key(asked)) != own.map(mail_key))
+    };
+    let why = if crate::vendors::agy_rotation::is_agy(vendor) {
+        format!("a {vendor} seat cannot be restored; `aida agent new {vendor} --rotate` starts a new one")
+    } else if row.current_spec.is_some() || !row.role.as_deref().is_some_and(is_repo_scoped_role) {
+        format!("{who} is not a repo-wide seat; {plain}")
+    } else if ask.spec || ask.bg {
+        format!("a restore takes neither `--spec` nor `--bg`; drop them to restore {who}")
+    } else if differs(ask.role, row.role.as_deref()) || differs(ask.seat, row.seat.as_deref()) {
+        format!("the role and seat of {who} come from its row; drop `--role` and `--seat`")
+    } else if differs(ask.name, row.name.as_deref())
+        || ask.cwd.is_some_and(|c| c != row.worktree_path)
+    {
+        format!("the handle and directory of {who} come from its row; drop `--name` and `--cwd`")
+    } else {
+        return Ok(());
+    };
+    Err(why)
+}
+
+/// The rows, read fresh; a row file that cannot be read refuses.
+pub(crate) fn load_rows(project_root: &Path) -> anyhow::Result<Vec<AgentRegistryEntry>> {
+    let (dir, mut errors) = (crate::agent_registry::agents_dir(project_root), 0);
+    let rows = crate::agent_registry::load_entries_counted(&dir, &mut errors);
+    anyhow::ensure!(
+        errors == 0,
+        "{errors} agent registry file(s) could not be read, so no seat is restored"
+    );
+    Ok(rows.into_iter().map(|(_, row)| row).collect())
+}
+
+/// Reads the rows fresh, finds `chosen_id` again and proves its holder gone.
+pub(crate) fn prove_restorable(
+    project_root: &Path,
+    chosen_id: &str,
+) -> anyhow::Result<AgentRegistryEntry> {
+    let rows = load_rows(project_root)?;
+    let Some(chosen) = rows.iter().find(|row| row.id == chosen_id) else {
+        anyhow::bail!("the agent registry no longer has the row {chosen_id} to restore");
+    };
+    prove_holder_gone(&rows, chosen, verdict).map_err(|e| {
+        let who = chosen.name.as_deref().unwrap_or(&chosen.id);
+        let vendor = &chosen.agent_type;
+        let old = matches!(e.why, NotGone::NoProcessIdentity)
+            .then_some("; `aida agent gc` ends an old row whose process is gone");
+        anyhow::anyhow!(
+            "{e}, so {who} is not restored; resume it without rotation: \
+             `aida agent new {vendor} --resume {who}`{}",
+            old.unwrap_or_default()
+        )
+    })?;
+    Ok(chosen.clone())
+}
+
 #[cfg(test)]
-mod tests {
+thread_local! {
+    /// Verdicts by pid for the tests; a pid not listed is dead.
+    pub(crate) static VERDICTS: std::cell::RefCell<Option<std::collections::HashMap<u32, Verdict>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// This machine's verdict on a row with a process identity.
+fn verdict(row: &AgentRegistryEntry) -> Verdict {
+    #[cfg(test)]
+    if let Some(map) = VERDICTS.with(|v| v.borrow().clone()) {
+        let dead = Verdict::Dead(aida_core::proc_identity::DeadReason::Exited);
+        return map.get(&row.pid).cloned().unwrap_or(dead);
+    }
+    let missing = Verdict::ForeignUnknown(UnknownReason::MissingIdentity);
+    row.process_identity()
+        .map_or(missing, |id| aida_core::proc_identity::observe(&id, true))
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
     use super::*;
     use aida_core::proc_identity::DeadReason::{self, *};
     use UnknownReason::*;
     use Verdict::{Alive, Dead, ForeignUnknown};
 
-    fn row(id: &str, pid: u32, name: &str, role: &str) -> AgentRegistryEntry {
+    pub(crate) fn row(id: &str, pid: u32, name: &str, role: &str) -> AgentRegistryEntry {
         let mut row: AgentRegistryEntry = serde_json::from_value(serde_json::json!({
             "id": id, "agent_type": "claude", "pid": pid, "source": "t", "worktree_path": "/w",
             "started_at": "2026-12-25T00:00:00Z", "last_active_at": "2026-12-25T00:00:00Z",
@@ -313,5 +436,122 @@ mod tests {
         *alive.borrow_mut() = vec![10];
         let refused = prove_holder_gone(&late, &chosen, &observe).map_err(|e| e.relation);
         assert_eq!((refused, seen.take()), (Err(Relation::Chosen), vec![10]));
+    }
+
+    /// `row` with the conversation `conv-<id>`, started `secs` after midnight.
+    // trace:STORY-HOME-1158 | ai:claude
+    #[rustfmt::skip]
+    pub(crate) fn talking(id: &str, pid: u32, name: &str, role: &str, secs: i64) -> AgentRegistryEntry {
+        let mut row = row(id, pid, name, role);
+        row.native_session_id = Some(format!("conv-{id}"));
+        row.started_at += chrono::Duration::seconds(secs);
+        row
+    }
+
+    /// Writes `rows` as the registry of `project`; the pids in `alive` live.
+    pub(crate) fn store(project: &Path, rows: &[AgentRegistryEntry], alive: &[(u32, Verdict)]) {
+        let dir = crate::agent_registry::agents_dir(project);
+        std::fs::create_dir_all(&dir).unwrap();
+        for row in rows {
+            let body = toml::to_string(row).unwrap();
+            std::fs::write(dir.join(format!("{}.toml", row.id)), body).unwrap();
+        }
+        VERDICTS.with(|v| *v.borrow_mut() = Some(alive.iter().cloned().collect()));
+    }
+
+    #[rustfmt::skip]
+    fn refusal(rows: &[AgentRegistryEntry], alive: &[(u32, Verdict)], chosen: &str) -> String {
+        let tmp = tempfile::tempdir().unwrap();
+        store(tmp.path(), rows, alive);
+        prove_restorable(tmp.path(), chosen).err().map(|e| e.to_string()).unwrap_or_default()
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn story_1158_the_search_takes_crashed_rows_and_the_newest() {
+        let mut rows = vec![
+            talking("r1", 1, "Adv-1", "advisor", 1), talking("r2", 2, "adv-1", "advisor", 2),
+            talking("r3", 3, "prod-1", "product", 3), talking("r4", 4, "adv-1", "advisor", 9),
+            talking("r5", 5, "adv-1", "advisor", 8),
+        ];
+        rows[0].ended_at = Some(rows[0].started_at);
+        rows[3].agent_type = "codex".into();
+        rows[4].native_session_id = None;
+        // `latest` does not jump over a living newest row: the proof refuses it.
+        let refused = refusal(&rows, &[(3, Alive)], "r3");
+        assert!(refused.contains("prod-1 (pid 3) is the holder to restore and is still running"), "{refused}");
+        let find = |target, role| find_restore_row(&rows, "claude", target, role).map(|r| &r.id[..]);
+        let none = find("nobody", None).unwrap_err();
+        assert!(none.contains("no claude session") && none.contains("`nobody`"), "{none}");
+        let got = [find("r1", None), find("ADV-1", None), find("latest", None), find("latest", Some("Advisor"))];
+        assert_eq!(got, [Ok("r1"), Ok("r2"), Ok("r3"), Ok("r2")]);
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn story_1158_a_row_file_that_cannot_be_read_refuses() {
+        let got = ["broken.toml", "folder.toml"].map(|bad| {
+            let tmp = tempfile::tempdir().unwrap();
+            store(tmp.path(), &[talking("r1", 1, "adv-1", "advisor", 0)], &[]);
+            let path = crate::agent_registry::agents_dir(tmp.path()).join(bad);
+            match bad {
+                "broken.toml" => std::fs::write(path, "id = [").unwrap(),
+                _ => std::fs::create_dir(path).unwrap(),
+            }
+            prove_restorable(tmp.path(), "r1").map(|_| ()).map_err(|e| e.to_string())
+        });
+        let refused = Err("1 agent registry file(s) could not be read, so no seat is restored".into());
+        assert_eq!(got, [refused.clone(), refused]);
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn story_1158_what_a_restore_does_not_cover_is_refused() {
+        let seat = talking("r1", 1, "adv-1", "advisor", 0);
+        let (mut spec, lane) = (seat.clone(), talking("r2", 2, "impl-1", "implementer", 0));
+        spec.current_spec = Some("S".into());
+        let ask = RestoreAsk::default;
+        let cases = [
+            (&spec, "claude", ask(), "adv-1 is not a repo-wide seat; resume it without rotation"),
+            (&lane, "claude", ask(), "`aida agent new claude --resume impl-1`"),
+            (&seat, "claude", RestoreAsk { spec: true, ..ask() }, "neither `--spec` nor `--bg`"),
+            (&seat, "claude", RestoreAsk { bg: true, ..ask() }, "neither `--spec` nor `--bg`"),
+            (&seat, "antigravity", ask(), "`aida agent new antigravity --rotate` starts a new one"),
+            (&seat, "claude", RestoreAsk { role: Some("product"), ..ask() }, "drop `--role`"),
+            (&seat, "claude", RestoreAsk { seat: Some("x"), ..ask() }, "drop `--role` and `--seat`"),
+            (&seat, "claude", RestoreAsk { name: Some("adv-2"), ..ask() }, "drop `--name`"),
+            (&seat, "claude", RestoreAsk { cwd: Some(Path::new("/x")), ..ask() }, "and `--cwd`"),
+        ];
+        let got = cases.iter().map(|(row, vendor, ask, want)| (*want, refuse_outside(row, vendor, ask)));
+        let wrong: Vec<_> = got.filter(|(want, got)| !got.as_ref().is_err_and(|e| e.contains(want))).collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        let same = RestoreAsk { role: Some("ADVISOR"), name: Some("ADV-1"), cwd: Some(Path::new("/w")), ..ask() };
+        assert_eq!(refuse_outside(&seat, "claude", &same), Ok(()));
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn story_1158_proof_one_refuses_every_holder_not_proven_gone() {
+        let chosen = talking("r1", 1, "adv-1", "advisor", 0);
+        let (mut ended, mut bare) = (chosen.clone(), chosen.clone());
+        ended.ended_at = Some(chosen.started_at);
+        bare.pid_start = None;
+        let mut talk = talking("r3", 3, "adv-9", "implementer", 0);
+        talk.native_session_id = chosen.native_session_id.clone();
+        let other = |id, pid, name, role| vec![chosen.clone(), talking(id, pid, name, role, 0)];
+        let cases = [
+            (vec![chosen.clone()], (1, Alive), "adv-1 (pid 1) is the holder to restore and is still running"),
+            (vec![ended], (1, Alive), "is the holder to restore and is still running"),
+            (other("r2", 2, "ADV-1", "x"), (2, Alive), "has the same handle"),
+            (vec![chosen.clone(), talk], (3, Alive), "holds the same conversation"),
+            (other("r4", 4, "adv-4", "advisor"), (4, Alive), "holds the same seat"),
+            (vec![chosen.clone()], (1, ForeignUnknown(OtherNode)), "it runs on another machine"),
+            (vec![bare], (9, Alive), "no complete process identity, so adv-1 is not restored; resume it \
+                without rotation: `aida agent new claude --resume adv-1`; `aida agent gc` ends"),
+            (other("r5", 5, "adv-5", "product"), (5, Alive), ""),
+        ];
+        let got = cases.iter().map(|(rows, alive, want)| (*want, refusal(rows, &[alive.clone()], "r1")));
+        let wrong: Vec<_> = got.filter(|(want, got)| !got.contains(want) || want.is_empty() != got.is_empty()).collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }
