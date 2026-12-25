@@ -1,0 +1,34 @@
+id: 01a2abe3-11aa-74c1-a640-3916998ac2b6
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-720
+title: 'Review PR-6550: [AI:codex] fix(list): order parent IDs naturally and skip grouped tree lookups (Refs STORY-3962)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2abba`) for branch `story-3962-parent-leftovers`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6550>
+  - Branch: `story-3962-parent-leftovers` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3962
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6550` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T06:28:34.858185923Z
+modified_at: 2026-12-25T06:28:34.858185923Z
+req_type: Story
+filed_at:
+  code_sha: c35784c582f3b5ed2492e72a9f099ff1e91b00d1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c35784c582f
+  session: 01a2abbab1b7
