@@ -181,6 +181,17 @@ pub(crate) fn agent_ls_mail() -> Result<()> {
     Ok(())
 }
 
+// trace:STORY-4483 | ai:codex
+fn use_agent_table(
+    ended_only: bool,
+    pin: Option<aida_term::output_format::OutputFormat>,
+    agent_env: Option<&str>,
+    is_terminal: bool,
+) -> bool {
+    use aida_term::output_format::resolve_agent_mode;
+    !ended_only && is_terminal && !resolve_agent_mode(pin, agent_env, is_terminal)
+}
+
 /// [`agent_ls`] for an explicit main-checkout root, so a test never resolves
 /// it from the process cwd.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
@@ -244,7 +255,14 @@ pub(crate) fn agent_ls_in(
     }
 
     // trace:STORY-HOME-096 | ai:claude — WAKE: the session's mail-wake state.
-    let table = !ended_only && crate::authority_stdout_is_terminal();
+    let table = use_agent_table(
+        ended_only,
+        aida_term::output_format::output_format_override(),
+        aida_core::exec_context::Environment::capture()
+            .var("AIDA_AGENT_OUTPUT")
+            .ok(),
+        crate::authority_stdout_is_terminal(),
+    );
     let mut rows = Vec::new();
     let mut warnings = std::collections::BTreeMap::new();
     if !table {
@@ -1325,6 +1343,27 @@ mod presentation_env_tests;
 #[cfg(test)]
 #[path = "tests/bug_2212_agent_ls_namespace_tests.rs"]
 mod bug_2212_agent_ls_namespace_tests;
+
+#[test]
+fn story_4483_agent_ls_dispatch() {
+    use aida_term::output_format::OutputFormat::{Human, Toon};
+
+    for (ended, pin, env, terminal, expected) in [
+        (false, None, None, true, true),
+        (false, Some(Toon), None, true, false),
+        (false, None, Some("1"), true, false),
+        (false, Some(Human), None, true, true),
+        (false, None, None, false, false),
+        (false, Some(Human), None, false, false),
+        (true, None, None, true, false),
+    ] {
+        assert_eq!(
+            use_agent_table(ended, pin, env, terminal),
+            expected,
+            "ended={ended} pin={pin:?} env={env:?} terminal={terminal}"
+        );
+    }
+}
 
 #[test]
 fn story_4483_agent_table() {
