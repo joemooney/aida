@@ -41710,6 +41710,11 @@ Working on aida itself
     "about": "Show the current mandate, if any",
     "flags": [
       {
+        "name": "all",
+        "takes_value": false,
+        "help": "With --json, list every grant ever issued"
+      },
+      {
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
