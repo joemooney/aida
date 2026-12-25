@@ -1,0 +1,34 @@
+id: 01a2ace0-9801-7172-b445-d1bd9adeceed
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-730
+agreed_id: BUG-3006
+title: 'aida human takes 90 s and aida queue list 34 s: one full history search per spec'
+description: |
+  MEASURED on 2026-12-25 in a repository with 201,055 commits on all refs, installed build 9c74e50b599.
+
+  - `aida human`: 94 s, 91 s, 89 s (three runs, load 7 to 14, 70 s of it CPU). `aida list` takes 1.7 s at the same time, so it is not a busy moment.
+  - `aida queue list` at a terminal: 34 s. Piped it takes 0.3 s, because the section on finished work is left out there.
+
+  CAUSE, from a trace of every child process
+  1. `aida human` runs `git log --all --grep <ID>` over the whole history once for each open spec with unmerged commits: 34 times, about 2 s each (`human.rs::reviews_awaiting_human` -> `trace.rs::collect_git_linkage_opts`). `aida show` answers the same question from the index of BUG-2221 (`linkage_index.rs`); a complete `aida show` takes 0.3 to 0.5 s. Only `show` uses the index.
+  2. `aida queue list` runs the same kind of search once for each finished spec (14 times), plus `git branch --all --contains` (0.8 s) for each one that is not on main (`status_prs.rs::classify_in_flight_specs`). One search for all 14 IDs takes 2.4 s.
+
+  ACCEPTANCE
+  - [ ] 1. `aida human` with a warm index starts no full-history search per spec, and lists the same reviews as before. If the index cannot answer, the old search still runs. A test counts the searches, not seconds.
+  - [ ] 2. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches.
+  - [ ] 3. Measured on the same repository, three runs each, before and after: `aida human` under 30 s after criterion 1, `aida queue list` under 15 s after criterion 2. What is left is measured and written here.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T11:05:29.857041011Z
+modified_at: 2026-12-25T11:05:29.857041011Z
+req_type: Bug
+filed_at:
+  code_sha: 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9c74e50b599
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
