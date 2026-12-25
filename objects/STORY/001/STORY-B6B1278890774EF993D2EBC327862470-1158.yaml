@@ -26,12 +26,17 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-25T13:15:46.363461137Z
+modified_at: 2026-12-25T13:25:49.550983230Z
 req_type: Story
 tags:
 - grants
 - rotation
 - seats
+relationships:
+- rel_type: Blocks
+  target_id: 01a2ad60-5ea8-7d90-bc1b-37656fa945d6
+  created_at: 2026-12-25T13:25:49.330343180Z
+  created_by: joe
 comments:
 - id: 01a2ad57-4627-7e41-8f5e-b50b4c92d91c
   author: joe
@@ -86,6 +91,11 @@ history:
   timestamp: 2026-12-25T13:18:21.852567297Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ad61-233e-7c23-a82b-eb1929eae009
+  author: joe
+  timestamp: 2026-12-25T13:25:54.110567371Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 execution_mode: guided
 filed_at:
