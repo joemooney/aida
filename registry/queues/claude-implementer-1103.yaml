@@ -14,3 +14,11 @@
   added_at: 2026-12-25T03:39:38.087665431Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-implementer-1103
+  requirement_id: 01a2ab83-4abf-7422-9fbb-1aaa3dcc760e
+  position: 10000
+  added_by: claude-implementer-1103
+  note: auto-queued by `session end` (01a2ab6a); covers 1 spec
+  added_at: 2026-12-25T04:44:48.684635312Z
+  for_role: reviewer
+  added_by_machine: imac
