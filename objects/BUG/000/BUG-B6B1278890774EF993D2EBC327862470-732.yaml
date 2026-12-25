@@ -15,12 +15,12 @@ description: |
 
   ## Origin
   Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T19:58:41.670984025Z
+modified_at: 2026-12-25T20:07:28.132781589Z
 req_type: Bug
 comments:
 - id: 01a2adc3-fa96-7473-be66-c135da6d29cd
@@ -189,6 +189,12 @@ comments:
   modified_at: 2026-12-25T19:58:41.670984025Z
   session_id: 01a2ae6bcf3c
   harness_version: codex-cli 0.167.0
+- id: 01a2aed0-c884-7bb3-869b-0de49eb1f3a8
+  author: aida-publication-done
+  content: Implementer push 7a3fa24a3719 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-25T20:07:28.132779745Z
+  modified_at: 2026-12-25T20:07:28.132779745Z
+  session_id: 01a2ae6bcf3c
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
@@ -208,6 +214,14 @@ history:
   session_id: 01a2ae6bcf3c
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2aed0-c884-7bb3-869b-0dda0300137e
+  author: aida-publication-done
+  timestamp: 2026-12-25T20:07:28.132778010Z
+  session_id: 01a2ae6bcf3c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
