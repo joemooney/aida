@@ -29,7 +29,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-25T13:25:43.173738064Z
+modified_at: 2026-12-25T13:27:06.125976143Z
 req_type: Story
 tags:
 - antigravity
@@ -40,10 +40,19 @@ relationships:
   target_id: 01a2ad54-e940-7b13-b410-c70ed9a644ab
   created_at: 2026-12-25T13:25:42.812100266Z
   created_by: joe
+- rel_type: Supersedes
+  target_id: 01a26d9a-d460-7582-942e-d955009a8e50
+  created_at: 2026-12-25T13:27:05.934643252Z
+  created_by: joe
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
   timestamp: 2026-12-25T13:25:47.134654772Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2ad62-498a-74e3-9c60-80c3f4f0dd8e
+  author: joe
+  timestamp: 2026-12-25T13:27:09.450442759Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 execution_mode: guided
