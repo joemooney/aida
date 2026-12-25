@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T12:44:00.093116263Z
+modified_at: 2026-12-25T13:44:16.542123054Z
 req_type: Bug
 comments:
 - id: 01a2ad23-9724-7681-af4e-e2eba0aeb8b2
@@ -43,6 +43,13 @@ comments:
   created_at: 2026-12-25T12:25:35.112614498Z
   modified_at: 2026-12-25T12:25:35.112614498Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ad71-f59e-7a62-baaf-1503db5f8fec
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3006-human-index` at head `d29601177fa0129800fa4a988ae6ec42cf743f9a`.'
+  created_at: 2026-12-25T13:44:16.542117873Z
+  modified_at: 2026-12-25T13:44:16.542117873Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
