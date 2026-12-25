@@ -24,8 +24,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T23:20:16.333957345Z
+modified_at: 2026-12-25T23:24:30.325036484Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:291c8966
+- deferred-comment:finding-hash:3acca328
+- deferred-comment:finding-hash:a07e5db8
+- deferred-comment:finding-hash:d4cc2e11
 relationships:
 - rel_type:
     custom: implemented-by
@@ -86,6 +91,54 @@ comments:
   created_at: 2026-12-25T23:20:16.333954029Z
   modified_at: 2026-12-25T23:20:16.333954029Z
   session_id: 01a2af11880b
+- id: 01a2af85-2ac9-7703-a327-d09a58423725
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:291c8966
+
+    from-review:STORY-4555
+    Reviewed sha: ea1dc86ea8da5536072ca4d7daade29ebc935f20
+
+    STORY-4555.acc4a15c “Nothing is marked as read and no file is written.” Run the new mailbox list --format json on a writable initialized checkout with no cache and telemetry disabled. Expected no new files. The new flag in mailbox_cmd_args.rs:292 admits the command through output_policy.rs, then git_backend_cmd.rs:1962-1976 uses CachedGitBackend::with_inner, which opens the missing SQLite cache with Connection::open (aida-core/src/db/cache.rs:857). The normal dispatch can also write .aida/upstream-report-notice-version (report_cmd.rs:566,670) and default telemetry appends usage.jsonl (cli_entry.rs:315-342). The new test snapshots only the mailbox directory. Provide a file-free JSON path and check the whole fixture including isolated home and store. Main e684001f rejects this JSON spelling. Its text command already uses ordinary dispatch.
+  created_at: 2026-12-25T23:24:29.769055918Z
+  modified_at: 2026-12-25T23:24:29.769055918Z
+  session_id: 01a2af81b68f
+- id: 01a2af85-2b77-7693-bbbd-c879dba1a744
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3acca328
+
+    from-review:STORY-4555
+    Reviewed sha: ea1dc86ea8da5536072ca4d7daade29ebc935f20
+
+    STORY-4555.acd89374 “If the result can be incomplete, the JSON says so in a field of its own; the text list's warning has the same cause.” In an otherwise clean mailbox with a truncated ordinary message JSON file and no seat mail, expect incomplete=true and a matching text warning. mailbox_store.rs:152-158 silently skips the file. The new mailbox_cmd.rs:1028 projection only combines seat and receipt flags, so it returns incomplete=false with the message absent. Main e684001f already silently skips such files in text. Propagate skipped message evidence from both layers into the shared warning and JSON flag and test both outputs.
+  created_at: 2026-12-25T23:24:29.943832452Z
+  modified_at: 2026-12-25T23:24:29.943832452Z
+  session_id: 01a2af81b68f
+- id: 01a2af85-2c36-70b0-8d10-a8058b86f7ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a07e5db8
+
+    from-review:STORY-4555
+    Reviewed sha: ea1dc86ea8da5536072ca4d7daade29ebc935f20
+
+    STORY-4555.ac5f498c “It takes no longer than the text list on the same mailbox.” The PR promises a product-seat measurement but supplies only test-suite durations. Compare repeated piped text and JSON calls on the same mailbox and report the results, including a workload with many unread IDs. The added serialization in mailbox_cmd.rs:1848 has no timing coverage.
+  created_at: 2026-12-25T23:24:30.134594647Z
+  modified_at: 2026-12-25T23:24:30.134594647Z
+  session_id: 01a2af81b68f
+- id: 01a2af85-2cf5-7e52-8f2e-f5fe1c183e53
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4cc2e11
+
+    from-review:STORY-4555
+    Reviewed sha: ea1dc86ea8da5536072ca4d7daade29ebc935f20
+
+    Advisor follow-up for STORY-4555. aida show reports Done from the current publication. Restore in-progress before a partial Refs landing so BUG-2696 cannot complete the open work.
+  created_at: 2026-12-25T23:24:30.325032611Z
+  modified_at: 2026-12-25T23:24:30.325032611Z
+  session_id: 01a2af81b68f
 history:
 - id: 01a2adde-40eb-7312-ae57-49bf752b294b
   author: joe
