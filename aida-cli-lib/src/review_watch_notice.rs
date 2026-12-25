@@ -136,6 +136,7 @@ pub(super) fn send(
                 .find(|n| n.message.id == notice.message.id)
                 .context("review notice receipt disappeared")?;
             receipt.sent = true;
+            entry.sent_ids.insert(notice.message.id.clone()); // trace:BUG-2986 | ai:claude
             Ok(())
         })?;
         eprintln!(

@@ -31,19 +31,7 @@ fn notify(root: &Path, store: &Store, c: &forge::Change) {
         panic!("a stale overlapping head is notified first")
     };
     deliver(root, &notice).unwrap();
-    store
-        .transaction(&c.key(), |state| {
-            state
-                .entries
-                .get_mut(&c.key())
-                .unwrap()
-                .notices
-                .get_mut(&c.head)
-                .unwrap()
-                .sent = true;
-            Ok(())
-        })
-        .unwrap();
+    mark_notice_sent(store, &c.key(), &c.head, &notice.message.id).unwrap();
 }
 
 /// One watcher pass over a change whose base probe is already known: the
@@ -390,6 +378,13 @@ fn bug2426_unknown_author_branch_routes_once_to_the_advisor() {
     assert_eq!(
         routed[0].subject.as_deref(),
         Some("PR-7 behind `main` with overlap; the watcher cannot judge its author")
+    );
+    // The stale-head notice and the route are both saved. trace:BUG-2986 | ai:claude
+    let entry = &store.load().unwrap().entries[&stale.key()];
+    let notice = entry.notices[&stale.head].message.id.clone();
+    assert_eq!(
+        entry.sent_ids,
+        BTreeSet::from([notice, routed[0].id.clone()])
     );
 }
 
