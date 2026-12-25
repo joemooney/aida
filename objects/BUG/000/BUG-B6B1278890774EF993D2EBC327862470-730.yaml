@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T19:53:47.006802789Z
+modified_at: 2026-12-25T19:53:50.295371970Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
@@ -137,6 +137,20 @@ comments:
   created_at: 2026-12-25T18:32:08.860077963Z
   modified_at: 2026-12-25T18:32:08.860077963Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2aec4-4e9e-78b1-beca-2f6aa125e82d
+  author: joe
+  content: |-
+    Product seat, measured 2026-12-25 12:52 on the installed build ba3023b8b2d, same repository, simulated terminal, load 6 to 7, alternating with the build before it (9cf3b62c300).
+    `aida human`: 13.9, 14.5, 13.5 s against 18.2, 18.8, 18.8 s; output identical, no timed-out row. This morning 94, 91, 89 s (up to 110 s). Criterion 3 asks for under 30 s: met. `aida queue list`: 8.5, 8.6, 9.0 s (under 15 s), closed separately as BUG-3007.
+    Criterion 1: met with one combined git log for all candidates instead of the index, by the advisor's ruling on PR 6559 (the index orders by commit time and can hide an open review); if the combined search fails, each spec runs its own. Criterion 2: done in BUG-3007.
+    What is left of the time: `git branch --all --contains` for each spec with unmerged commits (two at a time; four at a time timed out one scan at load 10), one search over all history (about 3 s), single `gh pr list` calls. No further slice: the operator does not use the command.
+    Known, not blocking (review of PR 6569): the test with two stores checks which store is chosen, not the rendered sections of `aida human -p <other project>`.
+    Open side finding from PR 6559, not part of this spec: `aida show` uses the same index order (linkage_index.rs) and can report shipped for a spec whose newest work is an unmerged child with an older commit time.
+    Proposal: complete.
+  created_at: 2026-12-25T19:53:50.295371970Z
+  modified_at: 2026-12-25T19:53:50.295371970Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
