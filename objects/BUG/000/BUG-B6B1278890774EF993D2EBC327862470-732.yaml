@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T20:18:11.480959858Z
+modified_at: 2026-12-25T20:42:03.297190603Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -332,6 +332,21 @@ comments:
   modified_at: 2026-12-25T20:15:43.265841293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aef0-74a9-7493-947f-95bd8b23495f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7b7fdd67e464f60f4bc9b8c09108ff6f2192a7b9 and pending native diff for PR 6571.
+    AC1: [evidence: behavioral-test] auto_bump_done_tests.rs:6898 covers a recorded 53-commit gap, invalid records and a pre-pull range. Lines 6974 and 6993 cover late merges and failed writes or pushes.
+    AC2: [evidence: behavioral-test] The window test replays the cold-scan miss with handle_db_reconcile_status and checks Completed.
+    AC3: [evidence: behavioral-test] Lines 6907–6925 check a valid record and a two-commit main history. The matching tip scans and completes BUG-3007.
+    AC4: [evidence: behavioral-test] The single pre-fix run completed the topic-only spec instead of retaining Done. The regression at line 6920 now checks Done, zero flips, false and an unchanged record. The named ref check at db_reconcile.rs:2441 returns before reconciliation on a missing or mismatched pin.
+    Probes: Current and default branch names use exact equality. The verified local ref is passed as a single argument with no remote fallback. The scan accepts one full hash record and deduplicates overlapping logs. The fixture uses distinct branch and file names. A moved default tip defers scanning. The explicit landed path bypasses the comparison.
+    Residual limit: A no-complete commit exactly at the checkpoint can fall outside both ranges. A later commit repeating that PR number without a spec ID can then trigger completion through review coverage. The veto at db_reconcile.rs:2873 only sees scanned entries.
+  created_at: 2026-12-25T20:42:03.297190603Z
+  modified_at: 2026-12-25T20:42:03.297190603Z
+  session_id: 01a2aeda4a49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
