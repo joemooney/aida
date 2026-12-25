@@ -15,9 +15,12 @@ case "$1" in --version) echo "2.0.0 (Claude Code)"; exit 0;; esac
 sid=""
 prev=""
 for a in "$@"; do
-  [ "$prev" = "--session-id" ] && sid="$a"
+  case "$prev" in --session-id|--resume) sid="$a";; esac
   prev="$a"
 done
+# codex: `resume <id>` as the first argument after the `-c` pairs.
+codex_sid() { while [ "$1" = -c ]; do shift 2; done; [ "$1" = resume ] && echo "$2"; }
+[ -n "$(codex_sid "$@")" ] && sid=$(codex_sid "$@")
 echo "gen=$AIDA_ROTATION_GENERATION name=$AIDA_AGENT_NAME sid=$sid seat=${AIDA_ROTATION_SEAT:-} lease=${AIDA_SESSION_ID:-} cwd=$PWD handoff=${AIDA_ROTATION_HANDOFF:-} stamp=${AIDA_ROTATION_HANDOFF_STAMP:-} previous=${AIDA_ROTATION_PREVIOUS_SESSION:-} args=$*" >> "$AIDA_PROJECT_ROOT/generations.log"
 handoff() {
   d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
@@ -1617,8 +1620,16 @@ exit 0
 // resumes `native_session_id`; every later generation starts fresh.
 // trace:STORY-HOME-1158 | ai:claude
 const RESUMED: &str = "11111111-1111-4111-8111-111111111111";
-const GEN1_HANDOFF: &str = "[ \"$AIDA_ROTATION_GENERATION\" = 1 ] \
-    && sid=11111111-1111-4111-8111-111111111111 && handoff x\nexit 0\n";
+const GEN1_HANDOFF: &str = "[ \"$AIDA_ROTATION_GENERATION\" = 1 ] && handoff x\nexit 0\n";
+
+/// `assert_eq!` that counts a failure in `$failed` and lets the next case
+/// run, so that each case shows its own red.
+macro_rules! case_eq {
+    ($failed:ident, $($args:tt)*) => {
+        let unwind = std::panic::AssertUnwindSafe(|| assert_eq!($($args)*));
+        $failed += usize::from(std::panic::catch_unwind(unwind).is_err());
+    };
+}
 
 #[rustfmt::skip]
 fn resume(
@@ -1660,6 +1671,7 @@ fn args(line: &str) -> &str {
 fn story_1158_generation_one_resumes_and_generation_two_starts_fresh() {
     let claude = ["--session-id", RESUMED, "--effort", "high"];
     let codex = ["--effort", "high", "--no-daemon"];
+    let mut failed = 0;
     for (vendor, defaults, first, second) in [
         (
             "claude",
@@ -1682,13 +1694,10 @@ fn story_1158_generation_one_resumes_and_generation_two_starts_fresh() {
             "{} {relaunch}",
             second.replace("FRESH", field(&lines[1], "sid"))
         );
-        assert_eq!(args(&lines[0]), format!("{first} first prompt"), "{vendor}");
-        assert_eq!(
-            (lines.len(), args(&lines[1])),
-            (2, second.as_str()),
-            "{vendor}"
-        );
+        case_eq! { failed, args(&lines[0]), format!("{first} first prompt"), "{vendor}" }
+        case_eq! { failed, (lines.len(), args(&lines[1])), (2, second.as_str()), "{vendor}" }
     }
+    assert_eq!(failed, 0, "failed cases");
 }
 
 #[cfg(unix)]
@@ -1706,23 +1715,22 @@ fn story_1158_only_a_fresh_handoff_of_the_resumed_conversation_relaunches() {
     let other =
         fixture("[ \"$AIDA_ROTATION_GENERATION\" = 1 ] && sid=other && handoff x\nexit 0\n");
     let crash = fixture("exit 3\n");
+    let mut failed = 0;
     for (fx, case) in [
         (&early, "before the spawn"),
         (&other, "another conversation"),
         (&crash, "crash"),
     ] {
         let outcome = resume(fx, "claude", &[], resuming(fx)).unwrap();
-        assert_eq!(generations(fx).len(), 1, "{case}: {:?}", generations(fx));
+        case_eq! { failed, generations(fx).len(), 1, "{case}: {:?}", generations(fx) }
         let code = match outcome {
             RotationOutcome::Exited(status) => status.code(),
             _ => None,
         };
-        assert_eq!(
-            (code, handle_released(&fx.project)),
-            (Some(if case == "crash" { 3 } else { 0 }), true),
-            "{case}"
-        );
+        let want = (Some(if case == "crash" { 3 } else { 0 }), true);
+        case_eq! { failed, (code, handle_released(&fx.project)), want, "{case}" }
     }
+    assert_eq!(failed, 0, "failed cases");
     let fx = fixture(GEN1_HANDOFF);
     resume(&fx, "claude", &[], resuming(&fx)).unwrap();
     let mut rows: Vec<_> = agent_registry::load_entries(&fx.project)
