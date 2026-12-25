@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-24T23:46:57.039867043Z
+modified_at: 2026-12-25T00:24:41.106538803Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a57aa12
@@ -62,6 +62,13 @@ comments:
   content: 'PRODUCT 2026-12-24: the red test bug_2783_bwrap_confined_codex_never_reads_the_canary in one final run is a race between tests, not this change: codex sandbox puts an empty placeholder .git into TMPDIR for under a second (seen 4 times in one run), and start_repository then takes TMPDIR for the start repository. Alone the test is green.'
   created_at: 2026-12-24T23:46:57.039867043Z
   modified_at: 2026-12-24T23:46:57.039867043Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aa95-eac8-7fa0-8e77-d2b42b03e16f
+  author: joe
+  content: 'PRODUCT 2026-12-24: the binding text of the fix round on PR 6541 is now ruling-6541-r1.md, sha 8da6f49d56c3 (eae7d2011a0f is void): the live test also has to work without CARGO_TARGET_DIR, as in CI. The two additions of the earlier comment stay.'
+  created_at: 2026-12-25T00:24:41.106538803Z
+  modified_at: 2026-12-25T00:24:41.106538803Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
