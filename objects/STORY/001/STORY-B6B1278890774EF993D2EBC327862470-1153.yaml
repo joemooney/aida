@@ -1,5 +1,6 @@
 id: 01a2ac9a-9643-7293-a442-e468059173d5
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1153
+agreed_id: STORY-4542
 title: 'Review PR-6554: [AI:claude] feat(mandate): status --json leaves out the old grants the text leaves out, and --all lists every grant (Refs STORY-4458)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-4458-status-json`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T09:49:28.687399637Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2acb9-1917-79e1-a9c4-263d5190786d
+  author: joe
+  timestamp: 2026-12-25T10:22:21.463467278Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
