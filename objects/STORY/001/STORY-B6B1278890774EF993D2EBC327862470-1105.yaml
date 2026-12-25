@@ -25,8 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T06:32:54.114811026Z
+modified_at: 2026-12-25T06:36:56.302018017Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:4869164b
+- deferred-comment:finding-hash:8fe8a911
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
   author: joe
@@ -52,6 +55,30 @@ comments:
   modified_at: 2026-12-25T06:32:54.114805922Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2abea-b7dd-7052-bbd5-b9b882942d43
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8fe8a911
+
+    from-review:PR-6551
+    Reviewed sha: cf8e729ad1b5e0984eb2fdff1c7af6432f59d788
+
+    STORY-4458 follow-up. A closed stdout pipe can still stop extension when a renewal changes a flag or retains protected paths. The unchanged println! calls at mandate.rs:1346-1351 can panic before announce_then, after persistence. Main 803dc72128b776e42d9b01b1735e3cbe8f610750 has the same calls before renew_covered_grants. Use fallible writes for these preliminary lines and cover the flag-change and retained-path cases.
+  created_at: 2026-12-25T06:36:56.157291644Z
+  modified_at: 2026-12-25T06:36:56.157291644Z
+  session_id: 01a2abe880d0
+- id: 01a2abea-b86e-7611-aaf2-c81b26c93b94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4869164b
+
+    from-review:PR-6551
+    Reviewed sha: cf8e729ad1b5e0984eb2fdff1c7af6432f59d788
+
+    STORY-4458 follow-up. Complete the PR evidence requested by the signed brief. The Must-fail runs section still contains a placeholder. Attach the three separate assertion failures for early extension, removed flush and early return on write failure, plus the final focused pass count and gate outputs for cf8e729ad1b5.
+  created_at: 2026-12-25T06:36:56.302010215Z
+  modified_at: 2026-12-25T06:36:56.302010215Z
+  session_id: 01a2abe880d0
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
