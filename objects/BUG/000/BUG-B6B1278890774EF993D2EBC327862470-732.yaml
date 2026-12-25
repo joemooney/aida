@@ -15,12 +15,12 @@ description: |
 
   ## Origin
   Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T17:38:18.188361493Z
+modified_at: 2026-12-25T18:17:28.702088427Z
 req_type: Bug
 comments:
 - id: 01a2adc3-fa96-7473-be66-c135da6d29cd
@@ -48,6 +48,13 @@ history:
   timestamp: 2026-12-25T17:38:18.413126532Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2ae6c-157e-7ce1-a096-a81f6dade5d7
+  author: aida-session-start
+  timestamp: 2026-12-25T18:17:28.702087523Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
