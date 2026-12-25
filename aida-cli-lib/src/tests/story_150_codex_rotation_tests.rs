@@ -35,7 +35,7 @@ echo "gen=$gen name=$AIDA_AGENT_NAME seat=${AIDA_ROTATION_SEAT:-} lease=${AIDA_S
 handoff() {
   d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
   mkdir -p "$d"
-  ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  ts=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
   f="gen$gen.md"
   printf '<!-- seat handoff: seat=%s written=%s handle=%s -->\n%s\n' "$AIDA_ROTATION_SEAT" "$ts" "$AIDA_AGENT_NAME" "$1" > "$d/$f"
   sid=""
@@ -933,7 +933,7 @@ mkdir -p "$d"
 echo "gen=$gen" >> "$AIDA_PROJECT_ROOT/generations.log"
 bind() { printf %s "$1" > "$d/.rotation-$AIDA_AGENT_NAME-$gen.$run.conversation"; }
 handoff() {
-  ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  ts=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
   printf '<!-- seat handoff: seat=%s written=%s handle=%s -->\nx\n' "$AIDA_ROTATION_SEAT" "$ts" "$AIDA_AGENT_NAME" > "$d/gen$gen.md"
   sid=""
   [ -n "$1" ] && sid=$(printf ',"native_session_id":"%s"' "$1")

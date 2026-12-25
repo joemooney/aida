@@ -22,7 +22,7 @@ echo "gen=$AIDA_ROTATION_GENERATION name=$AIDA_AGENT_NAME sid=$sid seat=${AIDA_R
 handoff() {
   d="$AIDA_PROJECT_ROOT/.aida/handoff/$AIDA_ROTATION_SEAT"
   mkdir -p "$d"
-  ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  ts=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
   f="gen$AIDA_ROTATION_GENERATION.md"
   printf '<!-- seat handoff: seat=%s written=%s handle=%s -->\n%s\n' "$AIDA_ROTATION_SEAT" "$ts" "$AIDA_AGENT_NAME" "$1" > "$d/$f"
   printf '{"ts":"%s","seat":"%s","event":"handoff","path":".aida/handoff/%s/%s","handle":"%s","native_session_id":"%s"}\n' \
