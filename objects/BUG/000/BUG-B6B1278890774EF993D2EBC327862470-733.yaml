@@ -1,0 +1,36 @@
+id: 01a2adc2-a4d0-7180-8217-295e7eff01b6
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-733
+agreed_id: BUG-3009
+title: queue done can replace or cut the saved verification steps after a read error, and its help promises too much
+description: |
+  ## Problem
+  `aida queue done` saves the verification steps of a spec. Four small gaps in the same place, read in the code of build 64cf4464b88, not seen in use:
+  1. If the store cannot be read for a moment, the command asks for the steps again and replaces the saved ones (`load().ok()` ... `unwrap_or(false)` in `capture_test_plan`).
+  2. A read error in the middle of the typed steps ends the input without a word; only a part is saved.
+  3. `--no-test-plan --test-plan X` replaces the saved steps, although the help promises to leave them.
+  4. The help calls `queue done` one atomic step; if the removal from the queue fails, the spec is already Done.
+
+  ## Acceptance criteria
+  1. When the saved steps cannot be read, nothing is asked and nothing replaced, and one line says why.
+  2. A read error saves nothing and says so.
+  3. The two options together are refused.
+  4. The help describes what really happens.
+
+  ## Origin
+  Contract pilot, findings F2-F3, F2-F21, F2-F19, F2-F17 (private repository aida-contracts-lab, docs/pilot-report.md).
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T15:12:24.272419195Z
+modified_at: 2026-12-25T15:12:24.272419195Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64cf4464b88
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
