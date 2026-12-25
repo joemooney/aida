@@ -13,34 +13,6 @@
   added_at: 2026-12-25T01:16:33.765449490Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a2a062-1bb7-75d3-8e6b-25ca867cf2ad
-  position: -2602000
-  added_by: role:implementer
-  note: 'PR 6538 r1: check before writing, owner-only mode, one lock'
-  added_at: 2026-12-24T21:44:53.963238504Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2a920-625f-7553-9d7d-ced79ec65966
-  position: -2601000
-  added_by: role:implementer
-  note: 'PR 6537 r1: an advisor refusal still recommends another role when a grant of that role was rejected'
-  added_at: 2026-12-24T18:55:28.499140878Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2a8a1-75f7-7711-b27b-e7e0f68437dc
-  position: -2600000
-  added_by: role:implementer
-  note: 'PR 6536 r1: one folder that cannot be removed must not stop the collection'
-  added_at: 2026-12-24T18:24:29.525303935Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2a309-3d06-7ea2-a2a1-32ca9ecbdf5e
-  position: -2599000
-  added_by: role:implementer
-  note: 'PR 6519 r4: a refused removal of bypass flags must keep other valid settings changes'
-  added_at: 2026-12-24T18:15:16.350698772Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a2a064-4d95-7aa3-9692-ce6f82e84ece
   position: -2598000
   added_by: role:implementer
