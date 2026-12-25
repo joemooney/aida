@@ -1,0 +1,34 @@
+id: 01a2ae23-5e98-7de3-b1dd-006a8efa6703
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-727
+title: 'Review PR-6567: [AI:codex] fix(list): keep short IDs whole on narrow terminals (Refs STORY-4483)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ade0`) for branch `story-4483-short-id`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6567>
+  - Branch: `story-4483-short-id` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4483
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6567` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T16:58:03.288704381Z
+modified_at: 2026-12-25T16:58:03.288704381Z
+req_type: Story
+filed_at:
+  code_sha: c4ce5e4568574bc77b1014539db5a6827b0f0edd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c4ce5e45685
+  session: 01a2ade090db
