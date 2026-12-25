@@ -413,7 +413,7 @@ fn bug_2954_landing_subjects_and_list_items() {
         commit(&root, "a", message, message);
         let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
         commit(&root, "b", message, "other (#11)\n\nTASK-1 stays open");
-        let line = toon_show_linkage_line(&root, &["TASK-1".into()]);
+        let line = toon_show_linkage_for_status(&root, &["TASK-1".into()], true);
         let prefix = format!("linkage: shipped=true shipped_pr={pr} commit={sha} ");
         assert!(line.starts_with(&prefix), "{line}");
     }
@@ -451,14 +451,141 @@ fn bug_2954_trailing_groups() {
         let wanted = HashSet::from([id.into()]);
         let body = format!("promote\n\n* {line}");
         for (subject, message) in [(line, line), ("promote", body.as_str())] {
-            if !lands_spec(subject, message, &wanted) {
+            if lands_spec(subject, message, &wanted).is_none() {
                 failures.push(format!("{id} should land in {message:?}"));
             }
         }
     }
     let mention = "promote\n\n* deferred work (Refs TASK-1) (discussion only)";
-    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])) {
+    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])).is_some() {
         failures.push(format!("{mention:?} should only mention TASK-1"));
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// trace:BUG-3011 | ai:codex
+#[test]
+fn bug_3011_parts() {
+    let (_tmp, root) = init_repo();
+    let ids = ["TASK-1".into()];
+    for count in 1..=2 {
+        commit(&root, "a", &count.to_string(), "work (Refs TASK-1) (#53)");
+        let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
+        let tail = format!("shipped_pr=53 commit={sha} commits={count} files=0 on=main");
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, false),
+            format!("linkage: shipped=partial {tail}")
+        );
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, true),
+            format!("linkage: shipped=true {tail}")
+        );
+    }
+    let mut scan = scan_default_branch_linkage(&root, &ids);
+    scan.scan_incomplete = true;
+    assert!(render_toon_linkage_for_status(&scan, false).starts_with("shipped=true "));
+}
+
+#[test]
+fn bug_3011_completion() {
+    let part = "work (Refs TASK-1)";
+    let full = "work (TASK-1)";
+    let ids = ["TASK-1".into()];
+    for messages in [
+        &[full][..],
+        &[full, part],
+        &[part, full],
+        &["work (TASK-1) (Ref TASK-1)"],
+        &["work (Refs TASK-1)\n\n- work (TASK-1)"],
+    ] {
+        let (_tmp, root) = init_repo();
+        for message in messages {
+            commit(&root, "a", message, message);
+        }
+        let line = toon_show_linkage_for_status(&root, &ids, false);
+        assert!(
+            line.starts_with("linkage: shipped=true "),
+            "{messages:?}: {line}"
+        );
+    }
+}
+
+// trace:BUG-3010 | ai:codex
+fn alias_task(
+    seq: u32,
+) -> (
+    aida_core::node_alias::ThreadMapGuard,
+    aida_core::Requirement,
+) {
+    use aida_core::node_alias::{install_for_thread, NodeAliasMap};
+    let node = "abcdef0123456789abcdef0123456789";
+    let mut map = NodeAliasMap::default();
+    map.set("ALIAS", node).unwrap();
+    let mut req = task(&format!("TASK-{}-{seq}", node.to_ascii_uppercase()));
+    req.agreed_id = Some("TASK-5".into());
+    (install_for_thread(map), req)
+}
+
+#[test]
+fn bug_3010_alias() {
+    let (_guard, req) = alias_task(1158);
+    let (_tmp, root) = init_repo();
+    let ids = spec_lookup_ids(&req);
+    commit(&root, "a", "x", "work (Refs TASK-ALIAS-1158)");
+    let line = toon_show_linkage_for_status(&root, &ids, false);
+    assert!(
+        line.contains("shipped=partial ") && line.contains(" commits=1 "),
+        "{line}"
+    );
+    assert_eq!(completion_linkage_warning(&root, &req), None);
+    let long = req.spec_id.as_ref().unwrap().to_ascii_lowercase();
+    commit(&root, "a", "y", &format!("work (Refs {long})"));
+    let line = toon_show_linkage_for_status(&root, &ids, false);
+    assert!(line.contains(" commits=2 "), "{line}");
+}
+
+#[test]
+fn bug_3010_exact() {
+    let (_guard, req) = alias_task(115);
+    let (_tmp, root) = init_repo();
+    commit(&root, "a", "x", "work (Refs TASK-ALIAS-1158)");
+    let scan = scan_default_branch_linkage(&root, &spec_lookup_ids(&req));
+    assert!(!scan.corroborated(), "{scan:?}");
+}
+
+#[test]
+fn bug_3010_tokens() {
+    assert!(referenced_spec_ids_from_messages(["update TASK-ALIAS-1158"]).is_empty());
+    let ids = referenced_spec_ids_from_messages(["PRE-TASK-12"]);
+    assert!(ids.contains("TASK-12"), "{ids:?}");
+}
+
+#[test]
+fn bug_3010_git_calls() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_guard, req) = alias_task(1158);
+    let (_tmp, root) = init_repo();
+    let _origin = add_bare_origin(&root);
+    commit(&root, "a", "x", "work (Refs TASK-ALIAS-1158 TASK-1)");
+    let bin = tempfile::tempdir().unwrap();
+    let calls = bin.path().join("calls");
+    crate::test_exec::write_executable(
+        &bin.path().join("git"),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$3\" >> '{}'\nPATH=${{PATH#*:}} exec git \"$@\"\n",
+            calls.display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+    for spec in [req, task("TASK-1")] {
+        std::fs::write(&calls, "").unwrap();
+        let line = toon_show_linkage_for_status(&root, &spec_lookup_ids(&spec), false);
+        assert!(line.contains(" commits=1 files=0 on=main"), "{line}");
+        let log = std::fs::read_to_string(&calls).unwrap();
+        for command in ["log", "grep"] {
+            assert_eq!(log.lines().filter(|s| *s == command).count(), 2, "{log}");
+        }
+    }
 }
