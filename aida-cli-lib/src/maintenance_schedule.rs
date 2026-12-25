@@ -1918,7 +1918,7 @@ fn reporter(task: Option<&Task>) -> LastBy {
 // Read surfaces: status / list / due / emit-cron
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Default)]
 struct StatusRow {
     name: String,
     kind: &'static str,
@@ -2130,6 +2130,94 @@ fn legacy_tasks(project_root: &Path) -> Vec<Task> {
         .collect()
 }
 
+// trace:STORY-4483 | ai:codex
+fn print_table(rows: &[StatusRow], list: bool) -> bool {
+    if !crate::human_table::use_table(
+        aida_term::output_format::output_format_override(),
+        aida_core::exec_context::Environment::capture()
+            .var("AIDA_AGENT_OUTPUT")
+            .ok(),
+        crate::authority_stdout_is_terminal(),
+    ) {
+        return false;
+    }
+    let lines = schedule_table(rows, list, crate::markdown_render::terminal_width());
+    println!("{}", lines.join("\n"));
+    true
+}
+
+fn short_time(value: &str) -> String {
+    DateTime::parse_from_rfc3339(value).map_or_else(
+        |_| value.to_owned(),
+        |t| t.with_timezone(&Local).format("%m-%d %H:%M").to_string(),
+    )
+}
+
+fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
+    use crate::human_table::{clean, cut, render};
+    use unicode_width::UnicodeWidthStr;
+
+    let list_titles = "Name|Kind|Seats|Schedule|Enabled|Status|Last by|Source|What";
+    let status_titles = "Name|Kind|Seats|Schedule|Status|Last run|Next due|What";
+    let titles = if list { list_titles } else { status_titles };
+    let drops: &[usize] = if list { &[7, 6, 1, 2] } else { &[1, 5, 2] };
+    let mut sizes: Vec<_> = titles.split('|').map(str::len).collect();
+    let mut cells = Vec::new();
+    for row in rows {
+        let mut values = vec![row.name.clone(), row.kind.into(), row.seats.join(",")];
+        values.push(row.schedule.clone());
+        if list {
+            values.push(if row.enabled { "yes" } else { "no" }.into());
+        }
+        values.push(row.status.clone());
+        if list {
+            values.push(row.last_by.as_deref().unwrap_or("-").into());
+            values.push(row.source.into());
+        } else {
+            values.extend([short_time(&row.last_run), short_time(&row.next_due)]);
+        }
+        values.push(row.command.clone());
+        cells.push(values);
+    }
+    let what = sizes.len() - 1;
+    for row in &cells {
+        for (size, value) in sizes.iter_mut().zip(row) {
+            *size = (*size).max(clean(value).width());
+        }
+    }
+    sizes[3] = sizes[3].min(40);
+    sizes[what] = 24;
+    let mut total = 1 + sizes.iter().map(|size| size + 3).sum::<usize>();
+    for &i in drops {
+        if total <= width {
+            break;
+        }
+        total -= sizes[i] + 3;
+        sizes[i] = 0;
+    }
+    let fixed = total - sizes[3] - 24;
+    let space = width.saturating_sub(fixed);
+    sizes[3] = sizes[3].min(space.saturating_sub(24).max(20));
+    sizes[what] = space.saturating_sub(sizes[3]).max(14);
+
+    let mut shortened = false;
+    for row in &mut cells {
+        for i in [3, what] {
+            let value = clean(&row[i]);
+            shortened |= value.width() > sizes[i];
+            row[i] = cut(&value, sizes[i]);
+        }
+    }
+    let columns = titles.split('|').enumerate();
+    let columns = columns.filter_map(|(i, title)| (sizes[i] > 0).then_some((i, title, None)));
+    let mut lines = render(columns, &cells, width);
+    if shortened {
+        let command = if list { "list" } else { "status" };
+        lines.push(format!("Full text: aida schedule {command} --json"));
+    }
+    lines
+}
+
 fn status(project_root: &Path, json: bool) -> Result<()> {
     let tasks = all_tasks(project_root)?;
     if tasks.is_empty() {
@@ -2144,6 +2232,9 @@ fn status(project_root: &Path, json: bool) -> Result<()> {
     if json {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
+    }
+    if print_table(&rows, false) {
+        return schedule_notes(&rows, true);
     }
     println!(
         "{:<22} {:<10} {:<12} {:<26} {:<10} {:<22} {:<22} What",
@@ -2162,9 +2253,13 @@ fn status(project_root: &Path, json: bool) -> Result<()> {
             row.command
         );
     }
-    print!("{}", detail_lines(&rows)); // trace:STORY-2220 | ai:claude
-                                       // trace:BUG-1655 | ai:claude
-    for row in rows.iter().filter(|r| r.problem.is_some()) {
+    schedule_notes(&rows, true)
+}
+
+fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
+    print!("{}", detail_lines(rows)); // trace:STORY-2220 | ai:claude
+                                      // trace:BUG-1655 | ai:claude
+    for row in rows.iter().filter(|r| status && r.problem.is_some()) {
         println!(
             "\nwarning: {} is not running: {}",
             row.name,
@@ -2203,12 +2298,19 @@ fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
     }
-    println!(
+    if !print_table(&rows, true) {
+        println!("{}", list_lines(&rows));
+    }
+    schedule_notes(&rows, false)
+}
+
+fn list_lines(rows: &[StatusRow]) -> String {
+    let mut lines = vec![format!(
         "{:<22} {:<10} {:<12} {:<26} {:<8} {:<10} {:<18} {:<8} What",
         "Name", "Kind", "Seats", "Schedule", "Enabled", "Status", "Last by", "Source"
-    );
-    for row in &rows {
-        println!(
+    )];
+    for row in rows {
+        lines.push(format!(
             "{:<22} {:<10} {:<12} {:<26} {:<8} {:<10} {:<18} {:<8} {}",
             row.name,
             row.kind,
@@ -2219,16 +2321,58 @@ fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
             row.last_by.as_deref().unwrap_or("-"),
             row.source,
             row.command
-        );
+        ));
     }
-    print!("{}", detail_lines(&rows)); // trace:STORY-2220 | ai:claude
-    if rows.iter().any(|r| r.kind == "fires_task") {
-        println!(
-            "\nnote: `fires_task` rows come from .aida/schedules.toml (deprecated); \
-             `aida pull` still fires them. Move them to a seat job in [schedule]."
-        );
+    lines.join("\n")
+}
+
+#[test]
+fn story_4483_schedule_tables() {
+    use unicode_width::UnicodeWidthStr;
+    let long = "performance-guard-route-night";
+    let names = ["performance-guard", "performance-guard-route", long];
+    let mut rows = names.map(|name| StatusRow {
+        name: name.into(),
+        kind: "seat",
+        seats: vec!["advisor".into()],
+        schedule: "daily".into(),
+        command: "check".into(),
+        enabled: true,
+        status: "pending".into(),
+        next_due: "2026-12-25T05:58:00+00:00".into(),
+        source: "project",
+        ..Default::default()
+    });
+    assert_eq!(list_lines(&rows[..1]), "Name                   Kind       Seats        Schedule                   Enabled  Status     Last by            Source   What\nperformance-guard      seat       advisor      daily                      yes      pending    -                  project  check");
+    let short = schedule_table(&rows, true, 160).join("\n");
+    assert!(!short.contains('…') && !short.contains("Full text"));
+    rows[1].enabled = false;
+    rows[1].status = "disabled".into();
+    rows[1].next_due = "unreadable".into();
+    rows[2].next_due = "-".into();
+    rows[0].schedule = "s".repeat(73);
+    rows[0].command = format!("run\n{}", "x".repeat(696));
+    let wide = schedule_table(&rows, true, 160);
+    assert!(wide.iter().all(|line| line.width() <= 160));
+    assert!(wide[1].contains("Kind") && wide[1].contains("Seats"));
+    assert!(wide[3].contains(&format!("{}…", "s".repeat(39))) && wide[3].ends_with("… │"));
+    assert_eq!(wide.last().unwrap(), "Full text: aida schedule list --json");
+    for list in [true, false] {
+        let lines = schedule_table(&rows, list, 100);
+        println!("{}", lines.join("\n"));
+        assert!(lines.iter().all(|line| line.width() <= 100));
+        for (line, name) in lines[3..].iter().zip(names) {
+            assert!(line.contains(&format!(" {name} ")));
+        }
+        let required = if list { "Enabled" } else { "Next due" };
+        for title in ["Name", "Schedule", "Status", required, "What"] {
+            assert!(lines[1].contains(title));
+        }
+        if !list {
+            assert!(lines[3].contains(&short_time(&rows[0].next_due)));
+            assert!(lines[4].contains("unreadable") && lines[5].contains(" - "));
+        }
     }
-    Ok(())
 }
 
 /// The `lane-liveness-<seat>` seat jobs the lane-liveness substrate job
