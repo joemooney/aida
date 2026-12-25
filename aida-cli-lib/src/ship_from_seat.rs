@@ -996,7 +996,10 @@ pub(crate) fn publish_queue_exit_with(
 
 // trace:BUG-2648 | ai:codex
 fn punt_message(signal: crate::punt::PuntSignal) -> String {
-    format!("PUBLISH SKIPPED: implementer punted ({})", signal.detail)
+    format!(
+        "PUBLISH SKIPPED: implementer punted ({}). Once the question is answered, run `aida edit {} --status approved` on this machine.",
+        signal.detail, signal.spec
+    )
 }
 
 fn hold_message(signal: crate::punt::HoldSignal) -> String {
@@ -1363,13 +1366,12 @@ mod queue_exit_tests {
                     .unwrap();
                 }
                 let err = refuse_publication_veto(main.path(), tree.path(), spec).unwrap_err();
-                assert_eq!(
-                    err.to_string(),
-                    format!(
-                        "PUBLISH SKIPPED: implementer {} (do not publish)",
-                        if hold { "held" } else { "punted" }
-                    )
-                );
+                let expected = if hold {
+                    "PUBLISH SKIPPED: implementer held (do not publish)"
+                } else {
+                    "PUBLISH SKIPPED: implementer punted (do not publish). Once the question is answered, run `aida edit BUG-2648 --status approved` on this machine."
+                };
+                assert_eq!(err.to_string(), expected);
                 for clean in [false, true] {
                     publish_queue_exit(main.path(), tree.path(), spec, "lane", clean).unwrap();
                 }

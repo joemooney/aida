@@ -233,6 +233,7 @@ pub enum ReturnOutcome {
         from: RequirementStatus,
         to: RequirementStatus,
         cleared: ClearedMarkers,
+        pending_decision: bool,
     },
     /// The spec is already at the target status (a second requeue of the same
     /// spec). Nothing was changed: no status write, no note, no event.
@@ -297,10 +298,15 @@ pub(crate) fn return_to_flight(
     let note = cleared.audit_note(&ctx.via, &req.status.to_string(), ctx.reason.as_deref());
     req.add_comment(aida_core::Comment::new(ctx.author.clone(), note));
     req.modified_at = chrono::Utc::now();
+    let pending_decision = req
+        .decision_request
+        .as_ref()
+        .is_some_and(|d| d.is_pending());
     ReturnOutcome::Returned {
         from,
         to: req.status.clone(),
         cleared,
+        pending_decision,
     }
 }
 
@@ -405,7 +411,10 @@ pub(crate) fn requeued_event(
     ctx: &ReturnCtx,
     outcome: &ReturnOutcome,
 ) -> Option<crate::events::Event> {
-    let ReturnOutcome::Returned { from, to, cleared } = outcome else {
+    let ReturnOutcome::Returned {
+        from, to, cleared, ..
+    } = outcome
+    else {
         return None;
     };
     if !matches!(
@@ -441,6 +450,54 @@ pub fn emit_requeued(
 ) {
     if let Some(ev) = requeued_event(spec, ctx, outcome) {
         crate::events::emit(project_root, &ev);
+    }
+}
+
+// trace:BUG-3000 | ai:codex
+pub(crate) fn consume_returned_punt(
+    main: &std::path::Path,
+    req: &Requirement,
+    ctx: &ReturnCtx,
+    outcome: &ReturnOutcome,
+) {
+    use RequirementStatus::*;
+    let ReturnOutcome::Returned {
+        from: NeedsAttention,
+        to: Approved | Planned | InProgress,
+        cleared,
+        pending_decision: false,
+    } = outcome
+    else {
+        return;
+    };
+    if ctx.automated || !cleared.kept_tags.is_empty() {
+        return;
+    }
+    let ids = [req.agreed_id.as_deref(), req.spec_id.as_deref()];
+    let ids = ids
+        .into_iter()
+        .flatten()
+        .filter(|id| !id.is_empty() && !id.contains('/'));
+    let leases = crate::leases::list_leases(main);
+    let trees = leases
+        .iter()
+        .filter(|lease| ids.clone().any(|id| id.eq_ignore_ascii_case(&lease.scope)));
+    let mut removed = false;
+    for tree in std::iter::once(main).chain(trees.map(|l| l.worktree_path.as_path())) {
+        for id in ids.clone() {
+            let path = crate::punt::signal_path(tree, id);
+            let existed = path.symlink_metadata().is_ok();
+            match crate::standalone_implementer::consume_punt_signal(main, tree, id) {
+                Ok(()) => removed |= existed,
+                Err(e) => eprintln!(
+                    "Warning: could not remove {} ({e:#}); ship will keep refusing",
+                    path.display()
+                ),
+            }
+        }
+    }
+    if removed {
+        eprintln!("Cleared punt markers for {}", req.friendly_id());
     }
 }
 
@@ -779,6 +836,34 @@ mod tests {
             clear_escalation: true,
             reason: reason.map(str::to_string),
             automated: false, // trace:BUG-1632 | ai:claude
+        }
+    }
+
+    #[test]
+    fn bug_3000_unresolved_returns_keep_punts() {
+        use RequirementStatus::*;
+        let tmp = tempfile::tempdir().unwrap();
+        let path = crate::punt::signal_path(tmp.path(), "TASK-9001");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for (case, target) in [
+            ("automated", Approved),
+            ("tag", Planned),
+            ("decision", InProgress),
+            ("rejected", Rejected),
+            ("moved", Approved),
+        ] {
+            std::fs::write(&path, "{}").unwrap();
+            let mut req = shelved_req();
+            let mut ctx = ctx(None);
+            ctx.automated = case == "automated";
+            ctx.clear_escalation = case != "tag";
+            req.decision_request = (case == "decision").then(pending_decision);
+            if case == "moved" {
+                req.status = InProgress;
+            }
+            let outcome = return_to_flight(&mut req, &NeedsAttention, &target, &ctx);
+            consume_returned_punt(tmp.path(), &req, &ctx, &outcome);
+            assert!(path.exists(), "{case}");
         }
     }
 

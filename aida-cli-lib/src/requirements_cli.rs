@@ -9412,6 +9412,7 @@ fn run_edit(
                                 }
                             }
                             crate::requeue::emit_requeued(root, label, ctx, outcome);
+                            crate::requeue::consume_returned_punt(root, &req, ctx, outcome);
                         }
                         // TASK-1450: a disposition (status) or execution_mode change
                         // made through `aida edit` is a coordination-seat decision —
