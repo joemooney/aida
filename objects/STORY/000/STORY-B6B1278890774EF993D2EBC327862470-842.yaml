@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-25T04:05:44.827463156Z
+modified_at: 2026-12-25T05:46:09.998198618Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:145a5e63
@@ -157,6 +157,13 @@ comments:
   content: 'PRODUCT 2026-12-24: landed as PR 6544 (a5c9f8bead3) and PR 6546 (c35784c582f), both with full CI green. AC1: story_3315_the_scaffold_commit_never_holds_the_backup covers the three cases (new, tracked, re-included) through the real commit function; deliberate breaks red in all three. Also covered: the printed git add hints, the git add -f hint for an ignored folder, and a failing staged check, which now stops the commit. Not yet tried by hand in an installed build; I do that when one with c35784c582f is live and reopen if it differs. Completed.'
   created_at: 2026-12-25T04:05:41.955502228Z
   modified_at: 2026-12-25T04:05:41.955502228Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2abbc-3daa-79d2-882d-298013ee0d3c
+  author: joe
+  content: 'PRODUCT 2026-12-24 22:50: live try on the installed build c35784c582f, in three throwaway projects with an existing .codex/config.toml.bak holding a marker: plain init plus its printed git add line, init --commit, and init --commit with .codex ignored plus the printed git add -f line. The marker is in no commit and not in the index in any of them; config.toml is committed or staged as intended. Nothing left open here.'
+  created_at: 2026-12-25T05:46:09.998198618Z
+  modified_at: 2026-12-25T05:46:09.998198618Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
