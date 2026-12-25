@@ -1,0 +1,33 @@
+id: 01a2adc2-79ca-7411-bb84-cf0ac532af0d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-732
+agreed_id: BUG-3008
+title: A landed spec stays Done when more than 50 commits arrive by git pull before aida db sync --pull
+description: |
+  ## Problem
+  More than 50 new commits reach a checkout with `git pull`, then `aida db sync --pull` runs: a spec whose commit has landed further back stays Done instead of becoming Completed, and a later `aida pull` does not repair it. `aida pull` alone is right. Cause: without a known starting commit the completion scan reads `--max-count=50 HEAD` (aida-cli-lib/src/db_reconcile.rs).
+  Shown with commands in a throwaway project on build 64cf4464b88 (2026-12-25).
+
+  ## Acceptance criteria
+  1. A spec that is Done and whose landing commit lies more than 50 commits behind HEAD is completed by the next `aida db sync --pull`, or the command says that its scan was cut off and names the command that finishes the job.
+  2. If `aida db reconcile-status` already repairs this state, that is shown by a test and is the command named in 1.
+  3. Repositories with fewer than 50 commits work as today (BUG-94).
+  4. No spec is completed that today's rules would not complete with a full scan.
+
+  ## Origin
+  Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T15:12:13.258928501Z
+modified_at: 2026-12-25T15:12:13.258928501Z
+req_type: Bug
+execution_mode: guided
+filed_at:
+  code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64cf4464b88
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
