@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T01:14:25.366093813Z
+modified_at: 2026-12-25T01:14:51.151346073Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -156,6 +156,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3005-teardown-race` at head `e6190b9488184348f998618888482f298c381c10`.'
   created_at: 2026-12-25T01:14:25.366090957Z
   modified_at: 2026-12-25T01:14:25.366090957Z
+  session_id: 01a2aa8f2078
+- id: 01a2aac3-d78f-79c3-a6f1-b56c0f2de281
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3005-teardown-race` at head `unavailable`.'
+  created_at: 2026-12-25T01:14:51.151343259Z
+  modified_at: 2026-12-25T01:14:51.151343259Z
   session_id: 01a2aa8f2078
 history:
 - id: 01a2aa75-acae-7ee2-86bf-42be0ce877e3
