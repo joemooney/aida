@@ -1141,14 +1141,13 @@ fn heal_wait(holder: &Claim, now: DateTime<Utc>) -> Option<String> {
     let (minute, before) = (TimeDelta::minutes(1), release - TimeDelta::nanoseconds(1));
     let floor = before.duration_trunc(minute).ok()?;
     let shown = floor.checked_add_signed(minute)?;
-    let n = (((shown - now).num_seconds() + 59) / 60).max(1);
-    let then = match &holder.claim_id {
-        Some(id) => format!("`aida doctor heal stale-leases --id shared-{id} --yes` releases it"),
-        None => "run `aida doctor check leases` then".into(),
-    };
+    let left = shown - now;
+    let n = left.num_minutes() + i64::from(left > TimeDelta::minutes(left.num_minutes()));
     let at = shown.with_timezone(&chrono::Local).format("%H:%M");
     Some(format!(
-        "its heartbeat expires at {at} (in {n} min); after that, if its creator has exited, {then}"
+        "{NOT_ELIGIBLE}; its heartbeat expires at {at} (in {} min), run `aida doctor check leases` \
+         after that: it lists the claim if it can be released then",
+        n.max(1)
     ))
 }
 
@@ -3915,21 +3914,10 @@ mod tests {
             )
             .unwrap_err()
             .to_string();
-            // A refusal never prescribes a heal the heal path would refuse now,
-            // without saying from when it works.
+            // A refusal never prescribes a heal the heal path would refuse.
             // trace:BUG-2773 | ai:claude
-            // trace:BUG-3000 | ai:claude
-            let (now, later) = error
-                .split_once("after that, if its creator has exited")
-                .unwrap_or((&error, ""));
-            if fresh {
-                assert!(!now.contains("doctor heal stale-leases --id"), "{error}");
-                assert!(now.contains("expires at"), "{error}");
-                assert!(later.contains("doctor heal stale-leases --id"), "{error}");
-            } else {
-                assert!(!error.contains("doctor heal stale-leases --id"), "{error}");
-                assert!(error.contains("not eligible for"), "{error}");
-            }
+            assert!(!error.contains("doctor heal stale-leases --id"), "{error}");
+            assert!(error.contains("not eligible for"), "{error}");
             assert_eq!(read_claim(&claim_path(&store, &holder.scope)), Some(holder));
         }
     }
@@ -4386,17 +4374,30 @@ mod tests {
         let back = |t: &str| (at(t) - chrono::TimeDelta::seconds(1801)).to_rfc3339();
         let (id, mut h) = (dead.claim_id.clone().unwrap(), dead.clone());
         h.process_backed = true;
-        let heal = format!("`aida doctor heal stale-leases --id shared-{id} --yes` releases it");
+        let marker = "gen; echo MARKER; #".to_string();
+        let mut live = dead.clone();
+        live.pid = std::process::id();
+        live.pid_start_time = crate::process_probe::process_start_identity(live.pid);
+        assert!(!exited_holder_is_dead(&live, at("19:30:00")));
         for (release, now, id, want) in [
             ("19:29:11", "19:00:20", Some(&id), Some(("19:30:00", 30))),
+            (
+                "19:29:11",
+                "19:00:59.500",
+                Some(&id),
+                Some(("19:30:00", 30)),
+            ),
             ("19:00:06", "19:00:00", Some(&id), Some(("19:01:00", 1))),
             ("19:00:06", "19:00:00", None, Some(("19:01:00", 1))),
+            ("19:00:06", "19:00:00", Some(&marker), Some(("19:01:00", 1))),
             ("19:29:11", "19:29:11", Some(&id), None),
+            ("19:29:11", "19:30:00", Some(&id), None),
         ] {
             (h.heartbeat_at, h.claim_id) = (back(release), id.cloned());
-            let then = id.map_or("run `aida doctor check leases` then", |_| &heal);
-            let want = want.map_or(NOT_ELIGIBLE.into(), |(t, n)| format!("its heartbeat expires at {} (in {n} min); after that, if its creator has exited, {then}", hm(t)));
+            let want = want.map_or(NOT_ELIGIBLE.into(), |(t, n)| format!("{NOT_ELIGIBLE}; its heartbeat expires at {} (in {n} min), run `aida doctor check leases` after that: it lists the claim if it can be released then", hm(t)));
             assert_eq!(next_step_at(&h, at(now)), want, "{release} {now}");
+            live.heartbeat_at = h.heartbeat_at.clone();
+            assert_eq!(next_step_at(&live, at(now)), want, "live {release} {now}");
         }
         h.heartbeat_at = "?".into();
         assert_eq!(next_step_at(&h, at("19:00:00")), NOT_ELIGIBLE);
