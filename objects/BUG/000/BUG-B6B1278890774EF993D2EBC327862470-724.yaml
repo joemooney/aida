@@ -15,12 +15,12 @@ description: |
   - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
   - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
   - AC3: After a lane has punted and its processes have exited, the `--resume --sandbox` command that the refusal recommends starts at once, without waiting for the claim to expire. A claim whose holder may still be alive is still respected. Tested.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T01:16:31.670235653Z
+modified_at: 2026-12-25T01:18:21.389854945Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -156,6 +156,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2aac7-0ccd-71f0-b027-93035f5e7292
+  author: aida-session-start
+  timestamp: 2026-12-25T01:18:21.389852677Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
