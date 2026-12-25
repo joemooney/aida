@@ -608,19 +608,17 @@ pub(crate) fn load_held_completions(project_root: &std::path::Path) -> Vec<HeldC
 /// Replace the retry list with what this pull still holds. Best-effort: a
 /// failed write only loses the retry, never a completion.
 // trace:TASK-1951 trace:TASK-1765 | ai:claude
-fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) {
+fn save_held_completions(project_root: &std::path::Path, held: &[HeldCompletion]) -> Result<()> {
     let path = held_completions_path(project_root);
     if held.is_empty() {
         let _ = std::fs::remove_file(&path);
-        return;
+        return Ok(());
     }
-    let Ok(body) = serde_json::to_vec_pretty(held) else {
-        return;
-    };
+    let body = serde_json::to_vec_pretty(held)?;
     if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
+        std::fs::create_dir_all(dir)?;
     }
-    let _ = aida_core::fs_atomic::write_atomic(&path, &body);
+    Ok(aida_core::fs_atomic::write_atomic(&path, &body)?)
 }
 
 /// BUG-2203: which of a commit's trailer ids are `(Refs …)` references rather
@@ -2315,7 +2313,7 @@ pub(crate) fn auto_bump_done_to_completed_with(
 // trace:STORY-3006 | ai:claude
 #[derive(Clone, Copy)]
 enum ScanCommits<'a> {
-    /// Pull side: `pre..HEAD` (or the last 50) with HEAD on the default branch.
+    /// Pull side: `pre..HEAD` or the last 50 plus the unscanned range.
     Head(Option<&'a str>),
     /// Landing side: exactly the commits the landing put on the default branch.
     Landed(&'a [String]),
@@ -2341,6 +2339,9 @@ pub(crate) fn complete_landed_commits(
     )
 }
 
+// trace:BUG-3008 | ai:codex
+const COMPLETION_SCAN_HEAD: &str = "aida-completion-scan-head";
+
 // trace:STORY-86 trace:STORY-3006 | ai:claude
 fn scan_and_share(
     project_root: &std::path::Path,
@@ -2354,10 +2355,15 @@ fn scan_and_share(
     // check instead of after someone's `db sync --push`.
     // trace:BUG-2696 | ai:claude
     let store_dir = storage.path();
+    let mut checkpoint = match commits {
+        ScanCommits::Head(_) => aida_core::git_ops::head_sha(project_root).ok(),
+        ScanCommits::Landed(_) => None,
+    };
     let result = auto_bump_scan(
         project_root,
         store_path,
         commits,
+        &mut checkpoint,
         storage,
         extract_followups,
     );
@@ -2367,7 +2373,10 @@ fn scan_and_share(
     // process's) even when this scan wrote nothing. Unconfirmed, the scan
     // reports `scanned = false`, so no caller checkpoints the reconcile or
     // clears its pending scan base; the next scan retries.
-    match crate::publication_completion::propagate_store_writes(store_dir, "landing completion") {
+    let result = match crate::publication_completion::propagate_store_writes(
+        store_dir,
+        "landing completion",
+    ) {
         Ok(()) => result,
         Err(e) => {
             eprintln!(
@@ -2376,7 +2385,11 @@ fn scan_and_share(
             );
             result.map(|(flips, _)| (flips, false))
         }
+    };
+    if let (Ok((_, true)), Some(head)) = (&result, checkpoint) {
+        crate::store_push_pull::write_reconcile_state(project_root, COMPLETION_SCAN_HEAD, &head);
     }
+    result
 }
 
 /// Step 1 of the pull-side scan: HEAD must be the default branch (origin/HEAD,
@@ -2414,6 +2427,7 @@ fn auto_bump_scan(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
     commits: ScanCommits<'_>,
+    checkpoint: &mut Option<String>,
     storage: &Storage,
     extract_followups: bool,
 ) -> Result<(Vec<AutoBumpFlip>, bool)> {
@@ -2488,32 +2502,58 @@ fn auto_bump_scan(
         "-z".to_string(),
         "--pretty=format:%H%x1f%B".to_string(),
     ];
+    let head = checkpoint.as_deref().unwrap_or("HEAD");
     match (commits, pre_sha) {
         // trace:STORY-3006 | ai:claude
         (ScanCommits::Landed(landed), _) => {
             log_args.push("--no-walk=unsorted".to_string());
             log_args.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
         }
-        (ScanCommits::Head(_), Some(pre)) => log_args.push(format!("{}..HEAD", pre)),
+        (ScanCommits::Head(_), Some(pre)) => log_args.push(format!("{pre}..{head}")),
         (ScanCommits::Head(_), None) => {
             log_args.push("--max-count=50".to_string());
-            log_args.push("HEAD".to_string());
+            log_args.push(head.to_string());
         }
     }
 
     // ── Step 3: walk `git log` for (sha, subject) pairs ──
     // trace:BUG-2593 | ai:codex
     let log_phase = crate::store_push_pull::PullPhase::start("completion git-log execution");
-    let log_out = ProcessCommand::new("git")
-        .arg("-C")
-        .arg(project_root)
-        .args(&log_args)
-        .output();
-    drop(log_phase);
-    let log = match log_out {
-        Ok(o) if o.status.success() => o.stdout,
-        _ => return Ok((Vec::new(), false)),
+    let read_log = |args: &[String]| {
+        let mut git = ProcessCommand::new("git");
+        git.arg("-C").arg(project_root).args(args);
+        let out = git.output().ok()?;
+        out.status.success().then_some(out.stdout)
     };
+    let Some(mut log) = read_log(&log_args) else {
+        return Ok((Vec::new(), false));
+    };
+    // trace:BUG-3008 | ai:codex
+    let mut extended = false;
+    if let Some(head) = checkpoint.as_deref() {
+        use crate::store_push_pull::read_reconcile_state_lines;
+        let state = read_reconcile_state_lines(project_root, COMPLETION_SCAN_HEAD);
+        let recorded = match state.as_slice() {
+            [sha] if sha.len() == head.len() && is_full_hex_sha(sha) => Some(sha.as_str()),
+            _ => None,
+        };
+        use aida_core::git_ops::is_ancestor;
+        let ancestor = |base: &&str| is_ancestor(project_root, base, head).unwrap_or(false);
+        if pre_sha.is_some() && pre_sha != recorded {
+            *checkpoint = None;
+        } else if let Some(base) = recorded.filter(|_| pre_sha.is_none()).filter(ancestor) {
+            let mut gap_args = log_args[..3].to_vec();
+            gap_args.push(format!("{base}..{head}"));
+            if let Some(gap) = read_log(&gap_args) {
+                log.push(0);
+                log.extend(gap);
+                extended = true;
+            } else {
+                *checkpoint = None;
+            }
+        }
+    }
+    drop(log_phase);
     let log_str = String::from_utf8_lossy(&log);
 
     // spec_id → first-seen commit_sha. First commit wins, which matches
@@ -2544,6 +2584,7 @@ fn auto_bump_scan(
     // trace:BUG-2696 | ai:claude
     let mut refs_landed: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
+    let mut seen = std::collections::HashSet::new();
     for record in log_str.split('\0') {
         let mut parts = record.splitn(2, '\x1f');
         let sha = parts.next().unwrap_or("").trim();
@@ -2555,7 +2596,7 @@ fn auto_bump_scan(
             .find(|l| !l.trim().is_empty())
             .unwrap_or("")
             .trim();
-        if sha.is_empty() || subject.is_empty() {
+        if sha.is_empty() || subject.is_empty() || (extended && !seen.insert(sha)) {
             continue;
         }
         // trace:BUG-2549 | ai:codex — a Refs merge closes a slice, not its
@@ -2722,6 +2763,8 @@ fn auto_bump_scan(
                     );
                 }
             }
+        } else {
+            *checkpoint = None;
         }
     }
 
@@ -2968,7 +3011,9 @@ fn auto_bump_scan(
         }
         None => {}
     }
-    save_held_completions(project_root, &still_held);
+    if save_held_completions(project_root, &still_held).is_err() {
+        *checkpoint = None;
+    }
 
     // BUG-1551: BlockedBy gates closure, not just pickup. A spec whose code
     // merged while a BlockedBy predecessor is still unresolved stays at Done
@@ -3138,7 +3183,10 @@ fn auto_bump_scan(
     // Filter the report to only specs we actually still flipped after
     // the inside-the-atomic-window re-check. Cheapest correct answer:
     // re-load and intersect. In the common case the lists are equal.
-    let after = storage.load().unwrap_or_else(|_| store.clone());
+    let after = storage.load().unwrap_or_else(|_| {
+        *checkpoint = None;
+        store.clone()
+    });
     let confirmed: Vec<AutoBumpFlip> = flips
         .into_iter()
         .filter(|flip| {

@@ -6886,3 +6886,111 @@ fn completion_seam_withholds_and_audits_override() {
                 |c| c.field_name == "completion_override" && c.new_value == "Finish validation"
             )));
 }
+
+// trace:BUG-3008 | ai:codex
+fn bug_3008_fill(root: &std::path::Path, count: usize) {
+    for _ in 0..count {
+        run_git(root, &["commit", "--allow-empty", "-m", "unrelated"]);
+    }
+}
+
+#[test]
+fn bug_3008_window_and_replay() {
+    use RequirementStatus::{Completed, Done};
+    let (_tmp, root, path) = init_test_project();
+    let storage = Storage::new(&path);
+    let scan = |pre| auto_bump_done_to_completed(&root, &path, pre, &storage).unwrap();
+    let head = || run_git(&root, &["rev-parse", "HEAD"]);
+    let marker = root.join(".git/aida-completion-scan-head");
+    let recorded = || std::fs::read_to_string(&marker).unwrap().trim().to_owned();
+    scan(None);
+    assert_eq!(recorded(), head());
+    land(&root, "first", "feat: land (BUG-3008 BUG-3009)");
+    bug_3008_fill(&root, 53);
+    seed_done_spec(&path, "BUG-3008");
+    assert!(has_flip(&scan(None), "BUG-3008"));
+
+    std::fs::remove_file(&marker).unwrap();
+    seed_done_spec(&path, "BUG-3009");
+    scan(None);
+    assert_eq!(status_of(&storage, "BUG-3009"), Done);
+    handle_db_reconcile_status(&path, None, None, false).unwrap();
+    assert_eq!(status_of(&storage, "BUG-3009"), Completed);
+
+    land(&root, "r", "feat: (BUG-3010 BUG-3011 BUG-3012 BUG-3013)");
+    bug_3008_fill(&root, 17);
+    scan(None);
+    bug_3008_fill(&root, 3);
+    seed_done_spec(&path, "BUG-3010");
+    assert!(has_flip(&scan(None), "BUG-3010"));
+
+    let old = head();
+    let amend = ["commit", "--amend", "--allow-empty", "-m", "rewritten"];
+    run_git(&root, &amend);
+    let invalid = [old, "garbage".into(), "0".repeat(40)];
+    let ids = ["BUG-3011", "BUG-3012", "BUG-3013"];
+    for (bad, id) in invalid.into_iter().zip(ids) {
+        std::fs::write(&marker, bad).unwrap();
+        seed_done_spec(&path, id);
+        assert!(has_flip(&scan(None), id));
+    }
+
+    let pre = head();
+    land(&root, "next", "next");
+    scan(Some(&pre));
+    assert_eq!(recorded(), head());
+    let base = recorded();
+    land(&root, "gap", "feat: land (BUG-3014)");
+    bug_3008_fill(&root, 53);
+    let pre = head();
+    bug_3008_fill(&root, 3);
+    seed_done_spec(&path, "BUG-3014");
+    scan(Some(&pre));
+    assert_eq!(recorded(), base);
+    assert_eq!(status_of(&storage, "BUG-3014"), Done);
+    assert!(has_flip(&scan(None), "BUG-3014"));
+}
+
+#[test]
+fn bug_3008_late_merge() {
+    let (_tmp, root, path) = init_test_project();
+    let storage = Storage::new(&path);
+    run_git(&root, &["switch", "-c", "side"]);
+    let mut git = crate::test_git::git_command();
+    git.current_dir(&root);
+    git.env("GIT_COMMITTER_DATE", "2001-01-01T00:00:00Z");
+    git.args(["commit", "--allow-empty", "-m", "feat: side (BUG-3008)"]);
+    assert!(git.output().unwrap().status.success());
+    run_git(&root, &["switch", "main"]);
+    bug_3008_fill(&root, 53);
+    auto_bump_done_to_completed(&root, &path, None, &storage).unwrap();
+    run_git(&root, &["merge", "--no-ff", "-m", "merge side", "side"]);
+    seed_done_spec(&path, "BUG-3008");
+    let flips = auto_bump_done_to_completed(&root, &path, None, &storage).unwrap();
+    assert!(has_flip(&flips, "BUG-3008"));
+}
+
+#[test]
+fn bug_3008_write_and_push_failures() {
+    use RequirementStatus::{Completed, Done};
+    let (_tmp, root, _) = init_test_project();
+    let (remote, store, storage, _) = bug_2696_shared_store(&root, &[("BUG-3008", Done)]);
+    let scan = || auto_bump_done_to_completed_with(&root, &store, None, &storage, true);
+    let marker = root.join(".git/aida-completion-scan-head");
+    assert!(scan().unwrap().1);
+    let recorded = || std::fs::read_to_string(&marker).unwrap();
+    let base = recorded();
+    land(&root, "first", "feat: land (BUG-3008)");
+    bug_3008_fill(&root, 53);
+    crate::inject_status_write_race(|repo| {
+        run_git(repo, &["checkout", "--detach"]);
+    });
+    assert!(scan().is_err());
+    assert_eq!(recorded(), base);
+    assert_eq!(status_of(&storage, "BUG-3008"), Done);
+    run_git(&store, &["checkout", "-"]);
+    std::fs::rename(&remote, root.join("offline")).unwrap();
+    assert!(!scan().unwrap().1);
+    assert_eq!(status_of(&storage, "BUG-3008"), Completed);
+    assert_eq!(recorded(), base);
+}
