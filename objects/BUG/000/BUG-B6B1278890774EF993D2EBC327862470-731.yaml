@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T11:57:17.538036700Z
+modified_at: 2026-12-25T12:11:08.179146380Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-25T11:57:17.538036700Z
   session_id: 01a2ace73783
   harness_version: codex-cli 0.167.0
+- id: 01a2ad1c-b013-7cd1-924d-256c89555961
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3007-queue-list` at head `10c8b4cf578e7789245d3861c6f450d6678a1fc8`.'
+  created_at: 2026-12-25T12:11:08.179142986Z
+  modified_at: 2026-12-25T12:11:08.179142986Z
+  session_id: 01a2ace73783
 history:
 - id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
   author: joe
