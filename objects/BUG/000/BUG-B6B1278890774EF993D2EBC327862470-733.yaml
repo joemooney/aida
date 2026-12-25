@@ -18,13 +18,21 @@ description: |
 
   ## Origin
   Contract pilot, findings F2-F3, F2-F21, F2-F19, F2-F17 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-25T15:12:24.272419195Z
+modified_at: 2026-12-25T23:27:18.576248644Z
 req_type: Bug
+history:
+- id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
+  author: aida-session-start
+  timestamp: 2026-12-25T23:27:18.576247474Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
