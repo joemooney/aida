@@ -1,5 +1,6 @@
 id: 01a2addc-999f-7fb3-bfda-01d1bc94085b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1162
+agreed_id: STORY-4554
 title: 'Review PR-6565: [AI:claude] perf(human): aida human and aida queue list read the requirement store once (Refs BUG-3006)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3006-load-once`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T15:41:43.440102918Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2adde-3fe7-7312-8f67-bd676151b308
+  author: joe
+  timestamp: 2026-12-25T15:42:33.447554286Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
