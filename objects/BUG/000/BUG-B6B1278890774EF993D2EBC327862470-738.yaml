@@ -1,0 +1,27 @@
+id: 01a2af53-9f93-7b92-9eae-a9261c367022
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-738
+agreed_id: BUG-3014
+title: aida agent list reports an incomplete registry in a project where no agent has ever run
+description: |-
+  In a project whose .aida/agents folder does not exist yet, 'aida agent list --format json' says complete=false. A caller that starts agents only on a complete listing therefore starts nothing in a new project. Cause: load_entries_in counts a missing folder as an error when 'required' is true (agent_registry.rs).
+
+  Acceptance criteria:
+  1. The .aida folder exists and .aida/agents does not: the listing is complete and empty.
+  2. The .aida folder itself is missing or cannot be read, .aida/agents cannot be read or is not a folder (a dangling link included), or a row file is unreadable or invalid: the listing stays incomplete, as today.
+  3. The read creates nothing.
+  Workaround until then: mkdir -p .aida/agents. Same rule as BUG-2970 for a missing lease folder.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T22:30:22.867899379Z
+modified_at: 2026-12-25T22:30:22.867899379Z
+req_type: Bug
+filed_at:
+  code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29f7a99333e
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
