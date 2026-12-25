@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:18:30.231231550Z
+modified_at: 2026-12-25T21:18:31.432045722Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -433,6 +433,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-25T21:18:30.021558499Z
   modified_at: 2026-12-25T21:18:30.021558499Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2af11-d515-7da2-a103-ea3799537cd9
+  author: joe
+  content: 'PR 6571: an older no-complete commit must be seen by the extended scan'
+  created_at: 2026-12-25T21:18:31.189234453Z
+  modified_at: 2026-12-25T21:18:31.189234453Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
