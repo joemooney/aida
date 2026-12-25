@@ -1,5 +1,6 @@
 id: 01a2afa0-eb67-7e12-aea4-3bb6a28a26e9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1168
+agreed_id: STORY-4566
 title: 'Review PR-6576: [AI:claude] fix(mailbox): this project''s mail is no longer copied to the store branch (TASK-b6b1278890774ef993d2ebc327862470-2197)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-2197-mail-autosync-off`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-25T23:55:47.219299650Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2afa2-6e2a-7ae1-a70e-21cfe54f569d
+  author: joe
+  timestamp: 2026-12-25T23:56:27.562990153Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
