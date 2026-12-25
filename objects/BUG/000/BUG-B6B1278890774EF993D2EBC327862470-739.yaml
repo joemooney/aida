@@ -1,0 +1,27 @@
+id: 01a2af85-efc8-72e3-be79-689948dd6e67
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-739
+agreed_id: BUG-3015
+title: aida mailbox list leaves out an unreadable message file without saying so
+description: |-
+  `aida mailbox list` and `aida mailbox list --json` leave out a message file that cannot be read or is not valid JSON, without a word. The text shows no warning, and the JSON says "incomplete": false although a message is missing. Cause: the readers in mailbox_store.rs skip such a file (local files; the canonical store likewise). Found in the review of PR 6573; the text list has always behaved this way.
+
+  Acceptance criteria:
+  1. A message file that cannot be read or parsed, local or canonical, makes the JSON say "incomplete": true and gives the text list its existing "partial read evidence" warning, once, with the number of files.
+  2. The readable messages are listed as before. Nothing is written, moved or deleted.
+  3. A mailbox without such a file gives the same output as today, byte for byte.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T23:25:20.200659063Z
+modified_at: 2026-12-25T23:25:20.200659063Z
+req_type: Bug
+filed_at:
+  code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e684001f648
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
