@@ -21,8 +21,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T13:44:16.542123054Z
+modified_at: 2026-12-25T13:48:57.140383623Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:6d9b6142
 comments:
 - id: 01a2ad23-9724-7681-af4e-e2eba0aeb8b2
   author: lane-recovery
@@ -50,6 +52,18 @@ comments:
   modified_at: 2026-12-25T13:44:16.542117873Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ad76-3db4-7a41-bcdd-d3668541dc9c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d9b6142
+
+    from-review:PR-6559
+    Reviewed sha: d29601177fa0129800fa4a988ae6ec42cf743f9a
+
+    BUG-3006 measurement follow-up. The advisor ruling requests three alternating before/after aida human runs with load and review-list comparison. The PR Measurement section gives only 97.8, 90.5 and 95.0 seconds for the baseline. Attach the paired results and list comparison to BUG-3006 to verify the under-30-second target.
+  created_at: 2026-12-25T13:48:57.140372096Z
+  modified_at: 2026-12-25T13:48:57.140372096Z
+  session_id: 01a2ad7409ef
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
