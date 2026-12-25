@@ -20,8 +20,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-24T23:05:17.619073126Z
+modified_at: 2026-12-25T00:02:20.255818422Z
 req_type: Bug
+comments:
+- id: 01a2aa81-75bb-7ab0-bf55-c6808c4ecc96
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 and the native working diff. No untracked additions.
+    AC1: [evidence: behavioral-test] PASS. tests/queue_rework_tests.rs:1339 drives the parsed edit and queue rework against a temporary store. requirements_cli.rs:9415 and queue_cmd/rework.rs:915 act after the authorized write. Both IDs lose their punt markers and the publication veto clears. The hold still vetoes separately.
+    AC2: [evidence: behavioral-test] PASS. ship_from_seat.rs:998 and tests/queue_rework_tests.rs:1339 check the approval command before return. requeue.rs:843 preserves the five blocked cases.
+    AC3: N/A, separate slice.
+    Probes: requeue.rs:457 uses the lease gate’s ASCII scope comparison and the existing pinned marker consumer for case variants and missing seats. Both doors use the committed IDs and only a clean return permits cleanup. Checked multiple leases, unrelated seats, holds and the status-moved path. Existing refusal assertions remain exact. No new authority path or contract changes. Regenerated only the three writer sites and edit mapping named by the fast gate. All three mutations failed on the expected assertions and were restored. Final targeted run passed 70 tests with one ignored watchdog child. Residual limit: remote returns leave the lane host’s markers in place. Independent CI pending host publication.
+  created_at: 2026-12-25T00:02:20.255818422Z
+  modified_at: 2026-12-25T00:02:20.255818422Z
+  session_id: 01a2aa4c67e6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
