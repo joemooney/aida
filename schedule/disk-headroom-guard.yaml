@@ -1,13 +1,10 @@
 job: disk-headroom-guard
-last_run: 2026-12-25T07:18:48.429536093Z
+last_run: 2026-12-25T07:52:26.274587125Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: disk-headroom-guard@2026-12-23T05:50:07.929473854Z
-  at: 2026-12-23T05:50:07.929473854Z
-  status: 1
 - trip_id: disk-headroom-guard@2026-12-23T06:31:00.442688932Z
   at: 2026-12-23T06:31:00.442688932Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: disk-headroom-guard@2026-12-25T07:18:48.429536093Z
   at: 2026-12-25T07:18:48.429536093Z
+  status: 1
+- trip_id: disk-headroom-guard@2026-12-25T07:52:26.274587125Z
+  at: 2026-12-25T07:52:26.274587125Z
   status: 1
