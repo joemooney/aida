@@ -1913,6 +1913,28 @@ fn run_one_timed(
 // Only the host calls this with a trusted command; seat submissions retain validate().
 // trace:BUG-2512 | ai:codex
 #[allow(clippy::too_many_arguments)]
+/// Every path a job is given: the seat, its program, absolute arguments, writable
+/// and allowed paths, and each absolute part of every environment value.
+// trace:BUG-3004 | ai:claude
+pub(crate) fn job_given_paths(
+    seat: &Path,
+    program: &str,
+    args: &[String],
+    rw: &[PathBuf],
+    allow: &[String],
+    env: &BTreeMap<String, String>,
+) -> Vec<PathBuf> {
+    let mut given: Vec<PathBuf> = vec![seat.into(), program.into()];
+    given.extend(args.iter().map(PathBuf::from).filter(|p| p.is_absolute()));
+    given.extend(rw.iter().cloned().chain(allow.iter().map(PathBuf::from)));
+    given.extend(
+        env.values()
+            .flat_map(std::env::split_paths)
+            .filter(|p| p.is_absolute()),
+    );
+    given
+}
+
 fn run_one_authorized(
     lane: &LaneJobs,
     id: &str,
@@ -1992,15 +2014,22 @@ fn run_one_authorized(
     let (program, args, how_wrapped) = match lane.sandbox {
         // trace:BUG-2434 | ai:claude
         Sandbox::Bwrap | Sandbox::BwrapDefaultOn => {
+            let rw = lane.sandbox_rw_paths(&env);
+            let root = crate::find_project_root_from(&lane.seat).unwrap_or(lane.seat.clone());
+            let allow = crate::session::contained_read_allowlist(&root);
+            let given = job_given_paths(&lane.seat, &job_program, &args, &rw, &allow, &env);
             match crate::session::lane_job_wrapped_program_and_args(
                 &lane.seat,
                 lane.sandbox == Sandbox::BwrapDefaultOn
                     || crate::session::os_wrap_enabled(&lane.seat),
-                &lane.sandbox_rw_paths(&env),
+                &rw,
                 &job_program,
                 args,
             ) {
                 Ok((program, mut args)) => {
+                    // trace:BUG-3004 | ai:claude — before every other edit of the arguments.
+                    let given: Vec<&Path> = given.iter().map(PathBuf::as_path).collect();
+                    crate::session::mount_private_folder(&mut args, Path::new("/var/tmp"), &given);
                     // trace:STORY-2640 | ai:codex — Cargo's offline flag alone
                     // cannot keep a Makefile's arbitrary children offline.
                     if fast_gate_job(&job) {

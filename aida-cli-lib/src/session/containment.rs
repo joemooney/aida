@@ -2292,11 +2292,6 @@ pub(crate) fn lane_job_bwrap_argv(
     args: Vec<String>,
 ) -> Vec<String> {
     let mut full = bwrap_confinement_args_inner(seat, rw, read_allowlist);
-    // trace:BUG-3004 | ai:claude — a private /var/tmp unless the job is given a path below it.
-    let mut given: Vec<&Path> = vec![seat, Path::new(program)];
-    given.extend(args.iter().map(Path::new).filter(|p| p.is_absolute()));
-    given.extend(rw.iter().map(PathBuf::as_path).chain(read_allowlist.iter().map(Path::new)));
-    mount_private_folder(&mut full, Path::new("/var/tmp"), &given);
     // Keep host PID identity: the shared Cargo slot queue checks ticket
     // liveness with kill -0 and names tickets using the wrapper's PID.
     // trace:STORY-2641 | ai:codex

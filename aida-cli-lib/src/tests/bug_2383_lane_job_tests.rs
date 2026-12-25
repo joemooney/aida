@@ -930,28 +930,39 @@ fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
 }
 
 // One rule: the pair once, after the private /tmp and before the first bind,
-// unless something the job is given lies below /var/tmp. trace:BUG-3004 | ai:claude
+// unless something the job is given, its environment too, lies below
+// /var/tmp. trace:BUG-3004 | ai:claude
 #[cfg(unix)]
 #[test]
 fn bug_3004_var_tmp_stays_shared_when_the_job_is_given_a_path_below_it() {
-    use crate::session::{bwrap_confinement_args_inner, lane_job_bwrap_argv};
+    use crate::session::{lane_job_bwrap_argv, mount_private_folder};
     let real = std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir());
     let (srv, below) = ("/srv/aida-bug-3004", "/var/tmp/aida-bug-3004");
-    for at in [None, Some(0), Some(1), Some(2), Some(3), Some(4)] {
+    for at in [None].into_iter().chain((0..9).map(Some)) {
         let pick = |n| if at == Some(n) { below } else { srv };
         let (seat, rw, allow) = (Path::new(pick(0)), [pick(3).into()], [pick(4).into()]);
-        let mut today = bwrap_confinement_args_inner(seat, &rw, &allow);
-        today.extend([pick(1).to_string(), "-v".into(), pick(2).to_string()]);
+        let path = format!("/usr/bin:{}:/bin", pick(8));
+        let env = [
+            ("CARGO_HOME", pick(5)),
+            ("RUSTUP_HOME", pick(6)),
+            ("HOME", pick(7)),
+            ("PATH", &path),
+        ];
+        let env = env.map(|(k, v)| (k.to_string(), v.to_string())).into();
+        let args = vec!["-v".to_string(), pick(2).into()];
+        let given = crate::lane_job::job_given_paths(seat, pick(1), &args, &rw, &allow, &env);
+        let mut today = lane_job_bwrap_argv(seat, &rw, &allow, pick(1), args);
+        let mut argv = today.clone();
+        mount_private_folder(
+            &mut argv,
+            Path::new("/var/tmp"),
+            &given.iter().map(PathBuf::as_path).collect::<Vec<_>>(),
+        );
         if at.is_none() && real {
             let p = today.iter().position(|a| a == "/tmp").unwrap() + 1;
             today.splice(p..p, ["--tmpfs".into(), "/var/tmp".into()]);
         }
-        let args = vec!["-v".into(), pick(2).into()];
-        assert_eq!(
-            lane_job_bwrap_argv(seat, &rw, &allow, pick(1), args),
-            today,
-            "{at:?}"
-        );
+        assert_eq!(argv, today, "{at:?}");
     }
 }
 
