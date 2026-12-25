@@ -1,5 +1,6 @@
 id: 01a2ad60-5ea8-7d90-bc1b-37656fa945d6
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1159
+agreed_id: STORY-4551
 title: 'Antigravity can hold an advisor or product seat: seat grant, rotation, honest mail state'
 description: |
   Joe, 2026-12-25 06:23 MST (typed in the aida-extensions advisor seat, received as handoff ho-fb3d3e4e): "what about antigravity, we should support that too since I have it on this machine?", then "yes, antigravity seats". Order suggested to him and kept: after STORY-HOME-1158, because both change the relaunch code.
@@ -54,6 +55,12 @@ history:
   author: joe
   timestamp: 2026-12-25T13:27:09.450442759Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2ad75-eaa6-7840-8b5b-7d29a4dbcf4d
+  author: joe
+  timestamp: 2026-12-25T13:48:35.878226518Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 execution_mode: guided
 filed_at:
