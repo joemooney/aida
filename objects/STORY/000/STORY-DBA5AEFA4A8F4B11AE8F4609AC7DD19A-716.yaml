@@ -1,5 +1,6 @@
 id: 01a2aa89-b799-7a91-aa4b-bf776894ea34
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-716
+agreed_id: STORY-4529
 title: 'Review PR-6542: [AI:codex] fix(punt): a resolved punt no longer blocks the ship of its finished work (Refs BUG-3000)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2aa4c`) for branch `bug-3000-punt-marker-return`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-25T00:11:51.087523368Z
   session_id: 01a2aa4c67e6
+  changes: []
+- id: 01a2aa8d-13fd-75b1-8e6f-deffac7e55ce
+  author: joe
+  timestamp: 2026-12-25T00:15:02.141423198Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 13135493b8e3b4db9686aa6930b69546ca36aed8

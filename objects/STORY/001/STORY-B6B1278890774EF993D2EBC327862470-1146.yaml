@@ -1,5 +1,6 @@
 id: 01a2aa6c-4dc8-74e2-b645-dc17b0b0de36
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1146
+agreed_id: STORY-4528
 title: 'Review PR-6541: [AI:claude] fix(lane): a lane job gets a private writable /var/tmp (Refs BUG-3004)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2aa24`) for branch `bug-3004-lane-var-tmp`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-24T23:39:56.064295588Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2aa8d-0f55-76c0-bbdd-33fdbed8467a
+  author: joe
+  timestamp: 2026-12-25T00:15:00.949453576Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
