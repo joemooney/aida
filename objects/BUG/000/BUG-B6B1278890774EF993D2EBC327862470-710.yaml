@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-25T08:30:25.134741867Z
+modified_at: 2026-12-25T08:32:15.428259396Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:177f4b16
@@ -41,9 +41,11 @@ tags:
 - deferred-comment:finding-hash:9b3d48ea
 - deferred-comment:finding-hash:a04cae2f
 - deferred-comment:finding-hash:a08fce08
+- deferred-comment:finding-hash:b5cb346c
 - deferred-comment:finding-hash:c33c508c
 - deferred-comment:finding-hash:c8d0f97c
 - deferred-comment:finding-hash:ceb24eb8
+- deferred-comment:finding-hash:ea95e789
 - deferred-comment:finding-hash:f217f3d4
 - deferred-comment:finding-hash:fb8feb5c
 - deferred-comment:finding-hash:fdce6106
@@ -712,6 +714,30 @@ comments:
   modified_at: 2026-12-25T08:30:25.134741867Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ac54-4ba6-7711-81a5-af4ec3bc53bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ea95e789
+
+    from-review:PR-6553
+    Reviewed sha: eeb9e0d353f80177e8e5e935d2386b74878f4b86
+
+    BUG-2986 c2a-1 claims each ID “outlives the receipt when that receipt is later replaced or pruned”. Deliver a stale notice on a previously unreviewed PR, then push a clean head while other PRs occupy every reviewer slot. select_with_probes removes the old notice at 2223 and returns the capacity skip at 2359. record_skip clears any parked reason because parks excludes this skip. Entry::is_empty (606–615) ignores the new sent_ids, so transaction (958) drops the entry and the saved ID. Main had no ID history. Keep ID-only entries until normal change pruning and assert the original ID survives the skip and subsequent dispatch.
+  created_at: 2026-12-25T08:32:15.270683646Z
+  modified_at: 2026-12-25T08:32:15.270683646Z
+  session_id: 01a2ac516f49
+- id: 01a2ac54-4c44-73d0-80b5-1be5c748c079
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b5cb346c
+
+    from-review:PR-6553
+    Reviewed sha: eeb9e0d353f80177e8e5e935d2386b74878f4b86
+
+    BUG-2986 c2a-1 lacks a test for the new ID-only state after a stale receipt is removed. The changed BUG-2426 test checks both IDs while the receipts still exist, and the findings test always retains other state. Extend the stale-to-clean fixture with full capacity and reload state after record_skip. Removing the sent_ids check from is_empty should fail that regression.
+  created_at: 2026-12-25T08:32:15.428250523Z
+  modified_at: 2026-12-25T08:32:15.428250523Z
+  session_id: 01a2ac516f49
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
