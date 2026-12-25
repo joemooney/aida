@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-731",
+  "publishes": [
+    {
+      "at": "2026-12-25T17:23:56.784255018Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-25T11:08:35.022875847Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T11:08:35.025023578Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-25T12:12:29.742126654Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T13:42:00.708621309Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T15:42:45.998184137Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T16:12:40.692169402Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T17:23:56.511800677Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-25T17:23:56.513824519Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-731",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
