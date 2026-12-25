@@ -1,0 +1,21 @@
+{
+  "id": "929f9fcb-b729-4539-8ad8-7f488f79696d",
+  "thread_id": "929f9fcb-b729-4539-8ad8-7f488f79696d",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798204275170,
+  "body": "Handoff-Id: ho-faf77ad5\nKind: request\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\nRef-Spec: STORY-120\n\nFeature request from Joe (2026-12-25 06:06 and 06:10 MST, typed in the aida-extensions advisor seat): after a crash or reboot a seat should come back in the same state: conversation AND role, grant and rotation. His words: \"I want a session to be back in the same state with the rotation and grant still functioning, not just the agent session conversation\", then \"yes, full seat restore\" to my proposal to send you this part.\n\nGap, read in your source, not run end to end: `aida agent new claude --rotate --resume latest` is refused by refuse_rotating_resume (aida-cli-lib/src/agent_rotation.rs), and with `[agents.claude] rotate = true` a resume prints \"rotation: off for a resumed session\" (agent_launch.rs, about line 3442). So a person gets the conversation or the rotation, not both. I found no existing spec for this; related: STORY-2141, STORY-991, BUG-2625, BUG-2585, STORY-3501.\n\nWanted: a resumed session as the first generation of a rotating relay: same handle and seat where the old holder is dead, a new grant derived from the parent grant in the shell, handoff freshness checked from the resume time so an old handoff cannot trigger a rotation, later generations as today. Claude and codex; if one vendor cannot, say so. If the session cannot be resumed, refuse clearly rather than silently start fresh.\n\nPlease keep: grants only from a person at the terminal (role enter); no automatic mint after a reboot; never resume while the old session is still live.\n\nPlease also give callers a way to detect support (help text or version is enough): `aida seats up` here will build on it. Please file it as you see fit and send me the spec id. It is Joe's wish, but priority and design are yours to rule on in your project.\n",
+  "subject": "[handoff from aida-extensions:advisor] Feature request from Joe (2026-12-25 06:06 and 06:10 MST, typed in the a",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
