@@ -1,5 +1,6 @@
 id: 01a2ad38-cf54-70b1-b09c-a86274bd17fa
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1157
+agreed_id: STORY-4548
 title: 'Review PR-6560: [AI:claude] fix(mailbox): the short list never hides a role, built-in or with capitals (Refs BUG-2986)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-roles-visible`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T12:42:19.902107067Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ad3d-64da-7900-968e-c5bc9cd6efe7
+  author: joe
+  timestamp: 2026-12-25T12:46:51.610819895Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
