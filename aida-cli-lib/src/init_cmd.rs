@@ -549,22 +549,33 @@ fn backup_exclusions(paths: &[String]) -> Vec<String> {
     backups.into_iter().filter(below).map(spec).collect()
 }
 
-/// A posture backup staged now that was not staged `before`.
+/// Why the commit must stop: a posture backup staged now that was not staged
+/// `before`, or git could not tell (before or after the add).
 // trace:STORY-3315 | ai:claude
-fn backup_staged_since(root: &std::path::Path, before: &[String]) -> Option<String> {
-    let staged = staged_backups(root);
-    staged.into_iter().find(|b| !before.contains(b))
+fn backup_staged_since(root: &std::path::Path, before: Option<&[String]>) -> Option<String> {
+    let (Some(before), Some(now)) = (before, staged_backups(root)) else {
+        return Some("init could not check for a staged backup of your private settings".into());
+    };
+    let new = now.into_iter().find(|b| !before.contains(b))?;
+    Some(format!("{new} holds your earlier private settings and is staged. Unstage it with `git restore --staged {new}`, then commit the rest"))
 }
 
-/// The posture backups that are staged now (index differs from HEAD).
+/// The posture backups that are staged now (index differs from HEAD), or
+/// `None` when git cannot tell: that is never "nothing staged".
 // trace:STORY-3315 | ai:claude
-fn staged_backups(root: &std::path::Path) -> Vec<String> {
+fn staged_backups(root: &std::path::Path) -> Option<Vec<String>> {
     let backups = crate::config_cmd::local_posture_backup_paths();
     let mut git = aida_core::git_ops::host_git_command(root);
     let diff = ["diff", "--cached", "--name-only", "--"];
-    let out = git.args(diff).args(&backups).output();
-    let text = String::from_utf8(out.map(|o| o.stdout).unwrap_or_default()).unwrap_or_default();
-    text.lines().map(String::from).collect()
+    let out = git.args(diff).args(&backups).output().ok();
+    let text = String::from_utf8(out.filter(|o| o.status.success())?.stdout).ok()?;
+    Some(text.lines().map(String::from).collect())
+}
+
+/// The printed `git add -f` for ignored scaffold paths, with the same exclusions.
+// trace:STORY-3315 | ai:claude
+fn force_add_hint(ignored: &[String]) -> String {
+    format!("git add -f {}", git_add_hint_paths(ignored))
 }
 
 /// BUG-565: split scaffold paths into `(to_stage, ignored)` by asking git which
@@ -1676,9 +1687,9 @@ fn commit_init_scaffolding(
             eprintln!("    {}", p.yellow());
         }
         eprintln!(
-            "  {} un-ignore a path and re-stage it manually with `git add -f {}` if you want it tracked.",
+            "  {} un-ignore a path and re-stage it manually with `{}` if you want it tracked.",
             "→".dimmed(),
-            ignored.join(" "),
+            force_add_hint(&ignored),
         );
     }
 
@@ -1705,11 +1716,8 @@ fn commit_init_scaffolding(
     }
     // A backup staged by this `git add` would put the user's earlier private
     // settings in the commit: refuse, whatever the exclusions did. trace:STORY-3315 | ai:claude
-    if let Some(backup) = backup_staged_since(root, &staged_before) {
-        eprintln!(
-            "  {} not committed: {backup} holds your earlier private settings and is staged. Unstage it with `git restore --staged {backup}`, then commit the rest.",
-            "Warning:".yellow().bold(),
-        );
+    if let Some(why) = backup_staged_since(root, staged_before.as_deref()) {
+        eprintln!("  {} not committed: {why}.", "Warning:".yellow().bold());
         return Ok(false);
     }
     match git_ops::commit(root, "chore: scaffold AIDA") {
@@ -3141,11 +3149,13 @@ mod task_510_init_scaffold_task_tests;
 
 // trace:TASK-631 | ai:claude
 #[cfg(test)]
-#[path = "tests/init_cmd_story_3315_backup_tests.rs"]
-mod story_3315_backup_tests;
-#[cfg(test)]
 #[path = "tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs"]
 mod task_631_init_self_commit_tests;
+
+// trace:STORY-3315 | ai:claude
+#[cfg(test)]
+#[path = "tests/init_cmd_story_3315_backup_tests.rs"]
+mod story_3315_backup_tests;
 
 /// The `[deployment]` head of a sibling-store `.aida/config.toml`. The
 /// store path goes through [`aida_core::toml_quote::toml_string`] so an

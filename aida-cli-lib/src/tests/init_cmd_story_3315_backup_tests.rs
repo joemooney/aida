@@ -72,6 +72,31 @@ fn story_3315_a_backup_the_user_staged_does_not_stop_init() {
 fn story_3315_a_backup_staged_behind_inits_back_is_named() {
     let tmp = repo("new");
     git(tmp.path(), &["add", BAK]);
-    assert_eq!(backup_staged_since(tmp.path(), &[]), Some(BAK.to_string()));
-    assert_eq!(backup_staged_since(tmp.path(), &[BAK.to_string()]), None);
+    assert!(backup_staged_since(tmp.path(), Some(&[])).is_some_and(|w| w.starts_with(BAK)));
+    assert_eq!(
+        backup_staged_since(tmp.path(), Some(&[BAK.to_string()])),
+        None
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn story_3315_the_force_add_hint_does_not_stage_the_backup() {
+    let tmp = repo("new");
+    std::fs::write(tmp.path().join(".gitignore"), ".codex\n").unwrap();
+    let (_, ignored) = partition_scaffold_paths_by_gitignore(tmp.path(), &[".codex".into()]);
+    let hint = force_add_hint(&ignored);
+    let mut sh = std::process::Command::new("sh");
+    let status = sh.args(["-c", &hint]).current_dir(tmp.path()).status();
+    assert!(status.unwrap().success(), "{hint}");
+    let staged = git(tmp.path(), &["diff", "--cached", "--name-only"]);
+    assert!(staged == ".codex/config.toml\n", "{staged}");
+}
+
+#[test]
+fn story_3315_a_failing_git_is_no_empty_list() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(staged_backups(tmp.path()), None);
+    let why = backup_staged_since(tmp.path(), Some(&[]));
+    assert!(why.is_some_and(|w| w.contains("could not check")));
 }
