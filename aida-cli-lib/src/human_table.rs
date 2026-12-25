@@ -25,6 +25,46 @@ pub(crate) fn cut(s: &str, width: usize) -> String {
     format!("{}…", &s[..end])
 }
 
+pub(crate) fn wrap(text: &str, width: usize, limit: usize) -> (Vec<String>, bool) {
+    assert!(width >= 2 && limit > 0);
+    let cleaned = clean(text);
+    let mut rest = cleaned.as_str();
+    let mut lines = Vec::new();
+    loop {
+        let overflow = rest
+            .char_indices()
+            .find(|&(i, c)| rest[..i + c.len_utf8()].width() > width);
+        let Some((end, _)) = overflow else {
+            lines.push(rest.to_owned());
+            return (lines, false);
+        };
+        if lines.len() + 1 == limit {
+            lines.push(cut(rest, width));
+            return (lines, true);
+        }
+        let split = if rest[end..].starts_with(' ') {
+            end
+        } else {
+            rest[..end].rfind(' ').filter(|&i| i > 0).unwrap_or(end)
+        };
+        lines.push(rest[..split].to_owned());
+        rest = rest[split..].strip_prefix(' ').unwrap_or(&rest[split..]);
+    }
+}
+
+#[test]
+fn story_4483_wrap() {
+    let (lines, cut) = wrap(&"word ".repeat(320), 82, 4);
+    assert_eq!(lines.len(), 4);
+    assert!(cut && lines[3].ends_with('…'));
+    assert!(lines.iter().all(|s| s.width() <= 82));
+    assert_eq!(wrap("a\nb\x1bc", 82, 4), (vec!["a b c".into()], false));
+    let word = wrap(&"x".repeat(200), 82, 4).0;
+    assert_eq!(word.len(), 3);
+    assert_eq!(word.concat(), "x".repeat(200));
+    assert_eq!(wrap("界界界", 4, 4).0, ["界界", "界"]);
+}
+
 struct Column {
     cells: Vec<String>,
     width: usize,

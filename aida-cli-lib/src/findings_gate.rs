@@ -533,6 +533,83 @@ pub(crate) fn findings_triage_tip(parked: usize) -> String {
     )
 }
 
+// trace:STORY-4483 | ai:codex
+fn finding_width(columns: usize, prefix: &str) -> usize {
+    use unicode_width::UnicodeWidthStr;
+    if columns < 80 {
+        return 0;
+    }
+    columns.saturating_sub(prefix.width().max(38))
+}
+
+fn finding_text(columns: usize, prefix: &str, text: &str, limit: Option<(usize, &str)>) -> String {
+    let width = finding_width(columns, prefix);
+    if width < 30 {
+        return format!("{prefix}{text}");
+    }
+    let (mut lines, cut) = crate::human_table::wrap(text, width, limit.map_or(usize::MAX, |l| l.0));
+    if let Some((_, id)) = limit.filter(|_| cut) {
+        lines.push(format!("full text: aida show {id}"));
+    }
+    let indent = " ".repeat(columns - width);
+    format!("{prefix}{}", lines.join(&format!("\n{indent}")))
+}
+
+fn failure_hint(columns: usize, prefix: &str, hint: &str) -> String {
+    let columns = if hint.contains('`') { 0 } else { columns };
+    finding_text(columns, prefix, hint, None)
+}
+
+#[test]
+fn story_4483_punt() {
+    use unicode_width::UnicodeWidthStr;
+    let id = "STORY-4483";
+    let prefix = "  design              STORY-4483      ";
+    let reason = "Choose how to handle a retry after a partial write. ".repeat(10);
+    let row = finding_text(120, prefix, &reason, Some((4, id)));
+    let lean = finding_text(
+        120,
+        &format!("{:38}↳ lean: ", ""),
+        "Retry the write once.",
+        Some((3, id)),
+    );
+    let mut req = Requirement::new("test".into(), String::new());
+    req.status = RequirementStatus::NeedsAttention;
+    let preview = requeue::requeue_preview(&req, None, None, false);
+    println!(
+        "{row}\n{lean}\n{:38}↳ {}",
+        "",
+        requeue::requeue_hint(id, &preview)
+    );
+    assert!(lean.width() <= 120);
+    assert!(row.starts_with("  design              STORY-4483      Choose"));
+    assert!(row.lines().all(|l| l.width() <= 120));
+    assert!(row.lines().skip(1).all(|l| l.starts_with(&" ".repeat(38))));
+    assert_eq!(row.matches("full text: aida show STORY-4483").count(), 1);
+    let long = finding_text(
+        120,
+        "  design              STORY-HOME-1144 ",
+        &reason,
+        Some((4, "STORY-HOME-1144")),
+    );
+    assert!(long.lines().all(|l| l.width() <= 120));
+    assert_eq!(
+        finding_text(0, prefix, &reason, Some((4, id))),
+        format!("{prefix}{reason}")
+    );
+}
+
+#[test]
+fn story_4483_failure() {
+    let prefix = " ".repeat(38);
+    let detail = "x".repeat(600);
+    let row = finding_text(120, &prefix, &detail, None);
+    assert_eq!(row.lines().map(|l| &l[38..]).collect::<String>(), detail);
+    let prefix = format!("{prefix}↳ hint: ");
+    let hint = format!("{} `aida show TASK-1`", "x".repeat(100));
+    assert_eq!(failure_hint(120, &prefix, &hint), format!("{prefix}{hint}"));
+}
+
 pub(crate) fn handle_findings_command(
     cmd: &FindingsCommand,
     backend: &aida_core::CachedGitBackend,
@@ -732,6 +809,17 @@ pub(crate) fn handle_findings_command(
                     }
                 }
             }
+            let columns = if crate::human_table::use_table(
+                aida_term::output_format::output_format_override(),
+                aida_core::exec_context::Environment::capture()
+                    .var("AIDA_AGENT_OUTPUT")
+                    .ok(),
+                crate::authority_stdout_is_terminal(),
+            ) {
+                crate::markdown_render::terminal_width()
+            } else {
+                0
+            };
             // STORY-332: punts awaiting triage — paused specs an autonomous
             // agent could not safely resolve.
             if !punts.is_empty() {
@@ -745,18 +833,16 @@ pub(crate) fn handle_findings_command(
                         .unwrap_or("?");
                     match &r.attention_reason {
                         Some(a) => {
-                            println!("  {:<20} {:<14} {}", a.category.to_string(), did, a.detail);
+                            let prefix = format!("  {:<20} {did:<14} ", a.category.to_string());
+                            println!(
+                                "{}",
+                                finding_text(columns, &prefix, &a.detail, Some((4, did)))
+                            );
                             if let Some(lean) = &a.lean {
-                                println!(
-                                    "  {:<20} {:<14} {}",
-                                    "",
-                                    "",
-                                    format!(
-                                        "{} lean: {lean}",
-                                        crate::glyph(crate::glyphs::Glyph::SubArrow)
-                                    )
-                                    .dimmed()
-                                );
+                                let arrow = crate::glyph(crate::glyphs::Glyph::SubArrow);
+                                let prefix = format!("{:38}{arrow} lean: ", "");
+                                let row = finding_text(columns, &prefix, lean, Some((3, did)));
+                                println!("{}{}", &row[..38], row[38..].dimmed());
                             }
                         }
                         // A NeedsAttention spec with no recorded reason —
@@ -784,21 +870,20 @@ pub(crate) fn handle_findings_command(
                         Some(fr) => {
                             let cause =
                                 auto_complete_telemetry::failure_cause_label(Some(&fr.kind));
-                            let detail = auto_complete_telemetry::failure_detail_first_line(Some(
-                                &fr.detail,
-                            ));
-                            println!("  {:<20} {:<14} {}", cause, did, detail);
-                            if let Some(hint) = &fr.recovery_hint {
-                                println!(
-                                    "  {:<20} {:<14} {}",
-                                    "",
-                                    "",
-                                    format!(
-                                        "{} hint: {hint}",
-                                        crate::glyph(crate::glyphs::Glyph::SubArrow)
-                                    )
-                                    .dimmed()
+                            let prefix = format!("  {cause:<20} {did:<14} ");
+                            if finding_width(columns, &prefix) >= 30 {
+                                println!("{}", finding_text(columns, &prefix, &fr.detail, None));
+                            } else {
+                                let detail = auto_complete_telemetry::failure_detail_first_line(
+                                    Some(&fr.detail),
                                 );
+                                println!("{prefix}{detail}");
+                            }
+                            if let Some(hint) = &fr.recovery_hint {
+                                let arrow = crate::glyph(crate::glyphs::Glyph::SubArrow);
+                                let prefix = format!("{:38}{arrow} hint: ", "");
+                                let row = failure_hint(columns, &prefix, hint);
+                                println!("{}{}", &row[..38], row[38..].dimmed());
                             }
                         }
                         None => println!("  {:<20} {:<14} {}", "(no reason)", did, r.title),
