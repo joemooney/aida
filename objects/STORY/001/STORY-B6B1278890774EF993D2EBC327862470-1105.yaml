@@ -25,9 +25,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T10:24:21.667548001Z
+modified_at: 2026-12-25T10:28:17.891808501Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:06a3f61b
 - deferred-comment:finding-hash:4869164b
 - deferred-comment:finding-hash:8fe8a911
 comments:
@@ -114,6 +115,18 @@ comments:
   modified_at: 2026-12-25T10:24:21.667543603Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2acbe-8963-7cf3-a6ff-a9121ef677b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:06a3f61b
+
+    from-review:PR-6554
+    Reviewed sha: 75bf14d431f87147d5916def773e16e67df9a75c
+
+    STORY-4458 follow-up. Correct test b in the PR description. It claims listed plus omitted equals the --all list, but mandate.rs:1822–1826 checks only absence of the fixture ID and a positive count, then presence and zero with --all. A count of 2 with one omitted record would pass. Describe the actual assertions or isolate the fixture and assert the exact count of 1 requested by the brief.
+  created_at: 2026-12-25T10:28:17.891804310Z
+  modified_at: 2026-12-25T10:28:17.891804310Z
+  session_id: 01a2acbc603e
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
