@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T15:42:15.672523684Z
+modified_at: 2026-12-25T15:43:13.803601413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
@@ -76,6 +76,13 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3006-load-once` at head `081b8467e85bcd965e9e334f52b36e093f4cfd3f`.'
   created_at: 2026-12-25T15:42:15.672519164Z
   modified_at: 2026-12-25T15:42:15.672519164Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2adde-de59-7523-b0c1-936c6c62d8b6
+  author: joe
+  content: 'Follow-up for the next slice (advisor, 08:43, on #6565): in human.rs the new review_candidates sits between the doc comment of reviews_awaiting_human and its fn, so that doc now attaches to review_candidates. Move review_candidates above that doc comment (or below reviews_awaiting_human). No push to #6565.'
+  created_at: 2026-12-25T15:43:13.803601413Z
+  modified_at: 2026-12-25T15:43:13.803601413Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
