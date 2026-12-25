@@ -28,8 +28,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-25T20:00:08.957812311Z
+modified_at: 2026-12-25T20:00:12.656979465Z
 req_type: Bug
+comments:
+- id: 01a2aeca-245c-7783-962c-73a8f1b27120
+  author: joe
+  content: 'Advisor, 2026-12-25: approved with one addition. Specs that end with only (Refs SPEC) commits are normal here (STORY-4483, BUG-3006, BUG-3007 are Completed that way). For a spec whose status is Completed the line must therefore say shipped=true, not partial. One brief together with BUG-3010.'
+  created_at: 2026-12-25T20:00:12.656979465Z
+  modified_at: 2026-12-25T20:00:12.656979465Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
