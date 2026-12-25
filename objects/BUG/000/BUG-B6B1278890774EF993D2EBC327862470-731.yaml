@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T15:41:25.993926985Z
+modified_at: 2026-12-25T15:41:46.554415733Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -75,6 +75,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3007-parallel-lookups` at head `81f300b3c4981899328817094350027a5ffa49f4`.'
   created_at: 2026-12-25T15:41:25.993924379Z
   modified_at: 2026-12-25T15:41:25.993924379Z
+  session_id: 01a2ada60feb
+- id: 01a2addd-88ba-70c1-b0b2-c305b490c8bc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3007-parallel-lookups` at head `unavailable`.'
+  created_at: 2026-12-25T15:41:46.554411686Z
+  modified_at: 2026-12-25T15:41:46.554411686Z
   session_id: 01a2ada60feb
 history:
 - id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
