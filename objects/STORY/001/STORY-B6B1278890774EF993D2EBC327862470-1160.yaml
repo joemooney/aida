@@ -1,5 +1,6 @@
 id: 01a2ad92-e3e2-70a3-bf58-583150f0fb84
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1160
+agreed_id: STORY-4552
 title: 'Review PR-6562: [AI:claude] fix(rotation): a handoff counts as fresh only if written after the generation started (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s1-handoff-time`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T14:20:36.937380568Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ada3-b20e-7b91-a32c-e26ddbe60293
+  author: joe
+  timestamp: 2026-12-25T14:38:36.046460699Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
