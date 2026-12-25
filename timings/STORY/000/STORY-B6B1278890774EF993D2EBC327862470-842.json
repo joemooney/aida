@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-842",
+  "publishes": [
+    {
+      "at": "2026-12-25T04:05:58.439484554Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-24T19:35:50.483649656Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-24T19:35:50.487498182Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "guided"
+      }
+    },
+    {
+      "ts": "2026-12-25T01:23:50.799290781Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "implementer",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T02:51:31.078003806Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "implementer",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T03:21:48.626316245Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "implementer",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-25T04:05:48.614092655Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-25T04:05:48.616274638Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-842",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
