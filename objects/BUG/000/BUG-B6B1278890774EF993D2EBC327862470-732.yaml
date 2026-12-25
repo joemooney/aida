@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T15:13:52.676032600Z
+modified_at: 2026-12-25T17:37:12.245366015Z
 req_type: Bug
 comments:
 - id: 01a2adc3-fa96-7473-be66-c135da6d29cd
@@ -35,6 +35,12 @@ comments:
   content: 'Tested by the product seat (2026-12-25, throwaway project): aida db reconcile-status repairs the state without a flag; aida db sync --pull says nothing about its limit of 50 commits. Decision: the slice is one line that says the scan was cut off and names aida db reconcile-status; the scan itself stays as it is.'
   created_at: 2026-12-25T15:13:52.676032600Z
   modified_at: 2026-12-25T15:13:52.676032600Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ae47-36fa-7fb0-a753-795e27d81939
+  author: joe
+  content: 'Advisor, 2026-12-25: decision changed. No hint line: 14 old specs stay Done here and reconcile-status clears none of them, so the line would come at every sync. Instead the scan reads max(50, commits since the HEAD of the last completed scan), which store_pull_coalesce already records; without a usable record 50 as today. Lands on a clean approval only.'
+  created_at: 2026-12-25T17:37:12.245366015Z
+  modified_at: 2026-12-25T17:37:12.245366015Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 execution_mode: guided
 filed_at:
