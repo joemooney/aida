@@ -16,8 +16,129 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T00:18:05.097891148Z
+modified_at: 2026-12-25T01:04:20.967420237Z
 req_type: Bug
+comments:
+- id: 01a2aaba-3bb7-7013-9ae7-7d2a1a91c261
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 and native working diff. git log --format=%s origin/main..HEAD returned no subjects before host publication.
+    AC1: [evidence: behavioral-test] supervisor.rs:889-912 and tests.rs:6-12,29-31. One second in production, 10 ms retry, EACCES then ESRCH then ENOENT succeeds. A different identity succeeds.
+    AC2: [evidence: behavioral-test] tests.rs:14-30 checks repeated EACCES and ESRCH with context and cause, single reads for EPERM and EIO, and the existing survival message.
+    Probe findings
+    1. The three callers still use require_namespace_gone. Identity comparison uses Path equality and the transient errors use raw errno.
+    2. A link target is a PathBuf. No string parsing or text conversion is required.
+    3. A first terminal answer returns immediately. Repeated errors and unchanged links stop at the deadline.
+    4. A reused PID with another namespace succeeds. A persistent access error refuses. A single clock sample per read keeps the final diagnosis consistent.
+    5. Only the owned teardown check changes. It grants no authority. The deadline and unexpected errors fail closed. Existing tests are intact.
+    6. The existing live test contract is intact. The scripted test exercises the same loop with a 50 ms limit.
+    Residual risk is scheduler delay during the short scripted retry window. No actionable defects found.
+
+    Mutation output from four independent cargo test runs with filter bug_3005. Each finished compilation and returned 101 with one failed test.
+    EACCES retry removed
+    ```
+    test containment::tests::bug_3005_namespace_teardown ... FAILED
+
+    failures:
+
+    ---- containment::tests::bug_3005_namespace_teardown stdout ----
+
+    thread 'containment::tests::bug_3005_namespace_teardown' (1752868) panicked at aida-cli-lib/src/containment/tests.rs:12:52:
+    called `Result::unwrap()` on an `Err` value: verify owned namespace teardown
+
+    Caused by:
+        Permission denied (os error 13)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+    failures:
+        containment::tests::bug_3005_namespace_teardown
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16944 filtered out; finished in 0.00s
+    ```
+    ESRCH retry removed
+    ```
+    test containment::tests::bug_3005_namespace_teardown ... FAILED
+
+    failures:
+
+    ---- containment::tests::bug_3005_namespace_teardown stdout ----
+
+    thread 'containment::tests::bug_3005_namespace_teardown' (1757506) panicked at aida-cli-lib/src/containment/tests.rs:12:52:
+    called `Result::unwrap()` on an `Err` value: verify owned namespace teardown
+
+    Caused by:
+        No such process (os error 3)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+    failures:
+        containment::tests::bug_3005_namespace_teardown
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16944 filtered out; finished in 0.01s
+    ```
+    Expired errors accepted
+    ```
+    test containment::tests::bug_3005_namespace_teardown ... FAILED
+
+    failures:
+
+    ---- containment::tests::bug_3005_namespace_teardown stdout ----
+
+    thread 'containment::tests::bug_3005_namespace_teardown' (1760263) panicked at aida-cli-lib/src/containment/tests.rs:20:68:
+    called `Result::unwrap_err()` on an `Ok` value: ()
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+    failures:
+        containment::tests::bug_3005_namespace_teardown
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16944 filtered out; finished in 0.07s
+    ```
+    EPERM retried
+    ```
+    test containment::tests::bug_3005_namespace_teardown ... FAILED
+
+    failures:
+
+    ---- containment::tests::bug_3005_namespace_teardown stdout ----
+
+    thread 'containment::tests::bug_3005_namespace_teardown' (1765582) panicked at aida-cli-lib/src/containment/tests.rs:24:13:
+    assertion `left == right` failed
+      left: 6
+     right: 1
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+    failures:
+        containment::tests::bug_3005_namespace_teardown
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16944 filtered out; finished in 0.17s
+    ```
+    Restored tree
+    cargo fmt --all -- --check exited 0
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py
+    Ran 11 tests in 3.631s
+    OK
+    make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    Sandbox DNS lookup of github.com failed during some checks. The gate exited 0.
+    cargo check --profile agent -p aida-cli-lib
+    Finished `agent` profile [optimized] target(s) in 1m 52s
+    cargo test --profile agent -p aida-ci-guards --lib
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests
+    test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 16864 filtered out; finished in 6.03s
+    Final lane job j20261225T010040219-2-0-fc6255eba9f6
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- containment::tests supervisor bug_3005
+    test containment::tests::bug_3005_namespace_teardown ... ok
+    test result: ok. 92 passed; 0 failed; 2 ignored; 0 measured; 16851 filtered out; finished in 18.47s
+  created_at: 2026-12-25T01:04:20.967420237Z
+  modified_at: 2026-12-25T01:04:20.967420237Z
+  session_id: 01a2aa8f2078
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aa75-acae-7ee2-86bf-42be0ce877e3
   author: joe
