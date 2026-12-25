@@ -194,6 +194,7 @@ mod gitlab_mirror_link;
 mod graph_cmd;
 mod help;
 mod human;
+mod human_table;
 mod kernel;
 // trace:STORY-1645 | ai:claude
 mod faq_topics;

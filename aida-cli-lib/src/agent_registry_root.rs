@@ -181,6 +181,17 @@ pub(crate) fn agent_ls_mail() -> Result<()> {
     Ok(())
 }
 
+// trace:STORY-4483 | ai:codex
+fn use_agent_table(
+    ended_only: bool,
+    pin: Option<aida_term::output_format::OutputFormat>,
+    agent_env: Option<&str>,
+    is_terminal: bool,
+) -> bool {
+    use aida_term::output_format::resolve_agent_mode;
+    !ended_only && is_terminal && !resolve_agent_mode(pin, agent_env, is_terminal)
+}
+
 /// [`agent_ls`] for an explicit main-checkout root, so a test never resolves
 /// it from the process cwd.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
@@ -244,21 +255,19 @@ pub(crate) fn agent_ls_in(
     }
 
     // trace:STORY-HOME-096 | ai:claude — WAKE: the session's mail-wake state.
-    println!(
-        "{:<30} {:<10} {:<20} {:<8} {:<11} {:<12} {:<18} {:<6} {:<8} {:<8} {:<14} {:<24} WORKTREE",
-        "HANDLE",
-        "PID",
-        "TTY",
-        "KIND",
-        "ROLE",
-        "SPEC",
-        "SCOPE",
-        "STATUS",
-        "AGE",
-        "CPU",
-        "WAKE",
-        "DESC"
+    let table = use_agent_table(
+        ended_only,
+        aida_term::output_format::output_format_override(),
+        aida_core::exec_context::Environment::capture()
+            .var("AIDA_AGENT_OUTPUT")
+            .ok(),
+        crate::authority_stdout_is_terminal(),
     );
+    let mut rows = Vec::new();
+    let mut warnings = std::collections::BTreeMap::new();
+    if !table {
+        println!("{}", pipe_row(&TITLES, ""));
+    }
     let now = chrono::Utc::now();
     let notes = unobserved_liveness_notes(&agents, observer);
     // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude — an
@@ -294,13 +303,9 @@ pub(crate) fn agent_ls_in(
         let desc = agent.description.as_deref().unwrap_or("(none)");
         let terminal = agent_registry::terminal_cell(agent.terminal.as_ref(), agent.tty.as_deref());
         // STORY-528: surface paused-availability inline after the worktree.
-        let mut paused_note = match agent_registry::paused_glyph(&agent) {
-            Some(g) => format!("  {g}"),
-            None => String::new(),
-        };
+        let paused = agent_registry::paused_glyph(&agent).unwrap_or_default();
         // trace:BUG-2625 | ai:codex
         let seat = agent.seat.as_deref().unwrap_or("(none)");
-        paused_note.push_str(&format!("  seat:{seat}"));
         // trace:BUG-2996 | ai:codex
         let current = agent.ended_at.is_none()
             && rotation.is_some_and(|status| {
@@ -310,16 +315,13 @@ pub(crate) fn agent_ls_in(
                     (None, None) => false,
                 }
             });
-        paused_note.push_str(&crate::agent_rotation::ls_rotation_note(
-            rotation, current, now,
-        ));
-        if let Some(census) = &handshake {
-            paused_note.push_str(&crate::advisor_handshake::ls_note(
-                census,
-                agent.name.as_deref(),
-                agent.started_at,
-            ));
-        }
+        let rotated = crate::agent_rotation::ls_rotation_note(rotation, current, now);
+        let advisor = match &handshake {
+            Some(c) => {
+                crate::advisor_handshake::ls_note(c, agent.name.as_deref(), agent.started_at)
+            }
+            None => String::new(),
+        };
         if ended_only {
             let ended = agent
                 .ended_at
@@ -357,14 +359,15 @@ pub(crate) fn agent_ls_in(
                     .map(|secs| agent_registry::humanize_elapsed(secs))
                     .unwrap_or_else(|| "?".to_string())
             };
-            println!(
-                "{:<30} {:<10} {:<20} {:<8} {:<11} {:<12} {:<18} {:<6} {:<8} {:<8} {:<14} {:<24} {}{}",
+            let role = agent.role.as_deref().unwrap_or("(none)");
+            let spec = agent.current_spec.as_deref().unwrap_or("(none)");
+            let row = vec![
                 identity,
                 pid_str,
                 terminal,
-                agent_registry::view_kind(&agent),
-                agent.role.as_deref().unwrap_or("(none)"),
-                agent.current_spec.as_deref().unwrap_or("(none)"),
+                agent_registry::view_kind(&agent).to_string(),
+                role.to_string(),
+                spec.to_string(),
                 scope,
                 // trace:BUG-2212 | ai:claude
                 format!(
@@ -374,11 +377,33 @@ pub(crate) fn agent_ls_in(
                 ),
                 format!("({elapsed})"),
                 cpu,
-                crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake),
-                desc,
-                agent.worktree_path.display(),
-                paused_note
-            );
+                crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake).to_string(),
+                desc.to_string(),
+                agent.worktree_path.display().to_string(),
+            ];
+            if table {
+                let seat = if seat == role {
+                    String::new()
+                } else {
+                    format!("seat:{seat}")
+                };
+                let handle = ls_handle_cell(agent.name.as_deref());
+                let split = rotated.find("  rotated ").unwrap_or(rotated.len());
+                let (containment, rotation) = rotated.split_at(split);
+                for note in [paused.as_str(), &seat, containment, rotation, &advisor] {
+                    add_note(&mut warnings, note, &handle);
+                }
+                rows.push(row);
+            } else {
+                let prefix = if paused.is_empty() { "" } else { "  " };
+                let notes = format!("{prefix}{paused}  seat:{seat}{rotated}{advisor}");
+                println!("{}", pipe_row(&row, &notes));
+            }
+        }
+    }
+    if table {
+        for line in agent_table(&rows, warnings, crate::markdown_render::terminal_width()) {
+            println!("{line}");
         }
     }
     // trace:BUG-2631 | ai:codex
@@ -389,6 +414,48 @@ pub(crate) fn agent_ls_in(
         println!("{note}");
     }
     Ok(())
+}
+
+// trace:STORY-4483 | ai:codex
+const TITLES: [&str; 13] = [
+    "HANDLE", "PID", "TTY", "KIND", "ROLE", "SPEC", "SCOPE", "STATUS", "AGE", "CPU", "WAKE",
+    "DESC", "WORKTREE",
+];
+
+fn pipe_row(row: &[impl std::fmt::Display], notes: &str) -> String {
+    let [handle, pid, tty, kind, role, spec, scope, status, age, cpu, wake, desc, tree] = row
+    else {
+        unreachable!()
+    };
+    format!("{handle:<30} {pid:<10} {tty:<20} {kind:<8} {role:<11} {spec:<12} {scope:<18} {status:<6} {age:<8} {cpu:<8} {wake:<14} {desc:<24} {tree}{notes}")
+}
+
+type Warnings = std::collections::BTreeMap<String, Vec<String>>;
+
+fn add_note(notes: &mut Warnings, note: &str, handle: &str) {
+    if !note.trim().is_empty() {
+        notes
+            .entry(crate::human_table::clean(note.trim()))
+            .or_default()
+            .push(crate::human_table::clean(handle));
+    }
+}
+
+fn agent_table(rows: &[Vec<String>], notes: Warnings, width: usize) -> Vec<String> {
+    let order = [0, 0, 1, 6, 0, 8, 4, 0, 9, 3, 7, 5, 2];
+    let columns = TITLES.iter().enumerate().filter_map(|(i, &title)| {
+        let rank = order[i];
+        let hidden = rank != 0
+            && ["-", "(none)", "process"].iter().any(|&empty| {
+                (empty != "process" || title == "KIND") && rows.iter().all(|r| r[i] == empty)
+            });
+        (!hidden).then_some((i, title, (rank != 0).then_some(rank)))
+    });
+    let mut lines = crate::human_table::render(columns, rows, width);
+    for (note, handles) in notes {
+        lines.push(format!("{note}: {}", handles.join(", ")));
+    }
+    lines
 }
 
 // trace:STORY-2860 | ai:codex
@@ -1276,3 +1343,78 @@ mod presentation_env_tests;
 #[cfg(test)]
 #[path = "tests/bug_2212_agent_ls_namespace_tests.rs"]
 mod bug_2212_agent_ls_namespace_tests;
+
+#[test]
+fn story_4483_agent_ls_dispatch() {
+    use aida_term::output_format::OutputFormat::{Human, Toon};
+
+    for (ended, pin, env, terminal, expected) in [
+        (false, None, None, true, true),
+        (false, Some(Toon), None, true, false),
+        (false, None, Some("1"), true, false),
+        (false, Some(Human), None, true, true),
+        (false, None, None, false, false),
+        (false, Some(Human), None, false, false),
+        (true, None, None, true, false),
+    ] {
+        assert_eq!(
+            use_agent_table(ended, pin, env, terminal),
+            expected,
+            "ended={ended} pin={pin:?} env={env:?} terminal={terminal}"
+        );
+    }
+}
+
+#[test]
+fn story_4483_agent_table() {
+    use unicode_width::UnicodeWidthStr;
+    let rows = [
+        "Ada 101 pts/1 process advisor (none) repo busy (1m) 4s - Planning demo-alpha",
+        "Bo 102 pts/2 process product (none) repo idle (2m) 3s - Review demo-beta",
+        "Cy 103 pts/3 process advisor (none) repo busy (4m) 2s - Testing demo-gamma",
+    ]
+    .map(|s| s.split_whitespace().map(String::from).collect());
+    let table = |w| agent_table(&rows, Warnings::new(), w);
+    assert_eq!(
+        table(160).join("\n"),
+        "╭────────┬─────┬───────┬─────────┬───────┬────────┬──────┬─────┬──────────┬────────────╮
+│ HANDLE │ PID │ TTY   │ ROLE    │ SCOPE │ STATUS │ AGE  │ CPU │ DESC     │ WORKTREE   │
+├────────┼─────┼───────┼─────────┼───────┼────────┼──────┼─────┼──────────┼────────────┤
+│ Ada    │ 101 │ pts/1 │ advisor │ repo  │ busy   │ (1m) │ 4s  │ Planning │ demo-alpha │
+│ Bo     │ 102 │ pts/2 │ product │ repo  │ idle   │ (2m) │ 3s  │ Review   │ demo-beta  │
+│ Cy     │ 103 │ pts/3 │ advisor │ repo  │ busy   │ (4m) │ 2s  │ Testing  │ demo-gamma │
+╰────────┴─────┴───────┴─────────┴───────┴────────┴──────┴─────┴──────────┴────────────╯"
+    );
+    assert_eq!(
+        table(80).join("\n"),
+        "╭────────┬─────┬─────────┬───────┬────────┬──────┬─────┬──────────┬────────────╮
+│ HANDLE │ PID │ ROLE    │ SCOPE │ STATUS │ AGE  │ CPU │ DESC     │ WORKTREE   │
+├────────┼─────┼─────────┼───────┼────────┼──────┼─────┼──────────┼────────────┤
+│ Ada    │ 101 │ advisor │ repo  │ busy   │ (1m) │ 4s  │ Planning │ demo-alpha │
+│ Bo     │ 102 │ product │ repo  │ idle   │ (2m) │ 3s  │ Review   │ demo-beta  │
+│ Cy     │ 103 │ advisor │ repo  │ busy   │ (4m) │ 2s  │ Testing  │ demo-gamma │
+╰────────┴─────┴─────────┴───────┴────────┴──────┴─────┴──────────┴────────────╯"
+    );
+    for width in 0..=200 {
+        let lines = table(width);
+        assert!(lines.iter().all(|line| line.width() <= width));
+        assert_eq!(lines[0].starts_with('╭'), width >= 28, "width {width}");
+    }
+    let full = [vec!["abcdefgh".to_string(); 13]];
+    let drops = "TTY WORKTREE CPU SCOPE DESC KIND WAKE SPEC AGE";
+    for (i, title) in drops.split_whitespace().enumerate() {
+        let lines = agent_table(&full, Warnings::new(), 1 + (12 - i) * 11);
+        assert!(!lines[1].contains(title));
+        assert_eq!(lines[1].matches('│').count(), 13 - i);
+    }
+    let mut notes = Warnings::new();
+    for handle in ["Ada", "Bo"] {
+        add_note(&mut notes, "  ⚠ advisor unreachable: timeout", handle);
+    }
+    let lines = agent_table(&rows, notes, 100);
+    assert_eq!(lines[..7], table(160));
+    assert_eq!(table(27)[0], "HANDLE: Ada");
+    assert_eq!(lines[7..], ["⚠ advisor unreachable: timeout: Ada, Bo"]);
+    assert_eq!(pipe_row(&TITLES, ""), "HANDLE                         PID        TTY                  KIND     ROLE        SPEC         SCOPE              STATUS AGE      CPU      WAKE           DESC                     WORKTREE");
+    assert_eq!(pipe_row(&rows[0], "  seat:advisor"), "Ada                            101        pts/1                process  advisor     (none)       repo               busy   (1m)     4s       -              Planning                 demo-alpha  seat:advisor");
+}
