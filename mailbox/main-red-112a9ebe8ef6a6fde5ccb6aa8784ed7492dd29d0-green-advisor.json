@@ -1,0 +1,18 @@
+{
+  "id": "main-red-112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0-green-advisor",
+  "thread_id": "main-red-112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0-green",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798158123304,
+  "body": "Main is green again at 112a9ebe8ef6 after 58 min red (first red: 112a9ebe8ef6). Outcome: flake.",
+  "subject": "main is green again at 112a9ebe8ef6",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
