@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T15:23:02.328848727Z
+modified_at: 2026-12-25T15:41:25.993926985Z
 req_type: Bug
 comments:
 - id: 01a2ad10-0699-7323-980d-c8c0e9e90521
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-25T15:23:02.328848727Z
   session_id: 01a2ada60feb
   harness_version: codex-cli 0.167.0
+- id: 01a2addd-3869-7e92-aa77-1cbbc514c4c2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3007-parallel-lookups` at head `81f300b3c4981899328817094350027a5ffa49f4`.'
+  created_at: 2026-12-25T15:41:25.993924379Z
+  modified_at: 2026-12-25T15:41:25.993924379Z
+  session_id: 01a2ada60feb
 history:
 - id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
   author: joe
