@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2adc2-79ca-7411-bb84-cf0ac532af0d
+  position: -2610000
+  added_by: role:implementer
+  note: 'PR 6571: the scanned commit must be the tip of the checked default branch'
+  added_at: 2026-12-25T20:15:45.488772821Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a038-7d1c-70b3-a278-dc465c05a533
   position: -2609000
   added_by: role:implementer
