@@ -2,32 +2,45 @@ id: 01a2af9e-cbce-70e0-aa3e-8794c8dbe945
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-731
 agreed_id: STORY-4567
 title: 'Review PR-6575: [AI:codex] fix(show): report partial landings and find node-form IDs (BUG-3011)'
-description: |
-  Auto-filed by `aida session end` (backup trigger) (session `01a2af4c`) for branch `bug-3011-show-shipped`.
+description: 'Auto-filed by `aida session end` (backup trigger) (session `01a2af4c`) for branch `bug-3011-show-shipped`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/6575>
+
   - Branch: `bug-3011-show-shipped` → `main`
+
 
   ## Covers
 
+
   - BUG-3011
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 6575` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 6575` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-25T23:52:29.390274218Z
-modified_at: 2026-12-25T23:52:29.390274218Z
+created_at: 2026-12-25 23:52:29.390274+00:00
+modified_at: 2026-12-25 23:52:29.390274+00:00
 req_type: Story
 history:
+- id: 01a2af9f-0345-7931-b1d5-869fa49a3bae
+  author: dirtlab
+  timestamp: 2026-12-25 23:52:43.589073+00:00
+  changes: []
 - id: 01a2afa2-7293-7df0-b6d6-2864ca10c4a7
   author: joe
-  timestamp: 2026-12-25T23:56:28.691631706Z
+  timestamp: 2026-12-25 23:56:28.691631+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
@@ -37,3 +50,9 @@ filed_at:
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: e684001f648
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a2aec9-3d4e-7172-a9ee-da0b8cf1c57a
+  created_at: 2026-12-25 23:52:40.409816+00:00
+  created_by: dirtlab
