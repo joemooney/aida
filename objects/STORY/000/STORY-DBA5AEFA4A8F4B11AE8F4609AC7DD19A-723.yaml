@@ -1,5 +1,6 @@
 id: 01a2ad1b-648f-7dc0-af0c-fb3ea9200b40
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-723
+agreed_id: STORY-4546
 title: 'Review PR-6558: [AI:codex] perf(queue): search finished specs in one Git history pass (Refs BUG-3007)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ace7`) for branch `bug-3007-queue-list`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-25T12:10:07.212852592Z
   session_id: 01a2ace73783
+  changes: []
+- id: 01a2ad1d-bebc-7481-86b9-f624f5320a12
+  author: joe
+  timestamp: 2026-12-25T12:12:17.468605202Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: a6dee4d7f77209a09c39764c96f18c2389f3abf5
