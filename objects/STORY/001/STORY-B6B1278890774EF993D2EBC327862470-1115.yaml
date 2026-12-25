@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T05:08:20.626600893Z
+modified_at: 2026-12-25T05:08:21.836506205Z
 req_type: Story
 tags:
 - cli
@@ -67,6 +67,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-25T05:08:20.418986957Z
   modified_at: 2026-12-25T05:08:20.418986957Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab99-9fd5-7271-b271-1edd52060aaa
+  author: joe
+  content: 'PR 6549: a toon pin at a terminal prints the table'
+  created_at: 2026-12-25T05:08:21.589489753Z
+  modified_at: 2026-12-25T05:08:21.589489753Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
