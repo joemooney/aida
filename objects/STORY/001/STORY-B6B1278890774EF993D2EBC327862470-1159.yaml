@@ -1,0 +1,46 @@
+id: 01a2ad60-5ea8-7d90-bc1b-37656fa945d6
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1159
+title: 'Antigravity can hold an advisor or product seat: seat grant, rotation, honest mail state'
+description: |
+  Joe, 2026-12-25 06:23 MST (typed in the aida-extensions advisor seat, received as handoff ho-fb3d3e4e): "what about antigravity, we should support that too since I have it on this machine?", then "yes, antigravity seats". Order suggested to him and kept: after STORY-HOME-1158, because both change the relaunch code.
+
+  Replaces STORY-4089 (146 comments, PRs 5932 and 6050 closed unmerged). Its useful results are listed here; its branches are only a reference, not a base.
+
+  ## Problem
+  Antigravity cannot hold an advisor or product seat like Claude and Codex: `--seat` is refused, `--rotate` is warned about and ignored (`rotation_supported` names claude and codex only), and an idle session is not woken for mail.
+
+  ## Known
+  - SPIKE-706 (agy 1.4.x): waking an idle session by resuming the conversation in a second process does NOT work and leaves an inconsistent history. Mail shows up at the next turn.
+  - SPIKE-720: there is a signal for the context ceiling (token counts in the transcript plus the Stop hook); the no-approval flag is `--dangerously-skip-permissions`.
+  - Review of PR 5932: reading the transcript had security problems (movable root through a symlink, check-then-open race, a FIFO blocks the hook, mixed key spelling skips validation), and the relaunch never fired, because the handoff written from agy's tool shell carries no conversation ID.
+
+  ## Acceptance
+  1. First a probe on the installed version (1.6.4 on this machine), read-only or in a throwaway conversation: is there now a supported way to wake an idle session, does the tool shell know the conversation ID, does the Stop hook still fire. The answers go on this spec and decide 2 to 4.
+  2. `aida agent new antigravity --role advisor|product --seat <seat>` holds the seat with its own grant from the person's parent grant, as for Codex.
+  3. `--rotate` supervises it across context rotations, or is REFUSED with what is missing. Never warned about and ignored.
+  4. If an idle seat cannot be woken for mail, the launch, `aida agent list` and the docs say so. It is then not called supported for the advisor seat.
+  5. The approval posture is a person's explicit choice at the terminal and is shown at the launch. No loosening of containment; a launch from an agent session without a containment receipt stays refused.
+  6. Full restore as in STORY-HOME-1158, or a refusal that names what works.
+
+  ## Rules
+  Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T13:25:03.784661759Z
+modified_at: 2026-12-25T13:25:03.784661759Z
+req_type: Story
+tags:
+- antigravity
+- rotation
+- seats
+execution_mode: guided
+filed_at:
+  code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b927a2be7cd
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
