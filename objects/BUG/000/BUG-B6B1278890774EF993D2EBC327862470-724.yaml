@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T02:27:04.673475683Z
+modified_at: 2026-12-25T02:47:15.284383013Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -254,6 +254,12 @@ history:
       - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
       - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
       - AC3: If the claim of a lane that has ended is still valid, the refusal names the time at which it expires and the command that releases it afterwards. No claim is released or refused differently than today. Tested.
+- id: 01a2ab18-71ab-75f3-aa43-21ded2520844
+  author: joe
+  timestamp: 2026-12-25T02:47:15.627585049Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
