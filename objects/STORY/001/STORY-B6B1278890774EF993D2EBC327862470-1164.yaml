@@ -1,5 +1,6 @@
 id: 01a2ae74-dfc5-7ca2-a14c-f273858b4d1c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1164
+agreed_id: STORY-4560
 title: 'Review PR-6569: [AI:claude] perf(human): look up two specs at a time; compare the store human read (Refs BUG-3006)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3006-human-parallel`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T18:27:25.384612297Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ae76-7056-7270-bb2c-7fe308e21ae8
+  author: joe
+  timestamp: 2026-12-25T18:28:47.318412371Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
