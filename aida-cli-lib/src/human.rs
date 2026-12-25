@@ -494,9 +494,23 @@ pub(crate) fn specs_with_unmerged_commits(
 /// tagged `reviewed` so the caller can split awaiting-review from the
 /// awaiting-MERGE micro-state (the REFINEMENT comment's case 3).
 /// trace:STORY-611 trace:BUG-550 | ai:claude
+/// The specs `reviews_awaiting_human` probes: not archived, completed or rejected.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn review_candidates(
+    store: &aida_core::RequirementsStore,
+) -> impl Iterator<Item = &aida_core::Requirement> {
+    store.requirements.iter().filter(|r| {
+        !r.archived
+            && !matches!(
+                r.status,
+                aida_core::RequirementStatus::Completed | aida_core::RequirementStatus::Rejected
+            )
+    })
+}
+
 pub(crate) fn reviews_awaiting_human(
     project_root: &std::path::Path,
-    backend: &aida_core::CachedGitBackend,
+    store: &aida_core::RequirementsStore,
 ) -> Vec<ReviewAwaiting> {
     // BUG-550: the candidate set is "specs that could have an OPEN review
     // surface", NOT "specs someone remembered to mark Done". Gating on
@@ -518,20 +532,7 @@ pub(crate) fn reviews_awaiting_human(
     // source-tree walk via `collect_git_linkage_prefetched` — then runs
     // ONLY for those. Active specs with nothing in flight cost nothing beyond
     // the one shared log pass. trace:BUG-550 | ai:claude
-    let candidates: Vec<aida_core::Requirement> = match backend.list_requirements(false) {
-        Ok(reqs) => reqs
-            .into_iter()
-            .filter(|r| {
-                !r.archived
-                    && !matches!(
-                        r.status,
-                        aida_core::RequirementStatus::Completed
-                            | aida_core::RequirementStatus::Rejected
-                    )
-            })
-            .collect(),
-        Err(_) => return Vec::new(),
-    };
+    let candidates: Vec<&aida_core::Requirement> = review_candidates(store).collect();
     let unmerged = specs_with_unmerged_commits(project_root);
     let open_prs = collect_open_prs(project_root);
     let mut out = Vec::new();
@@ -765,10 +766,16 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     //  1. Decisions awaiting you  → `aida questions answer <spec> <choice>`
     //  2. Reviews awaiting you    → `aida review <SPEC>` (the must-have)
     //  3. Triage (findings)       → `aida findings list`
-    let pending_decisions = collect_decision_requests(backend)
-        .map(|(pending, _)| pending)
-        .unwrap_or_default();
-    let reviews_all = reviews_awaiting_human(&project_root, backend);
+    // One store for every section when the backend reads the store `store`
+    // came from; with `-p` naming another one, they read the backend's.
+    // trace:BUG-3006 | ai:claude
+    let other = (!crate::store_lookup::is_lookup_store(&project_root, backend.path()))
+        .then(|| backend.load().unwrap_or_default());
+    let pending_decisions = match &other {
+        None => crate::partition_decision_requests(store.requirements.clone()).0,
+        Some(_) => collect_decision_requests(backend).map_or_else(|_| Vec::new(), |(p, _)| p),
+    };
+    let reviews_all = reviews_awaiting_human(&project_root, other.as_ref().unwrap_or(&store));
     // BUG-722: loose draft WIP branches (a `Draft` spec on a pushed branch with
     // no PR) are visible but NOT a review gate — split them out first so they
     // never masquerade as reviews-awaiting. trace:BUG-722
