@@ -1344,16 +1344,12 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
                 &overrides,
                 Utc::now(),
             )?;
-            for change in &renewal.changes {
-                println!("{change}");
-            }
-            if let Some(kept) = kept_gate_paths_line(&m, &renewal) {
-                println!("{kept}");
-            }
+            let mut lines = renewal.changes.clone();
+            lines.extend(kept_gate_paths_line(&m, &renewal));
             // trace:TASK-3820 | ai:claude — the mandate is renewed first; then
             // every covered grant is extended up to its new expiry.
             // trace:STORY-4458 | ai:claude — the renewal is said before that.
-            let line = if let Some(old_id) = &revived_from {
+            lines.push(if let Some(old_id) = &revived_from {
                 revived_message(old_id, &m, &renewal)
             } else {
                 format!(
@@ -1369,9 +1365,9 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
                     m.include_gate_paths,
                     m.renewals.len()
                 )
-            };
+            });
             let (mut out, mut err) = (std::io::stdout(), std::io::stderr());
-            let grants = announce_then(&mut out, &mut err, &line, || {
+            let grants = announce_then(&mut out, &mut err, &lines, || {
                 renew_covered_grants(&m, audit_root.as_deref())
             });
             let mut audit = renewal.clone();
@@ -1433,18 +1429,44 @@ const EXTENDING: &str = "Now extending your session grants; this can take severa
     If you stop it here, the mandate stays renewed, but some grants may keep their old end; \
     run the same command again to extend them.";
 
-/// Prints `line` and the warning, flushed, before the grants are touched; a
-/// failing write (a closed pipe) never stops the extension.
+/// Prints `lines` and the warning, flushed, before the grants are touched; a
+/// failing write (a closed pipe) never stops the extension. SIGPIPE, which
+/// the CLI sets to its default, is ignored until `extend` has returned.
 // trace:STORY-4458 | ai:claude
 fn announce_then<R>(
     out: &mut dyn std::io::Write,
     err: &mut dyn std::io::Write,
-    line: &str,
+    lines: &[String],
     extend: impl FnOnce() -> R,
 ) -> R {
-    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
+    #[cfg(unix)]
+    let _sigpipe = IgnoreSigpipe::new();
+    let _ = lines
+        .iter()
+        .try_for_each(|line| writeln!(out, "{line}"))
+        .and_then(|()| out.flush());
     let _ = writeln!(err, "{EXTENDING}").and_then(|()| err.flush());
     extend()
+}
+
+/// Ignores SIGPIPE until dropped, then restores the disposition it found,
+/// also on an error or a panic. Unix only: elsewhere there is no SIGPIPE.
+// trace:STORY-4458 | ai:claude
+#[cfg(unix)]
+struct IgnoreSigpipe(libc::sighandler_t);
+#[cfg(unix)]
+impl IgnoreSigpipe {
+    fn new() -> Self {
+        // SAFETY: setting a signal disposition for this process.
+        Self(unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) })
+    }
+}
+#[cfg(unix)]
+impl Drop for IgnoreSigpipe {
+    fn drop(&mut self) {
+        // SAFETY: restoring the disposition `new` replaced.
+        unsafe { libc::signal(libc::SIGPIPE, self.0) };
+    }
 }
 
 /// TASK-3820: extend the operator's covered grants up to the renewed
@@ -1885,18 +1907,75 @@ mod story_4458_tests {
         let writer = |fail| Journal(journal.clone(), fail);
         for line in [renewed, revived] {
             journal.borrow_mut().clear();
+            let lines = [
+                "scope: a -> b".to_string(),
+                "protected paths kept".into(),
+                line,
+            ];
             let (mut out, mut err) = (writer(false), writer(false));
-            let seen = announce_then(&mut out, &mut err, &line, || journal.borrow().clone());
-            assert_eq!(seen, format!("{line}\n<flush>{EXTENDING}\n<flush>"));
-            let refused: Result<()> = announce_then(&mut out, &mut err, &line, || bail!("no"));
+            let seen = announce_then(&mut out, &mut err, &lines, || journal.borrow().clone());
+            let want = format!("{}\n<flush>{EXTENDING}\n<flush>", lines.join("\n"));
+            assert_eq!(seen, want);
+            let refused: Result<()> = announce_then(&mut out, &mut err, &lines, || bail!("no"));
             assert_eq!(refused.unwrap_err().to_string(), "no");
         }
         // A closed stdout stops neither the warning nor the extension.
         journal.borrow_mut().clear();
         let (mut out, mut err) = (writer(true), writer(false));
-        let seen = announce_then(&mut out, &mut err, "x", || journal.borrow().clone());
+        let x = ["x".to_string()];
+        let seen = announce_then(&mut out, &mut err, &x, || journal.borrow().clone());
         assert_eq!(seen, format!("{EXTENDING}\n<flush>"));
         let mut err = writer(true);
-        assert_eq!(announce_then(&mut out, &mut err, "x", || 7), 7);
+        assert_eq!(announce_then(&mut out, &mut err, &x, || 7), 7);
+    }
+
+    /// A real pipe with a closed reader, in a child with the CLI's default
+    /// SIGPIPE: the extension still runs, the child is not killed, and the
+    /// disposition found before comes back.
+    // trace:STORY-4458 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn story_4458_a_closed_pipe_does_not_stop_the_extension() {
+        use std::os::fd::FromRawFd;
+        const CHILD: &str = "AIDA_TEST_MANDATE_RENEW_SIGPIPE";
+        let env = aida_core::exec_context::Environment::capture();
+        if let Some(arg) = env.get(CHILD) {
+            let (stream, marker) = arg.to_str().unwrap().split_once(':').unwrap();
+            let mut fds = [0; 2];
+            // SAFETY: the CLI's disposition, then a pipe whose reader closes.
+            let mut closed = unsafe {
+                libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+                assert_eq!(libc::pipe(fds.as_mut_ptr()), 0);
+                libc::close(fds[0]);
+                std::fs::File::from_raw_fd(fds[1])
+            };
+            let mut open = Vec::new();
+            let (out, err): (&mut dyn Write, &mut dyn Write) = match stream {
+                "out" => (&mut closed, &mut open),
+                _ => (&mut open, &mut closed),
+            };
+            let lines = ["scope: a -> b".to_string(), "Mandate x renewed".into()];
+            announce_then(out, err, &lines, || {
+                std::fs::write(marker, "extended").unwrap()
+            });
+            // SAFETY: reading back (and resetting) the disposition.
+            assert_eq!(
+                unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) },
+                libc::SIG_DFL
+            );
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        for stream in ["out", "err"] {
+            let marker = tmp.path().join(stream);
+            let status = crate::launch::control::control_child()
+                .unwrap()
+                .args(["--exact", "mandate::story_4458_tests::story_4458_a_closed_pipe_does_not_stop_the_extension"])
+                .env(CHILD, format!("{stream}:{}", marker.display()))
+                .status()
+                .unwrap();
+            assert!(status.success(), "{stream}: {status}");
+            assert!(marker.exists(), "{stream}: the grants closure did not run");
+        }
     }
 }
