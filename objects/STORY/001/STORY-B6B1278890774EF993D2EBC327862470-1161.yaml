@@ -1,0 +1,36 @@
+id: 01a2adb3-ca65-71a0-8bfd-6bbed708d5b0
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1161
+title: 'aida mailbox list as JSON: counts and unread message IDs per recipient, read-only'
+description: |
+  ## Problem
+  Extensions that show mail (the badge and drawer of `aida inbox status` and `feed`) work out by themselves which mail is read. That copy of AIDA's rules is always behind: receipts, watermarks, delivery records and holders of a role are all part of the answer. `aida mailbox list --format json` answers "has no JSON projection".
+
+  ## Wanted
+  `aida mailbox list --format json`, read-only, with the same read rule as the list a person sees.
+
+  ## Acceptance criteria
+  1. One entry per recipient: name, total, unread and urgent counts, and the IDs of the unread messages. The counts equal those of the piped list of the same moment, and the number of IDs equals the unread count.
+  2. Every recipient is included, also old lane agents that the short terminal list leaves out; nothing depends on who asks.
+  3. Nothing is marked as read and no file is written.
+  4. If the result can be incomplete, the JSON says so in a field of its own; the text list's warning has the same cause.
+  5. Mail to a bare role that a holder has read counts as read (the rule of BUG-2986).
+  6. It takes no longer than the text list on the same mailbox.
+
+  ## Origin
+  Request of the aida-extensions advisor, 2026-12-25, handoff ho-dcbe47eb (their BUG-56). It lets them delete their own copy of the rules.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T14:56:10.853065572Z
+modified_at: 2026-12-25T14:56:10.853065572Z
+req_type: Story
+execution_mode: drive
+filed_at:
+  code_sha: 0f3fb870334e9ebb7f9a1da4889d0f08d4e12460
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0f3fb870334
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
