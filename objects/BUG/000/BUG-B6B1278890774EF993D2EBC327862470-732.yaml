@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T20:13:46.317857633Z
+modified_at: 2026-12-25T20:15:31.673614504Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -284,6 +284,28 @@ comments:
   created_at: 2026-12-25T20:13:46.317851397Z
   modified_at: 2026-12-25T20:13:46.317851397Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2aed8-28d1-7b01-a920-70581ddb9a56
+  author: joe
+  content: |-
+    Advisor ruling: PR 6571: # Advisor ruling, PR 6571 (BUG-3008), fix round 1. One round; then clean approval, or shrink/close.
+    Head reviewed: 7a3fa24a371952e735340001dba24d46188af024. Adds at most 30 lines (production and tests).
+
+    FIX (blocking, correct): the commit that is scanned must belong to the branch that was checked. Today `scan_and_share` pins HEAD before `scan_head_is_default_branch`; a checkout in between lets the scan walk another branch's tip, and an unmerged commit could complete a Done spec.
+    - In `auto_bump_scan`, for `Head(_)`, AFTER the default-branch check succeeded: resolve the tip of that verified branch by its name (`refs/heads/<name>`, not `HEAD`) and compare it with the pinned SHA. Different, missing, or git fails: no scan, `Ok((empty, false))`, the record stays. So the pinned SHA is used only if it is the tip of the default branch.
+    - A new commit on the default branch between the two reads also ends in "no scan"; that is fine, the next call repeats it.
+    - No git call is added to the landing side (`Landed`).
+    TEST (no clock, no thread, no seam in production code): main is checked out, a branch `topic` has "fix: land (X)", X is Done; call `auto_bump_scan` with a checkpoint that already holds topic's tip -> nothing completed, `scanned` false, record unchanged. The same call with main's tip -> scans as before.
+    MUST FAIL: the comparison left out -> the test is red (X completed). Red output in the PR body.
+
+    NOT IN THIS ROUND
+    - Finding "cut off silently without a record": the advisor changed criterion 1 on the spec (see comment): the guarantee holds from the first recorded scan on. No hint line (ruling of 10:37). Title "(BUG-3008)" stays.
+    - Finding "no-complete commit exactly at the checkpoint, its PR number repeated later": needs a repeated PR suffix without a spec ID plus a Review spec that covers the task; note as known limit in the PR body.
+    - Finding "positive case below 50 commits with a record": two assertions in the new test if the 30 lines allow it.
+    Final test and gate as in the brief. One commit on the existing branch, no amend.
+  created_at: 2026-12-25T20:15:31.537485802Z
+  modified_at: 2026-12-25T20:15:31.537485802Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
