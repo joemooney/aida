@@ -1,5 +1,6 @@
 id: 01a2af80-023d-7283-8781-36770af57749
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1167
+agreed_id: STORY-4564
 title: 'Review PR-6574: [AI:claude] feat(rotation): a crashed seat''s row is found and its holder proven gone twice (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4-restore`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T23:20:19.828913412Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2af82-d2d3-7fd3-8502-cadbf776eac2
+  author: joe
+  timestamp: 2026-12-25T23:21:56.179952037Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
