@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T04:07:36.149459413Z
+modified_at: 2026-12-25T04:07:37.347521569Z
 req_type: Story
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
@@ -39,6 +39,12 @@ comments:
   modified_at: 2026-12-21T18:09:04.110761644Z
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2ab62-0548-77e3-b791-03fd241c2190
+  author: joe
+  content: 'ADVISOR SIGNOFF 2026-12-24, slice 1 ONLY (messages of mandate renew): brief-STORY-4458-renew-text.md sha ecb6cdcd5398 is the signed sketch. Text and its order only, nothing under gate/. Slices 2 and 3 still need their own signed sketch.'
+  created_at: 2026-12-25T04:07:37.347521569Z
+  modified_at: 2026-12-25T04:07:37.347521569Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
