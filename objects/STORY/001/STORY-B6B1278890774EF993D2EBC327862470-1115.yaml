@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T07:51:55.352652295Z
+modified_at: 2026-12-25T07:53:28.824280064Z
 req_type: Story
 tags:
 - cli
@@ -147,6 +147,13 @@ comments:
   created_at: 2026-12-25T07:51:55.352648745Z
   modified_at: 2026-12-25T07:51:55.352648745Z
   session_id: 01a2ac2d299e
+- id: 01a2ac30-cb73-7aa0-9909-a8a308ec70be
+  author: joe
+  content: 'Advisor ruling: PR 6552: fix round 1, ruling .aida/tmp/ruling-6552-r1.md sha 6ad2442316de, codex on dell1, same branch story-4483-schedule-table, one commit, at most 60 added lines.'
+  created_at: 2026-12-25T07:53:28.691572669Z
+  modified_at: 2026-12-25T07:53:28.691572669Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
