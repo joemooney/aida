@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T16:19:46.145075257Z
+modified_at: 2026-12-25T16:49:35.938104049Z
 req_type: Story
 tags:
 - cli
@@ -385,6 +385,21 @@ comments:
     A reference merge (commit c4ce5e456857, `(Refs STORY-4483)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T16:19:46.145070403Z
   modified_at: 2026-12-25T16:19:46.145070403Z
+- id: 01a2ae1b-a127-7550-baeb-4ee92e804417
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD c4ce5e4568574bc77b1014539db5a6827b0f0edd and the native working diff for slice 6. The committed diff against origin/main is empty. There are no untracked additions.
+    a) [evidence: behavioral-test] git_backend_cmd.rs:773 checks both whole IDs, column starts, 80-column limit and title length.
+    b) [evidence: behavioral-test] line 795 checks both paired IDs at 160. Unconditional dropping failed this check.
+    c) [evidence: behavioral-test] line 802 checks the mixed table. Omitting clipping exposed the full local ID. I corrected the expected prefix to fit the 14-column budget.
+    d) [evidence: behavioral-test] line 809 pins both original piped lines, verified before the change.
+    At line 497, the replacement uses the same trimming and display_spec_id as agreed_and_local. Blank agreed IDs retain the fallback. Empty and fitting tables bypass replacement, and multiple rows share one recomputed width. The existing character count and clipping preserve the sequence. The change introduces no parsing, authority or contract changes. The existing terminal width floor still applies on very small screens. The rest of the story is outside this slice.
+    Final result on the corrected tree: 22 passed, 0 failed, 1 ignored. The lane refused cargo fmt. Direct rustfmt checks passed on 150 workspace targets.
+  created_at: 2026-12-25T16:49:35.938104049Z
+  modified_at: 2026-12-25T16:49:35.938104049Z
+  session_id: 01a2ade090db
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
