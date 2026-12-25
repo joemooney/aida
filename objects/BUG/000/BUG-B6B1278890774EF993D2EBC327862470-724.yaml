@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T00:16:21.792659911Z
+modified_at: 2026-12-25T01:16:17.954018618Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -62,6 +62,13 @@ comments:
   created_at: 2026-12-25T00:16:21.792656367Z
   modified_at: 2026-12-25T00:16:21.792656367Z
   session_id: 01a2aa8b6d9d
+- id: 01a2aac5-27c6-7e23-900b-5e82900ba89f
+  author: joe
+  content: 'Advisor ruling: PR 6542: round 1, ruling 61dec264543d = brief 2e12694aa11c. At most 110 added lines. Follow the brief.'
+  created_at: 2026-12-25T01:16:17.222538674Z
+  modified_at: 2026-12-25T01:16:17.222538674Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
