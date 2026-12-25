@@ -25,12 +25,54 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-25T13:12:32.832594007Z
+modified_at: 2026-12-25T13:15:07.490884253Z
 req_type: Story
 tags:
 - grants
 - rotation
 - seats
+comments:
+- id: 01a2ad57-4627-7e41-8f5e-b50b4c92d91c
+  author: joe
+  content: |
+    SKETCH, product seat, 2026-12-25. For advisor sign-off; no code before it. Read on main 9a4667f21 or later; line numbers are of today.
+
+    ## 1. What proves that the old holder is gone
+    The means exist: `proc_identity::Verdict` = Alive, Dead(Reboot | Absent | Exited | Reused), ForeignUnknown. It compares boot ID, PID namespace, PID and start time. A resume with rotation asks for ALL of this, otherwise it refuses:
+    a) The chosen registry row has a complete process identity and its verdict is Dead. `ended_at` alone is NOT enough: today `observed_liveness` treats an ended row as dead without looking at the process.
+    b) Every other registry row with the same handle, the same conversation ID, or the same repo-wide role is Dead by the same test. Unknown = refuse and name the row.
+    c) The old supervisor is gone too, not only its child: no live relay run holds the handle. `relay_mail::bind_reusing` already refuses that under its lock.
+    d) a) and b) are checked again after the relay run is bound and before the first spawn. So of two people who restore at the same moment, one gets the handle and the other a refusal.
+    Missing identity, another PID namespace, another machine, unreadable /proc: refuse. Checked today: the three rows of live seats here carry the complete identity.
+    REST RISK: a person who opened the same conversation by hand, outside aida and without its hooks, has no row and is not seen.
+
+    ## 2. Grant
+    Nothing new is needed: each generation already gets its own child grant from the parent grant in the shell (`issue_launch_child_with_delegation`, agent_launch.rs ~8403). Added: the check for a valid parent grant comes BEFORE the relay run, handle or context file is written, and the refusal names the command to run first. No old grant is read, revived or extended.
+
+    ## 3. Two traps in today's code
+    - OLD HANDOFF: `fresh_handoff` (agent_rotation.rs:198) accepts a handoff when the conversation ID matches, whatever its time. A resumed conversation has the ID of the old one, so the last handoff before the crash would count as fresh and trigger a rotation at the first exit. Repair: also require `ts >= spawned_at`. For today's generations nothing changes, because their ID is new at the spawn.
+    - SECOND GENERATION: the relaunch reuses the arguments and only replaces `--session-id` (`reseed_session_args`). `--resume <id>` (claude) or `resume <id>` (codex) would stay, and generation 2 would reopen the old conversation instead of starting from the handoff.
+
+    ## 4. Slices, added lines with tests
+    S1, about 60 lines, agent_rotation.rs: `ts >= spawned_at` in `fresh_handoff`. Tests: same ID and older time -> Exit; same ID and newer -> Relaunch; existing tests unchanged. Useful alone, no visible change.
+    S2, about 170 lines, one new function `prove_holder_gone(rows, chosen, observer)` with rule a) and b), pure, rows and verdict injected. Tests, one per case: Alive, each Dead reason, each Unknown reason, ended row without identity, second row with the same conversation, second row with the same role.
+    S3, about 200 lines, agent_launch.rs: the plan gets `first_conversation: Option<String>`; generation 1 starts with the vendor's resume arguments, every later one with a fresh ID and the handoff, as today. The launch is otherwise built like a new one, so default flags, containment and hooks are the same. Tests with a fake vendor: arguments of generation 1 and 2 for claude and codex, handoff before and after the resume. Not reachable from the command line yet.
+    S4, about 220 lines: `aida agent new <vendor> --rotate --resume <id|latest>` works. Order: find the row, prove (S2), role conflict check, parent grant, conversation present, relay run, prove again, spawn. The refusal text goes; help, docs/cli/06-roles-sessions.md and the help snapshot name it (criterion 6). Tests: one per refusal, each asserting that no relay run, grant, row or context file was written.
+    Total about 650 lines, each slice below 300. S2 and S3 have no caller before S4; if you do not want that, S2 goes into S4 (about 390 lines, over the limit).
+
+    ## 5. Outside this story, refused with a clear sentence
+    - A seat bound to a spec (it has a lease): only role seats such as advisor and product are restored with rotation. The lease of a dead implementer follows the existing recovery path.
+    - Antigravity: names `aida agent new antigravity --rotate` as what works. A background launch (`--bg`).
+    - `[agents.claude] rotate = true` with a plain `--resume`: stays unsupervised as today and says so. Should it restore the rotation as well? I propose no: only the explicit flag does.
+
+    ## 6. Questions for the advisor
+    1. Rule a) refuses an ended row without process identity, also when the person knows that it is dead. Is there to be an override? I propose none; `--resume` without `--rotate` remains.
+    2. Rule b) covers repo-wide roles by role, so a second live product seat blocks the restore. Right?
+    3. S2 and S3 without a caller for one or two landings: acceptable? The compiler reports unused code, so each would need a marked exception that S4 removes.
+  created_at: 2026-12-25T13:15:07.490884253Z
+  modified_at: 2026-12-25T13:15:07.490884253Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
