@@ -21569,9 +21569,12 @@ Arguments:
   <TIER>
           Permission posture to write
           
-          [possible values: contained, native, bypass]
+          [possible values: contained, native, bypass, uncontained]
 
 Options:
+      --role <ROLE>
+          Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation
+
       --user
           Write user-global files under `~/.aida` and `~/.codex`
 
@@ -55926,6 +55929,11 @@ Working on aida itself
         "name": "local",
         "takes_value": false,
         "help": "Write project-local files under `.aida` and `.codex` (default)"
+      },
+      {
+        "name": "role",
+        "takes_value": true,
+        "help": "Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation"
       },
       {
         "name": "user",
