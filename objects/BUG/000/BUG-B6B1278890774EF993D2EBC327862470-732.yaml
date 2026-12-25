@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T22:22:12.433100539Z
+modified_at: 2026-12-25T22:23:04.638549194Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -512,6 +512,14 @@ comments:
     Proposal for the slice (advisor leans to it, product agrees): the extended range gives only direct evidence, the spec ID in the trailer, and no PR-number evidence. The older lookup then goes away. Accepted limit: a spec completed only through a review story, with its landing more than 50 commits back, stays Done as today. Criterion 4 then holds without a lookup; the test keeps the veto case as a control.
   created_at: 2026-12-25T22:22:12.433100539Z
   modified_at: 2026-12-25T22:22:12.433100539Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2af4c-f0ef-7040-a18c-d9ffe1d6d235
+  author: joe
+  content: |
+    Replaces the proposal in the comment before this one (advisor ruling, 2026-12-25 15:22). The next slice keeps the PR-number evidence and the older veto lookup: a new small PR with the content of branch `bug-3008-scan-window` (3bc0526e931f), on current main, plus the repair of the last finding: the lookup uses `-E` with `\(#0*N\)` instead of `--fixed-strings` with `(#N)`, and the veto test gets a subject written "(#044)". Leading zeros are the only other spelling that `extract_pr_number_from_commit_subject` accepts (digits only). Own review, in the order after BUG-3013.
+  created_at: 2026-12-25T22:23:04.638549194Z
+  modified_at: 2026-12-25T22:23:04.638549194Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
