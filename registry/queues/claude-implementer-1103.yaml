@@ -26,7 +26,7 @@
   requirement_id: 01a2ad22-cbcd-78f2-a945-6ee590332316
   position: 17000
   added_by: claude-implementer-1103
-  note: auto-queued by `aida pr` ((no-sess); covers 0 specs
-  added_at: 2026-12-25T12:18:09.812016933Z
+  note: auto-queue retry reused canonical review story; covers 0 specs
+  added_at: 2026-12-25T12:18:56.365454578Z
   for_role: reviewer
   added_by_machine: imac
