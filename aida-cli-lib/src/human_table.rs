@@ -1,11 +1,19 @@
 // trace:STORY-4483 | ai:codex
 use unicode_width::UnicodeWidthStr;
 
+pub(crate) fn use_table(
+    pin: Option<aida_term::output_format::OutputFormat>,
+    agent_env: Option<&str>,
+    is_terminal: bool,
+) -> bool {
+    is_terminal && !aida_term::output_format::resolve_agent_mode(pin, agent_env, is_terminal)
+}
+
 pub(crate) fn clean(s: &str) -> String {
     s.replace(char::is_control, " ")
 }
 
-fn cut(s: &str, width: usize) -> String {
+pub(crate) fn cut(s: &str, width: usize) -> String {
     if s.width() <= width {
         return s.to_owned();
     }

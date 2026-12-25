@@ -188,8 +188,7 @@ fn use_agent_table(
     agent_env: Option<&str>,
     is_terminal: bool,
 ) -> bool {
-    use aida_term::output_format::resolve_agent_mode;
-    !ended_only && is_terminal && !resolve_agent_mode(pin, agent_env, is_terminal)
+    !ended_only && crate::human_table::use_table(pin, agent_env, is_terminal)
 }
 
 /// [`agent_ls`] for an explicit main-checkout root, so a test never resolves
