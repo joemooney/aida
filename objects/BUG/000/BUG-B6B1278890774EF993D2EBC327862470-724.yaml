@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T02:25:59.743665820Z
+modified_at: 2026-12-25T02:26:08.765925847Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -119,6 +119,13 @@ comments:
   content: 'PRODUCT 2026-12-24, notes on PR 6542 at 258ba1471a7. (1) Accepted by the advisor: the check before the removal looks at one spelling per ID, the removal clears every upper and lower case spelling; two spellings cannot exist, because every writer goes through signal_path. (2) The lane''s last test run left out story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target by name; it had been red there (''the poisoned wrapper fixture must fail without the fixed decision''), probably because lanes on that host have a cargo wrapper on PATH. (3) That run also lacked the filters requeue, bug_2648 and bug_2488. Full CI runs all of them. Criterion 3 is still open and gets its own slice.'
   created_at: 2026-12-25T02:23:28.793255Z
   modified_at: 2026-12-25T02:23:28.793255Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab05-2087-7220-aff2-669890252a02
+  author: joe
+  content: 'PRODUCT 2026-12-24, agreed with the advisor: criterion 3 is cut. It asked that a resume starts at once after a punt, without waiting for the claim to expire. That would loosen the claim check, which costs more than a wait of 30 minutes at most, and slice 1 (PR 6542) takes away most of the need: finished work can be published without a new lane. Now the refusal has to say when the claim expires and what releases it.'
+  created_at: 2026-12-25T02:26:08.765925847Z
+  modified_at: 2026-12-25T02:26:08.765925847Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
