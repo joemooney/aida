@@ -1670,7 +1670,58 @@ fn bug2986_role_list_reads() {
     assert!(reads.contains("z"), "seat first");
 }
 
-// Old role mail is looked up only in the retained folders that name it.
+// trace:STORY-4555 | ai:codex
+#[test]
+fn story4555_json_counts_and_ids() {
+    use crate::mailbox_store as store;
+    use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
+    let r = mail_repo();
+    let holder = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    let delivery = DeliverySidecar::cohort("held", "advisor", 10, std::slice::from_ref(&holder));
+    let held = mail("held", "advisor", 10, true);
+    store::write_message_with_deliveries(&r.main, &held, Some(&delivery)).unwrap();
+    store::record_seen(&r.main, &holder.receipt_key(), &["held"]).unwrap();
+    store::record_seen(&r.main, "alice", &["read"]).unwrap();
+    let mut broadcast = mail("all", "ignored", 20, false);
+    broadcast.to = aida_core::mailbox::Recipient::Broadcast;
+    broadcast.from = "advisor".into();
+    let messages = [
+        mail("read", "alice", 30, true),
+        mail("urgent", "alice", 20, true),
+        broadcast,
+        mail("unknown", "person:joe", 0, false),
+        mail("seat", "seat:integration", 10, false),
+        held,
+    ];
+    let (rows, partial, evidence) =
+        crate::mailbox_cmd::list_summaries(&r.main, &r.store, &messages, &[]).unwrap();
+    let json = crate::mailbox_cmd::list_json(&rows, partial || evidence.partial());
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["incomplete"], true);
+    let recipients = value["recipients"].as_array().unwrap();
+    assert_eq!(recipients.len(), rows.len());
+    for (row, s) in recipients.iter().zip(&rows) {
+        assert_eq!(row["recipient"], s.agent);
+        assert_eq!(row["total"], s.total);
+        let ids = row["unread_ids"].as_array().unwrap();
+        let urgent = row["urgent_ids"].as_array().unwrap();
+        assert_eq!(row["unread"], ids.len());
+        assert_eq!(row["urgent"], urgent.len());
+        assert_eq!(ids.len(), s.unread);
+        assert_eq!(urgent.len(), s.urgent_unread);
+        assert!(urgent.iter().all(|id| ids.contains(id)));
+    }
+    let row = |name: &str| recipients.iter().find(|r| r["recipient"] == name).unwrap();
+    assert_eq!(row("advisor")["unread"], 0);
+    assert_eq!(row("person:joe")["latest"], serde_json::Value::Null);
+    let alice = serde_json::json!({
+        "recipient":"alice", "total":3, "unread":2, "urgent":1, "latest":30,
+        "unread_ids":["all","urgent"], "urgent_ids":["urgent"]
+    });
+    assert_eq!(row("alice"), &alice);
+}
+
+// Only a complete listing filters the retained probes.
 // trace:BUG-2986 | ai:claude
 #[test]
 fn bug2986_retained_names_bound_the_probes() {
@@ -1711,6 +1762,7 @@ fn bug2986_retained_names_bound_the_probes() {
     assert!(partial(&[("two", "advisor")], &limits), "c) contradicting");
     limits.max_retained_entries = Some(4); // the folder `k` and its three generations
     assert!(partial(&[], &limits), "d) names past the entry budget");
+    assert_eq!(list(&[("kept", "advisor")], &limits), (kept.0, true));
 }
 
 // The template-managed Codex hook runs the mail notice before every turn,

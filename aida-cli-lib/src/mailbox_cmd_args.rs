@@ -289,6 +289,9 @@ pub enum MailboxCommand {
         // trace:BUG-679
         #[clap(long)]
         stranded: bool,
+        /// Print all recipients and unread IDs as JSON.
+        #[clap(long, conflicts_with = "stranded")]
+        json: bool,
     },
 
     /// Read one message by id or unique id prefix without changing unread state.

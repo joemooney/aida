@@ -2255,8 +2255,8 @@ pub fn seat_list_reads(
                 .inspect_err(|_| partial = true)
                 .ok()
         });
-    // Only an ID a retained folder names is looked up there; one it does not
-    // name has no retained record. trace:BUG-2986 | ai:claude
+    // Only a complete listing can rule out a retained record.
+    // trace:BUG-2986 STORY-4555 | ai:codex
     let named =
         (retained.as_ref()).and_then(|r| r.ids(&mut budget).inspect_err(|_| partial = true).ok());
     // trace:BUG-2986 | ai:codex
@@ -2272,7 +2272,9 @@ pub fn seat_list_reads(
         let replicas = live
             .remove(id)
             .or_else(|| {
-                named.as_ref().filter(|n| n.contains(id))?;
+                if named.as_ref().is_some_and(|n| !n.contains(id)) {
+                    return None;
+                }
                 retained
                     .as_ref()?
                     .lookup(id, &mut budget)

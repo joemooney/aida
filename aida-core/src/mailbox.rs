@@ -705,10 +705,12 @@ pub struct AgentMailSummary {
     pub agent: String,
     /// Total messages in this agent's inbox (direct + broadcast).
     pub total: usize,
-    /// Messages newer than the agent's read-watermark.
+    /// Messages still unread by this recipient.
     pub unread: usize,
     /// Of the unread, how many are flagged urgent.
     pub urgent_unread: usize,
+    pub unread_ids: Vec<String>,
+    pub urgent_ids: Vec<String>,
     /// Timestamp of the most recent message in the inbox (for sort + display).
     pub latest_ts: i64,
 }
@@ -856,14 +858,23 @@ where
             continue; // only list agents that actually have mail waiting
         }
         let latest_ts = inbox.iter().map(|m| m.timestamp).max().unwrap_or(0);
-        let unread_mail: Vec<&&Message> = inbox.iter().filter(|m| !is_read(&agent, m)).collect();
-        let unread = unread_mail.len();
-        let urgent_unread = unread_mail.iter().filter(|m| m.urgent).count();
+        // inbox_for orders by timestamp, then ID. trace:STORY-4555 | ai:codex
+        let unread_mail = inbox.iter().filter(|m| !is_read(&agent, m));
+        let mut unread_ids = Vec::new();
+        let mut urgent_ids = Vec::new();
+        for m in unread_mail {
+            unread_ids.push(m.id.clone());
+            if m.urgent {
+                urgent_ids.push(m.id.clone());
+            }
+        }
         out.push(AgentMailSummary {
             agent,
             total: inbox.len(),
-            unread,
-            urgent_unread,
+            unread: unread_ids.len(),
+            urgent_unread: urgent_ids.len(),
+            unread_ids,
+            urgent_ids,
             latest_ts,
         });
     }
