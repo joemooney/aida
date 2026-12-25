@@ -1779,6 +1779,18 @@ fn backup_file(path: &std::path::Path) -> Result<std::path::PathBuf> {
     Ok(backup)
 }
 
+/// The project-relative backups `config permissions --local` writes beside the
+/// files it edits: they hold the user's earlier private settings.
+// trace:STORY-3315 | ai:claude
+pub(crate) fn local_posture_backup_paths() -> Vec<String> {
+    let local = permission_posture_paths(std::path::Path::new(""), PermissionPostureScope::Local);
+    let paths = local.map(|p| vec![p.agents, p.codex]).unwrap_or_default();
+    paths
+        .iter()
+        .map(|p| backup_path(p).display().to_string())
+        .collect()
+}
+
 fn backup_path(path: &std::path::Path) -> std::path::PathBuf {
     let name = path
         .file_name()
