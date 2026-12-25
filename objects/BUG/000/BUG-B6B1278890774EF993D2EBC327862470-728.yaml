@@ -7,8 +7,8 @@ description: |-
   A lane job gets a private writable /tmp, but /var/tmp is the host's, read-only. Tests that use the standard second temp folder fail only there. Reported by the herdr project (handoff ho-cc8cbff4, 2026-12-24): in a bwrap close to a lane job 18 of its tests failed; with a tmpfs on /var/tmp 14.
 
   ## Acceptance
-  - [ ] AC1: Inside `aida lane job` /var/tmp is private, writable and empty at the start; nothing written there reaches the host, unless something the job is given (seat, program, arguments, environment, writable or allowed paths) lies below /var/tmp, or the host has no real /var/tmp folder; then the arguments stay as they are. A test shows it through a real job.
-  - [ ] AC2: No host path becomes writable by this, and the rest of the sandbox arguments stays as it is.
+  - [x] AC1: Inside `aida lane job` /var/tmp is private, writable and empty at the start; nothing written there reaches the host, unless something the job is given (seat, program, arguments, environment, writable or allowed paths) lies below /var/tmp, or the host has no real /var/tmp folder; then the arguments stay as they are. A test shows it through a real job.
+  - [x] AC2: No host path becomes writable by this, and the rest of the sandbox arguments stays as it is.
 
   ## Not wanted
   A private XDG_RUNTIME_DIR: the host's cargo slot locks live there (lane_job.rs, HOST_ENV_ALLOWED), and without them jobs skip the limit of builds on the host. A project that needs a writable runtime folder sets the variable for its test process.
@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-25T03:32:46.542698569Z
+modified_at: 2026-12-25T04:15:39.140838261Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a57aa12
@@ -288,6 +288,37 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2ab69-5e84-7170-8c7a-cc7244b896e2
+  author: joe
+  timestamp: 2026-12-25T04:15:39.140830608Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ## Why
+      A lane job gets a private writable /tmp, but /var/tmp is the host's, read-only. Tests that use the standard second temp folder fail only there. Reported by the herdr project (handoff ho-cc8cbff4, 2026-12-24): in a bwrap close to a lane job 18 of its tests failed; with a tmpfs on /var/tmp 14.
+
+      ## Acceptance
+      - [ ] AC1: Inside `aida lane job` /var/tmp is private, writable and empty at the start; nothing written there reaches the host, unless something the job is given (seat, program, arguments, environment, writable or allowed paths) lies below /var/tmp, or the host has no real /var/tmp folder; then the arguments stay as they are. A test shows it through a real job.
+      - [ ] AC2: No host path becomes writable by this, and the rest of the sandbox arguments stays as it is.
+
+      ## Not wanted
+      A private XDG_RUNTIME_DIR: the host's cargo slot locks live there (lane_job.rs, HOST_ENV_ALLOWED), and without them jobs skip the limit of builds on the host. A project that needs a writable runtime folder sets the variable for its test process.
+
+      Sandbox code: clean approval only.
+    new_value: |-
+      ## Why
+      A lane job gets a private writable /tmp, but /var/tmp is the host's, read-only. Tests that use the standard second temp folder fail only there. Reported by the herdr project (handoff ho-cc8cbff4, 2026-12-24): in a bwrap close to a lane job 18 of its tests failed; with a tmpfs on /var/tmp 14.
+
+      ## Acceptance
+      - [x] AC1: Inside `aida lane job` /var/tmp is private, writable and empty at the start; nothing written there reaches the host, unless something the job is given (seat, program, arguments, environment, writable or allowed paths) lies below /var/tmp, or the host has no real /var/tmp folder; then the arguments stay as they are. A test shows it through a real job.
+      - [x] AC2: No host path becomes writable by this, and the rest of the sandbox arguments stays as it is.
+
+      ## Not wanted
+      A private XDG_RUNTIME_DIR: the host's cargo slot locks live there (lane_job.rs, HOST_ENV_ALLOWED), and without them jobs skip the limit of builds on the host. A project that needs a writable runtime folder sets the variable for its test process.
+
+      Sandbox code: clean approval only.
 filed_at:
   code_sha: 6d90955de722ec85263d68c6666b4a1c4ff712e6
   branch: main
