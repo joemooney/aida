@@ -2,157 +2,129 @@ id: 01a2a43c-7431-7ec1-8116-4724878a9c00
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-724
 agreed_id: BUG-3000
 title: After a punt is resolved, its marker files and claim still block ship and resume
-description: 'When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
-
+description: |
+  When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
 
   Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
 
-
   Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
 
-
-  The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane''s lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
-
+  The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane's lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
 
   ## Acceptance
-
-  - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat''s commit. Tested with markers in both places.
-
+  - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
   - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
-
   - AC3: After a lane has punted and its processes have exited, the `--resume --sandbox` command that the refusal recommends starts at once, without waiting for the claim to expire. A claim whose holder may still be alive is still respected. Tested.
-
-  '
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-23 18:49:15.057950+00:00
-modified_at: 2026-12-25 02:13:33.548741+00:00
+created_at: 2026-12-23T18:49:15.057950Z
+modified_at: 2026-12-25T02:24:31.066879203Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
 comments:
 - id: 01a2aa81-75bb-7ab0-bf55-c6808c4ecc96
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 and the native working diff. No untracked additions.
-
     AC1: [evidence: behavioral-test] PASS. tests/queue_rework_tests.rs:1339 drives the parsed edit and queue rework against a temporary store. requirements_cli.rs:9415 and queue_cmd/rework.rs:915 act after the authorized write. Both IDs lose their punt markers and the publication veto clears. The hold still vetoes separately.
-
     AC2: [evidence: behavioral-test] PASS. ship_from_seat.rs:998 and tests/queue_rework_tests.rs:1339 check the approval command before return. requeue.rs:843 preserves the five blocked cases.
-
     AC3: N/A, separate slice.
-
-    Probes: requeue.rs:457 uses the lease gate’s ASCII scope comparison and the existing pinned marker consumer for case variants and missing seats. Both doors use the committed IDs and only a clean return permits cleanup. Checked multiple leases, unrelated seats, holds and the status-moved path. Existing refusal assertions remain exact. No new authority path or contract changes. Regenerated only the three writer sites and edit mapping named by the fast gate. All three mutations failed on the expected assertions and were restored. Final targeted run passed 70 tests with one ignored watchdog child. Residual limit: remote returns leave the lane host’s markers in place. Independent CI pending host publication.'
-  created_at: 2026-12-25 00:02:20.255818+00:00
-  modified_at: 2026-12-25 00:02:20.255818+00:00
+    Probes: requeue.rs:457 uses the lease gate’s ASCII scope comparison and the existing pinned marker consumer for case variants and missing seats. Both doors use the committed IDs and only a clean return permits cleanup. Checked multiple leases, unrelated seats, holds and the status-moved path. Existing refusal assertions remain exact. No new authority path or contract changes. Regenerated only the three writer sites and edit mapping named by the fast gate. All three mutations failed on the expected assertions and were restored. Final targeted run passed 70 tests with one ignored watchdog child. Residual limit: remote returns leave the lane host’s markers in place. Independent CI pending host publication.
+  created_at: 2026-12-25T00:02:20.255818Z
+  modified_at: 2026-12-25T00:02:20.255818Z
   session_id: 01a2aa4c67e6
   harness_version: codex-cli 0.167.0
 - id: 01a2aa8b-5805-7490-8fd2-90cd27c1ceb0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3000-punt-marker-return` at head `292f82bba339078e38f98d07c9f58f50f9fa8947`.'
-  created_at: 2026-12-25 00:13:08.485603+00:00
-  modified_at: 2026-12-25 00:13:08.485603+00:00
+  created_at: 2026-12-25T00:13:08.485603Z
+  modified_at: 2026-12-25T00:13:08.485603Z
   session_id: 01a2aa4c67e6
 - id: 01a2aa8b-bbb2-7211-988d-04bedcc35d5e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3000-punt-marker-return` at head `unavailable`.'
-  created_at: 2026-12-25 00:13:34.002646+00:00
-  modified_at: 2026-12-25 00:13:34.002646+00:00
+  created_at: 2026-12-25T00:13:34.002646Z
+  modified_at: 2026-12-25T00:13:34.002646Z
   session_id: 01a2aa4c67e6
 - id: 01a2aa8e-4b20-7100-a668-16cb12af6023
   author: joe
-  content: '## Deferred review finding — finding-hash:9708f787
-
+  content: |-
+    ## Deferred review finding — finding-hash:9708f787
 
     from-review:PR-6542
-
     Reviewed sha: 292f82bba339078e38f98d07c9f58f50f9fa8947
 
-
-    BUG-3000 AC1 requires testing both return targets with both marker locations. The new bug_3000_return_clears_only_matching_leases fixture exercises Approved only, splits the markers across different IDs and stops at refuse_publication_veto. Removing InProgress from requeue.rs:466 survives the new tests because its only InProgress case has a pending decision. Extend the existing committed-seat fixture to seed both copies for one scope, exercise each authorized edit, and assert the expected tip reaches origin through run_from. Keep the refusal before the edit as a control.'
-  created_at: 2026-12-25 00:16:21.792656+00:00
-  modified_at: 2026-12-25 00:16:21.792656+00:00
+    BUG-3000 AC1 requires testing both return targets with both marker locations. The new bug_3000_return_clears_only_matching_leases fixture exercises Approved only, splits the markers across different IDs and stops at refuse_publication_veto. Removing InProgress from requeue.rs:466 survives the new tests because its only InProgress case has a pending decision. Extend the existing committed-seat fixture to seed both copies for one scope, exercise each authorized edit, and assert the expected tip reaches origin through run_from. Keep the refusal before the edit as a control.
+  created_at: 2026-12-25T00:16:21.792656Z
+  modified_at: 2026-12-25T00:16:21.792656Z
   session_id: 01a2aa8b6d9d
 - id: 01a2aac5-27c6-7e23-900b-5e82900ba89f
   author: joe
   content: 'Advisor ruling: PR 6542: round 1, ruling 61dec264543d = brief 2e12694aa11c. At most 110 added lines. Follow the brief.'
-  created_at: 2026-12-25 01:16:17.222538+00:00
-  modified_at: 2026-12-25 01:16:17.222538+00:00
+  created_at: 2026-12-25T01:16:17.222538Z
+  modified_at: 2026-12-25T01:16:17.222538Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2aac5-5a96-75d3-bc80-d2cfb6049d56
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (PR #6542):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6542):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 292f82bba339
-
     Recorded: 2026-12-25T00:16:13.327276844+00:00
-
     Findings:
-
     1. BUG-3000 AC2 “While the punt is unresolved, ship still refuses”. On main 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 the return emits an event and leaves later signals intact. On this head pause an authorized NeedsAttention → InProgress edit after write_edit_atomically returns and before requirements_cli.rs:9415. Let a new attempt punt the same ID and exit, with its new signal mirrored to main. Resume the first edit. requeue.rs:464–493 trusts the old outcome and lists current leases, then consume_punt_signal unlinks both new copies by filename. queue_cmd/rework.rs:915 has the same window. The spec is NeedsAttention again but ship_from_seat.rs:2357–2360 sees no veto and resolve_seat_trailer at 2028 accepts NeedsAttention. Bind consumption to the resolved attempt and synchronize with new signal publication, retaining newer or ambiguous evidence. Add a deterministic interleaving regression.
-
     2. BUG-3000 AC2 “the refusal says how to resolve it”. On main 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0 punt_message displayed the reason only. Now ship_from_seat.rs:998–1026 interpolates the untrusted signal.spec into a copyable host command. A seat can put a valid PuntSignal with spec BUG-2 in BUG-1.json. Shipping BUG-1 then instructs the advisor to approve BUG-2. Shell metacharacters in that field also become executable if the command is copied. punt.rs:468 only deserializes the payload, and standalone_implementer.rs:1309 mirrors it unchanged. Derive the command from the validated host lookup ID, render it safely, and test mismatched and shell-unsafe payloads for both copies.
-
     3. BUG-3000 AC1 requires testing both return targets with both marker locations. The new bug_3000_return_clears_only_matching_leases fixture exercises Approved only, splits the markers across different IDs and stops at refuse_publication_veto. Removing InProgress from requeue.rs:466 survives the new tests because its only InProgress case has a pending decision. Extend the existing committed-seat fixture to seed both copies for one scope, exercise each authorized edit, and assert the expected tip reaches origin through run_from. Keep the refusal before the edit as a control.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-25 01:16:30.230714+00:00
-  modified_at: 2026-12-25 01:16:30.230714+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-25T01:16:30.230714Z
+  modified_at: 2026-12-25T01:16:30.230714Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2aac5-5f3b-7103-ac30-e37a6b662047
   author: joe
   content: 'PR 6542: a newer punt stays; the command names the spec asked for'
-  created_at: 2026-12-25 01:16:31.419340+00:00
-  modified_at: 2026-12-25 01:16:31.419340+00:00
+  created_at: 2026-12-25T01:16:31.419340Z
+  modified_at: 2026-12-25T01:16:31.419340Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2aaf9-9918-7552-a762-d133480874a8
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: 1be44c699f2026e5f5d255c923abc32e5aa2b3d5 and the native working-tree diff against that head. The host will create the round''s commit.
-
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1be44c699f2026e5f5d255c923abc32e5aa2b3d5 and the native working-tree diff against that head. The host will create the round's commit.
     AC1: [evidence: behavioral-test] bug_3000_edit_publishes_committed_seat checks both copies, refusal before edit and the origin tip after each advisor edit. queue_rework_tests.rs covers both return paths and matching leases.
-
     AC2: [evidence: behavioral-test] bug_3000_unresolved_returns_keep_punts checks both placements of a later marker and refusal. bug_3000_refusal_uses_lookup_id checks mismatched and shell-unsafe payloads in each location, and a command-free fallback for an unsafe lookup.
-
     AC3: N/A for this slice. Claim recovery remains open.
-
     Checked the merge-base diff, the native diff and untracked files. Both return doors pass the outcome from the transition. The host and seat use the lookup ID for the command and retain the JSON reason. The preflight covers each ID and matching lease before any removal. Equal or unreadable timestamps retain all markers, including a copy made after the decision. The existing authority and pending-decision checks precede cleanup. No contract clauses changed.
-
     Residual risk: a write between the metadata check and unlink can still be lost. The accepted window is too short for a new attempt to start, punt and be mirrored.
-
-    The three independent mutations failed on marker removal, the wrong ID and the In Progress publication veto. All four BUG-3000 tests passed. The full fixture run''s single unrelated failure at bug_home_038_seat_publish_tests.rs:6140 came from the lane Cargo wrapper overriding the negative control''s rustc-wrapper. With that test excluded, the final run passed 134 tests with one ignored. Production check, 58 CI guards, 81 gate and registry tests, format, structural checks and ratchets passed.
-
-    make check-ci-fast passed all 51 gates. The lane reported an overlay-stale warning after builds. The final test job executed the restored tree.'
-  created_at: 2026-12-25 02:13:33.548741+00:00
-  modified_at: 2026-12-25 02:13:33.548741+00:00
+    The three independent mutations failed on marker removal, the wrong ID and the In Progress publication veto. All four BUG-3000 tests passed. The full fixture run's single unrelated failure at bug_home_038_seat_publish_tests.rs:6140 came from the lane Cargo wrapper overriding the negative control's rustc-wrapper. With that test excluded, the final run passed 134 tests with one ignored. Production check, 58 CI guards, 81 gate and registry tests, format, structural checks and ratchets passed.
+    make check-ci-fast passed all 51 gates. The lane reported an overlay-stale warning after builds. The final test job executed the restored tree.
+  created_at: 2026-12-25T02:13:33.548741Z
+  modified_at: 2026-12-25T02:13:33.548741Z
   session_id: 01a2aac6c90c
   harness_version: codex-cli 0.167.0
 - id: 01a2ab02-9225-7862-90d3-3db85aae523f
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3000-punt-marker-return` at head `258ba1471a73b630c0d8f6cc6b2d9025bfbed756`.'
-  created_at: 2026-12-25 02:23:22.149251+00:00
-  modified_at: 2026-12-25 02:23:22.149251+00:00
+  created_at: 2026-12-25T02:23:22.149251Z
+  modified_at: 2026-12-25T02:23:22.149251Z
   session_id: 01a2aac6c90c
 - id: 01a2ab02-ad3a-7f10-be44-d28d01132a2c
   author: joe
   content: 'PRODUCT 2026-12-24, notes on PR 6542 at 258ba1471a7. (1) Accepted by the advisor: the check before the removal looks at one spelling per ID, the removal clears every upper and lower case spelling; two spellings cannot exist, because every writer goes through signal_path. (2) The lane''s last test run left out story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target by name; it had been red there (''the poisoned wrapper fixture must fail without the fixed decision''), probably because lanes on that host have a cargo wrapper on PATH. (3) That run also lacked the filters requeue, bug_2648 and bug_2488. Full CI runs all of them. Criterion 3 is still open and gets its own slice.'
-  created_at: 2026-12-25 02:23:28.793255+00:00
-  modified_at: 2026-12-25 02:23:28.793255+00:00
+  created_at: 2026-12-25T02:23:28.793255Z
+  modified_at: 2026-12-25T02:23:28.793255Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
-  timestamp: 2026-12-23 18:54:41.736679+00:00
+  timestamp: 2026-12-23T18:54:41.736679Z
   session_id: 01a2a321-2973-7a73-82c8-2671280c35e7
   harness_version: 2.1.357 (Claude Code)
   changes:
@@ -160,46 +132,32 @@ history:
     old_value: Resolving a punt by hand leaves its marker files, so ship --from-seat keeps refusing
     new_value: After a punt is resolved, its marker files and claim still block ship and resume
   - field_name: description
-    old_value: 'When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
-
-
-      Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
-
-
-      Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
-
-
-      ## Acceptance
-
-      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat''s commit. Tested with markers in both places.
-
-      - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
-
-      '
-    new_value: 'When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
-
+    old_value: |
+      When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
 
       Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
 
+      Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
+
+      ## Acceptance
+      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
+      - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
+    new_value: |
+      When an advisor resolves a punt by setting the spec back to Approved, the punt marker files stay. `aida ship <SPEC> --from-seat <seat>` reads those files, not the status, and keeps refusing with "PUBLISH SKIPPED: implementer punted (...)". Finished, committed work then cannot be published without a new lane.
+
+      Seen 2026-12-23 in aida-review-workbench (TASK-16), aida 0.17.0 built from bcb46fcdec5: the lane finished its commit, punted because its sandbox had no SSH key to push, the advisor set the spec back to approved, and the ship was still refused.
 
       Cause, from reading the source: the markers are `.aida/punt-signals/<SPEC>.json` in the main checkout and in the seat clone. `consume_punt_signal` (aida-cli-lib/src/standalone_implementer.rs) removes them, but it is called only from phase_driver_trait.rs (drain resume). A new lane launch also clears them. An ordinary status edit does neither.
 
-
-      The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane''s lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
-
+      The way out was blocked as well, for 30 minutes. A new lane was refused because the punted lane's lease held an unpushed commit. `aida queue work <SPEC> --resume --sandbox`, which that refusal recommends, was then refused with "holder state Unknown ... Claim record mismatch: state", because the shared claim (ttl 1800 s, creator dead, no worker) had not expired. So the recommended recovery could not run until the claim expired.
 
       ## Acceptance
-
-      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat''s commit. Tested with markers in both places.
-
+      - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
       - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
-
       - AC3: After a lane has punted and its processes have exited, the `--resume --sandbox` command that the refusal recommends starts at once, without waiting for the claim to expire. A claim whose holder may still be alive is still respected. Tested.
-
-      '
 - id: 01a2a98e-976b-7833-9cba-bfab06bdbdb9
   author: joe
-  timestamp: 2026-12-24 19:37:04.107438+00:00
+  timestamp: 2026-12-24T19:37:04.107438Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes:
   - field_name: status
@@ -207,20 +165,20 @@ history:
     new_value: Approved
 - id: 01a2aa4c-ae40-73b2-bd52-e669da22017c
   author: aida-session-start
-  timestamp: 2026-12-24 23:04:41.792080+00:00
+  timestamp: 2026-12-24T23:04:41.792080Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2aa4d-4137-73a1-be91-5e16315ad5ce
   author: dirtlab
-  timestamp: 2026-12-24 23:05:19.416005+00:00
+  timestamp: 2026-12-24T23:05:19.416005Z
   session_id: 01a2aa4c67e6
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a2aa8d-4011-7d11-bbc1-7f7013a35f01
   author: joe
-  timestamp: 2026-12-25 00:15:13.425722+00:00
+  timestamp: 2026-12-25T00:15:13.425722Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -229,11 +187,20 @@ history:
     new_value: Approved
 - id: 01a2aac7-0ccd-71f0-b027-93035f5e7292
   author: aida-session-start
-  timestamp: 2026-12-25 01:18:21.389852+00:00
+  timestamp: 2026-12-25T01:18:21.389852Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ab03-9f5a-7cf1-8082-dd65677f70f9
+  author: joe
+  timestamp: 2026-12-25T02:24:31.066873179Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
