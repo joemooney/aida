@@ -11,13 +11,23 @@ description: |-
   1. A broadcast alone never blocks the reuse of a handle.
   2. A message sent directly to the handle without a delivery record still refuses, with today's text and a count that leaves broadcasts out.
   3. The end notices of a relay run (relay_mail_outbox.rs) do not count broadcasts as undelivered mail to its label.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T23:36:08.555720548Z
-modified_at: 2026-12-25T23:36:08.555720548Z
+modified_at: 2026-12-25T23:37:33.476662803Z
 req_type: Bug
+history:
+- id: 01a2af91-2024-71c1-8420-dfd8e7f55a09
+  author: joe
+  timestamp: 2026-12-25T23:37:33.476657303Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
   branch: main
