@@ -1,5 +1,6 @@
 id: 01a2ae23-5e98-7de3-b1dd-006a8efa6703
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-727
+agreed_id: STORY-4558
 title: 'Review PR-6567: [AI:codex] fix(list): keep short IDs whole on narrow terminals (Refs STORY-4483)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ade0`) for branch `story-4483-short-id`.
@@ -25,6 +26,13 @@ feature: Uncategorized
 created_at: 2026-12-25T16:58:03.288704381Z
 modified_at: 2026-12-25T16:58:03.288704381Z
 req_type: Story
+history:
+- id: 01a2ae23-9efc-7ce0-93cc-86403e9eae35
+  author: joe
+  timestamp: 2026-12-25T16:58:19.772116586Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c4ce5e4568574bc77b1014539db5a6827b0f0edd
   branch: main
