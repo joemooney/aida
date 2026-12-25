@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:15:24.549569647Z
+modified_at: 2026-12-25T21:15:52.435198140Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -378,6 +378,12 @@ comments:
   created_at: 2026-12-25T21:15:24.949370358Z
   modified_at: 2026-12-25T21:15:24.949370358Z
   session_id: 01a2af0c4a6e
+- id: 01a2af0f-6a03-7ab3-930f-3d74f220fcde
+  author: joe
+  content: 'Advisor ruling, PR 6571 fix round 2, the last one (ruling-6571-r2.md): criterion 4 stands as written. The extended scan also looks up older commits with the same PR number, so an earlier no-complete declaration still withholds completion. This replaces the exclusion of that case in round 1. The title stays (BUG-3008).'
+  created_at: 2026-12-25T21:15:52.435198140Z
+  modified_at: 2026-12-25T21:15:52.435198140Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
