@@ -72,8 +72,8 @@ pub(crate) use rebase::{
 pub(crate) use shipping::{
     branch_in_sibling_worktree, classify_ship_default_branch, dispatch_ledger_cover,
     dispatch_ship_checkpoint, dispatch_ship_checkpoint_ledgered, find_open_approved_prs,
-    latest_merged_pr_for_branch, ledger_mandate_ship_failure, open_change_by_number,
-    open_child_prs, pr_ship_ci_wait_skip_reason, pr_ship_create_pr, pr_ship_dry_run_output,
+    latest_merged_pr_for_branch, ledger_mandate_ship_failure, open_child_prs,
+    pr_ship_ci_wait_skip_reason, pr_ship_create_pr, pr_ship_dry_run_output,
     pr_ship_dry_run_output_for_method, prepare_main_worktree_for_pr_ship_pull,
     repo_has_ci_workflows, run_optional_slice_stack_verifier,
     seat_clone_post_merge_pull_skip_reason, ship_squash_body, ShipCheckpoint,
@@ -532,16 +532,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     let pr_number = match opts.pr_number {
         Some(explicit) => {
             eprintln!("  step 1: using explicit PR-{}", explicit);
-            target_change = open_change_by_number(&project_root, explicit);
-            // BUG-574: an explicit PR-N that is already merged is "already
-            // shipped" — not a failure. Detect now so the merge step is skipped.
-            if !dry_run {
-                let mut probe_sink = crate::network_retry::NoopSink;
-                if pr_is_merged_with_sink(&project_root, explicit as u32, &mut probe_sink)
-                    == Some(true)
-                {
-                    already_merged = true;
-                }
+            if forge_kind != forge::ForgeKind::None {
+                (target_change, already_merged) =
+                    shipping::explicit_ship_target(&project_root, explicit)?;
             }
             log_ship_activity(
                 &main_worktree,
