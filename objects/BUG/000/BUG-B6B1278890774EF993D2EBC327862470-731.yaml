@@ -17,8 +17,24 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T11:13:44.213672668Z
+modified_at: 2026-12-25T11:57:17.538036700Z
 req_type: Bug
+comments:
+- id: 01a2ad10-0699-7323-980d-c8c0e9e90521
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a6dee4d7f77209a09c39764c96f18c2389f3abf5. The merge-base diff is empty. Reviewed the native working diff against HEAD and checked for untracked additions. Only status_prs.rs and in_flight_linkage_integration_tests.rs changed, 124 additions.
+
+    AC1: [evidence: behavioral-test] status_prs.rs:81–147 and in_flight_linkage_integration_tests.rs:151,166. Two targeted tests passed. The per-spec mutation counted 5 searches instead of 1. Bare matching yielded 0 merged entries instead of 1. Both mutations restored. The Git trace showed 14 searches became one with identical ordered patterns. Shared feature evidence uses one branch lookup. Inspected the empty-input guard, per-ID failure fallback, unchanged stale evidence and branch preference.
+
+    AC2: [evidence: manual-inspection] Same checkout, 203811 commits, 140-column PTY, agent builds. 17.44 s before and 14.16 s after. Traced runs took 17.77 s and 11.74 s. The live queue varied outside the finished section. The identical 14 IDs and matching displayed excerpt support comparison. Remaining work includes ancestry, branch and PR lookups.
+
+    Probes in order. The parentheses and case match Git's fixed patterns. NUL-delimited fields isolate multiline bodies and the fixture's unit separator. Zero inputs skip history, one uses the same path and duplicates share branch output. Prefix pairs, mixed case and older commits are covered. A notes-only fixture matched neither actual format. Explicit --notes would include note text in grep but not in %B, and the classifier never requests it. No authority paths or contract clauses changed. No actionable defects found.
+  created_at: 2026-12-25T11:57:17.538036700Z
+  modified_at: 2026-12-25T11:57:17.538036700Z
+  session_id: 01a2ace73783
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
   author: joe
