@@ -209,7 +209,7 @@ fn bug_3007_ordered_lookups() {
     let active = AtomicUsize::new(0);
     let pair = Barrier::new(2);
     let items = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    let results = ordered_lookups(&items, |&i| {
+    let results = ordered_lookups(&items, 4, |&i| {
         assert!(active.fetch_add(1, SeqCst) < 4);
         // A worker must finish an earlier item before it can take item 4.
         if i == 0 || i == 4 {
@@ -219,13 +219,15 @@ fn bug_3007_ordered_lookups() {
         i
     });
     assert_eq!(results, items);
-    assert!(ordered_lookups::<usize, ()>(&[], |_| unreachable!()).is_empty());
+    assert!(ordered_lookups::<usize, ()>(&[], 4, |_| unreachable!()).is_empty());
     let caller = std::thread::current().id();
     assert_eq!(
-        ordered_lookups(&[0], |_| std::thread::current().id()),
+        ordered_lookups(&[0], 4, |_| std::thread::current().id()),
         [caller]
     );
-    assert!(std::panic::catch_unwind(|| ordered_lookups(&[0, 1], |&i| assert_eq!(i, 0))).is_err());
+    assert!(
+        std::panic::catch_unwind(|| ordered_lookups(&[0, 1], 4, |&i| assert_eq!(i, 0))).is_err()
+    );
 }
 
 #[test]

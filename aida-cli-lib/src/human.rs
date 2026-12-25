@@ -16,6 +16,7 @@ use crate::{
 };
 use aida_core::DatabaseBackend;
 use aida_core::RequirementStatus;
+use aida_core::RequirementsStore as Store;
 use anyhow::Result;
 use colored::Colorize;
 use std::collections::HashSet;
@@ -481,19 +482,6 @@ pub(crate) fn specs_with_unmerged_commits(
     out
 }
 
-/// STORY-611: enumerate the specs that have a code-review surface awaiting the
-/// human — branch / open-PR specs not yet merged, the SAME surface `aida
-/// review <SPEC>` locates. Candidate set (BUG-550) = every non-archived spec
-/// that isn't `Completed` (merged) or `Rejected` (abandoned) — work that could
-/// still carry an open PR, regardless of whether someone ran `aida queue
-/// done`. For each we run the exact surface-detection `handle_review_spec`
-/// uses (`collect_git_linkage_opts` + `change_lookup_for_branch` +
-/// `classify_review_surface`) and keep only the `OpenChange` / `BranchNoChange`
-/// surfaces; `Shipped` (already merged) and `Local` (never pushed) are dropped,
-/// so the open-PR linkage — not the Done flag — is the real gate. Each row is
-/// tagged `reviewed` so the caller can split awaiting-review from the
-/// awaiting-MERGE micro-state (the REFINEMENT comment's case 3).
-/// trace:STORY-611 trace:BUG-550 | ai:claude
 /// The specs `reviews_awaiting_human` probes: not archived, completed or rejected.
 // trace:BUG-3006 | ai:claude
 pub(crate) fn review_candidates(
@@ -508,6 +496,19 @@ pub(crate) fn review_candidates(
     })
 }
 
+/// STORY-611: enumerate the specs that have a code-review surface awaiting the
+/// human — branch / open-PR specs not yet merged, the SAME surface `aida
+/// review <SPEC>` locates. Candidate set (BUG-550) = every non-archived spec
+/// that isn't `Completed` (merged) or `Rejected` (abandoned) — work that could
+/// still carry an open PR, regardless of whether someone ran `aida queue
+/// done`. For each we run the exact surface-detection `handle_review_spec`
+/// uses (`collect_git_linkage_opts` + `change_lookup_for_branch` +
+/// `classify_review_surface`) and keep only the `OpenChange` / `BranchNoChange`
+/// surfaces; `Shipped` (already merged) and `Local` (never pushed) are dropped,
+/// so the open-PR linkage — not the Done flag — is the real gate. Each row is
+/// tagged `reviewed` so the caller can split awaiting-review from the
+/// awaiting-MERGE micro-state (the REFINEMENT comment's case 3).
+/// trace:STORY-611 trace:BUG-550 | ai:claude
 pub(crate) fn reviews_awaiting_human(
     project_root: &std::path::Path,
     store: &aida_core::RequirementsStore,
@@ -544,6 +545,15 @@ pub(crate) fn reviews_awaiting_human(
         .filter(|id| unmerged.contains(&id.to_ascii_uppercase()))
         .collect();
     let combined = crate::combined_commit_log(project_root, &wanted);
+    // The linkage and change lookup of each spec, two at a time (four timed out
+    // a commit scan at load 10), in the order of `wanted`. trace:BUG-3006 | ai:claude
+    let mut pairs = crate::status_prs::ordered_lookups(&wanted, 2, |spec_id| {
+        let raw = (combined.as_deref()).map(|log| crate::records_for(log, spec_id));
+        let linkage = collect_git_linkage_prefetched(project_root, &[spec_id.clone()], raw);
+        let change = (linkage.branch.as_deref()).map(|b| change_lookup_for_branch(project_root, b));
+        (linkage, change)
+    })
+    .into_iter();
     for req in &candidates {
         let Some(spec_id) = req.spec_id.clone().or_else(|| req.agreed_id.clone()) else {
             continue;
@@ -555,15 +565,9 @@ pub(crate) fn reviews_awaiting_human(
         if !unmerged.contains(&spec_id.to_ascii_uppercase()) {
             continue;
         }
-        let ids = vec![spec_id.clone()];
-        let raw = combined
-            .as_deref()
-            .map(|log| crate::records_for(log, &spec_id));
-        let linkage = collect_git_linkage_prefetched(project_root, &ids, raw);
-        let change = linkage
-            .branch
-            .as_deref()
-            .map(|b| change_lookup_for_branch(project_root, b));
+        let Some((linkage, change)) = pairs.next() else {
+            break;
+        };
         let surface = classify_review_surface(&linkage, change);
         // BUG-582: the load-bearing invariant — a Completed/Rejected spec, or a
         // merged/never-pushed surface, is NEVER reviews-awaiting. This is the
@@ -649,10 +653,28 @@ pub(crate) fn reviews_awaiting_human(
     out
 }
 
+/// The store `aida human` loaded, and the backend's own when that is another
+/// store (`-p`), judged by where the load read.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn human_stores(
+    project_root: &std::path::Path,
+    backend: &aida_core::CachedGitBackend,
+) -> Option<(Store, Option<Store>)> {
+    let (store, source) =
+        crate::gate::dispatch_deps::load_store_for_lookup_with_path(project_root)?;
+    #[cfg(test)]
+    AFTER_LOAD.with(|hook| hook.take().map(|hook| hook(project_root)));
+    let real = backend.path().canonicalize();
+    let same = source.distributed && matches!((&source.real_path, real), (Ok(a), Ok(b)) if *a == b);
+    Some((store, (!same).then(|| backend.load().unwrap_or_default())))
+}
+#[cfg(test)]
+thread_local!(pub(crate) static AFTER_LOAD: std::cell::Cell<Option<fn(&std::path::Path)>> = const { std::cell::Cell::new(None) });
+
 pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBackend) -> Result<()> {
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
-    let store = load_store_for_lookup(&project_root).ok_or_else(|| {
+    let (store, other) = human_stores(&project_root, backend).ok_or_else(|| {
         anyhow::anyhow!(
             "no requirement store reachable from {} — run where the store is attached \
              (`aida cache rebuild` / fresh-clone auto-attach).",
@@ -769,8 +791,6 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     // One store for every section when the backend reads the store `store`
     // came from; with `-p` naming another one, they read the backend's.
     // trace:BUG-3006 | ai:claude
-    let other = (!crate::store_lookup::is_lookup_store(&project_root, backend.path()))
-        .then(|| backend.load().unwrap_or_default());
     let pending_decisions = match &other {
         None => crate::partition_decision_requests(store.requirements.clone()).0,
         Some(_) => collect_decision_requests(backend).map_or_else(|_| Vec::new(), |(p, _)| p),
