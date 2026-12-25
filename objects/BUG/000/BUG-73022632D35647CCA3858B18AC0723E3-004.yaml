@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T04:06:13.705030031Z
+modified_at: 2026-12-25T04:06:43.475053316Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2709-exact-ship-target` at head `7bd16e895b05a1336dcff179e5034cf562c97471`.'
   created_at: 2026-12-25T04:06:13.705026287Z
   modified_at: 2026-12-25T04:06:13.705026287Z
+  session_id: 01a2ab057bd5
+- id: 01a2ab61-3213-7350-be8a-023249984f6f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2709-exact-ship-target` at head `unavailable`.'
+  created_at: 2026-12-25T04:06:43.475044496Z
+  modified_at: 2026-12-25T04:06:43.475044496Z
   session_id: 01a2ab057bd5
 history:
 - id: 01a20e83-7063-7501-817b-37b14154af70
