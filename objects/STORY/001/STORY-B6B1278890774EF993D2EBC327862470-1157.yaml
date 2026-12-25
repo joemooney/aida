@@ -1,0 +1,36 @@
+id: 01a2ad38-cf54-70b1-b09c-a86274bd17fa
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1157
+title: 'Review PR-6560: [AI:claude] fix(mailbox): the short list never hides a role, built-in or with capitals (Refs BUG-2986)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-roles-visible`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6560>
+  - Branch: `bug-2986-roles-visible` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2986
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6560` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T12:41:51.188170897Z
+modified_at: 2026-12-25T12:41:51.188170897Z
+req_type: Story
+filed_at:
+  code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b927a2be7cd
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
