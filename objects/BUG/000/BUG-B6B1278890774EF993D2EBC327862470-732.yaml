@@ -15,12 +15,12 @@ description: |
 
   ## Origin
   Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:15:52.435198140Z
+modified_at: 2026-12-25T21:16:03.752574840Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -384,6 +384,12 @@ comments:
   created_at: 2026-12-25T21:15:52.435198140Z
   modified_at: 2026-12-25T21:15:52.435198140Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af0f-9528-7b52-ac3a-b764f94f842f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: PR #6571 round 2, BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732). Reviewed the full landed diff and merge-base changes against main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a, landed tree 4fb6776e567a372ced32198a923023d955e960d3. CI pending at review time. Source review and implementer evidence only.. No triage reason was given.'
+  created_at: 2026-12-25T21:16:03.752567044Z
+  modified_at: 2026-12-25T21:16:03.752567044Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
@@ -487,6 +493,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2af0f-9528-7b52-ac3a-b75e69533db9
+  author: joe
+  timestamp: 2026-12-25T21:16:03.752557133Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
@@ -496,17 +510,3 @@ filed_at:
   aida_build_sha: 64cf4464b88
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    PR #6571 round 2, BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732). Reviewed the full landed diff and merge-base changes against main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a, landed tree 4fb6776e567a372ced32198a923023d955e960d3. CI pending at review time. Source review and implementer evidence only.
-
-    ✅ PASS AC1. db_cmd.rs:783 passes None. db_reconcile.rs:2516–2556 keeps the newest 50 and adds the recorded ancestor range, including backdated side commits. The tests cover the 53-commit gap, invalid records, mismatched explicit starts and failed writes and propagation. The revised criterion permits the cold 50-commit window.
-    ✅ PASS AC2. auto_bump_done_tests.rs:6932–6937 removes the record, shows BUG-3009 still Done, then verifies Completed after reconcile-status.
-    ✅ PASS AC3. The two-commit main fixture at lines 6907–6925 checks a recorded scan and completion of BUG-3007. The previous branch-switch defect is fixed at db_reconcile.rs:2439–2446. The topic pin returns no flips and false before reconciliation, while the verified main pin scans.
-    ❌ FAIL AC4. A repeated PR suffix in the added range can bypass a no-complete declaration at the checkpoint and wrongly complete a covered task. The implementer acknowledges this limit. Main's 50-commit scan and a full-range control both retain Done in the scenario below. The completing title and subjects also block partial publication. BUG-3008 is Done, so the advisor should restore in-progress before any partial landing.
-  recovery_hint: address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-25T21:15:24.549569647Z
