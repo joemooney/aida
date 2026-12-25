@@ -1,0 +1,36 @@
+id: 01a2ad22-cbcd-78f2-a945-6ee590332316
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1156
+title: 'Review PR-6559: [AI:claude] perf(human): aida human reads open specs'' commits from the linkage index (Refs BUG-3006)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3006-human-index`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6559>
+  - Branch: `bug-3006-human-index` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3006
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6559` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T12:17:48.493300487Z
+modified_at: 2026-12-25T12:17:48.493300487Z
+req_type: Story
+filed_at:
+  code_sha: a6dee4d7f77209a09c39764c96f18c2389f3abf5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a6dee4d7f77
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
