@@ -1,5 +1,6 @@
 id: 01a2aeac-ffaa-71d1-8280-107b30f6b402
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1165
+agreed_id: STORY-4561
 title: 'Review PR-6570: [AI:claude] fix(mailbox): look up old mail only in the retained folders that name it (Refs BUG-2986)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-retained-names`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T19:28:50.926773982Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2aeae-ec10-7f41-903e-3e3f46e6a883
+  author: joe
+  timestamp: 2026-12-25T19:30:29.008988194Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
