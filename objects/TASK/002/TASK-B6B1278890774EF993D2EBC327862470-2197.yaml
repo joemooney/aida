@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:22:02.980547667Z
-modified_at: 2026-12-25T23:27:40.007419702Z
+modified_at: 2026-12-25T23:58:06.288184736Z
 req_type: Task
 comments:
 - id: 01a2af88-134d-7400-a2b3-de1d29b524b9
@@ -27,6 +27,13 @@ comments:
   created_at: 2026-12-25T23:27:40.007419702Z
   modified_at: 2026-12-25T23:27:40.007419702Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2afa3-efd0-7fe2-b9b3-9c730c0fc9f1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2197-mail-autosync-off` at head `718563152c8eb81e7384be425d06b5dcbc97227e`.'
+  created_at: 2026-12-25T23:58:06.288179682Z
+  modified_at: 2026-12-25T23:58:06.288179682Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2af85-4e17-72e2-b5b4-cbc21c09182e
   author: joe
