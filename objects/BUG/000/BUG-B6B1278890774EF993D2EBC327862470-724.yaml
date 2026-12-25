@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T04:51:18.110556667Z
+modified_at: 2026-12-25T04:51:21.095547872Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36272801
@@ -226,6 +226,13 @@ comments:
   content: 'PR 6548: three findings at f9bd76f9836'
   created_at: 2026-12-25T04:51:11.137615450Z
   modified_at: 2026-12-25T04:51:11.137615450Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab8a-0e5d-7861-8c87-c40b4c05bdf0
+  author: joe
+  content: 'PRODUCT 2026-12-24: criterion 3 follows the advisor''s ruling 9105cfbc2b67 on PR 6548. A release command for later would promise too much: after the expiry the heal still refuses a claim with a live worker and every process-backed claim. So the refusal names the time and the check to run then, no command and no ID.'
+  created_at: 2026-12-25T04:51:21.095547872Z
+  modified_at: 2026-12-25T04:51:21.095547872Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
