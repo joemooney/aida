@@ -1,36 +1,4 @@
 - user_id: claude-implementer-1103
-  requirement_id: 01a2addc-999f-7fb3-bfda-01d1bc94085b
-  position: 1000
-  added_by: claude-implementer-1103
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-25T15:42:32.524706807Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1103
-  requirement_id: 01a2adff-753f-73a1-952a-5849aa0ea1b9
-  position: 2000
-  added_by: claude-implementer-1103
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-25T16:48:46.674866642Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1103
-  requirement_id: 01a2ae74-dfc5-7ca2-a14c-f273858b4d1c
-  position: 3000
-  added_by: claude-implementer-1103
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-25T18:28:15.294873380Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1103
-  requirement_id: 01a2aeac-ffaa-71d1-8280-107b30f6b402
-  position: 4000
-  added_by: claude-implementer-1103
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-25T19:29:38.312289443Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-implementer-1103
   requirement_id: 01a2aef5-14e3-7401-996c-f70635329fbf
   position: 5000
   added_by: claude-implementer-1103
