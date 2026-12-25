@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T00:13:08.485606829Z
+modified_at: 2026-12-25T00:13:34.002650323Z
 req_type: Bug
 comments:
 - id: 01a2aa81-75bb-7ab0-bf55-c6808c4ecc96
@@ -41,6 +41,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3000-punt-marker-return` at head `292f82bba339078e38f98d07c9f58f50f9fa8947`.'
   created_at: 2026-12-25T00:13:08.485603829Z
   modified_at: 2026-12-25T00:13:08.485603829Z
+  session_id: 01a2aa4c67e6
+- id: 01a2aa8b-bbb2-7211-988d-04bedcc35d5e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3000-punt-marker-return` at head `unavailable`.'
+  created_at: 2026-12-25T00:13:34.002646472Z
+  modified_at: 2026-12-25T00:13:34.002646472Z
   session_id: 01a2aa4c67e6
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
