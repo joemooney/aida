@@ -2142,6 +2142,9 @@ fn print_table(rows: &[StatusRow], list: bool) -> bool {
         return false;
     }
     let lines = schedule_table(rows, list, crate::markdown_render::terminal_width());
+    if lines.is_empty() {
+        return false;
+    }
     println!("{}", lines.join("\n"));
     true
 }
@@ -2196,11 +2199,18 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
         sizes[i] = 0;
     }
     let fixed = total - sizes[3] - 24;
-    let space = width.saturating_sub(fixed);
+    let mut space = width.saturating_sub(fixed);
+    if space < 20 + 14 {
+        sizes[3] = 0;
+        space += 3; // Reclaim Schedule's padding and separator.
+    }
+    if space < 14 {
+        return Vec::new();
+    }
     sizes[3] = sizes[3].min(space.saturating_sub(24).max(20));
-    sizes[what] = space.saturating_sub(sizes[3]).max(14);
+    sizes[what] = space - sizes[3];
 
-    let mut shortened = false;
+    let mut shortened = sizes[3] == 0;
     for row in &mut cells {
         for i in [3, what] {
             let value = clean(&row[i]);
@@ -2213,7 +2223,10 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     let mut lines = render(columns, &cells, width);
     if shortened {
         let command = if list { "list" } else { "status" };
-        lines.push(format!("Full text: aida schedule {command} --json"));
+        let hint = format!("Full text: aida schedule {command} --json");
+        if hint.width() <= width {
+            lines.push(hint);
+        }
     }
     lines
 }
@@ -2372,6 +2385,47 @@ fn story_4483_schedule_tables() {
             assert!(lines[3].contains(&short_time(&rows[0].next_due)));
             assert!(lines[4].contains("unreadable") && lines[5].contains(" - "));
         }
+    }
+
+    let routes = &mut rows[1..];
+    for row in routes.iter_mut() {
+        row.enabled = true;
+        row.status = "pending".into();
+        row.schedule = "on CronJobFailed:foo".into();
+        row.command = "check the logs".into();
+        row.last_run = "(never)".into();
+        row.next_due = "-".into();
+    }
+    for list in [true, false] {
+        let lines = schedule_table(routes, list, 80);
+        for (line, row) in lines[3..5].iter().zip(routes.iter()) {
+            assert!(line.contains(&format!(" {} ", row.name)), "{line}");
+        }
+        assert!(lines.iter().all(|line| line.width() <= 80));
+        assert!(!lines[1].contains("Schedule"));
+        let command = if list { "list" } else { "status" };
+        assert_eq!(
+            lines.last().unwrap(),
+            &format!("Full text: aida schedule {command} --json")
+        );
+        for width in [32, 60] {
+            assert!(schedule_table(routes, list, width).is_empty());
+        }
+        let minimum = if list { 70 } else { 71 };
+        assert!(schedule_table(routes, list, minimum - 1).is_empty());
+        assert!(schedule_table(routes, list, minimum)[3].contains(&routes[0].name));
+        let with_schedule = schedule_table(routes, list, minimum + 23);
+        assert!(with_schedule[1].contains("Schedule"));
+        assert!(with_schedule
+            .iter()
+            .all(|line| line.width() <= minimum + 23));
+    }
+    routes[1].enabled = false;
+    routes[1].status = "disabled".into();
+    for list in [true, false] {
+        let lines = schedule_table(&routes[1..], list, 80);
+        assert!(lines[3].contains(long) && lines[3].contains("disabled"));
+        assert!(lines.iter().all(|line| line.width() <= 80));
     }
 }
 
