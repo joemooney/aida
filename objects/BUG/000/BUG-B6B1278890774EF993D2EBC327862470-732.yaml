@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T18:18:02.729224905Z
+modified_at: 2026-12-25T19:58:41.670984025Z
 req_type: Bug
 comments:
 - id: 01a2adc3-fa96-7473-be66-c135da6d29cd
@@ -42,6 +42,153 @@ comments:
   created_at: 2026-12-25T17:37:12.245366015Z
   modified_at: 2026-12-25T17:37:12.245366015Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2aec8-c1bd-74e2-907d-fca889f479da
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9cf3b62c300ee428cfc8f81b27ebc858128ab6d4 and the native working-tree diff, 180 added lines. No untracked additions.
+    AC1: [evidence: behavioral-test] auto_bump_done_tests.rs:6898 and :6955 cover the 53-commit gap, a later Done transition, a mismatched explicit base and a backdated merge.
+    AC2: [evidence: behavioral-test] auto_bump_done_tests.rs:6914 shows Done without the checkpoint and Completed after reconcile-status.
+    AC3: [evidence: behavioral-test] auto_bump_done_tests.rs:2103 passed on short history.
+    AC4: [evidence: behavioral-test] The 176-test final run includes existing eligibility, hold and reopening tests. auto_bump_done_tests.rs:6974 verifies a failed write, retry and unconfirmed push.
+    The scan pins HEAD, validates exactly one full SHA, and deduplicates by commit after reading the newest 50 first. The explicit base must match the saved SHA exactly. Invalid, unknown and rewritten checkpoints use the normal window. The shared state helper uses atomic replacement. A concurrent older scan may cause extra replay. A checkout without a usable base still needs manual replay for older misses.
+    Draft updates, held-list persistence and post-write reload can fail without returning Err. These paths now withhold the checkpoint. Existing completion eligibility and authority checks stay in place. The store-writer inventory adds the local checkpoint sink. The implementer review leaves the independent approval to the dispatched reviewer.
+
+    # BUG-3008 — validation for the host PR
+
+    Base origin/main 9cf3b62c300ee428cfc8f81b27ebc858128ab6d4, branch bug-3008-scan-window. Native git log --format=%s origin/main..HEAD returned no subjects. The host will have the commit subject after publication.
+
+    The scan pins HEAD and processes the newest 50 before unique commits in the recorded range. The checkpoint stays behind on draft-write, held-list save, post-write reload and range-log failure, as well as incomplete recovery and unconfirmed propagation. Manual replay repaired a missed landing with no checkpoint. Independent approval required.
+
+    ## Mutation results
+
+    Each run used a real Git fixture and returned 101. The line numbers are from the mutation runs before final formatting and inventory edits.
+
+    ### 1. Only newest 50
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_window_and_replay' (1750545) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6911:5:
+    assertion failed: has_flip(&scan(None), "BUG-3008")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.09s
+    ```
+
+    ### 2. Only range
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_window_and_replay' (1755244) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6926:5:
+    assertion failed: has_flip(&scan(None), "BUG-3010")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.17s
+    ```
+
+    ### 3. Malformed input suppresses scan
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_window_and_replay' (1758413) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6935:9:
+    assertion failed: has_flip(&scan(None), id)
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.21s
+    ```
+
+    ### 4. Advance on mismatched explicit start
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_window_and_replay' (1764231) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6949:5:
+    assertion `left == right` failed
+      left: "039ed92398c7e330e8d5bad49ca649bc8715dea7"
+     right: "9041d0e334bd1139c9703709b8db1df0bc4f3d96"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.35s
+    ```
+
+    ### 5. Count instead of range
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_late_merge' (1771472) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6970:5:
+    assertion failed: has_flip(&flips, "BUG-3008")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.20s
+    ```
+
+    ### 6. Write after successful scan before propagation
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_write_and_push_failures' (1793140) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6995:5:
+    assertion `left == right` failed
+      left: "a302602af159df71c6b72114b3ceda44da35de64\n"
+     right: "3eb5198df44dbc40c0439ab4c6f64b01a936f293\n"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.31s
+    ```
+
+    ### 7. Write on Err
+
+    ```
+    thread 'auto_bump_done_tests::bug_3008_write_and_push_failures' (1789859) panicked at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6989:5:
+    assertion `left == right` failed
+      left: "861882eadcd9e660551f724248596a73edcf8f11\n"
+     right: "b0a099e684220c33d6250f5fe7a431d9f2c49d89\n"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17007 filtered out; finished in 0.15s
+    ```
+
+    An additional early-write probe before status writes failed at line 6989. Mutation 6 above isolates the unconfirmed push.
+
+    ## Gates
+
+    ```
+
+    python3 -m unittest tests/test_ci_structural_guards.py
+
+    Ran 11 tests in 3.071s
+    OK
+
+    python3 scripts/check-ratchets.py --only-set
+
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_3008
+
+    18:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17005 filtered out; finished in 0.61s
+
+    make check-ci-fast (rc=0), including cargo fmt --all -- --check
+
+    ok    Check formatting  (16.2s)
+
+    lane job j20261225T193417100-2-0-910f55d1abf1 finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T193417100-2-0-910f55d1abf1.out)
+
+    cargo check --profile agent -p aida-cli-lib (rc=0)
+
+        Finished `agent` profile [optimized] target(s) in 1m 25s
+
+    lane job j20261225T194053338-2-0-d2b986098b33 finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T194053338-2-0-d2b986098b33.out)
+
+    cargo build --profile agent -p aida-cli (rc=0)
+
+        Finished `agent` profile [optimized] target(s) in 5m 18s
+
+    lane job j20261225T194221577-2-0-335560dd1d31 finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T194221577-2-0-335560dd1d31.out)
+
+    cargo test --profile agent -p aida-ci-guards --lib (rc=0)
+
+        Finished `agent` profile [optimized] target(s) in 8.33s
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+
+    lane job j20261225T194741966-2-0-a45df99cffab finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T194741966-2-0-a45df99cffab.out)
+
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests (rc=0)
+
+        Finished `agent` profile [optimized] target(s) in 7m 03s
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 16925 filtered out; finished in 3.80s
+
+    lane job j20261225T194758180-2-0-822594672a7d finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T194758180-2-0-822594672a7d.out)
+
+    cargo test --profile agent -p aida-cli-lib --lib -- auto_bump bug_3008 store_pull_coalesce (rc=0)
+
+        Finished `agent` profile [optimized] target(s) in 2m 46s
+    test result: ok. 176 passed; 0 failed; 0 ignored; 0 measured; 16832 filtered out; finished in 12.97s
+
+    lane job j20261225T195508256-2-0-e7257c103a5d finished: exit 0 (full output: /home/dirtlab/ai/aida/.aida/lane-jobs/01a2ae6bcf3c/j20261225T195508256-2-0-e7257c103a5d.out)
+
+    ```
+  created_at: 2026-12-25T19:58:41.670984025Z
+  modified_at: 2026-12-25T19:58:41.670984025Z
+  session_id: 01a2ae6bcf3c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
