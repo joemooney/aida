@@ -15,12 +15,12 @@ description: |
   - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
   - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
   - AC3: If the claim of a lane that has ended is still valid, the refusal names the time at which it expires and the command that releases it afterwards. No claim is released or refused differently than today. Tested.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T04:47:50.424581696Z
+modified_at: 2026-12-25T04:50:51.398339082Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36272801
@@ -192,6 +192,12 @@ comments:
   created_at: 2026-12-25T04:47:50.724255921Z
   modified_at: 2026-12-25T04:47:50.724255921Z
   session_id: 01a2ab849196
+- id: 01a2ab89-9986-7ef1-80b5-e349c229b0a0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, PR 6548, request changes. Reviewed the full landed diff against protected main and merge base c35784c582f3b5ed2492e72a9f099ff1e91b00d1, tree 58fd639a4a726f266afe323a42b841caf56904e3. CI pending at review time. Source review and existing evidence only. BUG-3000 bug protocol (the PR touches at least one test file) met by inline tests in aida-cli-lib/src/coordination.rs. The original criteria list flagged all three as untraced. The completing title and sole commit both end in (BUG-3000). The spec is in-progress.. No triage reason was given.'
+  created_at: 2026-12-25T04:50:51.398328786Z
+  modified_at: 2026-12-25T04:50:51.398328786Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
@@ -362,6 +368,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2ab89-9986-7ef1-80b5-e331859e9628
+  author: joe
+  timestamp: 2026-12-25T04:50:51.398312088Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
@@ -372,15 +386,3 @@ filed_at:
   vendor: claude
   session: 01a2a321-2973-7a73-82c8-2671280c35e7
   harness_version: 2.1.357 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, PR 6548, request changes. Reviewed the full landed diff against protected main and merge base c35784c582f3b5ed2492e72a9f099ff1e91b00d1, tree 58fd639a4a726f266afe323a42b841caf56904e3. CI pending at review time. Source review and existing evidence only. BUG-3000 bug protocol (the PR touches at least one test file) met by inline tests in aida-cli-lib/src/coordination.rs. The original criteria list flagged all three as untraced. The completing title and sole commit both end in (BUG-3000). The spec is in-progress.
-    BUG-b6b1278890774ef993d2ebc327862470-724.AC1 verified by cargo test -p aida-cli-lib bug_3000_edit_publishes_committed_seat on the pinned base (PRs 6542 and 6545). The fixture seeds both copies, checks the veto, applies each authorized return, then checks the origin tip and marker removal. It also covers a linked advisor worktree.
-    BUG-b6b1278890774ef993d2ebc327862470-724.AC2 verified by cargo test -p aida-cli-lib bug_3000_refusal_uses_lookup_id and cargo test -p aida-cli-lib bug_3000_unresolved_returns_keep_punts on the pinned base. The fixtures check the approval instruction and retention of unresolved signals. AC1 and AC2 have existing tests outside this final slice.
-    BUG-b6b1278890774ef993d2ebc327862470-724.AC3 verified by source inspection of cargo test -p aida-cli-lib bug_3000_refusal_says_when_the_claim_expires and cargo test -p aida-cli-lib bug2655_force_refuses_fresh_or_live_creator_preserving_claim, with the PR's reported 143 passing tests. The ordinary local bound ended claim gets heartbeat + TTL + 1 second rounded up to a minute and the exact generation command. The refusal preserves the claim. The diff changes neither admission nor healing predicates. The new command needs safe rendering and accurate eligibility wording. The fractional countdown also needs correction.
-  recovery_hint: address the review findings, move BUG-3000 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-25T04:47:50.424581696Z
