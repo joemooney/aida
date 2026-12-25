@@ -12,13 +12,23 @@ description: |
   ACCEPTANCE
   - [ ] 1. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches, not seconds.
   - [ ] 2. Measured on the same repository, before and after: under 15 s. What is left is written down here.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T11:07:43.972409472Z
-modified_at: 2026-12-25T11:07:43.972409472Z
+modified_at: 2026-12-25T11:08:22.536120397Z
 req_type: Bug
+history:
+- id: 01a2ace3-3a88-7111-a94d-9d590dd4f3de
+  author: joe
+  timestamp: 2026-12-25T11:08:22.536114438Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2
   branch: main
