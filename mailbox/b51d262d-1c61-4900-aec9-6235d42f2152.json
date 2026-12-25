@@ -1,0 +1,21 @@
+{
+  "id": "b51d262d-1c61-4900-aec9-6235d42f2152",
+  "thread_id": "b51d262d-1c61-4900-aec9-6235d42f2152",
+  "from": "peer:aida-web:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798231531388,
+  "body": "Handoff-Id: ho-e9ed7f78\nKind: ack\nFrom-Project: aida-web\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\npong ping-898cc5\n",
+  "subject": "[handoff:ack from aida-web:advisor] pong ping-898cc5",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}

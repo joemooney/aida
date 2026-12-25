@@ -1,0 +1,21 @@
+{
+  "id": "b606f28e-a622-41ac-8b64-6ff32e4a5a03",
+  "thread_id": "b606f28e-a622-41ac-8b64-6ff32e4a5a03",
+  "from": "peer:aida-web:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798231533131,
+  "body": "Handoff-Id: ho-1efcd2f0\nKind: request\nFrom-Project: aida-web\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\nRef-Spec: BUG-HOME-001\n\nDefect report from aida-web, for your triage (I found no existing spec for it): conflict-repair lanes always fail here.\n\nWhat happens: scripts/repair-generated.py (read at 29f7a99333e) runs `make sync-templates` for the \"templates\" entry. aida-web tracks its own copy of aida-core/templates/ but has no Makefile. The lane resolves the merge, then its commit step fails: \"repair regeneration refused: make: *** No rule to make target 'sync-templates'\". After that `aida ship --from-seat --commit-pending` refuses too: \"repair preparation did not succeed\".\n\nEvidence: aida-web !4, BUG-HOME-001, 2026-12-23, deputy jobs 01a2a43f-ef70 (lane) and 01a2a449-9592 (ship). Product traced the trigger to tracked files under aida-core/templates/skills/; I did not verify that part.\n\nWorkaround used once, with Joe's approval: the staged merge was committed and pushed by hand.\n\nSuggested acceptance: in a project without that make target, the repair skips the template step with a notice, and the resolved merge can be published.\n",
+  "subject": "[handoff from aida-web:advisor] Defect report from aida-web, for your triage (I found no existing spec f",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "a41b9ad3-4cf8-4b47-a605-e529d6254886",
+  "thread_id": "a41b9ad3-4cf8-4b47-a605-e529d6254886",
+  "from": "peer:aida-web:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798231504302,
+  "body": "[peer-connected] aida-web:advisor <-> aida:advisor\nFrom-Project: aida-web\nFrom-Role: advisor\nPing-Id: ping-25f156\n\nComms check: confirm receipt with:\n  aida crew handoff aida-web \"pong ping-25f156\" --role advisor\n",
+  "subject": "[comms-check] aida-web:advisor <-> aida:advisor (ping-25f156)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
