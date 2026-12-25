@@ -20,8 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T00:15:13.425735843Z
+modified_at: 2026-12-25T00:16:21.792659911Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:9708f787
 comments:
 - id: 01a2aa81-75bb-7ab0-bf55-c6808c4ecc96
   author: dirtlab
@@ -48,6 +50,18 @@ comments:
   created_at: 2026-12-25T00:13:34.002646472Z
   modified_at: 2026-12-25T00:13:34.002646472Z
   session_id: 01a2aa4c67e6
+- id: 01a2aa8e-4b20-7100-a668-16cb12af6023
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9708f787
+
+    from-review:PR-6542
+    Reviewed sha: 292f82bba339078e38f98d07c9f58f50f9fa8947
+
+    BUG-3000 AC1 requires testing both return targets with both marker locations. The new bug_3000_return_clears_only_matching_leases fixture exercises Approved only, splits the markers across different IDs and stops at refuse_publication_veto. Removing InProgress from requeue.rs:466 survives the new tests because its only InProgress case has a pending decision. Extend the existing committed-seat fixture to seed both copies for one scope, exercise each authorized edit, and assert the expected tip reaches origin through run_from. Keep the refusal before the edit as a control.
+  created_at: 2026-12-25T00:16:21.792656367Z
+  modified_at: 2026-12-25T00:16:21.792656367Z
+  session_id: 01a2aa8b6d9d
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
