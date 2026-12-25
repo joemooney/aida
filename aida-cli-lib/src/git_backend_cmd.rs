@@ -420,7 +420,7 @@ where
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — the ID
     // column fits the widest RENDERED id (labels and `[ids]` widths
     // applied), never narrower than the historical column.
-    let display_ids: Vec<String> = reqs
+    let mut display_ids: Vec<String> = reqs
         .iter()
         .map(|req| {
             // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude —
@@ -494,6 +494,17 @@ where
             id_w = id_w
                 .min(total.saturating_sub(fixed + status_w + reserve))
                 .max(if options.show_origin { 12 } else { 14 });
+            // trace:STORY-4483 | ai:codex
+            if !options.show_origin && id_w < widest_id {
+                for (req, cell) in reqs.iter().zip(&mut display_ids) {
+                    let agreed = req.agreed_id.as_deref().map(str::trim);
+                    if let Some(id) = agreed.filter(|s| !s.is_empty()) {
+                        *cell = aida_core::node_alias::display_spec_id(id);
+                    }
+                }
+                let widths = display_ids.iter().map(|d| d.chars().count());
+                id_w = widths.max().unwrap_or(0).clamp(14, id_w);
+            }
             display_ids
                 .into_iter()
                 .map(|d| shorten_id_cell(&d, id_w))
@@ -727,6 +738,78 @@ mod list_title_width_tests {
             drivers: [(attention.id, "last activity 14d ago".into())].into(),
         };
         render_list_table(&[attention, approved], &options, |_| (false, false, false))
+    }
+
+    fn short_id_table(width: Option<usize>, local_only: bool) -> Vec<String> {
+        let _glyphs = crate::test_env::EnvVarsGuard::apply(&[("AIDA_GLYPHS", Some("unicode"))]);
+        let mut task = summary();
+        task.req_type = "task".into();
+        task.status = "NeedsAttention".into();
+        task.agreed_id = Some("TASK-3048".into());
+        task.spec_id = Some("TASK-HOME-786".into());
+        let mut story = task.clone();
+        story.req_type = "story".into();
+        story.agreed_id = Some("STORY-4198".into());
+        story.spec_id = Some("STORY-HOME-1071".into());
+        if local_only {
+            task.agreed_id = None;
+            task.spec_id = Some("TASK-10D80FB9BDD94E83A14E570A311AC5A5-001".into());
+        }
+        let options = ListTableOptions {
+            show_origin: false,
+            show_tags: false,
+            no_glyph: false,
+            flow_header: String::new(),
+            terminal_width: width,
+            drivers: Default::default(),
+        };
+        render_list_table(&[task, story], &options, |_| (false, false, false))
+            .iter()
+            .map(|line| strip_ansi_color(line))
+            .collect()
+    }
+
+    #[test]
+    fn short_ids_at_80_columns() {
+        let lines = short_id_table(Some(80), false);
+        let header = &lines[0];
+        let column = |line: &str, word: &str| visible_width(line.split_once(word).unwrap().0);
+        assert_eq!(column(header, "Type"), 15);
+        assert!(lines.iter().all(|line| visible_width(line) <= 80));
+        let expected = [("TASK-3048", "task"), ("STORY-4198", "story")];
+        for (row, (id, ty)) in lines[2..].iter().zip(expected) {
+            assert_eq!(row.split_once(ty).unwrap().0.trim_end(), id);
+            for (label, cell) in [
+                ("Type", ty),
+                ("Status", "⚠"),
+                ("Priority", "medium"),
+                ("Title", "A deliberately"),
+            ] {
+                assert_eq!(column(row, cell), column(header, label));
+            }
+            assert!(visible_width(row) - column(row, "A deliberately") >= 24);
+        }
+    }
+
+    #[test]
+    fn short_ids_at_160_columns() {
+        let lines = short_id_table(Some(160), false);
+        assert!(lines[2].starts_with("TASK-3048 (TASK-HOME-786) "));
+        assert!(lines[3].starts_with("STORY-4198 (STORY-HOME-1071) "));
+    }
+
+    #[test]
+    fn short_ids_with_long_local_id() {
+        let lines = short_id_table(Some(80), true);
+        assert!(lines[3].starts_with("STORY-4198 "));
+        assert!(lines[2].starts_with("TASK-10D8…-001 "), "{}", lines[2]);
+    }
+
+    #[test]
+    fn short_ids_piped() {
+        let lines = short_id_table(None, false);
+        assert_eq!(lines[2], "TASK-3048 (TASK-HOME-786)    task         ⚠ NeedsAttention medium     A deliberately very long title that must be clipped before it can wrap the human table");
+        assert_eq!(lines[3], "STORY-4198 (STORY-HOME-1071) story        ⚠ NeedsAttention medium     A deliberately very long title that must be clipped before it can wrap the human table");
     }
 
     #[test]
