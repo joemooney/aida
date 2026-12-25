@@ -1,0 +1,36 @@
+id: 01a2ab47-5d17-7c10-be0c-50fc71115da5
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1149
+title: 'Review PR-6546: [AI:claude] fix(init): the force-add hint and a failing staged check keep the Codex backup out too (Refs STORY-3315)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2ab38`) for branch `story-3315-init-backup-hint`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6546>
+  - Branch: `story-3315-init-backup-hint` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3315
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6546` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T03:38:30.551973858Z
+modified_at: 2026-12-25T03:38:30.551973858Z
+req_type: Story
+filed_at:
+  code_sha: 9b4ac96679f26e2b39c65339665b24e3ded62915
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9b4ac96679f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
