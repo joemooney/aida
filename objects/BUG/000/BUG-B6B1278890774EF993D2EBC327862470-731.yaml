@@ -1,0 +1,30 @@
+id: 01a2ace2-a3e4-7860-8490-7d66904ccabd
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-731
+agreed_id: BUG-3007
+title: 'aida queue list takes 34 s at a terminal: one full history search per finished spec'
+description: |
+  Split from BUG-3006 (its criterion 2), because the files are separate and the two fixes need not wait for each other.
+
+  MEASURED on 2026-12-25 in a repository with 201,055 commits on all refs: `aida queue list` at a terminal takes 34 s; piped it takes 0.3 s, because the section on finished work is left out there.
+
+  CAUSE, from a trace of every child process: `status_prs.rs::classify_in_flight_specs` runs `git log --all -F -1 --grep "(ID)"` once for each finished spec (14 times, about 2 s each), plus `git branch --all --contains` (0.8 s) for each one that is not on main. One search for all 14 IDs takes 2.4 s.
+
+  ACCEPTANCE
+  - [ ] 1. `aida queue list` starts one history search for all finished specs together, and puts each spec in the same group as before. A test counts the searches, not seconds.
+  - [ ] 2. Measured on the same repository, before and after: under 15 s. What is left is written down here.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T11:07:43.972409472Z
+modified_at: 2026-12-25T11:07:43.972409472Z
+req_type: Bug
+filed_at:
+  code_sha: 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9c74e50b599
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
