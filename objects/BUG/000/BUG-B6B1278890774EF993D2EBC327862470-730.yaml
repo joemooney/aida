@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T15:45:41.422687869Z
+modified_at: 2026-12-25T15:46:29.124815251Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
@@ -98,6 +98,12 @@ comments:
   created_at: 2026-12-25T15:45:41.422676377Z
   modified_at: 2026-12-25T15:45:41.422676377Z
   session_id: 01a2addeb5f2
+- id: 01a2ade1-d94c-72c1-a7e3-b1fecbbf80f0
+  author: joe
+  content: 'Advisor ruling aafc00b93562 on PR 6565 at 081b8467e85: the request-changes finding is correct but narrow (aida human compares the backend with a fresh store discovery instead of the source of the loaded store; needs -p plus a settings change within two seconds, or a fallback to an old requirements file). Display only, nothing written. It lands on ruling after full CI. First point of the next slice: load_store_for_lookup_with_path, compare the captured source, test with two stores; and the doc comment of reviews_awaiting_human back above its function.'
+  created_at: 2026-12-25T15:46:29.124815251Z
+  modified_at: 2026-12-25T15:46:29.124815251Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
