@@ -3,12 +3,12 @@ spec_id: BUG-73022632d35647cca3858b18ac0723e3-004
 agreed_id: BUG-2709
 title: Unattended numbered ship can lose spec supervision when the target is missing from the open-change list
 description: Observed during STORY-3038 round 4 using the native ship fixture with an attested approval, green CI, an empty open-PR list and successful direct PR metadata. From main, the command reached the fake forge merge after a same-head size withdrawal. pr_cmd/mod.rs uses optional open_change_by_number output for the branch and title used in supervised admission. Investigate the missing or truncated list case, resolve the numbered target directly or refuse incomplete evidence, and retain the existing already-merged recovery behavior.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T04:33:55.324954213Z
+modified_at: 2026-12-25T04:46:04.338004196Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -153,6 +153,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2ab85-3831-70a3-9d08-7e23e34099d3
+  author: aida-session-start
+  timestamp: 2026-12-25T04:46:04.338001552Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   aida_version: 0.16.0
