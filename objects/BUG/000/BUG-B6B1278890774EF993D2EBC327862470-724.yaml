@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T05:44:28.670781043Z
+modified_at: 2026-12-25T05:44:31.718420887Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36272801
@@ -254,6 +254,13 @@ comments:
   content: Reference merge `7416671f1211b85458df848ee6806f5cf2d86c6e` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-25T05:43:08.041314175Z
   modified_at: 2026-12-25T05:43:08.041314175Z
+- id: 01a2abba-bdbb-77b1-b3e6-249dfe5e8287
+  author: joe
+  content: 'PRODUCT 2026-12-24: completed. AC1 and AC2: PR 6542 and PR 6545 (the linked worktree), tests bug_3000_edit_publishes_committed_seat and its neighbours; both are in the installed build c35784c582f. AC3: PR 6548 (landed 22:41, 89044ae34ae), table test bug_3000_refusal_says_when_the_claim_expires; review approved without findings. Not seen live yet: the new refusal text, because the installed build is older than PR 6548; to be looked at when a lane is next refused by a claim.'
+  created_at: 2026-12-25T05:44:31.718420887Z
+  modified_at: 2026-12-25T05:44:31.718420887Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
