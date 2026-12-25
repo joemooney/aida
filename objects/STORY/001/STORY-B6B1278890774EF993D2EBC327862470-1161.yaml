@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T21:18:31.475272287Z
+modified_at: 2026-12-25T23:08:35.130156386Z
 req_type: Story
 comments:
 - id: 01a2adb6-5307-7701-8d4c-cc1adc88b7bc
@@ -43,6 +43,25 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-1161-list-json` at head `29f7a99333e3f48a20713cd8aff0cc07a6c64b5a`.'
   created_at: 2026-12-25T21:16:17.000930964Z
   modified_at: 2026-12-25T21:16:17.000930964Z
+- id: 01a2af76-9be4-77b1-be33-ecd3394e14f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a and the native working diff. The branch matches origin/main and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] mailbox.rs:861 derives counts from the ordered ID vectors. story_1843_mailbox_view_tests.rs:1675 checks every row against list_summaries, including broadcast and direct mail, equal timestamps, urgent IDs, and an unknown latest time.
+    AC2: [evidence: behavioral-test] mailbox_cmd.rs:1028 projects all summaries before the terminal filter. The old lane recipient assertion at :2292 failed when short_list was applied.
+    AC3: [evidence: behavioral-test] mailbox_cmd.rs:2208 runs both JSON spellings and compares mailbox file paths and bytes. It checks one compact line and the stranded conflict.
+    AC4: [evidence: behavioral-test] The missing seat delivery test and the stderr comparison check partial evidence. The empty list has an empty array and a false flag.
+    AC5: [evidence: behavioral-test] The role holder receipt counts as read. mailbox_logical.rs:2275 uses retained names only for a complete listing. The four-entry ceiling test at story_1843_mailbox_view_tests.rs:1765 verifies the retained receipt and partial flag.
+    AC6: [evidence: manual-inspection] Both outputs use the same evidence pass. The projection borrows the existing strings. The product seat will measure the real mailbox before review.
+
+    I checked exact recipient and ID spelling, JSON escaping through serde, null timestamps, zero and multiple rows, and failed retained enumeration under the existing probe budget. No new authority paths or changed contract blocks. I added the missing store objects directory to the process fixture and compared its partial flag with the actual warning. All four mutations failed at their assertions. The final filter ran 66 CLI tests with two existing ignored child helpers, and 347 core mailbox tests passed. All 51 fast gates passed.
+  created_at: 2026-12-25T23:08:35.130156386Z
+  modified_at: 2026-12-25T23:08:35.130156386Z
+  session_id: 01a2af11880b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2adde-40eb-7312-ae57-49bf752b294b
   author: joe

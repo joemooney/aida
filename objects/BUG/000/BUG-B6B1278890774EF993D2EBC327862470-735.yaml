@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-25T22:23:37.967903478Z
+modified_at: 2026-12-25T23:14:09.813186370Z
 req_type: Bug
 comments:
 - id: 01a2aeca-245c-7783-962c-73a8f1b27120
@@ -37,6 +37,26 @@ comments:
   created_at: 2026-12-25T20:00:12.656979465Z
   modified_at: 2026-12-25T20:00:12.656979465Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af7b-b57d-74c2-97c6-1566af72bd4f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e684001f6483f4eae26b51ce04543b839e0a7703 and the five pending files in the native worktree. The merge-base diff was empty before these edits.
+
+    AC1: [evidence: behavioral-test] BUG-3011. shipped_linkage.rs:521,673,742 and requirements_cli.rs:7308 use the stored status, scan completeness and all landing groups. story_1649_shipped_linkage_tests.rs:468,490 check the complete line for one and two parts, Completed, both orders of mixed commits, multiple groups, a body item and incomplete history. The trace-only fixture at line 374 still reports true. Mutations 1–3 failed on the intended assertions.
+
+    AC2: [evidence: behavioral-test] BUG-3010. shipped_linkage.rs:269,700 and doctor_root.rs:2357 use the installed label independent of display settings, case-insensitive log filtering and whole uppercase tokens. Tests at lines 530–591 cover the alias, lowercase UUID, warning, shorter prefix, bookkeeping, legacy inner token and Git counts for both refs. Mutations 4–6 failed on the intended assertions.
+
+    AC3: [evidence: manual-inspection] requirements_cli.rs:6890 shares the lookup with JSON. The JSON shipped calculation, corroborated(), warning decision, ref order and scan deadlines retain their existing logic. The Git counts exercise the ordinary successful read path.
+
+    AC4: [evidence: documentation-inspection] docs/cli/01-getting-started.md:139 describes the complete, parts-only case for a spec outside Completed.
+
+    Checked case, token boundaries and alias expansion against the shared parser. Checked trailing PR numbers, whitespace, Ref and Refs leads, mixed groups and subject/body order. Zero commits, one, two and multiple groups are covered. The Git count assertion now includes files=0. The lowercase UUID regex uses escaped quantifiers and ID deduplication ignores ASCII case. No authority changes or contract blocks in the diff. The product seat owns the full-show latency comparison.
+  created_at: 2026-12-25T23:14:09.813186370Z
+  modified_at: 2026-12-25T23:14:09.813186370Z
+  session_id: 01a2af4c3e73
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
