@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T09:17:55.940438703Z
+modified_at: 2026-12-25T10:10:00.763236255Z
 req_type: Story
 tags:
 - cli
@@ -189,6 +189,22 @@ comments:
   created_at: 2026-12-25T08:44:28.116415452Z
   modified_at: 2026-12-25T08:44:28.116415452Z
   session_id: 01a2ac32505f
+- id: 01a2acad-cc39-7663-a871-6fafbdbff0f5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b2e5c2ff9e95c7254ad36e9f93a37b3a1b157bd3 plus the native worktree diff. The merge-base diff was empty before host publication. Only human_table.rs and findings_gate.rs changed, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] human_table.rs:56 checks control cleaning, short text, long words, wide characters and the four-line cap. The limit and character-count mutations failed on the expected assertions.
+    AC2: [evidence: behavioral-test] findings_gate.rs:564 checks the 120-column punt, continuation indentation, 15-character ID, one full-text reference and disabled-mode string. The emitted sample includes the lean and requeue.
+    AC3: [evidence: behavioral-test] findings_gate.rs:603 checks 600 characters of failure detail and an exact command hint. The backtick mutation failed on the inserted newline.
+    AC4: [evidence: manual-inspection] Checked findings_gate.rs:812 against the schedule mode inputs and original format strings. JSON and count return earlier. The two requeue calls and review rows retain their original paths. Checked the 79/80 and 29/30 boundaries, prefix saturation, empty and whitespace-only text, repeated words and multibyte splits. The first-line failure fallback applies only to legacy output. No authority changes or contract edits. No actionable findings. The pure tests use injected widths, and live terminal rendering remains unverified.
+
+    The final filter passed 230 tests. Both guard runs, the non-test check, CLI build, formatting, ratchets, structural checks and all 51 fast gates passed.
+  created_at: 2026-12-25T10:10:00.763236255Z
+  modified_at: 2026-12-25T10:10:00.763236255Z
+  session_id: 01a2ac7db4d8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
