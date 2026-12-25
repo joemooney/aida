@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-25T13:15:07.490884253Z
+modified_at: 2026-12-25T13:15:46.363461137Z
 req_type: Story
 tags:
 - grants
@@ -73,6 +73,12 @@ comments:
   modified_at: 2026-12-25T13:15:07.490884253Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ad57-de07-76a1-9807-b2d290b59b1a
+  author: joe
+  content: 'ADVISOR SIGN-OFF of the sketch (2026-12-25 06:18 MST, sketch-1158.md sha ad7410c2de32). Section 1 a) to d), 2, 3 and 5 as written. Q1: no override; a row without process identity refuses, plain --resume without --rotate remains, and the refusal says so. Q2: yes, a second live or unknown seat of the same repo-wide role blocks. Q3: S2 and S3 may land without a caller, each unused item with its own allow and a trace to this story, removed in S4; nothing half-usable from the command line before S4. Added: (1) S4 also refuses when the parent grant in the shell belongs to another role than the seat to restore, before any write. (2) S3 tests that a crash within the crash window directly after the resume does not relaunch in a loop. (3) The rest risk of a conversation opened by hand outside aida is named in the help text. (4) If S4 refuses, it prints the plain resume command that works today. All slices are rotation or grant code: landing only on a clean independent approval, never on a ruling; one fix round, then re-slice. S4 needs a real restart test on a throwaway seat before landing, with the person''s own command, not on a working seat.'
+  created_at: 2026-12-25T13:15:46.363461137Z
+  modified_at: 2026-12-25T13:15:46.363461137Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
