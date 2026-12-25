@@ -20,9 +20,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T04:44:44.859218164Z
+modified_at: 2026-12-25T04:47:32.206757762Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:36272801
 - deferred-comment:finding-hash:9708f787
 - deferred-comment:finding-hash:d849a5ed
 relationships:
@@ -173,6 +174,18 @@ comments:
   modified_at: 2026-12-25T04:43:39.129426941Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab86-8f6e-7312-8908-e3a844e57be1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36272801
+
+    from-review:BUG-3000
+    Reviewed sha: f9bd76f9836de58bd24b5df5498e2b46740b4af6
+
+    BUG-3000 countdown. The PR promises minutes rounded up to the displayed time. With now 19:00:59.500 UTC and release 19:29:11 UTC, the shown time is 19:30:00 UTC, 1740.5 seconds away. coordination.rs:1144 truncates to 1740 seconds before rounding, reporting 29 minutes instead of 30. Main c35784c582f3b5ed2492e72a9f099ff1e91b00d1 has no countdown. Round the full duration and add a fractional-now row to the table at :4390. The absolute time is correct.
+  created_at: 2026-12-25T04:47:32.206746659Z
+  modified_at: 2026-12-25T04:47:32.206746659Z
+  session_id: 01a2ab849196
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
