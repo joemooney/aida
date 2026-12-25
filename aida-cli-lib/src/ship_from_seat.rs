@@ -995,11 +995,28 @@ pub(crate) fn publish_queue_exit_with(
 }
 
 // trace:BUG-2648 | ai:codex
-fn punt_message(signal: crate::punt::PuntSignal) -> String {
-    format!(
-        "PUBLISH SKIPPED: implementer punted ({}). Once the question is answered, run `aida edit {} --status approved` on this machine.",
-        signal.detail, signal.spec
-    )
+// trace:BUG-3000 | ai:codex
+fn punt_message(spec: &str, signal: crate::punt::PuntSignal) -> String {
+    let safe = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_');
+    let action = if !spec.is_empty() && spec.bytes().all(safe) {
+        format!("run `aida edit {spec} --status approved`")
+    } else {
+        "return the spec to approved".into()
+    };
+    format!("PUBLISH SKIPPED: implementer punted ({}). Once the question is answered, {action} on this machine.", signal.detail)
+}
+
+#[cfg(test)]
+pub(crate) fn test_punt(root: &Path, id: &str, spec: &str) -> std::path::PathBuf {
+    let path = crate::punt::signal_path(root, id);
+    let signal = crate::punt::PuntSignal {
+        spec: spec.into(),
+        category: aida_core::PuntCategory::DesignFork,
+        detail: "question".into(),
+        lean: None,
+    };
+    crate::punt::write_signal(&path, &signal).unwrap();
+    path
 }
 
 fn hold_message(signal: crate::punt::HoldSignal) -> String {
@@ -1011,7 +1028,7 @@ fn hold_message(signal: crate::punt::HoldSignal) -> String {
 
 fn host_veto_message(main: &Path, spec: &str) -> Option<String> {
     crate::punt::read_signal(&crate::punt::signal_path(main, spec))
-        .map(punt_message)
+        .map(|signal| punt_message(spec, signal))
         .or_else(|| {
             crate::punt::read_hold_signal(&crate::punt::hold_signal_path(main, spec))
                 .map(hold_message)
@@ -1023,7 +1040,7 @@ fn publication_veto_message(main: &Path, tree: &Path, spec: &str) -> Result<Opti
     let punt = crate::punt::read_seat_signal(tree, spec)?;
     let hold = crate::punt::read_seat_hold_signal(tree, spec)?;
     Ok(host_veto_message(main, spec)
-        .or_else(|| punt.map(punt_message))
+        .or_else(|| punt.map(|signal| punt_message(spec, signal)))
         .or_else(|| hold.map(hold_message)))
 }
 
@@ -1286,6 +1303,21 @@ mod queue_exit_tests {
         .is_empty());
         git(&main, &["remote", "set-url", "origin", "/no-such-remote"]);
         assert!(pin_remote_branch(&main, "main").is_err());
+    }
+
+    #[test]
+    fn bug_3000_refusal_uses_lookup_id() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (main, tree) = (tmp.path(), &tmp.path().join("seat"));
+        for root in [main, tree] {
+            for spec in ["BUG-2", "x; touch y"] {
+                let path = test_punt(root, "BUG-1", spec);
+                assert_eq!(publication_veto_message(main, tree, "BUG-1").unwrap().unwrap(), "PUBLISH SKIPPED: implementer punted (question). Once the question is answered, run `aida edit BUG-1 --status approved` on this machine.");
+                std::fs::remove_file(path).unwrap();
+            }
+        }
+        test_punt(main, "x; touch y", "BUG-1");
+        assert_eq!(host_veto_message(main, "x; touch y").unwrap(), "PUBLISH SKIPPED: implementer punted (question). Once the question is answered, return the spec to approved on this machine.");
     }
 
     // trace:STORY-2475 | ai:codex

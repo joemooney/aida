@@ -230,6 +230,7 @@ pub enum ReturnOutcome {
     /// The status matched, the transition was applied and one audit note was
     /// written.
     Returned {
+        decided_at: std::time::SystemTime,
         from: RequirementStatus,
         to: RequirementStatus,
         cleared: ClearedMarkers,
@@ -270,6 +271,7 @@ pub(crate) fn return_to_flight(
     target: &RequirementStatus,
     ctx: &ReturnCtx,
 ) -> ReturnOutcome {
+    let decided_at = std::time::SystemTime::now(); // trace:BUG-3000 | ai:codex
     if &req.status != expected {
         if &req.status == target {
             return ReturnOutcome::AlreadyInFlight {
@@ -303,6 +305,7 @@ pub(crate) fn return_to_flight(
         .as_ref()
         .is_some_and(|d| d.is_pending());
     ReturnOutcome::Returned {
+        decided_at,
         from,
         to: req.status.clone(),
         cleared,
@@ -464,6 +467,7 @@ pub(crate) fn consume_returned_punt(
     let ReturnOutcome::Returned {
         from: NeedsAttention,
         to: Approved | Planned | InProgress,
+        decided_at,
         cleared,
         pending_decision: false,
     } = outcome
@@ -482,8 +486,20 @@ pub(crate) fn consume_returned_punt(
     let trees = leases
         .iter()
         .filter(|lease| ids.clone().any(|id| id.eq_ignore_ascii_case(&lease.scope)));
+    let trees = std::iter::once(main).chain(trees.map(|l| l.worktree_path.as_path()));
+    let mut paths = Vec::new();
+    for tree in trees.clone() {
+        paths.extend(ids.clone().map(|id| crate::punt::signal_path(tree, id)));
+    }
+    if paths.iter().any(|path| match path.symlink_metadata() {
+        Ok(meta) => !meta.modified().is_ok_and(|time| time < *decided_at),
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    }) {
+        eprintln!("Warning: newer or unreadable punt marker found; ship will keep refusing");
+        return;
+    }
     let mut removed = false;
-    for tree in std::iter::once(main).chain(trees.map(|l| l.worktree_path.as_path())) {
+    for tree in trees {
         for id in ids.clone() {
             let path = crate::punt::signal_path(tree, id);
             let existed = path.symlink_metadata().is_ok();
@@ -841,19 +857,26 @@ mod tests {
 
     #[test]
     fn bug_3000_unresolved_returns_keep_punts() {
+        use crate::ship_from_seat::*;
         use RequirementStatus::*;
         let tmp = tempfile::tempdir().unwrap();
-        let path = crate::punt::signal_path(tmp.path(), "TASK-9001");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let roots = [tmp.path(), &tmp.path().join("seat")];
+        std::fs::create_dir(roots[1]).unwrap();
+        crate::seat_clone::record_test_publication_lease(roots[0], roots[1], "work");
+        let id = "BUG-2633";
         for (case, target) in [
             ("automated", Approved),
             ("tag", Planned),
             ("decision", InProgress),
             ("rejected", Rejected),
             ("moved", Approved),
+            ("main", Approved),
+            ("seat", Approved),
         ] {
-            std::fs::write(&path, "{}").unwrap();
+            let newer = usize::from(case == "seat");
+            let path = test_punt(roots[1 - newer], id, id);
             let mut req = shelved_req();
+            req.spec_id = Some(id.into());
             let mut ctx = ctx(None);
             ctx.automated = case == "automated";
             ctx.clear_escalation = case != "tag";
@@ -862,8 +885,19 @@ mod tests {
                 req.status = InProgress;
             }
             let outcome = return_to_flight(&mut req, &NeedsAttention, &target, &ctx);
-            consume_returned_punt(tmp.path(), &req, &ctx, &outcome);
+            let fresh = matches!(case, "main" | "seat");
+            if let (true, ReturnOutcome::Returned { decided_at, .. }) = (fresh, &outcome) {
+                let path = test_punt(roots[newer], id, id);
+                let later = *decided_at + std::time::Duration::from_secs(1);
+                let file = std::fs::File::open(path).unwrap();
+                file.set_modified(later).unwrap();
+            }
+            consume_returned_punt(roots[0], &req, &ctx, &outcome);
             assert!(path.exists(), "{case}");
+            if fresh {
+                assert!(crate::punt::signal_path(roots[newer], id).exists());
+                assert!(refuse_publication_veto(roots[0], roots[1], id).is_err());
+            }
         }
     }
 
