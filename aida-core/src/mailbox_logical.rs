@@ -2255,6 +2255,10 @@ pub fn seat_list_reads(
                 .inspect_err(|_| partial = true)
                 .ok()
         });
+    // Only an ID a retained folder names is looked up there; one it does not
+    // name has no retained record. trace:BUG-2986 | ai:claude
+    let named =
+        (retained.as_ref()).and_then(|r| r.ids(&mut budget).inspect_err(|_| partial = true).ok());
     // trace:BUG-2986 | ai:codex
     let ordered = [true, false].into_iter().flat_map(|explicit| {
         seats
@@ -2268,6 +2272,7 @@ pub fn seat_list_reads(
         let replicas = live
             .remove(id)
             .or_else(|| {
+                named.as_ref().filter(|n| n.contains(id))?;
                 retained
                     .as_ref()?
                     .lookup(id, &mut budget)
@@ -2857,6 +2862,9 @@ struct RetainedDeliveries {
     dirs: Vec<PinnedDir>,
 }
 
+#[cfg(test)]
+thread_local!(static FAIL_RETAINED_LISTING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
 impl RetainedDeliveries {
     fn open(common: &Path, budget: &mut Budget) -> Result<Self, SourceErrorCode> {
         let result = Self::open_generations(common, budget);
@@ -2894,6 +2902,22 @@ impl RetainedDeliveries {
             }
         }
         Ok(Self { dirs })
+    }
+
+    /// The message IDs with a retained sidecar: each folder listed once.
+    // trace:BUG-2986 | ai:claude
+    fn ids(&self, budget: &mut Budget) -> Result<HashSet<String>, SourceErrorCode> {
+        #[cfg(test)]
+        if FAIL_RETAINED_LISTING.get() {
+            return Err(SourceErrorCode::Unreadable);
+        }
+        let mut ids = HashSet::new();
+        for dir in &self.dirs {
+            let names = budget.retained_names(dir)?;
+            let stems = names.iter().filter_map(|name| name.strip_suffix(b".json"));
+            ids.extend(stems.map(|stem| String::from_utf8_lossy(stem).into_owned()));
+        }
+        Ok(ids)
     }
 
     /// Every retained sidecar for message `id`. `Err` when one exists but

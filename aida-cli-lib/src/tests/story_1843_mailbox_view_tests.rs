@@ -1670,6 +1670,49 @@ fn bug2986_role_list_reads() {
     assert!(reads.contains("z"), "seat first");
 }
 
+// Old role mail is looked up only in the retained folders that name it.
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_retained_names_bound_the_probes() {
+    use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
+    use aida_core::mailbox_logical::{seat_list_reads, MailboxContext, ReadLimits};
+    let r = mail_repo();
+    let holder = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    let put = |g: &str, id: &str, bytes: Vec<u8>| {
+        let dir = format!(".git/aida/mail-lifecycle/retained/k/{g}/data/.deliveries");
+        let dir = r.main.join(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("{id}.json")), bytes).unwrap();
+    };
+    let record = |id: &str, readers: &[RecipientUuid]| {
+        serde_json::to_vec(&DeliverySidecar::cohort(id, "advisor", 10, readers)).unwrap()
+    };
+    put("g1", "bad", b"bad".to_vec());
+    put("g1", "two", record("two", std::slice::from_ref(&holder)));
+    put("g2", "kept", record("kept", std::slice::from_ref(&holder)));
+    put("g3", "two", record("two", &[]));
+    crate::mailbox_store::record_seen(&r.main, &holder.receipt_key(), &["kept"]).unwrap();
+    let ctx = MailboxContext::resolve_or_local(&r.main, Some(&r.store)).unwrap();
+    let old: Vec<String> = (0..40).map(|n| format!("m{n}")).collect();
+    let list = |extra: &[(&'static str, &'static str)], limits: &ReadLimits| {
+        let mut seats: std::collections::BTreeMap<&str, &str> =
+            old.iter().map(|id| (id.as_str(), "advisor")).collect();
+        seats.extend(extra.iter().copied());
+        seat_list_reads(&ctx, seats, limits)
+    };
+    let mut limits = crate::mailbox_view::explicit_limits();
+    limits.max_retained_probes = 10;
+    let kept = (["kept".to_string()].into(), false);
+    assert_eq!(list(&[("kept", "advisor")], &limits), kept, "a) and b)");
+    let partial =
+        |extra: &[(&'static str, &'static str)], limits: &ReadLimits| list(extra, limits).1;
+    assert!(partial(&[("new", "seat:integration")], &limits), "e)");
+    assert!(partial(&[("bad", "advisor")], &limits), "c) corrupt");
+    assert!(partial(&[("two", "advisor")], &limits), "c) contradicting");
+    limits.max_retained_entries = Some(4); // the folder `k` and its three generations
+    assert!(partial(&[], &limits), "d) names past the entry budget");
+}
+
 // The template-managed Codex hook runs the mail notice before every turn,
 // and that script asks `aida awaiting --notice` (the binding read above).
 // trace:STORY-2745 | ai:claude
