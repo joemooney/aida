@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T22:21:46.867429063Z
+modified_at: 2026-12-25T22:22:12.433100539Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -503,6 +503,17 @@ comments:
   created_at: 2026-12-25T22:21:46.867420718Z
   modified_at: 2026-12-25T22:21:46.867420718Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af4c-2526-7211-a6da-fe97275afdf7
+  author: joe
+  content: |
+    PR 6571 closed after two fix rounds (advisor, 2026-12-25); branch `bug-3008-scan-window` stays at 3bc0526e931f. Nothing starts now; next slice after BUG-3013.
+    What was confirmed in review: the window since the last recorded scan, the check of the pinned commit against the tip of the default branch, the replay behaviour.
+    What failed both times: evidence by PR number. A veto ("no-complete") in a commit at or before the record is not in the extended range; the older lookup by the literal "(#44)" misses "(#044)", which the parser accepts.
+    Proposal for the slice (advisor leans to it, product agrees): the extended range gives only direct evidence, the spec ID in the trailer, and no PR-number evidence. The older lookup then goes away. Accepted limit: a spec completed only through a review story, with its landing more than 50 commits back, stays Done as today. Criterion 4 then holds without a lookup; the test keeps the veto case as a control.
+  created_at: 2026-12-25T22:22:12.433100539Z
+  modified_at: 2026-12-25T22:22:12.433100539Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
