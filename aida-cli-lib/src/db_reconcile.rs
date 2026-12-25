@@ -2532,8 +2532,7 @@ pub(super) fn auto_bump_scan(
     let Some(mut log) = read_log(&log_args) else {
         return Ok((Vec::new(), false));
     };
-    // trace:BUG-3008 | ai:codex
-    let mut extended = false;
+    let mut extended_base = None;
     if let Some(head) = checkpoint.as_deref() {
         use crate::store_push_pull::read_reconcile_state_lines;
         let state = read_reconcile_state_lines(project_root, COMPLETION_SCAN_HEAD);
@@ -2551,7 +2550,7 @@ pub(super) fn auto_bump_scan(
             if let Some(gap) = read_log(&gap_args) {
                 log.push(0);
                 log.extend(gap);
-                extended = true;
+                extended_base = Some(base.to_owned());
             } else {
                 *checkpoint = None;
             }
@@ -2589,6 +2588,11 @@ pub(super) fn auto_bump_scan(
     let mut refs_landed: std::collections::BTreeMap<String, String> =
         std::collections::BTreeMap::new();
     let mut seen = std::collections::HashSet::new();
+    let veto = |subject: &str, message: &str| {
+        commit_declares_non_completing(message)
+            || slice_subject_withholds_completion(subject)
+            || refs_completion_filter(subject, message).subject_only_references(subject)
+    };
     for record in log_str.split('\0') {
         let mut parts = record.splitn(2, '\x1f');
         let sha = parts.next().unwrap_or("").trim();
@@ -2600,7 +2604,7 @@ pub(super) fn auto_bump_scan(
             .find(|l| !l.trim().is_empty())
             .unwrap_or("")
             .trim();
-        if sha.is_empty() || subject.is_empty() || (extended && !seen.insert(sha)) {
+        if sha.is_empty() || subject.is_empty() || (extended_base.is_some() && !seen.insert(sha)) {
             continue;
         }
         // trace:BUG-2549 | ai:codex — a Refs merge closes a slice, not its
@@ -2679,12 +2683,23 @@ pub(super) fn auto_bump_scan(
             pr_subject_refs
                 .entry(pr_n)
                 .or_insert_with(|| refs_completion_filter(subject, message));
-            if commit_declares_non_completing(message)
-                || slice_subject_withholds_completion(subject)
-                || refs_completion_filter(subject, message).subject_only_references(subject)
-            {
-                non_completing_prs.insert(pr_n);
-            }
+            non_completing_prs.extend(veto(subject, message).then_some(pr_n));
+        }
+    }
+    // trace:BUG-3008 | ai:codex — only PR vetoes carry across the checkpoint.
+    if let Some(base) = extended_base.filter(|_| !pr_to_sha.is_empty()) {
+        let mut args = log_args[..3].to_vec();
+        args.extend([base, "--fixed-strings".into()]);
+        args.extend(pr_to_sha.keys().map(|n| format!("--grep=(#{n})")));
+        let Some(older) = read_log(&args) else {
+            return Ok((Vec::new(), false));
+        };
+        for record in String::from_utf8_lossy(&older).split('\0') {
+            let message = record.split_once('\x1f').map_or("", |(_, msg)| msg);
+            let subject = message.trim_start().lines().next().unwrap_or("").trim();
+            let pr = extract_pr_number_from_commit_subject(subject);
+            let vetoed = pr.filter(|n| pr_to_sha.contains_key(n) && veto(subject, message));
+            non_completing_prs.extend(vetoed);
         }
     }
 

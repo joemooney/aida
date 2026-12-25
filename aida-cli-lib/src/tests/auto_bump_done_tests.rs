@@ -6895,6 +6895,31 @@ fn bug_3008_fill(root: &std::path::Path, count: usize) {
 }
 
 #[test]
+fn bug_3008_prior_pr_veto() {
+    use RequirementStatus::{Completed, Done};
+    for gap in 0..=1 {
+        let (_tmp, root, path) = init_test_project();
+        let storage = Storage::new(&path);
+        let scan = |pre| auto_bump_done_to_completed(&root, &path, pre, &storage).unwrap();
+        let first = run_git(&root, &["rev-parse", "HEAD"]);
+        let veto = "fix: cluster (#44)\n\naida: no-complete";
+        run_git(&root, &["commit", "--allow-empty", "-m", veto]);
+        bug_3008_fill(&root, gap);
+        scan(None);
+        land(&root, "a", "chore: follow-up (#44)");
+        land(&root, "b", "fix: cluster (#45)");
+        bug_3008_fill(&root, 53);
+        seed_cluster_pr_review_story(&path, "STORY-9204", 44, &["TASK-9204"]);
+        seed_cluster_pr_review_story(&path, "STORY-9205", 45, &["TASK-9205"]);
+        for pre in [None, Some(first.as_str())] {
+            scan(pre);
+            assert_eq!(status_of(&storage, "TASK-9204"), Done);
+            assert_eq!(status_of(&storage, "TASK-9205"), Completed);
+        }
+    }
+}
+
+#[test]
 fn bug_3008_window_and_replay() {
     use RequirementStatus::{Completed, Done};
     let (_tmp, root, path) = init_test_project();
