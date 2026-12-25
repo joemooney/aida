@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950148Z
-modified_at: 2026-12-25T01:16:30.442342320Z
+modified_at: 2026-12-25T01:16:31.670235653Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
@@ -83,6 +83,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-25T01:16:30.230714425Z
   modified_at: 2026-12-25T01:16:30.230714425Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aac5-5f3b-7103-ac30-e37a6b662047
+  author: joe
+  content: 'PR 6542: a newer punt stays; the command names the spec asked for'
+  created_at: 2026-12-25T01:16:31.419340573Z
+  modified_at: 2026-12-25T01:16:31.419340573Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
