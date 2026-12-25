@@ -1921,7 +1921,9 @@ pub(crate) struct AgentLaunchPlan {
     /// `agent resume` uses this rather than an AIDA lease id.
     pub(crate) native_session_id: Option<String>,
     // trace:STORY-790 | ai:codex
-    /// Registry id of the ended launcher session this launch resumes.
+    /// Registry id of the ended launcher session this launch resumes. Under
+    /// rotation: generation 1 resumes `native_session_id`, later ones start fresh.
+    // trace:STORY-HOME-1158 | ai:claude
     pub(crate) resumed_from: Option<String>,
 }
 
@@ -7846,6 +7848,18 @@ pub(crate) fn reseed_session_args(
     args.extend(agent_seed_session_args(agent_type, native_session_id));
 }
 
+/// Generation 1 of a resuming rotation: the resume arguments first (a `--` among
+/// the defaults cannot swallow them), then the defaults without `--session-id`.
+// trace:STORY-HOME-1158 | ai:claude
+fn resume_generation_args(agent: &str, id: &str, defaults: &[String]) -> Result<Vec<String>> {
+    let mut rest = defaults.to_vec();
+    reseed_session_args(agent, &mut rest, None);
+    let mut args = agent_resume_args(agent, id, "")?;
+    args.extend(rest);
+    dedupe_codex_no_daemon(agent, &mut args);
+    Ok(args)
+}
+
 /// `aida agent new --rotate`: run generations of the child until one exits
 /// without a fresh handoff. The handle is held by a relay run bound before
 /// the first spawn, and the lease names this launcher as its live process,
@@ -7880,6 +7894,18 @@ fn run_rotating_agent(
     let seat = plan.seat.clone().unwrap_or_else(|| {
         agent_rotation::supervisor_seat(plan.role.as_deref(), config.agent_type)
     });
+    // Refused before the relay run is bound, so nothing is written.
+    // trace:STORY-HOME-1158 | ai:claude
+    if plan.resumed_from.is_some() {
+        let vendor = config.agent_type;
+        let agy = crate::vendors::agy_rotation::is_agy(vendor);
+        if agy || agent_resume_args(vendor, "", "").is_err() {
+            anyhow::bail!("a {vendor} session cannot be resumed under rotation");
+        }
+        if plan.native_session_id.is_none() {
+            anyhow::bail!("the session to resume has no conversation id to resume");
+        }
+    }
     let mut run = agent_rotation::RotationRun::bind_for_role(
         &plan.project_root,
         &plan.name,
@@ -7940,6 +7966,13 @@ fn run_rotating_agent(
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
             let mut attempt_config = config.clone();
+            // Generation 1 of a resuming plan resumes its conversation; its
+            // list stays out of `config`. trace:STORY-HOME-1158 | ai:claude
+            let resuming = generation == 1 && plan.resumed_from.is_some();
+            if let (true, Some(id)) = (resuming, plan.native_session_id.as_deref()) {
+                attempt_config.default_args =
+                    resume_generation_args(config.agent_type, id, &config.default_args)?;
+            }
             let mut changed = None;
             if generation > 1 {
                 if let Some((now, args)) = settings.refresh(&config, true) {
@@ -7980,7 +8013,9 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => {
-                    config = attempt_config;
+                    if !resuming {
+                        config = attempt_config;
+                    }
                     settings.child_started(changed);
                     break (exit, spawned_at);
                 }
@@ -8074,6 +8109,7 @@ fn run_rotating_agent(
         handoff = Some((state_root.join(next), stamp.to_rfc3339()));
         previous_session = session_id;
         plan.native_session_id = agent_native_session_id_for_new(config.agent_type);
+        plan.resumed_from = None; // trace:STORY-HOME-1158 | ai:claude
         reseed_session_args(
             config.agent_type,
             &mut config.default_args,
