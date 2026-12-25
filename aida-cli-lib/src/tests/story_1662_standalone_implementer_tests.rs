@@ -922,7 +922,7 @@ fn assert_fresh_publication_veto(held: bool) {
         (
             crate::punt::SIGNAL_FILE_ENV,
             r#"{"spec":"STORY-9","category":"design-fork","detail":"pick a schema"}"#,
-            "PUBLISH SKIPPED: implementer punted (pick a schema)",
+            "PUBLISH SKIPPED: implementer punted (pick a schema). Once the question is answered, run `aida edit STORY-9 --status approved` on this machine.",
             "punted",
             PUNTED_EXIT_CODE,
         )

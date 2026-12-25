@@ -898,7 +898,7 @@ pub(crate) fn handle_queue_rework(
                     reason: reason.map(str::to_string),
                     automated: false, // trace:BUG-1632 | ai:claude
                 };
-                let (outcome, _) = crate::requeue::return_to_flight_in_storage(
+                let (outcome, fresh) = crate::requeue::return_to_flight_in_storage(
                     storage,
                     req_id,
                     &current_status,
@@ -909,12 +909,11 @@ pub(crate) fn handle_queue_rework(
                     crate::requeue::ReturnOutcome::Returned { cleared, .. } => {
                         reason_recorded = true;
                         left_attention = true;
-                        crate::requeue::emit_requeued(
-                            &requeue_project_root(storage),
-                            &display_id,
-                            &ctx,
-                            &outcome,
-                        );
+                        let root = requeue_project_root(storage);
+                        crate::requeue::emit_requeued(&root, &display_id, &ctx, &outcome);
+                        if let Some(fresh) = fresh {
+                            crate::requeue::consume_returned_punt(&root, &fresh, &ctx, &outcome);
+                        }
                         if !cleared.removed_tags.is_empty() {
                             println!(
                                 "  {} cleared stale parking tag(s) {} so the drain can pick it up again",
