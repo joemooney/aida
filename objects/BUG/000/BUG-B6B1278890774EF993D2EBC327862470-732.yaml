@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:20:48.577907689Z
+modified_at: 2026-12-25T22:07:36.298536555Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -442,6 +442,24 @@ comments:
   modified_at: 2026-12-25T21:18:31.189234453Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2af3e-c78c-7963-8d83-55f239bce995
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a7b8b785ed013cf66a550df7ddc86a23a68cb69b plus the pending native-seat diff against 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a.
+
+    AC1: [evidence: behavioral-test] bug_3008_window_and_replay (auto_bump_done_tests.rs:6923) exercises the 53-commit gap, missing and unusable records, divergent tip and replay. bug_3008_late_merge at 6999 and bug_3008_write_and_push_failures at 7018 cover ancestry and failed publication. db_reconcile.rs:2389 records only a confirmed scan.
+    AC2: [evidence: behavioral-test] auto_bump_done_tests.rs:6961 reconciles the missed spec after removing the checkpoint.
+    AC3: [evidence: behavioral-test] auto_bump_with_none_pre_sha_uses_head_50_fallback at line 2103 completes a teammate merge in a small repository.
+    AC4: [evidence: behavioral-test] bug_3008_prior_pr_veto at 6898 reproduced Completed instead of Done without the lookup. With the lookup, the extended scan and full range preserve TASK-9204 at both checkpoint positions and TASK-9205 completes. db_reconcile.rs:2591 and 2690 share all three veto conditions.
+
+    Probes in order. Both scans trim the first nonempty subject and use the same PR parser. The older log uses NUL records and splits once at the unit separator, so a body hit still needs the matching subject. Zero PRs skip the lookup, multiple numbers share one invocation and repeated vetoes collapse in the set. A failed lookup returns before the store load, leaving the checkpoint available for retry. The test isolates both histories and runs the full-range control after the extended assertion. The inventory row covers the existing checkpoint writer. No authority change or contract edit. Residual limits include the canonical GitHub decimal suffix assumption and the lack of an injected failure for this extra Git call. The PR title follows the completing ruling.
+
+    Final validation passed 177 filtered tests, 58 CI guards, 83 CLI guards and 51 fast gates. The round adds 40 lines net (50 insertions and 10 deletions).
+  created_at: 2026-12-25T22:07:36.298536555Z
+  modified_at: 2026-12-25T22:07:36.298536555Z
+  session_id: 01a2af1372e5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
