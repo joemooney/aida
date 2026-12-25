@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T20:09:45.378689114Z
+modified_at: 2026-12-25T20:10:14.333560772Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -206,6 +206,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3008-scan-window` at head `7a3fa24a371952e735340001dba24d46188af024`.'
   created_at: 2026-12-25T20:09:45.378683931Z
   modified_at: 2026-12-25T20:09:45.378683931Z
+  session_id: 01a2ae6bcf3c
+- id: 01a2aed3-51bd-7732-90d8-32aa34fc3fee
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3008-scan-window` at head `unavailable`.'
+  created_at: 2026-12-25T20:10:14.333557364Z
+  modified_at: 2026-12-25T20:10:14.333557364Z
   session_id: 01a2ae6bcf3c
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
