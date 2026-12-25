@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a038-7d1c-70b3-a278-dc465c05a533
+  position: -2607000
+  added_by: role:implementer
+  note: 'PR 6549: a toon pin at a terminal prints the table'
+  added_at: 2026-12-25T05:08:23.743062059Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a43c-7431-7ec1-8116-4724878a9c00
   position: -2606000
   added_by: role:implementer
