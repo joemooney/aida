@@ -19,12 +19,12 @@ description: |
 
   ## Origin
   Request of the aida-extensions advisor, 2026-12-25, handoff ho-dcbe47eb (their BUG-56). It lets them delete their own copy of the rules.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T21:16:17.000934313Z
+modified_at: 2026-12-25T21:18:31.475272287Z
 req_type: Story
 comments:
 - id: 01a2adb6-5307-7701-8d4c-cc1adc88b7bc
@@ -72,6 +72,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2af11-d633-7bf3-b0ae-6443ce3c5be1
+  author: aida-session-start
+  timestamp: 2026-12-25T21:18:31.475271538Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 0f3fb870334e9ebb7f9a1da4889d0f08d4e12460
