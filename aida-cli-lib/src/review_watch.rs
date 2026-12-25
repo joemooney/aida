@@ -585,8 +585,9 @@ struct Entry {
     skipped: Option<Reported>,
     // The exact mailbox ID of every notice this entry delivered, saved when
     // its receipt is marked sent and kept after the receipt is replaced, so
-    // the notices can be archived when the change closes. A reader skips an
-    // unreadable value. trace:BUG-2986 | ai:claude
+    // the notices can be archived when the change closes. A value of another
+    // type loads as empty; nesting beyond the JSON reader's limit does not.
+    // trace:BUG-2986 | ai:claude
     #[serde(
         default,
         skip_serializing_if = "BTreeSet::is_empty",
@@ -612,6 +613,8 @@ impl Entry {
             && self.readiness.is_none()
             && self.update.is_none()
             && self.skipped.is_none()
+            // trace:BUG-2986 | ai:claude
+            && self.sent_ids.is_empty()
     }
 }
 /// One readiness report: the head it judged, the verdict line, and when.

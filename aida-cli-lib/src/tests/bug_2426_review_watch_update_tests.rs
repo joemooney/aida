@@ -100,6 +100,54 @@ fn bug2426_dead_author_stale_head_is_updated_then_reviewed_next_tick() {
     assert!(entry.skipped.is_none(), "a dispatched head is not parked");
 }
 
+// A saved ID outlives its receipt: a stale notice is delivered, then the
+// clean head finds every reviewer slot taken, and a later dispatch keeps it.
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_saved_id_survives_stale_to_clean_at_full_capacity() {
+    let (temp, store) = fixture();
+    let stale = change(1, true);
+    notify(temp.path(), &store, &stale);
+    let saved = |store: &Store| store.load().unwrap().entries[&stale.key()].sent_ids.clone();
+    let ids = saved(&store);
+    assert_eq!(ids.len(), 1);
+    let mut other = change(3, false);
+    other.id = 8;
+    assert!(matches!(
+        select(&store, &other, None, 1).unwrap(),
+        Action::Dispatch(_)
+    ));
+    let clean = change(2, false);
+    let Action::Skip(reason) = select(&store, &clean, None, 1).unwrap() else {
+        panic!("every slot is taken")
+    };
+    record_skip(&store, &clean, Some(&reason)).unwrap();
+    assert_eq!(
+        saved(&Store::open(temp.path(), &store.repository).unwrap()),
+        ids
+    );
+    let action = select(&store, &clean, None, 2).unwrap();
+    assert!(matches!(action, Action::Dispatch(_)), "{action:?}");
+    assert_eq!(saved(&store), ids);
+}
+
+// An entry holding only saved IDs is kept while its change is open and
+// dropped once the complete listing no longer shows it. trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_id_only_entry_goes_with_its_change() {
+    let (_temp, store) = fixture();
+    let key = change(1, false).key();
+    let only_ids = |state: &mut State| {
+        state.entries.entry(key.clone()).or_default().sent_ids = ["m".into()].into();
+        Ok(())
+    };
+    store.transaction(&key, only_ids).unwrap();
+    store.prune(&[key.clone()].into()).unwrap();
+    assert!(store.load().unwrap().entries.contains_key(&key));
+    store.prune(&BTreeSet::new()).unwrap();
+    assert!(!store.load().unwrap().entries.contains_key(&key));
+}
+
 /// The advisor routings delivered so far (the author's stale-head notice,
 /// "merge `main` before review", is not one).
 fn advisor_mail(root: &Path) -> Vec<aida_core::mailbox::Message> {
