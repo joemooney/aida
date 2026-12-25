@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T04:50:51.398339082Z
+modified_at: 2026-12-25T04:50:55.151189256Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36272801
@@ -198,6 +198,13 @@ comments:
   created_at: 2026-12-25T04:50:51.398328786Z
   modified_at: 2026-12-25T04:50:51.398328786Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ab89-a6f6-7122-83ab-7d331361aa72
+  author: joe
+  content: 'Advisor ruling: PR 6548: fix round 1 by the INTEGRATION SEAT, ruling .aida/tmp/ruling-6548-r1.md sha 9105cfbc2b67, branch bug-3000-claim-expiry-text. No dell1 lane and no timer takes this round.'
+  created_at: 2026-12-25T04:50:54.838875316Z
+  modified_at: 2026-12-25T04:50:54.838875316Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
