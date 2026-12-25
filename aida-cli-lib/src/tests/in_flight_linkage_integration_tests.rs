@@ -169,6 +169,9 @@ fn bug_3007_counts_git_calls() {
     }
     let (_tmp, root) = init_repo();
     bug_3007_history(&root);
+    git(&root, &["checkout", "-qb", "other"]);
+    commit(&root, "c", "1", "second (BUG-4)");
+    git(&root, &["checkout", "-q", "main"]);
     let bin = tempfile::tempdir().unwrap();
     let calls = bin.path().join("calls");
     crate::test_exec::write_executable(
@@ -181,18 +184,78 @@ fn bug_3007_counts_git_calls() {
     let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
     let specs = [
         req("BUG-1"),
-        req("BUG-12"),
-        req("BUG-3"),
         req("BUG-2"),
         req("BUG-4"),
+        req("BUG-12"),
+        req("BUG-3"),
     ];
-    classify_in_flight_specs(&specs.iter().collect::<Vec<_>>(), &root);
+    let buckets = classify_in_flight_specs(&specs.iter().collect::<Vec<_>>(), &root);
+    assert_eq!(buckets.awaiting.len(), 2);
+    assert_eq!(buckets.awaiting["feature"], ["BUG-2", "BUG-12"]);
+    assert_eq!(buckets.awaiting["other"], ["BUG-4"]);
     let log = std::fs::read_to_string(calls).unwrap();
     assert_eq!(
         log.lines().filter(|line| line.contains(" --grep ")).count(),
         1
     );
-    assert_eq!(log.matches(" branch --all --contains ").count(), 1);
+    assert_eq!(log.matches(" branch --all --contains ").count(), 2);
+}
+
+#[test]
+fn bug_3007_ordered_lookups() {
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    use std::sync::Barrier;
+
+    let active = AtomicUsize::new(0);
+    let pair = Barrier::new(2);
+    let items = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    let results = ordered_lookups(&items, |&i| {
+        assert!(active.fetch_add(1, SeqCst) < 4);
+        // A worker must finish an earlier item before it can take item 4.
+        if i == 0 || i == 4 {
+            pair.wait();
+        }
+        active.fetch_sub(1, SeqCst);
+        i
+    });
+    assert_eq!(results, items);
+    assert!(ordered_lookups::<usize, ()>(&[], |_| unreachable!()).is_empty());
+    let caller = std::thread::current().id();
+    assert_eq!(
+        ordered_lookups(&[0], |_| std::thread::current().id()),
+        [caller]
+    );
+    assert!(std::panic::catch_unwind(|| ordered_lookups(&[0, 1], |&i| assert_eq!(i, 0))).is_err());
+}
+
+#[test]
+fn bug_3007_branch_pr_lookups() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = init_repo();
+    let origin = "https://github.com/test/repo.git";
+    git(&root, &["remote", "add", "origin", origin]);
+    let fake = root.join("gh");
+    crate::test_exec::write_executable(
+        &fake,
+        r#"#!/bin/sh
+case "$4:$6" in
+  first:open) printf '11\tOpen\thttps://example.com/11\tfirst\tmain\n' ;;
+  second:merged) echo '[{"number":22}]' ;;
+  first:merged) echo unexpected > unexpected ;;
+  *:merged) echo '[]' ;;
+esac
+"#,
+    );
+    let _env =
+        crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", fake.to_str().unwrap())]);
+    let answers = lookup_awaiting(&root, &["first", "second", "third"]);
+    assert!(matches!(&answers[0], (forge::ChangeLookup::Found(pr), None) if pr.id == 11));
+    let merged = (forge::ChangeLookup::NoChange, Some((22, None)));
+    assert_eq!(answers[1], merged);
+    assert_eq!(answers[2], (forge::ChangeLookup::NoChange, None));
+    assert!(!root.join("unexpected").exists());
 }
 
 // STORY-553: `aida review <SPEC>` surface classification. Pure — drives
