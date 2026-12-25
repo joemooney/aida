@@ -555,6 +555,12 @@ fn finding_text(columns: usize, prefix: &str, text: &str, limit: Option<(usize, 
     format!("{prefix}{}", lines.join(&format!("\n{indent}")))
 }
 
+// trace:STORY-4483 | ai:codex
+fn failure_detail(columns: usize, prefix: &str, detail: &str) -> String {
+    let first_line = auto_complete_telemetry::failure_detail_first_line(Some(detail));
+    finding_text(columns, prefix, &first_line, None)
+}
+
 fn failure_hint(columns: usize, prefix: &str, hint: &str) -> String {
     let columns = if hint.contains('`') { 0 } else { columns };
     finding_text(columns, prefix, hint, None)
@@ -600,10 +606,32 @@ fn story_4483_punt() {
 }
 
 #[test]
+fn story_4483_failure_blank_detail() {
+    let prefix = "  ci-red              STORY-4483      ";
+    for detail in ["", "  "] {
+        assert_eq!(
+            failure_detail(120, prefix, detail),
+            format!("{prefix}(no detail)")
+        );
+    }
+}
+
+#[test]
+fn story_4483_failure_first_line() {
+    let prefix = "  ci-red              STORY-4483      ";
+    for columns in [120, 0] {
+        let row = failure_detail(columns, prefix, "first line\nsecond line");
+        assert_eq!(row, format!("{prefix}first line"));
+    }
+}
+
+#[test]
 fn story_4483_failure() {
+    use unicode_width::UnicodeWidthStr;
     let prefix = " ".repeat(38);
     let detail = "x".repeat(600);
-    let row = finding_text(120, &prefix, &detail, None);
+    let row = failure_detail(120, &prefix, &detail);
+    assert!(row.lines().all(|line| line.width() <= 120));
     assert_eq!(row.lines().map(|l| &l[38..]).collect::<String>(), detail);
     let prefix = format!("{prefix}↳ hint: ");
     let hint = format!("{} `aida show TASK-1`", "x".repeat(100));
@@ -871,14 +899,7 @@ pub(crate) fn handle_findings_command(
                             let cause =
                                 auto_complete_telemetry::failure_cause_label(Some(&fr.kind));
                             let prefix = format!("  {cause:<20} {did:<14} ");
-                            if finding_width(columns, &prefix) >= 30 {
-                                println!("{}", finding_text(columns, &prefix, &fr.detail, None));
-                            } else {
-                                let detail = auto_complete_telemetry::failure_detail_first_line(
-                                    Some(&fr.detail),
-                                );
-                                println!("{prefix}{detail}");
-                            }
+                            println!("{}", failure_detail(columns, &prefix, &fr.detail));
                             if let Some(hint) = &fr.recovery_hint {
                                 let arrow = crate::glyph(crate::glyphs::Glyph::SubArrow);
                                 let prefix = format!("{:38}{arrow} hint: ", "");
