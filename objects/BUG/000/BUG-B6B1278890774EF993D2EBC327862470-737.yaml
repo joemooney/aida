@@ -17,13 +17,24 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-25T20:46:35.432839926Z
+modified_at: 2026-12-25T20:59:11.560836450Z
 req_type: Bug
+relationships:
+- rel_type: Supersedes
+  target_id: 01a2aef3-ce7b-7281-8da8-fafde4623306
+  created_at: 2026-12-25T20:59:11.266116878Z
+  created_by: joe
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
   author: joe
   timestamp: 2026-12-25T20:46:35.873070318Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2af00-330a-7862-b435-5f0de1700d90
+  author: joe
+  timestamp: 2026-12-25T20:59:15.594744615Z
+  session_id: 01a2aeec-c637-7383-8b40-f41575652b17
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 execution_mode: drive
 filed_at:
