@@ -26,12 +26,23 @@ feature: Uncategorized
 created_at: 2026-12-25T16:58:03.288704381Z
 modified_at: 2026-12-25T16:58:03.288704381Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a2a038-7d1c-70b3-a278-dc465c05a533
+  created_at: 2026-12-25T16:58:28.330155127Z
+  created_by: dirtlab
 history:
 - id: 01a2ae23-9efc-7ce0-93cc-86403e9eae35
   author: joe
   timestamp: 2026-12-25T16:58:19.772116586Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ae23-cc74-7e11-a7ed-4fed5508e28f
+  author: dirtlab
+  timestamp: 2026-12-25T16:58:31.412065434Z
+  session_id: 01a2ade090db
   changes: []
 filed_at:
   code_sha: c4ce5e4568574bc77b1014539db5a6827b0f0edd
