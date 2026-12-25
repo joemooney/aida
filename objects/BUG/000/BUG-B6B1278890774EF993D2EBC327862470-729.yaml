@@ -11,12 +11,12 @@ description: |
   ## Acceptance
   - [x] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
   - [x] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T01:52:42.692354180Z
+modified_at: 2026-12-25T01:53:20.470024061Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -252,6 +252,15 @@ history:
       ## Acceptance
       - [x] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
       - [x] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
+- id: 01a2aae7-1456-76b1-b9d3-f04eadb89dbb
+  author: joe
+  timestamp: 2026-12-25T01:53:20.470016343Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 13135493b8e3b4db9686aa6930b69546ca36aed8
@@ -264,4 +273,5 @@ filed_at:
   harness_version: 2.1.358 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-25T01:53:18.715125603Z
   reopened_at_sha: 112a9ebe8ef6a6fde5ccb6aa8784ed7492dd29d0
