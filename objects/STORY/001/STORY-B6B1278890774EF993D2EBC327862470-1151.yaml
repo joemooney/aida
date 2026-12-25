@@ -1,5 +1,6 @@
 id: 01a2abe7-492e-78d0-a1e1-d661516c0c35
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1151
+agreed_id: STORY-4539
 title: 'Review PR-6551: [AI:claude] feat(mandate): renew says at once that the mandate is renewed, before it extends the grants (Refs STORY-4458)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2abc8`) for branch `story-4458-renew-says-so`.
@@ -42,6 +43,12 @@ history:
   author: joe
   timestamp: 2026-12-25T06:34:18.848001077Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2abe9-1489-7b92-b2db-7cd6816a5ea4
+  author: joe
+  timestamp: 2026-12-25T06:35:08.809921526Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
