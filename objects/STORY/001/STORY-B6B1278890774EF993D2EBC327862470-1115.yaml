@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T10:24:25.290173219Z
+modified_at: 2026-12-25T10:24:36.148726652Z
 req_type: Story
 tags:
 - cli
@@ -229,6 +229,20 @@ comments:
   content: 'Advisor ruling: PR 6555: fix round 1, ruling .aida/tmp/ruling-6555-r1.md sha 101c87e41aac, codex on dell1, same branch story-4483-findings-wrap, one commit, at most 40 added lines.'
   created_at: 2026-12-25T10:24:23.190489155Z
   modified_at: 2026-12-25T10:24:23.190489155Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2acbb-25a3-76f3-8f46-6379133822b5
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6555):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 964228c77ecf
+    Recorded: 2026-12-25T10:22:45.467675797+00:00
+    Findings:
+    1. STORY-4483 — aida-cli-lib/src/findings_gate.rs:873–880 drops the explicit missing-detail marker. For a NeedsAttention failure with kind ci-red, detail "" or "  ", and a 120-column human TTY, main 9c74e50b599e9c7a3de259b8aacd3a783f99a3c2 at findings_gate.rs:787–790 always calls failure_detail_first_line, which returns (no detail) at auto_complete_telemetry.rs:239–243. The PR's 82-column text path sends the raw detail to finding_text, and human_table.rs:28–40 returns an empty or whitespace-only line. The operator sees a blank field. Retain the fallback for blank detail and cover the wide path with a regression assertion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-25T10:24:35.747587339Z
+  modified_at: 2026-12-25T10:24:35.747587339Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
