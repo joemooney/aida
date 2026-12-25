@@ -1032,8 +1032,23 @@ pub(crate) fn handle_mailbox_command<'a>(
                 );
                 return Ok(());
             }
+            // trace:BUG-2986 | ai:claude
+            let env = aida_core::exec_context::Environment::capture();
+            let pin = aida_term::output_format::output_format_override();
+            let terminal = crate::authority_stdout_is_terminal();
+            let table =
+                crate::human_table::use_table(pin, env.var("AIDA_AGENT_OUTPUT").ok(), terminal);
+            let (rows, more) = if table {
+                let live = live_agents(project_root);
+                let own = crate::mailbox_view::own_audience_in(project_root);
+                let operator = own.keys().map(crate::mail_key).collect();
+                let now = chrono::Utc::now();
+                short_list(&summaries, &known_agents, live.as_ref(), &operator, now)
+            } else {
+                (summaries.iter().collect(), None)
+            };
             println!("{}", "Mailbox overview".bold());
-            for s in &summaries {
+            for s in rows {
                 let when = chrono::DateTime::from_timestamp_millis(s.latest_ts)
                     .filter(|_| aida_core::mailbox::timestamp_is_known(s.latest_ts))
                     .map(|dt| humanize_relative(dt.with_timezone(&chrono::Utc)))
@@ -1065,6 +1080,9 @@ pub(crate) fn handle_mailbox_command<'a>(
                     urgent,
                     when.dimmed()
                 );
+            }
+            if let Some(more) = more {
+                println!("  {}", more.dimmed());
             }
             Ok(())
         }
@@ -1794,9 +1812,6 @@ fn archive_mailbox_older_than(
     Ok(())
 }
 
-/// Say on stderr when an inspection's read evidence is partial, so a count
-/// that may include read mail is never shown as exact.
-// trace:STORY-1843 | ai:claude
 /// The `mailbox list` overview as it is counted: seat reads first, then
 /// each agent's summary. Prints nothing.
 // trace:BUG-2986 | ai:claude
@@ -1822,6 +1837,60 @@ pub(crate) fn list_summaries(
     Ok((summaries, partial, evidence))
 }
 
+use aida_core::mailbox::AgentMailSummary as Summary;
+
+/// The mail keys of the live registered agents; `None` when the registry
+/// folder cannot be read, so the list cannot be complete.
+// trace:BUG-2986 | ai:claude
+fn live_agents(root: &std::path::Path) -> Option<std::collections::HashSet<String>> {
+    std::fs::read_dir(crate::agent_registry::agents_dir(root)).ok()?;
+    let rows = crate::agent_registry::load_live_identity_entries(root).into_iter();
+    Some(
+        rows.filter_map(|e| e.name.as_deref().map(crate::mail_key))
+            .collect(),
+    )
+}
+
+/// At a terminal the list leaves out recipients whose newest mail has a known
+/// time a week old or older and who are no role, seat, person, operator or
+/// live agent, and counts them in one line. `live: None` leaves out nothing.
+// trace:BUG-2986 | ai:claude
+fn short_list<'a>(
+    rows: &'a [Summary],
+    roles: &[String],
+    live: Option<&std::collections::HashSet<String>>,
+    operator: &std::collections::HashSet<String>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> (Vec<&'a Summary>, Option<String>) {
+    let Some(live) = live else {
+        return (rows.iter().collect(), None);
+    };
+    let week = (now - chrono::Duration::days(7)).timestamp_millis();
+    let (left, shown): (Vec<_>, Vec<_>) = rows.iter().partition(|s| {
+        let key = crate::mail_key(&s.agent);
+        aida_core::mailbox::timestamp_is_known(s.latest_ts)
+            && s.latest_ts <= week
+            && !roles.contains(&key)
+            && !key.starts_with("seat:")
+            && !key.starts_with("person:")
+            && !operator.contains(&key)
+            && !live.contains(&key)
+    });
+    let line = (!left.is_empty()).then(|| {
+        let unread: usize = left.iter().map(|s| s.unread).sum();
+        let urgent: usize = left.iter().map(|s| s.urgent_unread).sum();
+        format!(
+            "{} more recipients without new mail for 7 days ({unread} unread, {urgent} urgent). \
+             All of them: aida mailbox list | less",
+            left.len()
+        )
+    });
+    (shown, line)
+}
+
+/// Say on stderr when an inspection's read evidence is partial, so a count
+/// that may include read mail is never shown as exact.
+// trace:STORY-1843 | ai:claude
 fn warn_partial_evidence(evidence: &mailbox_store::ReadEvidence) {
     if evidence.partial() {
         eprintln!(
@@ -2080,6 +2149,50 @@ mod tests {
     use crate::cli::{Cli, Command, MailboxCommand};
     use aida_core::mailbox::Recipient;
     use clap::Parser;
+
+    // Old lane agents go into one line; each exception alone, a time short of
+    // a week and an unknown time stay; unreadable live agents leave out
+    // nothing. trace:BUG-2986 | ai:claude
+    #[test]
+    fn bug2986_short_list_leaves_out_only_old_lane_agents() {
+        let now = chrono::Utc::now();
+        let ago = |h: i64| (now - chrono::Duration::hours(h)).timestamp_millis();
+        let row = |agent: &str, latest_ts| Summary {
+            agent: agent.into(),
+            total: 3,
+            unread: 2,
+            urgent_unread: 1,
+            latest_ts,
+        };
+        let week = 7 * 24;
+        let kept = ["advisor", "seat:advisor", "person:joe", "joe", "lane-live"];
+        let mut rows: Vec<_> = kept.iter().map(|a| row(a, ago(week))).collect();
+        rows.extend([
+            row("recent", ago(week - 1)),
+            row("unknown", 0),
+            row("lane-x", ago(week)),
+        ]);
+        let (live, operator) = (["lane-live".into()].into(), ["joe".into()].into());
+        let roles = ["advisor".to_string()];
+        let run = |rows: &[Summary], live| {
+            let (shown, line) = short_list(rows, &roles, live, &operator, now);
+            let names: Vec<_> = shown.iter().map(|s| s.agent.clone()).collect();
+            (names, line)
+        };
+        let (shown, line) = run(&rows, Some(&live));
+        assert_eq!(shown, [&kept[..], &["recent", "unknown"]].concat());
+        let want = "1 more recipients without new mail for 7 days (2 unread, 1 urgent). \
+                    All of them: aida mailbox list | less";
+        assert_eq!(line.as_deref(), Some(want));
+        assert_eq!(run(&rows[..7], Some(&live)), (shown, None));
+        let tmp = tempfile::tempdir().unwrap();
+        let registry = crate::agent_registry::agents_dir(tmp.path());
+        std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
+        std::fs::write(&registry, "not a folder").unwrap();
+        let unreadable = live_agents(tmp.path());
+        assert_eq!(run(&rows, unreadable.as_ref()).0.len(), rows.len());
+        assert_eq!(run(&rows, unreadable.as_ref()).1, None);
+    }
 
     /// Recording the activation is for a human at a terminal: a caller whose
     /// stdin is not a TTY (an agent) is refused before anything is scanned or
