@@ -12,12 +12,12 @@ description: |-
   3. Nothing already published is deleted or rewritten.
   4. The effective setting is shown by 'aida config show' as coming from the project file.
   Known effect: a lane on another host no longer reports a stopped run by mail through the repository; the lane watch over ssh covers that. The primary checkout on every host must have this commit before it takes effect there.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:22:02.980547667Z
-modified_at: 2026-12-25T23:24:29.497851960Z
+modified_at: 2026-12-25T23:27:28.836406681Z
 req_type: Task
 history:
 - id: 01a2af85-4e17-72e2-b5b4-cbc21c09182e
@@ -25,6 +25,15 @@ history:
   timestamp: 2026-12-25T23:24:38.807428364Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2af87-e644-7753-8f3b-7cdb4f7380c6
+  author: aida-session-start
+  timestamp: 2026-12-25T23:27:28.836401019Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
