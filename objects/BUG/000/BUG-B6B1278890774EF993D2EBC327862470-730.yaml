@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T18:31:25.568378153Z
+modified_at: 2026-12-25T18:32:08.860077963Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
@@ -131,6 +131,12 @@ comments:
   created_at: 2026-12-25T18:31:25.568374147Z
   modified_at: 2026-12-25T18:31:25.568374147Z
   session_id: 01a2ae7646b2
+- id: 01a2ae79-8468-7081-a727-a6a807b6736d
+  author: joe
+  content: 'Deferred review finding from PR 6569 (minor, test gap): the test for two stores checks human_stores only. A fixture that renders the decision and review sections with different items in both stores (-p) is missing (human.rs, the two sections that read ''other''). For whoever next changes this place; no separate spec.'
+  created_at: 2026-12-25T18:32:08.860077963Z
+  modified_at: 2026-12-25T18:32:08.860077963Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
