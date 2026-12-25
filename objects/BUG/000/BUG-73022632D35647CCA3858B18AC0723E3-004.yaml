@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T02:27:02.624108654Z
+modified_at: 2026-12-25T03:40:25.104100144Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -37,6 +37,22 @@ comments:
     GitLab's exact-number adapter already validates state spelling, branch presence and full head SHA. GitHub's shared adapter has a more permissive shape. Exercise each supported adapter at the ship boundary, with equivalent valid and incomplete observations, while preserving ordinary merge and already-merged cleanup semantics. This is source review for the operator-held draft. No live ship, retarget, hold release or merge was attempted.
   created_at: 2026-12-19T10:06:57.619913465Z
   modified_at: 2026-12-19T10:06:57.619913465Z
+- id: 01a2ab49-1d17-7b30-93e1-58b6d3f32e94
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: b3422223a8538aa020fcae6c6a94f603b04fc4e8 and the native worktree diff against it. The host will create the commit. No untracked additions.
+
+    AC1: [evidence: behavioral-test] pr_cmd/mod.rs:535 and shipping.rs:887 resolve PR 9884 by number. bug_2709_empty_list_preserves_supervision at story_1917_dispatch_flow_schedule_tests.rs:3401 uses a neutral branch and a title naming BUG-100. Restoring list lookup allowed the ship. The corrected version refused with no merge.
+    AC2: [evidence: behavioral-test] Lines 3423 and 3440 exercise failed reads, blank title and refs, missing and short SHA and dry-run refusal. Separate mutations failed on the early refusal and missing title. The GitLab incomplete case at task_1287_label_only_merge_hold.rs:571 and its complete control passed. The fixture's bare origin now points to main.
+    AC3: [evidence: behavioral-test] Line 3465 tests closed refusal and merged cleanup on the observed branch. The existing clean approval control at line 3490 merged once from main. Both CLI suites passed. The unheld dispatch fixture now uses Drain at story_1917_dispatch_flow_schedule_tests.rs:2715, so the unheld control reaches its checkpoints with title-based supervision active. The held case retains Drive.
+    AC4: [evidence: manual-inspection] Checked the step-one routing for no-number and pure-git paths, the checked probe ID conversion, the early refusal before any release, and the unchanged approval checks. Compared exact lookup, empty list and branch selection, including whitespace-only metadata. No new grants or authority. The typed observations can hide the individual incomplete ref or SHA, so the generic refusal lists the required fields. The GitHub observation rejects unknown state before the lenient parser. Slice 2 remains open for the under-lease comparison. No independent verdict recorded.
+
+    The unrelated TASK-1715 bare-number alias test fails in the job sandbox. A temporary diagnostic in the same test process found no .git, git remote get-url origin exited 128 with not a git repository, and forge resolution returned None. The diagnostic was removed. This is the brief's sandbox exception.
+  created_at: 2026-12-25T03:40:25.104100144Z
+  modified_at: 2026-12-25T03:40:25.104100144Z
+  session_id: 01a2ab057bd5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e83-7063-7501-817b-37b14154af70
   author: joe
