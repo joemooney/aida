@@ -15,12 +15,12 @@ description: |
   - AC1: After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit. Tested with markers in both places.
   - AC2: While the punt is unresolved, ship still refuses, and the refusal says how to resolve it. Tested.
   - AC3: If the claim of a lane that has ended is still valid, the refusal names the time at which its heartbeat expires and the check to run after that (`aida doctor check leases`); it promises no release. No claim is released or refused differently than today. Tested.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T05:13:14.226928084Z
+modified_at: 2026-12-25T05:43:08.041319964Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:36272801
@@ -249,6 +249,11 @@ comments:
   modified_at: 2026-12-25T05:13:14.226923859Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2abb9-7609-7a11-8347-eb8c02aca886
+  author: lane-recovery
+  content: Reference merge `7416671f1211b85458df848ee6806f5cf2d86c6e` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-25T05:43:08.041314175Z
+  modified_at: 2026-12-25T05:43:08.041314175Z
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
@@ -469,6 +474,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2abb9-7609-7a11-8347-eb97c335d106
+  author: lane-recovery
+  timestamp: 2026-12-25T05:43:08.041319909Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5a5e71080e98605e914077150cacd43f1f06d141
