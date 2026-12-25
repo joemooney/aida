@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-11-30T02:45:50.300236288Z
+modified_at: 2026-12-25T14:11:38.838280757Z
 req_type: Bug
 tags:
 - dell1
@@ -299,6 +299,13 @@ comments:
   created_at: 2026-11-29T19:31:18.250560071Z
   modified_at: 2026-11-29T19:31:18.250560071Z
   session_id: 01a228ac7280
+- id: 01a2ad8b-068b-7d13-9fc3-244f729b9242
+  author: joe
+  content: 'Two observations on the primary repository of one machine (2026-12-25), noted here instead of new specs. (1) AIDA''s automatic store clean-up records only failed=true (.git/aida-store-gc-attempt.json) and drops git''s error text, so nobody can see why it fails; it has been failing with 313,450 loose objects. (2) An empty .git/gc.log.lock from 2026-09-22, held by no process, silently stops git''s own background clean-up: in a throwaway repository 602 loose objects stayed for 25 s with the lock and were packed within 1 s without it. The loose-objects check of the doctor names neither. Do not simply remove such a lock: git gc --auto also deletes unreachable objects older than two weeks.'
+  created_at: 2026-12-25T14:11:38.838280757Z
+  modified_at: 2026-12-25T14:11:38.838280757Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a1ef7f-3f7e-7dc1-91a3-7e0b17213017
   author: joe
