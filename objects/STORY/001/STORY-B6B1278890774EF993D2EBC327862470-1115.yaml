@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T10:24:36.148726652Z
+modified_at: 2026-12-25T10:24:37.747543185Z
 req_type: Story
 tags:
 - cli
@@ -243,6 +243,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-25T10:24:35.747587339Z
   modified_at: 2026-12-25T10:24:35.747587339Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2acbb-2b6d-7853-819c-83d6613f3269
+  author: joe
+  content: 'PR 6555: blank detail loses its marker'
+  created_at: 2026-12-25T10:24:37.229192201Z
+  modified_at: 2026-12-25T10:24:37.229192201Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
