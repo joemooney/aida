@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T16:30:18.124265288Z
-modified_at: 2026-12-25T14:12:41.090875115Z
+modified_at: 2026-12-25T14:18:07.534468188Z
 req_type: Bug
 tags:
 - dell1
@@ -311,6 +311,13 @@ comments:
   content: 'Addition to the two observations of 2026-12-25: AIDA''s automatic store clean-up runs ''git gc --auto'' in the foreground, which ignores a gc.log.lock, and protects only worktrees (gc.worktreePruneExpire=never). When it succeeds, git also deletes unreachable objects older than its default of two weeks. So it may delete unreachable commits, among them salvaged work that no branch names any more, without saying so. Setting gc.pruneExpire=never for the shared repository would prevent it; that is the operator''s decision.'
   created_at: 2026-12-25T14:12:41.090875115Z
   modified_at: 2026-12-25T14:12:41.090875115Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ad90-f3ee-7460-80f9-250846494ec6
+  author: joe
+  content: 'Cause of the failing clean-up, found 2026-12-25 with dry runs only: ''git reflog expire --all'', the step of git gc before packing, ends with 255 because of three empty lock files that no process holds: .git/refs/remotes/gitlab/claude/integrate-92.lock, .git/refs/remotes/origin/task-1555.lock, .git/refs/remotes/all/story-1048-mirror.lock. The packing itself works (trial into nothing: exit 0, 291 s, 70.6 MB; of 313,618 loose objects 292,455 are referenced, about 21,000 are not). ORDER, only after the operator''s yes: (1) gc.pruneExpire, gc.reflogExpire and gc.reflogExpireUnreachable = never; (2) git repack -d; (3) remove the three ref locks. Until then nobody removes these locks or gc.log.lock, by hand or with a tool: the next automatic clean-up would succeed and delete unreachable commits older than two weeks.'
+  created_at: 2026-12-25T14:18:07.534468188Z
+  modified_at: 2026-12-25T14:18:07.534468188Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
