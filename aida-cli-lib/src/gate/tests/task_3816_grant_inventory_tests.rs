@@ -66,7 +66,7 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
         assert!(ids.iter().all(|id| !text.contains(id.as_str())), "{text}");
         let omitted = ids.len() - expected.len();
         assert!(text.contains(&format!(
-            "Omitted {omitted} from text. See all with `aida mandate status --json`."
+            "Omitted {omitted} from text. See all with `aida mandate status --json --all`."
         )));
         let json = serde_json::to_value(&report).unwrap();
         let rows = json["grants"].as_array().unwrap();
@@ -75,6 +75,22 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
         assert!(ids
             .iter()
             .all(|id| rows.iter().any(|row| row["id"] == id.as_str())));
+        // The JSON leaves out the same grants, never a valid one, keeps the
+        // order and every diagnostic. trace:STORY-4458 | ai:claude
+        let mut report = report;
+        let marked = report.grants.iter().position(|g| g.omit_from_text).unwrap();
+        report.grants[marked].valid = true;
+        let keep = |g: &InventoryGrant| (g.valid || !g.omit_from_text).then(|| g.id.clone());
+        let kept: Vec<_> = report.grants.iter().filter_map(keep).collect();
+        assert!(
+            kept.contains(&ids[5]),
+            "a refused grant with an unknown parent stays"
+        );
+        let diagnostics = report.diagnostics.clone();
+        assert_eq!(report.drop_older(), omitted - 1);
+        let after: Vec<_> = report.grants.iter().map(|g| g.id.clone()).collect();
+        assert_eq!(after, kept);
+        assert_eq!(report.diagnostics, diagnostics);
     }
 }
 
@@ -283,7 +299,7 @@ fn story_4456_text_groups_grants_by_role_and_holder() {
     assert_eq!(
         report.text(),
         format!(
-            "Session grants by role and holder (read-only):\n  role=advisor holder=seat-z: 1 valid, earliest expiry {}\n  role=reviewer holder=rev-a: 2 valid, earliest expiry {first}; 3 refused: 2 it expired; 1 it was revoked\n  role=reviewer holder=rev-b: 0 valid; 1 refused: 1 it expired\n  Omitted 1 from text. See all with `aida mandate status --json`.\n  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
+            "Session grants by role and holder (read-only):\n  role=advisor holder=seat-z: 1 valid, earliest expiry {}\n  role=reviewer holder=rev-a: 2 valid, earliest expiry {first}; 3 refused: 2 it expired; 1 it was revoked\n  role=reviewer holder=rev-b: 0 valid; 1 refused: 1 it expired\n  Omitted 1 from text. See all with `aida mandate status --json --all`.\n  Each grant, with its id, holders and cap: `aida mandate status --json`.\n",
             at(6).to_rfc3339()
         )
     );
@@ -299,7 +315,7 @@ fn story_4456_text_groups_grants_by_role_and_holder() {
     report.grants.retain(|grant| grant.omit_from_text);
     assert_eq!(
         report.text(),
-        "Session grants by role and holder (read-only):\n  Omitted 1 from text. See all with `aida mandate status --json`.\n"
+        "Session grants by role and holder (read-only):\n  Omitted 1 from text. See all with `aida mandate status --json --all`.\n"
     );
     assert_eq!(
         serde_json::to_value(&report).unwrap()["grants"][0]["id"],

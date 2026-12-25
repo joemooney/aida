@@ -112,6 +112,10 @@ pub enum MandateAction {
         /// Print JSON.
         #[clap(long)]
         json: bool,
+        /// With --json, list every grant ever issued.
+        // trace:STORY-4458 | ai:claude
+        #[clap(long, requires = "json")]
+        all: bool,
         /// Print one line while a mandate is active, nothing otherwise.
         // trace:STORY-1700 | ai:claude
         #[clap(long, conflicts_with = "json")]

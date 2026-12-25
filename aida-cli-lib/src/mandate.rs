@@ -1400,7 +1400,7 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
             }
             Ok(())
         }
-        crate::cli::MandateAction::Status { json, line } => {
+        crate::cli::MandateAction::Status { json, all, line } => {
             let now = Utc::now();
             // trace:STORY-1700 | ai:claude
             if *line {
@@ -1416,9 +1416,10 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
                 eprintln!("warning: {w}");
             }
             let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
+            let mode = (*json, *all);
             print!(
                 "{}",
-                operator_status_report(&state, now, audit_root.as_deref(), &cwd, *json, &warnings)?
+                operator_status_report(&state, now, audit_root.as_deref(), &cwd, mode, &warnings)?
             );
             Ok(())
         }
@@ -1556,7 +1557,7 @@ fn operator_status_report(
     now: DateTime<Utc>,
     audit_root: Option<&Path>,
     invoking_dir: &Path,
-    json: bool,
+    (json, all): (bool, bool),
     warnings: &[String],
 ) -> Result<String> {
     let root = audit_root.unwrap_or_else(|| Path::new("."));
@@ -1565,12 +1566,17 @@ fn operator_status_report(
         invoking_dir,
         &aida_core::store_locate::real_temp_roots(),
     );
-    let inventory = crate::gate::seat_authority::operator_grant_inventory(root, &policy_root, now);
+    let mut inventory =
+        crate::gate::seat_authority::operator_grant_inventory(root, &policy_root, now);
     let cap = crate::gate::mandate::max_ttl();
     let report = status_report(state, now, audit_root, json);
     if json {
         let mut out: serde_json::Value = serde_json::from_str(&report)?;
+        // Without --all, the grants the text leaves out, counted.
+        // trace:STORY-4458 | ai:claude
+        let older_omitted = if all { 0 } else { inventory.drop_older() };
         out["grant_inventory"] = serde_json::to_value(&inventory)?;
+        out["grant_inventory"]["older_omitted"] = older_omitted.into();
         out["mandate_diagnostics"] = serde_json::json!({
             "effective_cap_hours": cap.hours,
             "config_origin": cap.origin(crate::gate::seat_authority::MANDATE_MAX_TTL_KEY),
@@ -1716,14 +1722,13 @@ mod task_3816_tests {
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains(&m.id));
         let state = state_at(&valid, now);
+        let p = tmp.path();
         let json: serde_json::Value = serde_json::from_str(
-            &operator_status_report(&state, now, Some(tmp.path()), tmp.path(), true, &warnings)
-                .unwrap(),
+            &operator_status_report(&state, now, Some(p), p, (true, false), &warnings).unwrap(),
         )
         .unwrap();
         let text =
-            operator_status_report(&state, now, Some(tmp.path()), tmp.path(), false, &warnings)
-                .unwrap();
+            operator_status_report(&state, now, Some(p), p, (false, false), &warnings).unwrap();
         assert_eq!(json["status"], "none");
         assert_eq!(json["mandate_diagnostics"]["effective_cap_hours"], 24);
         let origin = json["mandate_diagnostics"]["config_origin"]
@@ -1773,7 +1778,8 @@ mod task_3816_tests {
         let state = state_at(&[], now);
         let caps = |invoking: &Path| -> Vec<(u64, String)> {
             let out =
-                operator_status_report(&state, now, Some(&main), invoking, true, &[]).unwrap();
+                operator_status_report(&state, now, Some(&main), invoking, (true, false), &[])
+                    .unwrap();
             let json: serde_json::Value = serde_json::from_str(&out).unwrap();
             json["grant_inventory"]["grants"]
                 .as_array()
@@ -1794,6 +1800,39 @@ mod task_3816_tests {
             assert!(origin.contains("project"), "{origin}");
         }
         assert!(caps(&main).iter().all(|(hours, _)| *hours == 20));
+        // A month later the grant is long expired: left out and counted
+        // without --all, listed with it. trace:STORY-4458 | ai:claude
+        let later = now + chrono::Duration::days(30);
+        let inventory = |all| {
+            let state = state_at(&[], later);
+            let out = operator_status_report(&state, later, Some(&main), &sub, (true, all), &[]);
+            serde_json::from_str::<serde_json::Value>(&out.unwrap()).unwrap()["grant_inventory"]
+                .clone()
+        };
+        let (short, full) = (inventory(false), inventory(true));
+        let env = aida_core::exec_context::Environment::capture();
+        let id = env.get(crate::gate::seat_authority::GRANT_ENV).unwrap();
+        let id = id.to_str().unwrap();
+        let has = |v: &serde_json::Value| {
+            v["grants"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|g| g["id"] == id)
+        };
+        assert!(
+            !has(&short) && short["older_omitted"].as_u64() >= Some(1),
+            "{short:#}"
+        );
+        assert!(has(&full) && full["older_omitted"] == 0, "{full:#}");
+        #[derive(clap::Parser)]
+        struct Cli {
+            #[clap(subcommand)]
+            command: crate::cli::MandateAction,
+        }
+        use clap::Parser;
+        assert!(Cli::try_parse_from(["mandate", "status", "--all"]).is_err());
+        assert!(Cli::try_parse_from(["mandate", "status", "--json", "--all"]).is_ok());
     }
 }
 

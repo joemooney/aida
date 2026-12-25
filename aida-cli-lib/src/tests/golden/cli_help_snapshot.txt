@@ -7644,6 +7644,9 @@ Options:
       --json
           Print JSON
 
+      --all
+          With --json, list every grant ever issued
+
       --line
           Print one line while a mandate is active, nothing otherwise
 
