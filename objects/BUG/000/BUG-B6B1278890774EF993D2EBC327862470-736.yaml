@@ -1,0 +1,37 @@
+id: 01a2aef3-ce7b-7281-8da8-fafde4623306
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-736
+agreed_id: BUG-3012
+title: Conflict-repair lane cannot publish in a project that has aida-core/templates but no sync-templates make target
+description: |
+  A conflict-repair lane always fails to publish in a project that tracks `aida-core/templates/skills/` but has no `sync-templates` make target. The resolved merge stays staged in the seat folder.
+
+  Seen in aida-web on 2026-12-23 (BUG-HOME-001 there, !4). aida-web carries its own copy of `aida-core` and has no Makefile. The lane finished its work, then the host commit failed:
+
+      repair regeneration refused: make: *** No rule to make target 'sync-templates'.  Stop.
+
+  `aida ship <SPEC> --from-seat <folder> --commit-pending` was then refused too: "repair preparation did not succeed; resume pickup to retry regeneration before publication". The merge was committed and pushed by hand on 2026-12-25, with the operator's approval.
+
+  ## Cause
+  Read in the source at 29f7a99333e; not reproduced in a fixture. `scripts/repair-generated.py` is embedded in the binary (`include_str!` in `aida-cli-lib/src/seat_clone.rs`) and so runs in every project. In `main`, the "templates" entry of `REGISTRY` runs `make sync-templates` when `has_pack` is true, and `has_pack` only checks that a path under `aida-core/templates/skills/` is tracked. It does not check that the project has the make target, or that the merge touched the template sources.
+
+  Related: BUG-2512 (completed), the same assumption about a Makefile in the lane prompt and the pre-publish gate.
+
+  ## Acceptance
+  1. In a project that tracks `aida-core/templates/skills/` and has no `sync-templates` make target, a conflict-repair lane with a resolved merge commits and publishes it, and says that template regeneration was skipped. A test covers this and fails without the fix.
+  2. In a project that has the target, `make sync-templates` still runs, and a failure of it still refuses publication.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T20:45:43.419140585Z
+modified_at: 2026-12-25T20:45:43.419140585Z
+req_type: Bug
+filed_at:
+  code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29f7a99333e
+  vendor: claude
+  session: 01a2aeec-c637-7383-8b40-f41575652b17
+  harness_version: 2.1.358 (Claude Code)
