@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T07:53:39.237307250Z
+modified_at: 2026-12-25T07:53:40.465448043Z
 req_type: Story
 tags:
 - cli
@@ -167,6 +167,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-25T07:53:39.006849260Z
   modified_at: 2026-12-25T07:53:39.006849260Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ac30-f880-7912-8f1f-7be56f2dcd75
+  author: joe
+  content: 'PR 6552: job names are cut at 80 columns'
+  created_at: 2026-12-25T07:53:40.224184447Z
+  modified_at: 2026-12-25T07:53:40.224184447Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
