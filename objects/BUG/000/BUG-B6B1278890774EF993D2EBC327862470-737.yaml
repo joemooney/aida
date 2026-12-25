@@ -1,0 +1,29 @@
+id: 01a2aef4-0db6-75f2-b6ff-d671069c73d5
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-737
+agreed_id: BUG-3013
+title: Conflict repair fails in a project without AIDA's own Makefile (make sync-templates)
+description: |
+  ## Problem
+  A conflict-repair lane fails in a project that tracks files under `aida-core/templates/` but has no Makefile (reported by aida-web, BUG-HOME-001 there, their merge request 4, 2026-12-23). `scripts/repair-generated.py`, which is compiled into the binary, runs `make sync-templates` for its "templates" entry in every project. The lane resolves the merge, then its commit step fails: "repair regeneration refused: make: *** No rule to make target 'sync-templates'". `aida ship --from-seat --commit-pending` then refuses too ("repair preparation did not succeed"), so the resolved merge can only be published by hand.
+  Checked on 29f7a99333e by reading: the entry and its trigger paths are fixed in the script; aida-web has 253 files under aida-core/templates and no Makefile. Not reproduced by a test yet.
+
+  ## Acceptance criteria
+  1. In a project without the generator of an entry (no Makefile, or no such target), the repair does not run that entry, says so in one line that names the entry, and the resolved merge can be committed and published.
+  2. That skip applies only if the generator is absent. A generator that exists and fails still refuses, as today.
+  3. A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.
+  4. In the AIDA repository itself nothing changes: a missing generator there refuses (the entry's own source files, Makefile included, are tracked in the base).
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T20:45:59.606403896Z
+modified_at: 2026-12-25T20:45:59.606403896Z
+req_type: Bug
+filed_at:
+  code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29f7a99333e
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
