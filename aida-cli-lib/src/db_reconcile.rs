@@ -2312,7 +2312,7 @@ pub(crate) fn auto_bump_done_to_completed_with(
 /// Which commits a completion scan reads.
 // trace:STORY-3006 | ai:claude
 #[derive(Clone, Copy)]
-enum ScanCommits<'a> {
+pub(super) enum ScanCommits<'a> {
     /// Pull side: `pre..HEAD` or the last 50 plus the unscanned range.
     Head(Option<&'a str>),
     /// Landing side: exactly the commits the landing put on the default branch.
@@ -2395,7 +2395,7 @@ fn scan_and_share(
 /// Step 1 of the pull-side scan: HEAD must be the default branch (origin/HEAD,
 /// else `main`/`master`). No remote means no merges to react to.
 // trace:STORY-86 | ai:claude
-fn scan_head_is_default_branch(project_root: &std::path::Path) -> bool {
+fn checked_default_branch(project_root: &std::path::Path) -> Option<String> {
     let default_branch: Option<String> = std::process::Command::new("git")
         .arg("-C")
         .arg(project_root)
@@ -2414,7 +2414,7 @@ fn scan_head_is_default_branch(project_root: &std::path::Path) -> bool {
         Some("main") | Some("master") => current.clone(),
         _ => None,
     });
-    default_branch.is_some_and(|d| current.as_deref() == Some(d.as_str()))
+    default_branch.filter(|branch| current.as_ref() == Some(branch))
 }
 
 // trace:STORY-3006 | ai:claude
@@ -2423,7 +2423,7 @@ fn is_full_hex_sha(sha: &str) -> bool {
 }
 
 // trace:STORY-86 trace:BUG-1633 | ai:claude
-fn auto_bump_scan(
+pub(super) fn auto_bump_scan(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
     commits: ScanCommits<'_>,
@@ -2437,7 +2437,11 @@ fn auto_bump_scan(
     // moot; only full hex object names reach `git log`. trace:STORY-3006 | ai:claude
     let pre_sha = match commits {
         ScanCommits::Head(pre_sha) => {
-            if !scan_head_is_default_branch(project_root) {
+            // trace:BUG-3008 | ai:codex
+            let tip = checked_default_branch(project_root).and_then(|branch| {
+                crate::ci_probe::git_rev_parse_quiet(project_root, &format!("refs/heads/{branch}"))
+            });
+            if tip.is_none() || tip != *checkpoint {
                 return Ok((Vec::new(), false));
             }
             pre_sha

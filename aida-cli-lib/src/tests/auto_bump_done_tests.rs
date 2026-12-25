@@ -6905,6 +6905,25 @@ fn bug_3008_window_and_replay() {
     let recorded = || std::fs::read_to_string(&marker).unwrap().trim().to_owned();
     scan(None);
     assert_eq!(recorded(), head());
+    let base = recorded();
+    let scan_pin = |branch| {
+        let mut pin = Some(run_git(&root, &["rev-parse", branch]));
+        let commits = ScanCommits::Head(None);
+        auto_bump_scan(&root, &path, commits, &mut pin, &storage, true).unwrap()
+    };
+    land(&root, "main.txt", "fix: land (BUG-3007)");
+    run_git(&root, &["switch", "-c", "topic"]);
+    land(&root, "topic.txt", "fix: land (BUG-3006)");
+    run_git(&root, &["switch", "main"]);
+    seed_done_spec(&path, "BUG-3007");
+    seed_done_spec(&path, "BUG-3006");
+    let (flips, scanned) = scan_pin("topic");
+    assert_eq!(status_of(&storage, "BUG-3006"), Done);
+    assert!(flips.is_empty() && !scanned);
+    assert_eq!(recorded(), base);
+    assert!(scan_pin("main").1);
+    assert_eq!(status_of(&storage, "BUG-3007"), Completed);
+
     land(&root, "first", "feat: land (BUG-3008 BUG-3009)");
     bug_3008_fill(&root, 53);
     seed_done_spec(&path, "BUG-3008");
