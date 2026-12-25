@@ -1544,6 +1544,16 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     let messages = [cohort, queued.message.clone()];
     let (reads, _) = store::seat_reads(&r.sib, &r.store, &messages);
     assert_eq!(reads, ["cohort".into(), "q-seat".into()].into());
+    // What `mailbox list` counts: read seat mail is not unread; one
+    // message nobody read is. trace:BUG-2986 | ai:claude
+    let unread = |mail: &[_]| {
+        let (rows, _, _) = crate::mailbox_cmd::list_summaries(&r.sib, &r.store, mail, &[]).unwrap();
+        let row = rows.into_iter().find(|s| s.agent == seat);
+        row.expect("the seat's row").unread
+    };
+    assert_eq!(unread(&messages), 0);
+    let more = [messages.to_vec(), vec![mail("nobody", seat, 12, false)]].concat();
+    assert_eq!(unread(&more), 1);
 
     // trace:BUG-2986 | ai:codex
     use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
