@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-24T20:33:36.977949448Z
+last_run: 2026-12-25T00:23:45.735823460Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '[STUCK-REWORK] #6541 has changes requested at a814c7bf (round 1, CI red) and no lane or session on it for 40 min -> route rework of #6541 to a lane'
-due_since: 2026-12-25T00:22:38.299687451Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-25T00:22:38Z
-  job: throughput-guard
-  error: '[STUCK-REWORK] #6541 has changes requested at a814c7bf (round 1, CI red) and no lane or session on it for 40 min -> route rework of #6541 to a lane'
