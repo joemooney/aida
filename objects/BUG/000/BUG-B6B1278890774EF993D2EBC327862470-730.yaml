@@ -21,10 +21,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T15:45:08.034147421Z
+modified_at: 2026-12-25T15:45:41.422687869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:6d9b6142
+- deferred-comment:finding-hash:a4fac472
 comments:
 - id: 01a2ad23-9724-7681-af4e-e2eba0aeb8b2
   author: lane-recovery
@@ -85,6 +86,18 @@ comments:
   modified_at: 2026-12-25T15:43:13.803601413Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ade1-1e2e-7f21-8d9a-2f924782cb4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4fac472
+
+    from-review:PR-6565
+    Reviewed sha: 081b8467e85bcd965e9e334f52b36e093f4cfd3f
+
+    BUG-3006 — human.rs:485–511 attaches the STORY-611 review-surface documentation to review_candidates, which only filters requirements. Move the helper above that block so the description of linkage and reviewed rows documents reviews_awaiting_human again.
+  created_at: 2026-12-25T15:45:41.422676377Z
+  modified_at: 2026-12-25T15:45:41.422676377Z
+  session_id: 01a2addeb5f2
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
