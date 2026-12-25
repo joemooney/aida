@@ -29,3 +29,16 @@ pub(crate) fn load_store_for_lookup(
 ) -> Option<aida_core::RequirementsStore> {
     crate::gate::dispatch_deps::load_store_for_lookup(project_root)
 }
+
+/// Whether `store_path` is the store `load_store_for_lookup(project_root)`
+/// reads, so one command may hand a single loaded store to both. Unsure: no.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn is_lookup_store(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+) -> bool {
+    let canon = |p: &std::path::Path| p.canonicalize().ok();
+    aida_core::store_locate::detect_distributed_store_from(project_root)
+        .and_then(|own| canon(&own))
+        .is_some_and(|own| canon(store_path) == Some(own))
+}

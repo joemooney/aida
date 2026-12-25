@@ -1080,16 +1080,27 @@ pub(crate) fn print_decision_request(
 pub(crate) fn collect_decision_requests(
     backend: &aida_core::CachedGitBackend,
 ) -> Result<(Vec<aida_core::Requirement>, Vec<aida_core::Requirement>)> {
+    Ok(partition_decision_requests(
+        backend.list_requirements(false)?,
+    ))
+}
+
+/// The pending and the answered decision requests of `reqs`, in their order;
+/// archived ones left out, as `list_requirements(false)` does.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn partition_decision_requests(
+    reqs: impl IntoIterator<Item = aida_core::Requirement>,
+) -> (Vec<aida_core::Requirement>, Vec<aida_core::Requirement>) {
     let mut pending = Vec::new();
     let mut answered = Vec::new();
-    for req in backend.list_requirements(false)? {
+    for req in reqs.into_iter().filter(|r| !r.archived) {
         match &req.decision_request {
             Some(dr) if dr.is_pending() => pending.push(req),
             Some(_) => answered.push(req),
             None => {}
         }
     }
-    Ok((pending, answered))
+    (pending, answered)
 }
 
 /// TASK-1061 → TASK-1065: the store-based pending-DecisionRequest count. This is
