@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T05:10:07.265251136Z
+modified_at: 2026-12-25T05:24:59.955648583Z
 req_type: Story
 tags:
 - cli
@@ -76,6 +76,22 @@ comments:
   modified_at: 2026-12-25T05:08:21.589489753Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2aba8-ddec-7eb0-b265-0b78b5d73d47
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8f6402907f83e24dbe3444828f82b146028cc8be and the native worktree delta for PR 6549. Checked the merge-base diff, git diff HEAD and untracked files. One file changed in this round.
+
+    AC1: [evidence: behavioral-test] PASS for dispatch. agent_registry_root.rs:185,258,1348 uses the shared resolver and a separate TTY requirement. The TOON assertion failed on the old decision, then all 11 tests passed with cargo test --profile agent -p aida-cli-lib --lib -- story_4483 agent_ls. JSON exits at line 238 and the fixed-width fixture covers header and row spacing at line 1369. Style configuration is outside this slice.
+    AC2: [evidence: behavioral-test] PASS for column priority and width checks in agent_registry_root.rs:1369 and human_table.rs:78. Color policy is outside this slice.
+    AC3: [evidence: behavioral-test] PASS for common column suppression and grouped warnings at agent_registry_root.rs:444,1369.
+    AC4: [evidence: behavioral-test] PASS for 80 and 160 snapshots and widths 0 through 200 at line 1369. The COLUMNS lookup is inspected at markdown_render.rs:90. The test injects widths directly.
+
+    The pin and environment share the term resolver, including mixed-case and whitespace handling. Empty listings return early, one row and multiple rows exercise the renderer, and the wide/control fixture covers Unicode and escape characters. Checked rotation and advisor suffix spacing against their producers. No authority changes or weakened tests. The remaining scope is later slices. Fast gate running on the worktree. The host will publish the new head.
+  created_at: 2026-12-25T05:24:59.955648583Z
+  modified_at: 2026-12-25T05:24:59.955648583Z
+  session_id: 01a2ab9af9ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
