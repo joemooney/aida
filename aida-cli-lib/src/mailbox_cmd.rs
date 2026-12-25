@@ -1826,7 +1826,8 @@ pub(crate) fn list_summaries(
     bool,
     mailbox_store::ReadEvidence,
 )> {
-    let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, merged);
+    let roles = protected_roles(known_agents);
+    let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, merged, &roles);
     // The other rows get their full reading time. trace:BUG-2986 | ai:claude
     let evidence = mailbox_store::ReadEvidence::load(project_root)?;
     let summaries = aida_core::mailbox::agent_summaries_read_by(

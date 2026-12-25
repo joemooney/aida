@@ -1542,7 +1542,7 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     let queued = &view.records()[0];
     ack_displayed(&r.main, &view, &[queued]).unwrap();
     let messages = [cohort, queued.message.clone()];
-    let (reads, _) = store::seat_reads(&r.sib, &r.store, &messages);
+    let (reads, _) = store::seat_reads(&r.sib, &r.store, &messages, &Default::default());
     assert_eq!(reads, ["cohort".into(), "q-seat".into()].into());
     // What `mailbox list` counts: read seat mail is not unread; one
     // message nobody read is. trace:BUG-2986 | ai:claude
@@ -1583,8 +1583,91 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
         std::fs::write(admin.join("commondir"), "../..\n").unwrap();
         std::fs::write(admin.join("HEAD"), "ref: refs/heads/main\n").unwrap();
     }
-    let (_, partial) = store::seat_reads(&r.sib, &r.store, &messages);
+    let (_, partial) = store::seat_reads(&r.sib, &r.store, &messages, &Default::default());
     assert!(!partial, "mailbox list covers more than 512 checkouts");
+}
+
+// trace:BUG-2986 | ai:codex
+#[test]
+fn bug2986_role_list_reads() {
+    use crate::mailbox_store as store;
+    use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
+    use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
+    let r = mail_repo();
+    let role = "advisor";
+    let holder = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    let other = RecipientUuid::parse("00000000-0000-0000-0000-000000000002").unwrap();
+    let write = |id: &str, to: &str, reader: &RecipientUuid| {
+        let msg = mail(id, to, 10, false);
+        let delivery = DeliverySidecar::cohort(id, to, 10, std::slice::from_ref(reader));
+        store::write_message_with_deliveries(&r.sib, &msg, Some(&delivery)).unwrap();
+        msg
+    };
+    let held = write("held", role, &holder);
+    let outside = write("outside", role, &other);
+    let agent = write("agent", "alice", &holder);
+    let mut mismatch = DeliverySidecar::cohort("mismatch", role, 10, &[other]);
+    mismatch.deliveries[0].recipient_uuid = Some(holder.clone());
+    let dir = store::mailbox_dir(&r.sib).join(".deliveries");
+    std::fs::write(
+        dir.join("mismatch.json"),
+        serde_json::to_vec(&mismatch).unwrap(),
+    )
+    .unwrap();
+    store::record_seen(
+        &r.main,
+        &holder.receipt_key(),
+        &["held", "outside", "mismatch", "agent", "z", "mixed"],
+    )
+    .unwrap();
+    store::record_seen(&r.main, role, &["named"]).unwrap();
+    let count = |messages: &[Message]| {
+        let (rows, partial, _) =
+            crate::mailbox_cmd::list_summaries(&r.main, &r.store, messages, &[]).unwrap();
+        (rows[0].unread, partial)
+    };
+    assert_eq!(count(std::slice::from_ref(&held)), (0, false), "holder");
+    let evidence = store::ReadEvidence::load(&r.main).unwrap();
+    assert_eq!(
+        store::unread_by_recipient(&[held], &evidence)[role].count,
+        1
+    );
+    assert_eq!(
+        count(&[outside, mail("mismatch", role, 10, false)]),
+        (2, false),
+        "cohort"
+    );
+    assert_eq!(
+        count(&[mail("old", role, 10, false)]),
+        (1, false),
+        "old role"
+    );
+    let seat = "seat:integration";
+    assert_eq!(count(&[mail("old", seat, 10, false)]), (1, true));
+    assert_eq!(count(&[mail("named", role, 10, false)]), (0, false));
+    assert_eq!(count(&[agent]), (1, false));
+    assert_eq!(count(&[write("mixed", "Advisor", &holder)]), (0, false));
+    let conflict = mail("held", role, 10, false);
+    let replica = DeliverySidecar::cohort("held", role, 10, std::slice::from_ref(&holder));
+    store::write_message_with_deliveries(&r.main, &conflict, Some(&replica)).unwrap();
+    assert_eq!(count(&[conflict]), (1, true));
+
+    let retained = r
+        .main
+        .join(".git/aida/mail-lifecycle/retained/k/g/data/.deliveries");
+    std::fs::create_dir_all(&retained).unwrap();
+    let delivery = DeliverySidecar::cohort("z", seat, 10, &[holder]);
+    std::fs::write(
+        retained.join("z.json"),
+        serde_json::to_vec(&delivery).unwrap(),
+    )
+    .unwrap();
+    let ctx = MailboxContext::resolve_or_local(&r.main, Some(&r.store)).unwrap();
+    let mut limits = explicit_limits();
+    limits.max_retained_probes = 1;
+    let candidates = [("a", role), ("b", role), ("z", seat)].into();
+    let (reads, _) = seat_list_reads(&ctx, candidates, &limits);
+    assert!(reads.contains("z"), "seat first");
 }
 
 // The template-managed Codex hook runs the mail notice before every turn,
@@ -1711,7 +1794,7 @@ fn story2767_retired_sender_preserves_seat_delivery_ownership() {
     use crate::mailbox_store as store;
     let outsider = "uuid:00000000-0000-0000-0000-000000000001";
     store::record_seen(&r.main, outsider, &[&missing_id]).unwrap();
-    let (reads, _) = store::seat_reads(&r.main, &r.store, &sent);
+    let (reads, _) = store::seat_reads(&r.main, &r.store, &sent, &Default::default());
     assert_eq!(reads, [old.message.id.clone()].into());
     // trace:TASK-3846 | ai:codex
     let view = view_from(&r.main, &r.store, &successor);

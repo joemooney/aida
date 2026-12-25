@@ -2250,16 +2250,36 @@ pub fn seat_list_reads(
         .repository
         .as_ref()
         .filter(|_| budget.limit.is_none() && seats.keys().any(|id| !live.contains_key(*id)))
-        .and_then(|r| RetainedDeliveries::open(r.path(), &mut budget).ok());
-    for (id, seat) in seats.into_iter().filter(|(id, _)| safe_id(id)) {
+        .and_then(|r| {
+            RetainedDeliveries::open(r.path(), &mut budget)
+                .inspect_err(|_| partial = true)
+                .ok()
+        });
+    // trace:BUG-2986 | ai:codex
+    let ordered = [true, false].into_iter().flat_map(|explicit| {
+        seats
+            .iter()
+            .filter(move |(_, to)| to.starts_with("seat:") == explicit)
+    });
+    for (&id, &seat) in ordered.filter(|(id, _)| safe_id(id)) {
         if budget.expired() {
             break;
         }
         let replicas = live
             .remove(id)
-            .or_else(|| retained.as_ref()?.lookup(id, &mut budget).ok())
+            .or_else(|| {
+                retained
+                    .as_ref()?
+                    .lookup(id, &mut budget)
+                    .inspect_err(|_| partial = true)
+                    .ok()
+            })
             .unwrap_or_default();
-        if replicas.is_empty() || replicas.iter().any(|s| s != &replicas[0]) {
+        if replicas.is_empty() {
+            partial |= seat.starts_with("seat:");
+            continue;
+        }
+        if replicas.iter().any(|s| s != &replicas[0]) {
             partial = true;
             continue;
         }
