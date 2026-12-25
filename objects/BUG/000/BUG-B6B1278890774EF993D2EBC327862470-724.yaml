@@ -20,10 +20,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T18:49:15.057950Z
-modified_at: 2026-12-25T02:26:08.765925847Z
+modified_at: 2026-12-25T02:27:04.673475683Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9708f787
+- deferred-comment:finding-hash:d849a5ed
 comments:
 - id: 01a2aa81-75bb-7ab0-bf55-c6808c4ecc96
   author: dirtlab
@@ -128,6 +129,18 @@ comments:
   modified_at: 2026-12-25T02:26:08.765925847Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab05-f761-7f51-88c9-8cd31c2a2556
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d849a5ed
+
+    from-review:PR-6542
+    Reviewed sha: 258ba1471a73b630c0d8f6cc6b2d9025bfbed756
+
+    BUG-3000 AC1 “After an authorized edit takes a punted spec from Needs Attention back to Approved or In Progress, `aida ship <SPEC> --from-seat` publishes the seat's commit.” With both markers present, run the authorized Approved edit from a different linked advisor worktree on the same host, with the default .aida-store link and no AIDA_STORE override. worktree_gc.rs:1412–1450 and :1498 share the store and sessions but omit punt-signals. store_locate.rs:386–394 returns the linked store path, and requirements_cli.rs:9113–9118 and :9415 pass its lexical parent to requeue.rs:460–505. The edit succeeds and clears the leased seat marker, but the main checkout marker survives. ship_from_seat.rs:2332–2334 and :2391–2394 still refuse publication. Resolve the verified main root for cleanup and cover the linked edit in the committed-seat fixture.
+  created_at: 2026-12-25T02:27:04.673472378Z
+  modified_at: 2026-12-25T02:27:04.673472378Z
+  session_id: 01a2ab02c211
 history:
 - id: 01a2a441-7048-7f33-abe2-4057db7e0e04
   author: joe
