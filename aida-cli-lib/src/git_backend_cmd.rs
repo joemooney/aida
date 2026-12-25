@@ -604,7 +604,11 @@ where
         let (mut status, suffix, label_w) = parts;
         if options.terminal_width.is_some() || drv_w != 0 {
             let pad = status_w.saturating_sub(label_w + suffix.chars().count());
-            status.push_str(&format!("{}{}", suffix.dimmed(), " ".repeat(pad)));
+            // trace:STORY-4483 | ai:codex
+            if !suffix.is_empty() {
+                status.push_str(&suffix.dimmed().to_string());
+            }
+            status.push_str(&" ".repeat(pad));
         }
         let prefix = if options.show_origin {
             let origin = req.spec_id.as_deref().unwrap_or("-");
@@ -701,6 +705,12 @@ mod list_title_width_tests {
     }
 
     fn attention_table(width: Option<usize>, no_glyph: bool) -> Vec<String> {
+        let lines = raw_attention_table(width, no_glyph);
+        lines.iter().map(|line| strip_ansi_color(line)).collect()
+    }
+
+    fn raw_attention_table(width: Option<usize>, no_glyph: bool) -> Vec<String> {
+        let _glyphs = crate::test_env::EnvVarsGuard::apply(&[("AIDA_GLYPHS", Some("unicode"))]);
         let mut attention = summary();
         attention.agreed_id = Some("BUG-2447".into());
         attention.spec_id = Some("BUG-HOME-213".into());
@@ -717,9 +727,28 @@ mod list_title_width_tests {
             drivers: [(attention.id, "last activity 14d ago".into())].into(),
         };
         render_list_table(&[attention, approved], &options, |_| (false, false, false))
-            .into_iter()
-            .map(|line| strip_ansi_color(&line))
-            .collect()
+    }
+
+    #[test]
+    fn attention_suffix_colors() {
+        let module = module_path!().split_once("::").unwrap().1;
+        let child = format!("{module}::attention_suffix_colors_child");
+        let exe = crate::aida_bin::current_executable_path().unwrap();
+        let mut cmd = std::process::Command::new(exe);
+        let output = cmd.args(["--ignored", "--exact", &child]).output().unwrap();
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(output.status.success(), "{stdout}");
+        assert!(stdout.contains("1 passed"), "{stdout}");
+    }
+    #[test]
+    #[ignore]
+    fn attention_suffix_colors_child() {
+        colored::control::set_override(true);
+        for width in [Some(120), None] {
+            let lines = raw_attention_table(width, false);
+            assert!(lines[2].contains("\x1b[2m · last activity"));
+            assert!(lines.iter().all(|line| !line.contains("\x1b[2m\x1b[0m")));
+        }
     }
 
     #[test]
@@ -733,9 +762,15 @@ mod list_title_width_tests {
         assert_eq!(attention_table(None, false), expected);
         let column = |line: &str, word: &str| line.split_once(word).unwrap().0.chars().count();
         for no_glyph in [false, true] {
-            for width in [80, 120, 160] {
+            for width in [80, 98, 99, 120, 160] {
                 let lines = attention_table(Some(width), no_glyph);
                 assert!(lines.iter().all(|line| visible_width(line) <= width));
+                if !no_glyph && matches!(width, 98 | 99) {
+                    let (status, title) = lines[2].split_once("medium     ").unwrap();
+                    assert!(visible_width(title) >= 24);
+                    let labels = ["NeedsAttention", "NeedsAttention · last…"];
+                    assert!(status.trim_end().ends_with(labels[width - 98]));
+                }
                 for row in &lines[2..] {
                     assert_eq!(column(row, "medium"), column(&lines[0], "Priority"));
                     assert_eq!(column(row, "A deliberately"), column(&lines[0], "Title"));
