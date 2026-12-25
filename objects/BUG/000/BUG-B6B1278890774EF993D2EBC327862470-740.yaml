@@ -1,0 +1,29 @@
+id: 01a2af8f-d46b-7183-930f-2fc090fef52d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-740
+agreed_id: BUG-3016
+title: An old broadcast blocks every reuse of an ended relay handle
+description: |-
+  A handle whose relay run has ended cannot be used again for a rotating seat while the project has any unarchived broadcast: the bind refuses with "unread message(s) addressed to the label with no delivery record; choose a new label". A broadcast counts as mail to every label, and nobody can mark it as read for a label, so it blocks for ever. Measured in this project on 2026-12-25: two broadcasts from November block every handle that was tried.
+
+  Cause: `counted_unread` (relay_mail_reuse.rs) refuses when `legacy_label` is above 0; `relay_run_unread_deliveries` (mailbox_logical.rs) counts every record without an own delivery there, broadcasts included.
+
+  Acceptance criteria:
+  1. A broadcast alone never blocks the reuse of a handle.
+  2. A message sent directly to the handle without a delivery record still refuses, with today's text and a count that leaves broadcasts out.
+  3. The end notices of a relay run (relay_mail_outbox.rs) do not count broadcasts as undelivered mail to its label.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T23:36:08.555720548Z
+modified_at: 2026-12-25T23:36:08.555720548Z
+req_type: Bug
+filed_at:
+  code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e684001f648
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
