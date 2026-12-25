@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T20:31:20.774369050Z
-modified_at: 2026-12-25T02:04:27.370195548Z
+modified_at: 2026-12-25T02:05:19.365180676Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a57aa12
@@ -97,6 +97,13 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3004-lane-var-tmp` at head `051ac46f92082c1dcd6944e3006ef47f1fcf950f`.'
   created_at: 2026-12-25T02:04:27.370191095Z
   modified_at: 2026-12-25T02:04:27.370191095Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2aaf2-0d83-7321-be13-9022ab819f76
+  author: joe
+  content: 'Integration seat 2026-12-24 19:04: dell1 final on 051ac46f (lane_job.rs f65b339c): 224 passed. The first try had one red, seat_clone::bwrap_tests::linux::bug_2761_bwrap_seat_cannot_write_the_repair_journal (bwrap could not bind the shared test home''s .claude.json). It passed alone and the full rerun was green; the advisor accepted it as a parallel-run race.'
+  created_at: 2026-12-25T02:05:19.365180676Z
+  modified_at: 2026-12-25T02:05:19.365180676Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
