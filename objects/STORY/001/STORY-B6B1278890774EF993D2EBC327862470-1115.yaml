@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T18:12:42.171967934Z
+modified_at: 2026-12-25T18:17:34.895129645Z
 req_type: Story
 tags:
 - cli
@@ -424,6 +424,19 @@ comments:
     A reference merge (commit 9cf3b62c300e, `(Refs STORY-4483)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T18:12:42.171957091Z
   modified_at: 2026-12-25T18:12:42.171957091Z
+- id: 01a2ae6c-2eaf-7ed2-aaac-86dab1c95276
+  author: joe
+  content: |-
+    Product seat, live look 2026-12-25 11:11 on the installed build 9cf3b62c300 (real store, simulated terminal).
+    80 columns: every row of `aida list` shows its whole short ID (BUG-2636, STORY-2460), no cut ID, status and title aligned, no table line wider than 80. 160 columns: short and local ID side by side, status with its last activity. 1.7 s for the full list.
+    Settled on the way: the setting `table_style` was struck; COLUMNS larger than the real terminal is not wanted.
+    Known and small, left for whoever next touches the place: the section "Advisor decisions (recent)" below the table is still one unwrapped line (up to 140 characters at 80 columns); the findings list already has the function for it (finding_text).
+    One observation without an explanation: in the first minute after the new build was installed (11:09:55 to about 11:10:30, before the installer reported "promoted") two calls still showed the old table; since then 8 of 8 were right.
+    Proposal: complete.
+  created_at: 2026-12-25T18:17:34.895129645Z
+  modified_at: 2026-12-25T18:17:34.895129645Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
