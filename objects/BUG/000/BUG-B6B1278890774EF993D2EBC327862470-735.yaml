@@ -23,12 +23,12 @@ description: |
   - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
   - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
   - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-25T23:14:09.813186370Z
+modified_at: 2026-12-25T23:43:25.478932978Z
 req_type: Bug
 comments:
 - id: 01a2aeca-245c-7783-962c-73a8f1b27120
@@ -55,6 +55,149 @@ comments:
     Checked case, token boundaries and alias expansion against the shared parser. Checked trailing PR numbers, whitespace, Ref and Refs leads, mixed groups and subject/body order. Zero commits, one, two and multiple groups are covered. The Git count assertion now includes files=0. The lowercase UUID regex uses escaped quantifiers and ID deduplication ignores ASCII case. No authority changes or contract blocks in the diff. The product seat owns the full-show latency comparison.
   created_at: 2026-12-25T23:14:09.813186370Z
   modified_at: 2026-12-25T23:14:09.813186370Z
+  session_id: 01a2af4c3e73
+  harness_version: codex-cli 0.167.0
+- id: 01a2af96-5a61-7232-a48b-db238fa7118a
+  author: dirtlab
+  content: |
+    ## Host publication handoff
+
+    Branch bug-3011-show-shipped, base e684001f6483f4eae26b51ce04543b839e0a7703. The five requested files are ready in the native worktree. Requested subject `[AI:codex] fix(show): report partial landings and find node-form IDs (BUG-3011 BUG-3010)`.
+
+    The native declaration returned `error: "publication declaration names `BUG-3010`, which is neither lease spec `BUG-3011` nor a spec folded into this lane"`. The advisor needs to authorize both specs in the same lane for this trailer. The final test job was j20261225T233900417-2-0-d8a17de4ce08. The two unrelated performance failures persisted on the single permitted retry.
+
+    ## TOON linkage and ID lookup
+
+    A complete scan of parts only now reports `shipped=partial` for an open spec. A completing group anywhere in the landing commits, Completed status, or an incomplete scan retains the existing shipped result. JSON and TOON use the same ID list, including the installed node label. The Git prefilter accepts case variants and the message check still requires an exact token. The doctor and completion warning share the expanded evidence.
+
+    The existing `bug_2954_landing_subjects_and_list_items` fixture now passes Completed status for its `shipped=true` assertion. The trailing-group test checks presence of a landing classification. No other existing test expectations changed.
+
+    ## Mutation runs
+
+    Each temporary test selected one mutation and invoked the original assertion. All six ran separately and exited 101. The test driver and all mutations were removed before final validation.
+
+    Suppress partial
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_1' (2852832) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:488:9:
+    assertion `left == right` failed
+      left: "linkage: shipped=true shipped_pr=53 commit=ae228b8 commits=1 files=0 on=main"
+     right: "linkage: shipped=partial shipped_pr=53 commit=ae228b8 commits=1 files=0 on=main"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.03s
+    ```
+
+    Ignore Completed status
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_2' (2857534) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:492:9:
+    assertion `left == right` failed
+      left: "linkage: shipped=partial shipped_pr=53 commit=a1b05d2 commits=1 files=0 on=main"
+     right: "linkage: shipped=true shipped_pr=53 commit=a1b05d2 commits=1 files=0 on=main"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.07s
+    ```
+
+    Treat any part as partial
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_3' (2876487) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:519:9:
+    ["work (Refs TASK-1)", "work (TASK-1)"]: linkage: shipped=partial commit=6941c15 commits=2 files=0 on=main
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.07s
+    ```
+
+    Drop the node alias
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_4' (2883264) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:549:5:
+    linkage: shipped=false commits=0 files=0 checked=main detail=--format=json
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.02s
+    ```
+
+    Match message prefixes
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_5' (2890516) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:566:5:
+    DefaultBranchLinkage { scanned_refs: ["main"], found_on: Some("main"), commits: [], has_completion: false, mentions: ["a880d82"], trace_files: 0, shipped_pr: None, scan_incomplete: false }
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.02s
+    ```
+
+    Replace the old token pattern
+
+    ```text
+    thread 'shipped_linkage::story_1649_shipped_linkage_tests::mutant_6' (2902570) panicked at aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:573:5:
+    {"PRE-TASK-12"}
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17022 filtered out; finished in 0.00s
+    ```
+
+    ## Validation
+
+    ```text
+    $ AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_301
+        Finished `agent` profile [optimized] target(s) in 5m 11s
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 17011 filtered out; finished in 0.10s
+    exit 0
+
+    $ cargo check --profile agent -p aida-cli-lib
+        Finished `agent` profile [optimized] target(s) in 1m 45s
+    exit 0
+
+    $ cargo fmt --all -- --check
+    exit 0
+
+    $ python3 scripts/check-ratchets.py --only-set
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    exit 0
+
+    $ python3 -m unittest tests/test_ci_structural_guards.py
+    ...........
+    ----------------------------------------------------------------------
+    Ran 11 tests in 3.288s
+
+    OK
+    exit 0
+
+    $ make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    exit 0
+
+    $ cargo build --profile agent -p aida-cli
+        Finished `agent` profile [optimized] target(s) in 4m 58s
+    exit 0
+
+    $ cargo test --profile agent -p aida-ci-guards --lib
+        Finished `agent` profile [optimized] target(s) in 6.49s
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s
+    exit 0
+
+    $ cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests
+        Finished `agent` profile [optimized] target(s) in 7m 35s
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 16934 filtered out; finished in 6.34s
+    exit 0
+
+    $ cargo test --profile agent -p aida-cli-lib --lib -- shipped_linkage statusline_tests completed_without_commit doctor
+        Finished `agent` profile [optimized] target(s) in 3m 18s
+    test result: FAILED. 729 passed; 2 failed; 0 ignored; 0 measured; 16286 filtered out; finished in 9.16s
+    exit 101
+
+    $ git log --format=%s origin/main..HEAD
+    ```
+
+    The native lane had no commits ahead of origin/main before host publication. The product seat will measure full-show latency before review.
+
+    ## Doctor performance fixture
+
+    The first final run exited 101 with 729 passing tests and two failures. Both are subprocess output checks for the performance category, outside the changed linkage and token paths. The first failure is at aida-cli-lib/src/tests/bug_1749_doctor_toon_tests.rs:113 in performance_failure_stdout_is_one_parseable_toon_document (missing total scalar). The second is at line 168 in json_spellings_match_and_human_pin_stays_on_stderr (missing human banner). The subprocess diagnostic is unavailable in these assertions. I ran the same filter once more without skips.
+
+    ```text
+    thread 'bug_1749_doctor_toon_tests::performance_failure_stdout_is_one_parseable_toon_document' (3097150) panicked at aida-cli-lib/src/tests/bug_1749_doctor_toon_tests.rs:113:10:
+    total scalar is present
+    thread 'bug_1749_doctor_toon_tests::json_spellings_match_and_human_pin_stays_on_stderr' (3097148) panicked at aida-cli-lib/src/tests/bug_1749_doctor_toon_tests.rs:168:5:
+    assertion failed: String::from_utf8_lossy(&human.stdout).contains("─── AIDA doctor ───")
+    test result: FAILED. 729 passed; 2 failed; 0 ignored; 0 measured; 16286 filtered out; finished in 20.20s
+    ```
+
+    The retry failed the same two assertions. All six new tests passed on both runs. Full CI must decide the two performance fixtures.
+  created_at: 2026-12-25T23:43:15.533749883Z
+  modified_at: 2026-12-25T23:43:15.533749883Z
   session_id: 01a2af4c3e73
   harness_version: codex-cli 0.167.0
 history:
@@ -84,6 +227,15 @@ history:
   session_id: 01a2af4c3e73
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2af96-7fcf-7190-a11c-c5c05a4e29e2
+  author: dirtlab
+  timestamp: 2026-12-25T23:43:25.647675246Z
+  session_id: 01a2af4c3e73
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -94,3 +246,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The required completing trailer (BUG-3011 BUG-3010) was refused by native publication. BUG-3010 is neither lease spec BUG-3011 nor a spec folded into this lane. Advisor authorization for a folded lane is needed. The tested worktree, PR body and validation evidence are in the handoff comment.
+  raised_by: implementer
+  raised_at: 2026-12-25T23:43:25.478932978Z
