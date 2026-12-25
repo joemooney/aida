@@ -55,7 +55,7 @@ pub(crate) fn classify_in_flight_specs(
             .output()
             .ok()
             .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
     // BUG-380: capture stderr via output() so an invalid `target` ref
     // cannot leak `fatal: Not a valid object name <X>` to the user's
@@ -77,31 +77,60 @@ pub(crate) fn classify_in_flight_specs(
     let mut no_commit: Vec<String> = Vec::new();
     let mut reopened = Vec::new();
 
-    for req in specs {
-        let id = req
-            .agreed_id
+    // Git ORs the fixed patterns. Keep its traversal order for every ID.
+    // trace:BUG-3007 | ai:codex
+    let ids = specs.iter().map(|req| {
+        req.agreed_id
             .as_deref()
             .or(req.spec_id.as_deref())
             .unwrap_or("???")
-            .to_string();
-        // Newest commit referencing the AIDA `(SPEC-ID)` format.
-        let pattern = format!("({})", id);
-        let line = git(&[
-            "log",
-            "--all",
-            "-F",
-            "-1",
-            "--grep",
-            pattern.as_str(),
-            "--pretty=format:%H\u{1f}%s\u{1f}%cr",
-        ])
-        .unwrap_or_default();
-        let mut parts = line.splitn(3, '\u{1f}');
-        let (Some(full), subject, ago) = (
-            parts.next().filter(|s| !s.is_empty()),
-            parts.next().unwrap_or(""),
-            parts.next().unwrap_or("recently"),
-        ) else {
+    });
+    let patterns: Vec<_> = ids.clone().map(|id| format!("({id})")).collect();
+    let mut args = vec![
+        "log",
+        "--all",
+        "-F",
+        "-z",
+        "--pretty=tformat:%H%x00%s%x00%cr%x00%B",
+    ];
+    for pattern in &patterns {
+        args.extend(["--grep", pattern.as_str()]);
+    }
+
+    let history = (!patterns.is_empty()).then(|| git(&args)).flatten();
+    let fields = history
+        .as_deref()
+        .map(|log| log.split_terminator('\0').collect::<Vec<_>>());
+    let mut branches = BTreeMap::new();
+    for ((req, id), pattern) in specs.iter().zip(ids).zip(&patterns) {
+        let id = id.to_string();
+        let fallback;
+        let hit = if let Some(fields) = &fields {
+            fields
+                .chunks_exact(4)
+                .find(|record| record[3].contains(pattern))
+                .map(|record| (record[0], record[1], record[2]))
+        } else {
+            fallback = git(&[
+                "log",
+                "--all",
+                "-F",
+                "-1",
+                "--grep",
+                pattern.as_str(),
+                "--pretty=format:%H\u{1f}%s\u{1f}%cr",
+            ])
+            .unwrap_or_default();
+            let mut parts = fallback.trim_end().splitn(3, '\u{1f}');
+            parts.next().filter(|s| !s.is_empty()).map(|full| {
+                (
+                    full,
+                    parts.next().unwrap_or(""),
+                    parts.next().unwrap_or("recently"),
+                )
+            })
+        };
+        let Some((full, subject, ago)) = hit else {
             no_commit.push(id);
             continue;
         };
@@ -115,14 +144,16 @@ pub(crate) fn classify_in_flight_specs(
         } else if on_default {
             stuck.push((id, parse_squash_pr_number(subject), ago.to_string()));
         } else {
-            let contains = git(&[
-                "branch",
-                "--all",
-                "--contains",
-                full,
-                "--format=%(refname:short)",
-            ])
-            .unwrap_or_default();
+            let contains = branches.entry(full.to_string()).or_insert_with(|| {
+                git(&[
+                    "branch",
+                    "--all",
+                    "--contains",
+                    full,
+                    "--format=%(refname:short)",
+                ])
+                .unwrap_or_default()
+            });
             let candidates: Vec<String> = contains
                 .lines()
                 .map(|b| b.trim().trim_start_matches("origin/"))
