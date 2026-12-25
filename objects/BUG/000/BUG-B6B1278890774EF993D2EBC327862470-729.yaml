@@ -9,14 +9,14 @@ description: |
   Seen: main's CI at 112a9ebe8ef was red with it (task_2705_trusted_snapshot_cannot_execute_stored_shell), and red main stops the promotion of new builds. Measured on Linux 7.0 with a small program: of 11300 vanishing processes 161 answered EACCES and 58 ESRCH first, then "not found".
 
   ## Acceptance
-  - [ ] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
-  - [ ] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
+  - [x] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
+  - [x] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T01:18:26.632169901Z
+modified_at: 2026-12-25T01:52:19.677763003Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -220,6 +220,31 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2aae6-26dd-7822-a3a7-f6ffd6115f45
+  author: joe
+  timestamp: 2026-12-25T01:52:19.677475365Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Why
+      After a contained probe or launch the supervisor checks that the sandbox's first process is gone, by reading /proc/<pid>/ns/pid (`require_namespace_gone` in containment/supervisor.rs). It accepts only "not found" as gone; every other error refuses at once. When the process vanishes during the read, the kernel answers EACCES or ESRCH for a moment. Then the launch is refused although all is well: "verify owned namespace teardown: Permission denied (os error 13)".
+
+      Seen: main's CI at 112a9ebe8ef was red with it (task_2705_trusted_snapshot_cannot_execute_stored_shell), and red main stops the promotion of new builds. Measured on Linux 7.0 with a small program: of 11300 vanishing processes 161 answered EACCES and 58 ESRCH first, then "not found".
+
+      ## Acceptance
+      - [ ] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
+      - [ ] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
+    new_value: |
+      ## Why
+      After a contained probe or launch the supervisor checks that the sandbox's first process is gone, by reading /proc/<pid>/ns/pid (`require_namespace_gone` in containment/supervisor.rs). It accepts only "not found" as gone; every other error refuses at once. When the process vanishes during the read, the kernel answers EACCES or ESRCH for a moment. Then the launch is refused although all is well: "verify owned namespace teardown: Permission denied (os error 13)".
+
+      Seen: main's CI at 112a9ebe8ef was red with it (task_2705_trusted_snapshot_cannot_execute_stored_shell), and red main stops the promotion of new builds. Measured on Linux 7.0 with a small program: of 11300 vanishing processes 161 answered EACCES and 58 ESRCH first, then "not found".
+
+      ## Acceptance
+      - [x] AC1: EACCES and ESRCH are asked again until the existing limit of one second; "not found" or another namespace then counts as gone, as today.
+      - [x] AC2: If the answer is still EACCES or ESRCH at the limit, the check refuses. Any other error refuses at once, as today.
 execution_mode: drive
 filed_at:
   code_sha: 13135493b8e3b4db9686aa6930b69546ca36aed8
