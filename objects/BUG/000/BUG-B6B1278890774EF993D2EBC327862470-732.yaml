@@ -20,10 +20,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:11:28.646873853Z
+modified_at: 2026-12-25T21:15:02.004503082Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
+- deferred-comment:finding-hash:84a0d54b
 - deferred-comment:finding-hash:a42ee552
 - deferred-comment:finding-hash:e679d775
 - deferred-comment:finding-hash:eb734aa6
@@ -359,6 +360,18 @@ comments:
   created_at: 2026-12-25T21:11:28.646870034Z
   modified_at: 2026-12-25T21:11:28.646870034Z
   session_id: 01a2aeda4a49
+- id: 01a2af0e-a3f4-7c10-822f-f2dc83884018
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:84a0d54b
+
+    from-review:BUG-3008
+    Reviewed sha: a7b8b785ed013cf66a550df7ddc86a23a68cb69b
+
+    BUG-3008 is Done according to aida show. Ask the advisor to return it to in-progress before a partial landing. BUG-2696 at db_reconcile.rs:2806–2825 can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-25T21:15:02.004498738Z
+  modified_at: 2026-12-25T21:15:02.004498738Z
+  session_id: 01a2af0c4a6e
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
