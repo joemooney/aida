@@ -818,6 +818,8 @@ mod seat_target_seed;
 mod seat_target_overlay;
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 mod agent_rotation;
+// trace:STORY-HOME-1158 | ai:claude
+mod agent_restore_proof;
 mod rotation_settings;
 // trace:BUG-2585 | ai:claude
 mod relay_grant;
