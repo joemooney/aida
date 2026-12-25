@@ -16,12 +16,12 @@ description: |
   - Offering the Codex posture only when Codex was selected.
   - One shared list of everything the scaffolder writes.
   - Earlier attempt, for reference only: branch `salvage/story-2838-s4b-r10`.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T03:08:25.407331065Z
-modified_at: 2026-12-25T04:05:41.955502228Z
+modified_at: 2026-12-25T04:05:44.827463156Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:145a5e63
@@ -341,6 +341,15 @@ history:
       - Offering the Codex posture only when Codex was selected.
       - One shared list of everything the scaffolder writes.
       - Earlier attempt, for reference only: branch `salvage/story-2838-s4b-r10`.
+- id: 01a2ab60-4cfb-7e20-ae19-0770f39c95dd
+  author: joe
+  timestamp: 2026-12-25T04:05:44.827455489Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: guided
 filed_at:
   code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
@@ -351,3 +360,6 @@ filed_at:
   vendor: claude
   session: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-25T04:05:44.639501689Z
