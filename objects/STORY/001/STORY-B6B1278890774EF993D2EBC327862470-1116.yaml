@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:51:53.911859971Z
-modified_at: 2026-12-25T00:59:23.273239022Z
+modified_at: 2026-12-25T01:40:47.129904278Z
 req_type: Story
 tags:
 - cli
@@ -307,6 +307,13 @@ comments:
   content: Reference merge `7ffee5129464b523d44709a0411cad8583e55c78` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-25T00:59:23.273228521Z
   modified_at: 2026-12-25T00:59:23.273228521Z
+- id: 01a2aadb-9675-73d1-9c48-3fad6bb74740
+  author: joe
+  content: 'PRODUCT 2026-12-24, evidence in the live build 55c30138c04 (temporary HOME and AIDA_HOME; the operator''s real file unchanged by checksum and time). (1) ''contained --role advisor'' without a terminal writes only the user file with a backup, both mode 0600; ''uncontained --role'' without a terminal is refused and writes nothing. The confirmed yes at a terminal and the refusal of a duplicate table are covered by tests, not tried live. (2) ''permissions show'' lists each role with its effect: for an uncontained role ''agent new <vendor> --role advisor (not with --spec, --bg, ...)'', for contained ''no override, follows the general setting'', and a project value that is ignored is named. (3) Tests for set, show and the human check are in PR 6538. A busy lock refuses with a clear text and leaves the file unchanged; a general ''set native --user'' keeps the role setting. Completed.'
+  created_at: 2026-12-25T01:40:47.129904278Z
+  modified_at: 2026-12-25T01:40:47.129904278Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a08c-ecc4-7d11-9695-ebccdb462cd0
   author: joe
