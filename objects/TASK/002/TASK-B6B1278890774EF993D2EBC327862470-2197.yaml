@@ -1,0 +1,29 @@
+id: 01a2af82-ed64-7352-9486-ed7816670b9c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2197
+title: Stop copying this project's mail to the store branch
+description: |-
+  The operator chose this on 2026-12-25 (answered in the advisor seat's window, 16:19). The store branch of this project is on a public repository.
+
+  Change: in .aida/config.toml of this repository, a section [mailbox] with autosync = false and one comment line saying why. Nothing else; the product default stays on.
+
+  Acceptance criteria:
+  1. After a mail has been sent locally, 'aida push' and 'aida db sync --pull' add no file under mailbox/ on the store branch.
+  2. Mail between seats on the same machine arrives as before, also from a worktree and after the local clean-up has run.
+  3. Nothing already published is deleted or rewritten.
+  4. The effective setting is shown by 'aida config show' as coming from the project file.
+  Known effect: a lane on another host no longer reports a stopped run by mail through the repository; the lane watch over ssh covers that. The primary checkout on every host must have this commit before it takes effect there.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T23:22:02.980547667Z
+modified_at: 2026-12-25T23:22:02.980547667Z
+req_type: Task
+filed_at:
+  code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e684001f648
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
