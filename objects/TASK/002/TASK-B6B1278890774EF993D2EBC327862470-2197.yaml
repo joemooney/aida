@@ -17,8 +17,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:22:02.980547667Z
-modified_at: 2026-12-25T23:27:28.836406681Z
+modified_at: 2026-12-25T23:27:40.007419702Z
 req_type: Task
+comments:
+- id: 01a2af88-134d-7400-a2b3-de1d29b524b9
+  author: joe
+  content: 'Advisor: criterion 1 also covers the end of a session and the end of a drain (maybe_digest_mailbox_best_effort, store_push_pull.rs), which copies local mail without asking the setting. The change therefore includes an early return there when the setting is off, with a test. The product default stays on; ''aida mailbox sync'' by hand stays as it is. Done when a real ''aida session end'' with the new binary adds no file under mailbox/.'
+  created_at: 2026-12-25T23:27:40.007419702Z
+  modified_at: 2026-12-25T23:27:40.007419702Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2af85-4e17-72e2-b5b4-cbc21c09182e
   author: joe
