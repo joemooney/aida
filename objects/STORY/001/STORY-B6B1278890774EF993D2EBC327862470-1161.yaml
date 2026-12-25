@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T23:25:02.381827250Z
+modified_at: 2026-12-25T23:30:26.790961486Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291c8966
@@ -145,6 +145,18 @@ comments:
   created_at: 2026-12-25T23:25:02.868718897Z
   modified_at: 2026-12-25T23:25:02.868718897Z
   session_id: 01a2af81b68f
+- id: 01a2af8a-a070-7bb2-bf61-aef96545b2d4
+  author: joe
+  content: |
+    Review of PR 6573 and measurement by the product seat (2026-12-25, head ea1dc86ea8da, this project's real mailbox: 283 recipients, 8,228 unread messages, up to 2,436 for one recipient).
+    - Criterion 1 and 2: every row of the piped list equals the JSON in total and unread; the number of IDs equals the counts for all 283 recipients.
+    - Criterion 3, made precise with the advisor: "nothing is written" means mail state and the mailbox folder. The common start of every aida command (cache, usage log) is not meant; the text list does the same.
+    - Criterion 4: a mailbox file that cannot be read is skipped without a word by both outputs, as before this change. Follow-up: BUG-3015, text and JSON together.
+    - Criterion 6: five alternating runs. Text 5.40, 5.73, 4.21, 3.42, 3.47 s, median 4.21 s; JSON 3.32, 2.77, 2.52, 3.11, 3.49 s, median 3.11 s. JSON is not slower.
+  created_at: 2026-12-25T23:30:26.790961486Z
+  modified_at: 2026-12-25T23:30:26.790961486Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2adde-40eb-7312-ae57-49bf752b294b
   author: joe
