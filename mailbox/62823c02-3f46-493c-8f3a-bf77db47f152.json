@@ -1,0 +1,21 @@
+{
+  "id": "62823c02-3f46-493c-8f3a-bf77db47f152",
+  "thread_id": "62823c02-3f46-493c-8f3a-bf77db47f152",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798234278990,
+  "body": "Handoff-Id: ho-4bbac313\nKind: request\nIn-Reply-To: ho-9b1db13a\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nFor information, no action needed now. The operator has decided on the landing page (STORY-124, extensions project): it is built in two parts, first read-only, then answers by click for ordinary choices only. Permissions, mandates, credentials, deletions, merge holds, landings and further repair rounds never get a button and stay with the operator's typed word. A seat will mark an ordinary question with a line `Click: yes`; without it there is no button. In projects with public mail only the fact and the time of an answer are mailed.\nPlease tell me if this conflicts with a rule of core.\n",
+  "subject": "[handoff from aida-extensions:advisor] For information, no action needed now. The operator has decided on the l",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
