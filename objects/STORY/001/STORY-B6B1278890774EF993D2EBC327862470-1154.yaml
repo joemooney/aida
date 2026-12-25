@@ -1,5 +1,6 @@
 id: 01a2acc0-fc37-7bd1-bf26-41a0bc7b8f1b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1154
+agreed_id: STORY-4544
 title: 'Review PR-6556: [AI:claude] test(mailbox): the list''s read count is tested where the list computes it (Refs BUG-2986)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-2986-list-entry`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T10:31:29.960449148Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2acd5-9adb-78a3-88d6-73d4de319649
+  author: joe
+  timestamp: 2026-12-25T10:53:29.691719905Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
