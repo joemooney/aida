@@ -8,10 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T13:23:12.732597702Z
+modified_at: 2026-12-25T13:23:24.677475985Z
 req_type: Story
 tags:
 - cli
+- deferred-comment:finding-hash:32ceee31
+- deferred-comment:finding-hash:7ac13789
 - deferred-comment:finding-hash:9c243c96
 - output
 - tables
@@ -310,6 +312,30 @@ comments:
   created_at: 2026-12-25T13:20:36.560532773Z
   modified_at: 2026-12-25T13:20:36.560532773Z
   session_id: 01a2ad202618
+- id: 01a2ad5e-d976-7060-b7d4-779a0857731d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32ceee31
+
+    from-review:PR-6561
+    Reviewed sha: 05f192da37006176c5850d17ad36f4a38b96fa3a
+
+    Deferred follow-up for STORY-4483, aida-cli-lib/src/git_backend_cmd.rs:726–733. The new piped snapshot hardcodes ⚠ and ▸ while status_display.rs:292 resolves the active profile. With AIDA_GLYPHS=ascii the renderer emits (!) and ->, so the assertion fails even with correct output. A parallel profile-setting test can also change the result. Pin Unicode under the shared environment guard as in status_display.rs:648–653 or use a profile-independent fixture. The pinned base has no such snapshot.
+  created_at: 2026-12-25T13:23:24.150779941Z
+  modified_at: 2026-12-25T13:23:24.150779941Z
+  session_id: 01a2ad5bf26d
+- id: 01a2ad5e-db85-7022-b340-0c3ba3092e9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ac13789
+
+    from-review:PR-6561
+    Reviewed sha: 05f192da37006176c5850d17ad36f4a38b96fa3a
+
+    Deferred follow-up for STORY-4483, aida-cli-lib/src/git_backend_cmd.rs:477–481,735–756. The new clipping branch has no behavioral assertion. With the existing Unicode attention fixture, 28 fixed columns + 23 ID + 24 title + 16 status leave 7 suffix columns at width 98 and 8 at 99. Check omission at 98 and ' · last…' at 99 with aligned columns and the full title reserve. The 80, 120 and 160 cases would all pass if the intermediate branch cleared the suffix instead.
+  created_at: 2026-12-25T13:23:24.677471581Z
+  modified_at: 2026-12-25T13:23:24.677471581Z
+  session_id: 01a2ad5bf26d
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
