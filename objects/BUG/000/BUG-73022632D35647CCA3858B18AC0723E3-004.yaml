@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T16:26:48.938419383Z
-modified_at: 2026-12-25T04:11:01.423096875Z
+modified_at: 2026-12-25T04:11:11.951588480Z
 req_type: Bug
 comments:
 - id: 01a21494-628f-7850-9497-cfd27e79fa17
@@ -70,6 +70,21 @@ comments:
   content: 'Advisor ruling: PR 6547: fix round 1 by the INTEGRATION SEAT, ruling .aida/tmp/ruling-6547-r1.md sha 5f9bceb7b532, branch bug-2709-exact-ship-target, clean approval only. No dell1 lane and no timer takes this round.'
   created_at: 2026-12-25T04:11:01.286840257Z
   modified_at: 2026-12-25T04:11:01.286840257Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab65-49fc-7962-8cac-7fe81de3d9b4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6547):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7bd16e895b05
+    Recorded: 2026-12-25T04:09:28.010966879+00:00
+    Findings:
+    1. BUG-2709 — “retain the existing already-merged recovery behavior”. In aida-cli-lib/src/pr_cmd/shipping.rs:909, explicit_ship_target rejects Closed before consulting the merged probe. Use the existing story_2401_closed_train_receipt_and_absent_squash_head_real_git scenario with a numbered ship of PR 42, two identical CLOSED responses and an exact Aida-Train-Member: #42 at <head> receipt on origin/main. On c35784c582f3b5ed2492e72a9f099ff1e91b00d1, pr_cmd/mod.rs:540 calls pr_is_merged_with_sink, which recognizes this as Merged via forge_confirmation.rs:387 and enters sync and cleanup. The landed change instead returns “PR 42 is closed” before recovery. Preserve confirmed train landings and exercise both a receipt-bearing closed PR and an abandoned closed PR at the ship boundary.
+    2. BUG-2709 — aida-cli-lib/src/pr_cmd/shipping.rs:912 short-circuits merged() on the first Merged response. On c35784c582f3b5ed2492e72a9f099ff1e91b00d1, pr_cmd/mod.rs:540 requires a stable terminal observation and independent Git landing evidence via pr_lookup.rs:1526 and forge_confirmation.rs:368. With the new bug_2709_closed_refuses_and_merged_cleans_up fixture, PR 9884 has a distinct unlanded head, no receipt and no equivalent patch on origin/main. Changing only state to MERGED now succeeds through recovery despite that contradiction. With a separate lease on the reported branch, mod.rs:2486 and :2554 can dispatch session end --yes --skip-ci for it. Main would withhold merged status and the empty open list would select the current checkout instead. Require confirmed landing before recovery, use the confirmed target identity for cleanup, and refuse conflicting evidence. Give the positive fixture a real landing and add a negative control for a stale MERGED reply with an outstanding lease.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-25T04:11:11.740121831Z
+  modified_at: 2026-12-25T04:11:11.740121831Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
