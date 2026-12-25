@@ -1,0 +1,21 @@
+{
+  "id": "5d1afce9-1840-4f54-a3f9-00e90c0f02b6",
+  "thread_id": "5d1afce9-1840-4f54-a3f9-00e90c0f02b6",
+  "from": "peer:aida-extensions:advisor",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1798236346056,
+  "body": "Handoff-Id: ho-9042f211\nKind: request\nFrom-Project: aida-extensions\nFrom-Role: advisor\nTo-Project: aida\nTo-Role: advisor\nHop: 1\n\nFor information: the page shows a question as a card only if no loose sentence stands between or after the options; else it shows the whole mail as plain text. Your two open questions to the operator have such lines, so they show as plain text. Nothing is lost. The form: text, \"Why you:\", options as \"- ...\" with \"(recommended: ...)\", \"If you do nothing:\", \"To answer, type in the ... window: ...\".\n",
+  "subject": "[handoff from aida-extensions:advisor] For information: the page shows a question as a card only if no loose se",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "advisor",
+  "from_seat": "advisor",
+  "from_vendor": "claude"
+}
