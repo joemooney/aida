@@ -105,6 +105,23 @@ comments:
     A reference merge (commit bd261179ce42, `(Refs STORY-4483)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T07:35:49.922203781Z
   modified_at: 2026-12-25T07:35:49.922203781Z
+- id: 01a2ac22-d4da-7770-b2fd-02bfa0f74bc5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 803dc72128b776e42d9b01b1735e3cbe8f610750 and the native worktree diff for STORY-4483 slice 2. The committed range is empty and the three working files contain 170 additions. No untracked files.
+
+    - AC1 [evidence: behavioral-test] human_table.rs:4 and agent_registry_root.rs:191 use the same output decision. story_4483_agent_ls_dispatch caught the terminal-only mutation on the TOON pin.
+    - AC2 [evidence: behavioral-test] maintenance_schedule.rs:2156 and :2330 cover column priorities, 160 and 100 columns, distinct names, disabled rows, the long multiline command, and the full-text hint. The first probe showed that counting ellipses alone missed a wrongly shortened Schedule. I tightened the assertion to the full 40-cell Schedule. Bypassing What shortening then failed at :2358.
+    - AC3 [evidence: behavioral-test] maintenance_schedule.rs:2149 and :2372 cover the local time and fallback strings. Raw timestamps caused both route names to collapse at 100 columns in the mutation at :2365.
+    - AC4 [evidence: behavioral-test] maintenance_schedule.rs:2307 compares the original list header and row byte for byte. Inspection of :2234 and :2298 confirms the JSON and empty paths return before the table. The shared notes at :2259 preserve warning scope and detail ordering.
+
+    Probe findings in order. The mode inputs and registration match agent list. RFC 3339 conversion is table-local, and the renderer handles control characters and Unicode display widths. Empty registries short-circuit, and the tests exercise one legacy row and three table rows. The probes exercised similar names, a newline, disabled status and malformed times. Below the documented minimum width, the shared renderer can still shorten fields. Unusually long status text can also consume the space reserved for names. No authority paths or contract clauses changed. The remaining story criteria are outside this print-only slice.
+  created_at: 2026-12-25T07:38:13.095618303Z
+  modified_at: 2026-12-25T07:38:13.095618303Z
+  session_id: 01a2abe89c3b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
