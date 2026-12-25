@@ -1103,9 +1103,12 @@ fn refusal_claim_location<'a>(holder: &Claim, path: &'a Path) -> std::path::Disp
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
 pub(crate) fn implementer_next_step(holder: &Claim) -> String {
+    next_step_at(holder, Utc::now())
+}
+
+fn next_step_at(holder: &Claim, now: DateTime<Utc>) -> String {
     // Prescribe the heal only when the heal path would accept it.
     // trace:BUG-2773 | ai:claude
-    let now = Utc::now();
     match shared_heal_id(holder, now) {
         Some(id) => format!(
             "release this expired exited holder with \
@@ -1120,10 +1123,33 @@ pub(crate) fn implementer_next_step(holder: &Claim) -> String {
             unbound_claim_blocker(holder, now)
                 .unwrap_or_else(|| "its state changed during the check".into())
         ),
-        None => "the holder is not eligible for `aida doctor heal stale-leases` \
-                 (it needs an expired heartbeat and a dead creator)"
-            .to_string(),
+        None => heal_wait(holder, now).unwrap_or_else(|| NOT_ELIGIBLE.into()),
     }
+}
+
+const NOT_ELIGIBLE: &str = "the holder is not eligible for `aida doctor heal stale-leases` \
+                            (it needs an expired heartbeat and a dead creator)";
+
+/// When the heal takes the claim (age above `ttl_secs`), rounded up, while ahead.
+// trace:BUG-3000 | ai:claude
+fn heal_wait(holder: &Claim, now: DateTime<Utc>) -> Option<String> {
+    use chrono::{DurationRound, TimeDelta};
+    let heartbeat = DateTime::parse_from_rfc3339(&holder.heartbeat_at).ok()?;
+    let ttl = TimeDelta::try_seconds(i64::try_from(holder.ttl_secs).ok()?.checked_add(1)?)?;
+    let release = heartbeat.to_utc().checked_add_signed(ttl)?;
+    (release > now).then_some(())?;
+    let (minute, before) = (TimeDelta::minutes(1), release - TimeDelta::nanoseconds(1));
+    let floor = before.duration_trunc(minute).ok()?;
+    let shown = floor.checked_add_signed(minute)?;
+    let n = (((shown - now).num_seconds() + 59) / 60).max(1);
+    let then = match &holder.claim_id {
+        Some(id) => format!("`aida doctor heal stale-leases --id shared-{id} --yes` releases it"),
+        None => "run `aida doctor check leases` then".into(),
+    };
+    let at = shown.with_timezone(&chrono::Local).format("%H:%M");
+    Some(format!(
+        "its heartbeat expires at {at} (in {n} min); after that, if its creator has exited, {then}"
+    ))
 }
 
 fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
@@ -3889,10 +3915,21 @@ mod tests {
             )
             .unwrap_err()
             .to_string();
-            // A refusal never prescribes a heal the heal path would refuse.
+            // A refusal never prescribes a heal the heal path would refuse now,
+            // without saying from when it works.
             // trace:BUG-2773 | ai:claude
-            assert!(!error.contains("doctor heal stale-leases --id"), "{error}");
-            assert!(error.contains("not eligible for"), "{error}");
+            // trace:BUG-3000 | ai:claude
+            let (now, later) = error
+                .split_once("after that, if its creator has exited")
+                .unwrap_or((&error, ""));
+            if fresh {
+                assert!(!now.contains("doctor heal stale-leases --id"), "{error}");
+                assert!(now.contains("expires at"), "{error}");
+                assert!(later.contains("doctor heal stale-leases --id"), "{error}");
+            } else {
+                assert!(!error.contains("doctor heal stale-leases --id"), "{error}");
+                assert!(error.contains("not eligible for"), "{error}");
+            }
             assert_eq!(read_claim(&claim_path(&store, &holder.scope)), Some(holder));
         }
     }
@@ -4337,6 +4374,43 @@ mod tests {
         assert_eq!(targeted.action, finding.action);
         assert!(heal_exited_claim(&store, &holder).unwrap());
         assert!(!claim_path(&store, &holder.scope).exists());
+    }
+
+    // trace:BUG-3000 | ai:claude
+    #[test]
+    fn bug_3000_refusal_says_when_the_claim_expires() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, dead) = bug2697_never_spawned_fixture(dir.path());
+        let at = |t: &str| format!("2026-11-15T{t}Z").parse::<DateTime<Utc>>().unwrap();
+        let hm = |t: &str| format!("{}", at(t).with_timezone(&chrono::Local).format("%H:%M"));
+        let back = |t: &str| (at(t) - chrono::TimeDelta::seconds(1801)).to_rfc3339();
+        let (id, mut h) = (dead.claim_id.clone().unwrap(), dead.clone());
+        h.process_backed = true;
+        let heal = format!("`aida doctor heal stale-leases --id shared-{id} --yes` releases it");
+        for (release, now, id, want) in [
+            ("19:29:11", "19:00:20", Some(&id), Some(("19:30:00", 30))),
+            ("19:00:06", "19:00:00", Some(&id), Some(("19:01:00", 1))),
+            ("19:00:06", "19:00:00", None, Some(("19:01:00", 1))),
+            ("19:29:11", "19:29:11", Some(&id), None),
+        ] {
+            (h.heartbeat_at, h.claim_id) = (back(release), id.cloned());
+            let then = id.map_or("run `aida doctor check leases` then", |_| &heal);
+            let want = want.map_or(NOT_ELIGIBLE.into(), |(t, n)| format!("its heartbeat expires at {} (in {n} min); after that, if its creator has exited, {then}", hm(t)));
+            assert_eq!(next_step_at(&h, at(now)), want, "{release} {now}");
+        }
+        h.heartbeat_at = "?".into();
+        assert_eq!(next_step_at(&h, at("19:00:00")), NOT_ELIGIBLE);
+        (h.heartbeat_at, h.ttl_secs) = (back("19:29:11"), u64::MAX);
+        assert_eq!(next_step_at(&h, at("19:00:00")), NOT_ELIGIBLE);
+        let mut h = dead;
+        h.heartbeat_at = back("19:25:11");
+        assert!(next_step_at(&h, at("19:00:00")).contains(&format!("at {} (", hm("19:26:00"))));
+        assert!(next_step_at(&h, at("19:26:00")).starts_with("release this expired exited holder"));
+        h.lease_id = None;
+        let unbound = next_step_at(&h, at("19:00:00"));
+        assert!(unbound.starts_with(&NOT_ELIGIBLE[..62]) && unbound.contains("because"));
+        h.host = "elsewhere".into();
+        assert!(next_step_at(&h, at("19:00:00")).starts_with("on host elsewhere, heal"));
     }
 
     // An unbound claim is retained, with the reason named, whenever any
