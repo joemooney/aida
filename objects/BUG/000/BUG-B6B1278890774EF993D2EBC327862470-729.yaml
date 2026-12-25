@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-24T23:48:44.940981034Z
-modified_at: 2026-12-25T01:13:21.828662704Z
+modified_at: 2026-12-25T01:14:25.366093813Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -150,6 +150,12 @@ comments:
   content: Implementer push e6190b948818 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-25T01:12:29.285334968Z
   modified_at: 2026-12-25T01:12:29.285334968Z
+  session_id: 01a2aa8f2078
+- id: 01a2aac3-72d6-7460-85a0-43fc3328c9d3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3005-teardown-race` at head `e6190b9488184348f998618888482f298c381c10`.'
+  created_at: 2026-12-25T01:14:25.366090957Z
+  modified_at: 2026-12-25T01:14:25.366090957Z
   session_id: 01a2aa8f2078
 history:
 - id: 01a2aa75-acae-7ee2-86bf-42be0ce877e3
