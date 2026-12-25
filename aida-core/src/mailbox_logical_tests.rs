@@ -1468,3 +1468,18 @@ fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
         Err(AckError::Partial)
     ));
 }
+
+// A retained folder whose names cannot be listed leaves the list partial.
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_an_unlistable_retained_folder_is_partial() {
+    let r = repo();
+    let folder = r.main.join(".git/aida/mail-lifecycle/retained/k/g/data");
+    std::fs::create_dir_all(folder.join(DELIVERIES_DIR)).unwrap();
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let limits = ReadLimits::explicit_read();
+    let list = || seat_list_reads(&ctx, [("old", "advisor")].into(), &limits);
+    assert!(!list().1, "listed");
+    FAIL_RETAINED_LISTING.set(true);
+    assert!(list().1, "d) a listing that failed");
+}

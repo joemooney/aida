@@ -570,7 +570,7 @@ impl ReadEvidence {
         if matches!(&m.to, aida_core::mailbox::Recipient::Agent(to) if to.starts_with("seat:")) {
             return reads.contains(&m.id);
         }
-        self.read_by(key, m)
+        reads.contains(&m.id) || self.read_by(key, m)
     }
 
     /// `messages` without the ones `key` holds a receipt for, so a
@@ -586,12 +586,19 @@ impl ReadEvidence {
 }
 
 // trace:BUG-2986 | ai:codex
-pub(crate) fn seat_reads(root: &Path, store: &Path, mail: &[Message]) -> (HashSet<String>, bool) {
+pub(crate) fn seat_reads(
+    root: &Path,
+    store: &Path,
+    mail: &[Message],
+    roles: &HashSet<String>,
+) -> (HashSet<String>, bool) {
     use aida_core::mailbox::Recipient;
     use aida_core::mailbox_logical::{seat_list_reads, MailboxContext};
     let visible = mail.iter().filter(|m| !m.deleted && !m.archived);
     let candidates = visible.filter_map(|m| match &m.to {
-        Recipient::Agent(to) if to.starts_with("seat:") => Some((m.id.as_str(), to.as_str())),
+        Recipient::Agent(to) if to.starts_with("seat:") || roles.contains(&crate::mail_key(to)) => {
+            Some((m.id.as_str(), to.as_str()))
+        }
         _ => None,
     });
     let seats: BTreeMap<_, _> = candidates.collect();

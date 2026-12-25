@@ -80,3 +80,39 @@ fn bug_3006_lease_reader_reuses_the_loaded_store() {
     assert!(unreadable.contains("unreadable"), "{unreadable}");
     assert_eq!(before, after);
 }
+
+#[test]
+#[cfg(unix)]
+fn bug_3006_human_compares_the_store_it_loaded() {
+    use aida_core::db::DatabaseBackend;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let open = |name: &str| {
+        let path = root.join(name);
+        let cache = aida_core::CachedGitBackend::default_cache_path(&path);
+        crate::test_env::home_fixture_cached_backend(&path, &cache).unwrap()
+    };
+    for name in ["own", "other"] {
+        std::fs::create_dir_all(root.join(name)).unwrap();
+        aida_core::git_ops::init(&root.join(name)).unwrap();
+        aida_core::git_ops::configure_user(&root.join(name), "f", "f@localhost").unwrap();
+        open(name)
+            .add_requirement(Requirement::new(name.into(), "d".into()))
+            .unwrap();
+    }
+    fn point(root: &std::path::Path, config: &str) {
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    }
+    point(&root, "store_path = \"own\"\n");
+    std::os::unix::fs::symlink(root.join("own"), root.join("link")).unwrap();
+    let title = |s: &aida_core::RequirementsStore| s.requirements[0].title.clone();
+    let (store, sections) = crate::human::human_stores(&root, &open("other")).unwrap();
+    let want = ("own".to_string(), Some("other".to_string()));
+    assert_eq!((title(&store), sections.as_ref().map(title)), want);
+    // The same store through a symlink: the loaded one serves, even when the
+    // project names another store after the load.
+    crate::human::AFTER_LOAD.set(Some(|root| point(root, "store_path = \"other\"\n")));
+    let (store, sections) = crate::human::human_stores(&root, &open("link")).unwrap();
+    assert_eq!((title(&store), sections.is_none()), ("own".into(), true));
+}

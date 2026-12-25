@@ -18,8 +18,10 @@ use aida_core::id_identity::id_key;
 use colored::Colorize;
 
 // trace:BUG-3007 | ai:codex
+// At most `width` lookups at once. trace:BUG-3006 | ai:claude
 pub(super) fn ordered_lookups<T: Sync, R: Send>(
     items: &[T],
+    width: usize,
     lookup: impl Fn(&T) -> R + Sync,
 ) -> Vec<R> {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -32,7 +34,7 @@ pub(super) fn ordered_lookups<T: Sync, R: Send>(
     let results = Mutex::new(Vec::with_capacity(items.len()));
     std::thread::scope(|scope| {
         let mut workers = Vec::new();
-        for _ in 0..items.len().min(4) {
+        for _ in 0..items.len().min(width.max(1)) {
             workers.push(scope.spawn(|| loop {
                 let index = next.fetch_add(1, Ordering::Relaxed);
                 let Some(item) = items.get(index) else { break };
@@ -184,7 +186,7 @@ pub(crate) fn classify_in_flight_specs(
         }
     }
     let commits: Vec<_> = commits.into_iter().collect();
-    let answers = ordered_lookups(&commits, |full| {
+    let answers = ordered_lookups(&commits, 4, |full| {
         git(&[
             "branch",
             "--all",
@@ -497,7 +499,7 @@ pub(super) fn lookup_awaiting(
     root: &std::path::Path,
     branches: &[&str],
 ) -> Vec<(forge::ChangeLookup, Option<(u64, Option<String>)>)> {
-    ordered_lookups(branches, |branch| {
+    ordered_lookups(branches, 4, |branch| {
         let open = change_lookup_for_branch(root, branch);
         let merged = if matches!(open, forge::ChangeLookup::Found(_)) {
             None
