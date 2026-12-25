@@ -891,38 +891,37 @@ pub(super) fn explicit_ship_target(
     use crate::forge_observed::Observed;
     use forge::ChangeState;
 
+    // One confirmed read: a train-landed closed PR reads as Merged, a MERGED
+    // answer that git contradicts as unconfirmed. trace:BUG-2709 | ai:claude
     let mut sink = network_retry::NoopSink;
-    let observed = forge::forge_for(root).observe_change_metadata(number, &mut sink);
-    let mut merged = || {
-        u32::try_from(number)
-            .ok()
-            .is_some_and(|id| pr_is_merged_with_sink(root, id, &mut sink) == Some(true))
-    };
+    let forge = forge::forge_for(root);
+    let observed =
+        crate::forge_confirmation::metadata_for(root, forge.as_ref(), number, &mut sink, |m| {
+            m.state == ChangeState::Merged || m.state == ChangeState::Closed
+        });
     let incomplete = |field: &str| {
-        anyhow::anyhow!("PR {number} could not be read completely ({field}), nothing was merged and no hold was released, please try again.")
+        anyhow::anyhow!("PR {number} could not be read completely or its state could not be confirmed ({field}), nothing was merged and no hold was released, please try again.")
     };
-    let Observed::Known(Ok(meta)) = observed else {
-        if merged() {
-            return Ok((None, true));
-        }
+    let Observed::Known(meta) = observed else {
         return Err(incomplete(
-            "could not verify title, head branch, base or head SHA",
+            "could not verify title, head branch, base, head SHA or state",
         ));
     };
     if meta.state == ChangeState::Closed {
         anyhow::bail!("PR {number} is closed, nothing was merged and no hold was released.")
     }
-    let already_merged = meta.state == ChangeState::Merged || merged();
-    if !already_merged {
-        for (valid, field) in [
-            (!meta.title.trim().is_empty(), "title"),
-            (!meta.head_ref.trim().is_empty(), "head branch"),
-            (!meta.base_ref.trim().is_empty(), "base"),
-            (forge::is_full_commit_sha(&meta.head_sha), "head SHA"),
-        ] {
-            if !valid {
-                return Err(incomplete(field));
-            }
+    let already_merged = meta.state == ChangeState::Merged;
+    for (valid, field) in [
+        (!meta.head_ref.trim().is_empty(), "head branch"),
+        (already_merged || !meta.title.trim().is_empty(), "title"),
+        (already_merged || !meta.base_ref.trim().is_empty(), "base"),
+        (
+            already_merged || forge::is_full_commit_sha(&meta.head_sha),
+            "head SHA",
+        ),
+    ] {
+        if !valid {
+            return Err(incomplete(field));
         }
     }
     Ok((

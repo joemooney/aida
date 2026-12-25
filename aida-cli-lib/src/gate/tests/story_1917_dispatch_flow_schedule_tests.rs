@@ -3461,27 +3461,68 @@ sys.exit(1)
         assert_eq!(s.merges(), 0);
     }
 
+    // A terminal state counts only once git confirms it: a train receipt or a
+    // real landing recovers; anything else refuses before any cleanup.
+    // trace:BUG-2709 | ai:claude
     #[test]
-    fn bug_2709_closed_refuses_and_merged_cleans_up() {
+    fn bug_2709_terminal_states_need_confirmation() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        let (s, _, _) = UnsetShip::new(false, false);
-        let view = s.f._tmp.path().join("pr-view.json");
-        let mut doc: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&view).unwrap()).unwrap();
-        doc["state"] = "CLOSED".into();
-        std::fs::write(&view, doc.to_string()).unwrap();
-        assert!(s.ship().unwrap_err().to_string().contains("is closed"));
-        doc["state"] = "MERGED".into();
-        std::fs::write(&view, doc.to_string()).unwrap();
-        s.run(false, true).unwrap();
-        assert_eq!(s.merges(), 0);
-        let log = std::fs::read_to_string(s.f.root.join(".aida/advisor-activity.jsonl")).unwrap();
-        assert!(
-            log.contains("pr-cleanup") && log.contains(&format!("no lease for branch {BRANCH}")),
-            "{log}"
-        );
+        let unconfirmed = Some("its state could not be confirmed");
+        for (state, land, branch, refusal) in [
+            ("MERGED", "", BRANCH, unconfirmed),
+            ("MERGED", "landing", "  ", Some("confirmed (head branch)")),
+            ("CLOSED", "receipt", BRANCH, None),
+            ("CLOSED", "", BRANCH, Some("is closed")),
+            ("MERGED", "landing", BRANCH, None),
+        ] {
+            let (s, _, head) = UnsetShip::new(false, false);
+            let root = &s.f.root;
+            if land == "receipt" {
+                let msg = format!("land (#{PR})\n\nAida-Train-Member: #{PR} at {head}");
+                git(root, &["commit", "-q", "--allow-empty", "-m", &msg]);
+                git(root, &["push", "-q", "origin", "main"]);
+            } else if land == "landing" {
+                git(root, &["push", "-q", "origin", &format!("{BRANCH}:main")]);
+            }
+            let lease = (land.is_empty() && state == "MERGED").then(|| {
+                let text = format!(
+                    "id = \"01a2709d0000\"\nscope = \"BUG-100\"\nslug = \"bug-100\"\nowner = \"t\"\n\
+                     worktree_path = '{}'\nbranch = \"{BRANCH}\"\nstarted_at = \"2026-12-24T00:00:00Z\"\n\
+                     hostname = \"{}\"\n",
+                    root.display(),
+                    crate::coordination::hostname()
+                );
+                let path = crate::lease_path(root, "01a2709d0000");
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, text).unwrap();
+                path
+            });
+            let view = s.f._tmp.path().join("pr-view.json");
+            let mut doc: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&view).unwrap()).unwrap();
+            (doc["state"], doc["headRefName"]) = (state.into(), branch.into());
+            std::fs::write(&view, doc.to_string()).unwrap();
+            let result = s.run(false, true);
+            let log = std::fs::read_to_string(root.join(".aida/advisor-activity.jsonl"));
+            let log = log.unwrap_or_default();
+            assert_eq!(s.merges(), 0, "{state} {land}");
+            match refusal {
+                None => assert!(
+                    result.is_ok() && log.contains(&format!("no lease for branch {BRANCH}")),
+                    "{state} {land}: {result:?} {log}"
+                ),
+                Some(why) => {
+                    let err = result.unwrap_err().to_string();
+                    assert!(
+                        err.contains(why) && !log.contains("pr-cleanup"),
+                        "{err} {log}"
+                    );
+                }
+            }
+            assert!(lease.is_none_or(|path| path.exists()), "{state} {land}");
+        }
     }
 
     /// Control: with the head unchanged, the unset bug takes the drain default
