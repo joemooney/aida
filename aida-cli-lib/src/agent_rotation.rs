@@ -192,9 +192,10 @@ pub(crate) struct GenerationRun<'a> {
 }
 
 /// PURE: the newest handoff this generation wrote. Seat and handle must
-/// match; the record must carry this generation's seeded session id, or,
-/// when the vendor exposes none, be written after the spawn. A sibling
-/// seat's, another handle's, or an older session's handoff never matches.
+/// match, the record must be written at or after the spawn, and it must carry
+/// this generation's seeded session id when the vendor exposes one. A sibling
+/// seat's, another handle's, an older session's, or one written before this
+/// generation started (a resumed conversation keeps its id) never matches.
 pub(crate) fn fresh_handoff<'r>(
     records: &'r [HandoffRecord],
     run: &GenerationRun<'_>,
@@ -203,10 +204,12 @@ pub(crate) fn fresh_handoff<'r>(
         r.event == "handoff"
             && r.seat == run.seat
             && r.handle.as_deref() == Some(run.handle)
+            // trace:STORY-HOME-1158 | ai:claude
+            && r.ts >= run.spawned_at
             && match (run.native_session_id, r.native_session_id.as_deref()) {
                 (Some(own), Some(theirs)) => own == theirs,
                 (Some(_), None) => false,
-                (None, _) => r.ts >= run.spawned_at,
+                (None, _) => true,
             }
     })
 }
