@@ -1,0 +1,41 @@
+id: 01a2aec9-3d4e-7172-a9ee-da0b8cf1c57a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-735
+agreed_id: BUG-3011
+title: aida show says shipped=true after the first slice, while the rest is still open
+description: |
+  `aida show` tells agents `shipped=true` as soon as ONE slice of a spec is on main, also while the rest is open. Every agent reads this line, so a spec can be closed too early.
+
+  SEEN 2026-12-25 12:57, build ba3023b8b2d: BUG-2986 has a slice on main (PR 6568, "(Refs BUG-2986)") and PR 6570 open. The line says `linkage: shipped=true shipped_pr=6568 commit=1c6d7b0ac1e commits=7 files=10 on=origin/main`.
+
+  REPRODUCE in a throwaway project with a bare origin and a spec with the short ID TASK-1:
+  1. commit "feat(x): first slice (Refs TASK-1)" on main, push;
+  2. branch, commit "feat(x): second slice (TASK-1)", push the branch, back to main;
+  3. `aida show TASK-1 --full`, output piped: `shipped=true commit=<first slice>`; nothing about the branch. `--format json` for the same spec: `shipped: false`, `branch: <the branch>`.
+  (Run with "(TASK-1)" in step 1 as well; the text line does not look at the difference.)
+
+  CAUSE: the text line comes from `shipped_linkage.rs` (`scan_default_branch_linkage_until`, `render_toon_linkage`), which reads only the default branch, on purpose, for speed; any landing commit gives `true`. The JSON comes from `trace.rs`, which looks at the newest commit over all refs. The two can contradict each other.
+
+  SECOND, SMALLER CASE (JSON): `shipped` is decided by the first commit of the list only. If a branch commit is OLDER than the landing (slice 2 was committed before slice 1 was squashed), JSON says `shipped: true`, `branch: null`. Reproduced: branch from main~1 with an earlier commit time. The lead from the review of PR 6559 (`linkage_index.rs` sorts by commit time, so a child with an older clock would come second) did NOT reproduce in the small project: JSON listed the child first.
+
+  DIRECTION (proposal, to be settled in the brief): a landing commit that only carries "(Refs SPEC)" does not finish the spec. If all landing commits on main are of that kind, the text line says `shipped=partial` instead of `true`. That needs no further git call. Searching all unmerged commits is not a way: 0.6 s more for each `aida show` (measured), and the old branches of squashed PRs would count as open work (6 of 7 hits for BUG-2986).
+
+  ACCEPTANCE
+  - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
+  - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
+  - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-25T19:59:13.742501945Z
+modified_at: 2026-12-25T19:59:13.742501945Z
+req_type: Bug
+filed_at:
+  code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ba3023b8b2d
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
