@@ -1,5 +1,6 @@
 id: 01a2aef5-14e3-7401-996c-f70635329fbf
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1166
+agreed_id: STORY-4563
 title: 'Review PR-6572: [AI:claude] feat(rotation): the first generation can resume a conversation, later ones start fresh (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s3-first-generation`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-25T20:47:42.124035646Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2af0c-7f7c-73b2-ba4d-934476ccb0bb
+  author: joe
+  timestamp: 2026-12-25T21:12:41.596470419Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
