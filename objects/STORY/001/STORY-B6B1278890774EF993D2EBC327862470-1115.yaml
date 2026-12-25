@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T04:10:42.140072225Z
+modified_at: 2026-12-25T04:53:32.262720461Z
 req_type: Story
 tags:
 - cli
@@ -23,6 +23,19 @@ comments:
   modified_at: 2026-12-25T02:53:30.332123155Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ab8c-0e80-7f23-9920-6302de19f9d7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c35784c582f3b5ed2492e72a9f099ff1e91b00d1 and native pending diff including human_table.rs. The merge-base diff and pre-publication subject list were empty.
+    AC1: [evidence: behavioral-test] human_table.rs:4–74 and agent_registry_root.rs:1329 exercise display widths, control replacement, drop order, shortening, narrow fallback, and 80/100/160 columns. All three independent mutations failed their assertions.
+    AC2: [evidence: behavioral-test] agent_registry_root.rs:247,364–440,1329 cover hidden placeholders, grouped notes and golden pipe text. Checked that the existing JSON and empty returns precede the terminal decision and ended output uses the pipe header.
+    Probe findings: checked header/row order and exact placeholder matching, control bytes and Unicode, empty/one/multiple rows and repeated warnings, and width boundaries including zero. Tightened the rotation delimiter to preserve containment text. No authority or contract changes. Notes can exceed the terminal width by design. Later style settings and other commands remain outside this slice.
+    Final filter 212 passed, 1 ignored, 0 failed. All 51 fast gates, 58 CI guards, 81 registry and gate-path tests, 11 structural tests, ratchet manifest and production check passed.
+  created_at: 2026-12-25T04:53:32.262720461Z
+  modified_at: 2026-12-25T04:53:32.262720461Z
+  session_id: 01a2ab640fae
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
