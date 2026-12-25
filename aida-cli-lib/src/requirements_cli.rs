@@ -4573,6 +4573,19 @@ pub(crate) fn retain_launch_ready(
 #[path = "tests/story_2862_launch_ready_tests.rs"]
 mod story_2862_launch_ready_tests;
 
+// trace:STORY-3962 | ai:codex
+fn list_reads_parents(tree: bool, json: bool) -> bool {
+    !tree || json
+}
+
+#[test]
+fn story_3962_list_reads_parents_except_grouped_tree() {
+    assert!(list_reads_parents(false, false));
+    assert!(list_reads_parents(false, true));
+    assert!(!list_reads_parents(true, false));
+    assert!(list_reads_parents(true, true));
+}
+
 fn run_list(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -5698,7 +5711,11 @@ fn run_list(
                     // construction rather than by three copies of it.
                     // trace:BUG-1520 | ai:claude
                     let selected_fields = toon_list_fields(fields.as_deref())?;
-                    let parents = crate::list_render::parents_for(backend, &selected_fields)?;
+                    let parents = if list_reads_parents(*tree, effective_json) {
+                        crate::list_render::parents_for(backend, &selected_fields)?
+                    } else {
+                        Default::default()
+                    };
 
                     // STORY-244: internal JSON output for the TUI launcher's
                     // Backlog / History panes. Hidden from --help; schema is

@@ -1139,9 +1139,7 @@ oracle pass rate and the restricted score as diagnostic numbers. Oracle executio
 still runs so those diagnostics are available. Expected generated stubs skip
 completeness. Completeness status is attached after raw control validation;
 incomplete reference controls cannot validate later trials. R1/R2 retain their
-own evidence and parent cleanliness reflects both. The statusline/digest reader
-skips incomplete trials (and invalid completeness metadata), selecting the latest
-eligible scored ordinary R1.
+own evidence and parent cleanliness reflects both.
 
 Harness continuation/re-invocation is separate launcher work; these checks do
 not launch or continue regenerators.
