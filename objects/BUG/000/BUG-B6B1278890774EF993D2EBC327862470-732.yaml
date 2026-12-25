@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T21:18:19.708088826Z
+modified_at: 2026-12-25T21:18:30.231231550Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -417,6 +417,22 @@ comments:
     Final test and gate as in the brief. One commit on the existing branch, no amend.
   created_at: 2026-12-25T21:18:19.570521373Z
   modified_at: 2026-12-25T21:18:19.570521373Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2af11-d085-7810-8cad-a83fa463be1d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3008):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a7b8b785ed01
+    Recorded: 2026-12-25T21:14:52.038593664+00:00
+    Findings:
+    1. BUG-3008 AC4, “No spec is completed that today's rules would not complete with a full scan.” Start with the PR-44 fixture in auto_bump_done_tests.rs:5115–5159. Record a scan at fix: cluster (#44) with body aida: no-complete. Then land chore: follow-up (#44) without a spec trailer and 53 unrelated commits. Seed Done Review PR-44 implementing Done TASK-9204, with no open PR, blockers or other landing. On main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a the 50-commit fallback sees neither suffix, and a full scan sees the veto at lines 2633–2641 and 2824–2826. Both leave TASK-9204 Done. The added checkpoint..HEAD log at db_reconcile.rs:2533–2555 includes the follow-up alone. Lines 2676–2687 populate pr_to_sha without the veto, so lines 2871–2916 infer completion through implements and persist Completed. Preserve the earlier veto for covered specs and test the extended scan against a full-range control.
+    2. BUG-3008 partial completion. At a7b8b785ed013cf66a550df7ddc86a23a68cb69b the PR title and both fix(reconcile) subjects, “scan commits since the last confirmed completion scan” and “verify the pinned tip of the default branch”, end in (BUG-3008). The branch bug-3008-scan-window also identifies the spec. While AC4 remains unmet, use (Refs BUG-3008) in the title and publication subjects.
+    3. BUG-3008 is Done according to aida show. Ask the advisor to return it to in-progress before a partial landing. BUG-2696 at db_reconcile.rs:2806–2825 can complete a Done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-25T21:18:30.021558499Z
+  modified_at: 2026-12-25T21:18:30.021558499Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
