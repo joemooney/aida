@@ -8,10 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T07:50:42.257074289Z
+modified_at: 2026-12-25T07:51:55.352652295Z
 req_type: Story
 tags:
 - cli
+- deferred-comment:finding-hash:9c243c96
 - output
 - tables
 - ux
@@ -134,6 +135,18 @@ comments:
   created_at: 2026-12-25T07:50:08.028265692Z
   modified_at: 2026-12-25T07:50:08.028265692Z
   session_id: 01a2abe89c3b
+- id: 01a2ac2f-5ed8-75d2-9502-822e83241908
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c243c96
+
+    from-review:PR-6552
+    Reviewed sha: f87c6b9ed948e51ed583bb5e7ef64f47c075f50c
+
+    STORY-4483 (2) 'It fits the terminal width' and 'no row ever wraps onto the next line'. At width 32 with the long command from the new fixture, maintenance_schedule.rs:2214–2216 appends a 36-column list or 38-column status hint after the width-aware renderer. Both wrap. Use a compact width-aware hint and check the entire output at 32 columns. Main a627a1b3acf25acaa42a46048369795ff2e589a8 already overflows narrow displays. This is a gap in the new width claim.
+  created_at: 2026-12-25T07:51:55.352648745Z
+  modified_at: 2026-12-25T07:51:55.352648745Z
+  session_id: 01a2ac2d299e
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
