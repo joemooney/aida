@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T00:06:26.332422974Z
-modified_at: 2026-12-25T12:42:59.833948988Z
+modified_at: 2026-12-25T13:09:09.970285924Z
 req_type: Story
 tags:
 - cli
@@ -282,6 +282,22 @@ comments:
     A reference merge (commit 3ebe14fb73c1, `(Refs STORY-4483)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T12:42:59.833940786Z
   modified_at: 2026-12-25T12:42:59.833940786Z
+- id: 01a2ad51-d2e4-7611-9c83-1f94d961f9f2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b927a2be7cd3402c2a10e3a460fb8f9cda035194 and the uncommitted native-seat diff in aida-cli-lib/src/git_backend_cmd.rs. The branch starts at origin/main. The host owns the publication commit.
+
+    AC1: [evidence: behavioral-test] Lines 452–487 and 726–745 measure rendered status text and check Priority and Title offsets against the header at 80, 120 and 160 columns with both glyph settings. The old width overflowed at 80.
+    AC2: [evidence: behavioral-test] Lines 475–482 and 748–756 check the full label and 20 title characters at 80 and the complete suffix at 120. The uncut suffix reduced the title to an ellipsis. Inspection of the intermediate case confirms that exactly eight available columns retain a clipped suffix with an ellipsis.
+    AC3: [evidence: behavioral-test] Lines 493–502 retain the TASK-3667 ID floors and middle shortening. The existing long-ID and layout-variant tests cover the title reserve and origin/tag layouts.
+    AC4: [evidence: behavioral-test] Lines 726–733 compare all four visible lines to main. Lines 602–609 preserve the original no-driver path, including the absence of empty dimming escapes with colors enabled.
+
+    Probes in order. The same label and driver lookup feed measurement and output. Width counts strip ANSI sequences and include multi-character ASCII glyphs. Empty tables retain the 13-column minimum, and one or many rows contribute one status each. Checked the eight-column boundary, mixed suffix presence and colored empty suffixes. Restored the no-driver branch during review. Existing character-count geometry still assumes single-column characters and the fixed floors can consume the available space on very narrow terminals. No authority or inline contract changes. Other story slices are outside this display change.
+  created_at: 2026-12-25T13:09:09.970285924Z
+  modified_at: 2026-12-25T13:09:09.970285924Z
+  session_id: 01a2ad202618
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a03e-a276-73c3-995e-2f2d6b419437
   author: joe
