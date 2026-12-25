@@ -718,6 +718,13 @@ pub(crate) fn write_global_agents_permission_posture(
          bypass = {}\n",
         posture.agents_bypass()
     );
+    // trace:STORY-4487 | ai:claude — after the answer; never over a file made meanwhile.
+    let _lock = config_cmd::lock_user_agents(path)?;
+    let (created, shown) = (std::fs::symlink_metadata(path).is_ok(), path.display());
+    anyhow::ensure!(
+        !created,
+        "{shown} was created meanwhile; nothing was written"
+    );
     // trace:STORY-1741 | ai:claude
     aida_core::write_config_atomic(path, body)
         .with_context(|| format!("writing agent permission posture {}", path.display()))?;

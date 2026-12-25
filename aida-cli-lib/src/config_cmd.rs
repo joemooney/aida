@@ -1494,6 +1494,32 @@ fn set_role_posture(
 }
 
 // trace:STORY-4487 | ai:codex
+/// The one lock of every writer of the user's agents.toml (0600, no link, 3 s).
+// trace:STORY-4487 | ai:claude
+pub(crate) fn lock_user_agents(path: &std::path::Path) -> Result<std::fs::File> {
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+    use std::time::{Duration, Instant};
+    std::fs::create_dir_all(path.parent().context("agents.toml has no folder")?)?;
+    let lock = std::fs::File::options()
+        .write(true)
+        .create(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path.with_extension("toml.lock"))?;
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let busy = format!(
+        "another aida command is changing {}; try again",
+        path.display()
+    );
+    match crate::gate::kernel_deps::lock_exclusive_until(&lock, deadline) {
+        Err(e) if e.kind() == std::io::ErrorKind::TimedOut => anyhow::bail!(busy),
+        locked => locked?,
+    }
+    anyhow::ensure!(lock.metadata()?.nlink() == 1, "linked agents.toml.lock");
+    lock.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    Ok(lock)
+}
+
 fn write_role_posture(
     root: &std::path::Path,
     role: &str,
@@ -1501,20 +1527,10 @@ fn write_role_posture(
     out: &mut dyn std::io::Write,
 ) -> Result<()> {
     use crate::agent_config::{role_contained_in, role_uncontained_from, RoleContainment};
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
-    use std::time::{Duration, Instant};
+    use std::os::unix::fs::PermissionsExt;
     let home = aida_home_dir().context("cannot resolve home directory")?;
     let path = home.join(".aida/agents.toml");
-    std::fs::create_dir_all(path.parent().unwrap())?;
-    let lock = std::fs::File::options()
-        .write(true)
-        .create(true)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
-        .open(path.with_extension("toml.lock"))?;
-    crate::gate::kernel_deps::lock_exclusive_until(&lock, Instant::now() + Duration::from_secs(3))?;
-    anyhow::ensure!(lock.metadata()?.nlink() == 1, "linked agents.toml.lock");
-    lock.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    let lock = lock_user_agents(&path)?;
     let read = || match std::fs::read_to_string(&path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -1522,7 +1538,8 @@ fn write_role_posture(
     };
     let original = read()?;
     let body = original.as_deref().unwrap_or_default();
-    let mut doc = body.parse::<DocumentMut>()?;
+    let mut doc = (body.parse::<DocumentMut>())
+        .with_context(|| format!("failed to parse {}", path.display()))?;
     let mode = match original {
         Some(_) => path.metadata()?.permissions().mode() & !0o022,
         None => 0o600,
@@ -1691,6 +1708,9 @@ fn write_permission_posture(
         aida_core::git_ops::ensure_git_supports_contained()?;
     }
     let paths = permission_posture_paths(project_root, scope)?;
+    // trace:STORY-4487 | ai:claude — the user's file is locked until replaced.
+    let user = matches!(scope, PermissionPostureScope::User);
+    let _lock = user.then(|| lock_user_agents(&paths.agents)).transpose()?;
     let mut edited_paths = Vec::new();
     let mut backup_paths = Vec::new();
 
@@ -6851,6 +6871,47 @@ mod bug_1667_bypass_gate_tests {
         crate::agent_config::AFTER_READING.set(Some((project_file, Box::new(edit))));
         assert!(run(Contained, "advisor", false, "").is_err());
         assert_eq!(read(&path), "# foreign");
+    }
+
+    // Every writer of the user's agents.toml takes the one lock; a project's
+    // takes none. trace:STORY-4487 | ai:claude
+    #[test]
+    fn story_4487_every_user_agents_writer_takes_the_lock() {
+        use crate::agent_config::write_global_agents_permission_posture as first;
+        use {crate::agent_config::AgentPermissionPosture as P, PermissionPostureScope::*};
+        let (project, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+        let (root, path) = (project.path(), home.path().join(".aida/agents.toml"));
+        let bak = backup_path(&path);
+        let read = |p: &std::path::Path| std::fs::read_to_string(p).unwrap();
+        let apply = |scope| apply_permission_posture(root, ConfigPermissionTier::Native, scope);
+        seed(root);
+        seed(home.path());
+        std::fs::write(&bak, "prior").unwrap();
+        let held = lock_user_agents(&path).unwrap();
+        let busy = format!("{:#}", apply(User).unwrap_err());
+        assert!(busy.contains("another aida command is changing"), "{busy}");
+        assert_eq!([read(&path), read(&bak)], [SEEDED_AGENTS, "prior"]);
+        assert!(apply(Local).is_ok() && !root.join(".aida/agents.toml.lock").exists());
+        drop(held);
+        for posture in [P::Native, P::Bypass] {
+            assert!(first(&path, posture).is_err() && read(&path) == SEEDED_AGENTS);
+        }
+        let (_seam, start) = (Seam::pin(root, false, false), std::sync::Barrier::new(2));
+        let contained = ConfigPermissionSetTier::Contained;
+        let role = || {
+            start.wait();
+            set_role_posture(root, contained, "advisor", false, &mut &[][..], &mut vec![]).unwrap()
+        };
+        let body = "[agents]\ncontained = true\n[agents.roles.advisor]\ncontained = false";
+        for _ in 0..20 {
+            std::fs::write(&path, body).unwrap();
+            std::thread::scope(|s| drop((s.spawn(role), start.wait(), apply(User).unwrap())));
+            let doc: toml::Value = read(&path).parse().unwrap();
+            let advisor = doc["agents"]["roles"]["advisor"]["contained"].as_bool();
+            let general = doc["agents"].get("contained");
+            assert!(advisor == Some(true) && general.is_none(), "{doc}");
+        }
     }
 
     /// The terminal check needs BOTH stdin and stdout to be terminals.
