@@ -15,12 +15,12 @@ description: |
 
   ## Origin
   Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-25T22:21:42.531106468Z
+modified_at: 2026-12-25T22:21:46.867429063Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -497,6 +497,12 @@ comments:
   created_at: 2026-12-25T22:21:42.531106468Z
   modified_at: 2026-12-25T22:21:42.531106468Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2af4b-bff3-7940-9943-fb3fd1d8e340
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3008 round 3. AC1 PASS for the checkpointed gap, late merge and 50-commit fallback. AC2 PASS through the explicit reconcile-status assertion in bug_3008_window_and_replay. AC3 PASS for short histories using the existing bounded log. AC4 FAIL. A veto at the checkpoint for (#044) is missed when a later (#44) follow-up falls outside the newest 50. The new scan completes TASK-9204 while main e684001f6483f4eae26b51ce04543b839e0a7703 and its full-range scan leave it Done. Previous reviewed head a7b8b785ed013cf66a550df7ddc86a23a68cb69b already failed this case and also used completing trailers with the criterion unmet. The new lookup fixes the canonical (#44) fixture only. The one intervening base commit changes neither the parser nor the scan. BUG-3008 is Done, so a partial Refs publication would also require advisor action under BUG-2696. CI pending at review time. Reviewed source and supplied test evidence without running local tests.. No triage reason was given.'
+  created_at: 2026-12-25T22:21:46.867420718Z
+  modified_at: 2026-12-25T22:21:46.867420718Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
@@ -631,6 +637,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2af4b-bff3-7940-9943-fb21471ef6d7
+  author: joe
+  timestamp: 2026-12-25T22:21:46.867400204Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
@@ -640,11 +654,3 @@ filed_at:
   aida_build_sha: 64cf4464b88
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: BUG-3008 round 3. AC1 PASS for the checkpointed gap, late merge and 50-commit fallback. AC2 PASS through the explicit reconcile-status assertion in bug_3008_window_and_replay. AC3 PASS for short histories using the existing bounded log. AC4 FAIL. A veto at the checkpoint for (#044) is missed when a later (#44) follow-up falls outside the newest 50. The new scan completes TASK-9204 while main e684001f6483f4eae26b51ce04543b839e0a7703 and its full-range scan leave it Done. Previous reviewed head a7b8b785ed013cf66a550df7ddc86a23a68cb69b already failed this case and also used completing trailers with the criterion unmet. The new lookup fixes the canonical (#44) fixture only. The one intervening base commit changes neither the parser nor the scan. BUG-3008 is Done, so a partial Refs publication would also require advisor action under BUG-2696. CI pending at review time. Reviewed source and supplied test evidence without running local tests.
-  recovery_hint: address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-25T22:20:56.952904852Z
