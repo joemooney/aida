@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T11:05:29.857041011Z
-modified_at: 2026-12-25T12:23:56.295451429Z
+modified_at: 2026-12-25T12:23:59.372114909Z
 req_type: Bug
 comments:
 - id: 01a2ad23-9724-7681-af4e-e2eba0aeb8b2
@@ -31,6 +31,12 @@ comments:
   modified_at: 2026-12-25T12:18:40.548474209Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ad28-755d-7c23-9fd3-ca5d856ddf63
+  author: joe
+  content: 'ADVISOR RULING (2026-12-25 05:27 MST) for PR 6559: the review is right, the linkage index orders by commit time and can hide an open review. The fix round replaces the index by one combined git log for all candidates (.aida/tmp/ruling-6559-r1.md, sha c8a0ea1e9b75). Open side finding, not part of this PR: aida show uses the same index order (linkage_index.rs, sort by descending time) and can report shipped for a spec whose newest work is an unmerged child with an older commit time.'
+  created_at: 2026-12-25T12:23:59.372114909Z
+  modified_at: 2026-12-25T12:23:59.372114909Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ace1-ec74-7b82-a7bb-f7e95bc7b8ee
   author: joe
