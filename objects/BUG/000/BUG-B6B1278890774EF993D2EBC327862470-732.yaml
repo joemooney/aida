@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T04:58:49.943815001Z
+modified_at: 2026-12-26T04:58:52.792011877Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -606,6 +606,12 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: PR 6582 round 1. BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 23,183 bytes against main d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375, landed tree a93c253baee7dd94860382fba88b535861625d66. The merge-base diff and landed files agree. None of the findings depends on the five intervening main commits. CI pending at review time. Source analysis and supplied test results only.. No triage reason was given.'
   created_at: 2026-12-26T02:57:17.291424817Z
   modified_at: 2026-12-26T02:57:17.291424817Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b0b7-4ec1-7e02-b720-5338d41ec703
+  author: joe
+  content: 'Advisor ruling, PR 6586 round 1. Criterion 4 as first written could not be met by any limited window, the present one of 50 included: a veto just beyond the edge and a later commit with the same PR suffix just inside it are read differently by a full scan. The recorded scan point that would have met it was dropped after four reviews. Accepted limit: a landing with ''aida: no-complete'' more than 500 commits back, followed by another commit with the same PR number inside the window, on a spec that is still Done, can complete that spec. Main has the same limit at 50 commits. Round 1: the stored fingerprint of the pass gets a new version, so that the first sync after the update scans again; a positive assertion for a short history; no code for the edge.'
+  created_at: 2026-12-26T04:58:52.792011877Z
+  modified_at: 2026-12-26T04:58:52.792011877Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
