@@ -266,6 +266,7 @@ pub(crate) struct PrFact {
     pub head: String,
     /// The reconciler's row. Shown; a stall is never decided from it.
     pub state: State,
+    pub ci: Option<String>,
     pub action: Action,
     pub reason: String,
     pub standing: Standing,
@@ -400,6 +401,8 @@ pub(crate) fn pr_fact(pr: &super::Pr, row: &super::Row, evidence: &dyn super::Ev
         title: pr.title.clone(),
         head: pr.head.clone(),
         state: row.state.clone(),
+        // trace:TASK-4409 | ai:codex
+        ci: row.ci.clone(),
         action: row.action.clone(),
         reason: row.reason.clone(),
         standing,
@@ -882,6 +885,7 @@ pub(crate) struct PrLine {
     pub pr: u64,
     pub class: Class,
     pub state: &'static str,
+    pub ci: Option<String>,
     pub head: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub age_mins: Option<i64>,
@@ -1009,6 +1013,7 @@ pub(crate) fn build_report(
             pr: fact.number,
             class: item.as_ref().map_or(Class::Moving, |item| item.class),
             state: fact.state.label(),
+            ci: fact.ci.clone(),
             head: short(&fact.head).to_string(),
             age_mins: mins_since(fact.since, now),
             title: super::one_line(&fact.title, 80),

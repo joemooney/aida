@@ -1567,6 +1567,39 @@ fn the_json_report_and_the_table_carry_the_same_classification() {
 }
 
 #[test]
+fn the_json_report_includes_ci_even_when_unread() {
+    let facts = facts(vec![
+        fact(
+            1,
+            &Fake {
+                ci: Ok(Ci::Pending),
+                ..approved(45)
+            },
+        ),
+        fact(2, &approved(45)),
+        fact(
+            3,
+            &Fake {
+                reviewing: Ok(Some("reviewer@dell1".into())),
+                ..Fake::default()
+            },
+        ),
+    ]);
+    let report = build_report(&facts, &Policy::default(), &mut Memory::default(), now());
+    let json = serde_json::to_value(&report).unwrap();
+    assert_eq!(json["changes"][0]["state"], "READY");
+    assert_eq!(json["changes"][0]["ci"], "pending");
+    assert_eq!(json["changes"][1]["ci"], "green");
+    let reviewing = json["changes"][2].as_object().unwrap();
+    assert!(reviewing.contains_key("ci"));
+    assert!(reviewing["ci"].is_null());
+
+    let text = render(&report);
+    assert!(!text.contains("pending"), "{text}");
+    assert!(!text.contains("green"), "{text}");
+}
+
+#[test]
 fn the_guards_memory_round_trips_and_an_older_file_still_loads() {
     let mut memory = Memory::default();
     memory
