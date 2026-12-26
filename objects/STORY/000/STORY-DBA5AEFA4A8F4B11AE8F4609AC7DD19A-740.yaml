@@ -1,5 +1,6 @@
 id: 01a2b125-ff53-7711-ab99-3f28c486b39b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-740
+agreed_id: STORY-4578
 title: 'Review PR-6590: [AI:codex] fix(gitlab): select CI pipelines for the current MR head (Refs BUG-3018)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2b0ce`) for branch `bug-3018-head-pipeline`.
@@ -35,6 +36,12 @@ history:
 - id: 01a2b126-349e-7570-b7de-4e33afffc6aa
   author: dirtlab
   timestamp: 2026-12-26T07:00:00.798801814Z
+  changes: []
+- id: 01a2b158-7fc0-7062-877d-41e4d3ba7140
+  author: joe
+  timestamp: 2026-12-26T07:54:56.832710007Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3525b8f3124bc35c9ef59081462776c6284d921d
