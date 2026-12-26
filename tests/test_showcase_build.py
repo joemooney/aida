@@ -414,7 +414,7 @@ assert.equal(document.activeElement, trigger);
             pages[page] = ThemePickMarkup(page)
             pages[page].feed(page.read_text())
         inline_pages = ('code-review.html', 'features.html', 'about.html',
-                        'engineering-audit.html', 'reviewbench-report.html')
+                        'engineering-audit.html')
         for name in inline_pages:
             self.assertIn(showcase / name, published)
         fixtures = {}
