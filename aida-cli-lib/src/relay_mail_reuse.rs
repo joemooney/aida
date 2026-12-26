@@ -112,20 +112,20 @@ pub(crate) fn plan_reuse(
     }))
 }
 
-/// A restore hands over the unread mail of the handle's old recipient ID (a
-/// relay run or a plain seat), to the label or to `keys` (role and seat), and
-/// of each ID a cut-short restore left in `handover_from`. Label mail with no
-/// record does not refuse (the new run reads it); an incomplete count does.
-/// A restore that stops early is safe: `handover_from` keeps the older IDs
-/// reachable until every handover is written.
+/// A restore hands over the unread label mail of the handle's old recipient
+/// ID, and of each ID a cut-short restore left in `handover_from`. Stopping
+/// early is safe: the chain keeps the older IDs reachable until every
+/// handover is written. Label mail and broadcasts with no record do not
+/// refuse (the new run reads them, as on main); role and seat mail recorded
+/// for the old ID is not handed over. An incomplete count refuses.
 // trace:STORY-HOME-1158 | ai:claude
 #[rustfmt::skip]
-pub(crate) fn plan_restore(root: &Path, label: &str, (old, keys): (&str, &[String])) -> Result<ReusePlan> {
+pub(crate) fn plan_restore(root: &Path, label: &str, old: &str) -> Result<ReusePlan> {
     let (ctx, limits) = (mailbox_context(root)?, &ReadLimits::explicit_read());
     let (mut next, mut seen, mut unread) = (Some(old.to_string()), Vec::new(), Vec::new());
     while let Some(id) = next.take().filter(|id| !seen.contains(id)) {
         let uuid = RecipientUuid::parse(&id).context("the old recipient id is not a UUID")?;
-        let found = aida_core::mailbox_logical::relay_run_unread_for(&ctx, label, keys, &uuid, limits);
+        let found = aida_core::mailbox_logical::relay_run_unread_deliveries(&ctx, label, &uuid, limits);
         if !found.complete {
             bail!("the unread mail of `{label}` could not be fully counted, so it is not restored; retry");
         }

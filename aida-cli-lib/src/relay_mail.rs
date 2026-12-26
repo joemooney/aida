@@ -795,6 +795,29 @@ thread_local! {
     pub(crate) static AFTER_PLAN: std::cell::Cell<Option<Box<dyn FnOnce()>>> = std::cell::Cell::new(None);
 }
 
+/// Clear a restored run's `handover_from` once every handover is written,
+/// on a fresh read under the namespace lock. A missing record is an error.
+// trace:STORY-HOME-1158 | ai:claude
+pub(crate) fn clear_handover_from(project_root: &Path, run_id: &str) -> Result<()> {
+    let _lock = agent_handle::lock_namespace(project_root)?;
+    #[cfg(test)]
+    let fault = CLEAR_FAULT.with(|f| f.take());
+    #[cfg(not(test))]
+    let fault: Option<&str> = None;
+    let mut run = load_run(project_root, run_id)?
+        .filter(|_| fault != Some("missing"))
+        .with_context(|| format!("the relay run record {run_id} is missing"))?;
+    run.handover_from = None;
+    anyhow::ensure!(fault != Some("write"), "test fault at the write");
+    write_run(project_root, &run)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Fail [`clear_handover_from`]: "missing" record or a failed "write".
+    pub(crate) static CLEAR_FAULT: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+
 /// Whether a newly bound run settles the fault of an earlier one; each is its
 /// `(label, rotation_role)`. The same label always does. Another label does
 /// only for the advisor and product seats: there is one of each, so a new run
@@ -821,9 +844,8 @@ pub(crate) fn bind_reusing(
     protocol: &str,
     choice: Option<reuse::ReuseChoice>,
     rotation_role: Option<&str>,
-    // A restore: the handle's recipient when it was read, the old recipient
-    // ID, and the role/seat keys. trace:STORY-HOME-1158 | ai:claude
-    restore: Option<(&str, &str, &[String])>,
+    // A restore's old recipient ID. trace:STORY-HOME-1158 | ai:claude
+    restore: Option<&str>,
 ) -> Result<BindOutcome> {
     // The capability check comes before anything is observed or reserved.
     if protocol != PROTOCOL {
@@ -854,7 +876,7 @@ pub(crate) fn bind_reusing(
     // counted for is re-checked under the namespace lock below.
     // trace:STORY-1843 | ai:claude
     let plan = match restore {
-        Some((_, old, keys)) => Some(reuse::plan_restore(project_root, label, (old, keys))?),
+        Some(restore) => Some(reuse::plan_restore(project_root, label, restore)?),
         None => reuse::plan_reuse(project_root, label, choice)?,
     };
     #[cfg(test)]
@@ -895,7 +917,7 @@ pub(crate) fn bind_reusing(
         // A restore checks that the handle has not changed hands since it was read.
         let now = agent_handle::checked_reservation(project_root, label)?.map(|r| r.recipient_id);
         let changed = match restore {
-            Some((seen, ..)) => now.as_deref() != Some(seen),
+            Some(old) => now.as_deref() != Some(old),
             None => previous.as_deref() != plan.as_ref().map(|p| p.previous.as_str()),
         };
         if changed {
@@ -920,7 +942,7 @@ pub(crate) fn bind_reusing(
             children: Vec::new(),
             terminal: None,
             notices_settled: false,
-            handover_from: restore.map(|(_, old, _)| old.to_string()),
+            handover_from: restore.map(str::to_string),
         };
         write_run(project_root, &run)?;
         // A successfully bound successor resolves the earlier faults it replaces.
@@ -944,13 +966,6 @@ pub(crate) fn bind_reusing(
     };
     // Handovers take the mailbox lifecycle lock: after the namespace lock.
     let reuse = plan.map(|plan| reuse::apply_reuse(project_root, plan, &run.run_id));
-    if restore.is_some() && reuse.as_ref().is_some_and(|r| r.handover_errors.is_empty()) {
-        let _lock = agent_handle::lock_namespace(project_root)?;
-        if let Some(mut done) = load_run(project_root, &run.run_id)? {
-            done.handover_from = None;
-            write_run(project_root, &done)?;
-        }
-    }
     Ok(BindOutcome {
         run: run.run_id,
         label: run.label,
@@ -1380,7 +1395,7 @@ mod outbox_tests;
 
 #[cfg(test)]
 #[path = "tests/story_1843_relay_reuse_tests.rs"]
-mod reuse_tests;
+pub(crate) mod reuse_tests;
 
 // Unresolved rotation faults stay in the live index, including after notices settle.
 // trace:BUG-2639 | ai:codex
