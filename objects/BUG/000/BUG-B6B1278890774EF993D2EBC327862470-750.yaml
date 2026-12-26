@@ -13,12 +13,12 @@ description: |-
   - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error. A caller that evaluates nothing after a failure can ask for the reason on standard output (`refusal-on-stdout` in AIDA_SHELL_WRAPPER); the containment check uses that.
   - With an empty standard output the eval form has nothing to run; a test with the built program checks that for three of the commands. Not tried by a person at a terminal.
   - Other commands keep their error on standard output in the compact form.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:45.703267123Z
-modified_at: 2026-12-26T21:52:10.510165125Z
+modified_at: 2026-12-26T21:52:30.291165886Z
 req_type: Bug
 comments:
 - id: 01a2b3d6-8102-76e0-bd9b-8028bc2d126b
@@ -119,6 +119,14 @@ history:
       - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error. A caller that evaluates nothing after a failure can ask for the reason on standard output (`refusal-on-stdout` in AIDA_SHELL_WRAPPER); the containment check uses that.
       - With an empty standard output the eval form has nothing to run; a test with the built program checks that for three of the commands. Not tried by a person at a terminal.
       - Other commands keep their error on standard output in the compact form.
+- id: 01a2b457-4e53-7c81-8ca1-d4d953668988
+  author: joe
+  timestamp: 2026-12-26T21:52:30.291159981Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
@@ -129,3 +137,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T21:52:30.093468384Z
