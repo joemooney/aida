@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-26T23:45:27.594577798Z
+modified_at: 2026-12-26T23:45:54.711088550Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -23,6 +23,14 @@ relationships:
   target_id: 01a2b4be-385b-7ad0-a946-341f573ad412
   created_at: 2026-12-26T23:45:27.356971747Z
   created_by: joe
+comments:
+- id: 01a2b4bf-2217-7d31-bc4f-e689481ef79b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3033-mailbox-sync-refuses` at head `df2264643309a977da7a65d1a39fe59f202c3501`.'
+  created_at: 2026-12-26T23:45:54.711079931Z
+  modified_at: 2026-12-26T23:45:54.711079931Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
   author: aida-session-start
