@@ -1829,8 +1829,8 @@ pub(crate) struct UnshippedWorkItem {
 /// the underlying branch probe to a wall-clock budget (see
 /// `collect_unshipped_work_items_bounded` in `lib.rs`) so a repository with a
 /// large candidate-branch population cannot block a machine-readable poll for
-/// tens of seconds. `None` on the report means the scan never ran at all (the
-/// `--notice` fast path, which has always skipped this channel). `Some` means
+/// tens of seconds. `None` on the report means the scan never ran at all;
+/// since BUG-3025 awaiting and status never run it (`aida gc` does). `Some` means
 /// it ran; `complete: false` means the wall-clock budget was exhausted before
 /// every candidate branch was probed, so `unshipped_work` is a LOWER BOUND —
 /// real unshipped work cannot be missing from what IS reported, but more may
@@ -2068,18 +2068,13 @@ impl AwaitingReport {
         // BOUND, not the whole answer — the `+` suffix says so instead of
         // letting an agent read a bare number as exhaustive. PRIN-5.
         // trace:BUG-1288 | ai:claude
-        let unshipped_suffix = self
-            .unshipped_work_scan
-            .as_ref()
-            .filter(|scan| !scan.complete)
-            .map(|_| "+")
-            .unwrap_or("");
-        let _ = writeln!(
-            out,
-            "unshipped: {}{}",
-            self.unshipped_work.len(),
-            unshipped_suffix
-        );
+        // BUG-3025: `-` when the search did not run, as for nightly_red.
+        let unshipped = match &self.unshipped_work_scan {
+            None => "-".to_string(),
+            Some(scan) if !scan.complete => format!("{}+", self.unshipped_work.len()),
+            Some(_) => self.unshipped_work.len().to_string(),
+        };
+        let _ = writeln!(out, "unshipped: {unshipped}");
         let _ = writeln!(
             out,
             "nightly_red: {}",
@@ -3306,8 +3301,8 @@ impl AwaitingReport {
                 "pushed": i.pushed,
                 "recovery": i.recovery,
             })).collect::<Vec<_>>(),
-            // BUG-1288: `null` means the scan never ran (the `--notice` fast
-            // path); otherwise `complete` says whether every eligible
+            // BUG-1288: `null` means the scan never ran (awaiting and status
+            // no longer run it, BUG-3025); otherwise `complete` says whether every eligible
             // candidate branch was probed before the wall-clock budget
             // expired, so a consumer can tell "no unshipped work" apart from
             // "ran out of time before finishing the check" instead of the
