@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T07:49:45.739813351Z
+modified_at: 2026-12-26T07:53:57.554031455Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ce19784
@@ -178,6 +178,13 @@ comments:
   created_at: 2026-12-26T07:49:45.395701954Z
   modified_at: 2026-12-26T07:49:45.395701954Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b157-9722-7a73-a747-0fa1aa6b55e4
+  author: joe
+  content: 'Advisor ruling: PR 6589: Advisor ruling r1 of 2026-12-26 00:58, in full in the brief brief-BUG-3017-r1.md: has work = commits not on origin (existing helper); the punt changes the live row atomically; every lane with finished work declares it, text and two guides; quoted path. Last message and brief path are split off as BUG-3019. Cap 90 added lines, strict.'
+  created_at: 2026-12-26T07:53:57.282311845Z
+  modified_at: 2026-12-26T07:53:57.282311845Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
