@@ -9,7 +9,7 @@ description: |-
   1. A message file that cannot be read or parsed, local or canonical, makes the JSON say "incomplete": true and gives the text list its existing "partial read evidence" warning, once, with the number of files.
   2. The readable messages are listed as before. Nothing is written, moved or deleted.
   3. A mailbox without such a file gives the same output as today, byte for byte.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -58,6 +58,14 @@ history:
   session_id: 01a2aff0c9b8
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b021-8950-7b61-9f74-30851958fcba
+  author: joe
+  timestamp: 2026-12-26T02:15:17.584108263Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
