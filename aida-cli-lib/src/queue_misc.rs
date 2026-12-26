@@ -425,7 +425,8 @@ pub(crate) fn resolve_node_name(
     let chosen = match flag {
         Some(f) if !f.trim().is_empty() => f.trim().to_string(),
         _ => {
-            if std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+            // trace:BUG-3029 | ai:codex
+            if crate::init_cmd::init_can_ask() {
                 use std::io::Write;
                 print!("Node name [{}]: ", default);
                 std::io::stdout().flush()?;
