@@ -2882,6 +2882,21 @@ pub(crate) fn refuse_no_default_flags_under_contained_parent(
     Ok(())
 }
 
+/// The child role: for a restore only the typed one (the row has the rest),
+/// else flag, picker, default; `None` when the picker was cancelled.
+// trace:STORY-HOME-1158 | ai:claude
+fn launch_role(
+    restoring: bool,
+    cwd: Option<&std::path::Path>,
+    role: Option<String>,
+    vendor: &str,
+) -> Result<Option<Option<String>>> {
+    if restoring {
+        return Ok(Some(role));
+    }
+    Ok(resolve_child_role(&child_role_project_root(cwd)?, role, vendor)?.map(Some))
+}
+
 // why: command-dispatch fn whose params mirror distinct CLI flags; bundling into a struct adds indirection without clarifying the call sites.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn agent_new_claude(
@@ -2937,8 +2952,9 @@ pub(crate) fn agent_new_claude(
     drop(_wrapper_composition);
     // TASK-646: resolve the child role (flag → picker → implementer default)
     // before any launch work. A cancelled picker aborts cleanly.
-    let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "claude")? {
-        Some(r) => Some(r),
+    let restoring = flag_options.rotate && resume.direct_target.is_some();
+    let role = match launch_role(restoring, cwd, role, "claude")? {
+        Some(r) => r,
         None => {
             eprintln!(
                 "{} launch cancelled — no role selected.",
@@ -3086,8 +3102,9 @@ pub(crate) fn agent_new_codex_wake(
         contained: false,
     })?;
     // TASK-646: resolve the child role before launch (flag → picker → default).
-    let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "codex")? {
-        Some(r) => Some(r),
+    let restoring = flag_options.rotate && resume.direct_target.is_some();
+    let role = match launch_role(restoring, cwd, role, "codex")? {
+        Some(r) => r,
         None => {
             eprintln!(
                 "{} launch cancelled — no role selected.",
@@ -3444,6 +3461,10 @@ pub(crate) fn agent_new_with_config_wake(
     // `--rotate --resume` restores a crashed seat (only its `--no-exec` checks
     // so far); the config default leaves a resume unsupervised. trace:STORY-HOME-1158 | ai:claude
     let mut restore = None;
+    anyhow::ensure!(
+        !(rotate && explicit_rotate && noexec) || resume.direct_target.is_some(),
+        "`--rotate` takes `--no-exec` only with `--resume`, to check a restore"
+    );
     if rotate && resume.direct_target.is_some() {
         crate::agent_rotation::refuse_rotating_resume(explicit_rotate && !noexec)
             .map_err(anyhow::Error::msg)?;

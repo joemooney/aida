@@ -240,9 +240,10 @@ pub(crate) fn prove_restorable(
 /// printed. trace:STORY-HOME-1158 | ai:claude
 #[rustfmt::skip]
 fn refusal(e: &HolderNotGone, chosen: &AgentRegistryEntry) -> String {
-    let (id, resume, holder) = (&chosen.id, resume_steps(chosen), e.name.as_deref().unwrap_or(&e.id));
+    let (id, resume) = (&chosen.id, resume_steps(chosen));
     match e.why {
-        NotGone::Alive => format!("{e}, so {id} is not restored; end it with `aida agent stop {holder}`, then run the restore again"),
+        NotGone::Alive => format!("{e} (row {}), so {id} is not restored; end that session in its own window, then run the restore again with the row ID {id}", e.id),
+        NotGone::NoProcessIdentity if chosen.native_session_id.is_none() => format!("{e}, so {id} cannot be restored with rotation; {resume}"),
         NotGone::NoProcessIdentity => format!("{e}, so {id} cannot be restored with rotation; only the resume without rotation remains: {resume}"),
         NotGone::Unknown(_) => format!("{e}, so {id} is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: {resume}"),
     }
@@ -270,6 +271,10 @@ thread_local! {
 /// The resume without rotation, by row ID. A plain resume finds only ended
 /// rows, so a row without `ended_at` is ended by `aida agent gc` first.
 pub(crate) fn resume_steps(row: &AgentRegistryEntry) -> String {
+    let Some(_) = row.native_session_id else {
+        let conversation = conversation(row).unwrap_or("unknown");
+        return format!("AIDA cannot resume it; its conversation ID is {conversation}");
+    };
     let resume = format!("`aida agent new {} --resume {}`", row.agent_type, row.id);
     match row.ended_at {
         Some(_) => resume,
@@ -640,11 +645,15 @@ pub(crate) mod tests {
         let (mut ended, mut bare) = (chosen.clone(), chosen.clone());
         (ended.ended_at, bare.pid_start) = (Some(chosen.started_at), None);
         let cases = [
-            (vec![chosen.clone(), talking("r2", 2, "adv-2", "advisor", 0)], (2, Alive), "agent adv-2 (pid 2) holds the same seat and is still running, so r1 is not restored; end it with `aida agent stop adv-2`, then run the restore again"),
+            (vec![chosen.clone(), talking("r2", 2, "adv-1", "advisor", 0)], (2, Alive), "agent adv-1 (pid 2) has the same handle and is still running (row r2), so r1 is not restored; end that session in its own window, then run the restore again with the row ID r1"),
             (vec![bare], (9, Alive), "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; only the resume without rotation remains: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
             (vec![ended], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: `aida agent new claude --resume r1`"),
             (vec![chosen.clone()], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
         ];
+        let mut lost = chosen.clone();
+        (lost.pid_start, lost.native_session_id, lost.claude_session_id) = (None, None, Some("c-9".into()));
+        let lost_text = "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; AIDA cannot resume it; its conversation ID is c-9";
+        assert_eq!(refusal(&[lost], &[], "r1"), lost_text);
         for (rows, alive, want) in cases {
             assert_eq!(refusal(&rows, &[alive], "r1"), want);
         }
