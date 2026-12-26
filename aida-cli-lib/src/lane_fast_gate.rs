@@ -787,6 +787,20 @@ fn native_inner(
     Ok(publishable.get())
 }
 
+/// Only a move out of Needs Attention clears the punt signal, and only a spec
+/// in progress can get there. A spec that the punt did not move does both first.
+// trace:BUG-3017 | ai:claude
+pub(crate) fn way_out(spec: &str, tree: &Path, punted: bool) -> String {
+    let first = ["in-progress", "needs-attention"]
+        .map(|status| format!("`aida edit {spec} --status {status}`, then "))
+        .concat();
+    format!(
+        "To publish it: run {}`aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
+        if punted { "" } else { &first },
+        tree.display()
+    )
+}
+
 // trace:BUG-3017 | ai:codex
 pub(crate) fn gate_after_commit(
     main: &Path,
@@ -827,13 +841,11 @@ pub(crate) fn gate_after_commit(
             Some(main),
         )
     };
-    if let Err(e) = record() {
+    let recorded = record();
+    if let Err(e) = &recorded {
         eprintln!("Warning: could not record punt for {spec}: {e:#}");
     }
-    eprintln!(
-        "To publish it: run `aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
-        tree.display()
-    );
+    eprintln!("{}", way_out(spec, tree, recorded.is_ok()));
     Ok(false)
 }
 
