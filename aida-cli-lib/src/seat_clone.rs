@@ -4149,13 +4149,17 @@ fn regenerate_repair_outputs(
             .args(args)
             .stdin(std::process::Stdio::null());
         match crate::command_output_with_timeout_capped(cmd, timeout, PROBE_OUTPUT_CAP) {
-            crate::BoundedCommandOutput::Completed(out) if out.status.success() => Ok(None),
+            crate::BoundedCommandOutput::Completed(out) if out.status.success() => {
+                report_absent_generator(&out.stderr);
+                Ok(None)
+            }
             // The embedded publication driver returns 75 only after a bounded
             // deferral and restoration. trace:BUG-2756 BUG-2869 | ai:codex
             crate::BoundedCommandOutput::Completed(out)
                 if publication.is_some() && out.status.code() == Some(75) =>
             {
                 let (lane, branch) = publication.unwrap();
+                report_absent_generator(&out.stderr);
                 let stderr = String::from_utf8_lossy(&out.stderr);
                 if let Some(warning) = stderr.lines().last().filter(|line| {
                     line.starts_with(EXEC_CONTEXT_DEFERRED) && line.ends_with("; CI will verify")
@@ -4308,6 +4312,22 @@ const EXEC_CONTEXT_DEFERRED: &str = "exec-context validation deferred: ";
 #[cfg(test)]
 thread_local! {
     static TEST_REPAIR_GENERATION_SECS: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static ABSENT_GENERATOR_NOTICES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The repair driver's fixed line for a project without a templates generator.
+// trace:BUG-3013 | ai:claude
+fn report_absent_generator(stderr: &[u8]) {
+    let line = "no generator for templates in this project; its files are kept as merged";
+    if String::from_utf8_lossy(stderr).lines().any(|l| l == line) {
+        eprintln!("{line}");
+        #[cfg(test)]
+        ABSENT_GENERATOR_NOTICES.with(|n| n.set(n.get() + 1));
+    }
 }
 
 // trace:BUG-2756 | ai:codex
@@ -4697,6 +4717,60 @@ fn finish_rework_merge(
 #[cfg(test)]
 mod rework_merge_tests {
     use super::*;
+
+    // trace:BUG-3013 | ai:claude
+    #[test]
+    fn bug_3013_resolved_merge_without_makefile_is_published() {
+        use super::seat_publish_tests::{
+            bwrap_live_or_skip, opts, seat_with_publication_pending, test_bundle,
+        };
+        if !bwrap_live_or_skip() {
+            return;
+        }
+        let fx = tests::fixture();
+        let main = |args: &[&str]| tests::git_ok(&fx.main, args);
+        let lane = "c0ffee003013";
+        let clone = seat_with_publication_pending(&fx, "templates", lane, "feat");
+        std::fs::write(clone.join("README.md"), "lane\n").unwrap();
+        let head = commit_pending(&fx.main, &clone, "feat", "fix: seat (BUG-1)")
+            .unwrap()
+            .unwrap();
+        publish_rework_merge(&fx.main, &clone, "feat", &head).unwrap();
+        let skill = "aida-core/templates/skills/run.md";
+        std::fs::create_dir_all(fx.main.join(skill).parent().unwrap()).unwrap();
+        std::fs::write(fx.main.join(skill), "skill\n").unwrap();
+        std::fs::write(fx.main.join("README.md"), "main\n").unwrap();
+        main(&["add", skill]);
+        main(&["commit", "-qam", "main"]);
+        main(&["push", "-q", "origin", "main"]);
+        prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 3013, lane).unwrap();
+        std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
+        let forge = crate::forge::fake::RecordingForge {
+            opens_as: Some(3013),
+            ..crate::forge::fake::RecordingForge::new()
+        };
+        let deps = crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &|main, tree, branch, message| {
+                commit_pending_with(main, tree, branch, message, &|_, _, _, _| (vec![], Ok(())))
+            },
+            forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
+            after_open: &|_, _| {},
+        };
+        let mut options = opts(&clone, false, false);
+        options.commit_pending = Some("fix: repair (BUG-1)".into());
+        ABSENT_GENERATOR_NOTICES.with(|n| n.set(0));
+        crate::ship_from_seat::run_from(&fx.main, options, &deps).unwrap();
+        assert!(ABSENT_GENERATOR_NOTICES.with(std::cell::Cell::get) > 0);
+        let origin = |args: &[&str]| tests::git_ok(&fx.origin, args);
+        assert_eq!(
+            origin(&["rev-parse", "feat^2"]),
+            origin(&["rev-parse", "main"])
+        );
+        assert_eq!(origin(&["show", "feat:README.md"]), "resolved");
+        assert_eq!(origin(&["show", &format!("feat:{skill}")]), "skill");
+    }
+
     // trace:BUG-2603 | ai:codex
     #[test]
     fn bug_2603_integration_rework_fetches_and_merges_only_actual_base() {

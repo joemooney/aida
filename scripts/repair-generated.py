@@ -397,6 +397,12 @@ def roll_back(before, after, contents):
     return kept
 
 
+# trace:BUG-3013 | ai:claude
+def marker_counts(revision):
+    data = b"\n" + git("cat-file", "blob", revision)
+    return [data.count(b"\n" + mark) for mark in (b"<<<<<<< ", b">>>>>>> ")]
+
+
 def main(base, phase, pack_outputs=(), budget=100.0):
     pinned = {}
     for row in git("ls-tree", "-rz", base).split(b"\0"):
@@ -411,11 +417,19 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     has_pack = any(p.startswith(TEMPLATES + "skills/") for p in pinned)
     if phase == "restore" and not outputs and not has_pack:
         return
+    index = index_entries()
+    staged = {p: entries[0][0] for p, entries in index.items()
+              if len(entries) == 1 and entries[0][2] == "0"}
+    # A project without any Makefile has no templates generator: its files stay as merged.
+    # trace:BUG-3013 | ai:claude
+    absent = not any(p in pinned or p in index for p in ("GNUmakefile", "makefile", "Makefile"))
+    skipped = ((outputs | {p for p, mode in staged.items() if registered(p, mode, staged)})
+               - FIXED_OUTPUTS) if absent else set()
     if phase == "restore":
         # Preparation must not run source-dependent generators. Restore only
         # conflicted products; preserve already merged generated changes.
         unmerged = {os.fsdecode(p) for p in git("diff", "--name-only", "--diff-filter=U", "-z").split(b"\0") if p}
-        restore = outputs & unmerged
+        restore = (outputs & unmerged) - skipped
         if restore:
             subprocess.run(("git", "--literal-pathspecs", "restore", "--source", base,
                             "--staged", "--worktree", "--", *sorted(restore)), check=True)
@@ -423,17 +437,20 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     # Publication stages resolved authoritative sources before generation.
     # Unmerged source entries therefore indicate incomplete host preparation.
     unmerged = {os.fsdecode(p) for p in git("diff", "--name-only", "--diff-filter=U", "-z").split(b"\0") if p}
-    blockers = sorted(unmerged - outputs)
+    blockers = sorted(unmerged - (outputs - skipped))
     if blockers:
         raise RuntimeError("regeneration requires resolved authoritative sources: " + repr(blockers))
-    staged = {p: entries[0][0] for p, entries in index_entries().items()
-              if len(entries) == 1 and entries[0][2] == "0"}
+    for path in sorted(skipped & staged.keys()):
+        known = marker_counts(f"{base}:{path}") if path in pinned else [0, 0]
+        if any(new > old for new, old in zip(marker_counts(":" + path), known)):
+            raise RuntimeError("unresolved conflict markers in " + repr(path))
     resolved_outputs = frozenset(expected_mirrors(staged))
     # Masters authorize new mirror paths. Require mirrors already tracked in
     # either tree only while their master survives; retired paths may disappear.
     allowed_outputs = outputs | resolved_outputs
     fixed_outputs = outputs & FIXED_OUTPUTS
     outputs = (resolved_outputs & (set(pinned) | set(staged))) | fixed_outputs
+    outputs -= skipped
     has_pack = has_pack or any(p.startswith(TEMPLATES + "skills/") for p in staged)
     pack_outputs = expected_pack_outputs(set(staged), pack_outputs)
     contents = {}
@@ -444,6 +461,10 @@ def main(base, phase, pack_outputs=(), budget=100.0):
         for name, products, _, argv in REGISTRY:
             if name == "templates":
                 if not has_pack and allowed_outputs <= FIXED_OUTPUTS:
+                    continue
+                if absent:
+                    print("\nno generator for templates in this project; its files are kept as merged",
+                          file=sys.stderr)
                     continue
             elif fixed_outputs.isdisjoint(products):
                 continue
@@ -483,6 +504,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
         # trace:BUG-2869 | ai:codex
         generated = {} if phase == "publish" and EXEC_CONTEXT_LEDGER in outputs else None
         after = snapshot(generated, before)
+        allowed_outputs -= skipped
         unexpected = sorted(
             p for p in before.keys() | after.keys()
             if before.get(p) != after.get(p) and p not in allowed_outputs
