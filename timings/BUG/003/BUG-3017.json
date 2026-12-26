@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3017",
+  "publishes": [
+    {
+      "at": "2026-12-26T10:50:08.485690847Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T07:48:22.895875915Z",
+      "spec": "BUG-3017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6589,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "30af39cdaebd30943c0b070a9b796561a0bb5177"
+      }
+    },
+    {
+      "ts": "2026-12-26T07:48:39.894130134Z",
+      "spec": "BUG-3017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3017 — PARTIAL, request changes. The generated worksheet has no separate Acceptance section. I used all five Wanted items and the advisor's local-commit-and-punt decision. Reviewed 30af39cdaebd30943c0b070a9b796561a0bb5177 as landed on 45e8bc3474eff58400a8231404683b1e5bb097f9 (tree 87322e300ec30d467ccea62abfa7a0d383ed8b9c), attributed changes against b20a62cd4517. The three intervening commits do not alter the findings. The landed writer inventory includes both new calls. CI pending at review time. Source review and existing PR evidence only.\n\n1. Pending work committed locally and retained — verified by post_exit_commit_as before gate_after_commit and the seat HEAD, status and remote assertions in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6639-6659. The PR reports focused tests on this head.\n2. Clean undeclared work held and sent to Needs Attention — verified by native_inner, gate_after_commit and native_punt plus the punt and idle fixtures at 6663-6742 for the reported InProgress case. The host veto stops automatic publication. The already published resume and concurrent write regressions remain.\n3. Last message in the reason or PR — unverified. The new reason omits the handoff.\n4. Declared publication and failed exits retain behavior — verified by the declared and repair cases at 6663-6750, declaration memory across native_rounds and the existing failed-exit guard at lane_fast_gate.rs:744-769 before the new check. Explicit punt and hold retain precedence.\n5. Brief path given to the lane — unverified. The pickup passes only the body, as on main.\n\nThe recovery edits clear the fixture veto, but paths containing spaces break the printed ship command. The title and both subjects claim completion. BUG-3017 is Done from the earlier push. For partial landing, use Refs throughout and have the advisor restore In Progress before landing.",
+        "recovery_hint": "address the review findings, move BUG-3017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T09:18:42.831548210Z",
+      "spec": "BUG-3017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6589,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ec907698a808d606fd0a0a67117b4b20362678cc"
+      }
+    },
+    {
+      "ts": "2026-12-26T09:18:58.481525566Z",
+      "spec": "BUG-3017",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3017 round 2. Reviewed ec907698a808 as landed on c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f (tree c06f45ab7a9de0875a1426acdf7333c2918c33fb), attributed against 45e8bc3474ef. The two intervening commits do not affect the launch or publication paths. CI pending at review time. Source and existing evidence only. The advisor split the last message and brief path into BUG-3019. BUG-3017 is in progress.\nPASS 1. native_inner commits before the new decision and retains the seat. The real clone fixture checks HEAD contents.\nPASS 2. The host writes an Other signal before the status update, skips the gate and honors the veto. The locked live-row transition and injected concurrent comment address the prior lost-update finding. The quoted recovery path and edit sequence cover both In Progress and Approved.\nPASS 3. Declaration memory spans one repair, and failed exits still follow the earlier branch. The new pushed-tip fixture distinguishes a clean resume from a new pending edit using the shared unpushed probe.\nPARTIAL 4. The standalone warning and guides match the new rule. The drain still promises automatic publication. This unmet criterion makes the completing PR title and three completing commit subjects blocking under the partial-completion rule.",
+        "recovery_hint": "address the review findings, move BUG-3017 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T10:22:14.020218216Z",
+      "spec": "BUG-3017",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6589,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1e360c515f47d3fee2a6c7472c6b4785ee91f371"
+      }
+    },
+    {
+      "ts": "2026-12-26T10:50:08.028363589Z",
+      "spec": "BUG-3017",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "bf32d3fa80f5aff09392b464c97e3309714ce9ba",
+        "pr": 6589,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
