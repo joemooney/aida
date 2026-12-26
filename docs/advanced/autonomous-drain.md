@@ -1116,12 +1116,13 @@ Run:
 aida gc
 ```
 
-Look for **Unshipped work** rows. `aida gc` only reports; it removes nothing.
-Each row names the spec, branch, commit count, age, and one recovery command.
-The same search runs in the session hygiene job and at `aida session end`, and
-`aida session reap` reports the same set before cleanup and never removes a
-worktree/branch that still carries unshipped work. `aida awaiting` and
-`aida status` no longer run this search: it cost about 10 s per run.
+Look for `unshipped <spec> on <branch>` lines. `aida gc` only reports; it
+removes nothing. For the commit count, age and one recovery command per row, run
+`aida session reap --dry-run`; `aida session reap` reports the same set before
+cleanup and never removes a worktree/branch that still carries unshipped work.
+The session hygiene job runs the same search. `aida session end` checks only the
+branch of the lease it ends. `aida awaiting` and `aida status` no longer run
+this search: it cost about 10 s per run.
 
 Typical recovery:
 
