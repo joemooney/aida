@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T04:54:07.582072463Z
+modified_at: 2026-12-26T04:56:14.434289635Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:34f368af
@@ -116,6 +116,12 @@ comments:
   modified_at: 2026-12-26T04:54:07.582072463Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b0b4-e491-7780-8a5a-e2019a582627
+  author: joe
+  content: 'Advisor ruling: completed with part 1 (PR 6583). Criterion 1 is narrowed to the terminal line and the completion warning. Limit: the JSON form and the human form of aida show, and the callers of collect_git_linkage_inner (drain, human, plan, review, MCP), still do not find commits that name only the node label; lower-case labels and older number widths are not found either. They have their own commit index with its own proofs, and the gap costs little.'
+  created_at: 2026-12-26T04:56:14.434289635Z
+  modified_at: 2026-12-26T04:56:14.434289635Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
   author: joe
