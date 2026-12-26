@@ -13,6 +13,7 @@
 #[path = "standalone_empty_rework.rs"]
 mod empty_rework;
 
+use crate::punt::PuntSignal;
 use crate::{cli, gate, launch, leases, orchestrator, role, worktree, SessionLease};
 use crate::{BranchOriginProbe, PrLookup};
 use aida_core::liveness::LeaseState;
@@ -1331,6 +1332,12 @@ pub(crate) fn reconcile_signals(main: &Path, tree: &Path, spec: &str) -> Result<
     Ok(())
 }
 
+// trace:BUG-3017 | ai:codex
+pub(crate) fn native_punt(main: &Path, tree: &Path, spec: &str) -> Result<Option<PuntSignal>> {
+    Ok(crate::punt::read_seat_signal(tree, spec)?
+        .or_else(|| crate::punt::read_signal(&crate::punt::signal_path(main, spec))))
+}
+
 /// Classify only successful, unpublished native runs as unchanged.
 // trace:BUG-2488 | ai:codex
 pub(crate) fn classify_no_change(
@@ -2027,7 +2034,7 @@ fn run(
             },
         )?;
         finished.verdict = classify(
-            crate::punt::read_seat_signal(&worktree, launch.spec)?,
+            native_punt(&main_root, &worktree, launch.spec)?,
             crate::punt::read_seat_hold_signal(&worktree, launch.spec)?,
             || lookup_pr(launch.project_root, launch.branch),
         );

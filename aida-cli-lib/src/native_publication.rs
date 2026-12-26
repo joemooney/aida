@@ -372,8 +372,8 @@ pub(crate) fn declare(
     Ok(())
 }
 
-/// Host validation happens before forge probes, commits or pushes. Absence
-/// preserves ordinary completion; malformed or stale declarations refuse.
+/// Absence permits a local commit. A clean native launch with work needs a
+/// declaration to publish. Malformed or stale declarations refuse.
 pub(crate) fn read(main: &Path, tree: &Path, spec: &str) -> Result<Option<String>> {
     let Some(lease) = lease_for_tree(main, tree)? else {
         return Ok(None);

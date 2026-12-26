@@ -752,6 +752,7 @@ fn native_inner(
         return Ok(false);
     }
     let clean_exit = std::cell::Cell::new(clean);
+    let declared = std::cell::Cell::new(false);
     let publishable = std::cell::Cell::new(true);
     native_rounds(
         main,
@@ -769,6 +770,13 @@ fn native_inner(
                 publishable.set(false);
                 return Ok(None);
             }
+            if !gate_after_commit(main, tree, spec, &declared, || {
+                crate::seat_clone::has_commits_beyond_base(main, tree)
+            })
+            .map_err(|e| NativeCommitError(format!("{e:#}")))?
+            {
+                return Ok(None);
+            }
             attempt(main, tree, lease, branch).map(Some)
         },
         |prompt| {
@@ -777,6 +785,56 @@ fn native_inner(
         },
     )?;
     Ok(publishable.get())
+}
+
+// trace:BUG-3017 | ai:codex
+pub(crate) fn gate_after_commit(
+    main: &Path,
+    tree: &Path,
+    spec: &str,
+    declared: &std::cell::Cell<bool>,
+    has_work: impl FnOnce() -> Result<bool>,
+) -> Result<bool> {
+    let scope = crate::native_publication::resolve_scope(main, spec)?;
+    // A repair resume clears the declaration file, but retains this launch's intent.
+    if crate::native_publication::read(main, tree, &scope)?.is_some() {
+        declared.set(true);
+    }
+    if declared.get() || !has_work()? {
+        return Ok(true);
+    }
+    let signal = crate::punt::PuntSignal {
+        spec: spec.into(),
+        category: aida_core::PuntCategory::Other,
+        detail: format!(
+            "the lane ended without declaring its work for publication; the work is committed in {}",
+            tree.display()
+        ),
+        lean: None,
+    };
+    crate::punt::write_signal(&crate::punt::signal_path(main, spec), &signal)?;
+    let record = || {
+        let store = crate::detect_distributed_store_from(main).context("host store unavailable")?;
+        let cache = aida_core::CachedGitBackend::default_cache_path(&store);
+        let backend = aida_core::CachedGitBackend::open(&store, &cache)?;
+        crate::punt_done::handle_punt_command(
+            spec,
+            "other",
+            &signal.detail,
+            None,
+            &backend,
+            &store,
+            Some(main),
+        )
+    };
+    if let Err(e) = record() {
+        eprintln!("Warning: could not record punt for {spec}: {e:#}");
+    }
+    eprintln!(
+        "To publish it: run `aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
+        tree.display()
+    );
+    Ok(false)
 }
 
 // Native seat Git itself requires bubblewrap: no commit or publication can

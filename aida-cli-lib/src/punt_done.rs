@@ -47,6 +47,7 @@ pub(crate) fn handle_punt_command(
     lean: Option<&str>,
     backend: &aida_core::CachedGitBackend,
     store_path: &std::path::Path,
+    host: Option<&std::path::Path>,
 ) -> Result<()> {
     let category = punt::parse_punt_category(category).map_err(|e| anyhow::anyhow!(e))?;
 
@@ -91,7 +92,7 @@ pub(crate) fn handle_punt_command(
     // Append the punt ledger record (`.aida/punts.jsonl`). Best-effort — a
     // ledger-write failure must not undo the status flip, which is the
     // load-bearing part; warn and continue. trace:STORY-325 | ai:claude
-    if let Ok(project_root) = find_project_root() {
+    if let Ok(project_root) = host.map_or_else(find_project_root, |root| Ok(root.to_path_buf())) {
         let record = punt::PuntRecord {
             timestamp: now,
             spec: display_id.clone(),
@@ -126,9 +127,10 @@ pub(crate) fn handle_punt_command(
     // once the implementer session exits. Best-effort: a missing var means a
     // standalone `aida punt` with no orchestrator, and a write failure must
     // not undo the status flip. trace:STORY-276 | ai:claude
+    // trace:BUG-3017 | ai:codex — the host already wrote its own veto.
     if let Some(signal_path) = std::env::var(punt::SIGNAL_FILE_ENV)
         .ok()
-        .filter(|s| !s.is_empty())
+        .filter(|s| host.is_none() && !s.is_empty())
     {
         let signal = punt::PuntSignal {
             spec: display_id.clone(),
@@ -1429,6 +1431,7 @@ fn run_punt(
                         lean.as_deref(),
                         backend,
                         store_path,
+                        None,
                     )?;
                 }
             }

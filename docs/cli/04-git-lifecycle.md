@@ -217,8 +217,10 @@ the host binding. The host validates scope and declaration before any commit or
 forge probe; stale, mismatched or invalid declarations refuse. Clean exits retain
 the declared subject, but completing trailers downgrade to Refs when the existing
 PR title is Refs or the forge lookup cannot establish completion eligibility.
-This guard also applies with no declaration. Failed exits always use Refs. Punt
-and hold signals veto publication before declaration validation and report that
+On a clean native exit with work and no declaration, the host commits the work
+in the seat, stops publication and punts the In Progress spec to Needs Attention.
+A declaration from the first round also covers its repair. Failed exits always
+use Refs. Existing punt and hold signals veto publication before validation and report that
 pending work remains uncommitted. Post-exit trailers use the store's canonical
 display ID, never a friendly node alias.
 <!-- trace:TASK-2902 | ai:codex -->
