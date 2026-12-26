@@ -1,0 +1,30 @@
+id: 01a2b38b-22d4-7202-b6a9-c9f6e452cd3e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-748
+agreed_id: BUG-3024
+title: After the role step of the first loop the next commit is refused
+description: |-
+  Measured with 0.17.0 plus #6602 and #6604, empty home, new project, real terminal: before the role step a commit with code works; after `eval "$(command aida role enter advisor)"` the next commit with code is refused ("you are in the ADVISOR seat ... this commit stages code"); after `aida role end` it works again. A user who follows the loop of `aida init` finishes the first task and cannot commit the second one in the same terminal.
+
+  Eight refusals (approve, reject, close, rework, add --mode, add --queue, edit --status) name `aida role enter advisor`, which fails as typed in a shell without the helper.
+
+  Acceptance:
+  - The loop printed by `aida init` names the step that leaves the role after `aida done`, and no longer says "once per terminal"; the command guide agrees.
+  - The refusal of a commit in the advisor seat names a command that works as printed and lets the user commit again.
+  - The eight refusals name the command that works with and without the shell helper.
+  - By hand: two tasks in one terminal from an empty home, each with a commit that contains code, both completed, whole printed lines.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T18:09:29.812243973Z
+modified_at: 2026-12-26T18:09:29.812243973Z
+req_type: Bug
+filed_at:
+  code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 38e2aa5628f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
