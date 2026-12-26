@@ -9,7 +9,7 @@ description: |-
   1. A message file that cannot be read or parsed, local or canonical, makes the JSON say "incomplete": true and gives the text list its existing "partial read evidence" warning, once, with the number of files.
   2. The readable messages are listed as before. Nothing is written, moved or deleted.
   3. A mailbox without such a file gives the same output as today, byte for byte.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -90,6 +90,13 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T02:55:28.350184068Z
   changes: []
+- id: 01a2b046-61df-74f2-8500-b092bc74ff77
+  author: aida-pr-open
+  timestamp: 2026-12-26T02:55:32.319595683Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
