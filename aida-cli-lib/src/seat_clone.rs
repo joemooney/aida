@@ -4697,6 +4697,48 @@ fn finish_rework_merge(
 #[cfg(test)]
 mod rework_merge_tests {
     use super::*;
+
+    // trace:BUG-3013 | ai:codex
+    #[test]
+    fn bug_3013_commits_resolved_merge_without_makefile() {
+        use super::seat_publish_tests::{bwrap_live_or_skip, seat_with_publication_pending};
+        if !bwrap_live_or_skip() {
+            return;
+        }
+        let fx = tests::fixture();
+        let lane = "c0ffee003013";
+        let clone = seat_with_publication_pending(&fx, "templates", lane, "feat");
+        let message = "fix: repair (Refs BUG-1)";
+        std::fs::write(clone.join("README.md"), "lane\n").unwrap();
+        let head = commit_pending(&fx.main, &clone, "feat", message)
+            .unwrap()
+            .unwrap();
+        publish_rework_merge(&fx.main, &clone, "feat", &head).unwrap();
+        let skill = fx.main.join("aida-core/templates/skills/run.md");
+        std::fs::create_dir_all(skill.parent().unwrap()).unwrap();
+        std::fs::write(skill, "skill\n").unwrap();
+        std::fs::write(fx.main.join("README.md"), "main\n").unwrap();
+        tests::git_ok(&fx.main, &["add", "aida-core"]);
+        for args in [["commit", "-qam", "main"], ["push", "origin", "main"]] {
+            let mut git = crate::test_git::git_command();
+            git.current_dir(&fx.main).args(args);
+            run(git, "publish fixture base").unwrap();
+        }
+        let base = tests::git_ok(&fx.main, &["rev-parse", "HEAD"]);
+        prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 3013, lane).unwrap();
+        std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
+        commit_pending_with(&fx.main, &clone, "feat", message, &|_, _, _, _| {
+            (vec![], Ok(()))
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(tests::git_ok(&clone, &["rev-parse", "HEAD^2"]), base);
+        assert_eq!(
+            tests::git_ok(&clone, &["show", "HEAD:README.md"]),
+            "resolved"
+        );
+    }
+
     // trace:BUG-2603 | ai:codex
     #[test]
     fn bug_2603_integration_rework_fetches_and_merges_only_actual_base() {

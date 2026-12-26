@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -397,6 +398,27 @@ def roll_back(before, after, contents):
     return kept
 
 
+# trace:BUG-3013 | ai:codex
+def generator_absent(name, argv, base, pinned, staged):
+    if name == "cli-help":
+        return False
+    if name != "templates":
+        return argv[1] not in pinned and argv[1] not in staged
+    for tree, files in ((base, pinned), ("", staged)):
+        for path in ("GNUmakefile", "makefile", "Makefile"):
+            if path in files:
+                data = git("cat-file", "blob", f"{tree}:{path}")
+                if re.search(rb"^(?:sync-templates[ \t]*:|-?include|sinclude)", data, re.M):
+                    return False
+    return True
+
+
+def has_markers(revision):
+    data = git("cat-file", "blob", revision)
+    return all(data.startswith(mark) or b"\n" + mark in data
+               for mark in (b"<<<<<<< ", b">>>>>>> "))
+
+
 def main(base, phase, pack_outputs=(), budget=100.0):
     pinned = {}
     for row in git("ls-tree", "-rz", base).split(b"\0"):
@@ -411,11 +433,21 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     has_pack = any(p.startswith(TEMPLATES + "skills/") for p in pinned)
     if phase == "restore" and not outputs and not has_pack:
         return
+    staged = {p: entries[0][0] for p, entries in index_entries().items()
+              if len(entries) == 1 and entries[0][2] == "0"}
+    absent = {name for name, _, _, argv in REGISTRY
+              if generator_absent(name, argv, base, pinned, staged)}
+    skipped = {p for name, products, _, _ in REGISTRY
+               if name in absent and name != "templates" for p in products}
+    if "templates" in absent:
+        skipped.update(outputs - FIXED_OUTPUTS)
+        skipped.update(p for p, mode in staged.items()
+                       if p not in FIXED_OUTPUTS and registered(p, mode, staged))
     if phase == "restore":
         # Preparation must not run source-dependent generators. Restore only
         # conflicted products; preserve already merged generated changes.
         unmerged = {os.fsdecode(p) for p in git("diff", "--name-only", "--diff-filter=U", "-z").split(b"\0") if p}
-        restore = outputs & unmerged
+        restore = (outputs & unmerged) - skipped
         if restore:
             subprocess.run(("git", "--literal-pathspecs", "restore", "--source", base,
                             "--staged", "--worktree", "--", *sorted(restore)), check=True)
@@ -423,29 +455,35 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     # Publication stages resolved authoritative sources before generation.
     # Unmerged source entries therefore indicate incomplete host preparation.
     unmerged = {os.fsdecode(p) for p in git("diff", "--name-only", "--diff-filter=U", "-z").split(b"\0") if p}
-    blockers = sorted(unmerged - outputs)
+    blockers = sorted(unmerged - (outputs - skipped))
     if blockers:
         raise RuntimeError("regeneration requires resolved authoritative sources: " + repr(blockers))
-    staged = {p: entries[0][0] for p, entries in index_entries().items()
-              if len(entries) == 1 and entries[0][2] == "0"}
+    for path in sorted(skipped & staged.keys()):
+        if has_markers(":" + path) and (path not in pinned or not has_markers(f"{base}:{path}")):
+            raise RuntimeError("unresolved conflict markers in " + repr(path))
     resolved_outputs = frozenset(expected_mirrors(staged))
     # Masters authorize new mirror paths. Require mirrors already tracked in
     # either tree only while their master survives; retired paths may disappear.
     allowed_outputs = outputs | resolved_outputs
     fixed_outputs = outputs & FIXED_OUTPUTS
     outputs = (resolved_outputs & (set(pinned) | set(staged))) | fixed_outputs
+    outputs -= skipped
     has_pack = has_pack or any(p.startswith(TEMPLATES + "skills/") for p in staged)
     pack_outputs = expected_pack_outputs(set(staged), pack_outputs)
     contents = {}
     before = snapshot(contents)
     deadline = time.monotonic() + budget
     warning = None
+    notices = []
     try:
         for name, products, _, argv in REGISTRY:
             if name == "templates":
                 if not has_pack and allowed_outputs <= FIXED_OUTPUTS:
                     continue
             elif fixed_outputs.isdisjoint(products):
+                continue
+            if name in absent:
+                notices.append(f"no generator for {name} in this project; its files are kept as merged")
                 continue
             if name == "cli-help":
                 golden = Path(CLI_HELP_GOLDEN)
@@ -483,6 +521,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
         # trace:BUG-2869 | ai:codex
         generated = {} if phase == "publish" and EXEC_CONTEXT_LEDGER in outputs else None
         after = snapshot(generated, before)
+        allowed_outputs -= skipped
         unexpected = sorted(
             p for p in before.keys() | after.keys()
             if before.get(p) != after.get(p) and p not in allowed_outputs
@@ -515,7 +554,11 @@ def main(base, phase, pack_outputs=(), budget=100.0):
         if kept:
             note += "; not restorable from the snapshot: " + repr(kept)
         raise RuntimeError(f"{error}{note}") from error
-    return warning
+    if warning and notices:
+        # Host deferrals require their original prefix and CI suffix.
+        warning = warning.removesuffix("; CI will verify")
+        return "; ".join([warning, *notices, "CI will verify"])
+    return warning or "; ".join(notices) or None
 
 
 if __name__ == "__main__" and sys.argv[2] == "train":
@@ -526,4 +569,5 @@ elif __name__ == "__main__":
          float(sys.argv[4]) if len(sys.argv) > 4 else 100.0)
     if warning:
         print("\n" + warning, file=sys.stderr)
-        sys.exit(75)
+        if warning.endswith("; CI will verify"):
+            sys.exit(75)

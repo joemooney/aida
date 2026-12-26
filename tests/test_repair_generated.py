@@ -627,6 +627,128 @@ class RepairGenerationTests(unittest.TestCase):
         self.assertFalse(driver.registered('.claude/commands/custom.local.md', '120000'))
 
 
+# trace:BUG-3013 | ai:codex
+class AbsentGeneratorTests(unittest.TestCase):
+    mirror = '.aida/discipline/run.md'
+    markers = '<<<<<<< ours\nleft\n=======\nright\n>>>>>>> theirs\n'
+    target = 'sync-templates  :\n\t@exit 1\n'
+
+    def git(self, *args, check=True):
+        return subprocess.run(('git', *args), cwd=self.root, check=check,
+                              capture_output=True, text=True).stdout.strip()
+
+    def write(self, path, data):
+        file = self.root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(data)
+
+    def fixture(self, makefile=None, original='base\n', product=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'Test')
+        self.git('config', 'user.email', 'test@example.invalid')
+        self.write('aida-core/templates/skills/run.md', 'skill')
+        self.write('aida-core/templates/' + self.mirror, 'master')
+        self.write(product or self.mirror, original)
+        if makefile:
+            self.write('Makefile', makefile)
+        self.git('add', '.')
+        self.git('commit', '-qm', 'base')
+        self.base = self.git('rev-parse', 'HEAD')
+
+    def repair(self, phase='publish'):
+        return subprocess.run(('python3', str(DRIVER), self.base, phase),
+                              cwd=self.root, capture_output=True, text=True)
+
+    def kept(self, name='templates'):
+        before = self.git('status', '--porcelain')
+        result = self.repair()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'no generator for {name} in this project; its files are kept as merged',
+                      result.stderr.splitlines())
+        self.assertEqual(self.git('status', '--porcelain'), before)
+
+    def test_missing_generator_keeps_files(self):
+        for makefile in (None, 'other:\n\t@true\n'):
+            with self.subTest(makefile=makefile):
+                self.fixture(makefile)
+                self.kept()
+                self.assertEqual((self.root / self.mirror).read_text(), 'base\n')
+        self.fixture('sync-templates:\n\t@true\n', product='scripts/store-writers.toml')
+        self.kept('store-writers')
+
+    def test_deleted_mirror_stays_deleted(self):
+        self.fixture()
+        self.git('rm', self.mirror)
+        self.kept()
+        self.assertFalse((self.root / self.mirror).exists())
+
+    def test_failed_generator_refuses(self):
+        self.fixture(self.target)
+        result = self.repair()
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn('exit status', result.stderr)
+
+    def test_include_runs_make(self):
+        self.fixture('include rules.mk\n')
+        self.write('rules.mk', f'sync-templates:\n\t@echo generated > {self.mirror}\n')
+        self.git('add', 'rules.mk')
+        result = self.repair()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / self.mirror).read_text(), 'generated\n')
+
+    def test_conflict_requires_resolution(self):
+        self.fixture()
+        self.git('checkout', '-qb', 'lane')
+        self.write(self.mirror, 'ours\n')
+        self.git('commit', '-qam', 'ours')
+        self.git('checkout', 'main')
+        self.write(self.mirror, 'theirs\n')
+        self.git('commit', '-qam', 'theirs')
+        self.base = self.git('rev-parse', 'HEAD')
+        self.git('checkout', 'lane')
+        self.git('merge', 'main', check=False)
+        before = self.git('ls-files', '-u')
+        self.assertTrue(before)
+        self.assertEqual(self.repair('restore').returncode, 0)
+        self.assertEqual(self.git('ls-files', '-u'), before)
+        self.assertIn('ours\n=======\ntheirs', (self.root / self.mirror).read_text())
+        result = self.repair()
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn('regeneration requires resolved authoritative sources', result.stderr)
+        self.assertIn(self.mirror, result.stderr)
+        self.write(self.mirror, 'merged\n')
+        self.git('add', self.mirror)
+        self.kept()
+        self.assertEqual((self.root / self.mirror).read_text(), 'merged\n')
+
+    def test_staged_markers_require_base_example(self):
+        self.fixture()
+        self.write(self.mirror, self.markers)
+        self.git('add', self.mirror)
+        self.write(self.mirror, 'clean working tree')
+        result = self.repair()
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn(self.mirror, result.stderr)
+        self.fixture(original=self.markers)
+        self.write(self.mirror, self.markers + 'example\n')
+        self.git('add', self.mirror)
+        self.kept()
+
+    def test_missing_tracked_makefile_refuses(self):
+        for staged in (True, False):
+            with self.subTest(staged=staged):
+                self.fixture(self.target)
+                (self.root / 'Makefile').unlink()
+                if staged:
+                    self.git('add', 'Makefile')
+                result = self.repair()
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn('sync-templates', result.stderr)
+
+
 class TrainRegenerationTests(unittest.TestCase):
     """The driver's train phase: deterministic, registered paths only, E2.
     trace:TASK-3963 | ai:claude
