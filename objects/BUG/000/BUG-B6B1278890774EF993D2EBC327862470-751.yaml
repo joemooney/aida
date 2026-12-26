@@ -14,11 +14,12 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T21:37:26.900348582Z
+modified_at: 2026-12-26T21:55:13.587441843Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1d7dc271
 - deferred-comment:finding-hash:82cc63c3
+- deferred-comment:finding-hash:adbef7bf
 comments:
 - id: 01a2b3d8-38ac-7932-bd43-4a4029e3dfdf
   author: joe
@@ -51,6 +52,18 @@ comments:
   modified_at: 2026-12-26T21:37:26.900348582Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b459-cc33-7310-a074-15330ab3ff0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:adbef7bf
+
+    from-review:BUG-3027
+    Reviewed sha: b9bcdfc13c6a81884daedde34c1be82812894995
+
+    BUG-3027 ac1151a9 requires both refusals to “name the complete command with the user and the seat that were asked for”. With AIDA_USER=alice, create a custom role using aida role add -- --help through the shell helper and enter it with aida role enter -- --help at a terminal. role_cmd_args.rs accepts this positional name after --, role_cmd.rs saves it and team_cmd.rs includes saved roles in known_role_names. For either a missing roster or one denying this seat, gate/seat_authority.rs:2552–2559 checks only principal.starts_with('-'). The resulting aida team allow-seat alice --help invokes Clap help instead of supplying the seat to TeamCommand::AllowSeat (cli.rs:161). Expected aida team allow-seat -- alice --help. Insert the delimiter for either operand and extend the existing parser assertion to cover a dash-leading seat. Main a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c already emitted an incomplete hint. This is a missed acceptance criterion in the new formatter.
+  created_at: 2026-12-26T21:55:13.587437321Z
+  modified_at: 2026-12-26T21:55:13.587437321Z
+  session_id: 01a2b457d384
 history:
 - id: 01a2b3a6-c31b-72c2-a72d-cdac5a138c2b
   author: joe
