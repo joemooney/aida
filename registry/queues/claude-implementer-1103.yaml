@@ -1,0 +1,8 @@
+- user_id: claude-implementer-1103
+  requirement_id: 01a2b3eb-a31c-77a0-b037-af5d24d5dc70
+  position: 1000
+  added_by: claude-implementer-1103
+  note: auto-queued by `aida pr` ((no-sess); covers 1 spec
+  added_at: 2026-12-26T19:56:24.228426412Z
+  for_role: reviewer
+  added_by_machine: imac
