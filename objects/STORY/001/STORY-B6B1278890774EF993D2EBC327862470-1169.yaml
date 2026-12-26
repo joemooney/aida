@@ -25,8 +25,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T05:06:56.820660146Z
+modified_at: 2026-12-26T05:10:46.214122615Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:67945ef9
+- deferred-comment:finding-hash:aa785b2a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -79,6 +82,30 @@ comments:
   created_at: 2026-12-26T05:06:56.820655714Z
   modified_at: 2026-12-26T05:06:56.820655714Z
   session_id: 01a2b0893e19
+- id: 01a2b0c2-3023-7150-aed5-cd69e0b44658
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa785b2a
+
+    from-review:STORY-4570
+    Reviewed sha: da40a13e35afccbf62ffc8d39a45dc0133af6c5a
+
+    STORY-4570.ac7f03bf requires “A seat started anew in any project receives the line of the rule with its own handle filled in, without text in that project.” For a new product seat without a spec or role override, Proposal 1 requires “If you wait, say for what.” The new paragraph at aida-cli-lib/src/agent_launch_prompt.rs:70 jumps from goal changes to privacy. Its test at line 216 expects the same omission. Main 4cab6f58a52686459095589a366bcad8bf19106f has no paragraph. The merge-base diff introduces this incomplete rule. Include the waiting instruction and assert the full text.
+  created_at: 2026-12-26T05:10:46.051832616Z
+  modified_at: 2026-12-26T05:10:46.051832616Z
+  session_id: 01a2b0bfb9d0
+- id: 01a2b0c2-30c6-7b40-85e2-fb71540ba960
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67945ef9
+
+    from-review:STORY-4570
+    Reviewed sha: da40a13e35afccbf62ffc8d39a45dc0133af6c5a
+
+    If landing with Refs, ask the advisor to return STORY-4570 from Done to In Progress before landing. The publication comment marks it Done and BUG-2696 in db_reconcile.rs can complete a Done story even with Refs.
+  created_at: 2026-12-26T05:10:46.214118724Z
+  modified_at: 2026-12-26T05:10:46.214118724Z
+  session_id: 01a2b0bfb9d0
 history:
 - id: 01a2b07d-6b14-7780-9630-f92281fd90a3
   author: joe
