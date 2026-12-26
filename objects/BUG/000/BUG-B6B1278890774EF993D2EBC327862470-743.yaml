@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T14:47:35.767427688Z
+modified_at: 2026-12-26T14:47:46.339657786Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -236,6 +236,21 @@ comments:
   content: 'Advisor ruling: PR 6601: ruling r1, binding text in the brief brief-BUG-3019-r1.md sha 3b268c245e1c: tests for the printed line in the gate path and through the real runner; production code stands except the smallest test seam; adds at most 80 lines; both deletions red as mutations'
   created_at: 2026-12-26T14:47:35.628262621Z
   modified_at: 2026-12-26T14:47:35.628262621Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b2d2-72c8-7e43-b57d-aae24cea8c24
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3019):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a904e0ee6702
+    Recorded: 2026-12-26T14:38:19.912527588+00:00
+    Findings:
+    1. BUG-3019 AC1, lane_fast_gate.rs:877 and bug_home_038_seat_publish_tests.rs:6648–6707. The new gate output has an untested path under ADR-76. Deleting the new eprintln! leaves every new assertion intact. The stderr test calls last_message_line directly, while check_native_exit only checks persisted state and the declared case only checks that the callback stays idle. Likewise, replacing the standalone callback with None would still pass. Main 918a8fcdda50 had no quote output. Exercise an undeclared native exit through the actual output path and assert the emitted bounded quote and the uncaptured fallback, including the log locator. Check the stored attention_reason.detail directly for that locator and keep the privacy and declared-end assertions.
+    2. Deferred follow-up for BUG-3019.ac811ad2 (origin BUG-b6b1278890774ef993d2ebc327862470-743.ac811ad2). The supplied untraced criterion has no test in the completing diff. Link the existing brief-file and linked-worktree cases to the criterion and add a clone pickup assertion that the child can read the advertised bytes inside its sandbox.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-26T14:47:46.120761662Z
+  modified_at: 2026-12-26T14:47:46.120761662Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
