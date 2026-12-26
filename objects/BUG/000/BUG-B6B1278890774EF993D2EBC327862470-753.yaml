@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T21:40:47.754499485Z
+modified_at: 2026-12-26T21:41:11.846193158Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -97,6 +97,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b44c-f623-7cf2-ac3b-dca06abfe995
+  author: joe
+  timestamp: 2026-12-26T21:41:12.355176470Z
+  session_id: 01a2b44a70f6
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
@@ -107,3 +112,17 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    PARTIAL — BUG-3029. Round 1 reviewed all four files on landed tree 2e5dde228600cb10d9c28df3861126c013833c23 against main 923e55048e8f85e2dad5f7507f6b785e1b5501d4. The one intervening commit leaves the affected paths unchanged. CI pending at review time. Source and author evidence only.
+    BUG-3029 bug protocol — the PR touches at least one test file: met by story_1741_adoption_cli.rs and the self-commit tests.
+    BUG-b6b1278890774ef993d2ebc327862470-753.ac6d2dec unverified — the scaffold decision now defaults to false and clone acquisition defaults to true, but the subsequent node-name read still blocks with redirected stdout.
+    BUG-b6b1278890774ef993d2ebc327862470-753.ac6a06e8 verified by source inspection of cargo test -p aida-cli --test story_1741_adoption_cli init_in_a_clone_does_not_wait_on_an_open_silent_input and the author's reported pass and forced-failure check. The parent holds the pipe writer until child exit or timeout, and the test requires success and a new registry.
+    BUG-b6b1278890774ef993d2ebc327862470-753.acf8b4e8 verified by comparison with main. Both terminals preserve the original prompts, defaults and override precedence. Roster seeding at init_cmd.rs:3572 still uses require_direct_human independently of init_can_ask.
+    The supplied untraced list covers all three rows. Only ac6a06e8 gains a behavioral test, with a spec-level trace. The mixed-stream and terminal coverage gaps and separate reset follow-up are recorded below. The completing trailers require rework.
+  recovery_hint: address the review findings, move BUG-3029 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T21:41:11.846193158Z
