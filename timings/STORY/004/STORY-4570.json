@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-4570",
+  "publishes": [
+    {
+      "at": "2026-12-26T06:05:55.930588303Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T05:10:50.334439969Z",
+      "spec": "STORY-4570",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6587,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "da40a13e35afccbf62ffc8d39a45dc0133af6c5a"
+      }
+    },
+    {
+      "ts": "2026-12-26T05:11:05.704554015Z",
+      "spec": "STORY-4570",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "STORY-4570 (STORY-b6b1278890774ef993d2ebc327862470-1169) — PARTIAL. The complete landed diff adds 55 lines in agent_launch_prompt.rs. The head is one commit behind main 4cab6f58a52686459095589a366bcad8bf19106f. The intervening landing changes do not affect these findings. CI pending at review time.\n\nac7f03bf — unverified. The author's passing cargo test --profile agent -p aida-cli-lib --lib -- standing_seats_describe_their_goal_once checks one paragraph across vendors and custom role text. agent_launch.rs:4552,7296,8346 and agent_codex_background.rs:1254 supply the generated prompt and the seat's own name for shell expansion. The expected paragraph in the test and the launch message both omit the waiting instruction from the stated rule.\naccc83d1 — not-applicable-because the advisor explicitly dropped criterion 2 in STORY-4570 comment 1 and authorized completion on criteria 1 and 3.\nac6564c4 — verified by the same focused test at agent_launch_prompt.rs:223–234, the reported failing reviewer and spec-check mutations, and the guest/requester write gate in agent_launch.rs:9132–9135. The four allowed roles exclude both stakeholder roles, reviewer, dialog and unspecified roles.\n\nThe supplied untraced list has behavioral coverage for the two active criteria in this diff. Restore the missing sentence and update the exact paragraph assertion to complete the story. If the PR lands partial, the title and subject need Refs and the advisor must reopen the Done story to avoid BUG-2696 completion.",
+        "recovery_hint": "address the review findings, move STORY-4570 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T06:05:55.475112510Z",
+      "spec": "STORY-4570",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b20a62cd4517fb00611d61ab9ca6cd7a329293cf",
+        "pr": 6587,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
