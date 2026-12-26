@@ -17,8 +17,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T05:32:42.843669282Z
+modified_at: 2026-12-26T05:34:21.518655752Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:45ae749b
+- deferred-comment:finding-hash:624dce8b
+- deferred-comment:finding-hash:76af5c04
+- deferred-comment:finding-hash:cc33242d
+- deferred-comment:finding-hash:ddcd15a1
 relationships:
 - rel_type: Supersedes
   target_id: 01a2aef3-ce7b-7281-8da8-fafde4623306
@@ -62,6 +68,66 @@ comments:
   created_at: 2026-12-26T05:32:42.843664221Z
   modified_at: 2026-12-26T05:32:42.843664221Z
   session_id: 01a2b09abb7d
+- id: 01a2b0d7-c712-78d3-b99c-5d9296e16a84
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ddcd15a1
+
+    from-review:BUG-3013
+    Reviewed sha: b4785dc211860101cb8b48cf183798bc8fbe98db
+
+    BUG-3013.ac698a63 “says so in one line that names the entry”. With the new no-Makefile fixture, scripts/repair-generated.py:486,569 prints the templates notice to stderr and exits 0. The embedded host at aida-cli-lib/src/seat_clone.rs:4152 consumes that output as Ok(None), so the actual successful repair is silent. The base refused this input. Surface the bounded entry notices on success separately from exit-75 deferrals and assert them at the host boundary.
+  created_at: 2026-12-26T05:34:20.946442446Z
+  modified_at: 2026-12-26T05:34:20.946442446Z
+  session_id: 01a2b0d54532
+- id: 01a2b0d7-c7a1-7ee2-a788-6212b076fc23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:624dce8b
+
+    from-review:BUG-3013
+    Reviewed sha: b4785dc211860101cb8b48cf183798bc8fbe98db
+
+    BUG-3013.ac698a63 “no Makefile, or no such target”. In the no-target fixture use a tracked Makefile containing 'include rules.mk' and a tracked rules.mk containing only 'other:' and a tab-indented '@true'. scripts/repair-generated.py:411 treats any include as evidence for sync-templates. The changed dispatch runs make, which refuses with no rule, as on the base. Distinguish a missing target from a failing recipe even with includes. The current include test only covers a target that exists.
+  created_at: 2026-12-26T05:34:21.089495957Z
+  modified_at: 2026-12-26T05:34:21.089495957Z
+  session_id: 01a2b0d54532
+- id: 01a2b0d7-c830-7022-9505-a3db8e63402b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76af5c04
+
+    from-review:BUG-3013
+    Reviewed sha: b4785dc211860101cb8b48cf183798bc8fbe98db
+
+    BUG-3013.ac698a63 “In a project without the generator of an entry ... the repair does not run that entry”. In a non-AIDA repository tracking only aida-cli-lib/src/tests/golden/cli_help_snapshot.txt with no Cargo.toml or renderer, scripts/repair-generated.py:403 always reports cli-help present. The changed dispatch invokes cargo and defers on failure (exit 75), as on the base, instead of skipping cli-help with a successful notice. Cover this entry while retaining the pinned AIDA renderer requirement.
+  created_at: 2026-12-26T05:34:21.232395790Z
+  modified_at: 2026-12-26T05:34:21.232395790Z
+  session_id: 01a2b0d54532
+- id: 01a2b0d7-c8bf-7091-bf4a-6e865b670a40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45ae749b
+
+    from-review:BUG-3013
+    Reviewed sha: b4785dc211860101cb8b48cf183798bc8fbe98db
+
+    BUG-3013.ac92afae “A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.” In the new no-Makefile fixture start with the base marker example and stage a second complete conflict block in the same mirror. The new scripts/repair-generated.py:460 check exempts the entire path because the base has a marker pair. The new test at tests/test_repair_generated.py:736 even accepts changed bytes on this basis. The host checks only original conflict paths, so a mirror staged during a separate README conflict can pass. The base refused for lack of make. Reject newly introduced markers and test a second block alongside a preserved example. The fixed seven-character, space-suffixed search at line 418 also misses Git's wider conflict-marker-size delimiters.
+  created_at: 2026-12-26T05:34:21.375069631Z
+  modified_at: 2026-12-26T05:34:21.375069631Z
+  session_id: 01a2b0d54532
+- id: 01a2b0d7-c94e-77d2-bc53-018f2e99f0fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc33242d
+
+    from-review:BUG-3013
+    Reviewed sha: b4785dc211860101cb8b48cf183798bc8fbe98db
+
+    Advisor follow-up for a partial landing. aida show BUG-3013 reports done from the current publication. Set it back to in-progress before landing a Refs-only revision because BUG-2696 can otherwise complete it.
+  created_at: 2026-12-26T05:34:21.518651752Z
+  modified_at: 2026-12-26T05:34:21.518651752Z
+  session_id: 01a2b0d54532
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
   author: joe
