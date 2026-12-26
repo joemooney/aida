@@ -2689,8 +2689,8 @@ pub(super) fn auto_bump_scan(
     // trace:BUG-3008 | ai:codex — only PR vetoes carry across the checkpoint.
     if let Some(base) = extended_base.filter(|_| !pr_to_sha.is_empty()) {
         let mut args = log_args[..3].to_vec();
-        args.extend([base, "--fixed-strings".into()]);
-        args.extend(pr_to_sha.keys().map(|n| format!("--grep=(#{n})")));
+        args.extend([base, "-E".into()]);
+        args.extend(pr_to_sha.keys().map(|n| format!(r"--grep=\(#0*{n}\)")));
         let Some(older) = read_log(&args) else {
             return Ok((Vec::new(), false));
         };
