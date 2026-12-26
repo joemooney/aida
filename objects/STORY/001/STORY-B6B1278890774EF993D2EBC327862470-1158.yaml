@@ -21,12 +21,12 @@ description: |
 
   ## Rules
   Grant and claims code: sketch on this spec and advisor sign-off before implementation; lands only on a clean independent approval. Slices of at most 300 changed lines. Related: STORY-2141 (rotation), STORY-991 (resume offer), BUG-2625 (resumed advisor held no seat), BUG-2585 (relay died with the parent grant), STORY-3501 (renew in place). Caller: `aida seats up` in aida-extensions (STORY-120 there).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T15:39:14.108591826Z
+modified_at: 2026-12-26T16:25:32.597867030Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -622,6 +622,12 @@ comments:
   created_at: 2026-12-26T15:39:14.108586849Z
   modified_at: 2026-12-26T15:39:14.108586849Z
   session_id: 01a2b2fe5ac1
+- id: 01a2b32b-f6b5-7292-a988-3e893f8ab453
+  author: lane-recovery
+  content: Reference merge `e39957ef3dc5abdc83d630b662c523c2e1badb46` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-26T16:25:32.597860036Z
+  modified_at: 2026-12-26T16:25:32.597860036Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
@@ -953,6 +959,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b32b-f6b5-7292-a988-3e99d2c7e2e7
+  author: lane-recovery
+  timestamp: 2026-12-26T16:25:32.597866968Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
