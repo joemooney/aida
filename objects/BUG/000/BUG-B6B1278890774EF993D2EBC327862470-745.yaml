@@ -2,7 +2,7 @@ id: 01a2b311-6223-76d2-8cdf-a5322617bccf
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-745
 agreed_id: BUG-3021
 title: aida awaiting takes 36 to 82 seconds because it reads the same lease files hundreds of times
-description: |-
+description: |
   Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 35 to 42 s warm, of that about 27 s CPU. The mailbox is not the cause (measured, BUG-2986).
 
   ## Where the time goes (three warm runs with timers, about 36 s)
@@ -14,21 +14,23 @@ description: |-
   The three large sections do not use each other's results and run one after another. Mostly they wait for child processes.
 
   ## Acceptance criteria
-  1. The three large sections run side by side. A test goes red if they run one after another.
+  1. The search for unshipped branches is gone from this command (BUG-3025). Of the two large sections that remain, the one that does not read the store cache runs beside the other. A test goes red if they run one after another, and an assertion in debug builds fires if the section on its own thread reads the store cache.
   2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
-  3. The output is the same as before for the same state.
+  3. The output is the same as before for the same state, apart from what BUG-3025 removes.
 
   ## Changed after measurement (2026-12-26)
   The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
 
   ## Not here
-  A cache file that `aida awaiting` writes; the unshipped-work scan that never finishes within its budget; the git calls inside `aida queue list`; a separate report when one section fails.
+  A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
+
+  A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T18:33:33.668622731Z
+modified_at: 2026-12-26T18:35:22.343147244Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f3b10ef
@@ -198,6 +200,56 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b3a2-d367-7e00-8b83-32badce51bc4
+  author: joe
+  timestamp: 2026-12-26T18:35:22.343139963Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 35 to 42 s warm, of that about 27 s CPU. The mailbox is not the cause (measured, BUG-2986).
+
+      ## Where the time goes (three warm runs with timers, about 36 s)
+      - Orphaned and idle in-progress work: 10.5 s
+      - Unshipped-work scan: 10.0 s (always uses up its whole time budget)
+      - Unowned failing pull requests: 8.3 s
+      - Everything else: about 7 s
+
+      The three large sections do not use each other's results and run one after another. Mostly they wait for child processes.
+
+      ## Acceptance criteria
+      1. The three large sections run side by side. A test goes red if they run one after another.
+      2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
+      3. The output is the same as before for the same state.
+
+      ## Changed after measurement (2026-12-26)
+      The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
+
+      ## Not here
+      A cache file that `aida awaiting` writes; the unshipped-work scan that never finishes within its budget; the git calls inside `aida queue list`; a separate report when one section fails.
+    new_value: |
+      Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 35 to 42 s warm, of that about 27 s CPU. The mailbox is not the cause (measured, BUG-2986).
+
+      ## Where the time goes (three warm runs with timers, about 36 s)
+      - Orphaned and idle in-progress work: 10.5 s
+      - Unshipped-work scan: 10.0 s (always uses up its whole time budget)
+      - Unowned failing pull requests: 8.3 s
+      - Everything else: about 7 s
+
+      The three large sections do not use each other's results and run one after another. Mostly they wait for child processes.
+
+      ## Acceptance criteria
+      1. The search for unshipped branches is gone from this command (BUG-3025). Of the two large sections that remain, the one that does not read the store cache runs beside the other. A test goes red if they run one after another, and an assertion in debug builds fires if the section on its own thread reads the store cache.
+      2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
+      3. The output is the same as before for the same state, apart from what BUG-3025 removes.
+
+      ## Changed after measurement (2026-12-26)
+      The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
+
+      ## Not here
+      A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
+
+      A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
