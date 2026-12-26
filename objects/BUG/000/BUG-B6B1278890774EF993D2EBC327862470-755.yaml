@@ -1,0 +1,28 @@
+id: 01a2b44b-e3f1-7dd0-bc0b-c6ae21a9374a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-755
+agreed_id: BUG-3031
+title: An acceptance line that begins with a file name can never be linked to a test
+description: |
+  An acceptance line that begins with a file name gets the wrong label, so no test can ever be linked to it.
+
+  `- [ ] README.md has the sentence: Hello.` becomes the criterion `SPEC.README` with the text "md has the sentence: Hello.". `aida criteria` then says "untraced", whatever test the change adds, and a reviewer is told so. Reported by aida-extensions with a reproduction; the cause was read in `explicit_label` (aida-cli-lib/src/criteria.rs): the word before the first "." or ":" is taken as a label without looking at what follows.
+
+  ## Acceptance criteria
+  - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
+  - `AC1. text` and `AC1: text` keep their label.
+  - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T21:40:02.161558400Z
+modified_at: 2026-12-26T21:40:02.161558400Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
