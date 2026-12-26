@@ -1,0 +1,36 @@
+id: 01a2b21e-7a14-7d52-89a5-295def26b9be
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1172
+title: 'Review PR-6595: [AI:claude] fix(agent): a restore keeps the row''s role at an operator terminal and advises no resume into a gone directory (Refs STORY-HOME-1158)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4c-start`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6595>
+  - Branch: `story-1158-s4c-start` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-1158
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6595` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T11:31:11.508604798Z
+modified_at: 2026-12-26T11:31:11.508604798Z
+req_type: Story
+filed_at:
+  code_sha: 077ca1bc60cfb49908e5d373609c1e6f23bd4469
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c3c4c46335f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
