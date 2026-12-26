@@ -13,12 +13,12 @@ description: |-
   3. Nothing already published is deleted or rewritten.
   4. The effective setting is shown by 'aida config show' as coming from the project file.
   Known effect: a lane on another host no longer reports a stopped run by mail through the repository; the lane watch over ssh covers that. The primary checkout on every host must have this commit before it takes effect there.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:22:02.980547667Z
-modified_at: 2026-12-26T00:05:02.860829277Z
+modified_at: 2026-12-26T01:08:22.181117506Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1065ea32
@@ -87,6 +87,12 @@ comments:
   created_at: 2026-12-26T00:05:02.860824527Z
   modified_at: 2026-12-26T00:05:02.860824527Z
   session_id: 01a2afa58ca4
+- id: 01a2afe4-4375-7a82-bb39-d584461566e7
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-b6b1278890774ef993d2ebc327862470-2197 was In Progress when merge c7ccf21245b1cf6ad1434cc434c1007510359e13 completed it; verify that no active round remains.'
+  created_at: 2026-12-26T01:08:22.005510471Z
+  modified_at: 2026-12-26T01:08:22.005510471Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2af85-4e17-72e2-b5b4-cbc21c09182e
   author: joe
@@ -108,6 +114,21 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2afe4-4375-7a82-bb39-d591008c0efe
+  author: aida-auto-bump
+  timestamp: 2026-12-26T01:08:22.005518515Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2afe4-4425-7d63-95e4-f581dc814b1a
+  timestamp: 2026-12-26T01:08:22.181111267Z
+  agent: aida
+  commit_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
+  summary: PASS TASK-b6b1278890774ef993d2ebc327862470-2197 (TASK-4408). Reviewed the full landed diff against main e9d288b0cebf2949355fe00a18b48d4d2108a26e. The intervening commit changes mailbox listing and summaries. No finding depends on it. The title and sole commit both use the completing trailer. CI pending at review time. Source review and author-reported test evidence only. The advisor's real session end check remains unverified. Four deferred test gaps cover the supplied untraced criteria. ac80fdec verified by .aida/config.toml:810–811 and store_push_pull.rs:810,870,1822. With the environment override unset, push skips the snapshot. db_cmd.rs:724–741 only takes a snapshot for push and uses the same guard. The new guard at store_push_pull.rs:943 also covers session_end.rs:2506 and drain_gate.rs:563, drain_batch.rs:1225,1895. The PR reports the helper test passed in cargo test --profile agent -p aida-cli-lib --lib -- mailbox_digest_autotrigger store_push_pull. ac9d4d82 verified by mailbox_store.rs:31–83 and the sibling-only message in story_1843_mailbox_view_tests.rs:175–225. A verified seat uses the primary mailbox. Local delivery bypasses publication. guard_tests.rs:68–81 preserves an unreplicated worktree mailbox and reopens the source on cleanup refusal. session_end.rs:1820–1854 performs that check before the digest on both heads. ac8a2d87 verified by the early returns at store_push_pull.rs:870 and 943 before the canonical writes and timestamp backfill in mailbox_store.rs:285–319. The config change adds no migration. This applies to automatic publication from a clean store with no override. ac2a3e31 verified by config_cmd.rs:128–129, 283, 3023 and 3317–3345. With the environment override unset the project boolean renders as false with source .aida/config.toml. On main the lifecycle digest ran unconditionally. The new guard honors the project opt-out while preserving the product default, explicit environment precedence and manual mailbox sync. A worktree with unreplicated mail can still be retained during teardown.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
@@ -117,3 +138,7 @@ filed_at:
   aida_build_sha: e684001f648
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T01:08:21.999693958Z
+  completion_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
