@@ -14,12 +14,12 @@ description: |
   2. A codex lane that exits cleanly with work that is not yet on origin, without a publication declaration and without a punt, is not published: the spec goes to Needs Attention and the printed lines say how to publish the work.
   3. A lane with a declaration publishes exactly as today. A lane that crashed or was cut off is treated as today. A resumed lane whose commits are all on origin and that changed nothing ends as today.
   4. The text that a lane gets at its start, and the guides, say that work without a declaration is held.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T10:16:10.027710350Z
+modified_at: 2026-12-26T10:49:55.058128114Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12d57976
@@ -292,6 +292,12 @@ comments:
   created_at: 2026-12-26T10:16:10.027706065Z
   modified_at: 2026-12-26T10:16:10.027706065Z
   session_id: 01a2b1b3d521
+- id: 01a2b1f8-b045-73a3-bd81-9ec0cad805b3
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-3017 was In Progress when merge bf32d3fa80f5aff09392b464c97e3309714ce9ba completed it; verify that no active round remains.'
+  created_at: 2026-12-26T10:49:55.013727591Z
+  modified_at: 2026-12-26T10:49:55.013727591Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
@@ -408,6 +414,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b1f8-b045-73a3-bd81-9eddf163d384
+  author: aida-auto-bump
+  timestamp: 2026-12-26T10:49:55.013733209Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2b1f8-b072-7b21-8e95-ec28c531d803
+  timestamp: 2026-12-26T10:49:55.058124637Z
+  agent: aida
+  commit_sha: bf32d3fa80f5aff09392b464c97e3309714ce9ba
+  summary: BUG-3017 PASS, round 3. Reviewed 1e360c515f47d3fee2a6c7472c6b4785ee91f371 as landed on main c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f, tree 121cf3d998abe4871733257a00f5a030709714b2. The supplied diff matches Git. Attribution uses merge base 45e8bc3474eff58400a8231404683b1e5bb097f9. The two intervening commits leave the reviewed paths unchanged. CI pending at review time. Source inspection and existing PR evidence only. PASS 1. lane_fast_gate.rs:755–780 commits before the new decision. bug_3017_undeclared_end_through_native checks the retained seat commit and remote ref for fresh work and work added after a push. PASS 2. lane_fast_gate.rs:793–850 writes the host Other signal before the status update and skips the gate. punt_done.rs:82–96 checks the live row under the store lock. The host veto precedes publication and standalone classification recognizes the punt. bug_3017_native_exit checks the concurrent comment, Needs Attention, refusal on Approved, quoted path and printed status edits through veto clearance. I traced explicit ship admission in source. PASS 3. The shared clean_lane_has_work probe excludes the pushed history in the unchanged resume fixture. A valid declaration survives repair in the launch-local cell. The declared and repair fixtures reach publication, malformed intent refuses, and failed exits stop before the new decision. PASS 4. The previous head ec907698a808d606fd0a0a67117b4b20362678cc still promised unconditional publication in the pickup command. Both pickup templates now explain the hold and partial declaration. The rendered Codex pickup regression, standalone contract, repair prompt and three guides agree. The advisor moved the final message and brief path to BUG-3019. BUG-3017 is in progress. The completing title and all four commit subjects match the narrowed scope. The implementer’s last store comment describes a different revision with a shell-and-push fixture. I used the pinned source for the recovery assessment.
+  punted:
+  - 'punted: BUG-3017 — PARTIAL, request changes. The generated worksheet has no separate Acceptance section. I used all five Wanted items and the advisor''s local-commit-and-punt decision. Reviewed 30af39cdaebd30943c0b070a9b796561a0bb5177 as landed on 45e8bc3474eff58400a8231404683b1e5bb097f9 (tree 87322e300ec30d467ccea62abfa7a0d383ed8b9c), attributed changes against b20a62cd4517. The three intervening commits do not alter the findings. The landed writer inventory includes both new calls. CI pending at review time. Source review and existing PR evidence only. 1. Pending work committed locally and retained — verified by post_exit_commit_as before gate_after_commit and the seat HEAD, status and remote assertions in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6639-6659. The PR reports focused tests on this head. 2. Clean undeclared work held and sent to Needs Attention — verified by native_inner, gate_after_commit and native_punt plus the punt and idle fixtures at 6663-6742 for the reported InProgress case. The host veto stops automatic publication. The already published resume and concurrent write regressions remain. 3. Last message in the reason or PR — unverified. The new reason omits the handoff. 4. Declared publication and failed exits retain behavior — verified by the declared and repair cases at 6663-6750, declaration memory across native_rounds and the existing failed-exit guard at lane_fast_gate.rs:744-769 before the new check. Explicit punt and hold retain precedence. 5. Brief path given to the lane — unverified. The pickup passes only the body, as on main. The recovery edits clear the fixture veto, but paths containing spaces break the printed ship command. The title and both subjects claim completion. BUG-3017 is Done from the earlier push. For partial landing, use Refs throughout and have the advisor restore In Progress before landing.'
+  - 'punted: BUG-3017 round 2. Reviewed ec907698a808 as landed on c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f (tree c06f45ab7a9de0875a1426acdf7333c2918c33fb), attributed against 45e8bc3474ef. The two intervening commits do not affect the launch or publication paths. CI pending at review time. Source and existing evidence only. The advisor split the last message and brief path into BUG-3019. BUG-3017 is in progress. PASS 1. native_inner commits before the new decision and retains the seat. The real clone fixture checks HEAD contents. PASS 2. The host writes an Other signal before the status update, skips the gate and honors the veto. The locked live-row transition and injected concurrent comment address the prior lost-update finding. The quoted recovery path and edit sequence cover both In Progress and Approved. PASS 3. Declaration memory spans one repair, and failed exits still follow the earlier branch. The new pushed-tip fixture distinguishes a clean resume from a new pending edit using the shared unpushed probe. PARTIAL 4. The standalone warning and guides match the new rule. The drain still promises automatic publication. This unmet criterion makes the completing PR title and three completing commit subjects blocking under the partial-completion rule.'
+  review_verdict: approved
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
   branch: main
@@ -417,3 +441,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T10:49:55.013714584Z
+  completion_sha: bf32d3fa80f5aff09392b464c97e3309714ce9ba
