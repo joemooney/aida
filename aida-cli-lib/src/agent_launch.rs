@@ -1290,7 +1290,10 @@ fn agent_new_role_and_posture(
     has_spec: bool,
     terminal: bool,
 ) -> Result<(Option<String>, bool)> {
-    let grant = if options.role.is_none() && !has_spec && terminal {
+    // A restore takes the role it was typed with, else its row's; never the
+    // grant's. trace:STORY-HOME-1158 | ai:claude
+    let restoring = options.rotate && options.resume.is_some();
+    let grant = if options.role.is_none() && !has_spec && terminal && !restoring {
         let root = child_role_project_root(options.cwd.as_deref())?;
         crate::gate::seat_authority::current_grant(&root)
     } else {

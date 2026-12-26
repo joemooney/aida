@@ -80,3 +80,29 @@ fn direct_interactive_grant_defaults_role_before_posture() {
         }
     }
 }
+
+/// A restore at an operator terminal takes only the typed role, never the
+/// grant's: the row has its own. trace:STORY-HOME-1158 | ai:claude
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_restore_takes_no_role_from_the_grant() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let home = root.join("home");
+    let extra = [("AIDA_HOME", home.to_str())];
+    let mut env = AmbientGuard::hermetic_and(root, None, &extra);
+    env.set_key(GRANT_ENV, mint_grant_for(root, &current_user_id(None), "operator", &["advisor"]));
+    for vendor in ["claude", "codex"] {
+        for (args, want) in [("--resume latest", None), ("--resume adv-1", None), ("", Some("operator")), ("--resume adv-1 --role advisor", Some("advisor"))] {
+            let argv = format!("aida agent new {vendor} --rotate {args}");
+            let cli = crate::TEST_CLI.try_parse_from(argv.split_whitespace()).unwrap();
+            let mut options = match cli.command.registered::<AgentArgs>().inner {
+                AgentCommand::New { command: Some(AgentNewCommand::Claude { common } | AgentNewCommand::Codex { common, .. }), .. } => common,
+                _ => unreachable!(),
+            };
+            options.cwd = Some(root.into());
+            let (role, _) = agent_new_role_and_posture(&options, false, true).unwrap();
+            assert_eq!(role.as_deref(), want, "{argv}");
+        }
+    }
+}

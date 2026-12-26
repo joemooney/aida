@@ -172,7 +172,11 @@ pub(crate) fn refuse_outside(
     ask: &RestoreAsk<'_>,
 ) -> Result<(), String> {
     let who = row.name.as_deref().unwrap_or(&row.id);
-    let plain = format!("resume it without rotation: {}", resume_steps(row));
+    let plain = if resumable(row) {
+        format!("resume it without rotation: {}", resume_steps(row))
+    } else {
+        resume_steps(row)
+    };
     let differs = |asked: Option<&str>, own: Option<&str>| {
         asked.is_some_and(|asked| Some(mail_key(asked)) != own.map(mail_key))
     };
@@ -243,9 +247,10 @@ fn refusal(e: &HolderNotGone, chosen: &AgentRegistryEntry) -> String {
     let (id, resume) = (&chosen.id, resume_steps(chosen));
     match e.why {
         NotGone::Alive => format!("{e} (row {}), so {id} is not restored; end that session in its own window, then run the restore again with the row ID {id}", e.id),
-        NotGone::NoProcessIdentity if chosen.native_session_id.is_none() => format!("{e}, so {id} cannot be restored with rotation; {resume}"),
+        NotGone::NoProcessIdentity if !resumable(chosen) => format!("{e}, so {id} cannot be restored with rotation; {resume}"),
         NotGone::NoProcessIdentity => format!("{e}, so {id} cannot be restored with rotation; only the resume without rotation remains: {resume}"),
-        NotGone::Unknown(_) => format!("{e}, so {id} is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: {resume}"),
+        // Its directory cannot be judged from here. trace:STORY-HOME-1158 | ai:claude
+        NotGone::Unknown(_) => format!("{e}, so {id} is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: {}", resume_there(chosen)),
     }
 }
 
@@ -271,8 +276,22 @@ thread_local! {
 /// The resume without rotation, by row ID. A plain resume finds only ended
 /// rows, so a row without `ended_at` is ended by `aida agent gc` first.
 pub(crate) fn resume_steps(row: &AgentRegistryEntry) -> String {
-    let Some(_) = row.native_session_id else {
+    if !row.worktree_path.is_dir() {
         let conversation = conversation(row).unwrap_or("unknown");
+        return format!("AIDA cannot resume it: its directory {} is gone; its conversation ID is {conversation}", row.worktree_path.display());
+    }
+    resume_there(row)
+}
+
+/// Whether a plain resume of `row` can work from here.
+fn resumable(row: &AgentRegistryEntry) -> bool {
+    row.native_session_id.is_some() && row.worktree_path.is_dir()
+}
+
+/// [`resume_steps`] without the directory check, for where the row ran.
+fn resume_there(row: &AgentRegistryEntry) -> String {
+    let conversation = conversation(row).unwrap_or("unknown");
+    let Some(_) = row.native_session_id else {
         return format!("AIDA cannot resume it; its conversation ID is {conversation}");
     };
     let resume = format!("`aida agent new {} --resume {}`", row.agent_type, row.id);
@@ -333,7 +352,7 @@ pub(crate) mod tests {
 
     pub(crate) fn row(id: &str, pid: u32, name: &str, role: &str) -> AgentRegistryEntry {
         let mut row: AgentRegistryEntry = serde_json::from_value(serde_json::json!({
-            "id": id, "agent_type": "claude", "pid": pid, "source": "t", "worktree_path": "/w",
+            "id": id, "agent_type": "claude", "pid": pid, "source": "t", "worktree_path": "/",
             "started_at": "2026-12-25T00:00:00Z", "last_active_at": "2026-12-25T00:00:00Z",
         }))
         .unwrap();
@@ -593,9 +612,12 @@ pub(crate) mod tests {
         let seat = talking("r1", 1, "adv-1", "advisor", 0);
         let (mut spec, lane) = (seat.clone(), talking("r2", 2, "impl-1", "implementer", 0));
         spec.current_spec = Some("S".into());
+        let mut gone = spec.clone();
+        gone.worktree_path = "/gone-1158".into();
         let ask = RestoreAsk::default;
         let cases = [
             (&spec, "claude", ask(), "adv-1 is not a repo-wide seat; resume it without rotation"),
+            (&gone, "claude", ask(), "seat; AIDA cannot resume it: its directory /gone-1158 is gone"),
             (&lane, "claude", ask(), "once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r2`"),
             (&seat, "claude", RestoreAsk { spec: true, ..ask() }, "neither `--spec` nor `--bg`"),
             (&seat, "claude", RestoreAsk { bg: true, ..ask() }, "neither `--spec` nor `--bg`"),
@@ -608,7 +630,7 @@ pub(crate) mod tests {
         let got = cases.iter().map(|(row, vendor, ask, want)| (*want, refuse_outside(row, vendor, ask)));
         let wrong: Vec<_> = got.filter(|(want, got)| !got.as_ref().is_err_and(|e| e.contains(want))).collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
-        let same = RestoreAsk { role: Some("ADVISOR"), name: Some("ADV-1"), cwd: Some(Path::new("/w")), ..ask() };
+        let same = RestoreAsk { role: Some("ADVISOR"), name: Some("ADV-1"), cwd: Some(Path::new("/")), ..ask() };
         assert_eq!(refuse_outside(&seat, "claude", &same), Ok(()));
     }
 
@@ -647,13 +669,21 @@ pub(crate) mod tests {
         let cases = [
             (vec![chosen.clone(), talking("r2", 2, "adv-1", "advisor", 0)], (2, Alive), "agent adv-1 (pid 2) has the same handle and is still running (row r2), so r1 is not restored; end that session in its own window, then run the restore again with the row ID r1"),
             (vec![bare], (9, Alive), "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; only the resume without rotation remains: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
-            (vec![ended], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: `aida agent new claude --resume r1`"),
+            (vec![ended.clone()], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: `aida agent new claude --resume r1`"),
             (vec![chosen.clone()], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
         ];
         let mut lost = chosen.clone();
         (lost.pid_start, lost.native_session_id, lost.claude_session_id) = (None, None, Some("c-9".into()));
         let lost_text = "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; AIDA cannot resume it; its conversation ID is c-9";
         assert_eq!(refusal(&[lost], &[], "r1"), lost_text);
+        // A gone directory: no resume advised here, but where the row ran.
+        let mut gone = ended.clone();
+        (gone.pid_start, gone.worktree_path) = (None, "/gone-1158".into());
+        let text = refusal(&[gone.clone()], &[], "r1");
+        assert_eq!(text, "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; AIDA cannot resume it: its directory /gone-1158 is gone; its conversation ID is conv-r1");
+        gone.pid_start = chosen.pid_start.clone();
+        let text = refusal(&[gone], &[(1, ForeignUnknown(OtherNode))], "r1");
+        assert!(text.ends_with("run there: `aida agent new claude --resume r1`"), "{text}");
         for (rows, alive, want) in cases {
             assert_eq!(refusal(&rows, &[alive], "r1"), want);
         }
