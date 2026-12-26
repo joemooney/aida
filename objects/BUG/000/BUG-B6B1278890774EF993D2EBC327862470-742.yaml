@@ -10,7 +10,7 @@ description: |-
 
   ## Acceptance criteria
   1. On GitLab, `aida pr ship` accepts only a pipeline whose `sha` is the head of the change that is being landed. Pipelines of other commits do not count, also when they are newer; among the pipelines of the head the newest counts. If there is none for the head, the checks count as not yet registered, and the wait goes on within its time limit; no project setting can switch that wait off.
-  2. `aida land` and `aida land stalls` show for a GitLab change the state of the pipeline of exactly its head: green, red, pending or none, in the `ci` field of the JSON output. If it could not be read, the field is absent, as it is for GitHub, and the change is UNKNOWN. The text table has no CI column, as for GitHub. An approved change with a red pipeline is CI-FAILED.
+  2. `aida land` and `aida land stalls` show for a GitLab change the state of the pipeline of exactly its head: green, red, pending or none, in the `ci` field of the JSON output. If it could not be read, the field is absent (`aida land stalls --json` has always written null there), as it is for GitHub, and the change is UNKNOWN. A pipeline of another commit does not count, also a merged-results pipeline, whose `sha` is the merge commit. The text table has no CI column, as for GitHub. An approved change with a red pipeline is CI-FAILED.
   3. GitHub projects behave as today, their JSON included. GitLab projects without CI behave as today where GitLab says so: an empty pipeline list, or CI switched off in the project. If GitLab refuses the pipeline list although CI is switched on, that is a missing permission and counts as could not be read, never as no CI.
 
   ## Slices
@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T10:52:31.620465200Z
+modified_at: 2026-12-26T10:59:25.119203723Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:119eb62f
@@ -369,6 +369,38 @@ history:
       ## Acceptance criteria
       1. On GitLab, `aida pr ship` accepts only a pipeline whose `sha` is the head of the change that is being landed. Pipelines of other commits do not count, also when they are newer; among the pipelines of the head the newest counts. If there is none for the head, the checks count as not yet registered, and the wait goes on within its time limit; no project setting can switch that wait off.
       2. `aida land` and `aida land stalls` show for a GitLab change the state of the pipeline of exactly its head: green, red, pending or none, in the `ci` field of the JSON output. If it could not be read, the field is absent, as it is for GitHub, and the change is UNKNOWN. The text table has no CI column, as for GitHub. An approved change with a red pipeline is CI-FAILED.
+      3. GitHub projects behave as today, their JSON included. GitLab projects without CI behave as today where GitLab says so: an empty pipeline list, or CI switched off in the project. If GitLab refuses the pipeline list although CI is switched on, that is a missing permission and counts as could not be read, never as no CI.
+
+      ## Slices
+      Criterion 1 first (small, landing path); criterion 2 after it.
+- id: 01a2b201-633f-7700-a64c-111717be6484
+  author: joe
+  timestamp: 2026-12-26T10:59:25.119196548Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      ## Problem
+      On a GitLab project the CI state of a change is read in two places, and both are wrong in a way of their own. Found by reading the code at 4cab6f58a52 (request ho-4b2320a9 of the project aida-extensions); the first point was also seen live there.
+      1. `aida land` and `aida land stalls`: `plain_change` (aida-cli-lib/src/land.rs) enters "no checks" for every change that comes from the watcher's discovery. A green pipeline is never shown, and an approved change with a red pipeline is READY instead of CI-FAILED.
+      2. `aida pr ship`: `wait_for_ship_ci` does wait for the pipeline and refuses a red one, but `checks_registered` and `check_rows` of the GitLab forge (forge.rs) take the newest pipeline of the BRANCH and never compare its `sha` with the head of the change. Between a push and the creation of its pipeline, the green result of the commit before can be taken for the new head. Not tried live.
+
+      ## Acceptance criteria
+      1. On GitLab, `aida pr ship` accepts only a pipeline whose `sha` is the head of the change that is being landed. Pipelines of other commits do not count, also when they are newer; among the pipelines of the head the newest counts. If there is none for the head, the checks count as not yet registered, and the wait goes on within its time limit; no project setting can switch that wait off.
+      2. `aida land` and `aida land stalls` show for a GitLab change the state of the pipeline of exactly its head: green, red, pending or none, in the `ci` field of the JSON output. If it could not be read, the field is absent, as it is for GitHub, and the change is UNKNOWN. The text table has no CI column, as for GitHub. An approved change with a red pipeline is CI-FAILED.
+      3. GitHub projects behave as today, their JSON included. GitLab projects without CI behave as today where GitLab says so: an empty pipeline list, or CI switched off in the project. If GitLab refuses the pipeline list although CI is switched on, that is a missing permission and counts as could not be read, never as no CI.
+
+      ## Slices
+      Criterion 1 first (small, landing path); criterion 2 after it.
+    new_value: |-
+      ## Problem
+      On a GitLab project the CI state of a change is read in two places, and both are wrong in a way of their own. Found by reading the code at 4cab6f58a52 (request ho-4b2320a9 of the project aida-extensions); the first point was also seen live there.
+      1. `aida land` and `aida land stalls`: `plain_change` (aida-cli-lib/src/land.rs) enters "no checks" for every change that comes from the watcher's discovery. A green pipeline is never shown, and an approved change with a red pipeline is READY instead of CI-FAILED.
+      2. `aida pr ship`: `wait_for_ship_ci` does wait for the pipeline and refuses a red one, but `checks_registered` and `check_rows` of the GitLab forge (forge.rs) take the newest pipeline of the BRANCH and never compare its `sha` with the head of the change. Between a push and the creation of its pipeline, the green result of the commit before can be taken for the new head. Not tried live.
+
+      ## Acceptance criteria
+      1. On GitLab, `aida pr ship` accepts only a pipeline whose `sha` is the head of the change that is being landed. Pipelines of other commits do not count, also when they are newer; among the pipelines of the head the newest counts. If there is none for the head, the checks count as not yet registered, and the wait goes on within its time limit; no project setting can switch that wait off.
+      2. `aida land` and `aida land stalls` show for a GitLab change the state of the pipeline of exactly its head: green, red, pending or none, in the `ci` field of the JSON output. If it could not be read, the field is absent (`aida land stalls --json` has always written null there), as it is for GitHub, and the change is UNKNOWN. A pipeline of another commit does not count, also a merged-results pipeline, whose `sha` is the merge commit. The text table has no CI column, as for GitHub. An approved change with a red pipeline is CI-FAILED.
       3. GitHub projects behave as today, their JSON included. GitLab projects without CI behave as today where GitLab says so: an empty pipeline list, or CI switched off in the project. If GitLab refuses the pipeline list although CI is switched on, that is a missing permission and counts as could not be read, never as no CI.
 
       ## Slices
