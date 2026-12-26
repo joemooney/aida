@@ -28,14 +28,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-26T00:03:16.082825340Z
+modified_at: 2026-12-26T00:33:42.883339916Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f1138e5
+- deferred-comment:finding-hash:5e434746
 - deferred-comment:finding-hash:9fe5e8b8
 - deferred-comment:finding-hash:b73d57ba
 - deferred-comment:finding-hash:c8adf8b9
 - deferred-comment:finding-hash:cd6978b6
+- deferred-comment:finding-hash:f341b300
 - deferred-comment:finding-hash:f5d7782b
 relationships:
 - rel_type:
@@ -321,6 +323,30 @@ comments:
   created_at: 2026-12-26T00:03:16.082818440Z
   modified_at: 2026-12-26T00:03:16.082818440Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2afc4-8928-7b62-9b9f-eecb05e0e8c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e434746
+
+    from-review:BUG-3011
+    Reviewed sha: 1d5e0b86186412f3478b81607f4f950743845e0b
+
+    For an open TASK-1 with only promote (TASK-2 Refs TASK-1) (#8), shipped_linkage.rs at the group classifier still reports shipped=true because it checks the first token. The promotion parser in pr_lookup.rs recognizes TASK-1 as a reference. Base c7ccf21245b1 also reports true. Extend the existing mixed-group fixture to distinguish TASK-1 from TASK-2, as raised in BUG-3011 comment finding-hash:f5d7782b.
+  created_at: 2026-12-26T00:33:42.696947366Z
+  modified_at: 2026-12-26T00:33:42.696947366Z
+  session_id: 01a2afc27e8d
+- id: 01a2afc4-89e3-7401-97de-88950f812e29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f341b300
+
+    from-review:BUG-3011
+    Reviewed sha: 1d5e0b86186412f3478b81607f4f950743845e0b
+
+    Add a Git invocation count to the successful parts-only TOON fixture. The existing overlap matrix in bug_1993_show_deadline_tests.rs counts log and grep on retry and timeout paths. The new parts fixture checks the exact output but would also pass if a second history read returned the same data.
+  created_at: 2026-12-26T00:33:42.883331892Z
+  modified_at: 2026-12-26T00:33:42.883331892Z
+  session_id: 01a2afc27e8d
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
