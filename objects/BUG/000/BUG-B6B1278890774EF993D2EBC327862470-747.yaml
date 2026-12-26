@@ -1,0 +1,35 @@
+id: 01a2b32b-1728-7f61-8876-78e7b29374a8
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-747
+agreed_id: BUG-3023
+title: 'The first loop that aida init prints ends in a refusal: aida done needs the advisor role, which the text does not mention'
+description: |-
+  Measured 2026-12-26 with 0.17.0 (918a8fcdda5) in an empty home and a new project without a remote, all steps at a terminal, all defaults of `aida init` accepted.
+
+  `aida init` prints a four-step loop. Its third command fails for every new user:
+    $ aida done TASK-...-001
+    Error: marking TASK-... done needs advisor authority. Run `aida role enter advisor` at an interactive TTY, or ask an advisor session to do it.
+  The command named there fails as well when typed as printed in a shell without the aida helper: it asks for `eval "$(aida role enter advisor)"`. With that form `aida done` works.
+
+  `aida add` then offers `aida edit <ID> --status approved` as the next step, which is refused in the same way.
+
+  BUG-585 kept the role out of the first-run text because `aida done` worked at a terminal then. Since seats are bound to session grants (STORY-1473, 2026-10-04) it does not.
+
+  ## Acceptance Criteria
+  - [ ] The loop printed by `aida init` can be typed line by line in a new project and ends with a completed task
+  - [ ] The refusal of `aida done` names a command that works as printed
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T16:24:35.368563051Z
+modified_at: 2026-12-26T16:24:35.368563051Z
+req_type: Bug
+filed_at:
+  code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 918a8fcdda5
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
