@@ -17,13 +17,23 @@ description: |-
 
   ## Not here
   The wrong hits of the search itself (squash landings look unshipped).
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:31.964416371Z
-modified_at: 2026-12-26T18:34:31.964416371Z
+modified_at: 2026-12-26T18:36:18.610032933Z
 req_type: Bug
+history:
+- id: 01a2b3a3-af32-7b53-a00b-286ab1dd7a67
+  author: aida-session-start
+  timestamp: 2026-12-26T18:36:18.610031957Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
