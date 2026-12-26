@@ -15,12 +15,12 @@ description: |
 
   ## Origin
   Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T02:57:12.955789184Z
+modified_at: 2026-12-26T02:57:17.291434314Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -601,6 +601,12 @@ comments:
   created_at: 2026-12-26T02:57:12.955789184Z
   modified_at: 2026-12-26T02:57:12.955789184Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b047-fbeb-7200-b4b9-eadd55b77b8c
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: PR 6582 round 1. BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 23,183 bytes against main d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375, landed tree a93c253baee7dd94860382fba88b535861625d66. The merge-base diff and landed files agree. None of the findings depends on the five intervening main commits. CI pending at review time. Source analysis and supplied test results only.. No triage reason was given.'
+  created_at: 2026-12-26T02:57:17.291424817Z
+  modified_at: 2026-12-26T02:57:17.291424817Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
@@ -771,6 +777,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b047-fbeb-7200-b4b9-eac9393df429
+  author: joe
+  timestamp: 2026-12-26T02:57:17.291412093Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
@@ -780,21 +794,3 @@ filed_at:
   aida_build_sha: 64cf4464b88
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    PR 6582 round 1. BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 23,183 bytes against main d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375, landed tree a93c253baee7dd94860382fba88b535861625d66. The merge-base diff and landed files agree. None of the findings depends on the five intervening main commits. CI pending at review time. Source analysis and supplied test results only.
-
-    BUG-3008 bug protocol, the PR touches at least one test file — met by aida-cli-lib/src/tests/auto_bump_done_tests.rs. Checked the four supplied untraced criteria against the diff. The new fixtures carry trace:BUG-3008. The PR reports 177 passing tests with cargo test --profile agent -p aida-cli-lib --lib -- auto_bump bug_3008 store_pull_coalesce.
-
-    BUG-b6b1278890774ef993d2ebc327862470-732.acff2c73 — unverified. The window and late-merge fixtures at lines 6935 and 7011 exercise the 53-commit gap, fallback, invalid records and backdated merge. A large range can abort the scan and stale direct evidence can suppress a fresh covers landing.
-    BUG-b6b1278890774ef993d2ebc327862470-732.ac032d3d — verified by the window and replay fixture at 6935. Removing the record leaves BUG-3009 Done after 53 unrelated commits. The explicit handle_db_reconcile_status call then asserts Completed. The default replay looks back 200 commits. Longer histories require --since.
-    BUG-b6b1278890774ef993d2ebc327862470-732.ac0b3972 — verified by the new short history main/topic pin fixture at 6935 and the existing BUG-94 fallback at 2103. The main pin completes BUG-3007 and the topic pin refuses. The bounded log still uses --max-count=50.
-    BUG-b6b1278890774ef993d2ebc327862470-732.ac156465 — unverified. The prior PR veto fixture at 6898 checks 44, 044, 440, 144 and independent PR 45. The supplied mutation evidence confirms the padded case. A stale direct trailer at the checkpoint can still change a full-scan refusal into completion.
-
-    The title and both actual commit subjects claim completion. AIDA reports Done. A partial publication needs Refs and advisor action under BUG-2696. The findings include a retry follow-up for the separate coalescing watermark.
-  recovery_hint: address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-26T02:56:40.204547Z
