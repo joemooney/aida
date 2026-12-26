@@ -294,6 +294,14 @@ fn leave_edit(clone: &Path, extra: &str) -> String {
 
 /// Run the lane through the real runner; its result and emitted lines.
 fn run_lane(lane: &RefusedLaunch) -> (anyhow::Result<()>, Vec<String>) {
+    run_lane_as(lane, crate::session::HeadlessVendor::Claude, false)
+}
+
+fn run_lane_as(
+    lane: &RefusedLaunch,
+    vendor: crate::session::HeadlessVendor,
+    contained: bool,
+) -> (anyhow::Result<()>, Vec<String>) {
     let grant = crate::gate::seat_authority::HeadlessChildGrant::Baseline {
         cause: "test".into(),
     };
@@ -301,13 +309,13 @@ fn run_lane(lane: &RefusedLaunch) -> (anyhow::Result<()>, Vec<String>) {
     let result =
         crate::standalone_implementer::run_for_test(crate::standalone_implementer::Launch {
             project_root: &lane.fx.main,
-            vendor: crate::session::HeadlessVendor::Claude,
+            vendor,
             prompt: "go",
             session_id: "019e0000-0000-7000-8000-000000002705",
             spec: "BUG-1",
             lease_id: REFUSED_LEASE,
             branch: REFUSED_BRANCH,
-            contained: false,
+            contained,
             child_grant: &grant,
             host_main: Some(&lane.fx.main),
         });
@@ -348,6 +356,40 @@ fn with_pr_at_origin<T>(lane: &RefusedLaunch, pr: u64, f: impl FnOnce() -> T) ->
     let out = f();
     crate::standalone_implementer::TEST_PR_AT_ORIGIN.with(|p| *p.borrow_mut() = None);
     out
+}
+
+// trace:BUG-3019 | ai:codex
+#[test]
+fn bug_3019_real_lane_prints_undeclared_last_message() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let expected = "Last message of the lane: \"Stopped.\" (newest log: ";
+        assert!(stderr.contains(expected), "{stderr}");
+        return;
+    }
+    let lane = started_lane_configured(
+        true,
+        "\n[contained.vendors]\ncodex = \"native\"\n",
+        |_, clone| {
+            leave_edit(
+                clone,
+                r#"echo '{"type":"turn.started"}'
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"Stopped."}}'
+echo '{"type":"turn.completed"}'"#,
+            )
+        },
+        |fx, _| {
+            seed_lane_spec(fx, aida_core::RequirementStatus::InProgress);
+            Vec::new()
+        },
+    );
+    crate::lane_fast_gate::take_last_messages();
+    let outcome = run_lane_as(&lane, crate::session::HeadlessVendor::Codex, true);
+    let messages = crate::lane_fast_gate::take_last_messages();
+    assert_eq!(messages.len(), 1, "{outcome:?} {messages:?}");
 }
 
 /// BUG-2705 AC1/AC3: a Claude lane on a seat clone exits 0 with its edits

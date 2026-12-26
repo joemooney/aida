@@ -676,6 +676,23 @@ pub(crate) fn last_message_line(log: &Path, pattern: &str, quote: Option<String>
     format!("Last message of the lane: {message} (newest log: {newest})")
 }
 
+// trace:BUG-3019 | ai:codex
+fn emit_last_message(line: String) {
+    eprintln!("{line}");
+    #[cfg(test)]
+    LAST_MESSAGES.with(|lines| lines.borrow_mut().push(line));
+}
+
+#[cfg(test)]
+thread_local! {
+    static LAST_MESSAGES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(test)]
+pub(crate) fn take_last_messages() -> Vec<String> {
+    LAST_MESSAGES.with(|lines| std::mem::take(&mut *lines.borrow_mut()))
+}
+
 /// Host-published lanes commit locally, gate, resume once on red, and gate
 /// the repaired commit before any publication. Signals remain publication vetoes.
 #[allow(clippy::too_many_arguments)]
@@ -874,7 +891,7 @@ pub(crate) fn gate_after_commit(
         eprintln!("Warning: could not record punt for {spec}: {e:#}");
     }
     eprintln!("{}", way_out(spec, tree, recorded.is_ok()));
-    eprintln!("{}", last_message_line(last.log, &pattern, (last.quote)()));
+    emit_last_message(last_message_line(last.log, &pattern, (last.quote)()));
     Ok(false)
 }
 
