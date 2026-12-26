@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3030",
+  "publishes": [
+    {
+      "at": "2026-12-26T23:10:29.422234932Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T21:23:33.824515276Z",
+      "spec": "BUG-3030",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-26T22:19:34.293701884Z",
+      "spec": "BUG-3030",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6613,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7e4dc58fb6524115ac78da163f2446a22c4ed1a7"
+      }
+    },
+    {
+      "ts": "2026-12-26T23:10:12.629815445Z",
+      "spec": "BUG-3030",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8bb835fbebb63864aaf49c3ac7c05510b947bc2a",
+        "pr": 6613,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
