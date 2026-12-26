@@ -11,12 +11,12 @@ description: |
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
   2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T15:27:45.318179421Z
+modified_at: 2026-12-26T15:48:52.162252672Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -280,6 +280,12 @@ comments:
   modified_at: 2026-12-26T15:27:45.318179421Z
   session_id: 01a2b2d3f277
   harness_version: codex-cli 0.167.0
+- id: 01a2b30a-6342-7751-aa41-ff749db28e69
+  author: aida-publication-done
+  content: Implementer push d7ad4669560f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T15:48:52.162252200Z
+  modified_at: 2026-12-26T15:48:52.162252200Z
+  session_id: 01a2b2d3f277
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
@@ -404,6 +410,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b30a-6342-7751-aa41-ff667a6e6b0c
+  author: aida-publication-done
+  timestamp: 2026-12-26T15:48:52.162250418Z
+  session_id: 01a2b2d3f277
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
