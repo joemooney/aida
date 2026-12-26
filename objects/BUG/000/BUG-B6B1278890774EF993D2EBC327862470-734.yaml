@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T02:46:47.578473504Z
+modified_at: 2026-12-26T02:47:05.108650665Z
 req_type: Bug
 comments:
 - id: 01a2afa7-6606-7880-93d4-bad0cc58daf6
@@ -47,6 +47,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3010-label-form` at head `d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375`.'
   created_at: 2026-12-26T02:46:47.578468225Z
   modified_at: 2026-12-26T02:46:47.578468225Z
+  session_id: 01a2b0251012
+- id: 01a2b03e-a494-7ac1-964c-cc25e7ad4e3f
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3010-label-form` at head `d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375`.'
+  created_at: 2026-12-26T02:47:05.108646557Z
+  modified_at: 2026-12-26T02:47:05.108646557Z
   session_id: 01a2b0251012
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
