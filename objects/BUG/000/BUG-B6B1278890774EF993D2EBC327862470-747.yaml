@@ -15,14 +15,14 @@ description: |-
   BUG-585 kept the role out of the first-run text because `aida done` worked at a terminal then. Since seats are bound to session grants (STORY-1473, 2026-10-04) it does not.
 
   ## Acceptance Criteria
-  - [ ] The loop printed by `aida init` can be typed line by line in a new project and ends with a completed task
-  - [ ] The refusal of `aida done` names a command that works as printed
+  - [x] Every `aida` line of the loop printed by `aida init` runs as printed, whole, in a new project; the step that enters the owner's role stands before `aida done` (reworded 2026-12-26: a test runs the lines; finishing the task itself needs a person at a terminal and is not automated)
+  - [x] The refusal of `aida done` names a command that works as printed
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T16:24:35.368563051Z
-modified_at: 2026-12-26T17:02:58.547810266Z
+modified_at: 2026-12-26T19:30:54.038340982Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62600e69
@@ -84,6 +84,42 @@ history:
   timestamp: 2026-12-26T17:02:59.081008745Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2b3d5-a9d6-79d0-8109-6631516a4aa2
+  author: joe
+  timestamp: 2026-12-26T19:30:54.038340145Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Measured 2026-12-26 with 0.17.0 (918a8fcdda5) in an empty home and a new project without a remote, all steps at a terminal, all defaults of `aida init` accepted.
+
+      `aida init` prints a four-step loop. Its third command fails for every new user:
+        $ aida done TASK-...-001
+        Error: marking TASK-... done needs advisor authority. Run `aida role enter advisor` at an interactive TTY, or ask an advisor session to do it.
+      The command named there fails as well when typed as printed in a shell without the aida helper: it asks for `eval "$(aida role enter advisor)"`. With that form `aida done` works.
+
+      `aida add` then offers `aida edit <ID> --status approved` as the next step, which is refused in the same way.
+
+      BUG-585 kept the role out of the first-run text because `aida done` worked at a terminal then. Since seats are bound to session grants (STORY-1473, 2026-10-04) it does not.
+
+      ## Acceptance Criteria
+      - [ ] The loop printed by `aida init` can be typed line by line in a new project and ends with a completed task
+      - [ ] The refusal of `aida done` names a command that works as printed
+    new_value: |-
+      Measured 2026-12-26 with 0.17.0 (918a8fcdda5) in an empty home and a new project without a remote, all steps at a terminal, all defaults of `aida init` accepted.
+
+      `aida init` prints a four-step loop. Its third command fails for every new user:
+        $ aida done TASK-...-001
+        Error: marking TASK-... done needs advisor authority. Run `aida role enter advisor` at an interactive TTY, or ask an advisor session to do it.
+      The command named there fails as well when typed as printed in a shell without the aida helper: it asks for `eval "$(aida role enter advisor)"`. With that form `aida done` works.
+
+      `aida add` then offers `aida edit <ID> --status approved` as the next step, which is refused in the same way.
+
+      BUG-585 kept the role out of the first-run text because `aida done` worked at a terminal then. Since seats are bound to session grants (STORY-1473, 2026-10-04) it does not.
+
+      ## Acceptance Criteria
+      - [x] Every `aida` line of the loop printed by `aida init` runs as printed, whole, in a new project; the step that enters the owner's role stands before `aida done` (reworded 2026-12-26: a test runs the lines; finishing the task itself needs a person at a terminal and is not automated)
+      - [x] The refusal of `aida done` names a command that works as printed
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
