@@ -938,6 +938,11 @@ pub(crate) fn maybe_digest_mailbox_best_effort(store_path: &std::path::Path, rea
     let Some(project_root) = store_path.parent() else {
         return;
     };
+    // The opt-out also holds at session end and drain end; a hand-run
+    // `aida mailbox sync` still digests. trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
+    if !mailbox_autosync_enabled(project_root) {
+        return;
+    }
     match digest_mailbox_to_canonical(store_path, project_root) {
         Ok(0) => {}
         Ok(n) => eprintln!(
