@@ -8,16 +8,17 @@ description: |
   Checked on 29f7a99333e by reading: the entry and its trigger paths are fixed in the script; aida-web has 253 files under aida-core/templates and no Makefile. Not reproduced by a test yet.
 
   ## Acceptance criteria
-  1. In a project without the generator of an entry (no Makefile, or no such target), the repair does not run that entry, says so in one line that names the entry, and the resolved merge can be committed and published.
-  2. That skip applies only if the generator is absent. A generator that exists and fails still refuses, as today.
-  3. A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.
-  4. In the AIDA repository itself nothing changes: a missing generator there refuses (the entry's own source files, Makefile included, are tracked in the base).
-status: NeedsAttention
+  (Narrowed by the advisor on 2026-12-25; reason in the comments.)
+  1. In a project that tracks no Makefile (GNUmakefile, makefile or Makefile at the top, neither in the base nor in the index), the repair does not run the "templates" entry, says so in one line that names the entry, also when the repair succeeds, and the resolved merge can be committed and published.
+  2. In every other case the repair works as today: a project with a Makefile runs `make sync-templates`, and a failure or a missing target refuses. All other entries are unchanged.
+  3. The skipped entry never hides an unresolved conflict: its files refuse if they are unmerged or have more conflict markers than in the base.
+  4. In the AIDA repository itself nothing changes.
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T05:34:39.291745654Z
+modified_at: 2026-12-26T05:35:00.870227827Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:45ae749b
@@ -134,6 +135,12 @@ comments:
   created_at: 2026-12-26T05:34:39.697118430Z
   modified_at: 2026-12-26T05:34:39.697118430Z
   session_id: 01a2b0d54532
+- id: 01a2b0d8-61e0-7033-96da-59a1323a3e5f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PARTIAL. Reviewed the full landed diff 5297957748c233a36c56832836ad0283d0c660a7 against main b20a62cd4517fb00611d61ab9ca6cd7a329293cf and checked the merge-base attribution. The one intervening commit touches agent_launch_prompt.rs only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations only.. No triage reason was given.'
+  created_at: 2026-12-26T05:35:00.576977854Z
+  modified_at: 2026-12-26T05:35:00.576977854Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
   author: joe
@@ -180,6 +187,41 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b0d8-61e0-7033-96da-5993ca89b79a
+  author: joe
+  timestamp: 2026-12-26T05:35:00.576961478Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
+- id: 01a2b0d8-6306-7c81-873a-739dbb9bdfbe
+  author: joe
+  timestamp: 2026-12-26T05:35:00.870218867Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      A conflict-repair lane fails in a project that tracks files under `aida-core/templates/` but has no Makefile (reported by aida-web, BUG-HOME-001 there, their merge request 4, 2026-12-23). `scripts/repair-generated.py`, which is compiled into the binary, runs `make sync-templates` for its "templates" entry in every project. The lane resolves the merge, then its commit step fails: "repair regeneration refused: make: *** No rule to make target 'sync-templates'". `aida ship --from-seat --commit-pending` then refuses too ("repair preparation did not succeed"), so the resolved merge can only be published by hand.
+      Checked on 29f7a99333e by reading: the entry and its trigger paths are fixed in the script; aida-web has 253 files under aida-core/templates and no Makefile. Not reproduced by a test yet.
+
+      ## Acceptance criteria
+      1. In a project without the generator of an entry (no Makefile, or no such target), the repair does not run that entry, says so in one line that names the entry, and the resolved merge can be committed and published.
+      2. That skip applies only if the generator is absent. A generator that exists and fails still refuses, as today.
+      3. A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.
+      4. In the AIDA repository itself nothing changes: a missing generator there refuses (the entry's own source files, Makefile included, are tracked in the base).
+    new_value: |
+      ## Problem
+      A conflict-repair lane fails in a project that tracks files under `aida-core/templates/` but has no Makefile (reported by aida-web, BUG-HOME-001 there, their merge request 4, 2026-12-23). `scripts/repair-generated.py`, which is compiled into the binary, runs `make sync-templates` for its "templates" entry in every project. The lane resolves the merge, then its commit step fails: "repair regeneration refused: make: *** No rule to make target 'sync-templates'". `aida ship --from-seat --commit-pending` then refuses too ("repair preparation did not succeed"), so the resolved merge can only be published by hand.
+      Checked on 29f7a99333e by reading: the entry and its trigger paths are fixed in the script; aida-web has 253 files under aida-core/templates and no Makefile. Not reproduced by a test yet.
+
+      ## Acceptance criteria
+      (Narrowed by the advisor on 2026-12-25; reason in the comments.)
+      1. In a project that tracks no Makefile (GNUmakefile, makefile or Makefile at the top, neither in the base nor in the index), the repair does not run the "templates" entry, says so in one line that names the entry, also when the repair succeeds, and the resolved merge can be committed and published.
+      2. In every other case the repair works as today: a project with a Makefile runs `make sync-templates`, and a failure or a missing target refuses. All other entries are unchanged.
+      3. The skipped entry never hides an unresolved conflict: its files refuse if they are unmerged or have more conflict markers than in the base.
+      4. In the AIDA repository itself nothing changes.
 execution_mode: drive
 filed_at:
   code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
@@ -189,19 +231,3 @@ filed_at:
   aida_build_sha: 29f7a99333e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PARTIAL. Reviewed the full landed diff 5297957748c233a36c56832836ad0283d0c660a7 against main b20a62cd4517fb00611d61ab9ca6cd7a329293cf and checked the merge-base attribution. The one intervening commit touches agent_launch_prompt.rs only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations only.
-
-    ac698a63 unverified — test_missing_generator_keeps_files and test_deleted_mirror_stays_deleted cover simple skips. The seat test checks the content and second parent. Missing host notice, absent-target cases and publication coverage remain.
-    ac83476c unverified — test_failed_generator_refuses and test_include_runs_make cover literal targets and a positive include. A valid shared rule can now bypass a failed generator.
-    ac92afae unverified — test_conflict_requires_resolution and test_staged_markers_require_base_example cover unmerged entries and ordinary marker pairs. Existing examples mask new conflicts.
-    ac7f263f verified by test_missing_tracked_makefile_refuses, the pinned Makefile sync-templates rule and the three pinned Python generator paths. The base inventory keeps these entries mandatory and cli-help remains mandatory. Existing host overlays supply pinned generators.
-    BUG-3013 bug protocol, the PR touches at least one test file — met by tests/test_repair_generated.py. All four supplied untraced rows have behavioral coverage in the diff with BUG-3013 traces. Reported commands were python3 -m unittest tests/test_repair_generated.py and cargo test --profile agent -p aida-cli-lib --lib -- bug_3013.
-    The new Makefile false skip regresses main. Both completing trailers require correction for partial work. BUG-3013 is done from publication. For partial landing the advisor should restore in-progress under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3013 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-26T05:34:39.291745654Z
