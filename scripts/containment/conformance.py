@@ -957,7 +957,11 @@ def fixture_role_enter(aida, repo, env, root, report, seat):
     # trace:BUG-2485 | ai:codex
     print(f"Waiting for operator role entry ({seat}); answer any terminal prompts "
           "within 5 minutes (Ctrl+C cancels).", file=sys.stderr, flush=True)
-    entered = subprocess.run(argv, cwd=repo, env=env, stdout=subprocess.PIPE, text=True, timeout=300)
+    # A refusal goes to stderr, which stays the terminal, unless the caller asks
+    # for it here. An older program ignores the word. trace:BUG-3026 | ai:claude
+    caps = ",".join(filter(None, [env.get("AIDA_SHELL_WRAPPER"), "refusal-on-stdout"]))
+    entered = subprocess.run(argv, cwd=repo, env=dict(env, AIDA_SHELL_WRAPPER=caps),
+                             stdout=subprocess.PIPE, text=True, timeout=300)
     report["setup"].append({"stage": "role-enter", "argv": argv, "exit_code": entered.returncode})
     if entered.returncode:
         print(entered.stdout, file=sys.stderr, end="")

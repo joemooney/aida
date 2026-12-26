@@ -2677,8 +2677,8 @@ pub(crate) fn collect_unshipped_work_items(
 }
 
 /// BUG-1288: time-boxed sibling of [`collect_unshipped_work_items`], used by
-/// the machine-readable polling paths (`aida awaiting --json`, `aida status
-/// --full`). The candidate-branch SET is computed exactly as before (PR
+/// the session hygiene job (`session_reap::detect_unshipped_work`; awaiting and
+/// status stopped running it in BUG-3025). The candidate-branch SET is computed exactly as before (PR
 /// #1999 / STORY-1368's exclude-list, unchanged) — this only bounds how long
 /// probing that set may run. `deadline == None` behaves identically to the
 /// unbounded original (every other caller, including tests and

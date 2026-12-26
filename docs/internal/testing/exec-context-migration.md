@@ -150,7 +150,7 @@ fixture keys from executable production override paths during migration:
 | Home and user config | `AIDA_TEST_HOME` in advisor, role, session, glyph config/glyphs, user aliases, forge profiles and core git ops | Explicit home; retain real-home fences until all readers move |
 | Cache/store timing | `AIDA_TEST_CACHE_LOCK_WAIT_MS`, `AIDA_TEST_STORE_LOCK_CONTENDED_FILE` | Inject deadlines/fixture notifications; retain live locking |
 | Forge probes | `AIDA_TEST_GH_BINARY`, `AIDA_TEST_FORGE_FALLBACK_DIRS` | Explicit tool/fixture inputs; no new tool trust |
-| Shutdown/status timing | `AIDA_TEST_SESSION_END_PAUSE_AT`, `AIDA_TEST_SESSION_END_PAUSE_DIR`, `AIDA_TEST_NOTICE_DEADLINE_MS`, `AIDA_TEST_UNSHIPPED_SCAN_BUDGET_MS` | Clock plus fixture synchronization |
+| Shutdown/status timing | `AIDA_TEST_SESSION_END_PAUSE_AT`, `AIDA_TEST_SESSION_END_PAUSE_DIR`, `AIDA_TEST_NOTICE_DEADLINE_MS` | Clock plus fixture synchronization |
 | Regeneration | `AIDA_TEST_ALLOW_NO_PYTHON3` | Explicit fixture dependency; no production bypass knob |
 | Isolated test children | `AIDA_TEST_PATH_CHILD`, HOME namespace, FIFO/GC/barrier/compete/handle child keys | Preserve exact-child isolation until readers migrate; Command.env inputs stay supported |
 | Harness executable selection | `AIDA_TEST_BIN`, `AIDA_TEST_AIDA_BIN`, `AIDA_TEST_CLAUDE_BIN`, real-Claude/model fixture selectors | External subprocess fixtures, not vendor forwarding policy |
