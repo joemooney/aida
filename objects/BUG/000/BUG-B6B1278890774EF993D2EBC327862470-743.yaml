@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T14:47:46.339657786Z
+modified_at: 2026-12-26T14:47:47.663041418Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -251,6 +251,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-26T14:47:46.120761662Z
   modified_at: 2026-12-26T14:47:46.120761662Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b2d2-77b7-7251-b408-2817a05627d9
+  author: joe
+  content: 'PR 6601: round 1: the printed line and the runner''s quote have no test'
+  created_at: 2026-12-26T14:47:47.383342951Z
+  modified_at: 2026-12-26T14:47:47.383342951Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
