@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2b3c7-6ec4-7ee1-a3c7-c84a14973a20
+  position: -2614000
+  added_by: role:implementer
+  note: 'PR 6612: one question is still asked when only the input is a terminal (node name)'
+  added_at: 2026-12-26T21:53:32.880986487Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b153-33e8-7060-bf88-4ba4db83b54f
   position: -2613000
   added_by: role:implementer
