@@ -1,0 +1,32 @@
+id: 01a2aff3-f887-7330-9ef0-5155def998c6
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-733
+title: 'Review PR-6578: [AI:codex] fix(agent): report a missing registry as empty in a readable project (BUG-3014)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2afa5`) for branch `bug-3014-empty-registry`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6578>
+  - Branch: `bug-3014-empty-registry` → `main`
+
+  ## Covers
+
+  - BUG-3014
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6578` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T01:25:31.399435456Z
+modified_at: 2026-12-26T01:25:31.399435456Z
+req_type: Story
+filed_at:
+  code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c7ccf21245b
+  session: 01a2afa5ad9c
