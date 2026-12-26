@@ -11,12 +11,12 @@ description: |
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
   2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T15:50:10.743080943Z
+modified_at: 2026-12-26T16:25:55.746227677Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -424,6 +424,23 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b32c-5103-7772-b0cb-6c8c9b4fbaa1
+  author: aida-auto-bump
+  timestamp: 2026-12-26T16:25:55.715318435Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b32c-5122-78f1-8379-3ac5670dccac
+  timestamp: 2026-12-26T16:25:55.746223526Z
+  agent: aida
+  commit_sha: 9d9a66f8077de73058d0588342669d546eb70741
+  summary: Round 2. BUG-3019 passes both current criteria. Reviewed the full six-file diff from protected main 918a8fcdda50221da48820f34fe1a9bda79d7a03, also the merge base. The PR head tree matches 4bb7fdc4e9444e5e1c4137eaab0a425ccb62c9a9. The title and both implementation subjects carry (BUG-3019). CI pending at review time. AC1 PASS. lane_fast_gate.rs:846–895 returns before reading the quote on declared or idle exits. For undeclared work it stores the filename pattern in the attention reason and prints the full locator with the local quote or "not captured". The pattern covers the initial, resume and fast-fix logs. standalone_implementer.rs:2028–2029 reads the current capture, bounded to 4000 characters in vendors/terminal_quote.rs:272–284. Queue resume and drain explicitly supply the fallback. The native tests check the exact lines, stored reason, privacy and declared silence. The isolated Codex runner checks actual stderr. The author reported that deleting the print and replacing the callback with None each failed that runner assertion. This resolves the round 1 gate coverage finding within the advisor's 80-line limit. AC2 PASS on source inspection of the existing base implementation. queue_cmd/work.rs:7167 and brief.rs:1299–1330 name the byte-exact copy after a successful ignored-path check for one brief. Multiple briefs skip copying and a linked worktree fails the clone probe, preserving inline delivery. The existing fixture checks the advertised name, bytes, multiple briefs and link refusals. The live child read remains the previously deferred follow-up from round 1 for the first lane with the new binary. No new findings. I used the author's test evidence and ran no local tests.
+  punted:
+  - 'punted: Round 1 — BUG-3019 PASS on behavior, REQUEST CHANGES for gate coverage. Reviewed all five files in the landing diff from main 918a8fcdda50221da48820f34fe1a9bda79d7a03 to tree 8851a6cce41f09878103b2347f2b392f7ce792e6, attributed against merge base 9d9a66f8077d. The two intervening commits touch unrelated vendor-run and mailbox code. No finding depends on those changes. The PR title and sole head commit both end in (BUG-3019). The spec is Done. BUG-b6b1278890774ef993d2ebc327862470-743.ac505d2d — verified by source inspection of lane_fast_gate.rs:842–877 and punt_done.rs:73–91, plus the reported cargo test -p aida-cli-lib --lib bug_3019 cases. The gate stores a filename pattern covering the original, -resumeN and .fast-fix logs. Only local stderr receives the quote. standalone_implementer.rs:2027 reads the current capture, bounded to 4,000 characters by vendors/terminal_quote.rs:272–286. Queue resume and drain supply the explicit fallback. The declared path returns before reading the quote. The separate formatter and hold tests leave the emission itself untested. BUG-b6b1278890774ef993d2ebc327862470-743.ac811ad2 — verified by pinned-base evidence from PR 6596, queue_cmd/work.rs:7168, brief.rs:1302–1338 and seat_clone.rs:1399–1406. The single-brief path copies exact bytes under the ignored seat directory. Multiple briefs return before copying. The linked worktree probe refuses the .git file and preserves inline delivery. Existing coverage includes cargo test -p aida-cli-lib --lib bug_3019_brief and cargo test -p aida-cli --test bug_2139_headless_child_grant bug_3019_a_fresh_pickup_tries_to_copy_its_brief. BUG-3019 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. The supplied untraced list names both criteria. The diff adds AC1 tests and leaves AC2 coverage on main. CI pending at review time. The author reported both new tests passing and an unrelated SIGHUP fixture failing twice. Review used source and existing evidence only.'
+  review_verdict: approved
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
@@ -432,3 +449,7 @@ filed_at:
   aida_build_sha: 832b5817a01
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T16:25:55.715311769Z
+  completion_sha: 9d9a66f8077de73058d0588342669d546eb70741
