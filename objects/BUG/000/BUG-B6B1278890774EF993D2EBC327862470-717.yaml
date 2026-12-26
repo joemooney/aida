@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T21:41:36.132670292Z
-modified_at: 2026-12-26T08:23:16.498977498Z
+modified_at: 2026-12-26T08:28:27.433213781Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0f15e568
 - forge
 - gitlab
 - review
@@ -109,6 +110,18 @@ comments:
   created_at: 2026-12-26T08:23:16.498971223Z
   modified_at: 2026-12-26T08:23:16.498971223Z
   session_id: 01a2b12537ce
+- id: 01a2b177-2da9-7f03-bb73-5f2086110228
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f15e568
+
+    from-review:PR-6591
+    Reviewed sha: df7a7fffc41e494e0f3f28eef8c69df17f2bbc9e
+
+    Deferred follow-up BUG-3020. For a standalone GitLab refusal without spec IDs, gate/review_verdict.rs:3427 returns empty spec_records. merge_hold.rs:63–68 then arms PR-13 while the record is MR-13. gate/rework_hold_release.rs:725 reads the literal key, so release can report a missing arming verdict. Carry the verified change label through collection and test the launcher path.
+  created_at: 2026-12-26T08:28:27.433208437Z
+  modified_at: 2026-12-26T08:28:27.433208437Z
+  session_id: 01a2b172afd7
 history:
 - id: 01a2b125-7ad7-7f41-8a4b-8606e5fb20b2
   author: aida-session-start
