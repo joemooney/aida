@@ -253,6 +253,20 @@ fn trace_tokens(line: &str) -> Vec<String> {
         .collect()
 }
 
+// trace:BUG-3022 | ai:codex
+pub(crate) fn spellings(id: &str) -> impl Iterator<Item = std::borrow::Cow<'_, str>> {
+    let other = aida_core::id_identity::IdKey::parse(id)
+        .filter(|key| key.is_node_local())
+        .and_then(|_| id.split_once('-'))
+        .map(|(prefix, rest)| format!("{prefix}-{}", rest.to_ascii_lowercase()))
+        .map(|lower| match lower == id {
+            true => id.to_ascii_uppercase(),
+            false => lower,
+        })
+        .filter(|alternate| alternate != id);
+    std::iter::once(std::borrow::Cow::Borrowed(id)).chain(other.map(std::borrow::Cow::Owned))
+}
+
 /// Referencing commits on `git_ref` — (short SHA, subject, message), newest first —
 /// by the doctor's message rule. The `-F --grep` is only a prefilter (it
 /// also matches `TASK-10` for `TASK-1`); every candidate message is then run
@@ -275,9 +289,10 @@ fn referencing_commits(
     } else {
         args.push("--pretty=format:%h%x1f%s%x1f%B%x1e");
     }
-    for id in wanted {
+    let patterns: Vec<_> = wanted.iter().flat_map(|id| spellings(id)).collect();
+    for id in &patterns {
         args.push("--grep");
-        args.push(id.as_str());
+        args.push(id.as_ref());
     }
     args.extend(label.into_iter().flat_map(|id| ["--grep", id]));
     // BUG-1958: `--` ends the revision list, so a tracked path named like
@@ -346,7 +361,7 @@ fn trace_files_on_ref(
     // itself contains ':' parses intact, and `--` keeps a path named like the
     // branch from making the ref ambiguous. trace:BUG-1958 | ai:claude
     let mut args: Vec<String> = vec!["grep".into(), "-I".into(), "-F".into(), "-z".into()];
-    for id in wanted {
+    for id in wanted.iter().flat_map(|id| spellings(id)) {
         args.push("-e".into());
         args.push(format!("trace:{id}"));
     }
