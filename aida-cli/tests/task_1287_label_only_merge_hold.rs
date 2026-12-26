@@ -297,7 +297,7 @@ case "$*" in
     test ! -f "$state/jobs-unavailable" || exit 1
     printf '%s\n' '[{"name":"Build","status":"success"},{"name":"Optional","status":"failed"}]' ;;
   *"projects/:id/pipelines"*)
-    printf '%s\n' '[{"id":1,"status":"failed","name":"gitlab-ci"}]' ;;
+    printf '%s\n' '[{"id":1,"status":"failed","name":"gitlab-ci","sha":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12"}]' ;;
   *"merge_requests/1287/merge"*)
     printf '%s\n' merge >> "$state/events"
     printf 'HTTP/2.0 200 OK\n\n%s\n' '{"state":"merged"}' ;;
