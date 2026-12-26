@@ -9,12 +9,12 @@ description: |-
   1. Every entry of changes[] has 'ci': the label as computed for the row, or null when it was not read; pending, green and not-read are each covered by a test.
   2. State, class, order and text output stay as today; the schema or documentation of the JSON names the field.
   3. No additional request to the forge is made.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T02:23:57.819963935Z
-modified_at: 2026-12-26T03:24:00.695296580Z
+modified_at: 2026-12-26T03:57:11.627083913Z
 req_type: Task
 comments:
 - id: 01a2b060-73a1-7881-950b-1e6fe2e1fd12
@@ -31,6 +31,12 @@ comments:
   modified_at: 2026-12-26T03:24:00.695296580Z
   session_id: 01a2b042c6be
   harness_version: codex-cli 0.167.0
+- id: 01a2b07e-d44b-77e1-a4b1-051949e21f92
+  author: aida-publication-done
+  content: Implementer push 2465a3589948 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T03:57:11.627082786Z
+  modified_at: 2026-12-26T03:57:11.627082786Z
+  session_id: 01a2b042c6be
 history:
 - id: 01a2b040-726f-7d50-944f-be9afe66bdd9
   author: joe
@@ -45,6 +51,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b07e-d44b-77e1-a4b1-05041fe6e8da
+  author: aida-publication-done
+  timestamp: 2026-12-26T03:57:11.627076996Z
+  session_id: 01a2b042c6be
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 7ccd67aa934c532ce7444d27825f9c1ac38ebb08
   branch: main
