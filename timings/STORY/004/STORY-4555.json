@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-4555",
+  "publishes": [
+    {
+      "at": "2026-12-26T00:59:06.448418227Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-25T23:24:38.462496682Z",
+      "spec": "STORY-4555",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6573,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ea1dc86ea8da5536072ca4d7daade29ebc935f20"
+      }
+    },
+    {
+      "ts": "2026-12-25T23:25:05.217942215Z",
+      "spec": "STORY-4555",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "STORY-b6b1278890774ef993d2ebc327862470-1161 (STORY-4555) — FAIL, request changes. Round 1 full sweep of ea1dc86ea8da5536072ca4d7daade29ebc935f20 against main e684001f6483f4eae26b51ce04543b839e0a7703, landed tree af70cf0e696610428955039e9c4f9e7fd74d68c1. The one intervening commit changes agent launch and rotation tests only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations, no local execution.\nac731971 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and mailbox_cmd.rs:1022-1075. Both outputs use the same rows. Counts come from the ordered unread and urgent ID vectors. The fixture checks direct and broadcast mail, a read urgent message and timestamp ties.\nac875ed7 verified by cargo test -p aida-cli-lib bug2986_short_list_leaves_out_only_old_lane_agents and the reported short_list mutation. JSON returns before the caller-specific terminal filter and includes lane-x.\nacc4a15c unverified — cargo test -p aida-cli-lib story4555_json_command_is_read_only checks both flags and mailbox bytes. Ordinary dispatch can create a cache, notice marker and usage log outside that snapshot.\nacd89374 unverified — cargo test -p aida-cli-lib story4555_json_counts_and_ids covers missing seat evidence and the command test checks stderr parity. Message ingestion silently skips unreadable or malformed entries, leaving the new flag false.\nace990b9 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and cargo test -p aida-cli-lib bug2986_retained_names_bound_the_probes. The holder receipt clears advisor mail. The failed enumeration fixture preserves the retained read and partial warning within the probe budget.\nac5f498c unverified — shared evidence collection is visible in source. The supplied untraced criterion still lacks a same-mailbox timing comparison.\nThe PR title and sole commit both claim completion with (STORY-4555). The spec is Done. The advisor should restore in-progress before landing a Refs revision under BUG-2696.",
+        "recovery_hint": "address the review findings, move STORY-4555 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T00:59:05.319178550Z",
+      "spec": "STORY-4555",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e9d288b0cebf2949355fe00a18b48d4d2108a26e",
+        "pr": 6573,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
