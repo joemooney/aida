@@ -21,8 +21,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T16:05:22.706684705Z
+modified_at: 2026-12-26T17:20:48.923625985Z
 req_type: Bug
+comments:
+- id: 01a2b35e-911b-7fd1-aedd-76caa35d444a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3021-contained-memo` at head `d505d9630868e2a54d1ed9ad03cda8540d817b8c`.'
+  created_at: 2026-12-26T17:20:48.923619674Z
+  modified_at: 2026-12-26T17:20:48.923619674Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b311-d5db-7a62-a9dd-f56c66c3be8d
   author: joe
