@@ -16,12 +16,12 @@ description: |-
   - On a machine where no role was ever entered, `aida status` prints no "Last-used role" hint. Role files seeded before this fix count too (created and last active within a millisecond).
   - After `aida role enter <role>` the hint names that role, as before.
   - A test covers both.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:21:54.968505331Z
-modified_at: 2026-12-26T21:22:50.666414092Z
+modified_at: 2026-12-26T21:23:31.936309010Z
 req_type: Bug
 history:
 - id: 01a2b43b-e887-7cf3-9570-9ffa0a8d54c1
@@ -38,6 +38,15 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b43c-c7e0-7263-8af7-dac6357df79d
+  author: aida-session-start
+  timestamp: 2026-12-26T21:23:31.936306033Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
