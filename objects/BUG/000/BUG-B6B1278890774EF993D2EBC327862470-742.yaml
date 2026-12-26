@@ -15,12 +15,12 @@ description: |
 
   ## Slices
   Criterion 1 first (small, landing path); criterion 2 after it.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T06:43:44.015216955Z
+modified_at: 2026-12-26T07:00:09.918119380Z
 req_type: Bug
 comments:
 - id: 01a2b0f6-ac76-76a3-8921-bafc25db5ebe
@@ -93,6 +93,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b126-583e-79c0-8fd6-a60df6785b64
+  author: aida-pr-open
+  timestamp: 2026-12-26T07:00:09.918118809Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4cab6f58a52686459095589a366bcad8bf19106f
   branch: main
