@@ -1097,59 +1097,61 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // branch owner still needs an operator-visible repair route. This is a
     // full-report channel only because it depends on the forge snapshot.
     // trace:TASK-192 | ai:codex
-    let unowned_failing_prs = if notice_fast || no_ci {
-        Vec::new()
-    } else {
-        let routed_prs = reviewer_queue_story_ids(project_root).map(|queued_story_ids| {
-            let queued_story_ids: std::collections::HashSet<String> = queued_story_ids
-                .into_iter()
+    let unowned_section = || {
+        if notice_fast || no_ci {
+            Vec::new()
+        } else {
+            let routed_prs = reviewer_queue_story_ids(project_root).map(|queued_story_ids| {
+                let queued_story_ids: std::collections::HashSet<String> = queued_story_ids
+                    .into_iter()
+                    .map(|id| id.to_ascii_uppercase())
+                    .collect();
+                summaries
+                    .iter()
+                    .filter(|summary| {
+                        summary
+                            .agreed_id
+                            .as_deref()
+                            .or(summary.spec_id.as_deref())
+                            .is_some_and(|id| queued_story_ids.contains(&id.to_ascii_uppercase()))
+                    })
+                    .filter_map(|summary| parse_review_story_pr_number(&summary.title))
+                    .collect::<std::collections::HashSet<u64>>()
+            });
+            let live_branches = live_owned_branches(project_root);
+            // BUG-1514: the general form of the two-way inconsistency (acceptance
+            // #1) — a spec already marked Done whose PR title names it is red
+            // regardless of who owns/reviews the branch. Built from the spec ids
+            // in the PR title (the same trailer convention `aida pr` writes), so
+            // it costs no extra `gh` calls beyond the snapshot already fetched.
+            // trace:BUG-1514 | ai:claude
+            let done_spec_ids: std::collections::HashSet<String> = summaries
+                .iter()
+                .filter(|s| s.status.eq_ignore_ascii_case("done"))
+                .flat_map(|s| [s.spec_id.clone(), s.agreed_id.clone()])
+                .flatten()
                 .map(|id| id.to_ascii_uppercase())
                 .collect();
-            summaries
-                .iter()
-                .filter(|summary| {
-                    summary
-                        .agreed_id
-                        .as_deref()
-                        .or(summary.spec_id.as_deref())
-                        .is_some_and(|id| queued_story_ids.contains(&id.to_ascii_uppercase()))
-                })
-                .filter_map(|summary| parse_review_story_pr_number(&summary.title))
-                .collect::<std::collections::HashSet<u64>>()
-        });
-        let live_branches = live_owned_branches(project_root);
-        // BUG-1514: the general form of the two-way inconsistency (acceptance
-        // #1) — a spec already marked Done whose PR title names it is red
-        // regardless of who owns/reviews the branch. Built from the spec ids
-        // in the PR title (the same trailer convention `aida pr` writes), so
-        // it costs no extra `gh` calls beyond the snapshot already fetched.
-        // trace:BUG-1514 | ai:claude
-        let done_spec_ids: std::collections::HashSet<String> = summaries
-            .iter()
-            .filter(|s| s.status.eq_ignore_ascii_case("done"))
-            .flat_map(|s| [s.spec_id.clone(), s.agreed_id.clone()])
-            .flatten()
-            .map(|id| id.to_ascii_uppercase())
-            .collect();
-        let candidates: Vec<awaiting_you::UnownedFailingPrCandidate> =
-            collect_open_prs(project_root)
-                .by_branch
-                .into_values()
-                .map(|pr| {
-                    let done_spec = pr_ship::extract_spec_ids_from_text(&pr.title)
-                        .into_iter()
-                        .find(|id| done_spec_ids.contains(id));
-                    awaiting_you::UnownedFailingPrCandidate {
-                        has_local_verdict: pr_has_local_verdict(project_root, pr.number),
-                        held: pr_has_merge_hold(project_root, &pr),
-                        route: reviewer_route_for_pr(routed_prs.as_ref(), pr.number),
-                        actively_owned: live_branches.contains(&pr.head_branch),
-                        done_spec,
-                        pr,
-                    }
-                })
-                .collect();
-        awaiting_you::classify_unowned_failing_prs(&candidates, chrono::Utc::now())
+            let candidates: Vec<awaiting_you::UnownedFailingPrCandidate> =
+                collect_open_prs(project_root)
+                    .by_branch
+                    .into_values()
+                    .map(|pr| {
+                        let done_spec = pr_ship::extract_spec_ids_from_text(&pr.title)
+                            .into_iter()
+                            .find(|id| done_spec_ids.contains(id));
+                        awaiting_you::UnownedFailingPrCandidate {
+                            has_local_verdict: pr_has_local_verdict(project_root, pr.number),
+                            held: pr_has_merge_hold(project_root, &pr),
+                            route: reviewer_route_for_pr(routed_prs.as_ref(), pr.number),
+                            actively_owned: live_branches.contains(&pr.head_branch),
+                            done_spec,
+                            pr,
+                        }
+                    })
+                    .collect();
+            awaiting_you::classify_unowned_failing_prs(&candidates, chrono::Utc::now())
+        }
     };
 
     // STORY-1419: PRs whose rework has landed on a refusal this seat recorded.
@@ -1206,35 +1208,42 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // (driver `idle`, idle past `[awaiting] idle_in_progress_hours`). A spec
     // listed there is dropped from the orphan list so it is reported once.
     // trace:STORY-1680 | ai:claude
-    let (orphaned_in_progress, idle_in_progress) = if notice_fast {
-        (Vec::new(), Vec::new())
-    } else {
-        let (_rows, orphans) = gather_running_work(project_root);
-        let idle = crate::idle_in_progress::collect_idle_in_progress(
-            project_root,
-            backend,
-            &orphans,
-            chrono::Utc::now(),
-        );
-        let orphans = crate::idle_in_progress::orphans_not_idle(orphans, &idle);
-        let orphaned = orphaned_in_progress_items(orphans, |spec| {
-            summaries
-                .iter()
-                .find(|s| {
-                    s.agreed_id.as_deref() == Some(spec) || s.spec_id.as_deref() == Some(spec)
-                })
-                .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s.modified_at).ok())
-                .map(|t| {
-                    let secs = chrono::Utc::now()
-                        .signed_duration_since(t.with_timezone(&chrono::Utc))
-                        .num_seconds()
-                        .max(0) as u64;
-                    format!("last touched {} ago", humanize_duration_secs(secs))
-                })
-                .unwrap_or_else(|| "last-touched time unknown".to_string())
-        });
-        (orphaned, idle)
+    let orphan_section = || {
+        if notice_fast {
+            (Vec::new(), Vec::new())
+        } else {
+            let (_rows, orphans) = gather_running_work(project_root);
+            let idle = crate::idle_in_progress::collect_idle_in_progress(
+                project_root,
+                backend,
+                &orphans,
+                chrono::Utc::now(),
+            );
+            let orphans = crate::idle_in_progress::orphans_not_idle(orphans, &idle);
+            let orphaned = orphaned_in_progress_items(orphans, |spec| {
+                summaries
+                    .iter()
+                    .find(|s| {
+                        s.agreed_id.as_deref() == Some(spec) || s.spec_id.as_deref() == Some(spec)
+                    })
+                    .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s.modified_at).ok())
+                    .map(|t| {
+                        let secs = chrono::Utc::now()
+                            .signed_duration_since(t.with_timezone(&chrono::Utc))
+                            .num_seconds()
+                            .max(0) as u64;
+                        format!("last touched {} ago", humanize_duration_secs(secs))
+                    })
+                    .unwrap_or_else(|| "last-touched time unknown".to_string())
+            });
+            (orphaned, idle)
+        }
     };
+    // BUG-3021: the unowned-failing check waits on its own child processes and
+    // reads no store cache, so it runs beside the orphan check, which reads the
+    // cache and stays on this thread. trace:BUG-3021 | ai:claude
+    let (unowned_failing_prs, (orphaned_in_progress, idle_in_progress)) =
+        beside(unowned_section, orphan_section);
 
     // TASK-1454: cheap on every path (see doc comment) — computed
     // unconditionally, including on the notice-fast path, unlike
@@ -1311,6 +1320,36 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
         // to channels this seat can act on.
         role: ctx.role.clone(),
     }
+}
+
+/// Runs `a` on a scoped thread while `b` runs here, so their child processes
+/// overlap; a panic in either is re-raised with its own payload, as in turn.
+// A section moved to a thread must not read the store cache: the read
+// settings live on the calling thread. trace:BUG-3021 | ai:claude
+pub(crate) fn beside<A: Send, B>(a: impl FnOnce() -> A + Send, b: impl FnOnce() -> B) -> (A, B) {
+    let hook = SECTION_ENTERED.with(|hook| hook.borrow().clone());
+    let enter = || hook.iter().for_each(|hook| hook());
+    std::thread::scope(|scope| {
+        let a = scope.spawn(|| {
+            enter();
+            let out = a();
+            let read = aida_core::db::cache_refresh::cache_read_touched();
+            debug_assert!(!read, "a section on its own thread read the store cache");
+            out
+        });
+        enter();
+        let b = b();
+        let a = a.join().unwrap_or_else(|p| std::panic::resume_unwind(p));
+        (a, b)
+    })
+}
+
+pub(crate) type SectionHook = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+thread_local! {
+    /// Test seam: called as each section of [`beside`] starts.
+    pub(crate) static SECTION_ENTERED: std::cell::RefCell<Option<SectionHook>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 // A raw resume can recover the operator's intended seat for a notice only.
