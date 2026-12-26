@@ -320,6 +320,11 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
     ),
     ("crate::forge_lookup::forge_lookup_deadline", "shared caller deadline on mandate store snapshot subprocesses"),
     ("crate::bounded_process::kill_process_group", "terminate the mandate dirt query and its descendants on timeout or overflow"),
+    // trace:BUG-3027 | ai:claude
+    (
+        "aida_core::work_binding::shell_quote",
+        "quotes a user and seat name for the command shown in a refusal; feeds no gate decision",
+    ),
     // ── this facade ──
     (
         "aida_core::liveness::process_start_identity",

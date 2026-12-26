@@ -2553,8 +2553,11 @@ fn allow_seat_command(principal: &str, seat: &str) -> String {
     let quote = aida_core::work_binding::shell_quote;
     let (user, seat) = (quote(principal), quote(seat));
     // A name that starts with a dash would be read as an option.
-    let dashes = ["", "-- "][usize::from(principal.starts_with('-'))];
-    format!("aida team allow-seat {dashes}{user} {seat}")
+    if principal.starts_with('-') {
+        format!("aida team allow-seat -- {user} {seat}")
+    } else {
+        format!("aida team allow-seat {user} {seat}")
+    }
 }
 
 /// BUG-1934 (SKETCH v2): a directly issued grant plus, unless it was bound
