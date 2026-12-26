@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2afee-5198-7070-92f5-c97427a51b92
+  position: -2612000
+  added_by: role:implementer
+  note: 'PR 6589: review: unchanged resume is punted, the punt can lose a concurrent update, lane text contradicts the hold'
+  added_at: 2026-12-26T07:54:25.051697924Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2adc2-79ca-7411-bb84-cf0ac532af0d
   position: -2611000
   added_by: role:implementer
