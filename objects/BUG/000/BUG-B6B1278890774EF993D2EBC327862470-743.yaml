@@ -11,13 +11,21 @@ description: |
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end contains the lane's last message, shortened to a fixed length. If there is none, the reason says so.
   2. A lane started with a brief file is told a path at which it can read that file inside its sandbox.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T07:49:09.736010377Z
+modified_at: 2026-12-26T10:01:02.400821291Z
 req_type: Bug
+history:
+- id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
+  author: aida-session-start
+  timestamp: 2026-12-26T10:01:02.400820429Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
