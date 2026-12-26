@@ -54,6 +54,17 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// trace:BUG-3026 | ai:codex
+pub(crate) fn prints_shell_code(command: &str, sub: Option<&str>) -> bool {
+    matches!(
+        (command, sub),
+        ("dev", Some("activate" | "deactivate"))
+            | ("role", Some("enter" | "end" | "add"))
+            | ("session", Some("start" | "end"))
+            | ("worktree", Some("enter" | "exit"))
+    )
+}
+
 /// Opening marker of the eval block. A shell comment, so a legacy
 /// whole-stdout eval treats it as a no-op line.
 pub(crate) const EVAL_BEGIN: &str = "#aida:eval:begin";
@@ -89,6 +100,12 @@ pub(crate) const INIT_CD_FILE_CAP: &str = "init-cd-file";
 /// leaking bare `local -`).
 // trace:BUG-2005 | ai:antigravity
 pub(crate) const ZSH_LOCALOPTS_CAP: &str = "zsh-localopts";
+
+/// The capability token of a caller that captures stdout and evaluates nothing
+/// after a failure: it gets the refusal of a shell-code command on stdout. The
+/// `aida()` shell function does not advertise it.
+// trace:BUG-3026 | ai:claude
+pub(crate) const REFUSAL_ON_STDOUT_CAP: &str = "refusal-on-stdout";
 
 /// Environment variable the wrapper sets on the `aida init` child, naming the
 /// private file that receives the marker-delimited `cd` block. Set per
@@ -168,7 +185,12 @@ pub(crate) fn marker_speaks_zsh_localopts(marker: Option<&str>) -> bool {
 /// (unmarked) payload, which is exactly what they have always consumed.
 // trace:TASK-1171 | ai:claude
 pub(crate) fn wrapper_speaks_eval_block() -> bool {
-    marker_speaks_eval_block(std::env::var("AIDA_SHELL_WRAPPER").ok().as_deref())
+    caller_has_cap(EVAL_BLOCK_CAP)
+}
+
+/// Does the caller advertise `cap` in `AIDA_SHELL_WRAPPER`?
+pub(crate) fn caller_has_cap(cap: &str) -> bool {
+    marker_has_cap(std::env::var("AIDA_SHELL_WRAPPER").ok().as_deref(), cap)
 }
 
 /// Scope guard around a region of stdout that is SHELL CODE, not prose.
@@ -217,6 +239,25 @@ impl Drop for EvalBlock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bug_3026_shell_commands_match_helper() {
+        let (_, cases) = crate::dev_cmd::SHELL_HELPERS
+            .split_once("case \"$_aida_cmd\" in")
+            .unwrap();
+        let (arm, _) = cases.split_once(')').unwrap();
+        let pairs = arm.trim().split('|');
+        assert_eq!(pairs.clone().count(), 9);
+        for pair in pairs {
+            let (command, sub) = pair.trim_matches('"').split_once(' ').unwrap();
+            assert!(prints_shell_code(command, Some(sub)), "{pair}");
+        }
+        assert!(!prints_shell_code("add", None));
+        assert!(!prints_shell_code("list", None));
+        assert!(!prints_shell_code("role", Some("list")));
+        assert!(!prints_shell_code("role", Some("status")));
+        assert!(!prints_shell_code("session", Some("leases")));
+    }
 
     #[test]
     fn cap_probe_is_whole_token_and_case_insensitive() {

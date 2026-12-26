@@ -552,7 +552,7 @@
     "aida-cli-lib/src/session_start.rs:session_start_with_receipt:var_os:55c930f56f7bd93b2e7a": 1,
     "aida-cli-lib/src/shell_eval.rs:take_init_cd_file_from_env:remove_var:11c6fa6008727172e51d": 1,
     "aida-cli-lib/src/shell_eval.rs:take_init_cd_file_from_env:var_os:5b723826e7be8e138869": 1,
-    "aida-cli-lib/src/shell_eval.rs:wrapper_speaks_eval_block:var:5880db4b45301dabd607": 1,
+    "aida-cli-lib/src/shell_eval.rs:caller_has_cap:var:5880db4b45301dabd607": 1,
     "aida-cli-lib/src/shift.rs:spawn_wave:var:c2c7e032717fc5d2fa3f": 1,
     "aida-cli-lib/src/shift.rs:spawn_wave:var:d13e346ed2877296051b": 1,
     "aida-cli-lib/src/show_negative.rs:capture_context:var_os:64e547dca70db0afe954": 1,
