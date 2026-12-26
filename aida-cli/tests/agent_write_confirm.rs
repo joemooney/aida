@@ -329,6 +329,27 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
     );
 }
 
+// trace:BUG-3029.ac6d2dec | ai:codex
+#[test]
+fn init_with_terminal_input_and_file_output_uses_node_defaults() {
+    let (base, _, home) = init_repo();
+    git(base.path(), &["clone", "--bare", "repo", "origin"]);
+    git(base.path(), &["clone", "-q", "origin", "clone"]);
+    let clone = base.path().join("clone");
+    test_git::enroll_synthetic_home(&clone);
+    let out = typing(aida(&clone, &home).args(["init", "--no-roles"]), "");
+    assert!(out.status.success(), "{out:?}");
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("Node name ["));
+    git(&clone, &["diff", "--exit-code", "origin/main", "HEAD"]);
+    let path = clone.join(".aida-store/registry/nodes.toml");
+    let registry = aida_core::node::NodeRegistry::load(&path).unwrap();
+    assert_eq!(registry.nodes.len(), 2);
+    let node = &registry.nodes[1];
+    let user = node.user.as_deref().unwrap();
+    let default = aida_core::node::default_node_name(&node.hostname, user, &node.id);
+    assert_eq!(node.name.as_ref(), Some(&default));
+}
+
 // `aida init --force` on a store with requirements: another answer keeps it.
 // trace:STORY-4482 | ai:claude
 #[test]

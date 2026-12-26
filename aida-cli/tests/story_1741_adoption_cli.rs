@@ -171,6 +171,7 @@ fn init_in_a_fresh_clone_projects_the_plane_and_writes_no_product_file() {
 /// BUG-3029: some agent programs leave standard input open and never write to
 /// it. Init must take the default of its node question, not wait for an answer.
 // trace:BUG-3029 | ai:claude
+// trace:BUG-b6b1278890774ef993d2ebc327862470-753.ac6a06e8 | ai:codex
 #[test]
 fn init_in_a_clone_does_not_wait_on_an_open_silent_input() {
     let tmp = tempfile::TempDir::new().unwrap();

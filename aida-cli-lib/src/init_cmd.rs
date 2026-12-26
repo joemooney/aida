@@ -2653,7 +2653,7 @@ fn build_initial_scaffold_requirement() -> aida_core::Requirement {
 /// Whether init may ask a question: the answer can be typed and the question
 /// can be seen. With output in a file or a pipe a question looks like a hang.
 // trace:BUG-3029 | ai:claude
-fn init_can_ask() -> bool {
+pub(crate) fn init_can_ask() -> bool {
     init_identity_checklist_is_interactive(
         std::io::stdin().is_terminal(),
         std::io::stdout().is_terminal(),
