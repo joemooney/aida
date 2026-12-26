@@ -28,8 +28,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T18:29:11.120470748Z
+modified_at: 2026-12-26T18:32:29.225985808Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3f3b10ef
+- deferred-comment:finding-hash:5c3f4a51
+- deferred-comment:finding-hash:6bed9a0c
 relationships:
 - rel_type:
     custom: implemented-by
@@ -51,6 +55,42 @@ comments:
   modified_at: 2026-12-26T18:29:11.120466022Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b3a0-2e05-7e43-94a9-2f0bc628f616
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c3f4a51
+
+    from-review:BUG-3021
+    Reviewed sha: 6b34d95e5f5ad2230c3957acd018a4c4a8e34412
+
+    BUG-3021.ac390d56 — The new test at story_465_awaiting_report_tests.rs:828 discards the report. open_backend at lines 19–26 initializes an unborn main, so detect_default_branch_ref can return None and status_prs.rs:2716 exits before the cache read. The test also passes no_ci=true, skipping the unowned PR body. Add a committed project with a configured store and a deterministic PR fixture, asserting the expected section contents and cache metadata. The PR's manual sorted comparison leaves this regression uncovered.
+  created_at: 2026-12-26T18:32:28.933359854Z
+  modified_at: 2026-12-26T18:32:28.933359854Z
+  session_id: 01a2b39dcfa1
+- id: 01a2b3a0-2e98-71c1-bba3-268e81b8981c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6bed9a0c
+
+    from-review:BUG-3021
+    Reviewed sha: 6b34d95e5f5ad2230c3957acd018a4c4a8e34412
+
+    BUG-3021.acdeb9a8 — The PR supplies warm timings but the only added test measures rendezvous, not total wall time. Retain a repeatable warm-project benchmark checking the 20 s target on the designated host, with before and after measurements.
+  created_at: 2026-12-26T18:32:29.080769758Z
+  modified_at: 2026-12-26T18:32:29.080769758Z
+  session_id: 01a2b39dcfa1
+- id: 01a2b3a0-2f29-7e73-baf8-21bff8b9f19c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f3b10ef
+
+    from-review:BUG-3021
+    Reviewed sha: 6b34d95e5f5ad2230c3957acd018a4c4a8e34412
+
+    status_awaiting.rs:1832 — The insertion attaches the notice leading-line documentation to side_by_side. Move the two PURE documentation lines immediately above format_notice_time_line.
+  created_at: 2026-12-26T18:32:29.225972789Z
+  modified_at: 2026-12-26T18:32:29.225972789Z
+  session_id: 01a2b39dcfa1
 history:
 - id: 01a2b311-d5db-7a62-a9dd-f56c66c3be8d
   author: joe
