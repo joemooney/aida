@@ -81,6 +81,10 @@ authorship alone does not enroll a recipient. For an unknown peer, use
 publication path as `aida push`. Both honor the mailbox autosync opt-out and
 warn if best-effort mailbox publication fails.
 <!-- trace:BUG-2615 | ai:codex -->
+With the opt-out set, a typed `aida mailbox sync` refuses too: it would copy
+all local mail into the store branch, and the next push would publish it. The
+refusal names the setting in effect and how to copy all the same.
+<!-- trace:BUG-3033 | ai:claude -->
 
 **Policy.** Projects configure mailbox behaviour in `.aida/config.toml`. The mutation knobs default to `true`; the act-on-mail knob defaults to the safe `surface-and-recommend`:
 

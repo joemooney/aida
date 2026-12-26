@@ -1447,6 +1447,47 @@ fn mailbox_digest_rereads_canonical_and_commits_in_one_window() {
     assert_eq!(fx.subjects("HEAD")[0], "update TASK-1", "idempotent");
 }
 
+// BUG-3033: with automatic copying off (config file or environment), a typed
+// `aida mailbox sync` refuses and writes nothing; `--all-local-mail` copies, and
+// without a setting it copies as before. trace:BUG-3033 | ai:claude
+#[test]
+fn bug_3033_mailbox_sync_refuses_while_autosync_is_off() {
+    let fx = fixture();
+    let local = fx.repo.join(".aida/mailbox");
+    std::fs::create_dir_all(&local).unwrap();
+    std::fs::write(local.join("m-own.json"), message_json("m-own", false)).unwrap();
+    let copied = || fx.store.join("mailbox/m-own.json").exists();
+    let config = fx.repo.join(".aida/config.toml");
+    let before = std::fs::read_to_string(&config).unwrap_or_default();
+    std::fs::write(&config, format!("{before}\n[mailbox]\nautosync = false\n")).unwrap();
+    let head = fx.head();
+    let out = fx.run(&["mailbox", "sync"]);
+    assert!(!out.status.success(), "{}", text(&out));
+    assert!(
+        text(&out).contains("`[mailbox] autosync = false`"),
+        "{}",
+        text(&out)
+    );
+    assert!(text(&out).contains("--all-local-mail"), "{}", text(&out));
+    assert!(!copied() && fx.head() == head, "{}", text(&out));
+    std::fs::write(&config, &before).unwrap();
+    let mut env = fx.cmd(&fx.repo, &["mailbox", "sync"], false);
+    let out = env.env("AIDA_MAILBOX_AUTOSYNC", "0").output().unwrap();
+    assert!(
+        text(&out).contains("AIDA_MAILBOX_AUTOSYNC in the environment"),
+        "{}",
+        text(&out)
+    );
+    assert!(!copied() && fx.head() == head, "{}", text(&out));
+    let mut env = fx.cmd(&fx.repo, &["mailbox", "sync", "--all-local-mail"], false);
+    let out = env.env("AIDA_MAILBOX_AUTOSYNC", "0").output().unwrap();
+    assert!(out.status.success() && copied(), "{}", text(&out));
+    std::fs::remove_file(fx.store.join("mailbox/m-own.json")).unwrap();
+    git(&fx.store, &["commit", "-qam", "chore: forget the copy"]);
+    fx.run_ok(&["mailbox", "sync"]);
+    assert!(copied(), "without a setting it copies as before");
+}
+
 /// Local send needs no store ownership: it completes while another writer
 /// holds the store lock, and writes nothing canonical.
 #[test]

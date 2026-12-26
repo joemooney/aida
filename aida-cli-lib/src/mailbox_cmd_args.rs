@@ -371,7 +371,13 @@ pub enum MailboxCommand {
 
     /// Digest the local layer into the git-canonical store (durable, replayable,
     /// shareable across clones) and commit it on the orphan branch. Idempotent.
-    Sync,
+    Sync {
+        /// Copy all local mail into the store branch although `[mailbox] autosync`
+        /// is off; the next push publishes it.
+        // trace:BUG-3033 | ai:claude
+        #[clap(long)]
+        all_local_mail: bool,
+    },
 }
 
 /// `aida mailbox retention` subcommands.

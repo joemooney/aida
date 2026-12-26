@@ -1286,7 +1286,23 @@ pub(crate) fn handle_mailbox_command<'a>(
             }
             Ok(())
         }
-        MailboxCommand::Sync => {
+        MailboxCommand::Sync { all_local_mail } => {
+            // BUG-3033: with automatic copying off, the mail stays here unless the
+            // person asks for it by name. trace:BUG-3033 | ai:claude
+            if !all_local_mail && !crate::mailbox_autosync_enabled(project_root) {
+                // Off, and not by the file: then the variable switched it off.
+                let cfg = crate::read_project_config_value(project_root);
+                let file = crate::config_lookup(cfg.as_ref(), "mailbox", "autosync");
+                let setting = match file.and_then(|v| v.as_bool()) {
+                    Some(false) => "`[mailbox] autosync = false` in .aida/config.toml",
+                    _ => "AIDA_MAILBOX_AUTOSYNC in the environment",
+                };
+                anyhow::bail!(
+                    "automatic mail copying is off ({setting}), so this does not copy all local \
+                     mail into the store branch, where the next push would publish it; \
+                     `aida mailbox sync --all-local-mail` copies it all the same"
+                );
+            }
             // Digest the local layer into the git-canonical layer (orphan
             // store), then stage + commit it. Append-only/id-keyed, so this is
             // idempotent. The orphan branch is pushed by the normal store-sync
