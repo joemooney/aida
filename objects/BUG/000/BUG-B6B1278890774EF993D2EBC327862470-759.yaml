@@ -1,0 +1,29 @@
+id: 01a2b46b-0282-71f1-9a16-82370bedd79e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-759
+agreed_id: BUG-3035
+title: aida mandate status reads all 17,000 session grant files four times
+description: |
+  `aida mandate status --json` opens the files in `~/.aida/session-grants` 66,736 times to print one record. The folder holds 17,415 files (10,511 of them older than 30 days), and the command goes through all of them about four times. Measured on 2026-12-26: 1.7 to 2.6 s here at load 23, of that 1.3 s own computing time; 8.4 s in another project at load 32. Reading one record should take well under a second. The folder grows with every seat start, so the command becomes slower by itself.
+
+  Reported by aida-extensions: their set-up program waits for it and then says "not ready".
+
+  ## Acceptance criteria
+  - `aida mandate status` reads each grant file at most once per call, and none it does not need for its answer. The number of opened files before and after is in the pull request.
+  - Every answer stays the same: who may do what, how long a grant still runs, which one is revoked. A file that cannot be read counts exactly as it does today.
+  - No grant file is deleted, moved or changed.
+  - The pull request says which other commands use the same function, with their number of opened files before and after.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T22:14:01.602231318Z
+modified_at: 2026-12-26T22:14:01.602231318Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
