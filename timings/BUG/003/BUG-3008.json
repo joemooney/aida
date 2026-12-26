@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3008",
+  "publishes": [
+    {
+      "at": "2026-12-26T06:50:21.212034647Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-25T20:12:32.714673285Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6571,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7a3fa24a371952e735340001dba24d46188af024"
+      }
+    },
+    {
+      "ts": "2026-12-25T20:12:48.527276591Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR #6571 round 1 — request changes for BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732). Reviewed all 17,602 bytes against main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a, landed tree 1c88806924e7a771f063e4cea3da2c8a290269a9, and checked the merge-base diff. The three intervening commits change other files. No finding depends on those changes. CI pending at review time. Source review only.\nBUG-3008 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/auto_bump_done_tests.rs. The diff traces BUG-3008 in the scanner and tests. The writer inventory includes the new checkpoint write.\nWorksheet — FAIL. Supplied untraced criteria in order:\n1. BUG-b6b1278890774ef993d2ebc327862470-732.acc1494a — unverified. The known-gap case has a positive assertion. Missing coverage remains silent on first sync and after a checkpoint passes the landing.\n2. BUG-b6b1278890774ef993d2ebc327862470-732.acf8c455 — unverified. The new test shows manual repair for BUG-3009, but the sync output omits the command.\n3. BUG-b6b1278890774ef993d2ebc327862470-732.ac0b3972 — verified by the existing two-commit BUG-94 fixture and the retained --max-count=50 fallback for a stable checkout. The diff lacks a short-history positive test with a checkpoint.\n4. BUG-b6b1278890774ef993d2ebc327862470-732.ac156465 — unverified. The branch-switch race and the omitted earlier PR veto permit completion that a full default-branch scan would refuse.\nFocused evidence in source — cargo test -p aida-cli-lib bug_3008 and cargo test -p aida-cli-lib auto_bump_with_none_pre_sha_uses_head_50_fallback. The new tests also cover a late merge, invalid markers and failed store publication.\nThe title and sole commit claim completion. Use (Refs BUG-3008) for a partial fix. The spec is Done, so the advisor must restore in-progress before a partial landing to avoid BUG-2696 completion.",
+        "recovery_hint": "address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-25T21:15:06.332538291Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6571,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a7b8b785ed013cf66a550df7ddc86a23a68cb69b"
+      }
+    },
+    {
+      "ts": "2026-12-25T21:15:26.347404595Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR #6571 round 2, BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732). Reviewed the full landed diff and merge-base changes against main 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a, landed tree 4fb6776e567a372ced32198a923023d955e960d3. CI pending at review time. Source review and implementer evidence only.\n\n✅ PASS AC1. db_cmd.rs:783 passes None. db_reconcile.rs:2516–2556 keeps the newest 50 and adds the recorded ancestor range, including backdated side commits. The tests cover the 53-commit gap, invalid records, mismatched explicit starts and failed writes and propagation. The revised criterion permits the cold 50-commit window.\n✅ PASS AC2. auto_bump_done_tests.rs:6932–6937 removes the record, shows BUG-3009 still Done, then verifies Completed after reconcile-status.\n✅ PASS AC3. The two-commit main fixture at lines 6907–6925 checks a recorded scan and completion of BUG-3007. The previous branch-switch defect is fixed at db_reconcile.rs:2439–2446. The topic pin returns no flips and false before reconciliation, while the verified main pin scans.\n❌ FAIL AC4. A repeated PR suffix in the added range can bypass a no-complete declaration at the checkpoint and wrongly complete a covered task. The implementer acknowledges this limit. Main's 50-commit scan and a full-range control both retain Done in the scenario below. The completing title and subjects also block partial publication. BUG-3008 is Done, so the advisor should restore in-progress before any partial landing.",
+        "recovery_hint": "address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-25T22:20:38.463276378Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6571,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3bc0526e931f51bfd7579e939d3add9f11c89a54"
+      }
+    },
+    {
+      "ts": "2026-12-25T22:20:58.701631436Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3008 round 3. AC1 PASS for the checkpointed gap, late merge and 50-commit fallback. AC2 PASS through the explicit reconcile-status assertion in bug_3008_window_and_replay. AC3 PASS for short histories using the existing bounded log. AC4 FAIL. A veto at the checkpoint for (#044) is missed when a later (#44) follow-up falls outside the newest 50. The new scan completes TASK-9204 while main e684001f6483f4eae26b51ce04543b839e0a7703 and its full-range scan leave it Done. Previous reviewed head a7b8b785ed013cf66a550df7ddc86a23a68cb69b already failed this case and also used completing trailers with the criterion unmet. The new lookup fixes the canonical (#44) fixture only. The one intervening base commit changes neither the parser nor the scan. BUG-3008 is Done, so a partial Refs publication would also require advisor action under BUG-2696. CI pending at review time. Reviewed source and supplied test evidence without running local tests.",
+        "recovery_hint": "address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T02:56:23.680464798Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6582,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d3636cc29de6c07f8167d3ca188ea4a3539a4879"
+      }
+    },
+    {
+      "ts": "2026-12-26T02:56:41.853981581Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR 6582 round 1. BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 23,183 bytes against main d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375, landed tree a93c253baee7dd94860382fba88b535861625d66. The merge-base diff and landed files agree. None of the findings depends on the five intervening main commits. CI pending at review time. Source analysis and supplied test results only.\n\nBUG-3008 bug protocol, the PR touches at least one test file — met by aida-cli-lib/src/tests/auto_bump_done_tests.rs. Checked the four supplied untraced criteria against the diff. The new fixtures carry trace:BUG-3008. The PR reports 177 passing tests with cargo test --profile agent -p aida-cli-lib --lib -- auto_bump bug_3008 store_pull_coalesce.\n\nBUG-b6b1278890774ef993d2ebc327862470-732.acff2c73 — unverified. The window and late-merge fixtures at lines 6935 and 7011 exercise the 53-commit gap, fallback, invalid records and backdated merge. A large range can abort the scan and stale direct evidence can suppress a fresh covers landing.\nBUG-b6b1278890774ef993d2ebc327862470-732.ac032d3d — verified by the window and replay fixture at 6935. Removing the record leaves BUG-3009 Done after 53 unrelated commits. The explicit handle_db_reconcile_status call then asserts Completed. The default replay looks back 200 commits. Longer histories require --since.\nBUG-b6b1278890774ef993d2ebc327862470-732.ac0b3972 — verified by the new short history main/topic pin fixture at 6935 and the existing BUG-94 fallback at 2103. The main pin completes BUG-3007 and the topic pin refuses. The bounded log still uses --max-count=50.\nBUG-b6b1278890774ef993d2ebc327862470-732.ac156465 — unverified. The prior PR veto fixture at 6898 checks 44, 044, 440, 144 and independent PR 45. The supplied mutation evidence confirms the padded case. A stale direct trailer at the checkpoint can still change a full-scan refusal into completion.\n\nThe title and both actual commit subjects claim completion. AIDA reports Done. A partial publication needs Refs and advisor action under BUG-2696. The findings include a retry follow-up for the separate coalescing watermark.",
+        "recovery_hint": "address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T04:57:53.029188859Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6586,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "35e00dab0af1483bc7d8e5404e7e26f245792ca3"
+      }
+    },
+    {
+      "ts": "2026-12-26T04:57:59.638516652Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR 6586 round 1 — BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 16,207 bytes against main 4cab6f58a52686459095589a366bcad8bf19106f and landed tree dd1f9cc0bbdad974c7cc99e016d9cfefe3b1767a. The merge-base diff and landed changes agree. None of the findings depends on the three intervening main commits. CI pending at review time. Source review and PR-reported test evidence only. BUG-3008 bug protocol — the PR touches at least one test file — met (auto_bump_done_tests.rs, bug_1633_pull_push_followups_tests.rs and id_identity.rs).\n.accd16d1 — unverified. The new boundary test covers the cold scan at positions 61, 500 and 501 and explicit replay. db_reconcile.rs:3609–3633 and the existing reconcile_since_merge_parent_reaches_merge_older_than_200_commits test support the 200-commit default. An old watermark can suppress the next sync.\n.ac032d3d — verified by cargo test -p aida-cli-lib bug_3008_pull_scan_reads_the_newest_500_commits, which asserts the missed landing changes from Done to Completed after replay from the initial commit.\n.ac00b8a7 — verified by the existing cargo test -p aida-cli-lib auto_bump_with_none_pre_sha_uses_head_50_fallback and the retained --max-count HEAD form. The supplied untraced list still has a short-history test gap in this diff.\n.ac156465 — unverified. The unchanged ID parser and the new tail comparison preserve equality, but the wider scan can admit a covered spec that a full scan vetoes.\nThe PR title and sole commit subject both end in (BUG-3008). AIDA reports Approved. The completion declaration blocks while criteria remain unmet.",
+        "recovery_hint": "address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T05:30:16.391989933Z",
+      "spec": "BUG-3008",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6586,
+        "verdict": "APPROVED",
+        "reviewed_sha": "407b1dc45a6b9344b04efcd51a91b33d9a11a947"
+      }
+    },
+    {
+      "ts": "2026-12-26T06:50:20.742558812Z",
+      "spec": "BUG-3008",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "3525b8f3124bc35c9ef59081462776c6284d921d",
+        "pr": 6586,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
