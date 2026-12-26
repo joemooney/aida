@@ -50,6 +50,9 @@ fn solo_store_without_objects_still_reads_its_roster() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("not allowed by the team roster"), "{err}");
+    // trace:BUG-3027 | ai:claude
+    let command = format!("`aida team allow-seat {USER} reviewer`");
+    assert!(err.contains(&command), "{err}");
     // trace:TASK-1953 | ai:claude — the refusal names the roster file it read.
     let roster = store.join("registry").join("team.toml");
     assert!(err.contains(&roster.display().to_string()), "{err}");
@@ -68,6 +71,11 @@ fn store_without_roster_file_is_named_not_blamed_on_roster_contents() {
         })
     );
     assert!(!roster_allows(root, USER, "advisor"));
+    // The command is complete, also for a user name the shell would split.
+    // trace:BUG-3027 | ai:claude
+    let err = issuance_roster_store(root, "Ann Lee", "advisor").unwrap_err();
+    let command = "`aida team allow-seat 'Ann Lee' advisor`";
+    assert!(err.to_string().contains(command), "{err}");
     let err = issuance_roster_store(root, USER, "advisor")
         .unwrap_err()
         .to_string();

@@ -839,6 +839,9 @@ fn bug_2544_roster_refusal_names_the_roster_that_was_read() {
         "{text}"
     );
     assert!(!text.contains("by the team roster (`"), "{text}");
+    // trace:BUG-3027 | ai:claude
+    let command = format!("`aida team allow-seat {SUBJECT} advisor`");
+    assert!(text.contains(&command), "{text}");
     assert!(
         text.contains(&store.display().to_string()),
         "the store without a roster is named: {text}"

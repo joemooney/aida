@@ -470,7 +470,7 @@ impl std::fmt::Display for RosterStoreError {
             }
             Self::NoRoster { store } => write!(
                 f,
-                "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `aida team allow-seat`",
+                "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `aida team allow-seat <USER> <SEAT>`",
                 store.display(),
                 roster_path(store).display()
             ),
@@ -2523,13 +2523,25 @@ fn issuance_roster_store(project_root: &Path, principal: &str, seat: &str) -> Re
     roster_check(project_root, principal, seat).map_err(|refusal| match refusal {
         unreachable @ RosterRefusal::Unreachable { .. } => anyhow::anyhow!(
             "cannot check seat `{seat}` for `{principal}`: {}",
-            unreachable.describe("")
+            name_allow_seat(&unreachable.describe(""), principal, seat)
         ),
         denied => anyhow::anyhow!(
-            "{}; an interactive human must update the roster with `aida team allow-seat`",
-            denied.describe(&format!("seat `{seat}` for `{principal}` is not allowed"))
+            "{}; an interactive human must update the roster with `{}`",
+            denied.describe(&format!("seat `{seat}` for `{principal}` is not allowed")),
+            name_allow_seat("aida team allow-seat <USER> <SEAT>", principal, seat)
         ),
     })
+}
+
+/// The roster command in `text` with the user and seat that were asked for, so
+/// that it works as typed.
+// trace:BUG-3027 | ai:claude
+fn name_allow_seat(text: &str, principal: &str, seat: &str) -> String {
+    let quote = aida_core::work_binding::shell_quote;
+    text.replace(
+        "<USER> <SEAT>",
+        &format!("{} {}", quote(principal), quote(seat)),
+    )
 }
 
 /// BUG-1934 (SKETCH v2): a directly issued grant plus, unless it was bound
@@ -3054,7 +3066,11 @@ fn parent_roster_refusal_detail(project_root: &Path, reason: &GrantRejection) ->
         ),
         Err(refusal) => format!(
             ". The roster was looked up from `{root}`: {}",
-            refusal.describe(&format!("`{principal}` is not allowed the `{seat}` seat"))
+            name_allow_seat(
+                &refusal.describe(&format!("`{principal}` is not allowed the `{seat}` seat")),
+                principal,
+                seat
+            )
         ),
     })
 }
