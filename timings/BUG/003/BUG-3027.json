@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3027",
+  "publishes": [
+    {
+      "at": "2026-12-26T23:11:32.709746525Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T19:33:46.766442580Z",
+      "spec": "BUG-3027",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6607,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3"
+      }
+    },
+    {
+      "ts": "2026-12-26T19:34:13.906787696Z",
+      "spec": "BUG-3027",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3027 FAIL, round 1. Reviewed head 45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3 as landed in 5af475c912db094c9ed38ff647ccf850efa27504 against main 0d67545218c5c9451a985f213dda40e7acdeed20. The merge-base diff and landed diff change the same three files. The intervening commit changes init guidance, not roster seeding or the reviewed refusal logic. CI pending at review time. Source review only.\nBUG-3027 bug protocol, the PR touches at least one test file — met. Both bug_2200_roster_store_tests.rs and seat_authority_tests.rs add BUG-3027 traces.\nWorksheet BUG-b6b1278890774ef993d2ebc327862470-751, supplied untraced criteria checked against the diff.\nac1151a9 — unverified. Direct issuance formats both ordinary commands, including 'Ann Lee', and retains the interactive human instruction. The leading-option and parent-denial cases fail as detailed below.\nace5abe9 — verified by the new command assertions in bug_2200_roster_store_tests.rs:53–55 and 74–78 for both direct refusals, plus seat_authority_tests.rs:842–844 for the missing parent roster. team_cmd.rs:282 requires a direct TTY before any roster write, with stdin and stderr required by seat_authority.rs:1903–1909.\nac49d9f6 — verified by the diagnostic-only production diff, the unchanged roster checks and direct-human guard at init_cmd.rs:3558–3575 on the landed tree, and the existing init_at_non_tty_writes_no_team_roster assertion in init_cmd_init_roster_tests_inline_tests.rs.\nAdditional pre-existing coverage for advisor follow-up. A valid advisor parent with reviewer delegation but only advisor listed still gets a bare child-seat refusal at seat_authority.rs:3124–3136. Explicit role entry with an unlisted --delegate-seat still gets the generic message at 2713–2714. Detached worker and review-watch checks at 3460 and 4286 also use bare descriptions. These separate checks already omitted repair hints on pinned main. Where a roster disappears after validation, the child and detached checks now expose the generic placeholders despite having both arguments. Consider sharing the typed formatter across these callers.",
+        "recovery_hint": "address the review findings, move BUG-3027 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T21:17:55.392242972Z",
+      "spec": "BUG-3027",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6607,
+        "verdict": "APPROVED",
+        "reviewed_sha": "938e043e3bb7bf7d3162ea2299849823c83974ba"
+      }
+    },
+    {
+      "ts": "2026-12-26T21:55:17.606574111Z",
+      "spec": "BUG-3027",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6607,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b9bcdfc13c6a81884daedde34c1be82812894995"
+      }
+    },
+    {
+      "ts": "2026-12-26T21:55:53.280029757Z",
+      "spec": "BUG-3027",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3027 review round 2. BUG-3027 (bug protocol) — the PR touches at least one test file: met. Both gate test files changed. ac1151a9 FAIL for an option-shaped custom seat. The new diagnostics cover both refusals, preserve the interactive human instruction, quote spaced names, handle option-shaped users and use <USER> <SEAT> when values are unavailable. ace5abe9 PASS by source review. Both issuance and parent refusal tests check the hints, and handle_team_allow_seat still requires a direct TTY before writing. ac49d9f6 PASS. The quoting helper affects diagnostics only. The pinned landing tree still guards init roster seeding with require_direct_human. The head is four commits behind main. Neither finding depends on intervening base changes. CI pending at review time. Source review only.",
+        "recovery_hint": "address the review findings, move BUG-3027 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T22:01:17.196991929Z",
+      "spec": "BUG-3027",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6607,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b9bcdfc13c6a81884daedde34c1be82812894995"
+      }
+    },
+    {
+      "ts": "2026-12-26T23:11:27.695037248Z",
+      "spec": "BUG-3027",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e93f6eab5d3f0b5385c38636c069e407b6ea59bc",
+        "pr": 6607,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
