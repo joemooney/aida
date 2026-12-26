@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:12:43.186420523Z
-modified_at: 2026-12-26T21:06:24.388819025Z
+modified_at: 2026-12-26T21:20:17.859238466Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:671ff8e6
@@ -81,6 +81,12 @@ comments:
   content: 'Advisor decision 2026-12-26: PR 6610 closed. Rewriting unread notices can undo a deletion, outgrow the reader limit or hang on a bad file. New cut: an aged automatic notice no longer counts as unread; its file is not changed. A sketch of the reading places comes first; until then the spec is a draft.'
   created_at: 2026-12-26T21:06:24.388819025Z
   modified_at: 2026-12-26T21:06:24.388819025Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b439-d2ec-7511-94e6-e53585d38171
+  author: joe
+  content: 'Advisor decision 2026-12-26: rejected. Not counting aged notices as unread would touch three files and at least seven functions on two read paths; rewriting them is too risky (PR 6610). No mail of a person was lost over the high number. If the notices are to become fewer, the place is the writer, as its own spec after a check of who reads them.'
+  created_at: 2026-12-26T21:20:17.859238466Z
+  modified_at: 2026-12-26T21:20:17.859238466Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b3d3-19c3-7500-ab5c-092074408c38
