@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-744
 agreed_id: BUG-3020
 title: Standalone GitLab refusals without spec IDs arm the hold under PR-N instead of MR-N
 description: 'Observed by source review of PR-6591 against main 45e8bc3474eff58400a8231404683b1e5bb097f9. See BUG-2993 comment about MR !13. On a GitLab Refs-only change with no pr_spec_ids, queue_cmd/work.rs:8771 records the draft under MR-13, but verify_recorded_draft in gate/review_verdict.rs:3427 returns an empty spec_records list. merge_hold.rs:63-68 then names PR-13 in the hold. gate/rework_hold_release.rs:725 and 1327 read that literal key and can report a missing arming verdict even with a valid MR-13 record. The same flow exists on main and the landed tree. Acceptance: a standalone GitLab refusal for a change with no spec IDs arms its hold against the recorded MR key. An independent current-head approval can answer the hold subject to all existing authority and release checks. Exercise the launcher collection path and retain GitHub and covered-spec behavior.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T08:29:13.250673646Z
+modified_at: 2026-12-26T08:34:08.415683253Z
 req_type: Bug
 tags:
 - forge
@@ -31,6 +31,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b17c-619f-7043-b34e-8fc226fa4a1d
+  author: aida-session-start
+  timestamp: 2026-12-26T08:34:08.415682410Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: df7a7fffc41e494e0f3f28eef8c69df17f2bbc9e
   branch: pr-6591
