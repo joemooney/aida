@@ -11,12 +11,12 @@ description: |-
   1. A broadcast alone never blocks the reuse of a handle.
   2. A message sent directly to the handle without a delivery record still refuses, with today's text and a count that leaves broadcasts out.
   3. The end notices of a relay run (relay_mail_outbox.rs) do not count broadcasts as undelivered mail to its label.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:36:08.555720548Z
-modified_at: 2026-12-26T12:57:29.029681990Z
+modified_at: 2026-12-26T14:18:35.134810052Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -93,6 +93,20 @@ history:
   timestamp: 2026-12-26T12:55:34.378849744Z
   session_id: 01a2b231906d
   changes: []
+- id: 01a2b2b7-bad3-7621-8a23-e5357c06ea1e
+  author: aida-auto-bump
+  timestamp: 2026-12-26T14:18:35.091864744Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b2b7-bafe-7eb1-a64e-5a7e61cd7a0c
+  timestamp: 2026-12-26T14:18:35.134804900Z
+  agent: aida
+  commit_sha: 8ac6362ae8e83c4345a9e13337e8f7204a8c832b
+  summary: PASS BUG-3016 (BUG-b6b1278890774ef993d2ebc327862470-740). Round 1 reviewed the full landed diff from e39957ef3dc5abdc83d630b662c523c2e1badb46 to 65608145403ebabefaac6eabaac12942e4a30900. The original head is one commit behind. The intervening changes concern launch and restore proof, with no change to the reviewed mailbox paths. The PR title and sole commit both claim completion. BUG-b6b1278890774ef993d2ebc327862470-740.ac2412e6 verified by mailbox_relay_handover_tests.rs:223 and story_1843_relay_reuse_tests.rs:151. An unrecorded broadcast yields zero legacy mail and permits a new run without a choice. mailbox_cmd.rs:434–536 sends broadcasts without a sidecar. mailbox_logical.rs:927 skips each such record after checking ownership. The pinned base counted every unowned record. BUG-b6b1278890774ef993d2ebc327862470-740.ac7382d3 verified by story_1843_relay_reuse_tests.rs:171 and :193, mailbox_relay_handover_tests.rs:235 and relay_mail_reuse.rs:194–200. One direct message plus a broadcast yields the existing singular refusal for one message. The existing test covers all reuse choices. The restore fixture at line 471 excludes one broadcast from each legacy total. BUG-b6b1278890774ef993d2ebc327862470-740.acd5b931 verified by story_1843_relay_reuse_tests.rs:184 and relay_mail_outbox.rs:278–308. Ending a broadcast-only run leaves the outbox empty. The planner iterates owned unread deliveries and skips notices. The change preserves owned deliveries and incomplete-read refusals. BUG-3016 (bug protocol) the PR touches at least one test file — met. Both test files contain behavioral coverage for the supplied untraced criteria. No actionable findings. CI pending at review time. Both FAST jobs were running at the exact head. Verification used source inspection and the implementer’s reported test evidence. No local tests were run.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
@@ -103,3 +117,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T14:18:35.091858941Z
+  completion_sha: 8ac6362ae8e83c4345a9e13337e8f7204a8c832b
