@@ -1,5 +1,6 @@
 id: 01a2b07f-a94d-7af2-913d-894ef2f23e6f
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-736
+agreed_id: STORY-4571
 title: 'Review PR-6584: [AI:codex] feat(land): show CI state for each change in stalls JSON (TASK-4409)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b042`) for branch `task-2198-stalls-ci`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T03:58:53.879771418Z
   session_id: 01a2b042c6be
+  changes: []
+- id: 01a2b086-1a95-7851-b7d9-0fb69e7c735d
+  author: joe
+  timestamp: 2026-12-26T04:05:08.373124060Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 30a29b37fa8d532aadabdc1dc85469050b711524

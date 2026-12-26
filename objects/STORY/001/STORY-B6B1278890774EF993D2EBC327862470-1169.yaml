@@ -1,5 +1,6 @@
 id: 01a2b07c-99ae-73e0-9068-0a95cecf3437
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1169
+agreed_id: STORY-4570
 title: Every running agent says in one line what it works towards
 description: |
   ## Problem
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b086-17c3-7223-b994-f5ad7b639a82
+  author: joe
+  timestamp: 2026-12-26T04:05:07.651596609Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 30a29b37fa8d532aadabdc1dc85469050b711524
   branch: main
