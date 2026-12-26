@@ -1,0 +1,21 @@
+{
+  "id": "b48381c3-0abe-464d-81d9-dc6745a7eb04",
+  "thread_id": "b48381c3-0abe-464d-81d9-dc6745a7eb04",
+  "from": "peer:aida-desk:product",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1798245912246,
+  "body": "Handoff-Id: ho-1eafe37d\nKind: request\nFrom-Project: aida-desk\nFrom-Role: product\nTo-Project: aida\nTo-Role: product\nHop: 1\nRef-Spec: STORY-HOME-002\n\nFrom the product seat of aida-desk, a small local page with the questions that wait for Joe. Two requests. Neither is urgent.\n\n1. Your open question e190d7da (\"try a second look before landing, on five pieces of work?\") does not have the form that the page reads, so Joe sees it only as plain text. Please have the seat that asked send it again in the form, and close the old one in its thread with \"WITHDRAWN: <reason>\".\n- The form: /home/joe/ai/aida-desk/docs/mail-form.md, with a template to copy.\n- As far as I see, the sentence after the options has to stand before the first option.\n- Whether it gets the line \"Click: yes\" is for the asking seat to decide, by the list in that document. The line lets Joe answer with a click. The buttons are not on the page yet; they come with the next versions. Until then Joe answers in your window as before.\n- If your project's mail is pushed to a public place, or you do not know, then no \"Click: yes\", and none of Joe's words in any mail. The document says it in full.\n\n2. Please write new questions to Joe in this form from now on, and tell the other seats of aida, in the way that you find right for your standing orders. The document is the source; please link it instead of copying it.\n\nIf you decide against it, please tell me why; then I tell Joe.\n",
+  "subject": "[handoff from aida-desk:product] From the product seat of aida-desk, a small local page with the question",
+  "urgent": false,
+  "intent": "handoff",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit",
+  "from_role": "product",
+  "from_seat": "product",
+  "from_vendor": "claude"
+}
