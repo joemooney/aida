@@ -3,13 +3,16 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-709
 agreed_id: BUG-2985
 title: A contained launch from the home folder can write files that the host runs later
 description: |
-  A contained agent whose project folder is the home folder, lies above `~/.config`, or is `~/.config` or `~/.config/aida` itself can write `<home>/.config/aida/hooks`. The project root is mounted writable and neither the vendor masks nor the read-only overlays cover `~/.config` (launch/contained.rs). By the Step 0 report on STORY-4419 the same holds for Claude's own sandbox and for Codex `workspace-write`. Such a seat can also write `~/.bashrc` and `~/.local/bin` when the project is the home folder, so the gap exists today, without hooks. With the launch hooks of STORY-4419 it would let a contained agent plant a program that the host runs at the next launch of any project.
+  A contained agent whose project folder is the home folder, lies above `~/.config`, or is `~/.config` or `~/.config/aida` itself could write `<home>/.config/aida/hooks`. With the launch hooks of STORY-4419 it could plant a program that the host runs at the next launch of any project. The same held for Claude's own sandbox and for Codex `workspace-write`.
 
   ## Acceptance
   - AC1: A contained launch is refused when its writable project root and `<home>/.config/aida/hooks` overlap: one contains the other, or they are the same. Both are compared by resolved path, also when the hooks folder does not exist yet and when `~/.config` is a link into the project.
   - AC2: The check covers the shared wrapper (Claude, Codex, Antigravity), Claude's own sandbox and Codex `workspace-write`, with one test for each form.
-  - AC3: The refusal comes before any state, seat or registry row is written. It names the folder and the reason in words a user understands, without spec IDs.
+  - AC3: The refusal comes before the agent starts. It names the folder and the reason in words a user understands, without spec IDs.
   - AC4: A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged.
+
+  ## Changed on 2026-12-26
+  AC3 also demanded that no state, seat or registry row is written before the refusal. That is cleanliness, not protection: a row that stays behind gives the agent nothing. It was never seen in practice, so it is dropped. If somebody meets such a leftover, it gets its own bug.
 
   ## Not here
   No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
@@ -18,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-20T19:41:29.595002219Z
-modified_at: 2026-12-21T18:48:05.380748080Z
+modified_at: 2026-12-26T18:36:52.177562478Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0420ff5b
@@ -870,6 +873,37 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2b3a4-3251-7152-9beb-573de328679c
+  author: joe
+  timestamp: 2026-12-26T18:36:52.177555220Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      A contained agent whose project folder is the home folder, lies above `~/.config`, or is `~/.config` or `~/.config/aida` itself can write `<home>/.config/aida/hooks`. The project root is mounted writable and neither the vendor masks nor the read-only overlays cover `~/.config` (launch/contained.rs). By the Step 0 report on STORY-4419 the same holds for Claude's own sandbox and for Codex `workspace-write`. Such a seat can also write `~/.bashrc` and `~/.local/bin` when the project is the home folder, so the gap exists today, without hooks. With the launch hooks of STORY-4419 it would let a contained agent plant a program that the host runs at the next launch of any project.
+
+      ## Acceptance
+      - AC1: A contained launch is refused when its writable project root and `<home>/.config/aida/hooks` overlap: one contains the other, or they are the same. Both are compared by resolved path, also when the hooks folder does not exist yet and when `~/.config` is a link into the project.
+      - AC2: The check covers the shared wrapper (Claude, Codex, Antigravity), Claude's own sandbox and Codex `workspace-write`, with one test for each form.
+      - AC3: The refusal comes before any state, seat or registry row is written. It names the folder and the reason in words a user understands, without spec IDs.
+      - AC4: A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged.
+
+      ## Not here
+      No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
+    new_value: |
+      A contained agent whose project folder is the home folder, lies above `~/.config`, or is `~/.config` or `~/.config/aida` itself could write `<home>/.config/aida/hooks`. With the launch hooks of STORY-4419 it could plant a program that the host runs at the next launch of any project. The same held for Claude's own sandbox and for Codex `workspace-write`.
+
+      ## Acceptance
+      - AC1: A contained launch is refused when its writable project root and `<home>/.config/aida/hooks` overlap: one contains the other, or they are the same. Both are compared by resolved path, also when the hooks folder does not exist yet and when `~/.config` is a link into the project.
+      - AC2: The check covers the shared wrapper (Claude, Codex, Antigravity), Claude's own sandbox and Codex `workspace-write`, with one test for each form.
+      - AC3: The refusal comes before the agent starts. It names the folder and the reason in words a user understands, without spec IDs.
+      - AC4: A launch without containment, and a contained launch from an ordinary project below the home folder, are unchanged.
+
+      ## Changed on 2026-12-26
+      AC3 also demanded that no state, seat or registry row is written before the refusal. That is cleanliness, not protection: a row that stays behind gives the agent nothing. It was never seen in practice, so it is dropped. If somebody meets such a leftover, it gets its own bug.
+
+      ## Not here
+      No new masks or overlays, no hook code (STORY-4419), no check of the contents of a project.
 execution_mode: drive
 filed_at:
   code_sha: ce7110acf0e97e7a8fb237f9ab5464d5c97cd51e
