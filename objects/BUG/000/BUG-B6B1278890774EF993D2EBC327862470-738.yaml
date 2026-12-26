@@ -10,12 +10,12 @@ description: |-
   2. The .aida folder itself is missing or cannot be read, .aida/agents cannot be read or is not a folder (a dangling link included), or a row file is unreadable or invalid: the listing stays incomplete, as today.
   3. The read creates nothing.
   Workaround until then: mkdir -p .aida/agents. Same rule as BUG-2970 for a missing lease folder.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T22:30:22.867899379Z
-modified_at: 2026-12-26T01:16:03.461136411Z
+modified_at: 2026-12-26T01:25:00.397322028Z
 req_type: Bug
 comments:
 - id: 01a2afeb-50e0-7232-bc8a-4dfc8d2a4323
@@ -31,6 +31,12 @@ comments:
   modified_at: 2026-12-26T01:16:03.461136411Z
   session_id: 01a2afa5ad9c
   harness_version: codex-cli 0.167.0
+- id: 01a2aff3-7f6d-7202-8824-b7a44c5cf2b2
+  author: aida-publication-done
+  content: Implementer push 8642d0353176 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T01:25:00.397321512Z
+  modified_at: 2026-12-26T01:25:00.397321512Z
+  session_id: 01a2afa5ad9c
 history:
 - id: 01a2af54-0fbb-7d92-9b46-1d316fbf0148
   author: joe
@@ -50,6 +56,14 @@ history:
   session_id: 01a2afa5ad9c
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2aff3-7f6d-7202-8824-b79486b9faca
+  author: aida-publication-done
+  timestamp: 2026-12-26T01:25:00.397320006Z
+  session_id: 01a2afa5ad9c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
