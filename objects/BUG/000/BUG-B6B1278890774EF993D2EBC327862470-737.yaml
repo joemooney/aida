@@ -12,12 +12,12 @@ description: |
   2. That skip applies only if the generator is absent. A generator that exists and fails still refuses, as today.
   3. A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.
   4. In the AIDA repository itself nothing changes: a missing generator there refuses (the entry's own source files, Makefile included, are tracked in the base).
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-25T20:59:11.560836450Z
+modified_at: 2026-12-26T04:27:58.746418484Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -36,6 +36,13 @@ history:
   session_id: 01a2aeec-c637-7383-8b40-f41575652b17
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b09b-039a-7ca0-b532-031ea4ce7dbf
+  author: aida-session-start
+  timestamp: 2026-12-26T04:27:58.746416703Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
