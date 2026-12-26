@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3013",
+  "publishes": [
+    {
+      "at": "2026-12-26T07:41:07.326240315Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T05:34:24.926039950Z",
+      "spec": "BUG-3013",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6588,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b4785dc211860101cb8b48cf183798bc8fbe98db"
+      }
+    },
+    {
+      "ts": "2026-12-26T05:34:41.012859923Z",
+      "spec": "BUG-3013",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PARTIAL. Reviewed the full landed diff 5297957748c233a36c56832836ad0283d0c660a7 against main b20a62cd4517fb00611d61ab9ca6cd7a329293cf and checked the merge-base attribution. The one intervening commit touches agent_launch_prompt.rs only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations only.\n\nac698a63 unverified — test_missing_generator_keeps_files and test_deleted_mirror_stays_deleted cover simple skips. The seat test checks the content and second parent. Missing host notice, absent-target cases and publication coverage remain.\nac83476c unverified — test_failed_generator_refuses and test_include_runs_make cover literal targets and a positive include. A valid shared rule can now bypass a failed generator.\nac92afae unverified — test_conflict_requires_resolution and test_staged_markers_require_base_example cover unmerged entries and ordinary marker pairs. Existing examples mask new conflicts.\nac7f263f verified by test_missing_tracked_makefile_refuses, the pinned Makefile sync-templates rule and the three pinned Python generator paths. The base inventory keeps these entries mandatory and cli-help remains mandatory. Existing host overlays supply pinned generators.\nBUG-3013 bug protocol, the PR touches at least one test file — met by tests/test_repair_generated.py. All four supplied untraced rows have behavioral coverage in the diff with BUG-3013 traces. Reported commands were python3 -m unittest tests/test_repair_generated.py and cargo test --profile agent -p aida-cli-lib --lib -- bug_3013.\nThe new Makefile false skip regresses main. Both completing trailers require correction for partial work. BUG-3013 is done from publication. For partial landing the advisor should restore in-progress under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3013 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T06:09:23.610333462Z",
+      "spec": "BUG-3013",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6588,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a9df92192dfc9c70e74db136d56e8f2dac4f7c03"
+      }
+    },
+    {
+      "ts": "2026-12-26T07:40:52.261428692Z",
+      "spec": "BUG-3013",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "832b5817a01ec98fa79dda462f811bbfb02f3da7",
+        "pr": 6588,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
