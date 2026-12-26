@@ -461,6 +461,7 @@
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug2892_unchecked_receipt_mail_requires_no_read_evidence_and_known_owner": "Mailbox view behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug2986_role_list_reads": "Mailbox list behavior over a Git fixture with delivery records and receipts. Runs in FULL.",
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug2986_retained_names_bound_the_probes": "Mailbox list reads over a Git fixture with retained delivery folders. Runs in FULL.",
+  "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug2986_handle_rows_count_own_receipts": "Mailbox list behavior over a Git fixture with handle records and receipts. Runs in FULL.",
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug_032_own_view_dates_unstamped_and_seconds_scale_mail": "Mailbox view behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug_2921_canonical_mail_is_readable_whatever_the_umask": "Mailbox file-mode behavior test in a child process; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs::bug_2921_inbox_bounds_the_refused_files_and_skips_links": "Mailbox view behavior test over fixture stores; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
