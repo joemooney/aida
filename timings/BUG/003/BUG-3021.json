@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3021",
+  "publishes": [
+    {
+      "at": "2026-12-26T23:11:24.787839782Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T16:05:23.936339328Z",
+      "spec": "BUG-3021",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-26T18:02:04.167611939Z",
+      "spec": "BUG-3021",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-26T18:32:32.541440523Z",
+      "spec": "BUG-3021",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6605,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6b34d95e5f5ad2230c3957acd018a4c4a8e34412"
+      }
+    },
+    {
+      "ts": "2026-12-26T18:32:47.862261962Z",
+      "spec": "BUG-3021",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL — BUG-3021 (BUG-b6b1278890774ef993d2ebc327862470-745). Round 1, head 6b34d95e5f5ad2230c3957acd018a4c4a8e34412. Reviewed the complete landing diff from main 711525a5bc3209dd1847bd0691a576c9a6bc22c6 to tree 520e85e4b02dbd7d041033f0c21f3de15a731c3c. The one intervening base commit does not affect these findings. CI pending at review time. Source review and PR evidence only.\nacb7fd76 verified by the two scoped spawns and caller execution at status_awaiting.rs:1845, the three-party rendezvous in cargo test -p aida-cli-lib bug_3021_the_awaiting_sections_run_side_by_side, and the PR's reported M1 and M2 failures. The fixture checks entry only.\nacdeb9a8 verified by PR measurements on the real project, 35.5/35.9/34.9 s before and 18.6/17.9/17.0 s after, with 17.8 s on the PR binary. The timing evidence is manual.\nac390d56 unverified — the PR reports matching sorted JSON apart from elapsed fields, but the initialized-project debug path panics and the worker loses caller cache observations in release builds.\nThe supplied untraced list has new concurrency coverage for acb7fd76. Timing and output parity still lack tests in the diff. BUG-3021 is in-progress. Both the title and sole commit subject claim completion. Fix the cache boundary and cover a populated checkout, or use Refs for partial work.",
+        "recovery_hint": "address the review findings, move BUG-3021 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T19:59:10.552852735Z",
+      "spec": "BUG-3021",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-26T21:22:52.765517342Z",
+      "spec": "BUG-3021",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6611,
+        "verdict": "APPROVED",
+        "reviewed_sha": "94092082ffbbdae898e42297ffd79faec78d882e"
+      }
+    },
+    {
+      "ts": "2026-12-26T23:10:58.407501986Z",
+      "spec": "BUG-3021",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8712c1b312913cc63e7e8ae9e602dbba2df18236",
+        "pr": 6611,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
