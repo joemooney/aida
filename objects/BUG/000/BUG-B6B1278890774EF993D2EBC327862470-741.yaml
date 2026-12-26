@@ -1,0 +1,35 @@
+id: 01a2afee-5198-7070-92f5-c97427a51b92
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-741
+agreed_id: BUG-3017
+title: A codex lane that stops without declaring its work still gets it pushed and opened as an ordinary change request
+description: |
+  A codex implementer lane started with `aida queue work ... --no-human --vendor codex` stops on purpose, because a check that its brief demands has failed. It leaves its edits uncommitted, declares nothing for publication and says so in its last message. The host then commits the edits, pushes them and opens the change request. Its end line reads "pushed ... untested=true fast_gate=pass", like an ordinary delivery.
+
+  Seen on 2026-12-25 in another project (aida 0.17.0), reported by that project's product seat, log read. One file had the wrong hash; the change request contained a script with a syntax error, which the project's fast gate does not run. It was found by comparing hashes, not by AIDA.
+
+  Cause (read on main, not proved by a test): `native_post_exit_spec` and `post_exit_commit` (agent_launch.rs, ship_from_seat.rs) commit whatever a native codex implementer left pending, so that work is never lost. The publish step follows. Neither tells "ended without a declaration" (native_publication.rs) from "declared". Only a lane that runs `aida punt` is held back.
+
+  Wanted:
+  1. Pending work is still committed locally and kept, as today.
+  2. A lane that exits cleanly without a publication declaration and without a punt does not end as an ordinary delivery. Either it is not published and the spec goes to needs-attention, or the change request is opened as a draft and says at the top that the lane did not declare it. The advisor decides which.
+  3. The lane's last message is kept with it: in the needs-attention reason or in the change request.
+  4. A lane with a declaration publishes exactly as today. A lane that crashed or was cut off is treated as today.
+  5. The lane is told the path of its brief file. In the case above it had only the text, copied a diff by hand and introduced the wrong bytes that way.
+
+  Open before a brief: how often do healthy lanes end without a declaration today? If often, only the draft form is acceptable.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T01:19:20.984208835Z
+modified_at: 2026-12-26T01:19:20.984208835Z
+req_type: Bug
+filed_at:
+  code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c7ccf21245b
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
