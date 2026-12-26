@@ -87,11 +87,26 @@ pub fn id_key(id: &str) -> String {
 /// Whether `a` and `b` name the same spec: numeric identity for ID-shaped
 /// input, case-insensitive text equality otherwise.
 pub fn same_id(a: &str, b: &str) -> bool {
+    // Equal ids have equal text after the last `-`, leading zeros aside. This
+    // turns away nearly every row of a whole-store lookup without parsing it.
+    // trace:BUG-3008 | ai:claude
+    if !id_tail(a).eq_ignore_ascii_case(id_tail(b)) {
+        return false;
+    }
     match (IdKey::parse(a), IdKey::parse(b)) {
         (Some(x), Some(y)) => x == y,
         (None, None) => a.trim().eq_ignore_ascii_case(b.trim()),
         _ => false,
     }
+}
+
+/// The text after the last `-` without leading zeros; the whole text when
+/// there is no `-`.
+fn id_tail(id: &str) -> &str {
+    let id = id.trim();
+    id.rsplit_once('-')
+        .map_or(id, |(_, tail)| tail)
+        .trim_start_matches('0')
 }
 
 /// Refusal raised when a new ID's number is already held by another spec
@@ -310,6 +325,20 @@ pub fn render_id(id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-3008 | ai:claude
+    #[test]
+    fn bug_3008_quick_reject_keeps_the_identity_rule() {
+        let ids = "TASK-42|task-0042| TASK-42 |TASK-420|TASK-4|BUG-42|FR-1-042|FR-1-42|FR-2-42\
+                   |TASK-0|TASK-000|TASK-|TASK|42|0042|-42|1-42|$USER-001|$user-1|hello|HELLO\
+                   |a-b|A-B|a-0b||0|00";
+        let ids: Vec<&str> = ids.split('|').collect();
+        for a in &ids {
+            for b in &ids {
+                assert_eq!(same_id(a, b), id_key(a) == id_key(b), "{a:?} / {b:?}");
+            }
+        }
+    }
 
     #[test]
     fn leading_zeros_are_insignificant() {
