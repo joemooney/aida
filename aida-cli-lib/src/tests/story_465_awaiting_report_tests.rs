@@ -820,3 +820,35 @@ fn urgent_role_mail_counts_as_urgent_direct_mail() {
     let line = report.compact_line().unwrap();
     assert!(line.contains("1 mail to advisor (1 urgent)"), "{line}");
 }
+
+// BUG-3021: each section waits until all three have started, so run one after
+// another they time out, and a builder that skips `side_by_side` never calls
+// the hook. trace:BUG-3021 | ai:claude
+#[test]
+fn bug_3021_the_awaiting_sections_run_side_by_side() {
+    use std::sync::{Arc, Condvar, Mutex};
+    let _env = awaiting_clean_env();
+    let dir = tempdir().unwrap();
+    let backend = open_backend(dir.path());
+    // (sections started, sections that saw all three start in time)
+    let met = Arc::new((Mutex::new((0, 0)), Condvar::new()));
+    let seen = Arc::clone(&met);
+    let hook: crate::status_awaiting::SectionHook = Arc::new(move || {
+        let (lock, all) = &*seen;
+        let mut started = lock.lock().unwrap();
+        started.0 += 1;
+        all.notify_all();
+        let wait = std::time::Duration::from_secs(10);
+        let (mut met, timeout) = all.wait_timeout_while(started, wait, |s| s.0 < 3).unwrap();
+        met.1 += usize::from(!timeout.timed_out());
+    });
+    crate::status_awaiting::SECTION_ENTERED.with(|h| *h.borrow_mut() = Some(hook));
+
+    collect_awaiting_report(dir.path(), &backend, &empty_user_ctx(None), true);
+
+    assert_eq!(
+        *met.0.lock().unwrap(),
+        (3, 3),
+        "the three sections run at once"
+    );
+}

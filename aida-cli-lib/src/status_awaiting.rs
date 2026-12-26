@@ -1088,25 +1088,27 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // The per-turn notice has a hard latency contract. Branch divergence walks
     // spawn git processes and can exceed that budget in a busy repository; the
     // full awaiting/status views retain this channel. trace:BUG-1239 | ai:codex
-    let (unshipped_work, unshipped_work_scan) = if notice_fast {
-        (Vec::new(), None)
-    } else {
-        // BUG-1288: bound the wall clock this scan may spend, not which
-        // branches are eligible for it — the candidate set is exactly the
-        // one PR #1999 (STORY-1368) widened it to. A repo whose candidate
-        // population has since grown large enough to blow the budget gets a
-        // truncated-but-honest scan (`unshipped_work_scan.complete: false`)
-        // instead of a multi-minute block; see
-        // `collect_unshipped_work_items_bounded`. trace:BUG-1288 | ai:claude
-        let deadline = std::time::Instant::now() + unshipped_work_scan_budget();
-        let (items, status) = collect_unshipped_work_items_bounded(
-            project_root,
-            &summaries,
-            no_ci,
-            !no_ci,
-            Some(deadline),
-        );
-        (items, Some(status))
+    let unshipped_section = || {
+        if notice_fast {
+            (Vec::new(), None)
+        } else {
+            // BUG-1288: bound the wall clock this scan may spend, not which
+            // branches are eligible for it — the candidate set is exactly the
+            // one PR #1999 (STORY-1368) widened it to. A repo whose candidate
+            // population has since grown large enough to blow the budget gets a
+            // truncated-but-honest scan (`unshipped_work_scan.complete: false`)
+            // instead of a multi-minute block; see
+            // `collect_unshipped_work_items_bounded`. trace:BUG-1288 | ai:claude
+            let deadline = std::time::Instant::now() + unshipped_work_scan_budget();
+            let (items, status) = collect_unshipped_work_items_bounded(
+                project_root,
+                &summaries,
+                no_ci,
+                !no_ci,
+                Some(deadline),
+            );
+            (items, Some(status))
+        }
     };
     // trace:STORY-1043 | ai:codex
     let nightly_red = nightly_handle.and_then(|handle| handle.join().ok().flatten());
@@ -1116,59 +1118,61 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // branch owner still needs an operator-visible repair route. This is a
     // full-report channel only because it depends on the forge snapshot.
     // trace:TASK-192 | ai:codex
-    let unowned_failing_prs = if notice_fast || no_ci {
-        Vec::new()
-    } else {
-        let routed_prs = reviewer_queue_story_ids(project_root).map(|queued_story_ids| {
-            let queued_story_ids: std::collections::HashSet<String> = queued_story_ids
-                .into_iter()
+    let unowned_section = || {
+        if notice_fast || no_ci {
+            Vec::new()
+        } else {
+            let routed_prs = reviewer_queue_story_ids(project_root).map(|queued_story_ids| {
+                let queued_story_ids: std::collections::HashSet<String> = queued_story_ids
+                    .into_iter()
+                    .map(|id| id.to_ascii_uppercase())
+                    .collect();
+                summaries
+                    .iter()
+                    .filter(|summary| {
+                        summary
+                            .agreed_id
+                            .as_deref()
+                            .or(summary.spec_id.as_deref())
+                            .is_some_and(|id| queued_story_ids.contains(&id.to_ascii_uppercase()))
+                    })
+                    .filter_map(|summary| parse_review_story_pr_number(&summary.title))
+                    .collect::<std::collections::HashSet<u64>>()
+            });
+            let live_branches = live_owned_branches(project_root);
+            // BUG-1514: the general form of the two-way inconsistency (acceptance
+            // #1) — a spec already marked Done whose PR title names it is red
+            // regardless of who owns/reviews the branch. Built from the spec ids
+            // in the PR title (the same trailer convention `aida pr` writes), so
+            // it costs no extra `gh` calls beyond the snapshot already fetched.
+            // trace:BUG-1514 | ai:claude
+            let done_spec_ids: std::collections::HashSet<String> = summaries
+                .iter()
+                .filter(|s| s.status.eq_ignore_ascii_case("done"))
+                .flat_map(|s| [s.spec_id.clone(), s.agreed_id.clone()])
+                .flatten()
                 .map(|id| id.to_ascii_uppercase())
                 .collect();
-            summaries
-                .iter()
-                .filter(|summary| {
-                    summary
-                        .agreed_id
-                        .as_deref()
-                        .or(summary.spec_id.as_deref())
-                        .is_some_and(|id| queued_story_ids.contains(&id.to_ascii_uppercase()))
-                })
-                .filter_map(|summary| parse_review_story_pr_number(&summary.title))
-                .collect::<std::collections::HashSet<u64>>()
-        });
-        let live_branches = live_owned_branches(project_root);
-        // BUG-1514: the general form of the two-way inconsistency (acceptance
-        // #1) — a spec already marked Done whose PR title names it is red
-        // regardless of who owns/reviews the branch. Built from the spec ids
-        // in the PR title (the same trailer convention `aida pr` writes), so
-        // it costs no extra `gh` calls beyond the snapshot already fetched.
-        // trace:BUG-1514 | ai:claude
-        let done_spec_ids: std::collections::HashSet<String> = summaries
-            .iter()
-            .filter(|s| s.status.eq_ignore_ascii_case("done"))
-            .flat_map(|s| [s.spec_id.clone(), s.agreed_id.clone()])
-            .flatten()
-            .map(|id| id.to_ascii_uppercase())
-            .collect();
-        let candidates: Vec<awaiting_you::UnownedFailingPrCandidate> =
-            collect_open_prs(project_root)
-                .by_branch
-                .into_values()
-                .map(|pr| {
-                    let done_spec = pr_ship::extract_spec_ids_from_text(&pr.title)
-                        .into_iter()
-                        .find(|id| done_spec_ids.contains(id));
-                    awaiting_you::UnownedFailingPrCandidate {
-                        has_local_verdict: pr_has_local_verdict(project_root, pr.number),
-                        held: pr_has_merge_hold(project_root, &pr),
-                        route: reviewer_route_for_pr(routed_prs.as_ref(), pr.number),
-                        actively_owned: live_branches.contains(&pr.head_branch),
-                        done_spec,
-                        pr,
-                    }
-                })
-                .collect();
-        awaiting_you::classify_unowned_failing_prs(&candidates, chrono::Utc::now())
+            let candidates: Vec<awaiting_you::UnownedFailingPrCandidate> =
+                collect_open_prs(project_root)
+                    .by_branch
+                    .into_values()
+                    .map(|pr| {
+                        let done_spec = pr_ship::extract_spec_ids_from_text(&pr.title)
+                            .into_iter()
+                            .find(|id| done_spec_ids.contains(id));
+                        awaiting_you::UnownedFailingPrCandidate {
+                            has_local_verdict: pr_has_local_verdict(project_root, pr.number),
+                            held: pr_has_merge_hold(project_root, &pr),
+                            route: reviewer_route_for_pr(routed_prs.as_ref(), pr.number),
+                            actively_owned: live_branches.contains(&pr.head_branch),
+                            done_spec,
+                            pr,
+                        }
+                    })
+                    .collect();
+            awaiting_you::classify_unowned_failing_prs(&candidates, chrono::Utc::now())
+        }
     };
 
     // STORY-1419: PRs whose rework has landed on a refusal this seat recorded.
@@ -1225,35 +1229,44 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // (driver `idle`, idle past `[awaiting] idle_in_progress_hours`). A spec
     // listed there is dropped from the orphan list so it is reported once.
     // trace:STORY-1680 | ai:claude
-    let (orphaned_in_progress, idle_in_progress) = if notice_fast {
-        (Vec::new(), Vec::new())
-    } else {
-        let (_rows, orphans) = gather_running_work(project_root);
-        let idle = crate::idle_in_progress::collect_idle_in_progress(
-            project_root,
-            backend,
-            &orphans,
-            chrono::Utc::now(),
-        );
-        let orphans = crate::idle_in_progress::orphans_not_idle(orphans, &idle);
-        let orphaned = orphaned_in_progress_items(orphans, |spec| {
-            summaries
-                .iter()
-                .find(|s| {
-                    s.agreed_id.as_deref() == Some(spec) || s.spec_id.as_deref() == Some(spec)
-                })
-                .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s.modified_at).ok())
-                .map(|t| {
-                    let secs = chrono::Utc::now()
-                        .signed_duration_since(t.with_timezone(&chrono::Utc))
-                        .num_seconds()
-                        .max(0) as u64;
-                    format!("last touched {} ago", humanize_duration_secs(secs))
-                })
-                .unwrap_or_else(|| "last-touched time unknown".to_string())
-        });
-        (orphaned, idle)
+    let orphan_section = || {
+        if notice_fast {
+            (Vec::new(), Vec::new())
+        } else {
+            let (_rows, orphans) = gather_running_work(project_root);
+            let idle = crate::idle_in_progress::collect_idle_in_progress(
+                project_root,
+                backend,
+                &orphans,
+                chrono::Utc::now(),
+            );
+            let orphans = crate::idle_in_progress::orphans_not_idle(orphans, &idle);
+            let orphaned = orphaned_in_progress_items(orphans, |spec| {
+                summaries
+                    .iter()
+                    .find(|s| {
+                        s.agreed_id.as_deref() == Some(spec) || s.spec_id.as_deref() == Some(spec)
+                    })
+                    .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s.modified_at).ok())
+                    .map(|t| {
+                        let secs = chrono::Utc::now()
+                            .signed_duration_since(t.with_timezone(&chrono::Utc))
+                            .num_seconds()
+                            .max(0) as u64;
+                        format!("last touched {} ago", humanize_duration_secs(secs))
+                    })
+                    .unwrap_or_else(|| "last-touched time unknown".to_string())
+            });
+            (orphaned, idle)
+        }
     };
+    // BUG-3021: the three sections only wait on child processes and share no
+    // results, so they run side by side. trace:BUG-3021 | ai:claude
+    let (
+        (unshipped_work, unshipped_work_scan),
+        unowned_failing_prs,
+        (orphaned_in_progress, idle_in_progress),
+    ) = side_by_side(unshipped_section, unowned_section, orphan_section);
 
     // TASK-1454: cheap on every path (see doc comment) — computed
     // unconditionally, including on the notice-fast path, unlike
@@ -1818,6 +1831,48 @@ pub(crate) fn unshipped_work_scan_budget() -> std::time::Duration {
 
 /// PURE: the notice's always-on leading line. Separated so the exact contract
 /// shape is unit-testable without a clock or stdin.
+/// Runs `a` and `b` on scoped threads and `c` here, so their child processes
+/// overlap; a panic is re-raised with its own payload, as when run in turn.
+// A section moved to a thread must not read the store cache: the read
+// settings live on the calling thread. trace:BUG-3021 | ai:claude
+pub(crate) fn side_by_side<A: Send, B: Send, C>(
+    a: impl FnOnce() -> A + Send,
+    b: impl FnOnce() -> B + Send,
+    c: impl FnOnce() -> C,
+) -> (A, B, C) {
+    let hook = SECTION_ENTERED.with(|hook| hook.borrow().clone());
+    let enter = || hook.iter().for_each(|hook| hook());
+    std::thread::scope(|scope| {
+        let a = scope.spawn(|| on_own_thread(&enter, a));
+        let b = scope.spawn(|| on_own_thread(&enter, b));
+        enter();
+        let c = c();
+        (rejoin(a), rejoin(b), c)
+    })
+}
+
+fn rejoin<T>(handle: std::thread::ScopedJoinHandle<'_, T>) -> T {
+    handle
+        .join()
+        .unwrap_or_else(|p| std::panic::resume_unwind(p))
+}
+
+fn on_own_thread<T>(enter: &(impl Fn() + Sync), section: impl FnOnce() -> T) -> T {
+    enter();
+    let out = section();
+    let read = aida_core::db::cache_refresh::cache_read_touched();
+    debug_assert!(!read, "a section on its own thread read the store cache");
+    out
+}
+
+pub(crate) type SectionHook = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+thread_local! {
+    /// Test seam: called as each section of [`side_by_side`] starts.
+    pub(crate) static SECTION_ENTERED: std::cell::RefCell<Option<SectionHook>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 pub(crate) fn format_notice_time_line(when: &str, label: &str) -> String {
     format!("Current date/time: {when}. Timing: {label}.")
 }
