@@ -20,10 +20,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T07:03:58.756611844Z
+modified_at: 2026-12-26T07:45:06.941134243Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2bf955d8
+- deferred-comment:finding-hash:6ec4be03
 comments:
 - id: 01a2b0f6-ac76-76a3-8921-bafc25db5ebe
   author: dirtlab
@@ -76,6 +77,18 @@ comments:
   created_at: 2026-12-26T07:03:23.189227983Z
   modified_at: 2026-12-26T07:03:23.189227983Z
   session_id: 01a2b126f298
+- id: 01a2b14f-7f7d-7f41-9a62-24449901f410
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ec4be03
+
+    from-review:PR-6590
+    Reviewed sha: ef34dd0f7bb0abe31857c8312dfb6684b9a4bd3d
+
+    BUG-3018 AC1 says 'If there is none for the head, the checks count as not yet registered, and the wait goes on within its time limit'. In the new two-read fixture in forge_tests_inline_tests.rs, keep the first matching pipeline for head A and replace the second response with HTTP 200 and []. Registration succeeds, then forge.rs:4308–4309 and 4837–4839 return empty rows. ci_gate.rs:620–622 sees no pending or red checks and returns Success even with a zero wait budget. Expected a timeout. Keep the initial empty registration behavior and make an empty settlement read pending. Add this case alongside the foreign-only replacement.
+  created_at: 2026-12-26T07:45:06.941130378Z
+  modified_at: 2026-12-26T07:45:06.941130378Z
+  session_id: 01a2b14d4cd2
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
   author: aida-session-start
