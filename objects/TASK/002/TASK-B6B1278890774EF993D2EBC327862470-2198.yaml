@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T02:23:57.819963935Z
-modified_at: 2026-12-26T04:01:15.169994392Z
+modified_at: 2026-12-26T04:02:17.049020017Z
 req_type: Task
 relationships:
 - rel_type:
@@ -48,6 +48,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2198-stalls-ci` at head `2465a3589948e503e7a80e392d38ab9d5fc2b54b`.'
   created_at: 2026-12-26T04:01:15.169988563Z
   modified_at: 2026-12-26T04:01:15.169988563Z
+  session_id: 01a2b042c6be
+- id: 01a2b083-7d59-7c92-ab69-fdca73a2e135
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2198-stalls-ci` at head `unavailable`.'
+  created_at: 2026-12-26T04:02:17.049013387Z
+  modified_at: 2026-12-26T04:02:17.049013387Z
   session_id: 01a2b042c6be
 history:
 - id: 01a2b040-726f-7d50-944f-be9afe66bdd9
