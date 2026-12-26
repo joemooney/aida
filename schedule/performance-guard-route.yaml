@@ -1,26 +1,7 @@
 job: performance-guard-route
-last_run: 2026-12-26T18:28:01.750289204Z
+last_run: 2026-12-26T18:33:56.945707054Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-due_since: 2026-12-26T18:30:14.693691650Z
-due_reason: on CronJobFailed:performance-guard
-due_failure:
-  trip_id: performance-guard@2026-12-26T18:26:08.988647890Z
-  performance:
-  - command: show
-    budget_ms: 2000
-    over_budget: 30
-    denominator: 1528
-    proportion_millipercent: 1963
-    tolerated_millipercent: 10000
-    window_hours: 24
-    worst_ms: 20417
-    excluded_samples: 0
-    lineage_scoped: true
-    ceiling_ms: 5000
-    ceiling_breached: true
-  job: performance-guard
-  error: 'exit 1: '
