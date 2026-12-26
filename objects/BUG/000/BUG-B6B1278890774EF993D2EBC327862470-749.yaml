@@ -1,0 +1,35 @@
+id: 01a2b3a2-0e9c-70a0-844f-86101a42ea71
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-749
+agreed_id: BUG-3025
+title: aida awaiting spends 10 seconds of every run on a search that never reports anything
+description: |-
+  `aida awaiting` spends 10 s of every normal run on a search for unshipped branches and never reports one. Measured on 2026-12-26 in this project, read-only:
+  - With its 10 s limit it looks at the 16 newest of 96 candidates and reports 0, in every run.
+  - Without the limit it takes 113 s and reports 47 of 99. 38 of these belong to closed pull requests (landed by squash or given up), 6 to finished or parked specs, 1 is work in progress. At most 2 are really unshipped, and both are known and parked on purpose.
+
+  The same search also runs in `aida gc`, in the session hygiene job and at the end of a session. Those stay.
+
+  ## Acceptance criteria
+  1. A normal `aida awaiting` run does not search for unshipped branches and starts no git process for it. A test goes red if it does.
+  2. The text and JSON output of `aida awaiting` do not claim that the search ran: no "incomplete" line, and the JSON says that it was not run.
+  3. `aida gc`, the session hygiene job and the end of a session report unshipped work as before.
+  4. The code that only `aida awaiting` used for this (limit, setting, order) is removed if nobody else uses it.
+
+  ## Not here
+  The wrong hits of the search itself (squash landings look unshipped).
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T18:34:31.964416371Z
+modified_at: 2026-12-26T18:34:31.964416371Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 38e2aa5628f
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
