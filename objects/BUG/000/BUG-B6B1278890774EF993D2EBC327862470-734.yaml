@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T03:12:17.597566315Z
+modified_at: 2026-12-26T03:12:34.364836928Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:34f368af
@@ -86,6 +86,12 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Publication veto under the binding pickup brief. The first mutation job j20261226T022926038-2-0-5feb14c279b2 timed out at 900s with exit 124 during compilation, before any test executed. The runner reported seed: overlay-stale because the primary rewrote a file in pinned generation agent-9f45444a6fe8ce7f in place. The host must provide a fresh build generation and runner for the required mutation evidence and final gates. I restored the original implementation and left the three-file part 1 diff uncommitted. Keep BUG-3010 open.. No triage reason was given.'
   created_at: 2026-12-26T03:12:17.597556016Z
   modified_at: 2026-12-26T03:12:17.597556016Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b055-fb3a-7b23-a03d-97cdc4727cf3
+  author: joe
+  content: 'Advisor ruling, PR 6583 round 1: a label match counts only when the subject is not empty, not a plan commit and not bookkeeping (update plus any spec ID, any case and spacing). Part 2 also takes: lowercase label spelling and an older number width.'
+  created_at: 2026-12-26T03:12:34.364836928Z
+  modified_at: 2026-12-26T03:12:34.364836928Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
