@@ -1,0 +1,31 @@
+id: 01a2b3a2-4447-7e53-874e-1eefb66d9fb6
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-750
+agreed_id: BUG-3026
+title: A failed role step inside eval runs its own error message as shell commands
+description: |-
+  Measured with 0.17.0 (44404c767c0 minus docs), empty home, real terminal, project initialized without a terminal (as an agent does it): `eval "$(command aida role enter advisor)"` is refused, because the project has no team roster. The refusal is printed to standard output (compact form, because standard output is captured), so the shell executes the message. Seen: `advisor: command not found`, `.aida-store: Is a directory`, and the command in backquotes, `aida team allow-seat`, was really started by the shell. The user never sees the reason.
+
+  `aida init` and the refusals of `aida done` and others print exactly this eval form. The same holds for every command whose output is meant for eval: role enter, role end, role add, session start, session end, worktree enter, worktree exit, dev activate, dev deactivate.
+
+  `aida add` already has the switch that is needed (`refusal_to_stderr` in cli_entry.rs).
+
+  Acceptance:
+  - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error.
+  - By hand: the eval form in a project without a team roster shows the reason and runs nothing.
+  - Other commands keep their error on standard output in the compact form.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T18:34:45.703267123Z
+modified_at: 2026-12-26T18:34:45.703267123Z
+req_type: Bug
+filed_at:
+  code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 38e2aa5628f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
