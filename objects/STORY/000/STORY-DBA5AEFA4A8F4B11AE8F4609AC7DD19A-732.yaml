@@ -1,5 +1,6 @@
 id: 01a2afea-f671-7180-987a-65a00245b555
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-732
+agreed_id: STORY-4568
 title: 'Review PR-6577: [AI:codex] fix(queue): preserve verification steps on read errors and clarify done help (BUG-3009)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2af87`) for branch `bug-3009-test-plan-steps`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T01:15:54.543693242Z
   session_id: 01a2af875c31
+  changes: []
+- id: 01a2afed-dccb-7e00-be8a-320c609cb77b
+  author: joe
+  timestamp: 2026-12-26T01:18:51.083591155Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
