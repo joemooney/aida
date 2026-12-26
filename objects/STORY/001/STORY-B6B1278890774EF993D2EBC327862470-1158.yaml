@@ -26,11 +26,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T08:44:34.000479840Z
+modified_at: 2026-12-26T08:48:57.051613062Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0a68e4a9
 - deferred-comment:finding-hash:19aa67c4
 - deferred-comment:finding-hash:1faa2899
+- deferred-comment:finding-hash:32616a90
 - deferred-comment:finding-hash:3fbf76f1
 - deferred-comment:finding-hash:475b3eb9
 - deferred-comment:finding-hash:4dbde43b
@@ -39,6 +41,8 @@ tags:
 - deferred-comment:finding-hash:9390fe4f
 - deferred-comment:finding-hash:94b6e42d
 - deferred-comment:finding-hash:a369c77c
+- deferred-comment:finding-hash:d187226b
+- deferred-comment:finding-hash:e3840da1
 - deferred-comment:finding-hash:ff9d2601
 - grants
 - rotation
@@ -376,6 +380,54 @@ comments:
   modified_at: 2026-12-26T08:44:34.000474596Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b189-ef2c-79a2-8160-d3c335b823e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d187226b
+
+    from-review:PR-6592
+    Reviewed sha: 7cfd5f9ab2636385cdd958b8693b192c37cd5c85
+
+    STORY-HOME-1158 AC6, “Callers can detect the support without starting anything.” The claimed dry command `aida agent new claude --rotate --resume adv-1 --no-exec` and its codex equivalent should reach the new preview in agent_launch.rs:3447–3454,3493–3498. Both fail argument parsing because agent_launch_args.rs:1377,1395 make rotate conflict with noexec. Main 45e8bc3474eff58400a8231404683b1e5bb097f9 also refuses this combination. Permit this specific triple while preserving the other rotation conflicts.
+  created_at: 2026-12-26T08:48:56.620366116Z
+  modified_at: 2026-12-26T08:48:56.620366116Z
+  session_id: 01a2b186ef5d
+- id: 01a2b189-efbb-7a21-8d84-647e244e67d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32616a90
+
+    from-review:PR-6592
+    Reviewed sha: 7cfd5f9ab2636385cdd958b8693b192c37cd5c85
+
+    STORY-HOME-1158 AC1, “same conversation, role, handle and rotation”, dry selection only. The PR promises `latest` within `--role` only if given. With a valid operator grant delegating advisor, a dead advisor adv-1 and no --role, the new RestoreAsk at agent_launch.rs:3496 receives the shell's operator role via dispatch at 1288–1300 and role.rs:957–969. After the parser fix, latest filters out adv-1 and an explicit handle fails the role comparison at agent_restore_proof.rs:146,185. In a pipe the vendor wrappers at 2940 and 3089 supply implementer instead (role.rs:1037–1043). Preserve the typed option separately, derive the restore role from the row and check the parent against it. Main 45e8bc3474eff58400a8231404683b1e5bb097f9 had no dry restore.
+  created_at: 2026-12-26T08:48:56.763972067Z
+  modified_at: 2026-12-26T08:48:56.763972067Z
+  session_id: 01a2b186ef5d
+- id: 01a2b189-f04b-7321-b86f-75f0307444a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a68e4a9
+
+    from-review:PR-6592
+    Reviewed sha: 7cfd5f9ab2636385cdd958b8693b192c37cd5c85
+
+    STORY-HOME-1158 rule 6, “every command printed works as printed.” Select dead codex-11 by ID with handle adv-1 while codex-12 is alive under the same handle. The new Alive advice in agent_restore_proof.rs:245 tells the caller to stop adv-1 and retry. agent_registry_root.rs:858–894 matches both rows and reaps the dead one through agent_registry.rs:2025–2029. The retry loses codex-11. For a live chosen row the stop also removes that row at agent_registry_root.rs:952–954. Main 45e8bc3474eff58400a8231404683b1e5bb097f9 had the same stop behavior but did not recommend it here. Give guidance that preserves the target and avoids stopping every holder of the handle.
+  created_at: 2026-12-26T08:48:56.907554326Z
+  modified_at: 2026-12-26T08:48:56.907554326Z
+  session_id: 01a2b186ef5d
+- id: 01a2b189-f0db-77b3-b949-28ee0d1645ec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e3840da1
+
+    from-review:PR-6592
+    Reviewed sha: 7cfd5f9ab2636385cdd958b8693b192c37cd5c85
+
+    STORY-HOME-1158 rule 6, “the plain resume command that works today.” For an ended Claude row with only claude_session_id, no native_session_id and missing process identity, the new refusal at agent_restore_proof.rs:246,272–276 prints `aida agent new claude --resume claude-11` as the remaining option. conversation() accepts that row at 127–133 and the plain resolver accepts it at agent_registry.rs:1918–1924,2458–2469, but agent_launch.rs:1609–1614 then refuses for missing native session ID. Main 45e8bc3474eff58400a8231404683b1e5bb097f9 already had that limitation. Check the actual fallback's prerequisites before suggesting it.
+  created_at: 2026-12-26T08:48:57.051609082Z
+  modified_at: 2026-12-26T08:48:57.051609082Z
+  session_id: 01a2b186ef5d
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
