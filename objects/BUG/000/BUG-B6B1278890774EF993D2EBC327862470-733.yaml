@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-26T01:15:57.656789914Z
+modified_at: 2026-12-26T01:17:18.930878540Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -47,6 +47,12 @@ comments:
   content: Implementer push 7b93a381d962 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T01:15:05.868246001Z
   modified_at: 2026-12-26T01:15:05.868246001Z
+  session_id: 01a2af875c31
+- id: 01a2afec-74d2-75d3-b63e-7c20f79b7b21
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3009-test-plan-steps` at head `7b93a381d962758b7c21c33787dc2a07e0194c84`.'
+  created_at: 2026-12-26T01:17:18.930874174Z
+  modified_at: 2026-12-26T01:17:18.930874174Z
   session_id: 01a2af875c31
 history:
 - id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
