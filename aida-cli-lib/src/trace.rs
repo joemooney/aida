@@ -1064,9 +1064,15 @@ pub(crate) fn collect_git_linkage_with_drift_until(
     filed_at: Option<&aida_core::FilingProvenance>,
     deadline: std::time::Instant,
 ) -> (GitLinkage, Option<String>) {
+    // trace:BUG-3022 | ai:codex — use the same spellings for the cache keys and Git.
+    let ids: Vec<_> = ids
+        .iter()
+        .flat_map(|id| crate::shipped_linkage::spellings(id))
+        .map(std::borrow::Cow::into_owned)
+        .collect();
     collect_git_linkage_inner(
         project_root,
-        ids,
+        &ids,
         true,
         Some(deadline),
         Some(filed_at),

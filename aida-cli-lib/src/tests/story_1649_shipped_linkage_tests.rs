@@ -529,6 +529,52 @@ fn bug_3011_completion() {
 // trace:BUG-3010 | ai:codex
 const NODE: &str = "0123456789abcdef0123456789abcdef";
 
+#[test]
+fn bug_3022_long_id_linkage() {
+    let upper = NODE.to_ascii_uppercase();
+    let id = format!("TASK-{upper}-001");
+    let ids = std::slice::from_ref(&id);
+    let req = task(&id);
+    let mut store = aida_core::models::RequirementsStore::new();
+    store.requirements.push(req.clone());
+    for spelling in [id.clone(), format!("TASK-{NODE}-001")] {
+        let (_tmp, root) = init_repo();
+        let show = || toon_show_linkage_for_status(&root, ids, None, false);
+        let shipped = || has_shipped_commit_on_default_branch(&root, ids);
+        let warned = || completion_linkage_warning(&root, &req).is_some();
+        for subject in [
+            format!("update {spelling}"),
+            format!("docs(plan): ({spelling})"),
+            format!("work ({spelling}0)"),
+            format!("work (TASK-A{upper}-001)"),
+            format!("work (TASK-{}-001)", "B".repeat(32)),
+            format!("work (TASK-{upper}-12)"),
+            "work (BUG-12-foo-3)".into(),
+        ] {
+            commit(&root, "a", &subject, &subject);
+            assert!(!shipped(), "{subject}");
+        }
+        assert!(show().contains("commits=0 files=0 "), "{}", show());
+        assert!(warned());
+        assert_eq!(scan_completed_without_commit(&root, &store, None).len(), 1);
+        let has = |id: String| has_shipped_commit_on_default_branch(&root, &[id]);
+        assert!(!has(format!("TASK-{upper}-1")));
+        assert!(has("BUG-12".into()));
+        commit(&root, "a", "code", &format!("feat: login ({spelling})"));
+        assert!(show().contains("commits=1 files=0 "), "{}", show());
+        assert!(shipped());
+        assert!(!warned());
+        assert!(scan_completed_without_commit(&root, &store, None).is_empty());
+        let (_tmp, root) = init_repo();
+        commit(&root, "a", &format!("// trace:{spelling}"), "login");
+        let line = toon_show_linkage_for_status(&root, ids, None, false);
+        assert!(line.contains("commits=0 files=1 "), "{line}");
+        commit(&root, "a", "code", &format!("work ({spelling} BUG-12)"));
+        let line = toon_show_linkage_line(&root, &[id.clone(), "BUG-12".into()]);
+        assert!(line.contains("commits=1 files=0 "), "{line}");
+    }
+}
+
 fn label_map() -> aida_core::node_alias::NodeAliasMap {
     let mut map = aida_core::node_alias::NodeAliasMap::default();
     map.set("HOME", NODE).unwrap();
@@ -600,4 +646,13 @@ fn bug_3010_git_calls() {
     let grep = "grep -I -F -z -e trace:TASK-1 main --";
     let expected = format!("{log} --\n{grep}\n{log} --grep TASK-HOME-1 --\n{grep}\n");
     assert_eq!(calls, expected);
+    let upper = format!("TASK-{}-001", NODE.to_ascii_uppercase());
+    let lower = format!("TASK-{NODE}-001");
+    let ids = HashSet::from([upper.clone()]);
+    read_ref(&root, "main", &ids, None, deadline, false);
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    assert_eq!(calls, format!(
+        "{expected}log main -F --pretty=format:%h%x1f%s%x1f%B%x1e --grep {upper} --grep {lower} --\n\
+         grep -I -F -z -e trace:{upper} -e trace:{lower} main --\n"
+    ));
 }
