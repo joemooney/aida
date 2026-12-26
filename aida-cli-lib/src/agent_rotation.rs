@@ -1224,6 +1224,19 @@ impl RotationRun {
         handle: &str,
         role: Option<&str>,
     ) -> Result<Self> {
+        Self::bind_restoring(project_root, handle, role, None)
+    }
+
+    /// A restore passes `keys`, the restored row's role and seat: the unread
+    /// mail of the handle's old recipient ID is handed to the new run, and
+    /// if a handover is not written the run is released.
+    // trace:STORY-HOME-1158 | ai:claude
+    pub(crate) fn bind_restoring(
+        project_root: &Path,
+        handle: &str,
+        role: Option<&str>,
+        keys: Option<&[String]>,
+    ) -> Result<Self> {
         use fs2::FileExt;
         // trace:BUG-2639 | ai:codex
         crate::agent_registry::maintain_allocation_records(project_root)?;
@@ -1237,11 +1250,23 @@ impl RotationRun {
         lock.flush()?;
         lock.lock_exclusive()
             .context("taking the rotation run lock")?;
-        if let Some(own) = crate::agent_handle::load_reservation(project_root, handle)
-            .filter(|r| r.launcher_pid == Some(pid) && r.native_session_id.is_none())
-        {
-            crate::agent_handle::release_unbound(project_root, &own)?;
+        let held = crate::agent_handle::load_reservation(project_root, handle);
+        let own = held
+            .as_ref()
+            .filter(|r| r.launcher_pid == Some(pid) && r.native_session_id.is_none());
+        // The launch's own reservation took the handle: the old ID is the one
+        // before. trace:STORY-HOME-1158 | ai:claude
+        let old = match own {
+            Some(own) => own.previous_recipients.last().cloned(),
+            None => held.as_ref().map(|r| r.recipient_id.clone()),
+        };
+        if let Some(own) = own {
+            crate::agent_handle::release_unbound(project_root, own)?;
         }
+        let seen = held.as_ref().map_or("", |r| r.recipient_id.as_str());
+        let restore = keys
+            .zip(old.as_deref())
+            .map(|(keys, old)| (seen, old, keys));
         let outcome = crate::relay_mail::bind_reusing(
             project_root,
             handle,
@@ -1250,16 +1275,24 @@ impl RotationRun {
             crate::relay_mail::PROTOCOL,
             None,
             role,
+            restore,
         )
         .with_context(|| format!("holding handle {handle} for rotation"))?;
-        Ok(Self {
+        let errors = outcome.reuse.as_ref().map(|r| r.handover_errors.join("; "));
+        let mut run = Self {
             project_root: project_root.to_path_buf(),
             run_id: outcome.run,
             capability: outcome.capability,
             lock_path,
             _lock: lock,
             ended: false,
-        })
+        };
+        if let Some(errors) = errors.filter(|e| !e.is_empty()) {
+            let e = anyhow::anyhow!("the seat's unread mail was not all handed over: {errors}");
+            run.block(&e)?;
+            return Err(e);
+        }
+        Ok(run)
     }
 
     /// Bind the next generation's seeded native session to the run.

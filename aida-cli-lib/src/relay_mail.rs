@@ -167,6 +167,10 @@ pub(crate) struct RelayRun {
     // trace:STORY-1843 | ai:claude
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) notices_settled: bool,
+    /// A restore's old recipient ID, until every handover from it is written.
+    // trace:STORY-HOME-1158 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) handover_from: Option<String>,
 }
 
 /// Whether a run's controller is alive, as this process can see it.
@@ -781,7 +785,14 @@ pub(crate) fn bind(
         protocol,
         None,
         None,
+        None,
     )
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Runs once in a bind, between the unread count and the namespace lock.
+    pub(crate) static AFTER_PLAN: std::cell::Cell<Option<Box<dyn FnOnce()>>> = std::cell::Cell::new(None);
 }
 
 /// Whether a newly bound run settles the fault of an earlier one; each is its
@@ -810,6 +821,9 @@ pub(crate) fn bind_reusing(
     protocol: &str,
     choice: Option<reuse::ReuseChoice>,
     rotation_role: Option<&str>,
+    // A restore: the handle's recipient when it was read, the old recipient
+    // ID, and the role/seat keys. trace:STORY-HOME-1158 | ai:claude
+    restore: Option<(&str, &str, &[String])>,
 ) -> Result<BindOutcome> {
     // The capability check comes before anything is observed or reserved.
     if protocol != PROTOCOL {
@@ -839,7 +853,12 @@ pub(crate) fn bind_reusing(
     // unread mail is counted now, with no lock held; the reservation it was
     // counted for is re-checked under the namespace lock below.
     // trace:STORY-1843 | ai:claude
-    let plan = reuse::plan_reuse(project_root, label, choice)?;
+    let plan = match restore {
+        Some((_, old, keys)) => Some(reuse::plan_restore(project_root, label, (old, keys))?),
+        None => reuse::plan_reuse(project_root, label, choice)?,
+    };
+    #[cfg(test)]
+    AFTER_PLAN.with(|hook| hook.take().map(|hook| hook()));
     let capability = new_capability()?;
     let capability_sha256 = capability_digest(&capability);
     let (run, plan) = {
@@ -873,7 +892,13 @@ pub(crate) fn bind_reusing(
         }
         // The decision above was about the run that held the label then.
         let previous = reuse::ended_run_of_label(project_root, label)?.map(|r| r.run_id);
-        if previous.as_deref() != plan.as_ref().map(|p| p.previous.as_str()) {
+        // A restore checks that the handle has not changed hands since it was read.
+        let now = agent_handle::checked_reservation(project_root, label)?.map(|r| r.recipient_id);
+        let changed = match restore {
+            Some((seen, ..)) => now.as_deref() != Some(seen),
+            None => previous.as_deref() != plan.as_ref().map(|p| p.previous.as_str()),
+        };
+        if changed {
             bail!("relay label `{label}` changed while it was checked; retry the bind");
         }
         let req = HandleRequest {
@@ -895,6 +920,7 @@ pub(crate) fn bind_reusing(
             children: Vec::new(),
             terminal: None,
             notices_settled: false,
+            handover_from: restore.map(|(_, old, _)| old.to_string()),
         };
         write_run(project_root, &run)?;
         // A successfully bound successor resolves the earlier faults it replaces.
@@ -918,6 +944,13 @@ pub(crate) fn bind_reusing(
     };
     // Handovers take the mailbox lifecycle lock: after the namespace lock.
     let reuse = plan.map(|plan| reuse::apply_reuse(project_root, plan, &run.run_id));
+    if restore.is_some() && reuse.as_ref().is_some_and(|r| r.handover_errors.is_empty()) {
+        let _lock = agent_handle::lock_namespace(project_root)?;
+        if let Some(mut done) = load_run(project_root, &run.run_id)? {
+            done.handover_from = None;
+            write_run(project_root, &done)?;
+        }
+    }
     Ok(BindOutcome {
         run: run.run_id,
         label: run.label,
@@ -1162,6 +1195,7 @@ pub(crate) fn handle_relay_mail_command(cmd: &RelayMailCommand) -> Result<()> {
                 run_lock,
                 protocol,
                 choice,
+                None,
                 None,
             )?;
             if let Some(reuse) = &out.reuse {

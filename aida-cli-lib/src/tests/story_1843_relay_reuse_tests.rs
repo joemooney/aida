@@ -83,6 +83,7 @@ fn rebind(project: &Path, lock: &HeldLock, choice: Option<ReuseChoice>) -> Resul
         PROTOCOL,
         choice,
         None,
+        None,
     )
 }
 
@@ -349,4 +350,145 @@ fn unreadable_read_receipts_make_the_count_unknown_and_record_no_notice() {
     assert!(!super::outbox::list_entries(&project, &first.run)
         .unwrap()
         .is_empty());
+}
+
+const KEYS: [&str; 2] = ["advisor", "seat:advisor"];
+
+/// A crashed seat under `seat-a`, a relay run or (`plain`) a seat without
+/// rotation. Unread with a record for its ID: m1 and m2 to the label (a plain
+/// seat's label mail has none), r1 to the role, s1 to the seat. Read: r2, m3.
+/// Not its own: o1, another reader's. No record: lr, l0, a broadcast.
+#[rustfmt::skip]
+fn crashed(p: &Path, plain: bool) -> String {
+    git(p, &["init", "-q"]);
+    git(p, &["commit", "-q", "--allow-empty", "-m", "init"]);
+    let lock = held_lock(p, "relay.lock");
+    let run = (!plain).then(|| bind(p, "seat-a", std::process::id(), &lock.path, PROTOCOL).unwrap());
+    // A plain seat that crashed long ago: its reservation is past the TTL.
+    let reserved = || crate::agent_handle::reserve_handle(p, &session_req("seat-a")).unwrap();
+    let reserved = || { let mut r = reserved(); r.reserved_at = chrono::DateTime::UNIX_EPOCH; crate::agent_handle::write_reservation(p, &r).map(|()| r).unwrap() };
+    let old = run.as_ref().map_or_else(|| reserved().recipient_id, |run| run.run.clone());
+    let (me, other) = (RecipientUuid::parse(&old).unwrap(), RecipientUuid::parse(&uuid::Uuid::new_v4().to_string()).unwrap());
+    let broadcast = aida_core::mailbox::Message { to: aida_core::mailbox::Recipient::Broadcast, ..message("b0", "x") };
+    for (id, to, reader) in [("r1", KEYS[0], &me), ("s1", KEYS[1], &me), ("r2", KEYS[0], &me), ("o1", KEYS[0], &other)] {
+        let record = aida_core::mailbox_delivery::DeliverySidecar::cohort(id, to, 10, std::slice::from_ref(reader));
+        crate::mailbox_store::write_message_with_deliveries(p, &message(id, to), Some(&record)).unwrap();
+    }
+    let label = |id| if plain { crate::mailbox_store::write_message_with_deliveries(p, &message(id, "seat-a"), None).unwrap() } else { send(p, id, "seat-a") };
+    ["m1", "m2", "m3"].map(label);
+    [message("lr", "advisor"), message("l0", "seat-a"), broadcast].map(|m| crate::mailbox_store::write_message_with_deliveries(p, &m, None).unwrap());
+    crate::mailbox_store::record_seen(p, &me.receipt_key(), &["r2", "m3"]).unwrap();
+    crate::mailbox_store::record_seen(p, "seat-a", &["m3"]).unwrap();
+    run.map(|run| end(p, &run.run, &run.capability, TerminalReason::Stop).unwrap());
+    old
+}
+
+fn restore(p: &Path) -> Result<crate::agent_rotation::RotationRun> {
+    let keys = KEYS.map(String::from);
+    crate::agent_rotation::RotationRun::bind_restoring(p, "seat-a", Some("advisor"), Some(&keys))
+}
+
+/// The unread mail `run` owns under the label, the role and the seat.
+#[rustfmt::skip]
+fn owned_restored(p: &Path, run: &str) -> usize {
+    seen_restored(p, run).0
+}
+
+/// What `run` owns unread, and the unread mail without a record it sees.
+#[rustfmt::skip]
+fn seen_restored(p: &Path, run: &str) -> (usize, usize) {
+    let (ctx, limits) = (aida_core::mailbox_logical::MailboxContext::resolve_or_local(p, None).unwrap(), aida_core::mailbox_logical::ReadLimits::explicit_read());
+    let found = aida_core::mailbox_logical::relay_run_unread_for(&ctx, "seat-a", &KEYS.map(String::from), &RecipientUuid::parse(run).unwrap(), &limits);
+    (found.unread.len(), found.legacy_label)
+}
+
+/// Per seat kind: the old ID's count without keys (as on main), whether a
+/// bind without a restore refuses the unrecorded label mail, and what the
+/// restored run owns.
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_restore_hands_over_the_old_ids_unread_mail() {
+    let got = [(false, false), (true, false), (true, true)].map(|(plain, own)| {
+        let tmp = tempfile::tempdir().unwrap();
+        let old = crashed(tmp.path(), plain);
+        // The launch's own unbound reservation took the handle first.
+        let launcher = crate::agent_handle::HandleRequest { agent_type: "claude", explicit: Some("seat-a"), launcher: true, ..Default::default() };
+        own.then(|| crate::agent_handle::reserve_handle(tmp.path(), &launcher).unwrap());
+        let today = (!plain).then(|| bind_reusing(tmp.path(), "seat-a", std::process::id(), &held_lock(tmp.path(), "today.lock").path, PROTOCOL, Some(ReuseChoice::Handover), None, None).unwrap_err().to_string().contains("no delivery record"));
+        let restored = restore(tmp.path()).map(|run| seen_restored(tmp.path(), &run.run_id));
+        (owned_unread(tmp.path(), "seat-a", &old), today, restored.map_err(|e| format!("{e:#}")))
+    });
+    assert_eq!(got, [(2, Some(true), Ok((4, 3))), (0, None, Ok((2, 5))), (0, None, Ok((2, 5)))]);
+}
+
+/// A restore cut short before or after its first handover leaves the mail
+/// to the next one; after a full restore, what generation 1 read stays read.
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_cut_short_restore_loses_no_mail_and_read_mail_stays_read() {
+    let got = [(false, 0), (false, 1), (true, 0), (true, 1)].map(|(plain, fault)| {
+        let tmp = tempfile::tempdir().unwrap();
+        crashed(tmp.path(), plain);
+        super::reuse::FAULT_AFTER.with(|f| f.set(Some(fault)));
+        let first = restore(tmp.path()).map(|_| ()).unwrap_err().to_string();
+        super::reuse::FAULT_AFTER.with(|f| f.set(None));
+        let mut second = restore(tmp.path()).unwrap();
+        let handed = owned_restored(tmp.path(), &second.run_id);
+        crate::mailbox_store::record_seen(tmp.path(), &RecipientUuid::parse(&second.run_id).unwrap().receipt_key(), &["r1"]).unwrap();
+        second.end(TerminalReason::Exit);
+        let third = restore(tmp.path()).map(|run| owned_restored(tmp.path(), &run.run_id));
+        (first.contains("test fault"), handed, third.map_err(|e| format!("{e:#}")))
+    });
+    assert_eq!(got, [(true, 4, Ok(3)), (true, 4, Ok(3)), (true, 2, Ok(1)), (true, 2, Ok(1))]);
+}
+
+#[test]
+#[rustfmt::skip]
+fn story_1158_an_incomplete_count_refuses_before_anything_is_written() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (p, keys) = (tmp.path(), KEYS.map(String::from));
+    let (old, lock) = (crashed(p, false), held_lock(p, "restore.lock"));
+    let anchor = p.join(".git").join("aida");
+    let _ = std::fs::remove_dir_all(&anchor);
+    std::fs::write(&anchor, "not a directory").unwrap();
+    let list = |dir: &Path| std::fs::read_dir(dir).map(|d| d.map(|e| e.unwrap().file_name()).collect::<std::collections::BTreeSet<_>>()).ok();
+    let dirs = [p.join(".aida"), crate::agent_registry::agents_dir(p), runs_dir(p)];
+    let before = dirs.each_ref().map(|d| list(d));
+    let refused = bind_reusing(p, "seat-a", std::process::id(), &lock.path, PROTOCOL, None, None, Some((&old, &old, &keys[..])));
+    assert!(refused.map(|_| ()).unwrap_err().to_string().contains("could not be fully counted"));
+    assert_eq!(dirs.each_ref().map(|d| list(d)), before);
+}
+
+/// A run record on the chain that cannot be read refuses the restore.
+#[test]
+#[rustfmt::skip]
+fn story_1158_an_unreadable_run_on_the_chain_refuses_the_restore() {
+    let tmp = tempfile::tempdir().unwrap();
+    let old = crashed(tmp.path(), false);
+    super::reuse::FAULT_AFTER.with(|f| f.set(Some(0)));
+    assert!(restore(tmp.path()).is_err());
+    super::reuse::FAULT_AFTER.with(|f| f.set(None));
+    std::fs::write(run_path(tmp.path(), &old), "[").unwrap();
+    let list = |dir: PathBuf| std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name()).collect::<std::collections::BTreeSet<_>>();
+    let before = (list(runs_dir(tmp.path())), list(crate::agent_registry::agents_dir(tmp.path())));
+    let refused = restore(tmp.path()).map(|_| ()).unwrap_err();
+    assert!(format!("{refused:#}").contains(&format!("the relay run {old} cannot be read")), "{refused:#}");
+    assert_eq!((list(runs_dir(tmp.path())), list(crate::agent_registry::agents_dir(tmp.path()))), before);
+}
+
+/// A handle that changed hands between the count and the bind refuses.
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_handle_taken_while_it_was_counted_refuses_the_restore() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = tmp.path().to_path_buf();
+    crashed(&p, true);
+    let other = move || {
+        let lock = held_lock(&p, "other.lock");
+        let run = bind(&p, "seat-a", std::process::id(), &lock.path, PROTOCOL).unwrap();
+        end(&p, &run.run, &run.capability, TerminalReason::Stop).unwrap();
+    };
+    super::AFTER_PLAN.with(|hook| hook.set(Some(Box::new(other))));
+    let refused = restore(tmp.path()).map(|_| ()).unwrap_err();
+    assert!(format!("{refused:#}").contains("changed while it was checked"), "{refused:#}");
 }

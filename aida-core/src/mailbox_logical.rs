@@ -896,9 +896,19 @@ pub fn relay_run_unread_deliveries(
     run: &RecipientUuid,
     limits: &ReadLimits,
 ) -> RelayRunDeliveries {
-    let Some(audience) = relay_run_audience(label, run) else {
+    relay_run_unread_for(ctx, label, &[], run, limits)
+}
+
+/// [`relay_run_unread_deliveries`] that also reads the role and seat keys
+/// `shared`: their mail counts only where its delivery record names `run`.
+// trace:STORY-HOME-1158 | ai:claude
+#[rustfmt::skip]
+pub fn relay_run_unread_for(ctx: &MailboxContext, label: &str, shared: &[String], run: &RecipientUuid, limits: &ReadLimits) -> RelayRunDeliveries {
+    let Some(mut audience) = relay_run_audience(label, run) else {
         return RelayRunDeliveries::default();
     };
+    audience.shared.extend_from_slice(shared);
+    audience.roles.extend_from_slice(shared);
     let snapshot = logical_snapshot(ctx, &audience, &Query::Inbox, limits);
     // D1's unsighted rule (ruling 97), not the acknowledgement standard: a
     // missing or prunable sibling worktree never makes the count unknown.
