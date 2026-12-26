@@ -2736,13 +2736,21 @@ fn delivery_gates(
         match RetainedDeliveries::open(common.path(), budget) {
             Ok(retained) => {
                 // Only a complete listing, read in time, can rule out a retained record.
+                // When it fails, the lookups below report their own limit.
                 // trace:BUG-3032 | ai:claude
+                let limit = budget.limit;
                 let named = retained
                     .ids(budget)
                     .and_then(|named| budget.check_retained_deadline().map(|()| named))
-                    .ok();
-                let named_there = |id: &&str| named.as_ref().is_none_or(|n| n.contains(*id));
-                for id in wanted.iter().copied().filter(named_there) {
+                    .map(lower_case_names)
+                    .unwrap_or_else(|_| {
+                        budget.limit = limit;
+                        None
+                    });
+                for id in wanted.iter().copied() {
+                    if !may_be_retained(named.as_ref(), id) {
+                        continue;
+                    }
                     match retained.lookup(id, budget) {
                         Ok(found) if !found.is_empty() => {
                             sidecars.insert(id.to_string(), found);
@@ -2926,7 +2934,7 @@ impl RetainedDeliveries {
         let mut ids = HashSet::new();
         for dir in &self.dirs {
             let names = budget.retained_names(dir)?;
-            let stems = names.iter().filter_map(|name| name.strip_suffix(b".json"));
+            let stems = names.iter().filter_map(|name| record_stem(name));
             ids.extend(stems.map(|stem| String::from_utf8_lossy(stem).into_owned()));
         }
         Ok(ids)
@@ -3006,6 +3014,28 @@ fn read_sidecars(
         );
     }
     Ok(out)
+}
+
+/// The message ID a record file is named after. The ending counts in any
+/// case, as a folder that ignores case would find it.
+// trace:BUG-3032 | ai:claude
+fn record_stem(name: &[u8]) -> Option<&[u8]> {
+    let (stem, ending) = name.split_at_checked(name.len().checked_sub(5)?)?;
+    ending.eq_ignore_ascii_case(b".json").then_some(stem)
+}
+
+/// The listed names in lower case, or `None` when they cannot rule anything
+/// out: a folder that ignores case may match a non-ASCII name in other ways.
+// trace:BUG-3032 | ai:claude
+fn lower_case_names(names: HashSet<String>) -> Option<HashSet<String>> {
+    let ascii = names.iter().all(|name| name.is_ascii());
+    ascii.then(|| names.iter().map(|n| n.to_ascii_lowercase()).collect())
+}
+
+/// Whether message `id` still needs a lookup after the listing.
+// trace:BUG-3032 | ai:claude
+fn may_be_retained(names: Option<&HashSet<String>>, id: &str) -> bool {
+    names.is_none_or(|names| !id.is_ascii() || names.contains(&id.to_ascii_lowercase()))
 }
 
 /// The handovers of `sidecar`'s message whose chain reaches one of its
