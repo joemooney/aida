@@ -1,0 +1,34 @@
+id: 01a2b424-5fab-70c3-805b-c8cf905016ca
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-750
+title: 'Review PR-6610: [AI:codex] feat(session): archive automatic notices by age (Refs BUG-3028)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b3dd`) for branch `bug-3028-notice-age`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6610>
+  - Branch: `bug-3028-notice-age` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3028
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6610` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T20:56:52.395389533Z
+modified_at: 2026-12-26T20:56:52.395389533Z
+req_type: Story
+filed_at:
+  code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0d67545218c
+  session: 01a2b3dd0a97
