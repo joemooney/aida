@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T21:41:36.132670292Z
-modified_at: 2026-12-26T08:22:38.194846768Z
+modified_at: 2026-12-26T08:23:16.498977498Z
 req_type: Bug
 tags:
 - forge
@@ -98,6 +98,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2993-record-label` at head `df7a7fffc41e494e0f3f28eef8c69df17f2bbc9e`.'
   created_at: 2026-12-26T08:22:38.194839692Z
   modified_at: 2026-12-26T08:22:38.194839692Z
+  session_id: 01a2b12537ce
+- id: 01a2b172-6f12-7b31-8ec2-4d93e20a24b9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2993-record-label` at head `unavailable`.'
+  created_at: 2026-12-26T08:23:16.498971223Z
+  modified_at: 2026-12-26T08:23:16.498971223Z
   session_id: 01a2b12537ce
 history:
 - id: 01a2b125-7ad7-7f41-8a4b-8606e5fb20b2
