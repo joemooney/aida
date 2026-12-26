@@ -11,20 +11,19 @@ use crate::{
     collect_branch_facts, collect_doctor_findings, collect_local_branch_commit_times,
     collect_open_prs, collect_orphan_project_dirs, collect_pr_attribution_disagreements,
     collect_pr_facts, collect_recently_merged_prs, collect_remote_branch_name_set,
-    collect_unshipped_work_items_bounded, collect_user_context, coordination, criteria_coverage,
-    current_branch_at, current_user_id, detect_default_branch_ref, detect_distributed_store_from,
-    effective_role_resolved, find_aida_project_root_from, find_main_worktree_root,
-    find_project_root, findings, gather_running_work, gh_pr_is_merged, git_commits_since_tag,
-    git_describe_latest_tag, humanize_duration_secs, insert_summary_statuses, is_ancestor_commit,
-    is_standing_artifact_type, is_work_spec_branch_name, last_drain, leases, list_leases,
-    list_local_branches, list_worktrees, live_owned_branches, local_suppressed_prs,
-    mailbox_latency_warning, mailbox_store, main_worktree_root_from, maintenance_schedule,
-    orphaned_in_progress_items, output_format_is_json, parse_pr_scope,
-    parse_review_story_pr_number, pr_has_local_verdict, pr_has_merge_hold, pr_review_rows_routed,
-    pr_ship, presence, print_tiered_help, probe_clone_seat_trees, process_probe, protocol_cmd,
-    read_queue_depth, read_workspace_version, referenced_spec_ids_on_default_branch,
-    resolve_effective_role, reviewer_queue_story_ids, reviewer_route_for_pr,
-    reviewer_row_actionability, scan_completed_without_commit,
+    collect_user_context, coordination, criteria_coverage, current_branch_at, current_user_id,
+    detect_default_branch_ref, detect_distributed_store_from, effective_role_resolved,
+    find_aida_project_root_from, find_main_worktree_root, find_project_root, findings,
+    gather_running_work, gh_pr_is_merged, git_commits_since_tag, git_describe_latest_tag,
+    humanize_duration_secs, insert_summary_statuses, is_ancestor_commit, is_standing_artifact_type,
+    is_work_spec_branch_name, last_drain, leases, list_leases, list_local_branches, list_worktrees,
+    live_owned_branches, local_suppressed_prs, mailbox_latency_warning, mailbox_store,
+    main_worktree_root_from, maintenance_schedule, orphaned_in_progress_items,
+    output_format_is_json, parse_pr_scope, parse_review_story_pr_number, pr_has_local_verdict,
+    pr_has_merge_hold, pr_review_rows_routed, pr_ship, presence, print_tiered_help,
+    probe_clone_seat_trees, process_probe, protocol_cmd, read_queue_depth, read_workspace_version,
+    referenced_spec_ids_on_default_branch, resolve_effective_role, reviewer_queue_story_ids,
+    reviewer_route_for_pr, reviewer_row_actionability, scan_completed_without_commit,
     scan_default_branch_for_spec_landings, seat_rotation, status_cleanup, status_cmd, team,
     truncate, worker, worktree_dirty_entries, worktree_lease, Command, MailIdentityFacts,
     SessionLease, UserStatusContext, AGENT_BARE_QUEUE_TOPN, CLONE_PROBE_BUDGET,
@@ -1085,29 +1084,11 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
         }
     };
 
-    // The per-turn notice has a hard latency contract. Branch divergence walks
-    // spawn git processes and can exceed that budget in a busy repository; the
-    // full awaiting/status views retain this channel. trace:BUG-1239 | ai:codex
-    let (unshipped_work, unshipped_work_scan) = if notice_fast {
-        (Vec::new(), None)
-    } else {
-        // BUG-1288: bound the wall clock this scan may spend, not which
-        // branches are eligible for it — the candidate set is exactly the
-        // one PR #1999 (STORY-1368) widened it to. A repo whose candidate
-        // population has since grown large enough to blow the budget gets a
-        // truncated-but-honest scan (`unshipped_work_scan.complete: false`)
-        // instead of a multi-minute block; see
-        // `collect_unshipped_work_items_bounded`. trace:BUG-1288 | ai:claude
-        let deadline = std::time::Instant::now() + unshipped_work_scan_budget();
-        let (items, status) = collect_unshipped_work_items_bounded(
-            project_root,
-            &summaries,
-            no_ci,
-            !no_ci,
-            Some(deadline),
-        );
-        (items, Some(status))
-    };
+    // BUG-3025: awaiting and status no longer search for unshipped branches:
+    // the search cost 10 s a run and reported nothing true. `aida gc`, the
+    // hygiene job and session end keep it. `None` = not run.
+    // trace:BUG-3025 | ai:claude
+    let (unshipped_work, unshipped_work_scan) = (Vec::new(), None);
     // trace:STORY-1043 | ai:codex
     let nightly_red = nightly_handle.and_then(|handle| handle.join().ok().flatten());
 
@@ -1203,7 +1184,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // lease-based PR attribution agree with what the PR's own commits
     // credit? Local-only (drain-state file + a git log per in-flight
     // member) — no network — so it's skipped on the notice-fast path for
-    // the same latency reason as `unshipped_work` above.
+    // the same latency reason.
     // trace:TASK-1445 | ai:claude
     let pr_attribution_disagreements = if notice_fast {
         Vec::new()
@@ -1215,7 +1196,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // the flag — reuses `gather_running_work`'s orphan pass verbatim (the
     // same verdict `aida ps` computes), so this is not a second
     // implementation of the detection. Needs a lease scan + a live-process
-    // probe, the same "heavier local probe" tier as `unshipped_work` /
+    // probe, the same "heavier local probe" tier as
     // `pr_attribution_disagreements` above, so it is skipped on the
     // notice-fast path to keep the per-turn hook local and fast (no
     // full-store load, no network).
@@ -1783,37 +1764,6 @@ pub(crate) fn notice_deadline() -> Option<std::time::Duration> {
     }
     const PRODUCT_NOTICE_DEADLINE: std::time::Duration = std::time::Duration::from_millis(750);
     Some(PRODUCT_NOTICE_DEADLINE)
-}
-
-/// BUG-1288: the wall-clock budget [`collect_unshipped_work_items_bounded`]
-/// (and the `gh` probe it drives, [`collect_pr_head_state_snapshot_bounded`])
-/// may spend probing candidate branches from `aida awaiting --json` / `aida
-/// status --full`. Same escape-hatch shape as [`notice_deadline`]: a
-/// production caller never sets the override.
-// trace:BUG-1288 | ai:claude
-pub(crate) fn unshipped_work_scan_budget() -> std::time::Duration {
-    if let Ok(ms) = std::env::var("AIDA_TEST_UNSHIPPED_SCAN_BUDGET_MS") {
-        if let Ok(ms) = ms.parse::<u64>() {
-            return std::time::Duration::from_millis(ms);
-        }
-    }
-    // BUG-1756: raised from BUG-1288's 2000ms. That number was sized when
-    // the scan's dominant cost was one `gh pr list --head` network round
-    // trip per candidate, and it protected poll latency by truncating —
-    // which on a working repository (24 candidates, ~0.5s per gh call)
-    // truncated at 0/N on every single run, leaving the channel effectively
-    // dead. With the per-candidate network calls now lazy (survivors only),
-    // the budget's job is to cover the CHEAP local pass (~0.2s of git per
-    // candidate on this class of host, measured under its normal multi-agent
-    // build load) plus a handful of survivor queries; 10s covers the
-    // observed 26-candidate population at roughly 2× headroom, while still
-    // bounding a pathological repo. The per-turn notice path skips this
-    // channel entirely, so this budget never touches per-turn latency, and
-    // the full `awaiting` report it rides already spends ~30s on its other
-    // forge-backed channels. trace:BUG-1756 | ai:claude
-    const PRODUCT_UNSHIPPED_SCAN_BUDGET: std::time::Duration =
-        std::time::Duration::from_millis(10_000);
-    PRODUCT_UNSHIPPED_SCAN_BUDGET
 }
 
 /// PURE: the notice's always-on leading line. Separated so the exact contract

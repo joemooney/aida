@@ -1,5 +1,5 @@
 {
-  "ceiling": 1186,
+  "ceiling": 1185,
   "owner": "STORY-2538",
   "scope": "All Rust workspace members and tests/**/*.rs, tests/**/*.py; reads, all mutations and import bindings. Migration owner: R4 slices B-D.",
   "sites": {
@@ -571,7 +571,6 @@
     "aida-cli-lib/src/status_awaiting.rs:notice_deadline:var:3127ca1ff37615aaa700": 1,
     "aida-cli-lib/src/status_awaiting.rs:print_status_hygiene_section:var:59f0d214235099b9fa3c": 1,
     "aida-cli-lib/src/status_awaiting.rs:team_identity_write_guard:var:e8e35c18b229a337acaa": 1,
-    "aida-cli-lib/src/status_awaiting.rs:unshipped_work_scan_budget:var:6e7794cb85de845c53e9": 1,
     "aida-cli-lib/src/status_cmd.rs:absence_threshold_days:var:21ff7c6d06208c752278": 1,
     "aida-cli-lib/src/status_prs.rs:one_expensive_candidate_cannot_starve_the_scan:var:c2c7e032717fc5d2fa3f": 1,
     "aida-cli-lib/src/status_prs.rs:one_expensive_candidate_cannot_starve_the_scan:var_os:dd727c4b59933866a12a": 1,
