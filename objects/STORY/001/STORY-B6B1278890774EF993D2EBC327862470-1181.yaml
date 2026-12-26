@@ -1,0 +1,34 @@
+id: 01a2b4be-385b-7ad0-a946-341f573ad412
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1181
+title: 'Review PR-6616: [AI:claude] fix(mailbox): a typed mailbox sync refuses while autosync is off (BUG-3033)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3033-mailbox-sync-refuses`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6616>
+  - Branch: `bug-3033-mailbox-sync-refuses` → `main`
+
+  ## Covers
+
+  - BUG-3033
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6616` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:44:54.875550422Z
+modified_at: 2026-12-26T23:44:54.875550422Z
+req_type: Story
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8bb835fbebb
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
