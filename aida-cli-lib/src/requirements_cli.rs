@@ -6887,7 +6887,17 @@ fn run_show(
                                         .unwrap_or_else(|| {
                                             std::env::current_dir().unwrap_or_default()
                                         });
-                                    let ids = crate::shipped_linkage::spec_lookup_ids(&req);
+                                    let mut ids = vec![req.display_id()];
+                                    if let Some(agreed) = req.agreed_id.as_deref() {
+                                        if !ids.iter().any(|id| id == agreed) {
+                                            ids.push(agreed.to_string());
+                                        }
+                                    }
+                                    if let Some(origin) = req.spec_id.as_deref() {
+                                        if !ids.iter().any(|id| id == origin) {
+                                            ids.push(origin.to_string());
+                                        }
+                                    }
                                     let (linkage, drift_since_filing) = {
                                         let _phase = crate::usage::phase("linkage");
                                         // BUG-1993: one deadline for collection

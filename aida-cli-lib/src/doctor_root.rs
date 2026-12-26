@@ -2353,28 +2353,13 @@ pub(crate) fn referenced_spec_ids_from_messages<'a>(
     // prefers over a missed reference. Anchored to UPPERCASE 2+-letter prefixes
     // so lowercase prose ("step-1") doesn't pollute; coincidental tokens like
     // `UTF-8` are harmless (no spec collides). trace:BUG-606 | ai:claude
-    // trace:BUG-3010 | ai:codex
-    use crate::pr_lookup::CANONICAL_SPEC_ID_PATTERN;
-    use std::sync::LazyLock;
-    // Keep the legacy inner matches and allow lowercase UUID forms without admitting step-1.
-    static TOKENS: LazyLock<[regex::Regex; 2]> = LazyLock::new(|| {
-        [
-            regex::Regex::new(r"\b[A-Z]{2,}-[0-9]+(?:-[0-9]+)?\b").unwrap(),
-            regex::Regex::new(&format!(
-                r"\b(?:{CANONICAL_SPEC_ID_PATTERN}|(?i:[a-z]{{2,}}-[0-9a-f]{{32}}-[0-9]+))\b"
-            ))
-            .unwrap(),
-        ]
-    });
+    let re =
+        regex::Regex::new(r"\b[A-Z]{2,}-[0-9]+(?:-[0-9]+)?\b").expect("valid spec-id token regex");
     // A bare `update SPEC-ID` subject is the `aida edit` orphan-store
     // bookkeeping commit — it exists for EVERY edited spec, so counting it as
     // corroboration would mask every violation (STORY-462). trace:BUG-606
-    static BOOKKEEPING: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(&format!(
-            r"(?i)^update\s+(?:[A-Za-z]+-[0-9]+(?:-[0-9]+)?|{CANONICAL_SPEC_ID_PATTERN})$"
-        ))
-        .unwrap()
-    });
+    let bookkeeping_re = regex::Regex::new(r"(?i)^update\s+[A-Za-z]+-[0-9]+(?:-[0-9]+)?$")
+        .expect("valid bookkeeping-subject regex");
     let mut referenced = std::collections::HashSet::new();
     for message in messages {
         let subject = message
@@ -2385,10 +2370,11 @@ pub(crate) fn referenced_spec_ids_from_messages<'a>(
         // Plan commits name PLANNED, not shipped, specs (BUG-426); bare
         // `update SPEC-ID` is store bookkeeping (STORY-462) — neither
         // corroborates a completion.
-        if subject.is_empty() || is_plan_commit_subject(subject) || BOOKKEEPING.is_match(subject) {
+        if subject.is_empty() || is_plan_commit_subject(subject) || bookkeeping_re.is_match(subject)
+        {
             continue;
         }
-        for m in TOKENS.iter().flat_map(|re| re.find_iter(message)) {
+        for m in re.find_iter(message) {
             referenced.insert(m.as_str().to_ascii_uppercase());
         }
     }

@@ -265,8 +265,7 @@ fn referencing_commits_on_ref(
     deadline: std::time::Instant,
     strict: bool,
 ) -> Result<Commits, ScanTimedOut> {
-    // trace:BUG-3010 | ai:codex
-    let mut args = vec!["log", git_ref, "-F", "-i"];
+    let mut args = vec!["log", git_ref, "-F"];
     // trace:BUG-2402 | ai:codex
     if strict {
         args.extend(["--no-show-signature", "--encoding=UTF-8", "-z"]);
@@ -699,20 +698,11 @@ fn scan_refs_until(
 // trace:STORY-1649 | ai:claude
 pub(crate) fn spec_lookup_ids(req: &aida_core::Requirement) -> Vec<String> {
     let mut ids = vec![req.display_id()];
-    // trace:BUG-3010 | ai:codex
-    let alias = req
-        .spec_id
-        .as_deref()
-        .map(|id| aida_core::node_alias::installed().display(id, false));
-    for extra in [
-        req.agreed_id.as_deref(),
-        req.spec_id.as_deref(),
-        alias.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
+    for extra in [req.agreed_id.as_deref(), req.spec_id.as_deref()]
+        .into_iter()
+        .flatten()
     {
-        if !ids.iter().any(|id| id.eq_ignore_ascii_case(extra)) {
+        if !ids.iter().any(|id| id == extra) {
             ids.push(extra.to_string());
         }
     }
