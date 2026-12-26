@@ -2393,7 +2393,7 @@ fn bug_3018_head_pipeline() {
         write("head", &format!("HTTP/2.0 200 OK\n\n{{\"sha\":\"{head}\"}}"));
         assert_eq!(registered().unwrap(), CheckRegistration::NotYet);
         assert_eq!(rows().unwrap(), vec![crate::ci_gate::CheckRow {
-            name: "pipeline for aaaaaaaaaaaa".into(), workflow: "head-pipeline-missing".into(),
+            name: "pipeline for aaaaaaaaaaaa".into(), workflow: "gitlab-ci".into(),
             bucket: "pending".into(), run_id: None, job_id: None,
         }]);
         assert_eq!(status().unwrap(), CiState::Running);
@@ -2438,6 +2438,9 @@ esac
             write("jobs", r#"[{"name":"build","status":"failed"}]"#);
             write("list", &head);
             assert_eq!(ship().unwrap(), CiState::Success, "an ordinary job stays informational");
+            // No name of a real pipeline makes its jobs look missing.
+            write("list", &head.replace("success", "failed").replace("\"id\"", r#""name":"gitlab-ci","id""#));
+            assert_eq!(ship().unwrap(), CiState::Success, "a named, failed pipeline");
             for next in [head.replace(&"a".repeat(40), &"b".repeat(40)), "[]".into()] {
                 write("list", &head);
                 write("next", &next);

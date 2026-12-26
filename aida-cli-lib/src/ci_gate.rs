@@ -30,11 +30,6 @@ use std::time::{Duration, Instant};
 /// The ADR-37 Layer-2 required check whose pending (or legacy red) state IS the hold.
 pub(crate) const HOLD_GATE_CHECK: &str = "merge-hold-gate";
 
-/// Workflow of the row that stands for "the head has no pipeline yet". It is
-/// no CI job, so [`wait_for_ship_ci`] never judges it as one.
-// trace:BUG-3018 | ai:claude
-pub(crate) const HEAD_PIPELINE_MISSING: &str = "head-pipeline-missing";
-
 /// One row of `gh pr checks <n> --json name,bucket,workflow,link`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckRow {
@@ -600,9 +595,10 @@ pub(crate) fn wait_for_ship_ci(
             CheckRegistration::Registered => {
                 let rows = forge.check_rows(change);
                 // Without a job row of the head's pipeline, GitLab is judged by
-                // the pipeline itself. trace:BUG-3018 | ai:claude
+                // the pipeline itself. A job row carries its pipeline's ID, the
+                // row for a missing pipeline has none. trace:BUG-3018 | ai:claude
                 let judge_rows = rows.as_ref().is_ok_and(|rows| {
-                    let job = |row: &CheckRow| row.workflow != HEAD_PIPELINE_MISSING;
+                    let job = |row: &CheckRow| row.run_id.is_some();
                     forge.kind() != ForgeKind::GitLab || rows.iter().any(job)
                 });
                 if judge_rows || forge.kind() == ForgeKind::GitHub {
@@ -1191,16 +1187,6 @@ mod tests {
         assert!(!r.is_real(), "{r:?}");
         assert!(r.hold_gate_is_the_hold);
         assert!(!r.hold_gate_label_lingering);
-    }
-
-    // trace:BUG-3018 | ai:claude
-    #[test]
-    fn bug_3018_a_real_workflow_with_the_reserved_name_stays_informational() {
-        let cfg = CiGateConfig {
-            informational_workflows: vec![HEAD_PIPELINE_MISSING.into()],
-            ..Default::default()
-        };
-        assert!(cfg.is_informational(&row("lint", HEAD_PIPELINE_MISSING, "fail")));
     }
 
     #[test]
