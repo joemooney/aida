@@ -6086,8 +6086,9 @@ case "$*" in
       mv intent intent-saved || exit 2
       printf unavailable > intent
     fi
-    printf '%s\n' '[{"id":42,"status":"success"}]'
+    printf '%s\n' '[{"id":42,"status":"success","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]'
     ;;
+  *merge_requests/901*) printf '%s\n' '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' ;;
   'ci status -b '*)
     if [ "$seam" = fallback-jobs ]; then
       touch watched
@@ -6145,8 +6146,8 @@ esac
         let calls = std::fs::read_to_string(r.join("glab-calls")).unwrap_or_default();
         let expected = match seam {
             "initial" => 0,
-            "watch" => 2,
-            "fallback-jobs" => 3,
+            "watch" => 3,
+            "fallback-jobs" => 4,
             _ => 1,
         };
         assert_eq!(calls.lines().count(), expected, "{seam}: {calls}");
