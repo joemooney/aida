@@ -5,6 +5,10 @@
     {
       "at": "2026-12-26T23:10:29.422234932Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-26T23:12:06.710599608Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -32,6 +36,16 @@
     },
     {
       "ts": "2026-12-26T23:10:12.629815445Z",
+      "spec": "BUG-3030",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8bb835fbebb63864aaf49c3ac7c05510b947bc2a",
+        "pr": 6613,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-26T23:11:35.138984554Z",
       "spec": "BUG-3030",
       "kind": {
         "event": "SpecCompleted",
