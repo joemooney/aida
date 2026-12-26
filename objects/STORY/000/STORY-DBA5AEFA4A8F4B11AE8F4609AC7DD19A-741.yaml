@@ -1,5 +1,6 @@
 id: 01a2b16f-cb5f-7162-82f8-5d5c96102bfd
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-741
+agreed_id: STORY-4579
 title: 'Review PR-6591: [AI:codex] fix(review): record GitLab PR labels under their MR keys (Refs BUG-2993)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b125`) for branch `bug-2993-record-label`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T08:20:51.682259923Z
   session_id: 01a2b12537ce
+  changes: []
+- id: 01a2b17a-4b79-7b42-8086-c2a780341186
+  author: joe
+  timestamp: 2026-12-26T08:31:51.673103509Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 45e8bc3474eff58400a8231404683b1e5bb097f9
