@@ -28,6 +28,7 @@ use crate::forge_observed::Observed;
 use crate::process_retry::RetryEtxtbsy;
 
 use anyhow::{Context, Result};
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -4295,7 +4296,26 @@ pub struct GitLabForge {
 
 const GLAB_UNREADABLE_HTTP: &str = "glab gave no readable HTTP answer";
 
+// trace:BUG-3018 | ai:codex
+enum Pipeline<'a> {
+    Empty,
+    Pending(String),
+    Found(&'a Value),
+}
+
 impl GitLabForge {
+    fn change_pipeline<'a>(&self, change: &ChangeRef, arr: &'a [Value]) -> Result<Pipeline<'a>> {
+        if arr.is_empty() || change.id == 0 {
+            return Ok(newest_glab_pipeline(arr).map_or(Pipeline::Empty, Pipeline::Found));
+        }
+        let head = self.change_status(change)?.head_sha;
+        anyhow::ensure!(is_full_commit_sha(&head), "invalid GitLab MR head SHA");
+        let matching = arr
+            .iter()
+            .filter(|p| p["sha"].as_str().unwrap_or("").eq_ignore_ascii_case(&head));
+        Ok(newest_glab_pipeline(matching).map_or(Pipeline::Pending(head), Pipeline::Found))
+    }
+
     pub fn new(project_root: &Path) -> Self {
         Self {
             project_root: project_root.to_path_buf(),
@@ -4796,9 +4816,11 @@ impl Forge for GitLabForge {
                 String::from_utf8_lossy(&out.stderr).trim()
             );
         }
-        Ok(registration_from_glab_pipelines(&String::from_utf8_lossy(
-            &out.stdout,
-        )))
+        let arr = glab_pipeline_list(Ok(out));
+        Ok(match self.change_pipeline(change, &arr)? {
+            Pipeline::Found(_) => CheckRegistration::Registered,
+            _ => CheckRegistration::NotYet,
+        })
     }
     // trace:STORY-1166 | ai:claude
     fn check_rows(&self, change: &ChangeRef) -> Result<Vec<crate::ci_gate::CheckRow>> {
@@ -4812,8 +4834,19 @@ impl Forge for GitLabForge {
         let body = String::from_utf8_lossy(&out.stdout);
         let arr: Vec<serde_json::Value> =
             serde_json::from_str(body.trim()).context("could not parse glab pipelines JSON")?;
-        let Some(pipeline) = newest_glab_pipeline(&arr) else {
-            return Ok(Vec::new());
+        let pipeline = match self.change_pipeline(change, &arr)? {
+            Pipeline::Found(p) => p,
+            Pipeline::Empty => return Ok(Vec::new()),
+            Pipeline::Pending(head) => {
+                return Ok(vec![crate::ci_gate::CheckRow {
+                    name: format!("pipeline for {}", &head[..12]),
+                    workflow: "gitlab-ci".into(),
+                    bucket: "pending".into(),
+                    // No run ID on purpose: `wait_for_ship_ci` reads that.
+                    run_id: None,
+                    job_id: None,
+                }]);
+            }
         };
         let id = pipeline
             .get("id")
@@ -5163,25 +5196,20 @@ impl Forge for GitLabForge {
     }
 
     fn ci_status(&self, target: CiTarget) -> Result<CiStatus> {
-        // TASK-962 (Slice 3): `glab ci list -F json` shares the mr-list defect
-        // BUG-639 fixed — glab 1.36 has no JSON flag on `ci list`, so this and
-        // `ci_probe_for_branch` route through the same REST move BUG-639 used for
-        // MRs: `glab api -X GET projects/:id/pipelines?ref=<branch>`. The REST
-        // pipeline objects are the same shape `glab ci list -F json` used to
-        // forward verbatim, so the pure mappers below (`ci_status_from_glab_pipelines`
-        // / `ci_probe_from_glab_pipelines`) are unchanged — only the invocation
-        // moves. trace:TASK-962 | ai:claude
-        // STORY-510: GitLab CI is pipeline-scoped. Listing the pipelines for a ref
-        // and taking the newest one's status is the CI state. A Change target uses
-        // its source branch (the orchestrator merges branches, not commits). The
-        // pure mapper degrades a missing CLI / no pipelines to CiState::None,
-        // mirroring GitHubForge::ci_status. trace:STORY-510 | ai:claude
         // STORY-1689: a commit target reads the job statuses on that SHA;
         // `pipelines?ref=` takes only a branch or tag name.
         // trace:STORY-1689 | ai:claude
         let r#ref = match target {
             CiTarget::Branch(b) => b,
             CiTarget::Commit(c) => return Ok(ci_status_from_commit_checks(self.commit_checks(&c))),
+            CiTarget::Change(c) if c.id != 0 => {
+                let out = self.glab_api_get("projects/:id/pipelines", &[("ref", &c.branch)]);
+                return Ok(match self.change_pipeline(&c, &glab_pipeline_list(out))? {
+                    Pipeline::Found(p) => pipeline_status(p),
+                    Pipeline::Empty => pipeline_status(&Value::Null),
+                    Pipeline::Pending(_) => pipeline_status(&json!({"status":"pending"})),
+                });
+            }
             CiTarget::Change(c) => c.branch,
         };
         let out = self.glab_api_get("projects/:id/pipelines", &[("ref", &r#ref)]);
@@ -6770,16 +6798,6 @@ pub(crate) fn gh_pr_check_rows_bounded(
         .to_string())
 }
 
-/// STORY-1166: registration state from a GitLab pipelines listing for a ref:
-/// an empty (or unparsable) list means no pipeline has started yet.
-// trace:STORY-1166 | ai:claude
-pub(crate) fn registration_from_glab_pipelines(body: &str) -> CheckRegistration {
-    match serde_json::from_str::<serde_json::Value>(body.trim()) {
-        Ok(serde_json::Value::Array(a)) if !a.is_empty() => CheckRegistration::Registered,
-        _ => CheckRegistration::NotYet,
-    }
-}
-
 /// STORY-1166: map GitLab pipeline jobs to the forge-neutral per-check rows.
 /// Job status → gh bucket: success→pass, failed→fail, canceled→cancel,
 /// skipped/manual→skipping, everything else (created/pending/running/…)→pending.
@@ -6818,8 +6836,8 @@ pub(crate) fn check_rows_from_glab_jobs(
         .collect()
 }
 
-fn newest_glab_pipeline(arr: &[serde_json::Value]) -> Option<&serde_json::Value> {
-    arr.iter().max_by(|a, b| {
+fn newest_glab_pipeline<'a>(arr: impl IntoIterator<Item = &'a Value>) -> Option<&'a Value> {
+    arr.into_iter().max_by(|a, b| {
         let ai = a.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
         let bi = b.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
         ai.cmp(&bi).then_with(|| {
@@ -7116,31 +7134,18 @@ pub(crate) fn ci_status_from_commit_checks(checks: Result<CommitChecks>) -> CiSt
 // trace:TASK-1424 | ai:claude — pub(crate) so gitlab_mirror_link can reuse this
 // mapper for a sha-filtered pipeline query instead of a second implementation.
 pub(crate) fn ci_status_from_glab_pipelines(out: Result<std::process::Output>) -> CiStatus {
-    let none = || CiStatus {
-        state: CiState::None,
-        url: None,
-        failing_checks: Vec::new(),
-    };
-    let out = match out {
-        Ok(o) => o,
-        Err(_) => return none(),
-    };
-    if !out.status.success() {
-        return none();
+    let arr = glab_pipeline_list(out);
+    pipeline_status(newest_glab_pipeline(&arr).unwrap_or(&Value::Null))
+}
+
+fn glab_pipeline_list(out: Result<Output>) -> Vec<Value> {
+    match out {
+        Ok(o) if o.status.success() => serde_json::from_slice(&o.stdout).unwrap_or_default(),
+        _ => Vec::new(),
     }
-    let body = String::from_utf8_lossy(&out.stdout);
-    let trimmed = body.trim();
-    if trimmed.is_empty() {
-        return none();
-    }
-    let arr = match serde_json::from_str::<serde_json::Value>(trimmed) {
-        Ok(serde_json::Value::Array(a)) => a,
-        _ => return none(),
-    };
-    let pipeline = match newest_glab_pipeline(&arr) {
-        Some(p) => p,
-        None => return none(),
-    };
+}
+
+fn pipeline_status(pipeline: &Value) -> CiStatus {
     let status = pipeline
         .get("status")
         .and_then(|v| v.as_str())
