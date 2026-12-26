@@ -14,8 +14,36 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T19:05:34.715262415Z
+modified_at: 2026-12-26T19:33:41.915053523Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1d7dc271
+- deferred-comment:finding-hash:82cc63c3
+comments:
+- id: 01a2b3d8-38ac-7932-bd43-4a4029e3dfdf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1d7dc271
+
+    from-review:BUG-3027
+    Reviewed sha: 45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3
+
+    BUG-3027.ac1151a9 requires the refusal to 'name the complete command with the user and the seat that were asked for'. At seat_authority.rs:2526–2544, AIDA_USER=--help with advisor and no roster produces `aida team allow-seat --help advisor`. current_user_id accepts this identity and shell_quote leaves it bare. TeamCommand::AllowSeat in cli.rs:161 takes ordinary positional strings, so Clap treats --help as help instead of the requested user. The same problem affects an existing roster denying that user. Emit the end-of-options delimiter before hyphen-leading operands and cover the parsed arguments.
+  created_at: 2026-12-26T19:33:41.676316871Z
+  modified_at: 2026-12-26T19:33:41.676316871Z
+  session_id: 01a2b3d4b8dc
+- id: 01a2b3d8-399b-7900-a03e-3417d8512cbf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:82cc63c3
+
+    from-review:BUG-3027
+    Reviewed sha: 45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3
+
+    BUG-3027.ac1151a9 requires that 'the refusal for a seat the roster does not list' name the complete command and that 'The text still says that a person at a terminal runs it.' In the existing bug_2544_roster_refusal_names_the_roster_that_was_read fixture, replace the roster with [members] and validate the reviewer child. The changed parent_roster_refusal_detail at seat_authority.rs:3067–3075 knows seat-authority-fixture-user and advisor, but the Denied description contains no template to substitute. It ends with the roster path and omits both `aida team allow-seat seat-authority-fixture-user advisor` and the human instruction. The missing-file branch in the same test gets the command. Supply the denial hint and assert it in the existing empty-roster case. Main already omitted this hint.
+  created_at: 2026-12-26T19:33:41.915049727Z
+  modified_at: 2026-12-26T19:33:41.915049727Z
+  session_id: 01a2b3d4b8dc
 history:
 - id: 01a2b3a6-c31b-72c2-a72d-cdac5a138c2b
   author: joe
