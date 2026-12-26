@@ -23,8 +23,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-26T01:17:44.293224681Z
+modified_at: 2026-12-26T01:21:45.884394363Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2f0560d9
+- deferred-comment:finding-hash:42535d6f
+- deferred-comment:finding-hash:55c73d29
+- deferred-comment:finding-hash:eb85b6a4
 relationships:
 - rel_type:
     custom: implemented-by
@@ -60,6 +65,54 @@ comments:
   created_at: 2026-12-26T01:17:44.293220650Z
   modified_at: 2026-12-26T01:17:44.293220650Z
   session_id: 01a2af875c31
+- id: 01a2aff0-8544-7241-9dbe-7420ac05e202
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55c73d29
+
+    from-review:BUG-3009
+    Reviewed sha: 7b93a381d962758b7c21c33787dc2a07e0194c84
+
+    BUG-3009.accdb5d4 “The help describes what really happens.” The new recovery instruction in queue_cmd_args.rs:309–310,450–451 and mcp_schema.rs:1254 says to use `aida queue remove <id>` to remove the entry after a failed dequeue. For a standalone implementer with an approved spec, let the Done write succeed and the dequeue fail. Once the store recovers, the advertised command should clear the remaining entry. It instead refuses before lookup because remove_move.rs:18–23 requires dispatch authority and role_authority.rs:50–51 excludes a standalone implementer. Even with dispatch authority, the bare command targets the current user and all roles (remove_move.rs:97–137). A row routed to role:implementer can remain in that queue while other local routes are removed. Done uses the visible entry owner and role (queue_role_fallback.rs:321–334). Pinned main 7ccd67aa934c532ce7444d27825f9c1ac38ebb08 already had these command semantics and misleading atomicity wording. The merge-base diff adds the unconditional recovery advice. Qualify the advice with dispatch authority and the actual queue owner and role, or omit the command, and refresh the snapshot.
+  created_at: 2026-12-26T01:21:45.284028211Z
+  modified_at: 2026-12-26T01:21:45.284028211Z
+  session_id: 01a2afed0096
+- id: 01a2aff0-85fa-7950-8f64-34e101a39f71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb85b6a4
+
+    from-review:BUG-3009
+    Reviewed sha: 7b93a381d962758b7c21c33787dc2a07e0194c84
+
+    BUG-3009 is done per aida show. If the help remains incomplete, ask the advisor to set BUG-3009 back to in-progress before landing because the BUG-2696 rule in db_reconcile.rs can complete a Done spec even on a Refs publication.
+  created_at: 2026-12-26T01:21:45.466930345Z
+  modified_at: 2026-12-26T01:21:45.466930345Z
+  session_id: 01a2afed0096
+- id: 01a2aff0-86bc-7600-b243-ad9471e4b6a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42535d6f
+
+    from-review:BUG-3009
+    Reviewed sha: 7b93a381d962758b7c21c33787dc2a07e0194c84
+
+    BUG-3009.ac879130 has helper coverage only. The new lookup tests assert Err but would still pass if capture_test_plan swallowed that error and prompted or overwrote saved notes. Exercise the interactive capture path with a failed reload and existing notes, asserting no verification prompt, unchanged notes and one warning explaining the skip.
+  created_at: 2026-12-26T01:21:45.660203161Z
+  modified_at: 2026-12-26T01:21:45.660203161Z
+  session_id: 01a2afed0096
+- id: 01a2aff0-879c-7450-a665-68ccc84b3df5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f0560d9
+
+    from-review:BUG-3009
+    Reviewed sha: 7b93a381d962758b7c21c33787dc2a07e0194c84
+
+    BUG-3009.ac83ab02 has reader coverage only. The failing reader test checks Err but cannot detect a caller that saves a partial plan or silently ignores the failure. Exercise the capture and warning path after two typed lines and a read error, checking that no notes are saved and the diagnostic reports the failure.
+  created_at: 2026-12-26T01:21:45.884389318Z
+  modified_at: 2026-12-26T01:21:45.884389318Z
+  session_id: 01a2afed0096
 history:
 - id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
   author: aida-session-start
