@@ -1,0 +1,36 @@
+id: 01a2b185-2c1a-7423-8d6b-f61697b744e6
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1171
+title: 'Review PR-6592: [AI:claude] feat(agent): a restore''s checks run before anything is written, shown by --no-exec (Refs STORY-HOME-1158)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4b-command`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6592>
+  - Branch: `story-1158-s4b-command` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-1158
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6592` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T08:43:44.538329634Z
+modified_at: 2026-12-26T08:43:44.538329634Z
+req_type: Story
+filed_at:
+  code_sha: 45e8bc3474eff58400a8231404683b1e5bb097f9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 45e8bc3474e
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
