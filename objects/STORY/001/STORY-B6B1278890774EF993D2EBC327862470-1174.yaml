@@ -1,0 +1,36 @@
+id: 01a2b35d-7550-74c1-a116-c44e9c22dd25
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1174
+title: 'Review PR-6603: [AI:claude] fix(seat-clone): a main remembered as writable answers "not contained" before the lease scans (Refs BUG-3021)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3021-contained-memo`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6603>
+  - Branch: `bug-3021-contained-memo` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3021
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6603` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T17:19:36.272553699Z
+modified_at: 2026-12-26T17:19:36.272553699Z
+req_type: Story
+filed_at:
+  code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 38e2aa5628f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
