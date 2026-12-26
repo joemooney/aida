@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T03:00:24.845013155Z
+modified_at: 2026-12-26T04:57:57.999453508Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -818,6 +818,11 @@ history:
 
       ## Origin
       Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
+- id: 01a2b0b6-79ea-77b1-9035-ff35cb304900
+  author: joe
+  timestamp: 2026-12-26T04:57:58.506966045Z
+  session_id: 01a2b0b4162e
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
@@ -827,3 +832,17 @@ filed_at:
   aida_build_sha: 64cf4464b88
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    PR 6586 round 1 — BUG-3008 (BUG-b6b1278890774ef993d2ebc327862470-732) FAIL. Reviewed the generated worksheet and all 16,207 bytes against main 4cab6f58a52686459095589a366bcad8bf19106f and landed tree dd1f9cc0bbdad974c7cc99e016d9cfefe3b1767a. The merge-base diff and landed changes agree. None of the findings depends on the three intervening main commits. CI pending at review time. Source review and PR-reported test evidence only. BUG-3008 bug protocol — the PR touches at least one test file — met (auto_bump_done_tests.rs, bug_1633_pull_push_followups_tests.rs and id_identity.rs).
+    .accd16d1 — unverified. The new boundary test covers the cold scan at positions 61, 500 and 501 and explicit replay. db_reconcile.rs:3609–3633 and the existing reconcile_since_merge_parent_reaches_merge_older_than_200_commits test support the 200-commit default. An old watermark can suppress the next sync.
+    .ac032d3d — verified by cargo test -p aida-cli-lib bug_3008_pull_scan_reads_the_newest_500_commits, which asserts the missed landing changes from Done to Completed after replay from the initial commit.
+    .ac00b8a7 — verified by the existing cargo test -p aida-cli-lib auto_bump_with_none_pre_sha_uses_head_50_fallback and the retained --max-count HEAD form. The supplied untraced list still has a short-history test gap in this diff.
+    .ac156465 — unverified. The unchanged ID parser and the new tail comparison preserve equality, but the wider scan can admit a covered spec that a full scan vetoes.
+    The PR title and sole commit subject both end in (BUG-3008). AIDA reports Approved. The completion declaration blocks while criteria remain unmet.
+  recovery_hint: address the review findings, move BUG-3008 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T04:57:57.999453508Z
