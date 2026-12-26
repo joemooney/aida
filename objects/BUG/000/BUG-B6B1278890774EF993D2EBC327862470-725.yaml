@@ -19,6 +19,10 @@ feature: Uncategorized
 created_at: 2026-12-23T23:25:19.598266154Z
 modified_at: 2026-12-26T13:30:01.083772400Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:107aca59
+- deferred-comment:finding-hash:86fae19c
+- deferred-comment:finding-hash:e537becc
 relationships:
 - rel_type:
     custom: implemented-by
@@ -57,6 +61,42 @@ comments:
   created_at: 2026-12-26T13:30:01.083767817Z
   modified_at: 2026-12-26T13:30:01.083767817Z
   session_id: 01a2b241b0f5
+- id: 01a2b28c-2a0c-7000-aa05-583e9cce9aeb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e537becc
+
+    from-review:BUG-3001
+    Reviewed sha: c9ffb4a05928e321d3f8382baa71e85d4d6224ac
+
+    BUG-b6b1278890774ef993d2ebc327862470-725.acff5436 lacks an automated check of the two-sentence vendor run explanation in docs/cli/09-integrations.md. The manual verifier checks references. Cover the prompt and checkout guidance in a documentation regression check.
+  created_at: 2026-12-26T13:30:59.980893196Z
+  modified_at: 2026-12-26T13:30:59.980893196Z
+  session_id: 01a2b28a865d
+- id: 01a2b28c-2a9c-71b3-9bd1-6928a5a49d6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:107aca59
+
+    from-review:BUG-3001
+    Reviewed sha: c9ffb4a05928e321d3f8382baa71e85d4d6224ac
+
+    BUG-b6b1278890774ef993d2ebc327862470-725.ac13b243 has no added test for preserving sandbox behavior and request and answer contracts. Add a regression check for the documentation-only boundary of this change.
+  created_at: 2026-12-26T13:31:00.124521433Z
+  modified_at: 2026-12-26T13:31:00.124521433Z
+  session_id: 01a2b28a865d
+- id: 01a2b28c-2b2b-7562-9d32-1cceb3f17f01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86fae19c
+
+    from-review:BUG-3001
+    Reviewed sha: c9ffb4a05928e321d3f8382baa71e85d4d6224ac
+
+    In vendor_run_args.rs the new vendor check --checkout sentence 'It is not read' is ambiguous. For a linked worktree, review_runner.rs:319–335 reads the .git pointer to exclude its gitdir. Say that the checkout is withheld from the vendor and used for program location checks.
+  created_at: 2026-12-26T13:31:00.267665834Z
+  modified_at: 2026-12-26T13:31:00.267665834Z
+  session_id: 01a2b28a865d
 history:
 - id: 01a2b22e-8f73-77f3-963f-7aeaf0268e7a
   author: joe
