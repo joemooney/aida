@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T23:05:48.612686476Z
+modified_at: 2026-12-26T23:07:00.709657906Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -152,6 +152,12 @@ comments:
   content: Implementer push 6cd16347dfbe declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T23:05:16.825062674Z
   modified_at: 2026-12-26T23:05:16.825062674Z
+  session_id: 01a2b459dc25
+- id: 01a2b49b-84e5-7b31-a78e-e45e63cc43c7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3029-init-questions` at head `6cd16347dfbe3f18856211594b49bb6274cf88d9`.'
+  created_at: 2026-12-26T23:07:00.709654166Z
+  modified_at: 2026-12-26T23:07:00.709654166Z
   session_id: 01a2b459dc25
 history:
 - id: 01a2b3d2-7da2-7973-acda-f17d97928391
