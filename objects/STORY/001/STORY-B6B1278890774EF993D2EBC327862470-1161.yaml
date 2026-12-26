@@ -19,12 +19,12 @@ description: |
 
   ## Origin
   Request of the aida-extensions advisor, 2026-12-25, handoff ho-dcbe47eb (their BUG-56). It lets them delete their own copy of the rules.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T14:56:10.853065572Z
-modified_at: 2026-12-25T23:42:05.055957557Z
+modified_at: 2026-12-26T00:58:23.115087987Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:291c8966
@@ -242,6 +242,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2afdb-1f7e-7a63-bb8b-0f9e85d27287
+  author: aida-auto-bump
+  timestamp: 2026-12-26T00:58:22.974173019Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2afdb-200b-76f1-8726-c19566bb80c4
+  timestamp: 2026-12-26T00:58:23.115084006Z
+  agent: aida
+  commit_sha: e9d288b0cebf2949355fe00a18b48d4d2108a26e
+  summary: STORY-b6b1278890774ef993d2ebc327862470-1161 (STORY-4555) — FAIL, request changes. Round 1 full sweep of ea1dc86ea8da5536072ca4d7daade29ebc935f20 against main e684001f6483f4eae26b51ce04543b839e0a7703, landed tree af70cf0e696610428955039e9c4f9e7fd74d68c1. The one intervening commit changes agent launch and rotation tests only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations, no local execution. ac731971 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and mailbox_cmd.rs:1022-1075. Both outputs use the same rows. Counts come from the ordered unread and urgent ID vectors. The fixture checks direct and broadcast mail, a read urgent message and timestamp ties. ac875ed7 verified by cargo test -p aida-cli-lib bug2986_short_list_leaves_out_only_old_lane_agents and the reported short_list mutation. JSON returns before the caller-specific terminal filter and includes lane-x. acc4a15c unverified — cargo test -p aida-cli-lib story4555_json_command_is_read_only checks both flags and mailbox bytes. Ordinary dispatch can create a cache, notice marker and usage log outside that snapshot. acd89374 unverified — cargo test -p aida-cli-lib story4555_json_counts_and_ids covers missing seat evidence and the command test checks stderr parity. Message ingestion silently skips unreadable or malformed entries, leaving the new flag false. ace990b9 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and cargo test -p aida-cli-lib bug2986_retained_names_bound_the_probes. The holder receipt clears advisor mail. The failed enumeration fixture preserves the retained read and partial warning within the probe budget. ac5f498c unverified — shared evidence collection is visible in source. The supplied untraced criterion still lacks a same-mailbox timing comparison. The PR title and sole commit both claim completion with (STORY-4555). The spec is Done. The advisor should restore in-progress before landing a Refs revision under BUG-2696.
+  punted:
+  - 'punted: STORY-b6b1278890774ef993d2ebc327862470-1161 (STORY-4555) — FAIL, request changes. Round 1 full sweep of ea1dc86ea8da5536072ca4d7daade29ebc935f20 against main e684001f6483f4eae26b51ce04543b839e0a7703, landed tree af70cf0e696610428955039e9c4f9e7fd74d68c1. The one intervening commit changes agent launch and rotation tests only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations, no local execution. ac731971 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and mailbox_cmd.rs:1022-1075. Both outputs use the same rows. Counts come from the ordered unread and urgent ID vectors. The fixture checks direct and broadcast mail, a read urgent message and timestamp ties. ac875ed7 verified by cargo test -p aida-cli-lib bug2986_short_list_leaves_out_only_old_lane_agents and the reported short_list mutation. JSON returns before the caller-specific terminal filter and includes lane-x. acc4a15c unverified — cargo test -p aida-cli-lib story4555_json_command_is_read_only checks both flags and mailbox bytes. Ordinary dispatch can create a cache, notice marker and usage log outside that snapshot. acd89374 unverified — cargo test -p aida-cli-lib story4555_json_counts_and_ids covers missing seat evidence and the command test checks stderr parity. Message ingestion silently skips unreadable or malformed entries, leaving the new flag false. ace990b9 verified by cargo test -p aida-cli-lib story4555_json_counts_and_ids and cargo test -p aida-cli-lib bug2986_retained_names_bound_the_probes. The holder receipt clears advisor mail. The failed enumeration fixture preserves the retained read and partial warning within the probe budget. ac5f498c unverified — shared evidence collection is visible in source. The supplied untraced criterion still lacks a same-mailbox timing comparison. The PR title and sole commit both claim completion with (STORY-4555). The spec is Done. The advisor should restore in-progress before landing a Refs revision under BUG-2696.'
+  review_verdict: request-changes
 execution_mode: drive
 filed_at:
   code_sha: 0f3fb870334e9ebb7f9a1da4889d0f08d4e12460
@@ -251,3 +267,7 @@ filed_at:
   aida_build_sha: 0f3fb870334
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T00:58:22.974164714Z
+  completion_sha: e9d288b0cebf2949355fe00a18b48d4d2108a26e
