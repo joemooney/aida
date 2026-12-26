@@ -148,6 +148,48 @@ fn handover_lets_the_new_run_read_the_mail_and_keeps_the_old_runs_ownership() {
 }
 
 #[test]
+fn bug_3016_broadcast_allows_reuse_without_a_choice() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (old, lock) = ended_with_broadcast(tmp.path());
+    let new = rebind(tmp.path(), &lock, None).unwrap();
+    assert_ne!(new.run, old);
+}
+
+fn ended_with_broadcast(project: &Path) -> (String, HeldLock) {
+    let lock = held_lock(project, "relay.lock");
+    let first = bind(project, "relay-a", std::process::id(), &lock.path, PROTOCOL).unwrap();
+    let broadcast = aida_core::mailbox::Message {
+        to: aida_core::mailbox::Recipient::Broadcast,
+        ..message("broadcast", "relay-a")
+    };
+    crate::mailbox_store::write_message_with_deliveries(project, &broadcast, None).unwrap();
+    end(project, &first.run, &first.capability, TerminalReason::Stop).unwrap();
+    (first.run, lock)
+}
+
+#[test]
+fn bug_3016_broadcast_and_direct_mail_refuse_reuse_for_one_message() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_, lock) = ended_with_broadcast(tmp.path());
+    let direct = message("direct", "relay-a");
+    crate::mailbox_store::write_message_with_deliveries(tmp.path(), &direct, None).unwrap();
+    let err = rebind(tmp.path(), &lock, None).unwrap_err().to_string();
+    assert!(
+        err.contains("1 unread message addressed to the label"),
+        "{err}"
+    );
+}
+
+#[test]
+fn bug_3016_broadcast_creates_no_end_notices() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (old, _lock) = ended_with_broadcast(tmp.path());
+    assert!(super::outbox::list_entries(tmp.path(), &old)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
 fn legacy_label_mail_refuses_reuse_whatever_the_choice() {
     let tmp = tempfile::tempdir().unwrap();
     let (_old, lock) = ended_with_unread(tmp.path());
@@ -426,7 +468,7 @@ fn story_1158_a_restore_hands_over_the_old_ids_unread_mail() {
     });
     let note = Some(crate::agent_rotation::RESTORE_NOTE.to_string());
     let own = "this launch reserved `seat-a` itself; a restore takes no reservation, so nothing is restored";
-    assert_eq!(got, [(2, Some(true), Ok(((2, 2), note.clone()))), (0, None, Ok(((0, 4), note))), (0, None, Err(own.into()))]);
+    assert_eq!(got, [(2, Some(true), Ok(((2, 1), note.clone()))), (0, None, Ok(((0, 3), note))), (0, None, Err(own.into()))]);
 }
 
 /// A restore cut short before or after its first handover leaves the mail
