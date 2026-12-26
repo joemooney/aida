@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-25T20:48:59.957972734Z
+modified_at: 2026-12-26T03:22:37.611073685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1578bfb5
@@ -883,6 +883,12 @@ comments:
     A reference merge (commit 29f7a99333e3, `(Refs BUG-2986)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T20:48:59.957964485Z
   modified_at: 2026-12-25T20:48:59.957964485Z
+- id: 01a2b05f-30cc-7772-b689-2b5e3a6fd202
+  author: joe
+  content: 'Performance finding, 2026-12-25 20:22 (request ho-c2f0f391): mailbox list --json makes about 216,000 openat calls here, 59,000 of them ENOENT (44,000 for a ''mailbox'' folder, 7,600 for ''.deliveries'', 1,300 for ''.read-receipts''), and 90,000 reads; 1.33 to 1.39 s, 0.8 s user. Same user time in e395d30defd and d06c6a62c6c. Next slice after the sweep: open the shared folders once per call instead of once per message; measure before and after with strace -c. Not urgent.'
+  created_at: 2026-12-26T03:22:37.611073685Z
+  modified_at: 2026-12-26T03:22:37.611073685Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
