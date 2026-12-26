@@ -1,0 +1,34 @@
+id: 01a2b3de-4f69-7751-9f51-bc7993ba13b2
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-749
+title: 'Review PR-6608: [AI:codex] fix(cli): send shell eval refusals to stderr (Refs BUG-3026)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b3a6`) for branch `bug-3026-eval-errors-stderr`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6608>
+  - Branch: `bug-3026-eval-errors-stderr` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3026
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6608` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T19:40:20.713881529Z
+modified_at: 2026-12-26T19:40:20.713881529Z
+req_type: Story
+filed_at:
+  code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0d67545218c
+  session: 01a2b3a65303
