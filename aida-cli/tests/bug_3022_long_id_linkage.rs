@@ -15,7 +15,7 @@ fn fresh_project_links_printed_id_and_trace() {
         let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_aida"));
         cmd.current_dir(&repo)
             .env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap())
+            .env("PATH", "/usr/bin:/bin")
             .env("HOME", &home)
             .env("NO_COLOR", "1")
             .args(["--format", "human"])
