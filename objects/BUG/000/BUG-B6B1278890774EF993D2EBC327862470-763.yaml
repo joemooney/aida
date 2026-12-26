@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:05:48.165703594Z
-modified_at: 2026-12-26T23:54:00.211191257Z
+modified_at: 2026-12-26T23:54:06.182219552Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52ccd75
@@ -37,6 +37,12 @@ comments:
   created_at: 2026-12-26T23:53:06.623206267Z
   modified_at: 2026-12-26T23:53:06.623206267Z
   session_id: 01a2b4c319ad
+- id: 01a2b4c6-a4ce-73f3-aae5-bf712d181834
+  author: joe
+  content: 'Advisor decision 2026-12-26, before the push of PR 6617 and now written into the criterion: ''newest first'' chooses WHICH 50 mails are shown. The order inside each view does not change. The finding read the old wording correctly; the wording was wrong, not the program. A fresh independent review of the same head decides.'
+  created_at: 2026-12-26T23:54:06.182219552Z
+  modified_at: 2026-12-26T23:54:06.182219552Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4a0-fa06-7a21-b11e-6b05133dfbf8
   author: joe
