@@ -143,3 +143,37 @@ fn agent_list_json_registry_completeness() {
     assert_ne!(listing(false).1, 0, "unparseable lease");
     assert_eq!(listing(true).1, 0);
 }
+
+#[test]
+fn bug_3014_empty_registry() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let parent = root.join(".aida");
+    let dir = agent_registry::agents_dir(root);
+    let ctx = agent_registry::AgentClassifyContext::new(chrono::Utc::now(), 30, vec![]);
+    let listing = || {
+        let (rows, errors) = agent_registry::agent_views_for_list(root, &ctx, false, false);
+        (errors, agent_list_json(&rows, errors, false))
+    };
+
+    std::fs::create_dir(&parent).unwrap();
+    let (errors, json) = listing();
+    assert_eq!(errors, 0, "missing agents: {json}");
+    assert_eq!(json["complete"], true);
+    assert_eq!(json["agents"], serde_json::json!([]));
+    assert!(!dir.try_exists().unwrap());
+    assert!(std::fs::read_dir(&parent).unwrap().next().is_none());
+
+    std::fs::remove_dir(&parent).unwrap();
+    assert_eq!(listing().1["complete"], false, "missing .aida");
+    std::fs::create_dir(&parent).unwrap();
+    std::os::unix::fs::symlink("absent", &dir).unwrap();
+    assert_eq!(listing().1["complete"], false, "dangling agents link");
+    std::fs::remove_file(&dir).unwrap();
+    std::fs::write(&dir, "").unwrap();
+    assert_eq!(listing().1["complete"], false, "agents file");
+    std::fs::remove_file(&dir).unwrap();
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("broken.toml"), "[").unwrap();
+    assert_eq!(listing().1["complete"], false, "invalid row");
+}
