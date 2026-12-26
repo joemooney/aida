@@ -16,12 +16,12 @@ description: |
 
   ## Not here
   A cache file that `aida awaiting` writes; the git cherry answers and the review ledger reads come later, only if 1 is not enough.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T17:20:48.923625985Z
+modified_at: 2026-12-26T17:21:52.330253924Z
 req_type: Bug
 comments:
 - id: 01a2b35e-911b-7fd1-aedd-76caa35d444a
@@ -46,6 +46,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b35f-88ca-7c20-adfe-3671d762eeda
+  author: joe
+  timestamp: 2026-12-26T17:21:52.330245770Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
