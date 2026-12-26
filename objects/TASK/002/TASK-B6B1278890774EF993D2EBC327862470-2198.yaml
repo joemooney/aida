@@ -1,0 +1,25 @@
+id: 01a2b029-797b-78c0-8ca0-7a3f76e1ad68
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2198
+title: aida land stalls --json names the CI state of each change
+description: |-
+  Requested by aida-extensions and aida-web. 'aida land stalls --json' reports an approved change whose CI still runs as state READY, without a word about CI, so a reader can take it for green. Each entry of changes[] gets a field 'ci' with the label that the row already has (none, pending, waiting for CI: ..., green, stale-base, red: ...), null when CI was not read.
+
+  Acceptance criteria:
+  1. Every entry of changes[] has 'ci': the label as computed for the row, or null when it was not read; pending, green and not-read are each covered by a test.
+  2. State, class, order and text output stay as today; the schema or documentation of the JSON names the field.
+  3. No additional request to the forge is made.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T02:23:57.819963935Z
+modified_at: 2026-12-26T02:23:57.819963935Z
+req_type: Task
+filed_at:
+  code_sha: 7ccd67aa934c532ce7444d27825f9c1ac38ebb08
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7ccd67aa934
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
