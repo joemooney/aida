@@ -1,5 +1,6 @@
 id: 01a2b120-f95a-7ec1-91e5-b86867afb11b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-739
+agreed_id: STORY-4577
 title: 'Review PR-6589: [AI:codex] fix(lanes): hold undeclared native work for triage (BUG-3017)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b0d8`) for branch `bug-3017-undeclared-exit`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T06:54:47.282739068Z
   session_id: 01a2b0d88385
+  changes: []
+- id: 01a2b123-9646-7830-9e29-c79b038be6a0
+  author: joe
+  timestamp: 2026-12-26T06:57:09.190475159Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3525b8f3124bc35c9ef59081462776c6284d921d
