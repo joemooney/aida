@@ -23,8 +23,13 @@ created_at: 2026-12-26T05:19:09.886511858Z
 modified_at: 2026-12-26T10:52:31.620465200Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:119eb62f
+- deferred-comment:finding-hash:18e7ce05
 - deferred-comment:finding-hash:2bf955d8
+- deferred-comment:finding-hash:60820ff1
 - deferred-comment:finding-hash:6ec4be03
+- deferred-comment:finding-hash:df6d7df0
+- deferred-comment:finding-hash:f6ea6634
 relationships:
 - rel_type:
     custom: implemented-by
@@ -135,6 +140,66 @@ comments:
   created_at: 2026-12-26T10:52:31.620454560Z
   modified_at: 2026-12-26T10:52:31.620454560Z
   session_id: 01a2b1a4e0ab
+- id: 01a2b1fd-45e9-78b1-a593-4086208c78ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60820ff1
+
+    from-review:BUG-3018
+    Reviewed sha: e7b820d8e35751527df46c2cf371bd2ae50bb9c0
+
+    AC2 requires “null when it could not be read”. For head A, a successful list [{"id":2,"status":"failed"}] has no SHA. review_watch_forge.rs:482–489 converts that to an empty match, and land.rs:1256–1263 reports none and can leave an approved MR READY. The pipeline cannot be attributed. Reject missing, non-string or invalid SHA evidence as unreadable, retain valid foreign SHA filtering and test both outcomes. Main bf32d3fa80f5 always reported no checks here.
+  created_at: 2026-12-26T10:54:55.465054528Z
+  modified_at: 2026-12-26T10:54:55.465054528Z
+  session_id: 01a2b1fa438c
+- id: 01a2b1fd-4677-7920-92bc-4fef59bda0dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df6d7df0
+
+    from-review:BUG-3018
+    Reviewed sha: e7b820d8e35751527df46c2cf371bd2ae50bb9c0
+
+    AC2 requires “the state of the pipeline of exactly its head”. With [{"id":1,"sha":A,"status":"success"},{"sha":A,"status":"failed"}] for the same full head A, review_watch_forge.rs:487 calls forge.rs:6842–6846, which ranks the missing ID as zero. This reports green and READY even though the newest pipeline cannot be established. Validate the ordering evidence for matching pipelines and report null on ambiguous ordering. Main bf32d3fa80f5 supplied no pipeline evidence.
+  created_at: 2026-12-26T10:54:55.607940306Z
+  modified_at: 2026-12-26T10:54:55.607940306Z
+  session_id: 01a2b1fa438c
+- id: 01a2b1fd-4707-7f12-b967-f699c2bfbb00
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:119eb62f
+
+    from-review:BUG-3018
+    Reviewed sha: e7b820d8e35751527df46c2cf371bd2ae50bb9c0
+
+    AC2 says “aida land and aida land stalls show for a GitLab change the state of the pipeline”. With an approved CI-gated MR and a running head pipeline, the new land.rs:1251–1263 path produces pending, but both normal command outputs show READY just as for green or none. land.rs:700–721 and land_stalls.rs:1108–1124 discard the CI label. Main bf32d3fa80f5 also lacked this display. Show the GitLab CI value in both text views or explicitly scope the criterion to JSON with the owner.
+  created_at: 2026-12-26T10:54:55.751076168Z
+  modified_at: 2026-12-26T10:54:55.751076168Z
+  session_id: 01a2b1fa438c
+- id: 01a2b1fd-4796-7e30-a9eb-cfa633291b0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6ea6634
+
+    from-review:BUG-3018
+    Reviewed sha: e7b820d8e35751527df46c2cf371bd2ae50bb9c0
+
+    The supplied untraced AC2 and AC3 list is only partially covered. story_2768_land_tests.rs:733–750 checks the reader and a separate Fake, but asserts no derived label for pending or none, never runs the GitLab result through stalls, and has no GitHub serialization comparison. Add GitLab cases through both output paths with assertions for all CI labels and a GitHub unread-row control. The existing throughput guard JSON test uses synthetic facts.
+  created_at: 2026-12-26T10:54:55.894128602Z
+  modified_at: 2026-12-26T10:54:55.894128602Z
+  session_id: 01a2b1fa438c
+- id: 01a2b1fd-4826-7562-98c5-3f73a187fcd1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18e7ce05
+
+    from-review:BUG-3018
+    Reviewed sha: e7b820d8e35751527df46c2cf371bd2ae50bb9c0
+
+    BUG-3018 is Done according to aida show. For a partial landing, ask the advisor to restore In Progress before merge because BUG-2696 can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-26T10:54:56.038118328Z
+  modified_at: 2026-12-26T10:54:56.038118328Z
+  session_id: 01a2b1fa438c
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
   author: aida-session-start
