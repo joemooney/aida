@@ -1216,6 +1216,7 @@ fn task_2879_native_stop_hands_pending_work_to_host() {
         assert!(text.contains("after exit") || text.contains("process exits"));
         assert!(text.contains("aida queue done"));
     }
+    assert!(NATIVE_STOP_CONTRACT.contains("The host holds undeclared work for triage."));
     assert!(!NATIVE_STOP_CONTRACT.contains("when your PR is open"));
     assert!(STOP_CONTRACT.contains("when your PR is open"));
 }
@@ -1244,13 +1245,26 @@ fn bug_2493_native_prompts_name_safe_body_file_surface() {
         include_str!("../../../aida-core/templates/commands/aida-pickup.md"),
     ] {
         // trace:TASK-3876 | ai:codex
-        assert!(text.contains("exit summary claims every acceptance criterion"));
-        assert!(text.contains(
-            "Add `--partial-slice` only when the brief or exit summary declares a partial slice."
-        ));
+        assert!(text.contains("`--partial-slice`"));
         assert!(text.contains("--commit-body-file"));
         assert!(text.contains("/tmp"));
         assert!(text.contains("Help-Golden: unchanged"));
+    }
+}
+
+/// A drain launch gets no `NATIVE_STOP_CONTRACT`, only the pickup text.
+// trace:BUG-3017 | ai:claude
+#[test]
+fn bug_3017_the_pickup_text_of_a_drain_lane_says_undeclared_work_is_held() {
+    let codex = crate::session::HeadlessVendor::Codex;
+    let prompt = crate::vendors::headless::expand_invocation(codex, "/aida-pickup BUG-1".into());
+    let skill = include_str!("../../../aida-core/templates/skills/aida-pickup.md");
+    for text in [prompt.as_str(), skill] {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(text.contains("Every native lane with finished work must declare it"));
+        assert!(text.contains("The host holds undeclared work for triage."));
+        assert!(!text.contains("claims every acceptance criterion"));
+        assert!(!text.contains("The host launcher commits"));
     }
 }
 

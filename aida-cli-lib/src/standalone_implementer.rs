@@ -13,6 +13,7 @@
 #[path = "standalone_empty_rework.rs"]
 mod empty_rework;
 
+use crate::punt::PuntSignal;
 use crate::{cli, gate, launch, leases, orchestrator, role, worktree, SessionLease};
 use crate::{BranchOriginProbe, PrLookup};
 use aida_core::liveness::LeaseState;
@@ -112,12 +113,11 @@ pub(crate) const NATIVE_STOP_CONTRACT: &str = "\n\nStandalone native implementer
 Git metadata is read-only. Finish the edits and targeted tests, leave the edits uncommitted, \
 and write a final handoff listing changed files, validation results and blockers, then exit. \
 Do not commit, push, open a PR or run `aida queue done` from this seat. After your process \
-exits, the host launcher commits and publishes the PR; queue completion follows publication. \
+exits, the host commits pending edits. Failed exits are salvage only. Every native lane with finished work must declare it with `aida ship -m`, adding `--partial-slice` if any part remains open. The host holds undeclared work for triage. \
 Do not run `aida pr ship` or `aida review record`. For a design fork or manual gate, \
 run `aida punt`; existing punt or hold signals remain publication vetoes. \
-When the exit summary claims every acceptance criterion, declare completion with \
+The first declaration covers repairs. Declare with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
-Add `--partial-slice` only when the brief or exit summary declares a partial slice. \
 The host derives the PR title from this declaration and checks for outstanding child slices. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
@@ -1331,6 +1331,12 @@ pub(crate) fn reconcile_signals(main: &Path, tree: &Path, spec: &str) -> Result<
     Ok(())
 }
 
+// trace:BUG-3017 | ai:codex
+pub(crate) fn native_punt(main: &Path, tree: &Path, spec: &str) -> Result<Option<PuntSignal>> {
+    Ok(crate::punt::read_seat_signal(tree, spec)?
+        .or_else(|| crate::punt::read_signal(&crate::punt::signal_path(main, spec))))
+}
+
 /// Classify only successful, unpublished native runs as unchanged.
 // trace:BUG-2488 | ai:codex
 pub(crate) fn classify_no_change(
@@ -2027,7 +2033,7 @@ fn run(
             },
         )?;
         finished.verdict = classify(
-            crate::punt::read_seat_signal(&worktree, launch.spec)?,
+            native_punt(&main_root, &worktree, launch.spec)?,
             crate::punt::read_seat_hold_signal(&worktree, launch.spec)?,
             || lookup_pr(launch.project_root, launch.branch),
         );

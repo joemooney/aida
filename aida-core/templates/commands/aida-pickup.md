@@ -21,10 +21,11 @@ Follow the workflow in `.claude/skills/aida-pickup/SKILL.md`:
 6. Drive the implementation, add `// trace:<id> | ai:claude` comments, and run targeted tests.
    In a native sandbox (`AIDA_CONTAINMENT_POSTURE=native`), Git metadata is read-only:
    leave edits uncommitted, write a final handoff with changed files, validation results and
-   any blockers, then exit. The host launcher commits, pushes and opens the PR after exit;
-   Declare the subject with `aida ship -m '[AI:codex] type(scope): subject (ID)'`
-   when the exit summary claims every acceptance criterion.
-   Add `--partial-slice` only when the brief or exit summary declares a partial slice.
+   any blockers, then exit. Every native lane with finished work must declare it with
+   `aida ship -m '[AI:codex] type(scope): subject (ID)'`, adding `--partial-slice` if any
+   part remains open. If the exit is clean, the host commits, pushes and opens the PR after exit.
+   The host holds undeclared work for triage. It is committed in the seat, not published.
+   <!-- trace:BUG-3017 | ai:claude -->
    The trailer is derived from the declaration (`(Refs ID)` when partial or when
    child slices are outstanding), and a completing push marks the spec Done.
    This only records a lease-bound declaration; failed exits always retain Refs.

@@ -1014,13 +1014,13 @@ automatic dispatch and end-to-end vendor acceptance remain later work.
 <!-- trace:BUG-2553 | ai:codex -->
 <!-- trace:STORY-2710 | ai:claude -->
 
-After a contained Codex headless implementer exits, its host commits pending
-seat edits and publishes through `ship --from-seat`, updating the existing
+Every native lane with finished work must declare it with `aida ship -m`, using `aida ship --partial-slice` if any part remains open. The host holds undeclared work for triage.
+After a clean exit, the host commits pending seat edits and publishes declared work through `ship --from-seat`, updating the existing
 PR or opening one. Standalone, drain and explicit resume launches share this
 step. Failed exits retain salvage-only `Refs` commit trailers. Explicit
 punts and manual holds veto automatic publication. No-change exits send an
 advisor request, including when an existing PR remains red. Clean seats with
-unpushed commits publish those commits without sending a no-change request.
+declared unpushed commits publish those commits without sending a no-change request.
 Publication failures retain the seat for recovery.
 This host step replaces the advisor's manual auto-publish workaround.
 <!-- trace:STORY-2475 | ai:codex -->

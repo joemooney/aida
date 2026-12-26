@@ -752,6 +752,7 @@ fn native_inner(
         return Ok(false);
     }
     let clean_exit = std::cell::Cell::new(clean);
+    let declared = std::cell::Cell::new(false);
     let publishable = std::cell::Cell::new(true);
     native_rounds(
         main,
@@ -769,6 +770,13 @@ fn native_inner(
                 publishable.set(false);
                 return Ok(None);
             }
+            if !gate_after_commit(main, tree, spec, &declared, || {
+                crate::ship_from_seat::clean_lane_has_work(crate::seat_clone::probe(main, tree))
+            })
+            .map_err(|e| NativeCommitError(format!("{e:#}")))?
+            {
+                return Ok(None);
+            }
             attempt(main, tree, lease, branch).map(Some)
         },
         |prompt| {
@@ -777,6 +785,68 @@ fn native_inner(
         },
     )?;
     Ok(publishable.get())
+}
+
+/// Only a move out of Needs Attention clears the punt signal, and only a spec
+/// in progress can get there. A spec that the punt did not move does both first.
+// trace:BUG-3017 | ai:claude
+pub(crate) fn way_out(spec: &str, tree: &Path, punted: bool) -> String {
+    let first = ["in-progress", "needs-attention"]
+        .map(|status| format!("`aida edit {spec} --status {status}`, then "))
+        .concat();
+    format!(
+        "To publish it: run {}`aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
+        if punted { "" } else { &first },
+        crate::cast_recording::shell_quote(&tree.to_string_lossy())
+    )
+}
+
+// trace:BUG-3017 | ai:codex
+pub(crate) fn gate_after_commit(
+    main: &Path,
+    tree: &Path,
+    spec: &str,
+    declared: &std::cell::Cell<bool>,
+    has_work: impl FnOnce() -> Result<bool>,
+) -> Result<bool> {
+    let scope = crate::native_publication::resolve_scope(main, spec)?;
+    // A repair resume clears the declaration file, but retains this launch's intent.
+    if crate::native_publication::read(main, tree, &scope)?.is_some() {
+        declared.set(true);
+    }
+    if declared.get() || !has_work()? {
+        return Ok(true);
+    }
+    let signal = crate::punt::PuntSignal {
+        spec: spec.into(),
+        category: aida_core::PuntCategory::Other,
+        detail: format!(
+            "the lane ended without declaring its work for publication; the work is committed in {}",
+            tree.display()
+        ),
+        lean: None,
+    };
+    crate::punt::write_signal(&crate::punt::signal_path(main, spec), &signal)?;
+    let record = || {
+        let store = crate::detect_distributed_store_from(main).context("host store unavailable")?;
+        let cache = aida_core::CachedGitBackend::default_cache_path(&store);
+        let backend = aida_core::CachedGitBackend::open(&store, &cache)?;
+        crate::punt_done::handle_punt_command(
+            spec,
+            "other",
+            &signal.detail,
+            None,
+            &backend,
+            &store,
+            Some(main),
+        )
+    };
+    let recorded = record();
+    if let Err(e) = &recorded {
+        eprintln!("Warning: could not record punt for {spec}: {e:#}");
+    }
+    eprintln!("{}", way_out(spec, tree, recorded.is_ok()));
+    Ok(false)
 }
 
 // Native seat Git itself requires bubblewrap: no commit or publication can
@@ -856,7 +926,9 @@ fn repair_prompt(output: &str, host_published: bool) -> String {
     }
     let output = &output[start..];
     let finish = if host_published {
-        "Leave your edits uncommitted: the host commits and publishes them after you exit"
+        "Leave your edits uncommitted: the host commits them after you exit. It publishes them \
+         only if the work is declared with `aida ship -m` (a declaration from the first round \
+         counts) and holds undeclared work for triage"
     } else {
         // The queued repair may be picked up by any lane; only a native seat
         // (its Git read-only) defers the commit to the host.
@@ -1290,6 +1362,8 @@ mod tests {
     fn fast_gate_repair_prompt_tells_only_host_published_lanes_to_leave_edits_uncommitted() {
         let native = repair_prompt("red", true);
         assert!(native.contains("Leave your edits uncommitted"), "{native}");
+        // trace:BUG-3017 | ai:claude
+        assert!(native.contains("only if the work is declared"), "{native}");
         let pushed = repair_prompt("red", false);
         assert!(!pushed.contains("Leave your edits uncommitted"), "{pushed}");
         assert!(pushed.contains("Commit your fix"), "{pushed}");
