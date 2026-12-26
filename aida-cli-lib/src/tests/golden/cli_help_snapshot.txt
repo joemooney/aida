@@ -26459,9 +26459,8 @@ Commands:
   advance    Walk the queue and advance each item to its next step — drain the autonomous, dispatch
              the human-required (review / --zen / decision) interactively. Processes to a
              resolution, never hides work
-  done       Mark a requirement as done AND remove it from your queue in one atomic step.
-             Convenience for the implementer's done-then-pickup-next loop. Equivalent to: `aida edit
-             <id> --status done && aida queue remove <id>`
+  done       Set the spec to Done, then remove it from your queue. If removal fails, the spec stays
+             Done. Use `aida queue remove <id>` to remove the entry
   work       Pick up a queued item (or scope-cluster of queued items) and launch claude in a fresh
              session worktree, with the role + skill routed from the item's metadata. Collapses the
              5-7 manual steps (pull, session start, cd, role enter, claude /aida-pickup) into one
@@ -26825,8 +26824,9 @@ in the queue family — there is no undo short of re-adding each entry with `aid
 
 Sibling verbs (use one of these instead when the scope is narrower): • `aida queue remove <id>`
 — remove ONE specific entry • `aida queue prune --orphaned` — remove entries whose backing spec was
-deleted (the "??? (deleted)" ghosts) • `aida queue done <id>`       — atomic "mark complete +
-remove"
+deleted (the "??? (deleted)" ghosts) • `aida queue done <id>` — sets the spec to Done, then removes
+it from your queue. If removal fails, the spec stays Done. Use `aida queue remove <id>` to remove
+the entry.
 
 Usage: aida queue clear [OPTIONS]
 
@@ -27035,9 +27035,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida queue done
-Mark a requirement as done AND remove it from your queue in one atomic step. Convenience for the
-implementer's done-then-pickup-next loop. Equivalent to: `aida edit <id> --status done && aida queue
-remove <id>`
+Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done. Use
+`aida queue remove <id>` to remove the entry
 
 Usage: aida queue done [OPTIONS] <ID>
 
@@ -61623,7 +61622,7 @@ Working on aida itself
       "queue",
       "done"
     ],
-    "about": "Mark a requirement as done AND remove it from your queue in one atomic step. Convenience for the implementer's done-then-pickup-next loop. Equivalent to: `aida edit <id> --status done && aida queue remove <id>`",
+    "about": "Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done. Use `aida queue remove <id>` to remove the entry",
     "flags": [
       {
         "name": "canonical-ids",

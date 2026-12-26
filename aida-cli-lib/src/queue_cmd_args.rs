@@ -306,7 +306,8 @@ pub enum QueueCommand {
     ///   • `aida queue prune --orphaned` — remove entries whose backing
     ///                                     spec was deleted (the
     ///                                     "??? (deleted)" ghosts)
-    ///   • `aida queue done <id>`       — atomic "mark complete + remove"
+    ///   • `aida queue done <id>` — sets the spec to Done, then removes it from your queue.
+    ///     If removal fails, the spec stays Done. Use `aida queue remove <id>` to remove the entry.
     ///
     // trace:TASK-1-109 | ai:claude — plain `//` (not `///`) so the
     // trace marker doesn't leak into user-facing --help output per
@@ -446,9 +447,8 @@ pub enum QueueCommand {
         #[clap(long)]
         user: Option<String>,
     },
-    /// Mark a requirement as done AND remove it from your queue in one
-    /// atomic step. Convenience for the implementer's done-then-pickup-next
-    /// loop. Equivalent to: `aida edit <id> --status done && aida queue remove <id>`.
+    /// Set the spec to Done, then remove it from your queue. If removal fails,
+    /// the spec stays Done. Use `aida queue remove <id>` to remove the entry.
     Done {
         /// Requirement ID (UUID or SPEC-ID)
         #[clap(value_parser = crate::spec_arg::spec_id)]
@@ -512,7 +512,8 @@ pub enum QueueCommand {
         /// Skip the verification-step capture prompt and record nothing (the
         /// spec's existing test-plan notes, if any, are left untouched).
         // trace:STORY-698 | ai:claude
-        #[clap(long)]
+        // trace:BUG-3009 | ai:codex
+        #[clap(long, conflicts_with = "test_plan")]
         no_test_plan: bool,
     },
     /// Pick up a queued item (or scope-cluster of queued items) and launch

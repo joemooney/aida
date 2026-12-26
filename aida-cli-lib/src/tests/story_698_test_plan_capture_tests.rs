@@ -1,4 +1,80 @@
 use super::*;
+use crate::plan_followups::{read_test_plan_steps, test_plan_saved};
+use std::io::{self, BufRead};
+
+// trace:BUG-3009 | ai:codex
+#[test]
+fn load_error_refuses_capture() {
+    assert!(test_plan_saved(Err(anyhow::anyhow!("load failed")), Uuid::nil()).is_err());
+}
+
+#[test]
+fn missing_spec_refuses_capture() {
+    assert!(test_plan_saved(Ok(RequirementsStore::new()), Uuid::nil()).is_err());
+}
+
+#[test]
+fn only_nonblank_notes_count_as_saved() {
+    for (notes, saved) in [("step", true), ("", false), (" \t\n", false)] {
+        let mut spec = aida_core::Requirement::new("Test".into(), String::new());
+        let id = spec.id;
+        let info = spec.implementation_info.get_or_insert_default();
+        info.test_coverage_notes = Some(notes.into());
+        let mut store = RequirementsStore::new();
+        store.add_requirement(spec);
+        assert_eq!(test_plan_saved(Ok(store), id).unwrap(), saved);
+    }
+}
+
+struct FailingReader(&'static [u8]);
+
+impl io::Read for FailingReader {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.fill_buf()?;
+        self.0.read(buf)
+    }
+}
+
+impl io::BufRead for FailingReader {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        if self.0.is_empty() {
+            return Err(io::Error::other("read failed"));
+        }
+        Ok(self.0)
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.0 = &self.0[amount..];
+    }
+}
+
+#[test]
+fn read_error_discards_partial_steps() {
+    assert!(read_test_plan_steps(FailingReader(b"first\nsecond\n")).is_err());
+}
+
+#[test]
+fn eof_and_blank_line_finish_steps() {
+    for input in ["first\nsecond", "first\nsecond\n\nthird"] {
+        let lines = read_test_plan_steps(input.as_bytes()).unwrap();
+        assert_eq!(lines, ["first", "second"]);
+    }
+}
+
+#[test]
+fn queue_done_rejects_combined_test_plan_flags() {
+    let parse = |flags: &[&str]| {
+        crate::TEST_CLI.try_parse_from(
+            ["aida", "queue", "done", "X"]
+                .into_iter()
+                .chain(flags.iter().copied()),
+        )
+    };
+    assert!(parse(&["--no-test-plan"]).is_ok());
+    assert!(parse(&["--test-plan", "Y"]).is_ok());
+    let error = parse(&["--no-test-plan", "--test-plan", "Y"]).unwrap_err();
+    assert_eq!(error.kind(), clap::error::ErrorKind::ArgumentConflict);
+}
 
 fn steps(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| s.to_string()).collect()

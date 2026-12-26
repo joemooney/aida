@@ -6,7 +6,7 @@ use crate::{aida_exe_path, get_default_author, parse_spec_id_from_add_output, se
 use aida_core::{Comment, RelationshipType, RequirementStatus, RequirementsStore, Storage};
 use anyhow::Result;
 use colored::Colorize;
-use std::io::IsTerminal;
+use std::io::{self, BufRead, IsTerminal};
 
 /// Comment prefix written to a spec once its plan followups have been
 /// processed. Both extraction paths check for it first, so whichever runs
@@ -782,13 +782,24 @@ pub(crate) fn decide_test_plan_capture(
     TestPlanCapture::Prompt
 }
 
+// trace:BUG-3009 | ai:codex
+pub(crate) fn test_plan_saved(load: Result<RequirementsStore>, id: uuid::Uuid) -> Result<bool> {
+    let store = load?;
+    let Some(spec) = store.get_requirement_by_id(&id) else {
+        anyhow::bail!("spec missing from store");
+    };
+    Ok(spec
+        .implementation_info
+        .as_ref()
+        .and_then(|info| info.test_coverage_notes.as_ref())
+        .is_some_and(|notes| !notes.trim().is_empty()))
+}
+
 /// Prompt at a TTY for the verification steps the builder ran: one step per
 /// `Enter`, blank line ends. Mirrors [`prompt_interface_surface`]. Returns the
 /// collected lines.
 // trace:STORY-698 | ai:claude
-pub(crate) fn prompt_test_plan_steps() -> Vec<String> {
-    use std::io::Write;
-    let mut lines = Vec::new();
+fn prompt_test_plan_steps() -> io::Result<Vec<String>> {
     eprintln!(
         "  {} verification steps you ran? One per line, blank line when done.",
         "→".cyan()
@@ -798,20 +809,25 @@ pub(crate) fn prompt_test_plan_steps() -> Vec<String> {
         "e.g.".dimmed(),
         "cargo test -p aida-cli · manual: aida queue done at a TTY".dimmed()
     );
+    read_test_plan_steps(std::io::stdin().lock())
+}
+
+// trace:BUG-3009 | ai:codex
+pub(crate) fn read_test_plan_steps(mut input: impl BufRead) -> io::Result<Vec<String>> {
+    use std::io::Write;
+    let mut lines = Vec::new();
     loop {
         eprint!("    > ");
         let _ = std::io::stderr().flush();
         let mut answer = String::new();
-        if std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut answer).is_err() {
-            break;
-        }
+        input.read_line(&mut answer)?;
         let trimmed = answer.trim();
         if trimmed.is_empty() {
             break;
         }
         lines.push(trimmed.to_string());
     }
-    lines
+    Ok(lines)
 }
 
 /// Capture the verification steps the builder actually ran at close (`aida
@@ -820,7 +836,7 @@ pub(crate) fn prompt_test_plan_steps() -> Vec<String> {
 /// model field, no cache migration — design LOCKED 2026-07-01). Steps are
 /// joined newline-separated.
 ///
-/// Best-effort — any failure returns `Ok(())` so it never breaks `queue done`.
+/// The caller warns on capture errors and continues with `queue done`.
 /// Idempotent: an existing non-empty `test_coverage_notes` is left alone unless
 /// a `--test-plan` flag explicitly overrides it.
 // trace:STORY-698 | ai:claude
@@ -836,23 +852,6 @@ pub(crate) fn capture_test_plan(
     // Cheap pre-checks (flags / opt-out) decide most cases without a load.
     let at_tty = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
     let disabled = capture_test_plan_disabled();
-
-    // Idempotency only matters for the interactive path; check it there.
-    let already_set = |storage: &Storage| -> bool {
-        storage
-            .load()
-            .ok()
-            .and_then(|store| {
-                store
-                    .requirements
-                    .iter()
-                    .find(|r| r.id == req_id)
-                    .and_then(|r| r.implementation_info.as_ref())
-                    .and_then(|info| info.test_coverage_notes.as_ref())
-                    .map(|notes| !notes.trim().is_empty())
-            })
-            .unwrap_or(false)
-    };
 
     // Resolve without touching the store when the flags already decide it.
     let decision = if !flag_steps.is_empty() {
@@ -873,7 +872,7 @@ pub(crate) fn capture_test_plan(
             interactive,
             at_tty,
             disabled,
-            already_set(storage),
+            test_plan_saved(storage.load(), req_id)?,
         )
     };
 
@@ -888,7 +887,7 @@ pub(crate) fn capture_test_plan(
                 display_id.bold()
             );
             eprintln!("  {} nothing to record? Just press Enter.", "·".dimmed());
-            let lines = prompt_test_plan_steps();
+            let lines = prompt_test_plan_steps()?;
             if lines.is_empty() {
                 return Ok(());
             }
