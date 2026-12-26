@@ -1831,3 +1831,23 @@ fn story_1158_proof_two_refuses_a_reused_row_id() {
     assert_eq!((generations(&fx).len(), handle_released(&fx.project)), (0, true), "{refused}");
     assert!(refused.contains("the registry row row-1 now belongs to another session"), "{refused}");
 }
+
+/// A living seat of the same role, with another handle and conversation,
+/// appearing after the bind refuses the start.
+#[test]
+#[rustfmt::skip]
+fn story_1158_proof_two_refuses_a_living_holder_of_the_same_seat() {
+    let (fx, alive) = (fixture("exit 0\n"), aida_core::proc_identity::Verdict::Alive);
+    let mut plan = resuming(&fx);
+    let mut row = agent_registry::load_entries(&fx.project).remove(0).1;
+    (row.role, plan.role) = (Some("advisor".into()), Some("advisor".into()));
+    store(&fx.project, &[row], &[]);
+    let (project, live) = (fx.project.clone(), talking("r3", 99_999_905, "other-advisor", "advisor", 0));
+    let hook = move || store(&project, &[live], &[(99_999_905, alive)]);
+    super::AFTER_BIND.with(|after| after.set(Some(Box::new(hook))));
+    let refused = resume(&fx, "claude", &[], plan).map(|_| ()).unwrap_err().to_string();
+    let locks = agent_registry::agents_dir(&fx.project).join("rotation-locks");
+    let locks = std::fs::read_dir(locks).map_or(0, |dir| dir.count());
+    assert_eq!((generations(&fx).len(), locks, handle_released(&fx.project)), (0, 0, true), "{refused}");
+    assert!(refused.contains("other-advisor (pid 99999905) holds the same seat"), "{refused}");
+}
