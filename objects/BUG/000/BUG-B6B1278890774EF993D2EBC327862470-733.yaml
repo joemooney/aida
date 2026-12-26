@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-26T01:22:06.870839809Z
+modified_at: 2026-12-26T01:22:36.820619944Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f0560d9
@@ -119,6 +119,12 @@ comments:
   created_at: 2026-12-26T01:22:07.220583409Z
   modified_at: 2026-12-26T01:22:07.220583409Z
   session_id: 01a2afed0096
+- id: 01a2aff1-50e7-7711-a609-76c6d6a545c3
+  author: joe
+  content: 'Advisor ruling, PR 6577: lands as it is on green CI. Not strict-path code; the only open point is the sentence in the help that recommends queue remove, which is not right for every role. Follow-up: a text-only PR drops that sentence.'
+  created_at: 2026-12-26T01:22:36.820619944Z
+  modified_at: 2026-12-26T01:22:36.820619944Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
   author: aida-session-start
