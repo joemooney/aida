@@ -9,12 +9,12 @@ description: |-
   1. Every entry of changes[] has 'ci': the label as computed for the row, or null when it was not read; pending, green and not-read are each covered by a test.
   2. State, class, order and text output stay as today; the schema or documentation of the JSON names the field.
   3. No additional request to the forge is made.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T02:23:57.819963935Z
-modified_at: 2026-12-26T02:23:57.819963935Z
+modified_at: 2026-12-26T02:51:57.840404527Z
 req_type: Task
 history:
 - id: 01a2b040-726f-7d50-944f-be9afe66bdd9
@@ -23,6 +23,13 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b043-1c10-7a63-8e83-60d67d310617
+  author: aida-session-start
+  timestamp: 2026-12-26T02:51:57.840396218Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 7ccd67aa934c532ce7444d27825f9c1ac38ebb08
   branch: main
