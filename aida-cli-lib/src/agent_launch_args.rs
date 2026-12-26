@@ -1374,7 +1374,7 @@ pub struct AgentNewOptions {
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
     #[command(
-        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])),
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "show_context", "show_prompt"])),
         mut_arg("bg", |arg| arg.long_help(
             "Launch Claude in the background using its background supervisor or an AIDA-supervised \
              contained worker, depending on trusted policy. For non-interactive dispatch, first set \
@@ -1392,7 +1392,7 @@ pub enum AgentNewCommand {
     /// Spawn Codex CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-433 | ai:codex
     #[command(
-        mut_arg("rotate", |arg| arg.conflicts_with_all(["noexec", "show_context", "show_prompt"])),
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["show_context", "show_prompt"])),
         mut_arg("bg", |arg| arg.conflicts_with_all(["rotate", "resume", "no_prompt", "bypass_sandbox"])),
         mut_arg("branch", |arg| arg.requires("bg")),
         mut_arg("base", |arg| arg.requires("bg")),

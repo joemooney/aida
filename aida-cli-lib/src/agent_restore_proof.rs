@@ -135,7 +135,6 @@ fn conversation(row: &AgentRegistryEntry) -> Option<&str> {
 /// The row a restore takes: rows of `vendor` with a conversation, ended or
 /// not. `target` is a row ID, a handle, or `latest` (within `role` if given);
 /// the newest by `started_at` wins, a living one included.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
 pub(crate) fn find_restore_row<'a>(
     rows: &'a [AgentRegistryEntry],
     vendor: &str,
@@ -156,7 +155,6 @@ pub(crate) fn find_restore_row<'a>(
 }
 
 /// What a restore asks besides its target; each differing value refuses.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
 #[derive(Debug, Default)]
 pub(crate) struct RestoreAsk<'a> {
     pub(crate) role: Option<&'a str>,
@@ -168,14 +166,13 @@ pub(crate) struct RestoreAsk<'a> {
 }
 
 /// Refuses what a restore does not cover, saying what works instead.
-#[allow(dead_code)] // trace:STORY-HOME-1158 | ai:claude, called by `agent new` next
 pub(crate) fn refuse_outside(
     row: &AgentRegistryEntry,
     vendor: &str,
     ask: &RestoreAsk<'_>,
 ) -> Result<(), String> {
     let who = row.name.as_deref().unwrap_or(&row.id);
-    let plain = format!("resume it without rotation: `aida agent new {vendor} --resume {who}`");
+    let plain = format!("resume it without rotation: {}", resume_steps(row));
     let differs = |asked: Option<&str>, own: Option<&str>| {
         asked.is_some_and(|asked| Some(mail_key(asked)) != own.map(mail_key))
     };
@@ -235,18 +232,77 @@ pub(crate) fn prove_restorable(
     if !same {
         anyhow::bail!("the registry row {chosen_id} now belongs to another session");
     }
-    prove_holder_gone(&rows, chosen, verdict).map_err(|e| {
-        let who = chosen.name.as_deref().unwrap_or(&chosen.id);
-        let vendor = &chosen.agent_type;
-        let old = matches!(e.why, NotGone::NoProcessIdentity)
-            .then_some("; `aida agent gc` ends an old row whose process is gone");
-        anyhow::anyhow!(
-            "{e}, so {who} is not restored; resume it without rotation: \
-             `aida agent new {vendor} --resume {who}`{}",
-            old.unwrap_or_default()
-        )
-    })?;
+    prove_holder_gone(&rows, chosen, verdict).map_err(|e| anyhow::anyhow!(refusal(&e, chosen)))?;
     Ok(chosen.clone())
+}
+
+/// The refusal of a holder not proven gone; every command in it works as
+/// printed. trace:STORY-HOME-1158 | ai:claude
+#[rustfmt::skip]
+fn refusal(e: &HolderNotGone, chosen: &AgentRegistryEntry) -> String {
+    let (id, resume) = (&chosen.id, resume_steps(chosen));
+    match e.why {
+        NotGone::Alive => format!("{e} (row {}), so {id} is not restored; end that session in its own window, then run the restore again with the row ID {id}", e.id),
+        NotGone::NoProcessIdentity if chosen.native_session_id.is_none() => format!("{e}, so {id} cannot be restored with rotation; {resume}"),
+        NotGone::NoProcessIdentity => format!("{e}, so {id} cannot be restored with rotation; only the resume without rotation remains: {resume}"),
+        NotGone::Unknown(_) => format!("{e}, so {id} is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: {resume}"),
+    }
+}
+
+/// The `--no-exec` form of a restore: what would start, and that only the
+/// checks exist. trace:STORY-HOME-1158 | ai:claude
+#[rustfmt::skip]
+pub(crate) fn print_restore_checked(row: &AgentRegistryEntry, dir: &Path) -> anyhow::Result<()> {
+    let (handle, role, seen) = (row.name.as_deref().unwrap_or(&row.id), row.role.as_deref().unwrap_or("-"), row.last_active_at.to_rfc3339());
+    let lines = [format!("restoring {handle} ({role}, {}), last seen {seen}, in {}", row.agent_type, dir.display()),
+        "the checks passed; this version does not start a restore yet".to_string()];
+    #[cfg(test)]
+    PRINTED.with(|p| p.borrow_mut().extend(lines.iter().cloned()));
+    lines.iter().for_each(|line| eprintln!("  {line}"));
+    Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// What [`print_restore_checked`] printed, for the tests.
+    pub(crate) static PRINTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The resume without rotation, by row ID. A plain resume finds only ended
+/// rows, so a row without `ended_at` is ended by `aida agent gc` first.
+pub(crate) fn resume_steps(row: &AgentRegistryEntry) -> String {
+    let Some(_) = row.native_session_id else {
+        let conversation = conversation(row).unwrap_or("unknown");
+        return format!("AIDA cannot resume it; its conversation ID is {conversation}");
+    };
+    let resume = format!("`aida agent new {} --resume {}`", row.agent_type, row.id);
+    match row.ended_at {
+        Some(_) => resume,
+        None => format!("once its process has ended, run `aida agent gc`, then {resume}"),
+    }
+}
+
+/// A restore's checks, before anything is written: row, ask, proof 1, lease,
+/// grant of now, the conversation in the row's directory (returned).
+// trace:STORY-HOME-1158 | ai:claude
+#[rustfmt::skip]
+pub(crate) fn restore_checks(project_root: &Path, vendor: &str, target: &str, ask: &RestoreAsk<'_>) -> anyhow::Result<(AgentRegistryEntry, std::path::PathBuf)> {
+    let rows = load_rows(project_root)?;
+    let row = find_restore_row(&rows, vendor, target, ask.role).map_err(anyhow::Error::msg)?;
+    refuse_outside(row, vendor, ask).map_err(anyhow::Error::msg)?;
+    let Some(handle) = row.name.as_deref() else {
+        anyhow::bail!("{} has no handle to restore; {}", row.id, resume_steps(row));
+    };
+    let launched = Launched { vendor, conversation: conversation(row), handle, role: row.role.as_deref() };
+    let row = prove_restorable(project_root, &row.id, &launched)?;
+    let (role, dir) = (row.role.as_deref(), &row.worktree_path);
+    crate::agent_launch::preflight_agent_launch_lease(project_root, role, None, Some(dir))?;
+    crate::agent_launch::preflight_agent_new_delegation_with_rotate(project_root, role, true)?;
+    crate::gate::seat_authority::validate_launch_delegable_seats(project_root, role, &row.delegate_seats)?;
+    let conversation = conversation(&row).unwrap_or_default();
+    let dir = crate::agent_launch::verify_agent_native_session_available(project_root, vendor, dir, conversation)?;
+    anyhow::ensure!(dir.is_dir(), "the directory {} of {} is gone, so it is not restored", dir.display(), row.id);
+    Ok((row, dir))
 }
 
 #[cfg(test)]
@@ -540,7 +596,7 @@ pub(crate) mod tests {
         let ask = RestoreAsk::default;
         let cases = [
             (&spec, "claude", ask(), "adv-1 is not a repo-wide seat; resume it without rotation"),
-            (&lane, "claude", ask(), "`aida agent new claude --resume impl-1`"),
+            (&lane, "claude", ask(), "once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r2`"),
             (&seat, "claude", RestoreAsk { spec: true, ..ask() }, "neither `--spec` nor `--bg`"),
             (&seat, "claude", RestoreAsk { bg: true, ..ask() }, "neither `--spec` nor `--bg`"),
             (&seat, "antigravity", ask(), "`aida agent new antigravity --rotate` starts a new one"),
@@ -573,12 +629,44 @@ pub(crate) mod tests {
             (vec![chosen.clone(), talk], (3, Alive), "holds the same conversation"),
             (other("r4", 4, "adv-4", "advisor"), (4, Alive), "holds the same seat"),
             (vec![chosen.clone()], (1, ForeignUnknown(OtherNode)), "it runs on another machine"),
-            (vec![bare], (9, Alive), "no complete process identity, so adv-1 is not restored; resume it \
-                without rotation: `aida agent new claude --resume adv-1`; `aida agent gc` ends"),
+            (vec![bare], (9, Alive), "no complete process identity, so r1 cannot be restored with rotation"),
             (other("r5", 5, "adv-5", "product"), (5, Alive), ""),
         ];
         let got = cases.iter().map(|(rows, alive, want)| (*want, refusal(rows, &[alive.clone()], "r1")));
         let wrong: Vec<_> = got.filter(|(want, got)| !got.contains(want) || want.is_empty() != got.is_empty()).collect();
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
+
+    /// Rule 6, on the full text: every command printed works as printed.
+    #[test]
+    #[rustfmt::skip]
+    fn story_1158_every_printed_command_works_as_printed() {
+        let chosen = talking("r1", 1, "adv-1", "advisor", 0);
+        let (mut ended, mut bare) = (chosen.clone(), chosen.clone());
+        (ended.ended_at, bare.pid_start) = (Some(chosen.started_at), None);
+        let cases = [
+            (vec![chosen.clone(), talking("r2", 2, "adv-1", "advisor", 0)], (2, Alive), "agent adv-1 (pid 2) has the same handle and is still running (row r2), so r1 is not restored; end that session in its own window, then run the restore again with the row ID r1"),
+            (vec![bare], (9, Alive), "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; only the resume without rotation remains: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
+            (vec![ended], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: `aida agent new claude --resume r1`"),
+            (vec![chosen.clone()], (1, ForeignUnknown(OtherNode)), "agent adv-1 (pid 1) is the holder to restore and cannot be proven gone: it runs on another machine, so r1 is not restored; run the restore in a normal terminal on the machine where the seat ran; if it still refuses there and you are sure that it is gone, run there: once its process has ended, run `aida agent gc`, then `aida agent new claude --resume r1`"),
+        ];
+        let mut lost = chosen.clone();
+        (lost.pid_start, lost.native_session_id, lost.claude_session_id) = (None, None, Some("c-9".into()));
+        let lost_text = "agent adv-1 (pid 1) is the holder to restore and has no complete process identity, so r1 cannot be restored with rotation; AIDA cannot resume it; its conversation ID is c-9";
+        assert_eq!(refusal(&[lost], &[], "r1"), lost_text);
+        for (rows, alive, want) in cases {
+            assert_eq!(refusal(&rows, &[alive], "r1"), want);
+        }
+        // The two steps for a row without `ended_at` find exactly this row.
+        let tmp = tempfile::tempdir().unwrap();
+        let mut dead = talking("r1", i32::MAX as u32 - 1, "adv-1", "advisor", 0);
+        (dead.pid_start, dead.pid_namespace) = (None, crate::agent_registry::current_pid_namespace());
+        store(tmp.path(), &[dead], &[]);
+        crate::agent_registry::gc_dead_agents(tmp.path(), false, None).unwrap();
+        assert_eq!(crate::agent_registry::resolve_resumable_ended_agent(tmp.path(), "r1").unwrap().id, "r1");
+    }
 }
+
+#[cfg(test)]
+#[path = "tests/story_1158_restore_command_tests.rs"]
+mod command_tests;
