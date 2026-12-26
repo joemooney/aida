@@ -1,0 +1,30 @@
+id: 01a2b4b5-6960-7432-b897-8720c630cd71
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-765
+agreed_id: BUG-3042
+title: aida init run again after an interruption pushes a project without its files and reports it as ready
+description: |
+  Reported by aida-extensions, reproduced there with 0.17.0 (a936d3d) in a throwaway home with a local bare repository: `aida init <dir> --remote <url>` is stopped with Ctrl-C at the question whether to commit its files. The same command again does not ask and does not commit; it attaches the remote, pushes and ends with "project ready". On the server the default branch then holds only the empty first commit and the store; the scaffold and `.aida/config.toml` (247 files) are missing there, and nothing says so. Whoever clones the project gets one without its AIDA files.
+
+  Place, read by the reporter's reviewer: init_cmd.rs, the question at 3861-3904, the path for an initialized project at 3392-3482 (at a936d3d).
+
+  ## Acceptance criteria
+  - A second run that finds files of the scaffold which were never committed says so before the push, with the number of files, and asks the same commit question; without a terminal it does what a first run without a terminal does.
+  - "Project ready" is not printed as if everything were on the server while such files are missing there; the output names the one command that commits and pushes them.
+  - Files of the user that do not belong to the scaffold are never committed by this.
+  - A project whose scaffold is committed behaves as today.
+  - A test starts from argv, with a local bare repository, in the state after the interruption.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:35:17.600722581Z
+modified_at: 2026-12-26T23:35:17.600722581Z
+req_type: Bug
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e93f6eab5d3
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
