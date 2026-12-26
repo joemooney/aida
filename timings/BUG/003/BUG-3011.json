@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3011",
+  "publishes": [
+    {
+      "at": "2026-12-26T01:39:34.878628643Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T00:00:22.991026572Z",
+      "spec": "BUG-3011",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6575,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "243c2e5a5b65376dd944fa8d40c65a51c6562005"
+      }
+    },
+    {
+      "ts": "2026-12-26T00:02:03.425633468Z",
+      "spec": "BUG-3011",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep of all five files at 243c2e5a5b65376dd944fa8d40c65a51c6562005 against protected base and merge base e9d288b0cebf2949355fe00a18b48d4d2108a26e, landed tree 08383a1fb84b016ad0d4090f6ec1836b68e908e6. Request changes for the mandate authority regression, its untested path and the completing trailer. The worksheet names BUG-3011 (origin BUG-b6b1278890774ef993d2ebc327862470-735). The PR body separately claims BUG-3010, for separate completion. Both specs are Approved. Reporting follow-ups are included below.\nBUG-3011 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs.\nBUG-3011 AC1 — verified by source and reported cargo test -p aida-cli-lib bug_3011. One or two Refs landings retain PR, SHA and counts with partial. Completing groups in either order give true. Existing no-hit and mention fixtures cover false and unknown.\nBUG-3011 advisor addition — verified by the Completed branch in requirements_cli.rs:7308 and the full-line assertions in cargo test -p aida-cli-lib bug_3011_parts. Completed parts-only specs report true.\nBUG-3011 AC2 — unverified. The shared matcher changes warning and doctor decisions for prose-only origin mentions and widens mandate evidence.\nBUG-3011 AC3 — verified by the reported cargo test -p aida-cli-lib bug_3010_git_calls and source inspection. The ordinary two-ref path still runs two logs and two greps with the same ref probes.\nBUG-3010 AC1 — unverified. The uppercase node-form TOON reproduction works, while the JSON parser drops Refs subjects.\nBUG-3010 AC2 — verified by cargo test -p aida-cli-lib bug_3010_alias as reported for the current uppercase node label, including the no-warning assertion. Other spellings are follow-ups.\nBUG-3010 AC3 — verified by cargo test -p aida-cli-lib bug_3010_git_calls as reported and inspection of the unchanged process layout for the plain ID. The log now uses -i even without aliases.\nCI pending at review time. Source review and supplied lane evidence only. The lane reported six focused passes and two recurring doctor performance subprocess failures on the wider run. The PR reports those failures on earlier unrelated heads. The diff check passed.",
+        "recovery_hint": "address the review findings, move BUG-3011 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T00:33:47.537448384Z",
+      "spec": "BUG-3011",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6575,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1d5e0b86186412f3478b81607f4f950743845e0b"
+      }
+    },
+    {
+      "ts": "2026-12-26T01:39:34.203171839Z",
+      "spec": "BUG-3011",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7ccd67aa934c532ce7444d27825f9c1ac38ebb08",
+        "pr": 6575,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
