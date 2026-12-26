@@ -18,12 +18,12 @@ description: |
 
   ## Origin
   Contract pilot, findings F2-F3, F2-F21, F2-F19, F2-F17 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: Approved
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-26T01:24:30.868639700Z
+modified_at: 2026-12-26T02:35:56.794410065Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f0560d9
@@ -174,6 +174,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b034-71c4-7040-aeaa-dd2cf8b0877b
+  author: aida-auto-bump
+  timestamp: 2026-12-26T02:35:56.740548828Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2b034-71fa-7292-8854-9c6e84c7cefb
+  timestamp: 2026-12-26T02:35:56.794404835Z
+  agent: aida
+  commit_sha: e4dc7749960cd565de5c4f4ba1733e5118477be9
+  summary: 'Round 1 — BUG-3009 (BUG-b6b1278890774ef993d2ebc327862470-733) PARTIAL. Reviewed the full landed diff against main 7ccd67aa934c532ce7444d27825f9c1ac38ebb08 and checked attribution in the merge-base diff. The head is three commits behind. The intervening golden snapshot edits add mailbox JSON help and do not affect these findings. CI pending at review time, nine jobs running and no failures observed. Source review only. BUG-3009 (bug protocol): the PR touches at least one test file — met by aida-cli-lib/src/tests/story_698_test_plan_capture_tests.rs. Worksheet and supplied untraced criteria, in order: ac879130 verified by plan_followups.rs:786,875 and queue_cmd/done.rs:874–886. The interactive lookup propagates a load error or missing UUID before prompting or writing. The caller warns once about skipped capture. The initial Done write preserves notes. The new load_error_refuses_capture and missing_spec_refuses_capture cases exercise the lookup. ac83ab02 verified by plan_followups.rs:816–830,890 and queue_cmd/done.rs:874–886. A read error drops the accumulated lines before the write and reaches the warning. The new read_error_discards_partial_steps fixture errors after two lines. EOF and a blank line still finish normally. ac046dbe verified by queue_cmd_args.rs:516 and the new queue_done_rejects_combined_test_plan_flags parser case, which accepts each flag alone and checks ArgumentConflict for the pair. accdb5d4 unverified — the changed CLI and MCP help correctly describe Done before removal, but the prescribed recovery can fail or remove other routes. The updated help snapshot checks wording only. The first two criteria have helper tests and source evidence for the caller, with command-level gaps detailed below. The exact PR title and sole commit subject both end in (BUG-3009). The spec is already done. Under BUG-2696 even a Refs commit can complete it on landing, so the advisor should return it to in-progress before a partial landing.'
+  punted:
+  - 'punted: Round 1 — BUG-3009 (BUG-b6b1278890774ef993d2ebc327862470-733) PARTIAL. Reviewed the full landed diff against main 7ccd67aa934c532ce7444d27825f9c1ac38ebb08 and checked attribution in the merge-base diff. The head is three commits behind. The intervening golden snapshot edits add mailbox JSON help and do not affect these findings. CI pending at review time, nine jobs running and no failures observed. Source review only. BUG-3009 (bug protocol): the PR touches at least one test file — met by aida-cli-lib/src/tests/story_698_test_plan_capture_tests.rs. Worksheet and supplied untraced criteria, in order: ac879130 verified by plan_followups.rs:786,875 and queue_cmd/done.rs:874–886. The interactive lookup propagates a load error or missing UUID before prompting or writing. The caller warns once about skipped capture. The initial Done write preserves notes. The new load_error_refuses_capture and missing_spec_refuses_capture cases exercise the lookup. ac83ab02 verified by plan_followups.rs:816–830,890 and queue_cmd/done.rs:874–886. A read error drops the accumulated lines before the write and reaches the warning. The new read_error_discards_partial_steps fixture errors after two lines. EOF and a blank line still finish normally. ac046dbe verified by queue_cmd_args.rs:516 and the new queue_done_rejects_combined_test_plan_flags parser case, which accepts each flag alone and checks ArgumentConflict for the pair. accdb5d4 unverified — the changed CLI and MCP help correctly describe Done before removal, but the prescribed recovery can fail or remove other routes. The updated help snapshot checks wording only. The first two criteria have helper tests and source evidence for the caller, with command-level gaps detailed below. The exact PR title and sole commit subject both end in (BUG-3009). The spec is already done. Under BUG-2696 even a Refs commit can complete it on landing, so the advisor should return it to in-progress before a partial landing.'
+  review_verdict: request-changes
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
@@ -183,3 +199,7 @@ filed_at:
   aida_build_sha: 64cf4464b88
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T02:35:56.740541510Z
+  completion_sha: e4dc7749960cd565de5c4f4ba1733e5118477be9
