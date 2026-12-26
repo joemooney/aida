@@ -21,12 +21,12 @@ description: |
 
   ## Rules
   Grant and claims code: sketch on this spec and advisor sign-off before implementation; lands only on a clean independent approval. Slices of at most 300 changed lines. Related: STORY-2141 (rotation), STORY-991 (resume offer), BUG-2625 (resumed advisor held no seat), BUG-2585 (relay died with the parent grant), STORY-3501 (renew in place). Caller: `aida seats up` in aida-extensions (STORY-120 there).
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T02:07:27.893599599Z
+modified_at: 2026-12-26T02:08:10.839702517Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:475b3eb9
@@ -378,6 +378,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2b01b-0657-7571-9858-374b0e6f8e2e
+  author: aida-session-start
+  timestamp: 2026-12-26T02:08:10.839700487Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
