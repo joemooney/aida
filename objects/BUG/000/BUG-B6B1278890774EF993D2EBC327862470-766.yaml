@@ -1,0 +1,27 @@
+id: 01a2b4b5-f1b2-7972-b88a-099d2d60dcbc
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-766
+agreed_id: BUG-3043
+title: The inbox prints a very long mail in full
+description: |
+  `aida mailbox inbox` prints every mail body in full. One mail may be 1 MiB, so a single long mail can push the others out of what a session sees, and all printed mails are marked as read.
+
+  ## Acceptance Criteria
+  - [ ] A long body is cut when the inbox prints it, with a last line that says so and names the command that shows the whole text.
+  - [ ] The command in that line works as printed.
+  - [ ] A short body is printed as today.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:35:52.498716232Z
+modified_at: 2026-12-26T23:35:52.498716232Z
+req_type: Bug
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e93f6eab5d3
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
