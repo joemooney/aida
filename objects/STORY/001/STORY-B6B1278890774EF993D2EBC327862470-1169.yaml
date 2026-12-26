@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T05:11:03.867026320Z
+modified_at: 2026-12-26T05:11:16.249468766Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:67945ef9
@@ -112,6 +112,12 @@ comments:
   created_at: 2026-12-26T05:11:04.252877093Z
   modified_at: 2026-12-26T05:11:04.252877093Z
   session_id: 01a2b0bfb9d0
+- id: 01a2b0c2-a742-70c2-8c46-b97dee150165
+  author: joe
+  content: 'Advisor ruling, PR 6587: lands as it is. The sentence ''If you wait, say for what'' of the proposal is dropped; the text was limited to two sentences when the slice was approved. Criteria 1 and 3 are met, criterion 2 was dropped earlier. No permission, credential or landing code is touched.'
+  created_at: 2026-12-26T05:11:16.249468766Z
+  modified_at: 2026-12-26T05:11:16.249468766Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b07d-6b14-7780-9630-f92281fd90a3
   author: joe
