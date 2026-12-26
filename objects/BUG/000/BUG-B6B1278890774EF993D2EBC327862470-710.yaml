@@ -24,20 +24,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T06:09:59.540612751Z
-modified_at: 2026-12-26T04:38:44.350598216Z
+modified_at: 2026-12-26T14:30:52.883918222Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:071e7571
 - deferred-comment:finding-hash:1578bfb5
 - deferred-comment:finding-hash:177f4b16
 - deferred-comment:finding-hash:2a6d3ce9
 - deferred-comment:finding-hash:30b3a1a2
 - deferred-comment:finding-hash:4257d63f
 - deferred-comment:finding-hash:4f71c12a
+- deferred-comment:finding-hash:54ebf5d4
 - deferred-comment:finding-hash:5d67d48e
+- deferred-comment:finding-hash:606beb4c
 - deferred-comment:finding-hash:619185bd
 - deferred-comment:finding-hash:65e91c07
 - deferred-comment:finding-hash:72bcd698
 - deferred-comment:finding-hash:72ff2a15
+- deferred-comment:finding-hash:86b6b53b
 - deferred-comment:finding-hash:887d8877
 - deferred-comment:finding-hash:9b3d48ea
 - deferred-comment:finding-hash:a04cae2f
@@ -909,6 +913,54 @@ comments:
   created_at: 2026-12-26T04:38:44.350598216Z
   modified_at: 2026-12-26T04:38:44.350598216Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b2c2-fb00-7ce3-a113-1008239e37b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:071e7571
+
+    from-review:PR-6600
+    Reviewed sha: aa1b2f2b6e40a5b4b147471f7fc211d791db19a1
+
+    BUG-2986 c2a-2 claims “Only a clear ‘closed’ or ‘merged’ archives.” closed_state at lines 784–795 selects the number field by forge but accepts both state vocabularies. A GitHub response with number 7 and state ‘merged’, or GitLab iid 7 and state ‘CLOSED’, returns true and archives mail. The pinned base’s parse_change enforces distinct vocabularies and performs no archive. Apply the same forge-specific validation to the new read and test crossed values as unclear answers.
+  created_at: 2026-12-26T14:30:52.416114002Z
+  modified_at: 2026-12-26T14:30:52.416114002Z
+  session_id: 01a2b2c05945
+- id: 01a2b2c2-fb9d-7663-9d2e-62ddaaa86981
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86b6b53b
+
+    from-review:PR-6600
+    Reviewed sha: aa1b2f2b6e40a5b4b147471f7fc211d791db19a1
+
+    BUG-2986 timing follow-up. The CLI guide at line 1395 promises about an hour after closure. For a draft dropped at 10:00, a close at 10:59 can lead to archival at 11:00. review_watch_closed.rs:33–44,60–83 measures from disappearance from discovery or the last open check. Document that clock and the possibility of a shorter interval after a draft closes, or implement a closure-based delay.
+  created_at: 2026-12-26T14:30:52.573786469Z
+  modified_at: 2026-12-26T14:30:52.573786469Z
+  session_id: 01a2b2c05945
+- id: 01a2b2c2-fc3a-7493-8a69-88feb3af47a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:606beb4c
+
+    from-review:PR-6600
+    Reviewed sha: aa1b2f2b6e40a5b4b147471f7fc211d791db19a1
+
+    BUG-2986 retry follow-up. A temporary failure writing closed-notices.json at lines 46–49 logs and returns normally. Store::settle then commits removal of the only saved IDs at review_watch.rs:1033–1041. For example the notes file can exceed Directory::write’s 2 MiB cap while the smaller pruned state still fits. Even after the backlog clears there is no retry for that change. Retain pending IDs for retry without holding review capacity or blocking the pass.
+  created_at: 2026-12-26T14:30:52.730874843Z
+  modified_at: 2026-12-26T14:30:52.730874843Z
+  session_id: 01a2b2c05945
+- id: 01a2b2c2-fcd3-75b2-8225-fb5898588817
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54ebf5d4
+
+    from-review:PR-6600
+    Reviewed sha: aa1b2f2b6e40a5b4b147471f7fc211d791db19a1
+
+    BUG-2986 c2a-2. The advisor’s criterion 2 ruling calls for an archive that fails once. Lines 121–135 only fail the forge callback before any mail work. Test a confirmed closed change with a temporarily unreadable notice, restore the file and verify a later pass archives it, including an already archived sibling. Also exercise admission.lock availability during the actual mail write, since the existing probe runs only inside the forge callback.
+  created_at: 2026-12-26T14:30:52.883914083Z
+  modified_at: 2026-12-26T14:30:52.883914083Z
+  session_id: 01a2b2c05945
 history:
 - id: 01a29738-f50a-7142-a1e3-c9ee0f2b787c
   author: joe
