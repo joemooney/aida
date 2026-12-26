@@ -242,7 +242,7 @@ fn roleless_recovery_ties_last_active_at_by_role_name() {
     let base = RoleState {
         name: "implementer".to_string(),
         purpose: None,
-        created_at: when,
+        created_at: when - chrono::Duration::hours(1),
         last_active_at: when,
         working_directory: None,
         notes: None,
@@ -354,4 +354,31 @@ global = true
 
     let (product, _) = load_role(project.path(), "product").unwrap();
     assert_eq!(product.purpose.as_deref(), Some("My custom product role"));
+}
+
+// BUG-3030: seeded roles (also pre-fix, 76 ns) are not last used; added ones are.
+// trace:BUG-3030 | ai:claude
+#[test]
+fn bug_3030_seeded_roles_are_not_a_last_used_role() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (root, home) = (tmp.path(), home.path().to_str().unwrap());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("HOME", home), ("AIDA_TEST_HOME", home)]);
+    scaffold_starter_roles(root).unwrap();
+    assert_eq!(roleless_recovery_line_for(root, false), None, "seeded only");
+    let (mut old, path) = load_role(root, "reviewer").unwrap();
+    old.last_active_at = old.created_at + chrono::Duration::nanoseconds(76);
+    save_role_at(&old, &path).unwrap();
+    assert_eq!(
+        roleless_recovery_line_for(root, false),
+        None,
+        "pre-fix file"
+    );
+    let (mut added, path) = load_role(root, "advisor").unwrap();
+    added.working_directory = Some(root.to_path_buf());
+    save_role_at(&added, &path).unwrap();
+    let line = roleless_recovery_line_for(root, false).unwrap();
+    assert!(line.contains("`aida role enter advisor`"), "{line}");
 }
