@@ -17,12 +17,12 @@ description: |-
 
   ## Not here
   The wrong hits of the search itself (squash landings look unshipped).
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:31.964416371Z
-modified_at: 2026-12-26T20:03:07.379879552Z
+modified_at: 2026-12-26T21:14:37.549160364Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a8c3bde
@@ -91,6 +91,12 @@ comments:
   created_at: 2026-12-26T20:03:07.379864600Z
   modified_at: 2026-12-26T20:03:07.379864600Z
   session_id: 01a2b3ef473e
+- id: 01a2b434-a02f-7790-866e-71a084ee193d
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-3025 was In Progress when merge 923e55048e8f85e2dad5f7507f6b785e1b5501d4 completed it; verify that no active round remains.'
+  created_at: 2026-12-26T21:14:37.487183754Z
+  modified_at: 2026-12-26T21:14:37.487183754Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b3a3-af32-7b53-a00b-286ab1dd7a67
   author: aida-session-start
@@ -107,6 +113,21 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b434-a02f-7790-866e-71b892c10ca0
+  author: aida-auto-bump
+  timestamp: 2026-12-26T21:14:37.487189668Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2b434-a06d-70a0-b661-df5ce2994d0c
+  timestamp: 2026-12-26T21:14:37.549155425Z
+  agent: aida
+  commit_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  summary: 'PASS BUG-3025 (BUG-b6b1278890774ef993d2ebc327862470-749). Round 1 source review of f53e3704c2cfa6227bf7626c39628d7a82dc54bf against main 0d67545218c5c9451a985f213dda40e7acdeed20, landing tree b883a2c9c33536dd1146ee9a259ef3b42abc29ee. The PR is one commit behind. The intervening commit changes none of the reviewed paths. The title and sole commit both complete BUG-3025. CI pending at review time. No local tests run. 1. aca8c7c8 verified by status_awaiting.rs:539-555,1091,1860 and the new cargo test -p aida-cli-lib bug_3025_awaiting_does_not_search_for_unshipped_branches. The normal collector now returns (empty, None) for either no_ci setting. Restoring the removed call makes the test fail even without a default branch because status_prs.rs:2716-2724 returns a scan status on that early exit. The removed call was the only route to the detector''s Git probes. 2. acd0e64c verified by the same new test''s JSON null, empty list and agent text assertions. awaiting_you.rs:3055 guards the human incomplete line on Some, and :3310 serializes None as null. The agent view prints unshipped: -. 3. acaa7814 verified by gc_cmd.rs:110-129 and session_reap.rs:963 retaining the preview scan, session_hygiene.rs:502 and session_reap.rs:934 retaining bounded event detection, and session_end.rs:1282-1293,2162 retaining classification and recording. Existing test sources cover these with cargo test -p aida-cli-lib gc_cmd_sessions_lists_unshipped_work_by_spec_and_branch, cargo test -p aida-cli-lib task_3902_session_hygiene_dry_run_preserves_unshipped_markers and cargo test -p aida-cli-lib classifies_session_end_unshipped_work_when_commits_and_no_pr. 4. acf8b6fd verified by deletion of the 10-second budget, override, key inventory, documentation and legacy reader entry. No live references remain. The newest-first order in status_prs.rs:2788-2802 still serves the deadline-bound hygiene scan. The supplied untraced list covers all four rows. The diff adds behavioral coverage for rows 1 and 2. Rows 3 and 4 rely on existing evidence and source inspection. Deferred follow-ups cover the missing test coverage and stale recovery instructions.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
@@ -116,3 +137,7 @@ filed_at:
   aida_build_sha: 38e2aa5628f
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T21:14:37.487115772Z
+  completion_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
