@@ -15,12 +15,12 @@ description: |
   - [ ] 1. A commit on the default branch that names the spec by its node form counts like one with the short or the long ID, in the text line and in `--format json`.
   - [ ] 2. The warning of `aida edit --status completed` uses the same IDs and does not appear for such a spec.
   - [ ] 3. The number of git processes stays the same; a project without node aliases runs the same search as today.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T04:56:14.434289635Z
+modified_at: 2026-12-26T04:56:18.788644634Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:34f368af
@@ -160,6 +160,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b0b4-f464-77c0-9b38-37f4190ae5ab
+  author: joe
+  timestamp: 2026-12-26T04:56:18.788638861Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -170,3 +178,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T04:56:18.546727328Z
