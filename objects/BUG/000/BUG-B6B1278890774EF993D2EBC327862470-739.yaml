@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:25:20.200659063Z
-modified_at: 2026-12-26T04:06:30.703849437Z
+modified_at: 2026-12-26T04:13:41.175327784Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:d44dcead
@@ -67,6 +67,13 @@ comments:
   content: 'Auto-completion warning: BUG-3015 was In Progress when merge fea592584edc680104555d6ac47b0b0bfd72ec75 completed it; verify that no active round remains.'
   created_at: 2026-12-26T04:06:30.694469645Z
   modified_at: 2026-12-26T04:06:30.694469645Z
+- id: 01a2b08d-ee7d-76c3-af94-754d766581b2
+  author: joe
+  content: 'Seen live with the build of fea592584ed in a throwaway project: a damaged file in the mailbox gives ''1 message file could not be read and is not listed'' and incomplete=true; after its removal no line and incomplete=false.'
+  created_at: 2026-12-26T04:13:41.175327784Z
+  modified_at: 2026-12-26T04:13:41.175327784Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2af91-0582-7f50-acc1-789d9c54e5cf
   author: joe
