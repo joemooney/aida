@@ -22,8 +22,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T06:56:16.185592299Z
+modified_at: 2026-12-26T07:48:18.853593048Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2ce19784
+- deferred-comment:finding-hash:509b1b0d
+- deferred-comment:finding-hash:53103fa3
+- deferred-comment:finding-hash:8fbb6115
+- deferred-comment:finding-hash:d866d6ce
 relationships:
 - rel_type:
     custom: implemented-by
@@ -103,6 +109,66 @@ comments:
   created_at: 2026-12-26T06:56:16.185588846Z
   modified_at: 2026-12-26T06:56:16.185588846Z
   session_id: 01a2b0d88385
+- id: 01a2b152-6a74-75a0-8ffa-18c104dccd8b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d866d6ce
+
+    from-review:BUG-3017
+    Reviewed sha: 30af39cdaebd30943c0b070a9b796561a0bb5177
+
+    BUG-3017 wanted 3: “The lane's last message is kept with it: in the needs-attention reason or in the change request.” With an undeclared exit after “Checksum failed for payload.bin”, the new lane_fast_gate.rs:819-842 supplies only a fixed explanation and the path to punt_done.rs:80-90. The new standalone_implementer.rs:2037 classification is Punted, so the captured terminal quote at 1954-1974 only reaches the no-work alert at 1381-1387 and never the reason. Main 45e8bc3474ef did not create this reason. Carry the final handoff into the automatic punt and assert the persisted attention detail for a distinctive message.
+  created_at: 2026-12-26T07:48:18.164482776Z
+  modified_at: 2026-12-26T07:48:18.164482776Z
+  session_id: 01a2b14d1363
+- id: 01a2b152-6b09-7a93-975c-8d158692a0e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2ce19784
+
+    from-review:BUG-3017
+    Reviewed sha: 30af39cdaebd30943c0b070a9b796561a0bb5177
+
+    BUG-3017 wanted 5: “The lane is told the path of its brief file.” A plain explicit --brief /tmp/check.md containing just the instructions reaches queue_cmd/work.rs:7143-7167. The child sees the body from brief.rs:1282-1296, while only the host attempt keeps the path. The same gap exists at 45e8bc3474ef. Follow up on the pickup prompt with a usable filename for both explicit and acknowledged briefs, or cover this requirement before completing BUG-3017.
+  created_at: 2026-12-26T07:48:18.313972716Z
+  modified_at: 2026-12-26T07:48:18.313972716Z
+  session_id: 01a2b14d1363
+- id: 01a2b152-6ba8-7dc1-b04a-2463a3620d72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53103fa3
+
+    from-review:BUG-3017
+    Reviewed sha: 30af39cdaebd30943c0b070a9b796561a0bb5177
+
+    BUG-3017 recovery guidance in lane_fast_gate.rs:793-802 interpolates the seat path without shell quoting. With worktree_parent set to /srv/Team Work the displayed ship command splits the path into two arguments. seat_clone.rs:175-195 and worktree_pool.rs:495-520 permit that parent. Quote the path and exercise the printed ship command as well as the edit steps. The new fixture stops after checking that the veto cleared.
+  created_at: 2026-12-26T07:48:18.472145645Z
+  modified_at: 2026-12-26T07:48:18.472145645Z
+  session_id: 01a2b14d1363
+- id: 01a2b152-6c8e-7432-bf12-5f45d4b37f15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:509b1b0d
+
+    from-review:BUG-3017
+    Reviewed sha: 30af39cdaebd30943c0b070a9b796561a0bb5177
+
+    The new automatic punt contradicts the native stop contract in standalone_implementer.rs:112-124 and docs/cli/03-work-autonomy.md:193-198 and 06-roles-sessions.md:1017-1025. These still promise publication after exit, including clean seats with unpushed commits. Align the prompt and both guides with the new declaration requirement and the repair exception in 04-git-lifecycle.md:220.
+  created_at: 2026-12-26T07:48:18.702816546Z
+  modified_at: 2026-12-26T07:48:18.702816546Z
+  session_id: 01a2b14d1363
+- id: 01a2b152-6d25-7653-bbdd-1032267b3674
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8fbb6115
+
+    from-review:BUG-3017
+    Reviewed sha: 30af39cdaebd30943c0b070a9b796561a0bb5177
+
+    Advisor follow-up: aida show BUG-3017 reports done after the 4fa61594a3d4 publication. Return the spec to in-progress before a partial landing so BUG-2696 reconciliation cannot complete it from a Refs commit.
+  created_at: 2026-12-26T07:48:18.853589264Z
+  modified_at: 2026-12-26T07:48:18.853589264Z
+  session_id: 01a2b14d1363
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
