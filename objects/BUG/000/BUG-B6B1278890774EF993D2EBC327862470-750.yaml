@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:45.703267123Z
-modified_at: 2026-12-26T19:31:48.854668895Z
+modified_at: 2026-12-26T19:41:33.443569550Z
 req_type: Bug
 comments:
 - id: 01a2b3d6-8102-76e0-bd9b-8028bc2d126b
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-26T19:31:48.854668895Z
   session_id: 01a2b3a65303
   harness_version: codex-cli 0.167.0
+- id: 01a2b3df-6b83-7c43-99c3-9c30a6872117
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3026-eval-errors-stderr` at head `7708d9bbca64e0a10ba81dafed8df24ff33822e6`.'
+  created_at: 2026-12-26T19:41:33.443566502Z
+  modified_at: 2026-12-26T19:41:33.443566502Z
+  session_id: 01a2b3a65303
 history:
 - id: 01a2b3a3-ed70-7890-bc89-8f1932ee8d8a
   author: joe
