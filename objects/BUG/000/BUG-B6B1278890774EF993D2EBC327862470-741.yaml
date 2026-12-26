@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T01:21:22.298003779Z
+modified_at: 2026-12-26T01:22:27.103999403Z
 req_type: Bug
 comments:
 - id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
@@ -31,6 +31,19 @@ comments:
   created_at: 2026-12-26T01:21:22.298003779Z
   modified_at: 2026-12-26T01:21:22.298003779Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2aff1-29fc-75c1-9e52-49de295f70f5
+  author: joe
+  content: |-
+    Sketch, question 1 answered (product seat, 2026-12-25; counted on the lane host over 21 days, lane log joined with the lane's headless log):
+    - 772 lanes published. 764 had a valid declaration ("native publication declaration (completes_spec=...)" in the lane's own output), 8 had none: 1 percent.
+    - The 8, by their last message: 3 did not mean to publish ("Publication remains undeclared", over the line limit; "No commit or publication was made"; "I made no code changes", a review could not be started). 5 had finished work and asked the host to publish it.
+    So a draft for every undeclared lane costs good work one release in about 150 lanes, and stops the cases like the reported one. No further condition is needed for the trigger.
+    Where the rule sits today: `native_publication::read` documents "Absence preserves ordinary completion". It is called once, in ship_from_seat.rs (`post_exit_commit_as`); the publish step of the lane (lane_fast_gate.rs) already asks `report_publication_veto` before it pushes, which is the natural place to carry "undeclared".
+    Questions 2 to 5 follow before the brief (order: behind BUG-3013). First reading for 2: lane_liveness.rs, idle_eligible.rs, landing_drought.rs, land.rs and pr_ship_batch.rs already look at the draft flag; review-watch and the train still have to be read.
+  created_at: 2026-12-26T01:22:27.103999403Z
+  modified_at: 2026-12-26T01:22:27.103999403Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
