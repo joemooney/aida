@@ -1,5 +1,6 @@
 id: 01a2b095-27cd-76d1-a371-69033403e36c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1170
+agreed_id: STORY-4574
 title: 'Review PR-6585: [AI:claude] feat(rotation): a restored seat gets the unread mail of its old recipient ID (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4a-mail`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-26T04:21:53.226010941Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b098-dda1-7d40-a9d3-87032dd9cc19
+  author: joe
+  timestamp: 2026-12-26T04:25:37.953156166Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
