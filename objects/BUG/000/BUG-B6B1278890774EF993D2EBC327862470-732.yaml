@@ -8,9 +8,9 @@ description: |
   Shown with commands in a throwaway project on build 64cf4464b88 (2026-12-25).
 
   ## Acceptance criteria
-  1. Once a completion scan has been recorded in this checkout, a spec that is Done and lands in commits that arrive after it is completed by the next `aida db sync --pull`, however many commits arrive. Before the first recorded scan, or when the record is unusable, the newest 50 commits are read as today, and `aida db reconcile-status` completes the rest. (Changed by the advisor on 2026-12-25; reason in the comments.)
+  1. A spec that is Done and has landed within the newest 500 commits is completed by the next `aida db sync --pull`. An older landing is completed by `aida db reconcile-status --since <REF>`; without `--since` that command reads 200 commits. (Changed by the advisor on 2026-12-25; reason in the comments.)
   2. If `aida db reconcile-status` already repairs this state, that is shown by a test.
-  3. Repositories with fewer than 50 commits work as today (BUG-94).
+  3. Repositories with fewer commits than the window work as today (BUG-94).
   4. No spec is completed that today's rules would not complete with a full scan.
 
   ## Origin
@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T02:57:17.291434314Z
+modified_at: 2026-12-26T03:00:24.845013155Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -785,6 +785,39 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b04a-d88c-73d3-9f77-fd0bc47d85bc
+  author: joe
+  timestamp: 2026-12-26T03:00:24.845004072Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      More than 50 new commits reach a checkout with `git pull`, then `aida db sync --pull` runs: a spec whose commit has landed further back stays Done instead of becoming Completed, and a later `aida pull` does not repair it. `aida pull` alone is right. Cause: without a known starting commit the completion scan reads `--max-count=50 HEAD` (aida-cli-lib/src/db_reconcile.rs).
+      Shown with commands in a throwaway project on build 64cf4464b88 (2026-12-25).
+
+      ## Acceptance criteria
+      1. Once a completion scan has been recorded in this checkout, a spec that is Done and lands in commits that arrive after it is completed by the next `aida db sync --pull`, however many commits arrive. Before the first recorded scan, or when the record is unusable, the newest 50 commits are read as today, and `aida db reconcile-status` completes the rest. (Changed by the advisor on 2026-12-25; reason in the comments.)
+      2. If `aida db reconcile-status` already repairs this state, that is shown by a test.
+      3. Repositories with fewer than 50 commits work as today (BUG-94).
+      4. No spec is completed that today's rules would not complete with a full scan.
+
+      ## Origin
+      Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
+    new_value: |
+      ## Problem
+      More than 50 new commits reach a checkout with `git pull`, then `aida db sync --pull` runs: a spec whose commit has landed further back stays Done instead of becoming Completed, and a later `aida pull` does not repair it. `aida pull` alone is right. Cause: without a known starting commit the completion scan reads `--max-count=50 HEAD` (aida-cli-lib/src/db_reconcile.rs).
+      Shown with commands in a throwaway project on build 64cf4464b88 (2026-12-25).
+
+      ## Acceptance criteria
+      1. A spec that is Done and has landed within the newest 500 commits is completed by the next `aida db sync --pull`. An older landing is completed by `aida db reconcile-status --since <REF>`; without `--since` that command reads 200 commits. (Changed by the advisor on 2026-12-25; reason in the comments.)
+      2. If `aida db reconcile-status` already repairs this state, that is shown by a test.
+      3. Repositories with fewer commits than the window work as today (BUG-94).
+      4. No spec is completed that today's rules would not complete with a full scan.
+
+      ## Origin
+      Contract pilot, finding F1-F23 (private repository aida-contracts-lab, docs/pilot-report.md).
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
