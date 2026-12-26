@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T02:56:40.204547Z
+modified_at: 2026-12-26T02:57:12.955789184Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
@@ -595,6 +595,12 @@ comments:
   created_at: 2026-12-26T02:56:40.550172397Z
   modified_at: 2026-12-26T02:56:40.550172397Z
   session_id: 01a2b0431641
+- id: 01a2b047-ebda-7520-9951-ad5d93bdf81d
+  author: joe
+  content: 'Advisor ruling after PR 6582 (closed, not landed). Four reviews showed that a recorded scan point needs its own copy of the precedence rules. The slice is replaced by the simplest repair: the pull-side scan without a starting commit reads --max-count=500 instead of 50. Criterion 1 now reads: a Done spec that lands within the newest 500 commits is completed by the next ''aida db sync --pull''; older ones by ''aida db reconcile-status''. 500 commits are about two weeks of this project (892 in 30 days); git reads them in 0.02 s. Criteria 2 to 4 stay. No recorded state, no new lookup, no change to vetoes, reopened specs or landing scans. A reopened spec with an old direct landing and a newer covering PR inside the window behaves as it does today inside 50; that rule conflict on main is not part of this bug.'
+  created_at: 2026-12-26T02:57:12.955789184Z
+  modified_at: 2026-12-26T02:57:12.955789184Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
