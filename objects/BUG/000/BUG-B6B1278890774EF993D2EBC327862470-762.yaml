@@ -1,0 +1,33 @@
+id: 01a2b48a-fce1-7072-8983-831eee6eb7e3
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-762
+agreed_id: BUG-3039
+title: Switching off mail copying in the main checkout does not hold for worktrees and can be overruled by a variable
+description: |
+  `[mailbox] autosync = false` in the main checkout is meant to keep all mail on this machine. Read in the code (not run) on 2026-12-26, two ways are left:
+
+  1. The setting is read beside the store path in use. A worktree with its own store link may read its own configuration; without the setting there the default is ON. In this repository 132 of 137 checkouts lack the setting, 6 have a store link, 2 of those hold mail.
+  2. The environment variable AIDA_MAILBOX_AUTOSYNC with the value 1 switches copying ON although the file says false.
+
+  Nothing has been published this way so far. BUG-3033 covers the command typed by hand; this one covers the automatic ways (session end, drain end, store sync).
+
+  ## Acceptance criteria
+  - First check whether the path is resolved to the main checkout before the setting is read; say so in the pull request. If it already is, point 1 only gets the test.
+  - The setting of the main checkout decides, for each place that copies mail and from every worktree, whatever the worktree's own configuration says.
+  - The environment variable can switch copying off, but not on when the main checkout says false.
+  - One test per copying place, started from a worktree whose own configuration lacks the setting.
+  - Without the setting in the main checkout nothing changes.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T22:48:57.313492080Z
+modified_at: 2026-12-26T22:48:57.313492080Z
+req_type: Bug
+filed_at:
+  code_sha: a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a936d3d2e0c
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
