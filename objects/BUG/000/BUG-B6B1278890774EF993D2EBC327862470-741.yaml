@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T01:22:27.103999403Z
+modified_at: 2026-12-26T04:56:48.301207349Z
 req_type: Bug
 comments:
 - id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
@@ -42,6 +42,18 @@ comments:
     Questions 2 to 5 follow before the brief (order: behind BUG-3013). First reading for 2: lane_liveness.rs, idle_eligible.rs, landing_drought.rs, land.rs and pr_ship_batch.rs already look at the draft flag; review-watch and the train still have to be read.
   created_at: 2026-12-26T01:22:27.103999403Z
   modified_at: 2026-12-26T01:22:27.103999403Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b0b5-685b-7803-8aa0-0932f60c3b36
+  author: joe
+  content: |
+    Sketch, questions 2 to 4, first reading (product seat, on main 4cab6f58a52):
+    - Review-watch (review_watch_forge.rs, returns None for a draft on GitHub and GitLab), `aida land`, `aida pr ship` of several changes, the train, the drought and idle checks all pass over a draft today.
+    - NOT safe: phase_driver.rs `undraft_reused_publication` marks a draft ready by itself when a drive reuses the change, unless the spec carries the tag `review:draft-only`. A draft from an undeclared lane would lose its mark there.
+    - Simpler repair to weigh first: treat an undeclared clean exit like a punt. The work is committed in the seat, `publication_veto` stops every publication path already (six callers ask it), the spec goes to needs-attention with the lane's last message. No draft, no difference between forges, no undraft problem. Cost, from question 1: about one good lane in 150 waits for a person or seat to publish it.
+    Product recommends that form. Advisor decides before the brief.
+  created_at: 2026-12-26T04:56:48.301207349Z
+  modified_at: 2026-12-26T04:56:48.301207349Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
