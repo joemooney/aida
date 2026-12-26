@@ -382,3 +382,27 @@ fn roster_refusal_names_a_diverging_aida_store() {
     assert!(msg.contains("has no team roster"), "{msg}");
     assert!(msg.contains("AIDA_STORE"), "{msg}");
 }
+
+/// A path like the placeholder stays the path, a name like an option a name.
+// trace:BUG-3027 | ai:claude
+#[test]
+fn roster_command_is_complete_and_leaves_paths_alone() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path().join("<USER> <SEAT>");
+    let store = solo_store_without_objects(&root);
+    let err = issuance_roster_store(&root, "Ann Lee", "advisor").unwrap_err();
+    let names = |text: &str| assert!(err.to_string().contains(text), "{err}");
+    names("`aida team allow-seat 'Ann Lee' advisor`");
+    names(&roster_path(&store).to_string_lossy());
+    let bare = roster_store(&root).unwrap_err().to_string();
+    assert!(bare.ends_with("allow-seat <USER> <SEAT>`"), "{bare}");
+    let command = allow_seat_command("-a b", "advisor");
+    assert_eq!(command, "aida team allow-seat -- '-a b' advisor");
+    let command = allow_seat_command("--help", "advisor");
+    let team =
+        <crate::TeamCommand as clap::Subcommand>::augment_subcommands(clap::Command::new("t"));
+    let got = team.try_get_matches_from(command.split(' ').skip(1));
+    let got = got.as_ref().unwrap().subcommand_matches("allow-seat");
+    let value = |id| got.unwrap().get_one::<String>(id).unwrap().as_str();
+    assert_eq!((value("user"), value("seat")), ("--help", "advisor"));
+}

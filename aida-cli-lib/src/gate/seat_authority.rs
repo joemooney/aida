@@ -468,14 +468,19 @@ impl std::fmt::Display for RosterStoreError {
                 // by the refusal note, never read from the environment here.
                 Ok(())
             }
-            Self::NoRoster { store } => write!(
-                f,
-                "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `aida team allow-seat <USER> <SEAT>`",
-                store.display(),
-                roster_path(store).display()
-            ),
+            Self::NoRoster { store } => {
+                f.write_str(&no_roster_text(store, "aida team allow-seat <USER> <SEAT>"))
+            }
         }
     }
+}
+
+fn no_roster_text(store: &Path, command: &str) -> String {
+    format!(
+        "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `{command}`",
+        store.display(),
+        roster_path(store).display()
+    )
 }
 
 /// Each missed store path with why it did not resolve, joined by "or".
@@ -553,11 +558,13 @@ pub(crate) enum RosterRefusal {
     Unreachable {
         why: RosterStoreError,
         note: Option<String>,
+        command: String,
     },
     /// The roster at `roster` was read and does not list the seat.
     Denied {
         roster: PathBuf,
         note: Option<String>,
+        command: String,
     },
 }
 
@@ -566,14 +573,21 @@ impl RosterRefusal {
     /// (unused for an unreachable roster, which explains itself).
     pub(crate) fn describe(&self, denied: &str) -> String {
         let (mut msg, note) = match self {
-            Self::Unreachable { why, note } => (why.to_string(), note),
-            Self::Denied { roster, note } => (
+            Self::Unreachable { why, note, command } => match why {
+                RosterStoreError::NoRoster { store } => (no_roster_text(store, command), note),
+                other => (other.to_string(), note),
+            },
+            Self::Denied { roster, note, .. } => (
                 format!("{denied} by the team roster (`{}`)", roster.display()),
                 note,
             ),
         };
         if let Some(note) = note {
             msg.push_str(&format!(" ({note})"));
+        }
+        if let Self::Denied { command, .. } = self {
+            msg.push_str("; an interactive human must update the roster with ");
+            msg.push_str(&format!("`{command}`"));
         }
         msg
     }
@@ -622,7 +636,8 @@ pub(crate) fn roster_check_with_override(
                     }
                 }),
             };
-            return Err(RosterRefusal::Unreachable { why, note });
+            let command = allow_seat_command(principal, seat);
+            return Err(RosterRefusal::Unreachable { why, note, command });
         }
     };
     if store_allows(&store, principal, seat) {
@@ -631,6 +646,7 @@ pub(crate) fn roster_check_with_override(
     Err(RosterRefusal::Denied {
         roster: roster_path(&store),
         note: divergence(&store, aida_store),
+        command: allow_seat_command(principal, seat),
     })
 }
 
@@ -2523,25 +2539,22 @@ fn issuance_roster_store(project_root: &Path, principal: &str, seat: &str) -> Re
     roster_check(project_root, principal, seat).map_err(|refusal| match refusal {
         unreachable @ RosterRefusal::Unreachable { .. } => anyhow::anyhow!(
             "cannot check seat `{seat}` for `{principal}`: {}",
-            name_allow_seat(&unreachable.describe(""), principal, seat)
+            unreachable.describe("")
         ),
         denied => anyhow::anyhow!(
-            "{}; an interactive human must update the roster with `{}`",
-            denied.describe(&format!("seat `{seat}` for `{principal}` is not allowed")),
-            name_allow_seat("aida team allow-seat <USER> <SEAT>", principal, seat)
+            denied.describe(&format!("seat `{seat}` for `{principal}` is not allowed"))
         ),
     })
 }
 
-/// The roster command in `text` with the user and seat that were asked for, so
-/// that it works as typed.
+/// The roster command that allows `principal` the `seat`, complete as typed.
 // trace:BUG-3027 | ai:claude
-fn name_allow_seat(text: &str, principal: &str, seat: &str) -> String {
+fn allow_seat_command(principal: &str, seat: &str) -> String {
     let quote = aida_core::work_binding::shell_quote;
-    text.replace(
-        "<USER> <SEAT>",
-        &format!("{} {}", quote(principal), quote(seat)),
-    )
+    let (user, seat) = (quote(principal), quote(seat));
+    // A name that starts with a dash would be read as an option.
+    let dashes = ["", "-- "][usize::from(principal.starts_with('-'))];
+    format!("aida team allow-seat {dashes}{user} {seat}")
 }
 
 /// BUG-1934 (SKETCH v2): a directly issued grant plus, unless it was bound
@@ -3066,11 +3079,7 @@ fn parent_roster_refusal_detail(project_root: &Path, reason: &GrantRejection) ->
         ),
         Err(refusal) => format!(
             ". The roster was looked up from `{root}`: {}",
-            name_allow_seat(
-                &refusal.describe(&format!("`{principal}` is not allowed the `{seat}` seat")),
-                principal,
-                seat
-            )
+            refusal.describe(&format!("`{principal}` is not allowed the `{seat}` seat"))
         ),
     })
 }
