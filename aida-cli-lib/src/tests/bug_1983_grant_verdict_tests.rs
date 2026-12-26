@@ -601,8 +601,9 @@ fn bug_3003_advisor_refusals_name_the_advisor_role_not_the_last_used() {
     let (tmp, store) = draft_project();
     let roles = tmp.path().join(".aida/roles");
     std::fs::create_dir_all(&roles).unwrap();
-    let at = "2099-01-01T00:00:00Z";
-    let role = format!("name = \"integrator\"\ncreated_at = \"{at}\"\nlast_active_at = \"{at}\"\n");
+    let (at, made) = ("2099-01-01T00:00:00Z", "2098-01-01T00:00:00Z");
+    let role =
+        format!("name = \"integrator\"\ncreated_at = \"{made}\"\nlast_active_at = \"{at}\"\n");
     std::fs::write(roles.join("integrator.toml"), role).unwrap();
     let refusals = |named: &[&str]| {
         for args in [&["--status", "approved"][..], &["--mode", "drive"]] {

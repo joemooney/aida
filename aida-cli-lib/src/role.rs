@@ -337,8 +337,15 @@ pub(crate) fn enter_command(role: &str) -> String {
 pub(crate) fn last_used_role_name(project_root: &std::path::Path) -> Option<String> {
     list_roles(project_root)
         .ok()
-        .and_then(|roles| roles.into_iter().next())
+        .and_then(|roles| roles.into_iter().find(|role| !never_used(role)))
         .map(|role| role.name)
+}
+
+/// A seeded role nobody entered: `role add` and `role enter` set a directory.
+// trace:BUG-3030 | ai:claude
+fn never_used(role: &RoleState) -> bool {
+    role.working_directory.is_none()
+        && role.last_active_at - role.created_at < chrono::Duration::milliseconds(1)
 }
 
 /// Pure core for [`roleless_recovery_line`], split out so tests don't need to
@@ -914,11 +921,12 @@ pub(crate) fn scaffold_starter_roles(
             skipped.push(name);
             continue;
         }
+        let now = chrono::Utc::now(); // BUG-3030: one time; seeding is not a use.
         let state = RoleState {
             name: (*name).to_string(),
             purpose: Some((*purpose).to_string()),
-            created_at: chrono::Utc::now(),
-            last_active_at: chrono::Utc::now(),
+            created_at: now,
+            last_active_at: now,
             working_directory: None,
             notes: None,
             global: true,
