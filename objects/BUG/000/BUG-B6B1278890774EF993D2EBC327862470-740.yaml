@@ -11,12 +11,12 @@ description: |-
   1. A broadcast alone never blocks the reuse of a handle.
   2. A message sent directly to the handle without a delivery record still refuses, with today's text and a count that leaves broadcasts out.
   3. The end notices of a relay run (relay_mail_outbox.rs) do not count broadcasts as undelivered mail to its label.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:36:08.555720548Z
-modified_at: 2026-12-26T12:43:48.454460927Z
+modified_at: 2026-12-26T12:54:37.442600471Z
 req_type: Bug
 comments:
 - id: 01a2b260-f751-7e91-ad28-4b214d7bea93
@@ -34,6 +34,12 @@ comments:
   modified_at: 2026-12-26T12:43:48.454460927Z
   session_id: 01a2b231906d
   harness_version: codex-cli 0.167.0
+- id: 01a2b26a-dc82-79e0-9706-8ec2e89eb6d9
+  author: aida-publication-done
+  content: Implementer push a5d060808da1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T12:54:37.442599780Z
+  modified_at: 2026-12-26T12:54:37.442599780Z
+  session_id: 01a2b231906d
 history:
 - id: 01a2af91-2024-71c1-8420-dfd8e7f55a09
   author: joe
@@ -56,6 +62,14 @@ history:
   session_id: 01a2b231906d
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b26a-dc82-79e0-9706-8eb74de37cfa
+  author: aida-publication-done
+  timestamp: 2026-12-26T12:54:37.442597294Z
+  session_id: 01a2b231906d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
