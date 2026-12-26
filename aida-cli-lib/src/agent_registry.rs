@@ -2150,7 +2150,13 @@ pub(crate) fn load_active_entries(project_root: &Path) -> Vec<(PathBuf, AgentReg
 fn load_entries_in(dir: &Path, errors: &mut usize, required: bool) -> RegistryRows {
     let mut out = Vec::new();
     if let Ok(entries) = std::fs::read_dir(dir).inspect_err(|err| {
-        *errors += usize::from(required || err.kind() != std::io::ErrorKind::NotFound);
+        // trace:BUG-3014 | ai:codex
+        let absent = err.kind() == std::io::ErrorKind::NotFound
+            && (!required
+                || (std::fs::symlink_metadata(dir)
+                    .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                    && dir.parent().is_some_and(|p| std::fs::read_dir(p).is_ok())));
+        *errors += usize::from(!absent);
     }) {
         for entry in entries {
             let Ok(entry) = entry.inspect_err(|_| *errors += 1) else {
