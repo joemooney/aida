@@ -17,15 +17,15 @@ description: |-
   `punt::scan_spec_ids` already reads both ID forms and returns them in upper case. `-i` on both searches costs nothing measurable on this repository (0.10 s and 0.15 s with and without).
 
   ## Acceptance Criteria
-  - [ ] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
-  - [ ] The trace comment is found in the form that `aida add` prints
-  - [ ] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
+  - [x] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
+  - [x] The trace comment is found in the form that `aida add` prints
+  - [x] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
 status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T16:24:25.431420088Z
-modified_at: 2026-12-26T18:04:28.164220627Z
+modified_at: 2026-12-26T19:29:51.403393466Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7aedbeaf
@@ -154,6 +154,48 @@ history:
   timestamp: 2026-12-26T18:00:39.483404664Z
   session_id: 01a2b32eefea
   changes: []
+- id: 01a2b3d4-b52b-7c01-97dd-4fcbf1695642
+  author: joe
+  timestamp: 2026-12-26T19:29:51.403383566Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Measured 2026-12-26 with 0.17.0 (918a8fcdda5) in an empty home and a new project without a remote, all steps at a terminal, all defaults of `aida init` accepted.
+
+      `aida init` teaches: put (TASK-<32 hex>-001) in the commit message, then `aida show` lets you "see your commit linked to the task". The commit `feat: login page (TASK-2675438B...-001)` is on main, yet:
+      - `aida show <ID> --full`: "Git linkage: no commits or trace comments reference this spec yet".
+      - `aida done <ID>` warns: "no commit referencing it was found on main".
+      - The comment that `aida add` and `aida show` print for pasting (`// trace:TASK-2675438b...-001`, hex in lower case) is not found either. The same comment in upper case is found.
+
+      Causes:
+      - `referenced_spec_ids_from_messages` (doctor_root.rs) matches only `PREFIX-<digits>`; the long ID of a local project never matches. Its bookkeeping rule has the same limit.
+      - `shipped_linkage.rs` searches case-sensitively (`git log -F --grep`, `git grep -F`) for the upper-case ID.
+
+      `punt::scan_spec_ids` already reads both ID forms and returns them in upper case. `-i` on both searches costs nothing measurable on this repository (0.10 s and 0.15 s with and without).
+
+      ## Acceptance Criteria
+      - [ ] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
+      - [ ] The trace comment is found in the form that `aida add` prints
+      - [ ] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
+    new_value: |-
+      Measured 2026-12-26 with 0.17.0 (918a8fcdda5) in an empty home and a new project without a remote, all steps at a terminal, all defaults of `aida init` accepted.
+
+      `aida init` teaches: put (TASK-<32 hex>-001) in the commit message, then `aida show` lets you "see your commit linked to the task". The commit `feat: login page (TASK-2675438B...-001)` is on main, yet:
+      - `aida show <ID> --full`: "Git linkage: no commits or trace comments reference this spec yet".
+      - `aida done <ID>` warns: "no commit referencing it was found on main".
+      - The comment that `aida add` and `aida show` print for pasting (`// trace:TASK-2675438b...-001`, hex in lower case) is not found either. The same comment in upper case is found.
+
+      Causes:
+      - `referenced_spec_ids_from_messages` (doctor_root.rs) matches only `PREFIX-<digits>`; the long ID of a local project never matches. Its bookkeeping rule has the same limit.
+      - `shipped_linkage.rs` searches case-sensitively (`git log -F --grep`, `git grep -F`) for the upper-case ID.
+
+      `punt::scan_spec_ids` already reads both ID forms and returns them in upper case. `-i` on both searches costs nothing measurable on this repository (0.10 s and 0.15 s with and without).
+
+      ## Acceptance Criteria
+      - [x] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
+      - [x] The trace comment is found in the form that `aida add` prints
+      - [x] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
