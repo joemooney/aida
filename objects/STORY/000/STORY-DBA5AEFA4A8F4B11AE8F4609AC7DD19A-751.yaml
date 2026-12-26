@@ -1,0 +1,32 @@
+id: 01a2b49a-2cec-7333-9674-f92a67497e66
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-751
+title: 'Review PR-6612: [AI:claude] fix(init): ask a question only where a person can see it (BUG-3029)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b459`) for branch `bug-3029-init-questions`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6612>
+  - Branch: `bug-3029-init-questions` → `main`
+
+  ## Covers
+
+  - BUG-3029
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6612` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:05:32.652361791Z
+modified_at: 2026-12-26T23:05:32.652361791Z
+req_type: Story
+filed_at:
+  code_sha: e93f6eab5d3f0b5385c38636c069e407b6ea59bc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e93f6eab5d3
+  session: 01a2b459dc25
