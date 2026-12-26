@@ -7848,6 +7848,13 @@ pub(crate) fn reseed_session_args(
     args.extend(agent_seed_session_args(agent_type, native_session_id));
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Runs once between the bind of a restore and its second proof.
+    pub(crate) static AFTER_BIND: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Generation 1 of a resuming rotation: the resume arguments first (a `--` among
 /// the defaults cannot swallow them), then the defaults without `--session-id`.
 // trace:STORY-HOME-1158 | ai:claude
@@ -7911,6 +7918,24 @@ fn run_rotating_agent(
         &plan.name,
         plan.role.as_deref(),
     )?;
+    // Proof 2: the rows read fresh now that the run is bound; a refusal
+    // releases the run before anything spawns. trace:STORY-HOME-1158 | ai:claude
+    if let Some(row) = plan.resumed_from.as_deref() {
+        #[cfg(test)]
+        AFTER_BIND.with(|hook| hook.take().map(|hook| hook()));
+        let launched = &crate::agent_restore_proof::Launched {
+            vendor: config.agent_type,
+            conversation: plan.native_session_id.as_deref(),
+            handle: &plan.name,
+            role: plan.role.as_deref(),
+        };
+        if let Err(e) =
+            crate::agent_restore_proof::prove_restorable(&plan.project_root, row, launched)
+        {
+            run.block(&e)?;
+            return Err(e);
+        }
+    }
     // trace:STORY-4089 | ai:codex
     let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
     let run_id = agy.then(|| run.run_id.parse()).transpose()?;
