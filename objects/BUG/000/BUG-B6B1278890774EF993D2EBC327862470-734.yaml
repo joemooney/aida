@@ -20,8 +20,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-25T20:00:02.495677235Z
+modified_at: 2026-12-26T00:01:52.288785162Z
 req_type: Bug
+comments:
+- id: 01a2afa7-6606-7880-93d4-bad0cc58daf6
+  author: joe
+  content: 'Advisor ruling: own slice, strict path. The display gets its own lookup for node-form IDs; has_shipped_commit_on_default_branch, the doctor and the completion warning keep today''s evidence rule. Tests: gate fixture with a node-form spec, mention only (still excluded) and a real landing; JSON output with (Refs ...); lowercase labels; no read of all stored specs per comparison (measured 6 to 10 s instead of 1 to 2 s).'
+  created_at: 2026-12-26T00:01:52.288785162Z
+  modified_at: 2026-12-26T00:01:52.288785162Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
   author: joe
