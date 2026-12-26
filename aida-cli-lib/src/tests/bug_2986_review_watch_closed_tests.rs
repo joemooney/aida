@@ -133,6 +133,55 @@ fn bug_2986_only_a_closed_change_is_archived() {
     assert_eq!(pass(25 * 60, failed), (4, true, 0), "given up after a day");
 }
 
+type Hook = Box<dyn FnMut(&str) -> Result<()>>;
+thread_local!(static HOOK: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) });
+pub(super) fn step(at: &str) -> Result<()> {
+    HOOK.with_borrow_mut(|hook| hook.as_mut().map_or(Ok(()), |hook| hook(at)))
+}
+
+/// A marker written before the taking or before the publishing stays as it is;
+/// after a failure the notice is back; admission.lock is free meanwhile.
+#[test]
+fn bug_2986_archiving_never_replaces_a_marker() {
+    let (temp, store) = fixture();
+    let file = mail(temp.path(), "own");
+    let live = std::fs::read(&file).unwrap();
+    let mut marker: Message = serde_json::from_slice(&live).unwrap();
+    (marker.deleted, marker.body) = (true, String::new());
+    let marker = serde_json::to_vec(&marker).unwrap();
+    for (at, fails) in [
+        ("take", false),
+        ("take", true),
+        ("publish", false),
+        ("publish", true),
+    ] {
+        std::fs::write(&file, &live).unwrap();
+        let want = if fails { &live } else { &marker };
+        let (path, marker, root) = (file.clone(), marker.clone(), temp.path().to_path_buf());
+        HOOK.set(Some(Box::new(move |now| {
+            if now == at {
+                let store = Store::open(&root, "github:github.com/owner/repo")?;
+                drop(store.dir.admission_lock("free meanwhile")?);
+                anyhow::ensure!(!fails, "disk full");
+                std::fs::write(&path, &marker)?;
+            }
+            Ok(())
+        })));
+        assert_eq!(archive(&store.runtime, "own").is_err(), fails, "{at}");
+        assert_eq!(&std::fs::read(&file).unwrap(), want, "{at} {fails}");
+        assert!(!file.with_file_name(".own.archiving").exists());
+    }
+    HOOK.set(None);
+    // A pass that ended after the taking, then one that ended after publishing.
+    let aside = file.with_file_name(".own.archiving");
+    std::fs::rename(&file, &aside).unwrap();
+    archive(&store.runtime, "own").unwrap();
+    assert!(archived(&file));
+    std::fs::write(&aside, &live).unwrap();
+    archive(&store.runtime, "own").unwrap();
+    assert_eq!((archived(&file), aside.exists()), (true, false));
+}
+
 #[test]
 fn bug_2986_the_forge_must_answer_clearly() {
     let read = |state: &str, gitlab: bool, id: u64| {
@@ -144,7 +193,9 @@ fn bug_2986_the_forge_must_answer_clearly() {
     }
     for state in ["closed", "merged"] {
         assert_eq!(read(state, true, 7), Some(true));
+        assert_eq!(read(state, false, 7), None, "GitHub never says {state}");
     }
+    assert_eq!(read("MERGED", true, 7), None);
     assert_eq!(
         (read("OPEN", false, 7), read("opened", true, 7)),
         (Some(false), Some(false))

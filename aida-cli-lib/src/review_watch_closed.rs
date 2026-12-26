@@ -4,7 +4,9 @@
 //! archives. Nothing is deleted, and no mail is matched by its text.
 // trace:BUG-2986 | ai:claude
 use super::*;
+use aida_core::mailbox::Message;
 use chrono::{DateTime, Duration, Utc};
+use std::io::ErrorKind;
 
 const CLOSED: &str = "closed-notices.json";
 
@@ -106,21 +108,65 @@ pub(super) fn archive_due(
 }
 
 /// Mark one delivered notice archived where [`deliver`] put it; a missing or
-/// already archived one needs nothing.
+/// already marked one needs nothing. Mail writers share no lock, so no step
+/// replaces a file: the notice is taken aside, checked and published under its
+/// free name. A marker written meanwhile keeps the name.
 fn archive(runtime: &Directory, id: &str) -> Result<()> {
     let mailbox = Directory::shared(&runtime.path().join("mailbox"))?;
-    let name = format!("{id}.json");
-    let Some(bytes) = mailbox.read_file(&name, true)? else {
-        return Ok(());
+    let (name, taken) = (format!("{id}.json"), format!(".{id}.archiving"));
+    let (path, aside) = (mailbox.path().join(&name), mailbox.path().join(&taken));
+    let put_back = || match std::fs::hard_link(&aside, &path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) if e.kind() != ErrorKind::AlreadyExists => Err(e),
+        _ => std::fs::remove_file(&aside),
     };
-    let mut message: aida_core::mailbox::Message = serde_json::from_slice(&bytes)?;
-    anyhow::ensure!(message.id == id, "{name} holds another message");
-    if message.archived || message.deleted {
+    let live = |file: &str| -> Result<Option<Message>> {
+        let Some(bytes) = mailbox.read_file(file, true)? else {
+            return Ok(None);
+        };
+        let message: Message = serde_json::from_slice(&bytes)?;
+        anyhow::ensure!(message.id == id, "{name} holds another message");
+        let marked = message.archived || message.deleted || message.retracted;
+        Ok((!marked).then_some(message))
+    };
+    put_back()?; // An earlier pass may have ended in between.
+    if live(&name)?.is_none() {
         return Ok(());
     }
-    message.archived = true;
-    mailbox.write(&name, &serde_json::to_vec_pretty(&message)?)
+    step("take")?;
+    match std::fs::rename(&path, &aside) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        done => done?,
+    }
+    let publish = || -> Result<bool> {
+        let Some(mut message) = live(&taken)? else {
+            return Ok(false);
+        };
+        message.archived = true;
+        step("publish")?;
+        let mut temp = tempfile::NamedTempFile::new_in(mailbox.path())?;
+        temp.write_all(&serde_json::to_vec_pretty(&message)?)?;
+        temp.as_file().sync_all()?;
+        match temp.persist_noclobber(&path) {
+            Err(e) if e.error.kind() != ErrorKind::AlreadyExists => Err(e.error.into()),
+            _ => Ok(true),
+        }
+    };
+    let published = publish();
+    if matches!(published, Ok(true)) {
+        std::fs::remove_file(&aside)?;
+    } else {
+        put_back()?;
+    }
+    published.map(drop)
 }
+
+#[cfg(not(test))]
+fn step(_: &str) -> Result<()> {
+    Ok(())
+}
+#[cfg(test)]
+use tests::step;
 
 #[cfg(test)]
 #[path = "tests/bug_2986_review_watch_closed_tests.rs"]

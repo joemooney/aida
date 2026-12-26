@@ -787,10 +787,10 @@ pub(super) fn closed_state(value: &serde_json::Value, gitlab: bool, id: u64) -> 
         number.as_u64() == Some(id),
         "the forge named another change"
     );
-    match value["state"].as_str() {
-        Some("CLOSED" | "MERGED" | "closed" | "merged") => Ok(true),
-        Some("OPEN" | "opened" | "locked") => Ok(false),
-        state => anyhow::bail!("unknown change state {state:?}"),
+    match (gitlab, value["state"].as_str()) {
+        (false, Some("CLOSED" | "MERGED")) | (true, Some("closed" | "merged")) => Ok(true),
+        (false, Some("OPEN")) | (true, Some("opened" | "locked")) => Ok(false),
+        (_, state) => anyhow::bail!("unknown change state {state:?}"),
     }
 }
 
