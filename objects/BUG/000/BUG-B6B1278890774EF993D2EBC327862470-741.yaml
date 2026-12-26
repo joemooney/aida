@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T10:07:18.110546758Z
+modified_at: 2026-12-26T10:16:10.027710350Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12d57976
@@ -286,6 +286,12 @@ comments:
   modified_at: 2026-12-26T10:07:18.110546758Z
   session_id: 01a2b1b3d521
   harness_version: codex-cli 0.167.0
+- id: 01a2b1d9-ca2b-7cc2-925e-af1066fe19b2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3017-undeclared-exit` at head `1cb0618f8b7c3d9abaf88724cc204f732ec36b59`.'
+  created_at: 2026-12-26T10:16:10.027706065Z
+  modified_at: 2026-12-26T10:16:10.027706065Z
+  session_id: 01a2b1b3d521
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
