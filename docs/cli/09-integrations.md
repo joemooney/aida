@@ -129,6 +129,9 @@ This is the pair the chapter intro warned about. Read both entries together once
 | *(no answer)* | SIGPIPE | The reader of stdout went away while the answer was being written |
 | *(no answer)* | the signal | TERM, INT or HUP arrived, so the run was cancelled |
 
+Put everything the vendor needs in `prompt` because it starts in an empty folder and gets only the prompt, with no files, checkout or commands that reach the project.
+The optional `checkout` is the absolute path of a folder under review, withheld from the vendor, where the vendor program may not lie, just as it may not lie in the repository where you start the command.
+
 **Example.** The request:
 
 ```json
