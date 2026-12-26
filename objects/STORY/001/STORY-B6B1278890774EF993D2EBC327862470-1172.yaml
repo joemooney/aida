@@ -1,5 +1,6 @@
 id: 01a2b21e-7a14-7d52-89a5-295def26b9be
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1172
+agreed_id: STORY-4583
 title: 'Review PR-6595: [AI:claude] fix(agent): a restore keeps the row''s role at an operator terminal and advises no resume into a gone directory (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4c-start`.
@@ -36,6 +37,12 @@ history:
   author: joe
   timestamp: 2026-12-26T11:31:38.100505733Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b22f-cde1-7703-83be-5cbea741bb79
+  author: joe
+  timestamp: 2026-12-26T11:50:07.073385123Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:

@@ -1,5 +1,6 @@
 id: 01a2b228-a945-7941-84d3-d9a04a875667
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-744
+agreed_id: STORY-4584
 title: 'Review PR-6596: [AI:codex] feat(pickup): name byte-exact brief files in the seat (Refs BUG-3019)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b1cb`) for branch `bug-3019-brief-path`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T11:42:43.983135492Z
   session_id: 01a2b1cbae1a
+  changes: []
+- id: 01a2b22f-cf3b-7ea3-9261-37d5df30367f
+  author: joe
+  timestamp: 2026-12-26T11:50:07.419250681Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: bf32d3fa80f5aff09392b464c97e3309714ce9ba
