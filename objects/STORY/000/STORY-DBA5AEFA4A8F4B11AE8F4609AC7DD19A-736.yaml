@@ -1,0 +1,32 @@
+id: 01a2b07f-a94d-7af2-913d-894ef2f23e6f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-736
+title: 'Review PR-6584: [AI:codex] feat(land): show CI state for each change in stalls JSON (TASK-4409)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b042`) for branch `task-2198-stalls-ci`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6584>
+  - Branch: `task-2198-stalls-ci` → `main`
+
+  ## Covers
+
+  - TASK-4409
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6584` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T03:58:06.157274731Z
+modified_at: 2026-12-26T03:58:06.157274731Z
+req_type: Story
+filed_at:
+  code_sha: 30a29b37fa8d532aadabdc1dc85469050b711524
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 30a29b37fa8
+  session: 01a2b042c6be
