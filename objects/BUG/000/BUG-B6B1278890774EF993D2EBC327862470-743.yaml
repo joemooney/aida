@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T14:49:46.588326907Z
+modified_at: 2026-12-26T15:27:45.318179421Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -260,6 +260,26 @@ comments:
   modified_at: 2026-12-26T14:47:47.383342951Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b2f7-1064-7943-88d5-022eb5f322aa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 375423a850bfb9add2e3ee0d8defd0760e5e29c4 and the pending 79-line diff. Checked the merge-base diff, the seat diff and untracked files. The seat has three modified files and no untracked additions.
+
+    AC1: [evidence: behavioral-test] bug_home_038_seat_publish_tests.rs:6648–6716 checks both exact lines, the stored attention reason, private words, and the log basename. The declared case at :6769 checks that the callback stays idle and the recorder stays empty. bug_2705_seat_clone_leftover_tests.rs:363 runs the standalone path with native Codex events. Removing eprintln or returning None at standalone_implementer.rs:2029 each failed the live runner test at :370, with seven other tests passing. Both mutations were restored.
+
+    AC2: [evidence: behavioral-test] Existing task_492_brief_tests.rs:862 and :895 cover byte preservation, multiple briefs and links. The live check of the advertised file from inside the first lane with the new binary remains deferred per the ruling.
+
+    Cross-references and format: lane_fast_gate.rs:846 uses the same filename pattern in the hold and the stderr path. queue_cmd/work.rs:767 and session/headless.rs:2161 supply the uncaptured fallback. The standalone runner uses the current turn. vendors/terminal_quote.rs:272 bounds the quote to 4000 characters and escapes controls. The fake uses a completed turn with an agent_message.
+
+    Multiplicity and edge cases: the tests check an empty recorder on declaration, one message per hold, and no premature output on a clean resume. task_3978 covers control characters, previous turns and missing text. The recorder drains per thread and the real runner checks the child stderr independently.
+
+    Authority and contracts: the publication veto and clean-exit checks precede the gate. A declaration or absence of work returns before the quote callback. A hold returns false before publication. The test fixture uses a baseline implementer and the trusted native policy. The changes add no authority path or contract edits. The original privacy and declaration checks remain active. No additional defect found in the reviewed changes.
+  created_at: 2026-12-26T15:27:45.318179421Z
+  modified_at: 2026-12-26T15:27:45.318179421Z
+  session_id: 01a2b2d3f277
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
