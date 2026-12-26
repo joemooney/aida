@@ -94,7 +94,7 @@ fn run_mock_reviewer_mode(
     no_human: bool,
     setup: impl Fn(&Launch<'_>, &mut crate::test_env::EnvVarsGuard) -> String,
 ) -> (Result<()>, std::path::PathBuf) {
-    run_mock_reviewer_in(tmp, no_human, |_, _| {}, setup)
+    run_mock_reviewer_in(tmp, 59, no_human, |_, _| {}, setup)
 }
 
 /// [`run_mock_reviewer_mode`], with `make_tree(project, worktree)` run first
@@ -103,6 +103,7 @@ fn run_mock_reviewer_mode(
 #[cfg(unix)]
 fn run_mock_reviewer_in(
     tmp: &std::path::Path,
+    pr: u64,
     no_human: bool,
     make_tree: impl FnOnce(&std::path::Path, &std::path::Path),
     setup: impl Fn(&Launch<'_>, &mut crate::test_env::EnvVarsGuard) -> String,
@@ -186,19 +187,17 @@ fn run_mock_reviewer_in(
     let launch_vendor = crate::session::resolve_enabled_headless_vendor(&project).unwrap();
 
     // What `handle_queue_work` hands the standalone reviewer: the launcher
-    // project's canonical PR-keyed verdict path.
-    let verdict_path = project
-        .join(".aida")
-        .join("review-verdicts")
-        .join("PR-59.json");
+    // project's canonical change-keyed verdict path.
+    let scope = crate::queue_cmd::standalone_record_labels(&project, pr, &[]).remove(0);
+    let verdict_path = crate::gate::review_verdict::verdict_path(&project, &scope);
     let result = run_standalone_reviewer(
         &project,
-        59,
+        pr,
         QueueWorkLaunch::Fresh("019e0000-0000-7000-8000-0000000000cc".to_string()),
-        "/aida-review --pr 59",
+        &format!("/aida-review --pr {pr}"),
         None,
-        "PR-59",
-        "pr-59",
+        &scope,
+        &format!("pr-{pr}"),
         "reviewer",
         &worktree,
         no_human,
@@ -547,7 +546,7 @@ fn standalone_reviewer_reaps_its_finished_review_once_the_verdict_is_collected()
     let tmp = tempfile::tempdir().unwrap();
     let worktree = tmp.path().join("reviewer-worktree");
     let (result, project) =
-        run_mock_reviewer_in(tmp.path(), false, finished_review_tree, |l, _| {
+        run_mock_reviewer_in(tmp.path(), 59, false, finished_review_tree, |l, _| {
             records_approval(l.worktree, "$AIDA_SESSION_GRANT", HEAD, "")
         });
     result.expect("a verified review verdict must succeed");
@@ -575,7 +574,7 @@ fn standalone_reviewer_keeps_its_review_when_no_verdict_was_collected() {
     let tmp = tempfile::tempdir().unwrap();
     let worktree = tmp.path().join("reviewer-worktree");
     let (result, project) =
-        run_mock_reviewer_in(tmp.path(), false, finished_review_tree, |_, _| {
+        run_mock_reviewer_in(tmp.path(), 59, false, finished_review_tree, |_, _| {
             "#!/bin/sh\nexit 0\n".into()
         });
     assert_refused(result, &project, "wrote no verdict file after it started");
@@ -1356,6 +1355,18 @@ fn launch_draft(
     verdict: &str,
     setup: impl Fn(&std::path::Path),
 ) -> (Result<()>, std::path::PathBuf) {
+    launch_draft_for(tmp, 59, "github.com", title, verdict, setup)
+}
+
+// trace:BUG-3020 | ai:codex
+fn launch_draft_for(
+    tmp: &tempfile::TempDir,
+    pr: u64,
+    host: &str,
+    title: &str,
+    verdict: &str,
+    setup: impl Fn(&std::path::Path),
+) -> (Result<()>, std::path::PathBuf) {
     crate::with_review_pr_subject(
         crate::ReviewPrSubject {
             head_ref: "feature".into(),
@@ -1364,6 +1375,7 @@ fn launch_draft(
         || {
             run_mock_reviewer_in(
                 tmp.path(),
+                pr,
                 true,
                 |project, _| {
                     crate::test_git::commit_fixture(project);
@@ -1374,7 +1386,7 @@ fn launch_draft(
                             "remote",
                             "add",
                             "origin",
-                            "https://github.com/aida-test/reviewer-fixture.git",
+                            &format!("https://{host}/aida-test/reviewer-fixture.git"),
                         ])
                         .output()
                         .unwrap();
@@ -1391,7 +1403,8 @@ fn launch_draft(
                     env.unset_key("AIDA_REVIEW_VERDICT_FILE");
                     env.set_key("AIDA_PROJECT_ROOT", l.project.to_str().unwrap());
                     env.set_key("AIDA_DRIVE_ROOT", l.project.to_str().unwrap());
-                    let metadata = serde_json::json!({"url":"https://github.com/aida-test/reviewer-fixture/pull/59","number":59,"title":title,"body":"",
+                    let metadata = serde_json::json!({"url":format!("https://{host}/aida-test/reviewer-fixture/pull/{pr}"),"number":pr,"title":title,"body":"",
+                "web_url":format!("https://{host}/aida-test/reviewer-fixture/-/merge_requests/{pr}"),"iid":pr,"sha":head,"description":"",
                 "headRefOid":head,"headRefName":"feature","baseRefName":"main","state":"OPEN",
                 "isDraft":false,"labels":[]});
                     crate::test_exec::write_executable(
@@ -1399,7 +1412,7 @@ fn launch_draft(
                         format!("#!/bin/sh\nprintf '%s' '{metadata}'\n"),
                     );
                     setup(l.project);
-                    let data = serde_json::json!({"version":1,"pr":59,"reviewed_sha":head,
+                    let data = serde_json::json!({"version":1,"pr":pr,"reviewed_sha":head,
                 "verdict":verdict,"summary":"data-only child complete rationale","findings":[]});
                     // The reviewer's `aida` is the CLI built beside this
                     // test, so the prompt's command runs the real submission.
@@ -1461,6 +1474,53 @@ fn standalone_review_verdict_structured_child_reaches_parent_canonical_record() 
     let att = v.attestation.unwrap();
     assert_eq!(att.seat.as_deref(), Some("reviewer"));
     assert!(att.grant_id.is_some());
+}
+
+// trace:BUG-3020 | ai:codex
+#[test]
+fn bug_3020_gitlab_refusal_is_held_and_answered_under_its_record() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::gate::merge_hold_core::{read_hold_record, refusal_release, RefusalRelease};
+    use crate::gate::review_verdict as rv;
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = tmp.path().join("bin");
+    let (result, root) = launch_draft_for(
+        &tmp,
+        13,
+        "gitlab.com",
+        "change (Refs STORY-77)",
+        "request-changes",
+        |_| std::os::unix::fs::symlink("gh", bin.join("glab")).unwrap(),
+    );
+    result.unwrap();
+    let hold = read_hold_record(&root, 13).unwrap();
+    let key = &hold.verdict_ref.as_ref().unwrap().key;
+    assert_eq!(key, "MR-13");
+    let body = crate::gate::rework_hold_release::read_arming_body(&root, &root, key).unwrap();
+    assert_eq!(body["summary"], "data-only child complete rationale");
+    let record = rv::parse_recorded_verdict(&body.to_string()).unwrap();
+    assert!(record.kind.requires_changes());
+    let head = crate::resolve_commit_sha(&root, "HEAD").unwrap();
+    assert_eq!(body["reviewed_sha"], head);
+    let release = |label: &str, sha: &str| {
+        refusal_release(
+            &hold,
+            Some(&head),
+            |k| rv::read_recorded_verdict(&root, k),
+            |k, _| {
+                (k == label).then(|| {
+                    let body = serde_json::json!({"verdict":"approved","reviewed_sha":sha});
+                    rv::parse_recorded_verdict(&body.to_string()).unwrap()
+                })
+            },
+        )
+    };
+    assert!(matches!(release("", &head), RefusalRelease::Held(_)));
+    assert!(matches!(release("MR-13", HEAD), RefusalRelease::Held(_)));
+    assert!(matches!(release("MR-14", &head), RefusalRelease::Held(_)));
+    assert!(matches!(release("MR-13", &head), RefusalRelease::Released(v) if v.key == "MR-13"));
 }
 
 // trace:BUG-2864 | ai:codex
