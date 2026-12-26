@@ -642,7 +642,7 @@ class AbsentGeneratorTests(unittest.TestCase):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(data)
 
-    def fixture(self, makefile=None, original='base\n', product=None):
+    def fixture(self, makefile=None, original='base\n'):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
@@ -651,7 +651,7 @@ class AbsentGeneratorTests(unittest.TestCase):
         self.git('config', 'user.email', 'test@example.invalid')
         self.write('aida-core/templates/skills/run.md', 'skill')
         self.write('aida-core/templates/' + self.mirror, 'master')
-        self.write(product or self.mirror, original)
+        self.write(self.mirror, original)
         if makefile:
             self.write('Makefile', makefile)
         self.git('add', '.')
@@ -662,22 +662,18 @@ class AbsentGeneratorTests(unittest.TestCase):
         return subprocess.run(('python3', str(DRIVER), self.base, phase),
                               cwd=self.root, capture_output=True, text=True)
 
-    def kept(self, name='templates'):
+    def kept(self):
         before = self.git('status', '--porcelain')
         result = self.repair()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f'no generator for {name} in this project; its files are kept as merged',
+        self.assertIn('no generator for templates in this project; its files are kept as merged',
                       result.stderr.splitlines())
         self.assertEqual(self.git('status', '--porcelain'), before)
 
     def test_missing_generator_keeps_files(self):
-        for makefile in (None, 'other:\n\t@true\n'):
-            with self.subTest(makefile=makefile):
-                self.fixture(makefile)
-                self.kept()
-                self.assertEqual((self.root / self.mirror).read_text(), 'base\n')
-        self.fixture('sync-templates:\n\t@true\n', product='scripts/store-writers.toml')
-        self.kept('store-writers')
+        self.fixture()
+        self.kept()
+        self.assertEqual((self.root / self.mirror).read_text(), 'base\n')
 
     def test_deleted_mirror_stays_deleted(self):
         self.fixture()
@@ -686,15 +682,17 @@ class AbsentGeneratorTests(unittest.TestCase):
         self.assertFalse((self.root / self.mirror).exists())
 
     def test_failed_generator_refuses(self):
-        self.fixture(self.target)
-        result = self.repair()
-        self.assertNotEqual(result.returncode, 0, result.stderr)
-        self.assertIn('exit status', result.stderr)
+        for makefile in (self.target, 'other:\n\t@true\n'):
+            with self.subTest(makefile=makefile):
+                self.fixture(makefile)
+                result = self.repair()
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn('exit status', result.stderr)
 
-    def test_include_runs_make(self):
-        self.fixture('include rules.mk\n')
-        self.write('rules.mk', f'sync-templates:\n\t@echo generated > {self.mirror}\n')
-        self.git('add', 'rules.mk')
+    def test_makefile_only_in_index_runs_make(self):
+        self.fixture()
+        self.write('makefile', f'sync-templates:\n\t@echo generated > {self.mirror}\n')
+        self.git('add', 'makefile')
         result = self.repair()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.root / self.mirror).read_text(), 'generated\n')
@@ -736,6 +734,11 @@ class AbsentGeneratorTests(unittest.TestCase):
         self.write(self.mirror, self.markers + 'example\n')
         self.git('add', self.mirror)
         self.kept()
+        self.write(self.mirror, self.markers * 2)
+        self.git('add', self.mirror)
+        result = self.repair()
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn('unresolved conflict markers', result.stderr)
 
     def test_missing_tracked_makefile_refuses(self):
         for staged in (True, False):
