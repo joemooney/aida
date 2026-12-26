@@ -1252,7 +1252,7 @@ fn queue_tool_descriptors() -> Value {
         },
         {
             "name": "queue_done",
-            "description": "Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done. Use `aida queue remove <id>` to remove the entry. Mirrors `aida queue done`. Done means work finished on a branch. The merge auto-bump later advances Done → Completed. Refuses a spec that has not passed the approval gate (Draft or NeedsAttention, unless the server holds approval authority) and a closed spec (Rejected, Completed, Superseded). Stamps implementation_info. Optionally capture user-facing interface changes (the deterministic operator-digest source) via interface_cli/mcp/tui/other, or no_interface_change for a no-impact spec. Optionally record the verification steps the builder ran via test_plan (surfaced in the PR body).",
+            "description": "Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done. Mirrors `aida queue done`. Done means work finished on a branch. The merge auto-bump later advances Done → Completed. Refuses a spec that has not passed the approval gate (Draft or NeedsAttention, unless the server holds approval authority) and a closed spec (Rejected, Completed, Superseded). Stamps implementation_info. Optionally capture user-facing interface changes (the deterministic operator-digest source) via interface_cli/mcp/tui/other, or no_interface_change for a no-impact spec. Optionally record the verification steps the builder ran via test_plan (surfaced in the PR body).",
             "inputSchema": {
                 "type": "object",
                 "properties": {

@@ -307,7 +307,7 @@ pub enum QueueCommand {
     ///                                     spec was deleted (the
     ///                                     "??? (deleted)" ghosts)
     ///   • `aida queue done <id>` — sets the spec to Done, then removes it from your queue.
-    ///     If removal fails, the spec stays Done. Use `aida queue remove <id>` to remove the entry.
+    ///     If removal fails, the spec stays Done.
     ///
     // trace:TASK-1-109 | ai:claude — plain `//` (not `///`) so the
     // trace marker doesn't leak into user-facing --help output per
@@ -448,7 +448,7 @@ pub enum QueueCommand {
         user: Option<String>,
     },
     /// Set the spec to Done, then remove it from your queue. If removal fails,
-    /// the spec stays Done. Use `aida queue remove <id>` to remove the entry.
+    /// the spec stays Done.
     Done {
         /// Requirement ID (UUID or SPEC-ID)
         #[clap(value_parser = crate::spec_arg::spec_id)]
