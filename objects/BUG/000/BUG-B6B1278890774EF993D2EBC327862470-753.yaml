@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T21:55:37.226516363Z
+modified_at: 2026-12-26T22:33:15.442333949Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -122,6 +122,25 @@ comments:
   modified_at: 2026-12-26T21:53:31.532601244Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b47c-9e8c-76e0-96f4-496dfe529d79
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e601ba25a0906c4d7f30858a6cf499a079cf63d2 plus native pending edits. Reviewed origin/main...HEAD and git diff HEAD. No untracked additions.
+
+    AC1: [evidence: behavioral-test] init_cmd.rs:1625,2656,4453 and queue_misc.rs:429 use the shared terminal rule. agent_write_confirm.rs:335 exercises an enrolled clone with silent terminal stdin and file stdout, checking registration, the computed name, absence of the question and product diff. The stdin-only mutation stopped at Node name and failed at agent_write_confirm.rs:160. The explicit reset at scaffold_init.rs:134 remains a separate safety confirmation.
+
+    AC2: [evidence: behavioral-test] story_1741_adoption_cli.rs:176 holds the input pipe open through process exit and checks default acquisition. Added the origin criterion trace.
+
+    AC3: [evidence: behavioral-test] The existing four combinations in init_cmd_task_510_init_scaffold_task_tests_inline_tests.rs:313 exercise the shared predicate. The direct human check for roster seeding is at init_cmd.rs:3572. The non-TTY roster test is in init_cmd_init_roster_tests_inline_tests.rs:6. Coverage is partial for interactive choices and positive roster enrollment. I inspected the both-terminal path and decline branch at init_cmd.rs:4453–4461. The ruling limits new coverage to the existing redirected-output fixture.
+
+    Checked the explicit flag, whitespace fallback, validation and the registration name used by both init paths and node acquire. The same default is computed from the actual assigned ID. No parsing, storage format, new iteration or authority changes. Existing rows remain through registration. A silent open pipe and silent terminal with redirected output exercise separate risks. No contract changes. Git authentication, external hooks and the typed reset can still wait independently. CI at the host-published head is pending.
+
+    Local validation passed including 51 FAST gates, 58 CI guards, 83 CLI guards, 55 library tests, 11 init integration tests and the final redirected-output regression.
+  created_at: 2026-12-26T22:33:15.442333949Z
+  modified_at: 2026-12-26T22:33:15.442333949Z
+  session_id: 01a2b459dc25
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b3d2-7da2-7973-acda-f17d97928391
   author: joe
