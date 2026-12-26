@@ -2442,13 +2442,18 @@ fn complete_init_scaffolding(
         format!("… now build it in your editor, and put ({shown_id}) in your commit message …")
             .dimmed()
     );
+    // `aida done` asks for the advisor role at a terminal too, so the step is
+    // part of the loop. trace:BUG-3023 | ai:claude
+    println!(
+        "    {}",
+        "Finishing a task is the owner's decision. Once per terminal, enter the owner's role first:"
+            .dimmed()
+    );
+    println!("    {}", crate::role::enter_command("advisor").cyan());
     println!(
         "    {}    mark it finished",
         format!("aida done {shown_id}").cyan()
     );
-    // BUG-585's dead end is closed where it happens: off a TTY, `aida done`'s
-    // own refusal names the command that unblocks it, so the first-run guide
-    // stays free of role jargon. trace:BUG-585 trace:TASK-3961 | ai:claude
     println!(
         "    {}    see your commit linked to the task — {}",
         format!("aida show {shown_id}").cyan(),

@@ -62,8 +62,12 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
 
     // AC2: the first-run guide carries the loop, not role/seat jargon.
     assert!(all.contains("The loop:"), "{all}");
+    // `aida done` needs the owner's role, so its line comes first, in the form
+    // that also works with the shell helper. trace:BUG-3023 | ai:claude
+    let enter = all.find("\n    eval \"$(command aida role enter advisor)\"\n");
+    let done = all.find("\n    aida done ");
+    assert!(enter.is_some() && enter < done, "{all}");
     for jargon in [
-        "role enter advisor",
         "global roles installed",
         "starter global role",
         "Agent bypass confirmation",
@@ -74,4 +78,25 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
             "first-run init mentions {jargon:?}:\n{all}"
         );
     }
+
+    // The refusal without the role names the same command.
+    let aida = |args: &[&str]| {
+        let out = run(Command::new(env!("CARGO_BIN_EXE_aida"))
+            .args(args)
+            .current_dir(&repo)
+            .env("HOME", &home)
+            .env("AIDA_TELEMETRY", "0")
+            .env_remove("AIDA_SESSION_ROLE"));
+        String::from_utf8(out.stdout).unwrap() + &String::from_utf8(out.stderr).unwrap()
+    };
+    let added = aida(&["add", "Build login page"]);
+    let id = added
+        .split("Added: ")
+        .nth(1)
+        .and_then(|s| s.split(' ').next());
+    let refused = aida(&["done", id.expect(&added)]);
+    assert!(
+        refused.contains("$(command aida role enter advisor)"),
+        "{refused}"
+    );
 }

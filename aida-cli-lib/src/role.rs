@@ -322,6 +322,14 @@ pub(crate) fn active_role_env_present() -> bool {
     crate::gate::seat_authority::current_grant(&statusline_project_root()).is_some()
 }
 
+/// The command that enters `role` in the user's own terminal, as typed. It works
+/// with the `aida` shell helper loaded and without it: `command` passes the
+/// helper by, whose own output is not shell code.
+// trace:BUG-3023 | ai:claude
+pub(crate) fn enter_command(role: &str) -> String {
+    format!("eval \"$(command aida role enter {role})\"")
+}
+
 /// Most recently used role, derived from the same role files `aida role list`
 /// sorts by recency. Best-effort: a machine with no role files simply has no
 /// recovery hint to print.

@@ -599,7 +599,8 @@ pub(crate) fn handle_done_command(
         // through `aida role enter advisor` at a human TTY.
         // trace:BUG-585 | ai:claude
         anyhow::bail!(
-            "marking {display_id} done needs advisor authority. Run `aida role enter advisor` at an interactive TTY, or ask an advisor session to do it."
+            "marking {display_id} done needs advisor authority. Run `{}` in your own terminal and repeat the command, or ask an advisor session to do it.",
+            crate::role::enter_command("advisor") // trace:BUG-3023 | ai:claude
         );
     }
     // BUG-1286 F1: `aida done` is an into-Completed transition and must emit the
