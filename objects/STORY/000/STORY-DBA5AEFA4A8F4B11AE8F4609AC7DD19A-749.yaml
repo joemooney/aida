@@ -1,5 +1,6 @@
 id: 01a2b3de-4f69-7751-9f51-bc7993ba13b2
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-749
+agreed_id: STORY-4592
 title: 'Review PR-6608: [AI:codex] fix(cli): send shell eval refusals to stderr (Refs BUG-3026)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b3a6`) for branch `bug-3026-eval-errors-stderr`.
@@ -36,6 +37,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T19:40:32.295595411Z
   session_id: 01a2b3a65303
+  changes: []
+- id: 01a2b3e6-10c7-7a92-af24-08f1e4222451
+  author: joe
+  timestamp: 2026-12-26T19:48:48.967519465Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
