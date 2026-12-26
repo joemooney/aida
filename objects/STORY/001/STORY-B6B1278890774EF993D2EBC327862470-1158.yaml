@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T14:27:04.526658384Z
+modified_at: 2026-12-26T14:31:46.092382377Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -582,6 +582,13 @@ comments:
   created_at: 2026-12-26T14:24:59.970654741Z
   modified_at: 2026-12-26T14:24:59.970654741Z
   session_id: 01a2b2b8a464
+- id: 01a2b2c3-cdca-76a3-8b88-0d8da32a6d50
+  author: joe
+  content: 'Open after PR 6599 (a small piece of its own, after that landing): restoring a contained claude seat has not been tried. Under [contained.vendors] claude = "aida" (the shared wrapper), claude_contained_flags_for_roots refuses with CLAUDE_WRAPPER_RESUME_UNSUPPORTED outside the wrapper scope. agent_new_with_config_wake opens that scope for a contained claude launch whether or not it resumes; the comment there says fresh launches only. To find out, for the wrapper config and for the claude-native boundary: whether the restore stops; if so, at which step (apply_agent_default_flags, rescope_contained_settings, or the launch itself); and whether the relay run was bound or mail moved before that point. The guide says only that it has not been tried yet.'
+  created_at: 2026-12-26T14:31:46.092382377Z
+  modified_at: 2026-12-26T14:31:46.092382377Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
