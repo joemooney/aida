@@ -11,12 +11,12 @@ description: |
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
   2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T14:47:47.663041418Z
+modified_at: 2026-12-26T14:49:46.588326907Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -377,6 +377,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b2d4-495c-7382-9314-15f62723d8ba
+  author: aida-session-start
+  timestamp: 2026-12-26T14:49:46.588324336Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
