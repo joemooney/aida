@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T04:08:58.047868347Z
+modified_at: 2026-12-26T04:31:45.115976271Z
 req_type: Story
 comments:
 - id: 01a2b07d-837a-7fa0-a77b-d5864235e7d5
@@ -40,6 +40,21 @@ comments:
   created_at: 2026-12-26T03:59:09.916921905Z
   modified_at: 2026-12-26T03:59:09.916921905Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b09e-790f-7262-91e5-970bce1cc71d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4d341b5ecd964c298073f41bb793321a5e1d6b8e and the native worktree diff in aida-cli-lib/src/agent_launch_prompt.rs. The merge-base diff was empty and the only working change was this file.
+
+    AC1: [evidence: behavioral-test] PASS. Lines 57–74 append the exact paragraph with the launcher-provided name variable before project checks. Lines 212–246 test all three vendor profiles, each standing role, a custom role file and paragraph placement. The explicit prompt path in agent_launch.rs:4542 takes precedence.
+    AC2: Dropped by advisor ruling.
+    AC3: [evidence: behavioral-test] PASS. Lines 223–234 check assigned roles, reviewer, dialog, guest and no role. Removing the spec check failed on advisor with STORY-9. Adding reviewer failed on Some("reviewer"). Both mutations were reverted.
+
+    Cross-reference: the renderer trims roles and the wrapper excludes dialog before canonicalization, including mixed case. Format: the raw string preserves shell quoting and the role template is expanded before the paragraph is added. Multiplicity: the wrapper adds one paragraph per eligible launch. Empty roles and whitespace fall outside the allowlist. A custom template that independently repeats the instruction would retain its own wording. No grant or authority changes, test weakening or contract changes. Local validation covers prompt generation. Actual model compliance depends on the launched agent.
+  created_at: 2026-12-26T04:31:45.115976271Z
+  modified_at: 2026-12-26T04:31:45.115976271Z
+  session_id: 01a2b0893e19
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b07d-6b14-7780-9630-f92281fd90a3
   author: joe
