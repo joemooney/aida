@@ -1,0 +1,27 @@
+id: 01a2b456-114a-7e00-8c94-160c9ac443e8
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-757
+agreed_id: BUG-3033
+title: aida mailbox sync publishes all mail although automatic copying is switched off
+description: |
+  With `[mailbox] autosync = false` a project says: mail stays on this machine. `aida push` respects that, but `aida mailbox sync` by hand still copies every local mail into the store branch, and the next push publishes it. In a public repository one forgotten command undoes the setting (here: about 13,000 mails).
+
+  ## Acceptance criteria
+  - With `autosync = false`, `aida mailbox sync` copies nothing, ends with an error and says in one sentence why and which setting decides.
+  - One explicit option copies all the same, for one call.
+  - Without the setting, or with `true`, nothing changes.
+  - `aida mailbox list`, `inbox`, `send` and `wake-snapshot` do not change.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T21:51:09.130487724Z
+modified_at: 2026-12-26T21:51:09.130487724Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
