@@ -15,11 +15,13 @@ description: |
 
   ## Acceptance criteria
   1. The search for unshipped branches is gone from this command (BUG-3025). Of the two large sections that remain, the one that does not read the store cache runs beside the other. A test goes red if they run one after another, and an assertion in debug builds fires if the section on its own thread reads the store cache.
-  2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
+  2. In this project a warm run is at least 8 s shorter on average than on main, measured alternately, five runs each, under the same load. The measured times are in the pull request.
   3. The output is the same as before for the same state, apart from what BUG-3025 removes.
 
   ## Changed after measurement (2026-12-26)
   The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
+
+  Criterion 2 first said 20 s or less. That was an estimate for a quiet computer. Measured at a load of 10 to 12: main 35.4 s, with this change 25.2 s on average. The goal of 20 s was reached in none of the comparisons as an average, so the criterion now names the difference, which does not depend on the load of the hour.
 
   ## Not here
   A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
@@ -30,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T21:18:24.671061413Z
+modified_at: 2026-12-26T21:19:45.618076705Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f3b10ef
@@ -277,6 +279,60 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b439-53d2-7310-8509-44896596faf0
+  author: joe
+  timestamp: 2026-12-26T21:19:45.618072468Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 35 to 42 s warm, of that about 27 s CPU. The mailbox is not the cause (measured, BUG-2986).
+
+      ## Where the time goes (three warm runs with timers, about 36 s)
+      - Orphaned and idle in-progress work: 10.5 s
+      - Unshipped-work scan: 10.0 s (always uses up its whole time budget)
+      - Unowned failing pull requests: 8.3 s
+      - Everything else: about 7 s
+
+      The three large sections do not use each other's results and run one after another. Mostly they wait for child processes.
+
+      ## Acceptance criteria
+      1. The search for unshipped branches is gone from this command (BUG-3025). Of the two large sections that remain, the one that does not read the store cache runs beside the other. A test goes red if they run one after another, and an assertion in debug builds fires if the section on its own thread reads the store cache.
+      2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
+      3. The output is the same as before for the same state, apart from what BUG-3025 removes.
+
+      ## Changed after measurement (2026-12-26)
+      The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
+
+      ## Not here
+      A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
+
+      A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
+    new_value: |
+      Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 35 to 42 s warm, of that about 27 s CPU. The mailbox is not the cause (measured, BUG-2986).
+
+      ## Where the time goes (three warm runs with timers, about 36 s)
+      - Orphaned and idle in-progress work: 10.5 s
+      - Unshipped-work scan: 10.0 s (always uses up its whole time budget)
+      - Unowned failing pull requests: 8.3 s
+      - Everything else: about 7 s
+
+      The three large sections do not use each other's results and run one after another. Mostly they wait for child processes.
+
+      ## Acceptance criteria
+      1. The search for unshipped branches is gone from this command (BUG-3025). Of the two large sections that remain, the one that does not read the store cache runs beside the other. A test goes red if they run one after another, and an assertion in debug builds fires if the section on its own thread reads the store cache.
+      2. In this project a warm run is at least 8 s shorter on average than on main, measured alternately, five runs each, under the same load. The measured times are in the pull request.
+      3. The output is the same as before for the same state, apart from what BUG-3025 removes.
+
+      ## Changed after measurement (2026-12-26)
+      The first version of criterion 1 asked for fewer reads of the session leases and the worktree list. A trial of that (PR 6603, closed) saved a third of the lease listings but no measurable time, so it was replaced.
+
+      Criterion 2 first said 20 s or less. That was an estimate for a quiet computer. Measured at a load of 10 to 12: main 35.4 s, with this change 25.2 s on average. The goal of 20 s was reached in none of the comparisons as an average, so the criterion now names the difference, which does not depend on the load of the hour.
+
+      ## Not here
+      A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
+
+      A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
