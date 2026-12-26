@@ -28,7 +28,7 @@ fn fixture() -> Option<Fx> {
     [project.join(".aida"), wt.clone(), project.join("other")].map(mkdir);
     std::fs::write(project.join(".aida/config.toml"), "").unwrap();
     std::env::set_current_dir(project.join("other")).unwrap(); // trace:STORY-HOME-1158 | ai:claude
-    ["claude", "codex"].map(|v| crate::test_exec::write_executable(&base.join(v), "#!/bin/sh\necho \"$PWD $AIDA_AGENT_NAME $*\" >> \"$0.log\"\n"));
+    ["claude", "codex"].map(|v| crate::test_exec::write_executable(&base.join(v), "#!/bin/sh\necho \"$PWD $AIDA_AGENT_NAME $* seat=$AIDA_ROTATION_SEAT grant=$AIDA_SESSION_GRANT\" >> \"$0.log\"\n"));
     Some(Fx { _tmp: tmp, project, wt, path: format!("{}:/usr/bin:/bin", base.display()) })
 }
 
@@ -157,8 +157,14 @@ fn conversation(fx: &Fx) {
 /// `<directory> <handle> <arguments>`.
 #[rustfmt::skip]
 fn start(fx: &Fx, vendor: &str) -> Result<(String, String), String> {
+    start_with(fx, vendor, "")
+}
+
+/// [`start`] with `extra` arguments.
+#[rustfmt::skip]
+fn start_with(fx: &Fx, vendor: &str, extra: &str) -> Result<(String, String), String> {
     let _serial = crate::agent_rotation::supervisor_test_lock();
-    let printed = launch(vendor, "--resume latest --no-title --no-context --no-prompt")?;
+    let printed = launch(vendor, &format!("--resume latest --no-title --no-context --no-prompt {extra}"))?;
     let log = std::fs::read_to_string(fx.project.with_file_name(format!("{vendor}.log"))).unwrap_or_default();
     Ok((printed.concat(), log.lines().filter(|line| line.contains(CONV)).last().unwrap_or_default().into()))
 }
@@ -214,4 +220,47 @@ fn story_1158_a_crashed_rotations_run_blocks_only_while_its_controller_may_live(
         got.push((controller, started.is_ok_and(|s| s), held, run != old.run, seen_by(&fx.project, "adv-1", &run).0));
     }
     assert_eq!(got, [("dead", true, false, true, 2), ("live", false, true, false, 2), ("unknown", false, true, false, 2)]);
+}
+
+/// The own shell's role entry is excepted only on full evidence: with an
+/// Unknown verdict, without a process identity, under the seat's handle, or
+/// as a living vendor session of the seat (the restore typed inside another
+/// advisor) it refuses the restore, and nothing starts.
+#[test]
+#[rustfmt::skip]
+fn story_1158_the_own_shell_is_excepted_only_on_full_evidence() {
+    use aida_core::proc_identity::{UnknownReason::NamespaceMismatch, Verdict::ForeignUnknown};
+    let mut got = Vec::new();
+    for case in ["unknown", "no identity", "same handle", "vendor session"] {
+        let Some(fx) = fixture() else { return };
+        let _env = grant(&fx, Some(&["advisor"]));
+        conversation(&fx);
+        let mut own = shell(own_shell(), None);
+        let verdict = match case {
+            "unknown" => ForeignUnknown(NamespaceMismatch),
+            "no identity" => { (own.pid_start, own.pid_namespace) = (None, None); Alive }
+            "same handle" => { own.name = Some("adv-1".into()); Alive }
+            _ => { (own.source, own.agent_type, own.name) = ("agent-launcher".into(), "claude".into(), Some("adv-2".into())); Alive }
+        };
+        store(&fx.project, &[seat(&fx, "claude", "r1", 11, 0), own], &[(own_shell(), verdict)]);
+        got.push((case, start(&fx, "claude").is_err(), std::fs::read_to_string(fx.project.with_file_name("claude.log")).is_err()));
+    }
+    assert_eq!(got, [("unknown", true, true), ("no identity", true, true), ("same handle", true, true), ("vendor session", true, true)]);
+}
+
+/// A restore keeps the row's custom seat and its delegate seats against a
+/// typed `--delegate-seat`: the child grant delegates reviewer only.
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_restore_keeps_the_rows_seat_and_delegation() {
+    let Some(fx) = fixture() else { return };
+    let _env = grant(&fx, Some(&["advisor", "implementer", "reviewer"]));
+    conversation(&fx);
+    let row = AgentRegistryEntry { seat: Some("s-custom".into()), delegate_seats: vec!["reviewer".into()], ..seat(&fx, "claude", "r1", 11, 0) };
+    store(&fx.project, &[row], &[]);
+    let (_, generation) = start_with(&fx, "claude", "--delegate-seat implementer").unwrap();
+    let child = crate::gate::seat_authority::read_grant(generation.rsplit("grant=").next().unwrap()).unwrap();
+    let rows = crate::agent_registry::load_entries(&fx.project).into_iter().map(|(_, row)| row);
+    let seats = rows.filter(|row| row.resumed_from.as_deref() == Some("r1")).map(|row| row.seat).collect::<Vec<_>>();
+    assert_eq!((child.delegable_seats, generation.contains(" seat=s-custom "), seats), (vec!["reviewer".to_string()], true, vec![Some("s-custom".into())]));
 }

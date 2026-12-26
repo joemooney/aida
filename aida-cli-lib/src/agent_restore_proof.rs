@@ -101,17 +101,17 @@ pub(crate) fn prove_holder_gone(
     Ok(())
 }
 
-/// Whether `row` is the role entry of this restore's own shell (an ancestor pid, same start
-/// if recorded): it holds the role, not the seat. trace:STORY-HOME-1158 | ai:claude
+/// Whether `row` is the role entry of this restore's own shell: it holds the role, not the
+/// seat. Only on positive evidence: a complete process identity that observes Alive, and an
+/// ancestor pid. trace:STORY-HOME-1158 | ai:claude
 fn own_role_shell(
     row: &AgentRegistryEntry,
     observe: &impl Fn(&AgentRegistryEntry) -> Verdict,
 ) -> bool {
     row.source == "role-enter"
+        && row.process_identity().is_some()
+        && observe(row) == Verdict::Alive
         && aida_core::liveness::walk_ancestor_pids(std::process::id()).contains(&row.pid)
-        && row
-            .process_identity()
-            .is_none_or(|_| observe(row) == Verdict::Alive)
 }
 
 /// The relation of `row` to `chosen`, if any; a missing value never matches.
