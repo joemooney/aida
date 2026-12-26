@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:36:08.555720548Z
-modified_at: 2026-12-26T12:55:31.274369207Z
+modified_at: 2026-12-26T12:56:37.456193802Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -45,6 +45,12 @@ comments:
   content: Implementer push a5d060808da1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T12:54:37.442599780Z
   modified_at: 2026-12-26T12:54:37.442599780Z
+  session_id: 01a2b231906d
+- id: 01a2b26c-b150-7373-a75d-0e232951b5d0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3016-broadcast-reuse` at head `a5d060808da1a15056ba78477038172bcabe3a2e`.'
+  created_at: 2026-12-26T12:56:37.456189574Z
+  modified_at: 2026-12-26T12:56:37.456189574Z
   session_id: 01a2b231906d
 history:
 - id: 01a2af91-2024-71c1-8420-dfd8e7f55a09
