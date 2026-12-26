@@ -1,0 +1,34 @@
+id: 01a2b454-7a06-7252-b10a-aca5518b309b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1178
+title: Delete old mail for good, with a compressed archive on disk first
+description: |
+  Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
+  Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
+
+  ## Acceptance criteria
+  - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+  - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+  - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+  - A mail changed between archive and deletion stays.
+  - Listing and restoring from the archive work without other tools.
+  - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+  - It never runs by itself.
+
+  ## Before any code
+  A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T21:49:24.870593586Z
+modified_at: 2026-12-26T21:49:24.870593586Z
+req_type: Story
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
