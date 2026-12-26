@@ -1769,6 +1769,36 @@ fn story4555_json_counts_and_ids() {
     assert_eq!(row("alice"), &alice);
 }
 
+// Role mail without a delivery record costs no lookup per retained copy, so
+// the allowance cannot run out and hide it.
+// trace:BUG-3032 | ai:claude
+#[test]
+fn bug_3032_role_mail_without_a_record_is_shown_past_the_probe_limit() {
+    use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
+    let holder = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    for count in [0, 2, 1000] {
+        let r = mail_repo();
+        for g in ["g1", "g2", "g3"] {
+            let dir = format!(".git/aida/mail-lifecycle/retained/k/{g}/data/.deliveries");
+            let dir = r.main.join(dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let record = DeliverySidecar::cohort(g, "advisor", 10, std::slice::from_ref(&holder));
+            let bytes = serde_json::to_vec(&record).unwrap();
+            std::fs::write(dir.join(format!("{g}.json")), bytes).unwrap();
+        }
+        for n in 0..count {
+            put_canonical(&r.store, &mail(&format!("m{n}"), "advisor", 10 + n, false));
+        }
+        // Named in a retained copy and delivered to another reader: stays hidden.
+        put_canonical(&r.store, &mail("g1", "advisor", 5, false));
+        let mut limits = explicit_limits();
+        limits.max_retained_probes = 10;
+        let view = read_own_mail(&r.main, &r.store, &operator(), &limits);
+        assert_eq!(view.unread().len(), count as usize, "of {count}");
+        assert_eq!(view.inbox_partial_note(), None, "of {count}");
+    }
+}
+
 // Only a complete listing filters the retained probes.
 // trace:BUG-2986 | ai:claude
 #[test]
@@ -1978,7 +2008,8 @@ fn story2767_retired_sender_preserves_seat_delivery_ownership() {
     let ctx = aida_core::mailbox_logical::MailboxContext::resolve_or_local(&r.main, Some(&r.store))
         .unwrap();
     let mut limits = explicit_limits();
-    limits.max_retained_probes = 1;
+    // The listing rules out the first; the other three need a probe.
+    limits.max_retained_probes = 0;
     let (_, issues) = aida_core::mailbox_logical::inspect_seat_sidecars(&ctx, &limits);
     assert_eq!(issues.len(), 4);
     assert_eq!(issues[0].reason, "delivery sidecar missing");

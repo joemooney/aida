@@ -2735,7 +2735,14 @@ fn delivery_gates(
     if let (false, Some(common)) = (wanted.is_empty(), &ctx.repository) {
         match RetainedDeliveries::open(common.path(), budget) {
             Ok(retained) => {
-                for &id in &wanted {
+                // Only a complete listing, read in time, can rule out a retained record.
+                // trace:BUG-3032 | ai:claude
+                let named = retained
+                    .ids(budget)
+                    .and_then(|named| budget.check_retained_deadline().map(|()| named))
+                    .ok();
+                let named_there = |id: &&str| named.as_ref().is_none_or(|n| n.contains(*id));
+                for id in wanted.iter().copied().filter(named_there) {
                     match retained.lookup(id, budget) {
                         Ok(found) if !found.is_empty() => {
                             sidecars.insert(id.to_string(), found);
