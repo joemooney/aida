@@ -32,12 +32,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T21:19:45.618076705Z
+modified_at: 2026-12-26T21:22:47.656541040Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1bd33520
 - deferred-comment:finding-hash:3f3b10ef
 - deferred-comment:finding-hash:5c3f4a51
+- deferred-comment:finding-hash:66d25f7f
 - deferred-comment:finding-hash:6bed9a0c
+- deferred-comment:finding-hash:dbbbf921
+- deferred-comment:finding-hash:ebc7163a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -119,6 +123,54 @@ comments:
   modified_at: 2026-12-26T21:18:24.671057036Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b43c-18af-7c51-a369-354fa0408dbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bd33520
+
+    from-review:BUG-3021
+    Reviewed sha: 94092082ffbbdae898e42297ffd79faec78d882e
+
+    Deferred follow-up for ac0414a9. story_465_awaiting_report_tests.rs:867 passes no_ci=true, so status_awaiting.rs:1101 returns an empty vector before the queue, lease and verdict reads. The hook proves overlap of entry points. Add a populated, controlled full-report fixture that exercises the worker with CI enabled and checks the debug guard on an injected cache read.
+  created_at: 2026-12-26T21:22:47.087883191Z
+  modified_at: 2026-12-26T21:22:47.087883191Z
+  session_id: 01a2b439929c
+- id: 01a2b43c-196b-7f61-832e-369aeb5a38df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66d25f7f
+
+    from-review:BUG-3021
+    Reviewed sha: 94092082ffbbdae898e42297ffd79faec78d882e
+
+    Deferred follow-up for ac0b5553. The new test asserts only hook counts. Add a fixed-state output regression covering a failing unrouted PR and idle and orphaned specs together, checking the projected rows and cache metadata. The PR comparison provides manual evidence for this head.
+  created_at: 2026-12-26T21:22:47.275240396Z
+  modified_at: 2026-12-26T21:22:47.275240396Z
+  session_id: 01a2b439929c
+- id: 01a2b43c-1a2d-7b60-94f8-a4578a01973b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dbbbf921
+
+    from-review:BUG-3021
+    Reviewed sha: 94092082ffbbdae898e42297ffd79faec78d882e
+
+    Deferred follow-up in docs/advanced/autonomous-drain.md:1118–1119. The new aida gc instructions promise commit count, age and a recovery command. gc_cmd.rs:75–76,126–132 outputs only unshipped SPEC on BRANCH, also in the JSON projection. Describe those two fields and point to aida session reap --dry-run for the detailed rows in session_reap.rs:2284–2298.
+  created_at: 2026-12-26T21:22:47.469933085Z
+  modified_at: 2026-12-26T21:22:47.469933085Z
+  session_id: 01a2b439929c
+- id: 01a2b43c-1ae8-7ac2-9b69-82b4c88e0864
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ebc7163a
+
+    from-review:BUG-3021
+    Reviewed sha: 94092082ffbbdae898e42297ffd79faec78d882e
+
+    Deferred follow-up in docs/advanced/autonomous-drain.md:1120–1121. The new text says session end runs the same search as session hygiene. session_end.rs:1282–1294 checks only the ending lease and skips completed work. Describe that targeted warning separately from the repository scan in session_reap.rs:931–934.
+  created_at: 2026-12-26T21:22:47.656537119Z
+  modified_at: 2026-12-26T21:22:47.656537119Z
+  session_id: 01a2b439929c
 history:
 - id: 01a2b311-d5db-7a62-a9dd-f56c66c3be8d
   author: joe
