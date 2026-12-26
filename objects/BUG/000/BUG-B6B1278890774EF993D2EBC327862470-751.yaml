@@ -2,19 +2,19 @@ id: 01a2b3a5-5cbb-7c61-b42c-239e229dc1b8
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-751
 agreed_id: BUG-3027
 title: The refusal without a team roster names a command that fails as typed
-description: |-
-  Measured with 0.17.0: a project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat. `aida team allow-seat default advisor` repaired the project; after that the role step worked.
+description: |
+  A project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat.
 
   Acceptance:
-  - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>.
-  - By hand at a terminal: the role step in a project initialized without a terminal, the named command as printed, the role step again.
+  - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. The text still says that a person at a terminal runs it.
+  - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
   - Who may do what does not change; `aida init` without a terminal still writes no roster.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T18:39:40.315112309Z
+modified_at: 2026-12-26T19:05:34.715262415Z
 req_type: Bug
 history:
 - id: 01a2b3a6-c31b-72c2-a72d-cdac5a138c2b
@@ -25,6 +25,26 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b3be-7afb-7c50-8e48-c186edcddf6f
+  author: joe
+  timestamp: 2026-12-26T19:05:34.715259240Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Measured with 0.17.0: a project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat. `aida team allow-seat default advisor` repaired the project; after that the role step worked.
+
+      Acceptance:
+      - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>.
+      - By hand at a terminal: the role step in a project initialized without a terminal, the named command as printed, the role step again.
+      - Who may do what does not change; `aida init` without a terminal still writes no roster.
+    new_value: |
+      A project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat.
+
+      Acceptance:
+      - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. The text still says that a person at a terminal runs it.
+      - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
+      - Who may do what does not change; `aida init` without a terminal still writes no roster.
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
