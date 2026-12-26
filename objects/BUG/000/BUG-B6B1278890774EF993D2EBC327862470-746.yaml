@@ -25,8 +25,62 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T16:24:25.431420088Z
-modified_at: 2026-12-26T16:29:35.814230254Z
+modified_at: 2026-12-26T17:31:23.714998061Z
 req_type: Bug
+comments:
+- id: 01a2b368-4128-7ac2-99a4-b9cc8e9bcf3c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 38e2aa5628f2d22461b1db2b86cde1896173e635 and the native working tree including the new integration test. The merge-base diff was empty before host staging.
+
+    AC1: [evidence: behavioral-test] aida-cli/tests/bug_3022_long_id_linkage.rs:4 exercises the empty-home CLI. aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs:533 covers the completion warning before and after a commit, doctor corroboration and the mandate reader. The initial manual run exposed a separate case-sensitive search in human show. The fix at trace.rs:1067 supplies both forms before the cache probes and Git.
+    AC2: [evidence: behavioral-test] The CLI found login.rs with the printed hint. The library fixture isolated each trace spelling from commit evidence.
+    AC3: [evidence: behavioral-test] doctor_root.rs:2356 and shipped_linkage.rs:256 preserve exact matching and exclude plans and bookkeeping. The Git recording at story_1649_shipped_linkage_tests.rs:631 covers one call per operation and the original short-ID arguments.
+
+    Probes covered case, word boundaries, punctuation, 33 hex digits, different nodes, neighboring sequences and a dual-ID commit. The exact-token check retains padding. The scope covers the two emitted forms. No authority logic or existing refusal test changed.
+
+    ## BUG-3022
+
+    A fresh local project prints uppercase hex in the task ID and lowercase hex in the trace hint. Both spellings now reach the same exact-token check. The human and JSON show readers also pass both spellings to the history index, negative cache and Git. One log and one grep per ref suffice for the default-branch scan.
+
+    Empty home, no remote, main, built binary with human output
+
+    ```
+    Git linkage:
+      Branch     merged to main
+      Commits (1)
+        2ccba72 feat: login page (TASK-98E8C49604D44861B07E7AEDF79E5F25-001)
+    ```
+
+    Validation on the native lane
+
+    - `cargo build --profile agent -p aida-cli` and `cargo check --profile agent -p aida-cli-lib -p aida-cli` exited 0.
+    - `cargo fmt --all -- --check` exited 0.
+    - `python3 scripts/check-ratchets.py --only-set` matched 441 tests.
+    - `python3 -m unittest tests/test_ci_structural_guards.py` ran 11 tests, OK.
+    - `make check-ci-fast` passed 51 gates.
+    - All four isolated deletions failed the regression test as expected. Removing the long message alternative or lowercase log search lost the commit at line 564. Removing the bookkeeping alternative admitted the update at line 555. Removing lowercase grep lost the trace at line 571.
+    - `git log --format=%s origin/main..HEAD` was empty before host staging.
+
+    - `cargo test --profile agent -p aida-ci-guards --lib`
+
+      `ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.27s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests`
+
+      `ok. 83 passed; 0 failed; 0 ignored; 0 measured; 16993 filtered out; finished in 3.65s`
+    - `cargo test --profile agent -p aida-cli --test bug_3022_long_id_linkage`
+
+      `ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s`
+    - `cargo test --profile agent -p aida-cli-lib --lib -- bug_3022 shipped_linkage story_1649 bug_1958 bug_1993 bug_3010 corroboration completed_without_commit node_local_trailer mandate_drive`
+
+      `ok. 196 passed; 0 failed; 0 ignored; 0 measured; 16880 filtered out; finished in 12.49s`
+
+    The lane runner reported a stale shared overlay after a primary-checkout rewrite. All final commands exited 0.
+  created_at: 2026-12-26T17:31:23.714998061Z
+  modified_at: 2026-12-26T17:31:23.714998061Z
+  session_id: 01a2b32eefea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b32c-b823-7612-b5f9-9fe1d2f84271
   author: joe
