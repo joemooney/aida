@@ -11,12 +11,12 @@ description: |
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
   2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T14:38:30.735657266Z
+modified_at: 2026-12-26T14:38:58.763946628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00c23fe0
@@ -219,6 +219,12 @@ comments:
   created_at: 2026-12-26T14:38:30.735652688Z
   modified_at: 2026-12-26T14:38:30.735652688Z
   session_id: 01a2b2c7894e
+- id: 01a2b2ca-69ca-7ca0-a419-6a592251ae61
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-26T14:38:59.530419308Z
+  modified_at: 2026-12-26T14:38:59.530419308Z
+  session_id: 01a2b2c7894e
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
@@ -320,6 +326,14 @@ history:
   timestamp: 2026-12-26T14:34:13.449300560Z
   session_id: 01a2b2809d18
   changes: []
+- id: 01a2b2ca-69ca-7ca0-a419-6a4ab7dda654
+  author: aida-orchestrator
+  timestamp: 2026-12-26T14:38:59.530415690Z
+  session_id: 01a2b2c7894e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
@@ -328,3 +342,18 @@ filed_at:
   aida_build_sha: 832b5817a01
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3019 PASS on behavior, REQUEST CHANGES for gate coverage. Reviewed all five files in the landing diff from main 918a8fcdda50221da48820f34fe1a9bda79d7a03 to tree 8851a6cce41f09878103b2347f2b392f7ce792e6, attributed against merge base 9d9a66f8077d. The two intervening commits touch unrelated vendor-run and mailbox code. No finding depends on those changes. The PR title and sole head commit both end in (BUG-3019). The spec is Done.
+
+    BUG-b6b1278890774ef993d2ebc327862470-743.ac505d2d — verified by source inspection of lane_fast_gate.rs:842–877 and punt_done.rs:73–91, plus the reported cargo test -p aida-cli-lib --lib bug_3019 cases. The gate stores a filename pattern covering the original, -resumeN and .fast-fix logs. Only local stderr receives the quote. standalone_implementer.rs:2027 reads the current capture, bounded to 4,000 characters by vendors/terminal_quote.rs:272–286. Queue resume and drain supply the explicit fallback. The declared path returns before reading the quote. The separate formatter and hold tests leave the emission itself untested.
+
+    BUG-b6b1278890774ef993d2ebc327862470-743.ac811ad2 — verified by pinned-base evidence from PR 6596, queue_cmd/work.rs:7168, brief.rs:1302–1338 and seat_clone.rs:1399–1406. The single-brief path copies exact bytes under the ignored seat directory. Multiple briefs return before copying. The linked worktree probe refuses the .git file and preserves inline delivery. Existing coverage includes cargo test -p aida-cli-lib --lib bug_3019_brief and cargo test -p aida-cli --test bug_2139_headless_child_grant bug_3019_a_fresh_pickup_tries_to_copy_its_brief.
+
+    BUG-3019 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. The supplied untraced list names both criteria. The diff adds AC1 tests and leaves AC2 coverage on main. CI pending at review time. The author reported both new tests passing and an unrelated SIGHUP fixture failing twice. Review used source and existing evidence only.
+  recovery_hint: address the review findings, move BUG-3019 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T14:38:58.763946628Z
