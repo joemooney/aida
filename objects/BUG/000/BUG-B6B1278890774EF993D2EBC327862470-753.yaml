@@ -15,12 +15,12 @@ description: |-
   - init asks a question only when standard input and standard output are terminals. Otherwise it takes the default of that question and goes on: files not committed, node id acquired, the suggested node name used. One exception stays as it was: the typed confirmation before `init --force` resets a filled store; it protects data.
   - A test with standard input open and silent: init in a clone ends by itself.
   - At a terminal nothing changes. Who counts as a person for the team roster does not change.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T22:33:15.442333949Z
+modified_at: 2026-12-26T23:05:16.825063213Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -141,6 +141,12 @@ comments:
   modified_at: 2026-12-26T22:33:15.442333949Z
   session_id: 01a2b459dc25
   harness_version: codex-cli 0.167.0
+- id: 01a2b499-ef19-7980-8661-f6edb317cad1
+  author: aida-publication-done
+  content: Implementer push 6cd16347dfbe declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T23:05:16.825062674Z
+  modified_at: 2026-12-26T23:05:16.825062674Z
+  session_id: 01a2b459dc25
 history:
 - id: 01a2b3d2-7da2-7973-acda-f17d97928391
   author: joe
@@ -198,6 +204,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b499-ef19-7980-8661-f6dd941891c7
+  author: aida-publication-done
+  timestamp: 2026-12-26T23:05:16.825061054Z
+  session_id: 01a2b459dc25
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
