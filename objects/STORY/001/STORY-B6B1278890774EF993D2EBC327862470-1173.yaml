@@ -1,5 +1,6 @@
 id: 01a2b2b6-455e-78c0-8e11-f56740c94a8b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1173
+agreed_id: STORY-4586
 title: 'Review PR-6599: [AI:claude] feat(agent): `--rotate --resume` restores a crashed seat from its row (Refs STORY-HOME-1158)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4d-start`.
@@ -37,6 +38,11 @@ history:
   timestamp: 2026-12-26T14:17:18.358060335Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b2be-b3d6-7523-b8d5-e84aed54c2e9
+  author: joe
+  timestamp: 2026-12-26T14:26:12.054480368Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 8ac6362ae8e83c4345a9e13337e8f7204a8c832b

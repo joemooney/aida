@@ -1,5 +1,6 @@
 id: 01a2b289-22c1-7e63-842d-3a203f2ca94c
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-746
+agreed_id: STORY-4587
 title: 'Review PR-6598: [AI:codex] docs(vendor): clarify prompt-only runs and checkout restrictions (BUG-3001)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b241`) for branch `bug-3001-vendor-run-help`.
@@ -48,6 +49,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2b2be-b4ed-7b32-bfdf-a8f61fa4f938
+  author: joe
+  timestamp: 2026-12-26T14:26:12.333605727Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: e39957ef3dc5abdc83d630b662c523c2e1badb46
   branch: main
