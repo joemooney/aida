@@ -10,12 +10,12 @@ description: |-
   2. The .aida folder itself is missing or cannot be read, .aida/agents cannot be read or is not a folder (a dangling link included), or a row file is unreadable or invalid: the listing stays incomplete, as today.
   3. The read creates nothing.
   Workaround until then: mkdir -p .aida/agents. Same rule as BUG-2970 for a missing lease folder.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T22:30:22.867899379Z
-modified_at: 2026-12-26T01:30:01.253725126Z
+modified_at: 2026-12-26T02:36:09.196570038Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:18cc3319
@@ -101,6 +101,20 @@ history:
   timestamp: 2026-12-26T01:26:05.531812016Z
   session_id: 01a2afa5ad9c
   changes: []
+- id: 01a2b034-a248-7871-98b7-963bbe0d5684
+  author: aida-auto-bump
+  timestamp: 2026-12-26T02:36:09.160976576Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b034-a26c-7610-a3a6-b4ebbdf540b6
+  timestamp: 2026-12-26T02:36:09.196565088Z
+  agent: aida
+  commit_sha: e395d30defd61aa562282b345317d52390f2a7c8
+  summary: 'PASS BUG-3014 (BUG-b6b1278890774ef993d2ebc327862470-738). Bug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/bug_2212_agent_ls_namespace_tests.rs. The PR title and sole commit both complete BUG-3014, currently done. CI pending at review time. Source review only. Focused test: cargo test -p aida-cli-lib bug_3014_empty_registry. BUG-b6b1278890774ef993d2ebc327862470-738.accfa10b — verified by the new test''s zero-error, complete=true and empty agents assertions with only .aida present. load_entries_in now checks the missing directory entry and opens its parent. The JSON path accepts absent leases and preserves the isolated-observer guard. BUG-b6b1278890774ef993d2ebc327862470-738.ac71385b — verified by the new test''s incomplete results for absent .aida, dangling link, regular file and malformed row, plus source inspection. Parent open failure prevents the new exception. Permission errors opening agents or reading a TOML row still increment errors. Permission-denied test coverage is a deferred follow-up. BUG-b6b1278890774ef993d2ebc327862470-738.ac11b2da — verified by the new test''s absent agents path and empty parent assertions after listing. The changed branch only reads metadata and opens the parent. All three supplied untraced criteria have assertions in the diff. The head is two commits behind main. The landed diff against 7ccd67aa934c532ce7444d27825f9c1ac38ebb08 matches the merge-base diff byte for byte. The follow-up is independent of intervening base changes.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
@@ -110,3 +124,7 @@ filed_at:
   aida_build_sha: 29f7a99333e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T02:36:09.160970278Z
+  completion_sha: e395d30defd61aa562282b345317d52390f2a7c8
