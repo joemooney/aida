@@ -2854,7 +2854,7 @@ pub(crate) fn handle_pull_command(
             println!("{}", pull_code_start_line(&branch));
             // STORY-86: snapshot HEAD before pull so the auto-bump scan
             // can range over exactly what landed. None on first ever
-            // commit / empty repo — the helper falls back to HEAD~50.
+            // commit / empty repo — the helper reads the newest commits.
             // trace:STORY-86 | ai:claude
             let pre_code_sha = git_ops::head_sha(&project_root).ok();
             // BUG-691: snapshot the stash-stack top BEFORE the pull. If git's
@@ -2983,7 +2983,7 @@ pub(crate) fn handle_pull_command(
                             pull_was_noop,
                             match scan_pre {
                                 Some(p) => format!("{}..HEAD", p),
-                                None => "(wide → HEAD~50)".to_string(),
+                                None => format!("(newest {})", crate::db_reconcile::PULL_SCAN_COMMITS),
                             },
                             store_path.display()
                         );
@@ -3217,7 +3217,7 @@ pub(crate) fn handle_pull_command(
     // store may be stale — leave code-derived reconciliation unapplied rather
     // than write status transitions against it. trace:BUG-1625 | ai:claude
     // BUG-1633: persist the scan start so the retry covers every commit this
-    // pull brought in, not just the last 50. trace:BUG-1633 | ai:claude
+    // pull brought in, not just the newest ones. trace:BUG-1633 | ai:claude
     if let Some(scan_pre) = deferred_reconcile.take() {
         let resume = match scan_pre.as_deref() {
             Some(base) => {
@@ -3226,7 +3226,11 @@ pub(crate) fn handle_pull_command(
                     .to_string()
             }
             None => {
-                "if more than 50 commits landed, also run `aida db reconcile-status`".to_string()
+                // The replay reads 200 commits unless told where to start.
+                format!(
+                    "if more than {} commits landed, also run `aida db reconcile-status --since <REF>`",
+                    crate::db_reconcile::PULL_SCAN_COMMITS
+                )
             }
         };
         eprintln!(
@@ -3296,7 +3300,7 @@ pub(crate) fn handle_pull_command(
 
 /// BUG-1633: per-worktree git-path file holding the auto-bump scan start of a
 /// pull whose store leg failed, so the retry scans exactly what that pull
-/// brought in instead of falling back to the last 50 commits.
+/// brought in instead of falling back to the newest commits.
 ///
 /// Both BUG-1633 state files live in the worktree's own git dir
 /// (`.git/` for the main checkout, `.git/worktrees/<name>/` for a linked

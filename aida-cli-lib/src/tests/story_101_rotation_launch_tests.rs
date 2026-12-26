@@ -1851,3 +1851,29 @@ fn story_1158_proof_two_refuses_a_living_holder_of_the_same_seat() {
     assert_eq!((generations(&fx).len(), locks, handle_released(&fx.project)), (0, 0, true), "{refused}");
     assert!(refused.contains("other-advisor (pid 99999905) holds the same seat"), "{refused}");
 }
+
+/// Through the launch: a crashed rotating seat's two unread label messages
+/// go to the restored run, its role mail does not. A handover fault spawns
+/// nothing and releases the run and its lock.
+#[cfg(unix)]
+#[test]
+#[rustfmt::skip]
+fn story_1158_the_launch_hands_the_crashed_runs_label_mail_to_the_restored_run() {
+    use crate::relay_mail::reuse_tests::{held_lock, recorded, seen_by};
+    let got = [None, Some(0)].map(|fault| {
+        let fx = fixture("exit 0\n");
+        let plan = resuming(&fx);
+        let (lock, handle) = (held_lock(&fx.project, "old.lock"), "claude-advisor-08");
+        let old = crate::relay_mail::bind(&fx.project, handle, std::process::id(), &lock.path, crate::relay_mail::PROTOCOL).unwrap();
+        let me = aida_core::mailbox_delivery::RecipientUuid::parse(&old.run).unwrap();
+        recorded(&fx.project, &me, &[("m1", handle), ("m2", handle), ("r1", "advisor")]);
+        crate::relay_mail::end(&fx.project, &old.run, &old.capability, crate::relay_mail::TerminalReason::Stop).unwrap();
+        crate::relay_mail::reuse::FAULT_AFTER.with(|f| f.set(fault));
+        let result = resume(&fx, "claude", &[], plan).map(|_| ());
+        crate::relay_mail::reuse::FAULT_AFTER.with(|f| f.set(None));
+        let run = crate::agent_handle::load_reservation(&fx.project, handle).unwrap().recipient_id;
+        let locks = std::fs::read_dir(agent_registry::agents_dir(&fx.project).join("rotation-locks")).map_or(0, |d| d.count());
+        (result.is_ok(), generations(&fx).len(), locks, seen_by(&fx.project, handle, &run).0)
+    });
+    assert_eq!(got, [(true, 1, 0, 2), (false, 0, 0, 0)]);
+}

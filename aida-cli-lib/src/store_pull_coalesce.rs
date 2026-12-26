@@ -6,7 +6,7 @@
 //!   `aida db sync --pull`, a train's post-merge `aida pull`) ran the whole
 //!   pull itself, one after another on the store write lock;
 //! * every pull re-ran the code-derived reconcile (auto-bump, waiting-review
-//!   and stranded-review forge lookups) over the last 50 commits, even when
+//!   and stranded-review forge lookups) over the newest commits, even when
 //!   neither the code repo nor the store had moved since the last one.
 //!
 //! [`coalesce`] lets one pull of a kind run per checkout and lets a caller
@@ -631,7 +631,8 @@ pub(crate) fn reconcile_key(project_root: &Path, store_path: &Path) -> Option<(S
     // Include their inventory so a newly recorded wait cannot be hidden by
     // an otherwise current completion watermark.
     fingerprint_verdict_inputs(project_root, &mut digest)?;
-    Some((code, format!("v5-{:x}", digest.finalize())))
+    // v6: a scan recorded with the old 50-commit window is not current. trace:BUG-3008 | ai:claude
+    Some((code, format!("v6-{:x}", digest.finalize())))
 }
 
 // Waiting reconciliation has narrower inputs than completion recovery. Pending
