@@ -26,10 +26,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T04:22:21.839071106Z
+modified_at: 2026-12-26T04:28:48.833723308Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:19aa67c4
+- deferred-comment:finding-hash:3fbf76f1
 - deferred-comment:finding-hash:475b3eb9
+- deferred-comment:finding-hash:74780a01
+- deferred-comment:finding-hash:9390fe4f
 - deferred-comment:finding-hash:94b6e42d
 - grants
 - rotation
@@ -232,6 +236,54 @@ comments:
   modified_at: 2026-12-26T04:22:21.839066624Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b09b-c58b-75d2-9e3b-e0f41de6a477
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19aa67c4
+
+    from-review:PR-6585
+    Reviewed sha: f42096e4699a6dbeaaff9fe004dcf15482d9c41a
+
+    STORY-HOME-1158 slice rule 3 promises ‘an incomplete count’ refuses. Give the old advisor a queued role delivery and make its binding file unreadable or malformed. mailbox_logical.rs:2816–2848 flags that ID unknown and hides it, but relay_run_unread_for at 906–922 ignores inspection_unknown_ids. With otherwise healthy sources, plan_restore at relay_mail_reuse.rs:123–134 accepts complete=true, omits the delivery and clears the recovery link. The same happens for a malformed retained role sidecar at mailbox_logical.rs:2752–2757 when the failure is CorruptMessage rather than OverBudget. Main used this predicate for label-only counts. Require known ownership for the expanded restore query, preserving no-key behavior and distinguishing genuinely recordless mail. Cover both errors.
+  created_at: 2026-12-26T04:28:48.395057780Z
+  modified_at: 2026-12-26T04:28:48.395057780Z
+  session_id: 01a2b0973b21
+- id: 01a2b09b-c61d-7c10-892c-00eb6456dfce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3fbf76f1
+
+    from-review:PR-6585
+    Reviewed sha: f42096e4699a6dbeaaff9fe004dcf15482d9c41a
+
+    STORY-HOME-1158 rules 1 and 3 promise the old ID's unread mail and ‘Refusals before anything is written’. Use the plain plus own launcher case at story_1843_relay_reuse_tests.rs:410–421 and make the receipt anchor unreadable for the first attempt. agent_rotation.rs:1253–1269 selects the previous ID then releases the reservation before planning. agent_handle.rs:870–886 persists the launcher ID with its PID and token cleared. After fixing the anchor, retry without making another reservation. The old ID is now the empty launcher's ID, so the two recorded deliveries are missed. Main released the launcher too but had no restore count or recovery contract. Preserve the original selection through failure and test retry with the same handle. The full path also creates a rotation lock before counting and leaves the file on early error. relay_mail.rs:836–848 can write crash records and notices before refusal. Define and enforce the write boundary and check contents as well as directory names.
+  created_at: 2026-12-26T04:28:48.541568627Z
+  modified_at: 2026-12-26T04:28:48.541568627Z
+  session_id: 01a2b0973b21
+- id: 01a2b09b-c6b0-7853-b75c-2ee3447625d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9390fe4f
+
+    from-review:PR-6585
+    Reviewed sha: f42096e4699a6dbeaaff9fe004dcf15482d9c41a
+
+    STORY-HOME-1158 rule 1 says ‘every message that was unread for the handle's old recipient ID’. A repo-wide row with role Advisor passes agent_registry.rs:1836–1839. With a cohort delivery addressed to advisor for its UUID, mailbox_resolver.rs:710–769 matches the row case-insensitively but writes the catalog spelling. agent_launch.rs:7918–7922 copies Advisor verbatim and mailbox_logical.rs:906–912 uses it as a key. Message::addressed_to at mailbox.rs:557–568 compares exactly. The role message is omitted. Main did not transfer role mail. Resolve the catalog spelling and use normalized seat addresses. Test distinct role and seat names and case variants.
+  created_at: 2026-12-26T04:28:48.688101495Z
+  modified_at: 2026-12-26T04:28:48.688101495Z
+  session_id: 01a2b0973b21
+- id: 01a2b09b-c741-7f20-8be0-c4437d3adf5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74780a01
+
+    from-review:PR-6585
+    Reviewed sha: f42096e4699a6dbeaaff9fe004dcf15482d9c41a
+
+    STORY-HOME-1158 rule 2 says ‘the new run reads it anyway’ and expressly includes role/seat mail without a record. With a recordless message to seat:advisor, mailbox_logical.rs:2776–2796 marks it missing and NotOwned, so relay_mail_reuse.rs:123–140 permits the restore but the new reader cannot see it. Main already hides missing seat sidecars for safety. Reconcile the new claim with that ownership rule and test it without widening visibility. The fixture only supplies recordless label, role and broadcast examples.
+  created_at: 2026-12-26T04:28:48.833719312Z
+  modified_at: 2026-12-26T04:28:48.833719312Z
+  session_id: 01a2b0973b21
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
