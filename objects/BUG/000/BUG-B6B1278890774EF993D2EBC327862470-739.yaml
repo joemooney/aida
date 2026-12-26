@@ -14,8 +14,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:25:20.200659063Z
-modified_at: 2026-12-26T02:13:17.204147830Z
+modified_at: 2026-12-26T02:53:01.511875385Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:d44dcead
 comments:
 - id: 01a2afbf-e5c1-7243-87f0-ec541e8977e9
   author: joe
@@ -36,6 +38,18 @@ comments:
   created_at: 2026-12-26T02:13:17.204141320Z
   modified_at: 2026-12-26T02:13:17.204141320Z
   session_id: 01a2aff0c9b8
+- id: 01a2b044-14c7-7081-a7d2-7a720fa1c7b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d44dcead
+
+    from-review:BUG-3015
+    Reviewed sha: ca8fc3460ab541de3444b4b8094af4da1fd0fa77
+
+    BUG-3015 ac1e6160 — aida-cli-lib/src/mailbox_cmd.rs:2334–2344 checks only a recipient substring and filtered warning lines for clean text and --stranded. A changed heading, spacing or unrelated stderr line would pass. Add exact clean stdout and stderr comparisons against the main output for both forms with stable timestamps and color settings.
+  created_at: 2026-12-26T02:53:01.511871443Z
+  modified_at: 2026-12-26T02:53:01.511871443Z
+  session_id: 01a2b0424aed
 history:
 - id: 01a2af91-0582-7f50-acc1-789d9c54e5cf
   author: joe
