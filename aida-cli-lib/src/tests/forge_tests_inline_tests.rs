@@ -2393,7 +2393,7 @@ fn bug_3018_head_pipeline() {
         write("head", &format!("HTTP/2.0 200 OK\n\n{{\"sha\":\"{head}\"}}"));
         assert_eq!(registered().unwrap(), CheckRegistration::NotYet);
         assert_eq!(rows().unwrap(), vec![crate::ci_gate::CheckRow {
-            name: "pipeline for aaaaaaaaaaaa".into(), workflow: "gitlab-ci".into(),
+            name: "pipeline for aaaaaaaaaaaa".into(), workflow: "head-pipeline-missing".into(),
             bucket: "pending".into(), run_id: None, job_id: None,
         }]);
         assert_eq!(status().unwrap(), CiState::Running);
@@ -2411,5 +2411,34 @@ fn bug_3018_head_pipeline() {
         list(&format!("[{foreign}]"));
         assert_eq!(forge.checks_registered(&change).unwrap(), CheckRegistration::Registered);
         assert_eq!(forge.ci_status(CiTarget::Change(change)).unwrap().state, CiState::Success);
+    });
+}
+
+// trace:BUG-3018 | ai:claude — the head's pipeline is gone at the second read.
+#[test]
+#[rustfmt::skip]
+fn bug_3018_no_setting_ignores_a_missing_head_pipeline() {
+    bug_2974_get_fixture(|forge, change, _| {
+        let root = &forge.project_root;
+        let write = |file: &str, body: &str| std::fs::write(root.join(file), body).unwrap();
+        crate::test_exec::write_executable(&root.join("glab"), r#"#!/bin/sh
+printf 'HTTP/2.0 200 OK\n\n'
+case "$4" in
+*/merge_requests/1) cat head ;;
+*/jobs) echo '[{"name":"build","status":"failed"}]' ;;
+*) cat list; [ ! -f next ] || mv next list ;;
+esac
+"#);
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let head = format!(r#"[{{"id":2,"sha":"{}","status":"success"}}]"#, "a".repeat(40));
+        write("head", &format!(r#"{{"sha":"{}"}}"#, "a".repeat(40)));
+        for config in [r#"informational_workflows = ["gitlab-*"]"#, "informational_workflows = [\"*\"]\ninformational_checks = [\"*\"]"] {
+            write(".aida/config.toml", &format!("[ci]\n{config}\n"));
+            let ship = || crate::ci_gate::wait_for_ship_ci(root, &forge, &change, false, false, Some(std::time::Duration::ZERO), std::time::Duration::ZERO);
+            write("list", &head);
+            assert_eq!(ship().unwrap(), CiState::Success, "an ordinary job stays informational");
+            write("next", &head.replace(&"a".repeat(40), &"b".repeat(40)));
+            assert!(ship().unwrap_err().to_string().contains("timed out"), "{config}");
+        }
     });
 }

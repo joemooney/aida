@@ -4840,7 +4840,7 @@ impl Forge for GitLabForge {
             Pipeline::Pending(head) => {
                 return Ok(vec![crate::ci_gate::CheckRow {
                     name: format!("pipeline for {}", &head[..12]),
-                    workflow: "gitlab-ci".into(),
+                    workflow: crate::ci_gate::HEAD_PIPELINE_MISSING.into(),
                     bucket: "pending".into(),
                     run_id: None,
                     job_id: None,

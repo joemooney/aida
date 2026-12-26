@@ -30,6 +30,11 @@ use std::time::{Duration, Instant};
 /// The ADR-37 Layer-2 required check whose pending (or legacy red) state IS the hold.
 pub(crate) const HOLD_GATE_CHECK: &str = "merge-hold-gate";
 
+/// Workflow of the row that stands for "the head has no pipeline yet". It is
+/// no CI job, so no project setting may ignore it.
+// trace:BUG-3018 | ai:claude
+pub(crate) const HEAD_PIPELINE_MISSING: &str = "head-pipeline-missing";
+
 /// One row of `gh pr checks <n> --json name,bucket,workflow,link`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CheckRow {
@@ -145,6 +150,10 @@ pub(crate) fn wild_match(pattern: &str, text: &str) -> bool {
 
 impl CiGateConfig {
     fn is_informational(&self, row: &CheckRow) -> bool {
+        // trace:BUG-3018 | ai:claude
+        if row.workflow == HEAD_PIPELINE_MISSING {
+            return false;
+        }
         self.informational_workflows
             .iter()
             .any(|p| wild_match(p, &row.workflow))
