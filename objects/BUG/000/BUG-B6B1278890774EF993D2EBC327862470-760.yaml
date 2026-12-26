@@ -12,13 +12,23 @@ description: |
   - A restored seat (`--rotate --resume`) keeps the description of the crashed seat's record; without one the field stays empty.
   - Help and docs that mention the question are corrected.
   - A test starts from argv or from the shared launch function and shows that the restore carries the description over.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:05.127419286Z
-modified_at: 2026-12-26T22:26:05.127419286Z
+modified_at: 2026-12-26T22:52:33.529104795Z
 req_type: Bug
+history:
+- id: 01a2b48e-4979-7631-ae03-9a6bf59e52e1
+  author: aida-session-start
+  timestamp: 2026-12-26T22:52:33.529103407Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
