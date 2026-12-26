@@ -1,0 +1,32 @@
+id: 01a2b3c5-04b2-7231-9e65-e53e340f55fc
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-752
+agreed_id: BUG-3028
+title: Automatic notices stay unread forever, so the unread number of a role inbox means nothing
+description: |
+  Measured on 2026-12-26 in this project, read-only: the role inboxes of the advisor show 2,232 unread mails (2,162 for `advisor`, 70 for `seat:advisor`). At least 1,900 of them are automatic notices: review-watch 1,101, throughput guard 321, schedule 224, red-main watch 98, review launch 92, dispatch 66. The oldest is from October. The seat acts on these events through its wake feed and `aida schedule due`, so nobody opens the mails, and nothing ever ends them. A second inbox, the user name that review-watch writes to, has 2,458 mails, all unread.
+
+  Effects: the unread number says nothing, a real question between them is hard to see, and the project mailbox holds 13,000 files. An inbox read already warns that the view is partial (too many entries).
+
+  ## Acceptance criteria
+  1. An automatic notice ends by itself: it no longer counts as unread when its event is over (the scheduled job was marked done, the change landed or closed) or when it is older than a set age. Mail that a seat, another project or a person wrote is never ended this way.
+  2. After one run on this project the unread number of the advisor role contains only mail written by a seat, another project or a person, plus notices younger than that age. The numbers before and after are in the pull request.
+  3. Ended notices are archived, not deleted.
+  4. review-watch does not write to an inbox that no seat reads.
+
+  First step is a proposal with the smallest repair, not code: the hygiene job already archives read mail, so one more rule there may be enough for 1 to 3.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T19:12:43.186420523Z
+modified_at: 2026-12-26T19:12:43.186420523Z
+req_type: Bug
+execution_mode: drive
+filed_at:
+  code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44404c767c0
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
