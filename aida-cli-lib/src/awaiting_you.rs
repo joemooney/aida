@@ -1825,8 +1825,8 @@ pub(crate) struct UnshippedWorkItem {
 }
 
 /// BUG-1288: honesty flag for the `unshipped_work` scan itself, distinct from
-/// the items it found. `aida awaiting --json` / `aida status --full` bound
-/// the underlying branch probe to a wall-clock budget (see
+/// the items it found. The session hygiene job bounds the underlying branch
+/// probe to a wall-clock budget (see
 /// `collect_unshipped_work_items_bounded` in `lib.rs`) so a repository with a
 /// large candidate-branch population cannot block a machine-readable poll for
 /// tens of seconds. `None` on the report means the scan never ran at all;

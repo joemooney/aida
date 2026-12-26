@@ -840,3 +840,35 @@ fn bug_3025_awaiting_does_not_search_for_unshipped_branches() {
     let text = report.render_agent_view();
     assert!(text.contains("unshipped: -\n"), "{text}");
 }
+
+// BUG-3021: each section waits until both have started, so run one after the
+// other they time out, and a builder that skips `beside` never calls the hook.
+// trace:BUG-3021 | ai:claude
+#[test]
+fn bug_3021_the_unowned_and_orphan_sections_run_side_by_side() {
+    use std::sync::{Arc, Condvar, Mutex};
+    let _env = awaiting_clean_env();
+    let dir = tempdir().unwrap();
+    let backend = open_backend(dir.path());
+    // (sections started, sections that saw both start in time)
+    let met = Arc::new((Mutex::new((0, 0)), Condvar::new()));
+    let seen = Arc::clone(&met);
+    let hook: crate::status_awaiting::SectionHook = Arc::new(move || {
+        let (lock, all) = &*seen;
+        let mut started = lock.lock().unwrap();
+        started.0 += 1;
+        all.notify_all();
+        let wait = std::time::Duration::from_secs(10);
+        let (mut met, timeout) = all.wait_timeout_while(started, wait, |s| s.0 < 2).unwrap();
+        met.1 += usize::from(!timeout.timed_out());
+    });
+    crate::status_awaiting::SECTION_ENTERED.with(|h| *h.borrow_mut() = Some(hook));
+
+    collect_awaiting_report(dir.path(), &backend, &empty_user_ctx(None), true);
+
+    assert_eq!(
+        *met.0.lock().unwrap(),
+        (2, 2),
+        "the two sections run at once"
+    );
+}
