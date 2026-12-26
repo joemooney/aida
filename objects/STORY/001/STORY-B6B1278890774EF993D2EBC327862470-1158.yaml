@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T15:34:24.072296129Z
+modified_at: 2026-12-26T15:39:14.108591826Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -39,10 +39,12 @@ tags:
 - deferred-comment:finding-hash:44ecf5be
 - deferred-comment:finding-hash:475b3eb9
 - deferred-comment:finding-hash:4dbde43b
+- deferred-comment:finding-hash:531a36b9
 - deferred-comment:finding-hash:5a22a407
 - deferred-comment:finding-hash:6dc9a9f9
 - deferred-comment:finding-hash:72507187
 - deferred-comment:finding-hash:74780a01
+- deferred-comment:finding-hash:8ab45177
 - deferred-comment:finding-hash:9390fe4f
 - deferred-comment:finding-hash:94b6e42d
 - deferred-comment:finding-hash:a369c77c
@@ -596,6 +598,30 @@ comments:
   modified_at: 2026-12-26T15:34:24.072291670Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b301-90a1-7590-8d88-414fac67af9d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:531a36b9
+
+    from-review:PR-6599
+    Reviewed sha: b858433bdded3adf3c238f347b9de01d5842368d
+
+    Deferred follow-up for STORY-HOME-1158, existing finding 2968a036 and comment 54. With [contained.vendors] claude = "aida", a valid dead advisor row, grant and transcript, a contained --rotate --resume adv-1 --no-exec can report checks passed at agent_launch.rs:3529–3534. A real restore binds the relay at 7972 and adds --resume at 8057 before prepare_interactive at 8609. launch/contained.rs:1059,2030–2037 rejects that flag. Main 918a8fcdda50 already had the limited preview and refused real rotating resume. Explain the shared wrapper restriction in the guide and surface it before binding or transferring mail.
+  created_at: 2026-12-26T15:39:13.953731338Z
+  modified_at: 2026-12-26T15:39:13.953731338Z
+  session_id: 01a2b2fe5ac1
+- id: 01a2b301-913c-7e21-9717-3eeac74577a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ab45177
+
+    from-review:PR-6599
+    Reviewed sha: b858433bdded3adf3c238f347b9de01d5842368d
+
+    Deferred help follow-up for STORY-HOME-1158. The --delegate-seat help at agent_launch_args.rs:1193 describes narrowing, but the new restore at agent_launch.rs:3536 takes delegation from the row. The test at story_1158_restore_command_tests.rs:255 demonstrates that --delegate-seat implementer produces reviewer delegation when that is the row's list. State the restore exception in the option help as in docs/cli/06-roles-sessions.md:357–366. Main 918a8fcdda50 refused real rotating resumes.
+  created_at: 2026-12-26T15:39:14.108586849Z
+  modified_at: 2026-12-26T15:39:14.108586849Z
+  session_id: 01a2b2fe5ac1
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
