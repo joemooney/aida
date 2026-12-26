@@ -30,6 +30,13 @@ feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
 modified_at: 2026-12-25T23:52:53.421143985Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2f1138e5
+- deferred-comment:finding-hash:9fe5e8b8
+- deferred-comment:finding-hash:b73d57ba
+- deferred-comment:finding-hash:c8adf8b9
+- deferred-comment:finding-hash:cd6978b6
+- deferred-comment:finding-hash:f5d7782b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -224,6 +231,78 @@ comments:
   created_at: 2026-12-25T23:47:14.797157053Z
   modified_at: 2026-12-25T23:47:14.797157053Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2afa5-d5c6-7511-8281-560daa795bde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9fe5e8b8
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    BUG-3011 AC2 says “Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.” With a Completed code spec stored under a node UUID, no trace, and only an unrelated prose mention of its lowercase origin ID on main, the pinned base warns and reports completed-without-commit. The new -i and UUID token matcher suppress both at shipped_linkage.rs:269,845–848 and doctor_root.rs:2357–2368,2448–2484. Preserve the previous decisions for non-landing prose outside the requested alias landing case.
+  created_at: 2026-12-26T00:00:10.694038746Z
+  modified_at: 2026-12-26T00:00:10.694038746Z
+  session_id: 01a2afa037c2
+- id: 01a2afa5-d7be-7e93-bd3c-ffe5a0864e77
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd6978b6
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    BUG-3010 AC1 says “A commit on the default branch that names the spec by its node form counts like one with the short or the long ID, in the text line and in `--format json`.” The PR claims this companion spec separately. With the reported STORY-HOME-1158 landings, the new ID list at requirements_cli.rs:6890 admits the Git candidates but JSON still drops every (Refs STORY-HOME-1158) subject. trace.rs:1387–1394 and linkage_index.rs:387–390 use the delivery, body and trace parsers. pr_lookup.rs:2509–2530 rejects a group starting with Refs. With no other evidence the JSON commit list is empty and shipped=false. The pinned base misses these too. Cover the actual Refs reproduction in JSON, including the indexed path, before separately completing BUG-3010.
+  created_at: 2026-12-26T00:00:11.198337046Z
+  modified_at: 2026-12-26T00:00:11.198337046Z
+  session_id: 01a2afa037c2
+- id: 01a2afa5-d99d-70c2-ada6-539c838a83a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b73d57ba
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    The PR body claims doctor recognizes the same ID forms. For the new bug_3010_alias fixture with only (Refs TASK-ALIAS-1158), the warning correctly returns None. The doctor now extracts TASK-ALIAS-1158 but doctor_root.rs:2471–2484 compares only the stored UUID and TASK-5, leaving a completed-without-commit finding. The same mismatch exists in status_awaiting.rs:492–500. Main also missed this alias. Resolve the token against the stored identity and extend the warning/doctor agreement fixture.
+  created_at: 2026-12-26T00:00:11.677183482Z
+  modified_at: 2026-12-26T00:00:11.677183482Z
+  session_id: 01a2afa037c2
+- id: 01a2afa5-db3a-75d3-b850-a16d51fe4055
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f1138e5
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    The PR body claims upper and lower case. For the new alias fixture, (Refs task-alias-1158) passes the case-insensitive log search but doctor_root.rs:2357–2368 accepts only uppercase prefixes or UUID forms. TOON reports zero commits and the completion warning fires. JSON also misses lowercase completing aliases through the case-sensitive trace.rs:1130–1138 prefilter. Main missed these forms as well. Add lower-case label coverage alongside the existing lowercase UUID case.
+  created_at: 2026-12-26T00:00:12.090717308Z
+  modified_at: 2026-12-26T00:00:12.090717308Z
+  session_id: 01a2afa037c2
+- id: 01a2afa5-dce1-7420-a557-89abd9bfb0b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8adf8b9
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    The node-form lookup only searches the current display spelling. A stored TASK-<node>-036 with an agreed ID and a sole (Refs TASK-ALIAS-36) landing is missed by shipped_linkage.rs:700–719, although node_alias.rs:375–383 accepts that spelling as the same ID. The warning fires. Retired label spellings also remain resolvable but absent from the lookup. These are pre-existing limitations beyond the exact reported spelling. Cover accepted padding and renamed labels as follow-ups.
+  created_at: 2026-12-26T00:00:12.513969295Z
+  modified_at: 2026-12-26T00:00:12.513969295Z
+  session_id: 01a2afa037c2
+- id: 01a2afa5-de33-7bf2-a871-d2141b0be138
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f5d7782b
+
+    from-review:BUG-3011
+    Reviewed sha: 243c2e5a5b65376dd944fa8d40c65a51c6562005
+
+    The new completion classifier at shipped_linkage.rs:544–560 treats every ID in a group led by an ID as completing. For the existing mixed fixture (TASK-2 Refs TASK-1), an open TASK-1 still reports shipped=true. pr_lookup.rs:2396–2433 identifies TASK-1 as a reference in this supported promotion syntax. Main also reported true. Extend the mixed fixture to assert a part for TASK-1 and completion for TASK-2.
+  created_at: 2026-12-26T00:00:12.851736844Z
+  modified_at: 2026-12-26T00:00:12.851736844Z
+  session_id: 01a2afa037c2
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
