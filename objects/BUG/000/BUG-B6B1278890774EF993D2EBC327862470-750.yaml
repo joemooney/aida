@@ -18,8 +18,32 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:45.703267123Z
-modified_at: 2026-12-26T18:39:57.062568758Z
+modified_at: 2026-12-26T19:31:48.854668895Z
 req_type: Bug
+comments:
+- id: 01a2b3d6-8102-76e0-bd9b-8028bc2d126b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 44404c767c0efde769cb8a2cc1debc89f49a4812 plus native working diff and new integration test. The origin/main merge-base diff and subject list were empty.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/cli_entry.rs:524 extends the compact refusal switch before format and store checks. aida-cli/tests/bug_3026_eval_errors.rs:16 checks exit 1, empty stdout and specific stderr reasons on four argv paths. The pre-change run failed at the empty stdout assertion on advisor.
+    AC2: [evidence: manual-inspection] The product seat owns the terminal replay. Captured stdin reaches the TTY refusal for advisor. The switch handles both refusals at the shared renderer.
+    AC3: [evidence: behavioral-test] aida-cli/tests/bug_3026_eval_errors.rs:29 checks TASK-9999 on stdout. aida-cli-lib/src/shell_eval.rs:231 compares the helper arm with the classifier and checks five negatives. Omitting dev activate failed at the pair assertion.
+    Probes: exact parsed names and helper words agree. The helper test splits the first arm at its closing parenthesis and counts nine entries. Missing subcommands and unrelated verbs fall through. Mixed case, whitespace and punctuation cannot match literal pairs. The dispatch change only selects the stream and uses the same renderer. The test fixture starts each process with a cleared environment and an independent project and home. No authority or contract changes.
+    Remaining work under the 70-line cap: scripts/containment/conformance.py:962 reads failed role enter stdout for the report diagnostic and refusal classification. The new error reaches the operator on inherited stderr, but the report loses that diagnostic and falls back to fixture-role-enter-refused. Preserve live TTY prompts while capturing stderr, then adapt tests/test_containment_conformance.py and verify tests/test_containment_conformance_aida.py. A pipe would fail the direct TTY requirement.
+    Validation on the 67-line patch. Production check and build rc=0. FAST 51 gates including cargo fmt passed. Ratchet manifest matched 441 tests. Portability passed. Structural 11 and exec-context 21 passed. CI guards 58 and gate/registry/environment guards 83 passed. The classifier passed in both library runs. The final integration run returned test result: ok. 1 passed, 0 failed. No tests skipped.
+    The first final library run returned 189 passed and 6 failed. All were Bash init trap fixtures in aida-cli-lib/src/tests/bug_home_149_init_side_channel_tests.rs, the listed sandbox exception. The Bash output showed trap -- '' SIGINT and after-init despite the interrupt.
+    a_successful_init_restores_the_callers_traps line 585, ignored SIGINT
+    a_process_group_interrupt_during_init_behaves_like_ctrl_c line 676, after-init
+    an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent line 621, sub-after:130 and parent-alive:0
+    an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file line 524, after-init
+    an_interrupt_during_init_reaches_the_callers_own_trap line 558, after-init
+    an_interrupt_while_the_side_channel_file_is_created_leaves_no_file line 713, child-ran
+    The single retry reproduced all six failures at the same lines. Full CI needs to verify them.
+  created_at: 2026-12-26T19:31:48.854668895Z
+  modified_at: 2026-12-26T19:31:48.854668895Z
+  session_id: 01a2b3a65303
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b3a3-ed70-7890-bc89-8f1932ee8d8a
   author: joe
