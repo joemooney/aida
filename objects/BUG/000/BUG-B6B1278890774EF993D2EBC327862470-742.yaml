@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T10:50:13.288187876Z
+modified_at: 2026-12-26T10:51:41.645348488Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2bf955d8
@@ -122,6 +122,12 @@ comments:
   content: Implementer push e7b820d8e357 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T10:49:18.995565866Z
   modified_at: 2026-12-26T10:49:18.995565866Z
+  session_id: 01a2b1a4e0ab
+- id: 01a2b1fa-50cd-7102-b4cf-97a58ce2a44e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3018-land-gitlab-ci` at head `e7b820d8e35751527df46c2cf371bd2ae50bb9c0`.'
+  created_at: 2026-12-26T10:51:41.645342454Z
+  modified_at: 2026-12-26T10:51:41.645342454Z
   session_id: 01a2b1a4e0ab
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
