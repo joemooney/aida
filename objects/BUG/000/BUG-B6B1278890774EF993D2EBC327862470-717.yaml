@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T21:41:36.132670292Z
-modified_at: 2026-12-26T06:59:46.404915682Z
+modified_at: 2026-12-26T08:04:27.369032559Z
 req_type: Bug
 tags:
 - forge
@@ -78,6 +78,21 @@ comments:
     A reference merge (commit 954b92c13d85, `(Refs BUG-2993)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-23T03:30:35.312941097Z
   modified_at: 2026-12-23T03:30:35.312941097Z
+- id: 01a2b161-34d3-7112-879e-c5ffe1da5d22
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 832b5817a01ec98fa79dda462f811bbfb02f3da7 and the native diff against HEAD. The merge-base diff is empty before host publication. Two files, 80 additions, no untracked files.
+
+    AC1 [evidence: behavioral-test] The record-label slice passes. review_commands.rs lines 3051 and 3099 use the project forge and ChangeKey parser once for the label ahead of lease resolution. The existing head dispatcher selects GitLab for MR. bug_2517_review_change_tests.rs lines 323, 336 and 354 cover the forge matrix, conflicting numbers and identical MR-13 records. The injected head checks the change key. The handshake hook catches a stale typed label. The first comparison exposed the nested round timestamp, now normalized along with the record timestamp. All four mutation runs failed as required. The final filter passed 134 tests including all five existing BUG-2517 tests.
+
+    AC2 remains open for the kept-draft recovery sketch. The queue alias is outside this slice.
+
+    The parser handles case, outer whitespace and leading zeros consistently with the resolver. Empty, malformed and overflowing labels fall through. The fixture uses the project config writer and one finding. No new iteration or file writes in production. Existing zero, one and multiple lease handling stays in the resolver. The new path grants no authority. A PR-13 lease on GitLab refuses, as do mismatched typed and explicit numbers. Existing tests and gate checks were preserved. No contract clauses changed. The fixture injects the head and exercises contained handoff. Live forge access and independent approval remain external checks.
+  created_at: 2026-12-26T08:04:27.369032559Z
+  modified_at: 2026-12-26T08:04:27.369032559Z
+  session_id: 01a2b12537ce
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b125-7ad7-7f41-8a4b-8606e5fb20b2
   author: aida-session-start
