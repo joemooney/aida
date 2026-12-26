@@ -6,15 +6,18 @@ description: |
   A project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat.
 
   Acceptance:
-  - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. The text still says that a person at a terminal runs it.
+  - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. Not covered, by decision: a role whose own name begins with a dash (such as `--help`). For it the shown command is incomplete, as on main; nothing is allowed or refused wrongly. The text still says that a person at a terminal runs it.
   - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
   - Who may do what does not change; `aida init` without a terminal still writes no roster.
+
+
+  Decision of 2026-12-26: the case of a role name beginning with a dash was found in the review of PR 6607 and left out on purpose. Nobody has such a role; the user name with a dash is covered. It is added when this function is changed next.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T21:55:42.963590316Z
+modified_at: 2026-12-26T21:56:29.051401611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1d7dc271
@@ -113,6 +116,29 @@ history:
   timestamp: 2026-12-26T21:55:51.968448765Z
   session_id: 01a2b457d384
   changes: []
+- id: 01a2b45a-f2fb-75d1-bdeb-39a625650d38
+  author: joe
+  timestamp: 2026-12-26T21:56:29.051391847Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      A project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat.
+
+      Acceptance:
+      - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. The text still says that a person at a terminal runs it.
+      - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
+      - Who may do what does not change; `aida init` without a terminal still writes no roster.
+    new_value: |
+      A project whose `aida init` ran without a terminal has no team roster. The role step is refused and names `aida team allow-seat`, which fails as typed because it needs a user and a seat.
+
+      Acceptance:
+      - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. Not covered, by decision: a role whose own name begins with a dash (such as `--help`). For it the shown command is incomplete, as on main; nothing is allowed or refused wrongly. The text still says that a person at a terminal runs it.
+      - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
+      - Who may do what does not change; `aida init` without a terminal still writes no roster.
+
+
+      Decision of 2026-12-26: the case of a role name beginning with a dash was found in the review of PR 6607 and left out on purpose. Nobody has such a role; the user name with a dash is covered. It is added when this function is changed next.
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
