@@ -23,12 +23,12 @@ description: |
   - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
   - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
   - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-26T00:01:38.200543073Z
+modified_at: 2026-12-26T00:01:58.438341064Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f1138e5
@@ -309,6 +309,12 @@ comments:
   created_at: 2026-12-26T00:01:38.200543073Z
   modified_at: 2026-12-26T00:01:38.200543073Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2afa7-7e9f-78c1-8a9c-2f89d46096c3
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-26T00:01:59.455163346Z
+  modified_at: 2026-12-26T00:01:59.455163346Z
+  session_id: 01a2afa037c2
 history:
 - id: 01a2aeca-083c-73f3-8d9a-328b3d029e6a
   author: joe
@@ -364,6 +370,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2afa7-7e9f-78c1-8a9c-2f70273aef13
+  author: aida-orchestrator
+  timestamp: 2026-12-26T00:01:59.455159756Z
+  session_id: 01a2afa037c2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -374,3 +388,21 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of all five files at 243c2e5a5b65376dd944fa8d40c65a51c6562005 against protected base and merge base e9d288b0cebf2949355fe00a18b48d4d2108a26e, landed tree 08383a1fb84b016ad0d4090f6ec1836b68e908e6. Request changes for the mandate authority regression, its untested path and the completing trailer. The worksheet names BUG-3011 (origin BUG-b6b1278890774ef993d2ebc327862470-735). The PR body separately claims BUG-3010, for separate completion. Both specs are Approved. Reporting follow-ups are included below.
+    BUG-3011 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs.
+    BUG-3011 AC1 — verified by source and reported cargo test -p aida-cli-lib bug_3011. One or two Refs landings retain PR, SHA and counts with partial. Completing groups in either order give true. Existing no-hit and mention fixtures cover false and unknown.
+    BUG-3011 advisor addition — verified by the Completed branch in requirements_cli.rs:7308 and the full-line assertions in cargo test -p aida-cli-lib bug_3011_parts. Completed parts-only specs report true.
+    BUG-3011 AC2 — unverified. The shared matcher changes warning and doctor decisions for prose-only origin mentions and widens mandate evidence.
+    BUG-3011 AC3 — verified by the reported cargo test -p aida-cli-lib bug_3010_git_calls and source inspection. The ordinary two-ref path still runs two logs and two greps with the same ref probes.
+    BUG-3010 AC1 — unverified. The uppercase node-form TOON reproduction works, while the JSON parser drops Refs subjects.
+    BUG-3010 AC2 — verified by cargo test -p aida-cli-lib bug_3010_alias as reported for the current uppercase node label, including the no-warning assertion. Other spellings are follow-ups.
+    BUG-3010 AC3 — verified by cargo test -p aida-cli-lib bug_3010_git_calls as reported and inspection of the unchanged process layout for the plain ID. The log now uses -i even without aliases.
+    CI pending at review time. Source review and supplied lane evidence only. The lane reported six focused passes and two recurring doctor performance subprocess failures on the wider run. The PR reports those failures on earlier unrelated heads. The diff check passed.
+  recovery_hint: address the review findings, move BUG-3011 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T00:01:58.438341064Z
