@@ -118,20 +118,6 @@ pub(crate) fn generation_session_id(seeded: Option<&str>, learned: Option<&str>)
         .map(str::to_string)
 }
 
-/// PURE: a launch that resumes a session (`--resume`). An explicit
-/// `--rotate` refuses it rather than being dropped; the config default is
-/// simply off for the resumed session (`Ok`).
-pub(crate) fn refuse_rotating_resume(explicit_rotate: bool) -> std::result::Result<(), String> {
-    if explicit_rotate {
-        return Err(
-            "`--rotate` cannot supervise a resumed session; drop `--resume` to start a \
-                    new supervised session, or drop `--rotate` to resume unsupervised"
-                .into(),
-        );
-    }
-    Ok(())
-}
-
 /// Relaunch limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RotationPolicy {
