@@ -22,8 +22,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:31.964416371Z
-modified_at: 2026-12-26T18:36:18.610032933Z
+modified_at: 2026-12-26T19:56:18.376796199Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2b3eb-a31c-77a0-b037-af5d24d5dc70
+  created_at: 2026-12-26T19:56:18.060454650Z
+  created_by: joe
 history:
 - id: 01a2b3a3-af32-7b53-a00b-286ab1dd7a67
   author: aida-session-start
@@ -34,6 +40,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b3ec-fa3b-73d2-ab42-f7deceaa2c42
+  author: joe
+  timestamp: 2026-12-26T19:56:21.947830901Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
