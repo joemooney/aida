@@ -139,25 +139,46 @@ pub fn write_message_with_deliveries(
 /// how the spec store treats an unreadable object defensively. Empty when the
 /// dir is absent.
 fn read_messages_in(dir: &Path) -> Result<Vec<Message>> {
+    Ok(read_messages_with_failures(dir)?.0)
+}
+
+// trace:BUG-3015 | ai:codex
+fn read_messages_with_failures(dir: &Path) -> Result<(Vec<Message>, Vec<std::ffi::OsString>)> {
     aida_core::mailbox::mailbox_dir_guard(dir)?; // trace:STORY-1843 | ai:claude
     if !dir.exists() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     }
     let mut out = Vec::new();
+    let mut unreadable = Vec::new();
     for entry in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
-        let path = entry?.path();
+        let entry = entry?;
+        let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        let Ok(bytes) = std::fs::read(&path) else {
-            continue;
-        };
         // trace:BUG-B6B1278890774EF993D2EBC327862470-032 | ai:claude
-        if let Ok(msg) = aida_core::mailbox::parse_message_file(&path, &bytes) {
+        let message = match std::fs::read(&path) {
+            Ok(bytes) => aida_core::mailbox::parse_message_file(&path, &bytes).ok(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => None,
+        };
+        if let Some(msg) = message {
             out.push(msg);
+        } else {
+            unreadable.push(entry.file_name());
         }
     }
-    Ok(out)
+    Ok((out, unreadable))
+}
+
+pub(crate) fn read_messages_for_list(
+    project_root: &Path,
+    store_root: &Path,
+) -> Result<(Vec<Message>, Vec<Message>, usize)> {
+    let (local, bad_local) = read_messages_with_failures(&mailbox_dir(project_root))?;
+    let (canonical, bad_canonical) = read_messages_with_failures(&canonical_dir(store_root))?;
+    let names: HashSet<_> = bad_local.into_iter().chain(bad_canonical).collect();
+    Ok((local, canonical, names.len()))
 }
 
 /// Every message in the CANONICAL layer, for a write decision: an unreadable
