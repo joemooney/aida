@@ -17,12 +17,12 @@ description: |
   5. The lane is told the path of its brief file. In the case above it had only the text, copied a diff by hand and introduced the wrong bytes that way.
 
   Open before a brief: how often do healthy lanes end without a declaration today? If often, only the draft form is acceptable.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T07:48:18.853593048Z
+modified_at: 2026-12-26T07:48:38.424471202Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ce19784
@@ -169,6 +169,12 @@ comments:
   created_at: 2026-12-26T07:48:18.853589264Z
   modified_at: 2026-12-26T07:48:18.853589264Z
   session_id: 01a2b14d1363
+- id: 01a2b152-bae3-78b0-901a-cae5f4c883f8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-26T07:48:38.755548782Z
+  modified_at: 2026-12-26T07:48:38.755548782Z
+  session_id: 01a2b14d1363
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
@@ -198,6 +204,14 @@ history:
   timestamp: 2026-12-26T06:54:53.005514113Z
   session_id: 01a2b0d88385
   changes: []
+- id: 01a2b152-bae3-78b0-901a-cadf098a7af3
+  author: aida-orchestrator
+  timestamp: 2026-12-26T07:48:38.755546068Z
+  session_id: 01a2b14d1363
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
   branch: main
@@ -207,3 +221,20 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3017 — PARTIAL, request changes. The generated worksheet has no separate Acceptance section. I used all five Wanted items and the advisor's local-commit-and-punt decision. Reviewed 30af39cdaebd30943c0b070a9b796561a0bb5177 as landed on 45e8bc3474eff58400a8231404683b1e5bb097f9 (tree 87322e300ec30d467ccea62abfa7a0d383ed8b9c), attributed changes against b20a62cd4517. The three intervening commits do not alter the findings. The landed writer inventory includes both new calls. CI pending at review time. Source review and existing PR evidence only.
+
+    1. Pending work committed locally and retained — verified by post_exit_commit_as before gate_after_commit and the seat HEAD, status and remote assertions in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6639-6659. The PR reports focused tests on this head.
+    2. Clean undeclared work held and sent to Needs Attention — verified by native_inner, gate_after_commit and native_punt plus the punt and idle fixtures at 6663-6742 for the reported InProgress case. The host veto stops automatic publication. The already published resume and concurrent write regressions remain.
+    3. Last message in the reason or PR — unverified. The new reason omits the handoff.
+    4. Declared publication and failed exits retain behavior — verified by the declared and repair cases at 6663-6750, declaration memory across native_rounds and the existing failed-exit guard at lane_fast_gate.rs:744-769 before the new check. Explicit punt and hold retain precedence.
+    5. Brief path given to the lane — unverified. The pickup passes only the body, as on main.
+
+    The recovery edits clear the fixture veto, but paths containing spaces break the printed ship command. The title and both subjects claim completion. BUG-3017 is Done from the earlier push. For partial landing, use Refs throughout and have the advisor restore In Progress before landing.
+  recovery_hint: address the review findings, move BUG-3017 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T07:48:38.424471202Z
