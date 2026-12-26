@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T09:55:38.718291026Z
+modified_at: 2026-12-26T09:56:50.450860188Z
 req_type: Bug
 tags:
 - forge
@@ -43,6 +43,12 @@ comments:
   content: Implementer push 225982c65150 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T09:54:46.439407050Z
   modified_at: 2026-12-26T09:54:46.439407050Z
+  session_id: 01a2b17c17b3
+- id: 01a2b1c8-1892-7382-9671-973e103c65ea
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3020-hold-key` at head `225982c651503ce790202f138de1d490afa918a4`.'
+  created_at: 2026-12-26T09:56:50.450855294Z
+  modified_at: 2026-12-26T09:56:50.450855294Z
   session_id: 01a2b17c17b3
 history:
 - id: 01a2b176-06d0-7440-95a1-e6673361c5e9
