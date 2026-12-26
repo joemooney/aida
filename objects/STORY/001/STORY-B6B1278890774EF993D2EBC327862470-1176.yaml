@@ -1,0 +1,34 @@
+id: 01a2b3eb-a31c-77a0-b037-af5d24d5dc70
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1176
+title: 'Review PR-6609: [AI:claude] perf(awaiting): stop searching for unshipped branches in awaiting and status (BUG-3025)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3025-awaiting-no-unshipped`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6609>
+  - Branch: `bug-3025-awaiting-no-unshipped` → `main`
+
+  ## Covers
+
+  - BUG-3025
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6609` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T19:54:54.108794490Z
+modified_at: 2026-12-26T19:54:54.108794490Z
+req_type: Story
+filed_at:
+  code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0d67545218c
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
