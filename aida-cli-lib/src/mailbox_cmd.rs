@@ -967,8 +967,20 @@ pub(crate) fn handle_mailbox_command<'a>(
             Ok(())
         }
         MailboxCommand::List { stranded, json } => {
-            let local = mailbox_store::read_local_messages(project_root)?;
-            let canonical = mailbox_store::read_canonical_messages(store_root)?;
+            let (local, canonical, unreadable) =
+                mailbox_store::read_messages_for_list(project_root, store_root)?;
+            // trace:BUG-3015 | ai:codex
+            if unreadable > 0 {
+                let warning = if unreadable == 1 {
+                    "1 message file could not be read and is not listed".to_string()
+                } else {
+                    format!("{unreadable} message files could not be read and are not listed")
+                };
+                eprintln!(
+                    "{} {warning}",
+                    crate::glyph(crate::glyphs::Glyph::Warning).yellow()
+                );
+            }
             let merged = merge_dedup(&local, &canonical);
             // trace:STORY-1843 | ai:claude — receipts are reads too.
             let evidence = mailbox_store::ReadEvidence::load(project_root)?;
@@ -1026,7 +1038,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                 warn_partial_evidence(&evidence);
             }
             if *json {
-                println!("{}", list_json(&summaries, partial || evidence.partial()));
+                let incomplete = partial || evidence.partial() || unreadable > 0;
+                println!("{}", list_json(&summaries, incomplete));
                 return Ok(());
             }
             if summaries.is_empty() {
@@ -2255,6 +2268,84 @@ mod tests {
         assert!(crate::TEST_CLI
             .try_parse_from(["aida", "mailbox", "list", "--json", "--stranded"])
             .is_err());
+    }
+
+    // trace:BUG-3015 | ai:codex
+    #[test]
+    fn bug3015_list_reports_unreadable_messages() {
+        use crate::mailbox_view::tests::{mail, mail_repo};
+        use std::fs;
+
+        for (case, local_bad, canonical_bad, count) in [
+            ("clean", false, None, 0),
+            ("gone", false, None, 0),
+            ("canonical", false, Some("bad.json"), 1),
+            ("local", true, None, 1),
+            ("directory", false, None, 1),
+            ("duplicate", true, Some("bad.json"), 1),
+            ("distinct", true, Some("other.json"), 2),
+        ] {
+            let r = mail_repo();
+            fs::create_dir_all(r.store.join("objects")).unwrap();
+            mailbox_store::write_message(&r.main, &mail("a", "lane-x", 10, true)).unwrap();
+            let local = mailbox_store::mailbox_dir(&r.main);
+            let canonical = mailbox_store::canonical_dir(&r.store);
+            fs::create_dir_all(&canonical).unwrap();
+            let bad = local.join("bad.json");
+            if local_bad {
+                fs::write(&bad, "{").unwrap();
+            }
+            if let Some(name) = canonical_bad {
+                fs::write(canonical.join(name), "{").unwrap();
+            }
+            match case {
+                "gone" => std::os::unix::fs::symlink("missing", bad).unwrap(),
+                "directory" => fs::create_dir(bad).unwrap(),
+                _ => (),
+            }
+            let snapshot = || {
+                [&local, &canonical]
+                    .into_iter()
+                    .flat_map(|dir| fs::read_dir(dir).unwrap())
+                    .map(|entry| {
+                        let path = entry.unwrap().path();
+                        (path.clone(), fs::read(&path).ok(), fs::read_link(path).ok())
+                    })
+                    .collect::<std::collections::BTreeSet<_>>()
+            };
+            let before = snapshot();
+            for flags in [&["--json"][..], &[], &["--stranded"]] {
+                let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+                    .current_dir(&r.main)
+                    .env_clear()
+                    .envs([
+                        ("PATH", "/usr/bin:/bin".as_ref()),
+                        ("HOME", r.main.as_os_str()),
+                    ])
+                    .args(["mailbox", "list"])
+                    .args(flags)
+                    .output()
+                    .unwrap();
+                assert!(output.status.success(), "{output:?}");
+                let stderr = String::from_utf8(output.stderr).unwrap();
+                let expected = match count {
+                    0 => vec![],
+                    1 => vec!["1 message file could not be read and is not listed"],
+                    _ => vec!["2 message files could not be read and are not listed"],
+                };
+                let warnings = stderr.lines().filter(|l| l.contains("message file"));
+                let actual: Vec<_> = warnings.map(|l| l.split_once(' ').unwrap().1).collect();
+                assert_eq!(actual, expected, "{case} {flags:?} {stderr}");
+                let stdout = String::from_utf8(output.stdout).unwrap();
+                assert!(stdout.contains("lane-x"), "{case} {stdout}");
+                if flags == ["--json"] {
+                    let json: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+                    assert_eq!(json["incomplete"], count > 0, "{case} {stderr}");
+                    assert_eq!(json["recipients"][0]["unread_ids"][0], "a");
+                }
+                assert_eq!(snapshot(), before, "{case}");
+            }
+        }
     }
 
     // Old lane agents go into one line; each exception alone, a time short of
