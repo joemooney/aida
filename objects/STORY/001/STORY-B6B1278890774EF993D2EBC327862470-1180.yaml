@@ -1,0 +1,42 @@
+id: 01a2b49e-ab98-7011-ad1a-39f9109b2e95
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1180
+title: Migrate AIDA showcase and project documentation from public GitHub to private GitLab
+description: |
+  ## Goal
+  Move AIDA's showcase website (`docs/showcase/`) and non-CI project documentation (`docs/`) off public `github.com/joemooney/aida` into private GitLab (`gitlab.joemooney.com/joe/aida-showcase` and/or a dedicated private GitLab docs repo), while keeping `github.com/joemooney/aida` CI builds green.
+
+  ## Context
+  GitHub Pages (`joemooney.github.io/aida/`) has already been unpublished (`gh-pages` removed) and the superseded ReviewBench showcase pages removed via PR. However, `docs/showcase/` and broader `docs/` are still referenced across AIDA's Rust modules, Python tests, and `.github/workflows/ci.yml`.
+
+  ## Required Decoupling & Inventory
+  1. **Sync & archive on private GitLab first:**
+     - Ensure all content from `docs/showcase/`, `docs/internal/`, `docs/plans/`, `docs/archive/`, `docs/advanced/`, `docs/agents/`, `docs/presentation/`, `docs/research/`, `docs/positioning/`, `docs/writeups/`, and `docs/book/` is preserved in private GitLab before deletion from GitHub `main`.
+  2. **Decouple Rust code & unit tests:**
+     - `aida-cli-lib/src/gate/train_generated.rs` & `aida-cli-lib/src/tests/task_3963_train_generated_tests.rs` (`docs/showcase/search-data.js`, `docs/showcase/build.py`)
+     - `aida-cli-lib/src/gate/train_ci.rs` & `aida-cli-lib/src/pr_train_check.rs`
+     - `aida-cli-lib/src/seat_clone.rs`
+     - `aida-cli-lib/src/docs_sweep.rs` & `aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs`
+  3. **Update CI & doc guards so GitHub CI stays green:**
+     - `.github/workflows/ci.yml`: remove or gate `docs/showcase/build.py --check`, `tests/test_showcase_build.py`, `tests/test_showcase_publish.py`, `tests/test_doc_audiences.py`, `docs/archive/2026-10-cleanup/inventory.py --check`, `scripts/check-doc-links.py`, `scripts/check-doc-paths.py`, and `tests/test_docs_landing_smoke.py`.
+     - Decide whether `docs/cli/` + `docs/internal/monitor-contract-fixtures/` stay minimal in-repo for CLI/contract drift guards or migrate to GitLab CI too.
+     - `.gitlab-ci.yml`: point Pages publishing at the dedicated private GitLab showcase repository.
+     - Update `README.md`, `OVERVIEW.md`, and `AGENTS.md` links so no broken local `docs/` links remain.
+
+  ## Acceptance Criteria
+  - [ ] All showcase and migrated docs are safely preserved in private GitLab prior to removal from GitHub `main`.
+  - [ ] `docs/showcase/` (and agreed `docs/` subtrees) are removed from `joemooney/aida` `main`.
+  - [ ] `cargo test --workspace` and all GitHub Actions CI lanes pass green on `joemooney/aida`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:10:27.224301572Z
+modified_at: 2026-12-26T23:10:27.224301572Z
+req_type: Story
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e93f6eab5d3
+  vendor: antigravity
