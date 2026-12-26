@@ -13,12 +13,12 @@ description: |
   2. In every other case the repair works as today: a project with a Makefile runs `make sync-templates`, and a failure or a missing target refuses. All other entries are unchanged.
   3. The skipped entry never hides an unresolved conflict: its files refuse if they are unmerged or have more conflict markers than in the base.
   4. In the AIDA repository itself nothing changes.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T05:35:03.790733133Z
+modified_at: 2026-12-26T07:40:30.770041560Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:45ae749b
@@ -228,6 +228,22 @@ history:
       2. In every other case the repair works as today: a project with a Makefile runs `make sync-templates`, and a failure or a missing target refuses. All other entries are unchanged.
       3. The skipped entry never hides an unresolved conflict: its files refuse if they are unmerged or have more conflict markers than in the base.
       4. In the AIDA repository itself nothing changes.
+- id: 01a2b14b-487b-7b52-ad5d-0a84f6010c7a
+  author: aida-auto-bump
+  timestamp: 2026-12-26T07:40:30.715186987Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2b14b-48b2-7d22-bcd8-f1bcff1c58d4
+  timestamp: 2026-12-26T07:40:30.770037375Z
+  agent: aida
+  commit_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
+  summary: Round 2 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PASS. Reviewed landed tree 81446cc7b5ea8e0d6f229cc9d77634bb08dba5ea against main 3525b8f3124bc35c9ef59081462776c6284d921d and checked the merge-base diff. The two intervening commits affect launch prompts and reconciliation outside the reviewed paths. CI pending at review time. Evidence from source and PR-reported tests and mutations. ✅ AC1 PASS. scripts/repair-generated.py checks all three root names in the pinned tree and index. With none present, the templates branch preserves merged files and emits the fixed notice. seat_clone.rs forwards it on success and exit 75. The publication fixture checks the notice, remote merge parent, resolved README and skill bytes. ✅ AC2 PASS. A tracked Makefile keeps the existing make invocation and refusal on failure. The fixtures cover a missing target, a failing recipe, index-only makefile and removal of a pinned Makefile. Fixed entries stay outside the skip set. ✅ AC3 PASS. Restore leaves skipped conflicts unmerged and publication refuses them. The staged blob check compares opening and closing marker counts separately with the base, using zero for new paths. The fixture checks staged markers despite clean worktree bytes, an existing example and an additional block. ✅ AC4 PASS. AIDA tracks the root Makefile with sync-templates, so the skip set is empty. The PR title and both commit subjects carry BUG-3013 completion trailers.
+  punted:
+  - 'punted: Round 1 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PARTIAL. Reviewed the full landed diff 5297957748c233a36c56832836ad0283d0c660a7 against main b20a62cd4517fb00611d61ab9ca6cd7a329293cf and checked the merge-base attribution. The one intervening commit touches agent_launch_prompt.rs only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations only. ac698a63 unverified — test_missing_generator_keeps_files and test_deleted_mirror_stays_deleted cover simple skips. The seat test checks the content and second parent. Missing host notice, absent-target cases and publication coverage remain. ac83476c unverified — test_failed_generator_refuses and test_include_runs_make cover literal targets and a positive include. A valid shared rule can now bypass a failed generator. ac92afae unverified — test_conflict_requires_resolution and test_staged_markers_require_base_example cover unmerged entries and ordinary marker pairs. Existing examples mask new conflicts. ac7f263f verified by test_missing_tracked_makefile_refuses, the pinned Makefile sync-templates rule and the three pinned Python generator paths. The base inventory keeps these entries mandatory and cli-help remains mandatory. Existing host overlays supply pinned generators. BUG-3013 bug protocol, the PR touches at least one test file — met by tests/test_repair_generated.py. All four supplied untraced rows have behavioral coverage in the diff with BUG-3013 traces. Reported commands were python3 -m unittest tests/test_repair_generated.py and cargo test --profile agent -p aida-cli-lib --lib -- bug_3013. The new Makefile false skip regresses main. Both completing trailers require correction for partial work. BUG-3013 is done from publication. For partial landing the advisor should restore in-progress under BUG-2696.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
@@ -237,3 +253,7 @@ filed_at:
   aida_build_sha: 29f7a99333e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T07:40:30.715179686Z
+  completion_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
