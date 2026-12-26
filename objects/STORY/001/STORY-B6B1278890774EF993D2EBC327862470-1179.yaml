@@ -1,5 +1,6 @@
 id: 01a2b46a-ee4f-70f1-ad73-d2abce8c1d87
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1179
+agreed_id: STORY-4597
 title: 'Review PR-6613: [AI:claude] fix(role): a seeded starter role is no last-used role (BUG-3030)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3030-last-used-role`.
@@ -35,6 +36,11 @@ history:
   timestamp: 2026-12-26T22:14:24.415084588Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b49b-463c-7ac0-970b-52c5d0390a78
+  author: joe
+  timestamp: 2026-12-26T23:06:44.668632224Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4

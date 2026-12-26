@@ -1,5 +1,6 @@
 id: 01a2b476-f5e8-7471-ae1a-11590593ccb7
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2199
+agreed_id: TASK-4410
 title: 'Restore of crashed seats: codex run, contained seats and two help texts'
 description: |
   Left over from the restore of crashed seats (STORY-HOME-1158), none of it blocking:
@@ -20,6 +21,12 @@ feature: Uncategorized
 created_at: 2026-12-26T22:27:04.808534951Z
 modified_at: 2026-12-26T22:27:04.808534951Z
 req_type: Task
+history:
+- id: 01a2b49b-4db8-74d1-8b60-5b28da50e950
+  author: joe
+  timestamp: 2026-12-26T23:06:46.584103085Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
