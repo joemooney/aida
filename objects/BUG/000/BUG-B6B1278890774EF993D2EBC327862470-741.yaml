@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T07:53:57.554031455Z
+modified_at: 2026-12-26T07:54:15.720869940Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ce19784
@@ -183,6 +183,29 @@ comments:
   content: 'Advisor ruling: PR 6589: Advisor ruling r1 of 2026-12-26 00:58, in full in the brief brief-BUG-3017-r1.md: has work = commits not on origin (existing helper); the punt changes the live row atomically; every lane with finished work declares it, text and two guides; quoted path. Last message and brief path are split off as BUG-3019. Cap 90 added lines, strict.'
   created_at: 2026-12-26T07:53:57.282311845Z
   modified_at: 2026-12-26T07:53:57.282311845Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b157-dd6e-72a3-aef3-ae2057c14e9c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3017):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 30af39cdaebd
+    Recorded: 2026-12-26T07:48:09.826315374+00:00
+    Findings:
+    1. BUG-3017 automatic punt can erase a concurrent spec update. At 45e8bc3474ef native_inner went from commit to attempt without this write. The merge-base diff adds lane_fast_gate.rs:829-842 calling punt_done.rs:54-90. If an advisor adds a comment after get_requirement_unambiguous returns the InProgress row and before update_requirement, the host writes the stale whole row without that comment. cached_git_backend.rs:2177-2187 locks only the write, git_backend.rs:3330-3354 replaces the row, and provenance.rs:351-407 stamps incoming comments without merging missing ones. Use one locked live-row transition and preserve concurrent edits. Add an interleaving regression for the new automatic caller.
+    2. BUG-3017 regresses unchanged resumes. Start with a seat pinned at B, an open PR whose head H descends from B, and the leased branch and origin both at H. Resume with no files changed, no new commits, no declaration and exit 0. At 45e8bc3474ef native_inner reached the gate, then ship_from_seat.rs:961-987 used the clean probe excluding origin (seat_clone.rs:3162-3193) and returned NoChange. The drain could adopt the existing PR (phase_driver_trait.rs:3763-3843). The new lane_fast_gate.rs:773-819 asks only whether H is beyond B (seat_clone.rs:1909-1950), so it punts and stops the drain even though all work is published. Distinguish unpublished leased work from already published history. Cover this with a real pinned base and a pushed tip. The new empty fixture has HEAD equal to the pin.
+    3. BUG-3017 wanted 3: “The lane's last message is kept with it: in the needs-attention reason or in the change request.” With an undeclared exit after “Checksum failed for payload.bin”, the new lane_fast_gate.rs:819-842 supplies only a fixed explanation and the path to punt_done.rs:80-90. The new standalone_implementer.rs:2037 classification is Punted, so the captured terminal quote at 1954-1974 only reaches the no-work alert at 1381-1387 and never the reason. Main 45e8bc3474ef did not create this reason. Carry the final handoff into the automatic punt and assert the persisted attention detail for a distinctive message.
+    4. BUG-3017 wanted 5: “The lane is told the path of its brief file.” A plain explicit --brief /tmp/check.md containing just the instructions reaches queue_cmd/work.rs:7143-7167. The child sees the body from brief.rs:1282-1296, while only the host attempt keeps the path. The same gap exists at 45e8bc3474ef. Follow up on the pickup prompt with a usable filename for both explicit and acknowledged briefs, or cover this requirement before completing BUG-3017.
+    5. BUG-3017 recovery guidance in lane_fast_gate.rs:793-802 interpolates the seat path without shell quoting. With worktree_parent set to /srv/Team Work the displayed ship command splits the path into two arguments. seat_clone.rs:175-195 and worktree_pool.rs:495-520 permit that parent. Quote the path and exercise the printed ship command as well as the edit steps. The new fixture stops after checking that the veto cleared.
+    6. The new automatic punt contradicts the native stop contract in standalone_implementer.rs:112-124 and docs/cli/03-work-autonomy.md:193-198 and 06-roles-sessions.md:1017-1025. These still promise publication after exit, including clean seats with unpushed commits. Align the prompt and both guides with the new declaration requirement and the repair exception in 04-git-lifecycle.md:220.
+    7. PR #6589's title ends in (BUG-3017) despite the missing final message and brief path. Change it to (Refs BUG-3017) if landing a partial fix. The branch also names BUG-3017.
+    8. Commit 4fa61594a3d4 fix(lanes): hold undeclared native work for triage (BUG-3017) claims completion. Use (Refs BUG-3017) for this partial change.
+    9. Commit 30af39cdaebd fix(lanes): the printed way out works for a spec the punt could not move (BUG-3017) also claims completion. Use (Refs BUG-3017) for this partial change.
+    10. Advisor follow-up: aida show BUG-3017 reports done after the 4fa61594a3d4 publication. Return the spec to in-progress before a partial landing so BUG-2696 reconciliation cannot complete it from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-26T07:54:15.278043939Z
+  modified_at: 2026-12-26T07:54:15.278043939Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
