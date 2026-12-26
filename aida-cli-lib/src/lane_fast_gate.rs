@@ -654,6 +654,28 @@ fn disk_exhausted(output: &str) -> bool {
     output.contains("no space left on device") || output.contains("os error 28")
 }
 
+// trace:BUG-3019 | ai:codex
+pub(crate) struct LastMessage<'a> {
+    pub log: &'a Path,
+    pub quote: &'a dyn Fn() -> Option<String>,
+}
+
+impl<'a> LastMessage<'a> {
+    pub(crate) fn uncaptured(log: &'a Path) -> Self {
+        Self {
+            log,
+            quote: &|| None,
+        }
+    }
+}
+
+pub(crate) fn last_message_line(log: &Path, pattern: &str, quote: Option<String>) -> String {
+    let message = quote.as_deref().unwrap_or("not captured");
+    let path = log.with_file_name(pattern);
+    let newest = path.display();
+    format!("Last message of the lane: {message} (newest log: {newest})")
+}
+
 /// Host-published lanes commit locally, gate, resume once on red, and gate
 /// the repaired commit before any publication. Signals remain publication vetoes.
 #[allow(clippy::too_many_arguments)]
@@ -664,9 +686,10 @@ pub(crate) fn native(
     lease: &str,
     branch: &str,
     clean: bool,
+    last: &LastMessage<'_>,
     mut repair: impl FnMut(&str) -> Result<bool>,
 ) -> Result<bool> {
-    let result = match native_inner(main, tree, spec, lease, branch, clean, &mut repair) {
+    let result = match native_inner(main, tree, spec, lease, branch, clean, last, &mut repair) {
         Ok(ready) => Ok(ready),
         Err(error) if error.is::<NativeCommitError>() => {
             publication_result(main, branch, Err(error))
@@ -738,6 +761,7 @@ fn native_inner(
     lease: &str,
     branch: &str,
     clean: bool,
+    last: &LastMessage<'_>,
     mut repair: impl FnMut(&str) -> Result<bool>,
 ) -> Result<bool> {
     if crate::ship_from_seat::report_publication_veto(main, tree, spec)? {
@@ -770,7 +794,7 @@ fn native_inner(
                 publishable.set(false);
                 return Ok(None);
             }
-            if !gate_after_commit(main, tree, spec, &declared, || {
+            if !gate_after_commit(main, tree, spec, &declared, last, || {
                 crate::ship_from_seat::clean_lane_has_work(crate::seat_clone::probe(main, tree))
             })
             .map_err(|e| NativeCommitError(format!("{e:#}")))?
@@ -807,6 +831,7 @@ pub(crate) fn gate_after_commit(
     tree: &Path,
     spec: &str,
     declared: &std::cell::Cell<bool>,
+    last: &LastMessage<'_>,
     has_work: impl FnOnce() -> Result<bool>,
 ) -> Result<bool> {
     let scope = crate::native_publication::resolve_scope(main, spec)?;
@@ -817,11 +842,14 @@ pub(crate) fn gate_after_commit(
     if declared.get() || !has_work()? {
         return Ok(true);
     }
+    let stem = last.log.file_stem().unwrap_or_default().to_string_lossy();
+    let pattern = format!("{stem}*.jsonl");
     let signal = crate::punt::PuntSignal {
         spec: spec.into(),
         category: aida_core::PuntCategory::Other,
         detail: format!(
-            "the lane ended without declaring its work for publication; the work is committed in {}",
+            "the lane ended without declaring its work for publication; the work is committed in {}; \
+             the lane's last message is in the newest log named {pattern} on the machine that ran the lane",
             tree.display()
         ),
         lean: None,
@@ -846,6 +874,7 @@ pub(crate) fn gate_after_commit(
         eprintln!("Warning: could not record punt for {spec}: {e:#}");
     }
     eprintln!("{}", way_out(spec, tree, recorded.is_ok()));
+    eprintln!("{}", last_message_line(last.log, &pattern, (last.quote)()));
     Ok(false)
 }
 
@@ -1314,6 +1343,7 @@ mod tests {
                 "lane",
                 "branch",
                 clean,
+                &super::LastMessage::uncaptured(tree.path()),
                 |_| panic!("veto must precede all gate effects")
             )
             .unwrap());
@@ -1338,6 +1368,7 @@ mod tests {
             "lane",
             "branch",
             false,
+            &super::LastMessage::uncaptured(tree.path()),
             |_| panic!("failed exit must not start repair or publication")
         )
         .unwrap());
@@ -1694,6 +1725,7 @@ mod tests {
                         "lease",
                         "lane",
                         true,
+                        &LastMessage::uncaptured(tmp.path()),
                         |_| panic!("commit failure must not start a repair"),
                     )
                 },

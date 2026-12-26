@@ -764,6 +764,7 @@ pub(crate) fn run_queue_resume_to_exit(
                 publication.2,
                 branch,
                 status.success(),
+                &crate::lane_fast_gate::LastMessage::uncaptured(log),
                 |p| {
                     status = session::spawn_vendor_headless_resume(
                         host_main,

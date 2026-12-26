@@ -6641,6 +6641,29 @@ fn bug_3017_undeclared_end_through_native() {
     check_native_exit(true); // trace:BUG-3017 | ai:codex
 }
 
+const LANE_LOG: &str = "/some/folder/lane-x.jsonl";
+const PRIVATE_WORDS: &str = "private words";
+
+#[test]
+fn bug_3019_private_message_and_declared_end() {
+    check_native_exit(false);
+    check_native_cases(&["ship"]);
+}
+
+#[test]
+fn bug_3019_stderr() {
+    use crate::lane_fast_gate::last_message_line;
+    let log = Path::new(LANE_LOG);
+    for quote in [Some(PRIVATE_WORDS), None] {
+        let line = last_message_line(log, "lane-x*.jsonl", quote.map(String::from));
+        let message = quote.unwrap_or("not captured");
+        assert_eq!(
+            line,
+            format!("Last message of the lane: {message} (newest log: /some/folder/lane-x*.jsonl)")
+        );
+    }
+}
+
 fn check_native_exit(resume: bool) {
     use crate::{lane_fast_gate as gate, punt};
     if !bwrap_live_or_skip() {
@@ -6652,13 +6675,16 @@ fn check_native_exit(resume: bool) {
     seed_lane_spec(&fx, aida_core::RequirementStatus::InProgress);
     let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
     let repair = |_: &str| panic!("nothing to repair");
+    let log = Path::new(LANE_LOG);
+    let quote = || Some(PRIVATE_WORDS.into());
+    let last = &gate::LastMessage { log, quote: &quote };
     if resume {
         self_push(tree, branch, "prior (BUG-1)");
         let tip = git_ok(tree, &["rev-parse", "origin/work"]);
         assert_ne!(crate::seat_clone::pinned_base(main, tree).unwrap(), tip);
         assert_eq!(git_ok(tree, &["rev-parse", "HEAD"]), tip);
         let _reservation = gate::reserve(main, branch).unwrap();
-        assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, repair).unwrap());
+        assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, last, repair).unwrap());
         assert!(!punt::signal_path(main, spec).exists());
         assert!(punt::read_ledger(main).is_empty());
         assert_ne!(gate::marker(main, branch), "skipped(pending)");
@@ -6666,9 +6692,18 @@ fn check_native_exit(resume: bool) {
         std::fs::write(tree.join("work.txt"), "pending").unwrap();
     }
     let _reservation = gate::reserve(main, branch).unwrap();
-    assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, repair).unwrap());
+    assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, last, repair).unwrap());
     let signal = punt::read_signal(&punt::signal_path(main, spec)).unwrap();
     assert!(signal.detail.contains("without declaring"));
+    assert!(signal.detail.contains("lane-x*.jsonl"));
+    assert!(!signal.detail.contains("/some/folder"));
+    assert!(!signal.detail.contains(PRIVATE_WORDS));
+    let ledger = serde_json::to_string(&punt::read_ledger(main)).unwrap();
+    assert!(ledger.contains("lane-x*.jsonl"));
+    assert!(!ledger.contains(PRIVATE_WORDS));
+    let row =
+        aida_core::object_store::read_object(&main.join(".aida-store/objects"), spec).unwrap();
+    assert!(!serde_json::to_string(&row).unwrap().contains(PRIVATE_WORDS));
     let needs_attention = aida_core::RequirementStatus::NeedsAttention;
     assert_eq!(lane_bug_1_status(&fx), needs_attention);
     assert_eq!(git_ok(tree, &["show", "HEAD:work.txt"]), "pending");
@@ -6679,11 +6714,15 @@ fn check_native_exit(resume: bool) {
 // trace:BUG-3017 | ai:codex
 #[test]
 fn bug_3017_native_exit() {
+    check_native_cases(&["punt", "ship", "empty", "idle", "bad", "repair"]);
+}
+
+fn check_native_cases(cases: &[&str]) {
     use crate::{lane_fast_gate as gate, native_publication as intent, punt};
     use crate::{ship_from_seat::*, standalone_implementer::*};
     use aida_core::{PuntCategory::Other, RequirementStatus::*};
     use clap::Parser;
-    for case in ["punt", "ship", "empty", "idle", "bad", "repair"] {
+    for &case in cases {
         let status = if case == "idle" { Approved } else { InProgress };
         let fx = fixture();
         let (main, spec, branch) = (&fx.main, "BUG-1", "work");
@@ -6714,7 +6753,13 @@ fn bug_3017_native_exit() {
             main,
             branch,
             || {
-                if !gate::gate_after_commit(main, tree, spec, &declared, work)? {
+                let quote = || {
+                    assert_ne!(case, "ship", "declared end read the quote");
+                    None
+                };
+                let log = Path::new(LANE_LOG);
+                let last = &gate::LastMessage { log, quote: &quote };
+                if !gate::gate_after_commit(main, tree, spec, &declared, last, work)? {
                     return Ok(None);
                 }
                 let marker = if red.replace(false) { "fail" } else { "pass" };

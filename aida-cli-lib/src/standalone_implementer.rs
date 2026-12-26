@@ -2024,6 +2024,10 @@ fn run(
             launch.lease_id,
             launch.branch,
             finished.status.success(),
+            &crate::lane_fast_gate::LastMessage {
+                log: &log_path,
+                quote: &|| terminal_quote.borrow().clone(),
+            },
             |prompt| {
                 let log = log_path.with_extension("fast-fix.jsonl");
                 let result = run_child(prompt, &log, true, &|| false)?;
