@@ -15,12 +15,12 @@ description: |-
 
   ## Slices
   Criterion 1 first (small, landing path); criterion 2 after it.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T10:59:25.119203723Z
+modified_at: 2026-12-26T12:47:42.547152707Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:119eb62f
@@ -405,6 +405,23 @@ history:
 
       ## Slices
       Criterion 1 first (small, landing path); criterion 2 after it.
+- id: 01a2b264-87a4-79d1-96df-2abea7545ba2
+  author: aida-auto-bump
+  timestamp: 2026-12-26T12:47:42.500259144Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2b264-87d3-7d92-a92a-8521dfc9a41d
+  timestamp: 2026-12-26T12:47:42.547149366Z
+  agent: aida
+  commit_sha: 25537cfbf24897445654e825ce71620b90392a1c
+  summary: BUG-3018 (BUG-b6b1278890774ef993d2ebc327862470-742), round 2. Reviewed the four-file landing diff from main bf32d3fa80f5aff09392b464c97e3309714ce9ba to tree 5f6c1d088c2913f31e01fc63ffd1517ecb183fe1. The two intervening base commits leave the reviewed paths unchanged. CI pending at review time. Source and existing test evidence only. PASS AC1. The earlier ship slice filters by MR head before ranking by ID (forge.rs:4307–4316). ci_gate.rs:592–652 checks registration and falls back to pipeline state when no job carries a run ID. The fixture at forge_tests_inline_tests.rs:2420 covers empty and foreign replacements under both informational configurations. PASS AC2. review_watch_forge.rs:462–495 validates IDs and full SHAs before filtering, so malformed placement evidence fails and foreign or merged-result commits cannot supply the result. land.rs:1252–1277 caches the result or error for both readers. The CI-gated red case reaches CI-FAILED. Unreadable CI yields UNKNOWN and omits ci in land. land_stalls.rs:405,888,1016 preserves the existing null representation. The text tables retain their existing layout. PASS AC3. GitHub still uses its rollup first. An empty GitLab list gives none. A failed list requires explicit disabled project evidence for none, with builds_access_level taking precedence over jobs_enabled. The fixture at story_2768_land_tests.rs:651 covers conflicting flags, malformed rows, mixed heads, status labels and call counts. The unread-row test covers early review exit. No outstanding findings.
+  punted:
+  - 'punted: FAIL — BUG-3018 (BUG-b6b1278890774ef993d2ebc327862470-742), round 1. Reviewed all four files against main bf32d3fa80f5aff09392b464c97e3309714ce9ba as landed in 41432c51ea5590baaa50620068ea4fa3ff2755c1. The head is two commits behind. The intervening changes do not affect these findings. CI pending at review time. Source review and existing test evidence only. Bug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/story_2768_land_tests.rs, trace:BUG-3018. Worksheet and supplied untraced criteria, using the origin ID above: .accb1599 verified by the existing PR-6590 tests in forge_tests_inline_tests.rs:2369–2460 (cargo test -p aida-cli-lib bug_3018_) and forge.rs:4307–4316, 4820–4848, ci_gate.rs:594–654. The base covers foreign, absent and disappearing pipelines, including informational wildcards. This diff only exposes shared helpers. The existing review-gated mode and no-workflow skip in pr_cmd/shipping.rs:721–735 precede the wait. The evidence concerns CI-gated shipping. .acfb1d9f unverified — the added bug_3018_gitlab_landing_pipeline fixture covers valid SHA filtering, newest ID, pending, empty, unknown status, failed reads and CI-FAILED for an approved CI-gated change. land_stalls.rs:405,1016 copies the row into JSON. Malformed identity and ordering evidence give false results and the normal text output omits CI. Review-gated red remains informational under STORY-2897. .ac0a7cb8 unverified — the fixture exercises empty and explicitly disabled projects. Existing GitHub rollup tests at story_2768_land_tests.rs:558–621 cover check classification. The shared serializer changes GitHub output and an inaccessible pipeline endpoint can block a no-CI project. The supplied trace list has no criterion-specific links. The new test covers parts of AC2 and AC3. AC1 coverage predates this diff. The title and sole commit e7b820d8e357 both use (BUG-3018). The spec is Done. Use Refs for partial work and restore In Progress before landing.'
+  review_verdict: approved
 filed_at:
   code_sha: 4cab6f58a52686459095589a366bcad8bf19106f
   branch: main
@@ -413,3 +430,7 @@ filed_at:
   aida_build_sha: 4cab6f58a52
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T12:47:42.500251777Z
+  completion_sha: 25537cfbf24897445654e825ce71620b90392a1c
