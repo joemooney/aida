@@ -2093,14 +2093,14 @@ fn reconcile_status_flips_node_aware_spec_by_agreed_id() {
 
 /// BUG-94 acceptance check: `aida db sync --pull` calls
 /// `auto_bump_done_to_completed` with `pre_sha = None`. The helper's
-/// HEAD~50 fallback range must catch any spec-referencing commit
+/// newest-commits fallback range must catch any spec-referencing commit
 /// that landed on the code branch (typically from a separate
 /// `git pull` the user ran before this command). Verifies the
 /// "scan range collapses to empty" claim is fixed/non-reproducible:
 /// with the fallback range, the bump still fires.
 // trace:BUG-94 | ai:claude
 #[test]
-fn auto_bump_with_none_pre_sha_uses_head_50_fallback() {
+fn auto_bump_with_none_pre_sha_uses_newest_commits_fallback() {
     let (_tmp, project_root, store_path) = init_test_project();
     let spec_id = seed_done_spec(&store_path, "STORY-9201");
 
@@ -2124,7 +2124,7 @@ fn auto_bump_with_none_pre_sha_uses_head_50_fallback() {
 
     assert!(
         has_flip(&flips, &spec_id),
-        "BUG-94: HEAD~50 fallback should catch the merge, got: {:?}",
+        "BUG-94: the newest-commits fallback should catch the merge, got: {:?}",
         flips
     );
     let after = storage.load().unwrap();
@@ -6895,6 +6895,13 @@ fn bug_3008_pull_scan_reads_the_newest_500_commits() {
     let (_tmp, root, path) = init_test_project();
     let storage = Storage::new(&path);
     let first = run_git(&root, &["rev-parse", "HEAD"]);
+    seed_done_spec(&path, "BUG-9300");
+    land(&root, "short", "fix: short history (BUG-9300)");
+    auto_bump_done_to_completed(&root, &path, None, &storage).unwrap();
+    assert_eq!(
+        status_of(&storage, "BUG-9300"),
+        RequirementStatus::Completed
+    );
     land(&root, "a", "fix: 501 back (BUG-9301)");
     land(&root, "b", "fix: 500 back (BUG-9302)");
     crate::test_git::add_filler_commits(&root, 438);

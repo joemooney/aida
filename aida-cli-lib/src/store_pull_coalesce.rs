@@ -631,7 +631,8 @@ pub(crate) fn reconcile_key(project_root: &Path, store_path: &Path) -> Option<(S
     // Include their inventory so a newly recorded wait cannot be hidden by
     // an otherwise current completion watermark.
     fingerprint_verdict_inputs(project_root, &mut digest)?;
-    Some((code, format!("v5-{:x}", digest.finalize())))
+    // v6: a scan recorded with the old 50-commit window is not current. trace:BUG-3008 | ai:claude
+    Some((code, format!("v6-{:x}", digest.finalize())))
 }
 
 // Waiting reconciliation has narrower inputs than completion recovery. Pending
