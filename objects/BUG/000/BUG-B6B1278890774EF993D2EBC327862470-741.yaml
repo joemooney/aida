@@ -19,9 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T09:14:33.386883985Z
+modified_at: 2026-12-26T09:18:39.561762175Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:12d57976
 - deferred-comment:finding-hash:2ce19784
 - deferred-comment:finding-hash:509b1b0d
 - deferred-comment:finding-hash:53103fa3
@@ -243,6 +244,18 @@ comments:
   created_at: 2026-12-26T09:14:33.386874944Z
   modified_at: 2026-12-26T09:14:33.386874944Z
   session_id: 01a2b15abb1c
+- id: 01a2b1a5-23c9-7410-a661-423108d95c19
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:12d57976
+
+    from-review:BUG-3017
+    Reviewed sha: ec907698a808d606fd0a0a67117b4b20362678cc
+
+    BUG-3017 wanted 4 says “The text that a lane gets at its start, and the guides, say that work without a declaration is held.” Start a fresh native Codex implementer from a headless drain with ordinary /aida-pickup and no custom brief. The changed standalone_implementer.rs:112-120 adds the warning only to NATIVE_STOP_CONTRACT. Lines 82-95 exclude drain launches and lines 1835-1845 append the contract only on the standalone path. queue_cmd/work.rs:7541-7556,7868-7875 take the other path. session/headless.rs:234,2060-2075,2300-2313 expands the pickup and adds job instructions. The actual commands/aida-pickup.md:24-27 promises the host commits, pushes and opens the PR after exit and asks for a declaration when claiming every criterion. It omits the hold. On main c3c4c46335f6 that publication promise matched native_inner. The new lane_fast_gate.rs:773-780,807-850 holds the same clean undeclared exit on the drain path too. Put the warning and partial-slice instructions in the shared native launch text and check the rendered drain prompt. The changed story_1662_standalone_implementer_tests.rs:1213-1220 checks the warning only in the standalone constant.
+  created_at: 2026-12-26T09:18:39.561758528Z
+  modified_at: 2026-12-26T09:18:39.561758528Z
+  session_id: 01a2b1a19c82
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
