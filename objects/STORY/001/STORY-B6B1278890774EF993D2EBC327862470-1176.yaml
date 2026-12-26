@@ -1,5 +1,6 @@
 id: 01a2b3eb-a31c-77a0-b037-af5d24d5dc70
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1176
+agreed_id: STORY-4593
 title: 'Review PR-6609: [AI:claude] perf(awaiting): stop searching for unshipped branches in awaiting and status (BUG-3025)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3025-awaiting-no-unshipped`.
@@ -49,6 +50,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2b433-df00-7fe2-b991-7ad2025307db
+  author: joe
+  timestamp: 2026-12-26T21:13:48.032483410Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
   branch: main

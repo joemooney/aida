@@ -1,5 +1,6 @@
 id: 01a2b424-5fab-70c3-805b-c8cf905016ca
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-750
+agreed_id: STORY-4594
 title: 'Review PR-6610: [AI:codex] feat(session): archive automatic notices by age (Refs BUG-3028)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b3dd`) for branch `bug-3028-notice-age`.
@@ -36,6 +37,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T20:57:20.808976896Z
   session_id: 01a2b3dd0a97
+  changes: []
+- id: 01a2b433-e125-7112-beba-9e889b54b2ec
+  author: joe
+  timestamp: 2026-12-26T21:13:48.581343219Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 0d67545218c5c9451a985f213dda40e7acdeed20
