@@ -24,8 +24,25 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-26T21:50:35.998226118Z
+modified_at: 2026-12-26T22:27:19.828445289Z
 req_type: Bug
+comments:
+- id: 01a2b477-3204-7d93-a919-3dcae0f3ab95
+  author: joe
+  content: |
+    CAUSE PROVEN and SKETCH, in two steps.
+    Proof: a test with 3 retained copies, 1000 role mails without a delivery record and an allowance of 10 lookups shows 2 of 1000 on current main and 1000 of 1000 with step 1.
+    In this repository: 5,273 mails to `advisor` have no record, 29 copies, 152,917 lookups needed, 16,384 allowed. The 29 copies hold 33 records in all, and none belongs to those mails.
+    STEP 1 (written, 37 added lines, 5 of them in the program): `delivery_gates` lists the records of the copies once (`retained.ids()`, as `aida mailbox list` does since #6570) and looks up only the mails named there. If the listing itself is incomplete, everything is looked up as before. No file is changed.
+    One existing test (story2767) changes its allowance from 1 to 0: with 1, one of its four mails is now resolved.
+    STEP 2, own change: role mail that could not be checked because an allowance ran out is no longer marked "belongs to somebody else". It stays "unknown", and the inbox then prints it in the section that exists already ("May already be read ... (N)", newest first, 20 lines, "and N more"). That gives the number too. Reading it marks nothing as long as the view is partial.
+    Against step 2: a mail that another holder of the role already took can show once more. Mail to `seat:` keeps its own warning.
+    WHO ELSE: `aida awaiting`, the status line and the per-turn notice use the same function, so they are blind in the same way (read, not run). They have a smaller allowance: 16,384 entries for everything together, and this repository needs 13,036 mails + 3,235 records + 14,871 folders of retained copies. So step 1 alone does not help them here; step 2 does. The wake feed uses the large allowance; step 1 helps it.
+    THE LIMIT OF 16,384: neither step moves it. For awaiting and the status line it is already exceeded here. The inbox itself reads up to 65,536.
+  created_at: 2026-12-26T22:27:19.828445289Z
+  modified_at: 2026-12-26T22:27:19.828445289Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
