@@ -1,5 +1,6 @@
 id: 01a2b0bc-936e-7dd0-910c-33d46a927f44
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-737
+agreed_id: STORY-4575
 title: 'Review PR-6587: [AI:codex] feat(agent): ask standing seats to describe their goal at launch (STORY-4570)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b089`) for branch `story-1169-describe-line`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T05:04:57.180336598Z
   session_id: 01a2b0893e19
+  changes: []
+- id: 01a2b0cc-30dd-7112-9a95-3697a5896d96
+  author: joe
+  timestamp: 2026-12-26T05:21:41.597442899Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4cab6f58a52686459095589a366bcad8bf19106f
