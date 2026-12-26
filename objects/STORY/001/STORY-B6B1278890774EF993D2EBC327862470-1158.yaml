@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T16:59:03.499708672Z
+modified_at: 2026-12-26T22:29:17.558813474Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -635,6 +635,18 @@ comments:
     A reference merge (commit 2a469b84ba97, `(Refs STORY-4549)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-26T16:59:03.499704773Z
   modified_at: 2026-12-26T16:59:03.499704773Z
+- id: 01a2b478-fe17-79e0-b25c-e1b96dd8f0c1
+  author: joe
+  content: |
+    First real restore, by a person at a terminal, 2026-12-26 15:13 to 15:22, aida 923e55048e8, Claude, rotating advisor seat, throwaway project.
+
+    Shown: a living seat is refused and the refusal writes nothing; after the kill the seat came back with the same conversation, role, name and directory, and the row names the crashed one.
+    Two FAIL lines came from the test script, not from the product: it expected mail to a dead seat to be accepted (it is refused with a reason), and it compared a stored ID with its storage prefix to one without.
+    Found: the start and the restore stop at the question "Agent description (optional):". That defeats a restore without a person; repair in BUG-3037. This story is completed when that has landed.
+    Not shown: codex (automated tests only), a later rotation of a restored seat, contained seats. They are in the follow-up task.
+  created_at: 2026-12-26T22:29:17.558813474Z
+  modified_at: 2026-12-26T22:29:17.558813474Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
