@@ -14,7 +14,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T23:25:20.200659063Z
-modified_at: 2026-12-26T01:23:33.701688604Z
+modified_at: 2026-12-26T02:12:53.199214914Z
 req_type: Bug
 comments:
 - id: 01a2afbf-e5c1-7243-87f0-ec541e8977e9
@@ -24,6 +24,12 @@ comments:
   modified_at: 2026-12-26T00:28:38.149533202Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b01f-554f-73d0-acdc-71a3a6278c25
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3015-unreadable-mail` at head `7ccd67aa934c532ce7444d27825f9c1ac38ebb08`.'
+  created_at: 2026-12-26T02:12:53.199207985Z
+  modified_at: 2026-12-26T02:12:53.199207985Z
+  session_id: 01a2aff0c9b8
 history:
 - id: 01a2af91-0582-7f50-acc1-789d9c54e5cf
   author: joe
