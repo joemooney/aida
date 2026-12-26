@@ -5,3 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 93m old: [handoff from aida-extensions:advisor] Sketch for the mail archive (our STORY-13…; advisor: unread [handoff] from peer:aida-extensions:advisor, 68m old: [handoff from aida-extensions:advisor] `aida mandate status` is slow here (aida-…; advisor: unread [request] from peer:aida-desk:advisor, 33m old: [comms-check] aida-desk:advisor <-> aida:advisor (ping-0d6760); advisor: unread [handoff] from peer:aida-desk:advisor, 33m old: [handoff from aida-desk:advisor] pong ping-812810'
+due_since: 2026-12-26T23:21:09.686406415Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-26T23:21:09Z
+  job: mail-backlog
+  error: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 93m old: [handoff from aida-extensions:advisor] Sketch for the mail archive (our STORY-13…; advisor: unread [handoff] from peer:aida-extensions:advisor, 68m old: [handoff from aida-extensions:advisor] `aida mandate status` is slow here (aida-…; advisor: unread [request] from peer:aida-desk:advisor, 33m old: [comms-check] aida-desk:advisor <-> aida:advisor (ping-0d6760); advisor: unread [handoff] from peer:aida-desk:advisor, 33m old: [handoff from aida-desk:advisor] pong ping-812810'
