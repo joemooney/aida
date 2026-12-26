@@ -20,11 +20,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T23:07:21.282169119Z
+modified_at: 2026-12-26T23:17:22.581915862Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
+- deferred-comment:finding-hash:678cce9e
 - deferred-comment:finding-hash:7b2b28b3
+- deferred-comment:finding-hash:909d925a
 - deferred-comment:finding-hash:affd20a7
 - deferred-comment:finding-hash:baaf402a
 - deferred-comment:finding-hash:f22bfb0d
@@ -165,6 +167,30 @@ comments:
   created_at: 2026-12-26T23:07:21.282164613Z
   modified_at: 2026-12-26T23:07:21.282164613Z
   session_id: 01a2b459dc25
+- id: 01a2b4a5-015f-7bb3-bc25-60ad25624188
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:909d925a
+
+    from-review:BUG-3029
+    Reviewed sha: 6cd16347dfbe3f18856211594b49bb6274cf88d9
+
+    The redirected-output test at aida-cli/tests/agent_write_confirm.rs:332 still cites BUG-3029.ac6d2dec from the earlier wording. Update the trace to BUG-b6b1278890774ef993d2ebc327862470-753.ac09adc3 so the current criterion inventory can associate the test with the revised acceptance text.
+  created_at: 2026-12-26T23:17:22.399933471Z
+  modified_at: 2026-12-26T23:17:22.399933471Z
+  session_id: 01a2b4a211a7
+- id: 01a2b4a5-0215-7e60-b128-841d36490cae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:678cce9e
+
+    from-review:BUG-3029
+    Reviewed sha: 6cd16347dfbe3f18856211594b49bb6274cf88d9
+
+    For BUG-3029.ac09adc3, extend the PTY fixture to fresh scaffold init with silent terminal stdin, file stdout and no commit override. Require bounded success, unchanged HEAD and absence of the commit question. The new clone regression exercises node naming, while the existing fresh-init test uses null stdin. A stdin-only regression at init_cmd.rs:1625 would escape both.
+  created_at: 2026-12-26T23:17:22.581911130Z
+  modified_at: 2026-12-26T23:17:22.581911130Z
+  session_id: 01a2b4a211a7
 history:
 - id: 01a2b3d2-7da2-7973-acda-f17d97928391
   author: joe
