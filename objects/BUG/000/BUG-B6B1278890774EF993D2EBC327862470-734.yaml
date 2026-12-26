@@ -20,8 +20,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T02:47:05.108650665Z
+modified_at: 2026-12-26T03:11:54.291194571Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:34f368af
+- deferred-comment:finding-hash:fe04d861
 comments:
 - id: 01a2afa7-6606-7880-93d4-bad0cc58daf6
   author: joe
@@ -54,6 +57,30 @@ comments:
   created_at: 2026-12-26T02:47:05.108646557Z
   modified_at: 2026-12-26T02:47:05.108646557Z
   session_id: 01a2b0251012
+- id: 01a2b055-5d00-7db0-9bb2-fc877131790d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fe04d861
+
+    from-review:PR-6583
+    Reviewed sha: bfceda7359e22c9ea58cdc12a6031ca705fa9cb9
+
+    Deferred follow-up for BUG-3010: label_form and referencing_commits at shipped_linkage.rs:731 and :281-299 search only the current rendered spelling. `work (Refs TASK-home-1158)` alone is missed, although node_alias.rs:361 accepts that spelling and the landing parser uppercases tokens. A width change from 3 to 5 likewise misses an earlier TASK-HOME-007 for the same node sequence. Main also misses these cases. Cover the advisor's lowercase example and historical padding without adding Git processes.
+  created_at: 2026-12-26T03:11:54.112712834Z
+  modified_at: 2026-12-26T03:11:54.112712834Z
+  session_id: 01a2b05319f1
+- id: 01a2b055-5db3-7150-9f23-f5f3bde9c88f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34f368af
+
+    from-review:PR-6583
+    Reviewed sha: bfceda7359e22c9ea58cdc12a6031ca705fa9cb9
+
+    Deferred follow-up for BUG-3010: the warning at shipped_linkage.rs:894-907 still says doctor applies the same rule. A label-only commit now suppresses the warning while the unchanged doctor message filter at doctor_root.rs:2356 misses it. Update the warning and module documentation to describe the evidence difference.
+  created_at: 2026-12-26T03:11:54.291190549Z
+  modified_at: 2026-12-26T03:11:54.291190549Z
+  session_id: 01a2b05319f1
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
   author: joe
