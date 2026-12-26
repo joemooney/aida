@@ -10,13 +10,13 @@ description: |
 
   ## Acceptance criteria
   1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
-  2. A lane started with a brief file is told a path at which it can read that file inside its sandbox.
+  2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T11:47:08.857952446Z
+modified_at: 2026-12-26T11:48:02.480392287Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03057908
@@ -117,6 +117,30 @@ history:
       ## Acceptance criteria
       1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
       2. A lane started with a brief file is told a path at which it can read that file inside its sandbox.
+- id: 01a2b22d-e730-7c93-9056-371eb95e7d1c
+  author: joe
+  timestamp: 2026-12-26T11:48:02.480383548Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      Split off from BUG-3017 (criteria 3 and 5 there), so that the hold on undeclared work can land by itself.
+      1. When a codex lane ends without declaring its work, the spec goes to Needs Attention with a fixed text and the path of the work. The lane's last message, which usually says why it stopped, is only in the lane log.
+      2. A lane gets the text of its brief, not the path of the brief file. In the reported case it copied a diff out of the text by hand and introduced wrong bytes.
+
+      ## Acceptance criteria
+      1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
+      2. A lane started with a brief file is told a path at which it can read that file inside its sandbox.
+    new_value: |
+      ## Problem
+      Split off from BUG-3017 (criteria 3 and 5 there), so that the hold on undeclared work can land by itself.
+      1. When a codex lane ends without declaring its work, the spec goes to Needs Attention with a fixed text and the path of the work. The lane's last message, which usually says why it stopped, is only in the lane log.
+      2. A lane gets the text of its brief, not the path of the brief file. In the reported case it copied a diff out of the text by hand and introduced wrong bytes.
+
+      ## Acceptance criteria
+      1. The needs-attention reason of an undeclared end says where the lane's last message is; the message itself is printed on the machine that ran the lane, shortened to a fixed length, or the line says that none was captured.
+      2. A lane started with one brief file in a seat that is a clone of its own is told a path at which it can read that file inside its sandbox. With several briefs, or in a linked worktree, it gets the text alone, as before.
 filed_at:
   code_sha: 832b5817a01ec98fa79dda462f811bbfb02f3da7
   branch: main
