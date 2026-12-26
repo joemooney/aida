@@ -23,12 +23,12 @@ description: |
   - [ ] 1. A spec whose landing commits on the default branch all say "(Refs SPEC)" shows `shipped=partial` in the text line, with the same PR, commit and counts as today. One landing commit with "(SPEC)" gives `shipped=true` as today; none gives `false` or `unknown` as today.
   - [ ] 2. Callers that read the scan for another purpose (the warning of `aida edit --status completed`, the doctor) decide as before.
   - [ ] 3. No additional git process for `aida show` in text form; a test counts them.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:59:13.742501945Z
-modified_at: 2026-12-26T00:33:42.883339916Z
+modified_at: 2026-12-26T01:37:52.122651161Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f1138e5
@@ -418,6 +418,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2afff-453e-7c12-9e42-af5957523a50
+  author: aida-auto-bump
+  timestamp: 2026-12-26T01:37:51.934731270Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2afff-45fa-7810-86d7-89ed32dab78e
+  timestamp: 2026-12-26T01:37:52.122646557Z
+  agent: aida
+  commit_sha: 7ccd67aa934c532ce7444d27825f9c1ac38ebb08
+  summary: Round 2. BUG-3011 passes on the landed tree 63d40eb69b7028699bc76bdbb468a8c0d15fdc26 against main c7ccf21245b1cf6ad1434cc434c1007510359e13. The intervening commit affects store and mailbox work outside this review. AC1 passes. run_show supplies Completed status and the renderer reports partial for complete scans of standalone Refs-only landings on open specs. The fixtures check the PR number, SHA, counts, Completed override, mixed commit order, body items and incomplete scans. AC2 passes. The original lookup and corroboration rules remain in effect for doctor, completion warnings and mandates. The advisor moved the wider ID search to BUG-3010. AC3 passes by source inspection and existing Git call counters. Classification uses the messages already read by the scan. The PR reports 95 focused tests passing. CI pending at review time. Two deferred reporting follow-ups cover inline mixed groups and counting the ordinary successful partial scan.
+  punted:
+  - 'punted: Round 1 full sweep of all five files at 243c2e5a5b65376dd944fa8d40c65a51c6562005 against protected base and merge base e9d288b0cebf2949355fe00a18b48d4d2108a26e, landed tree 08383a1fb84b016ad0d4090f6ec1836b68e908e6. Request changes for the mandate authority regression, its untested path and the completing trailer. The worksheet names BUG-3011 (origin BUG-b6b1278890774ef993d2ebc327862470-735). The PR body separately claims BUG-3010, for separate completion. Both specs are Approved. Reporting follow-ups are included below. BUG-3011 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs. BUG-3011 AC1 — verified by source and reported cargo test -p aida-cli-lib bug_3011. One or two Refs landings retain PR, SHA and counts with partial. Completing groups in either order give true. Existing no-hit and mention fixtures cover false and unknown. BUG-3011 advisor addition — verified by the Completed branch in requirements_cli.rs:7308 and the full-line assertions in cargo test -p aida-cli-lib bug_3011_parts. Completed parts-only specs report true. BUG-3011 AC2 — unverified. The shared matcher changes warning and doctor decisions for prose-only origin mentions and widens mandate evidence. BUG-3011 AC3 — verified by the reported cargo test -p aida-cli-lib bug_3010_git_calls and source inspection. The ordinary two-ref path still runs two logs and two greps with the same ref probes. BUG-3010 AC1 — unverified. The uppercase node-form TOON reproduction works, while the JSON parser drops Refs subjects. BUG-3010 AC2 — verified by cargo test -p aida-cli-lib bug_3010_alias as reported for the current uppercase node label, including the no-warning assertion. Other spellings are follow-ups. BUG-3010 AC3 — verified by cargo test -p aida-cli-lib bug_3010_git_calls as reported and inspection of the unchanged process layout for the plain ID. The log now uses -i even without aliases. CI pending at review time. Source review and supplied lane evidence only. The lane reported six focused passes and two recurring doctor performance subprocess failures on the wider run. The PR reports those failures on earlier unrelated heads. The diff check passed.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -428,3 +444,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T01:37:51.934724364Z
+  completion_sha: 7ccd67aa934c532ce7444d27825f9c1ac38ebb08
