@@ -1,0 +1,37 @@
+id: 01a2b455-8fde-7a70-be00-55104c010dbd
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-756
+agreed_id: BUG-3032
+title: The inbox leaves out unread role mail when the lookup allowance is used up
+description: |-
+  `aida mailbox inbox --unread` leaves out unread mail addressed to a role when the lookup allowance is used up. The mail is on disk, unread and undamaged, but no line shows it.
+
+  Measured on 2026-12-26 in this repository:
+  - The advisor seat's own view showed 2 unread mails and none to the role, with "mail view partial: retained mail (too many entries)". Looking in from outside (`aida mailbox inbox advisor --unread --peek`) showed 3,105, the same number as counted on disk.
+  - After the old mail was removed from the store branch, the same view showed 202, still partial.
+  - Three handoffs from other projects stayed unseen for up to two days.
+  - The product seat, with ten unread role mails, sees all ten.
+
+  Cause as read in the code (`delivery_gates` and `RetainedDeliveries` in `aida-core/src/mailbox_logical.rs`), not yet shown by a test: mail to a role without a delivery record is looked up in every retained mailbox copy that holds delivery records (29 here), one probe per mail and copy. The allowance is 16,384 probes, about 564 mails. Mail after that counts as unknown and is left out of the list.
+
+  ## Acceptance Criteria
+  - [ ] Unread mail that could not be checked because an allowance ran out is shown, marked as not checked; it is never left out.
+  - [ ] The number of lookups does not grow as mails times retained copies.
+  - [ ] The warning says how many mails are affected.
+  - [ ] Nothing on disk is changed or deleted by reading.
+  - [ ] With zero, two and a thousand unread role mails without a delivery record, every one of them is shown.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T21:50:35.998226118Z
+modified_at: 2026-12-26T21:50:35.998226118Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
