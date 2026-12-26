@@ -151,6 +151,8 @@ fn host_mains() -> Vec<PathBuf> {
 /// `<main>/.aida/sessions/*.toml` (never from a clone). FIFO-safe.
 // trace:BUG-2169 | ai:claude
 pub fn clone_lease_roots(main: &Path) -> Vec<PathBuf> {
+    #[cfg(test)]
+    SCANS.with(|n| n.set(n.get() + 1));
     let sessions = main.join(".aida").join("sessions");
     let Ok(entries) = std::fs::read_dir(&sessions) else {
         return Vec::new();
@@ -218,13 +220,8 @@ fn lease_clone_root(body: &str) -> Option<PathBuf> {
     (root.is_absolute() && root.parent().is_some()).then_some(root)
 }
 
-/// The main checkout a writer inside the seat clone at `clone_root` binds its
-/// mail source to: the marker's `main`, trusted only when the clone's `.git`
-/// is a real directory, its alternates borrow that main's objects, and a
-/// `clone` lease in that main names this root (the agreement the CLI's
-/// `seat_clone::main_for` requires). `None` when any of it disagrees.
-// trace:STORY-1843 | ai:claude
-pub fn clone_writer_main(clone_root: &Path) -> Option<PathBuf> {
+/// The canonical main a real clone's marker names, unverified.
+fn marker_main(clone_root: &Path) -> Option<PathBuf> {
     #[derive(serde::Deserialize)]
     struct Marker {
         main: PathBuf,
@@ -235,7 +232,18 @@ pub fn clone_writer_main(clone_root: &Path) -> Option<PathBuf> {
     }
     let marker: Marker =
         toml::from_str(&read_regular_file(&clone_root.join(MARKER_RELATIVE))?).ok()?;
-    let main = marker.main.canonicalize().ok()?;
+    marker.main.canonicalize().ok()
+}
+
+/// The main checkout a writer inside the seat clone at `clone_root` binds its
+/// mail source to: the marker's `main`, trusted only when the clone's `.git`
+/// is a real directory, its alternates borrow that main's objects, and a
+/// `clone` lease in that main names this root (the agreement the CLI's
+/// `seat_clone::main_for` requires). `None` when any of it disagrees.
+// trace:STORY-1843 | ai:claude
+pub fn clone_writer_main(clone_root: &Path) -> Option<PathBuf> {
+    let clone_root = clone_root.canonicalize().ok()?;
+    let main = marker_main(&clone_root)?;
     if !is_real_dir(&main.join(".git")) || main.starts_with(&clone_root) {
         return None;
     }
@@ -336,7 +344,21 @@ pub fn contained_in_clone(clone_root: &Path) -> bool {
     else {
         return false;
     };
+    // BUG-3021: a main this process already probed as writable answers "not
+    // contained" before the two lease scans; the marker is only a lookup key.
+    // trace:BUG-3021 | ai:claude
+    if FAKE_PROBE.with(|p| p.borrow().is_none()) && remembered_writable(clone_root) {
+        return false;
+    }
     contained_as(clone_root, identity, &mut git_dir_probe)
+}
+
+/// Whether the main `clone_root`'s marker names has a remembered write-probe
+/// answer that is not `EROFS`. Never probes.
+fn remembered_writable(clone_root: &Path) -> bool {
+    marker_main(clone_root)
+        .and_then(|main| probed().lock().ok()?.get(&main.join(".git")).copied())
+        .is_some_and(|errno| !is_erofs(errno))
 }
 
 /// A directory's `(device, inode)`, read without following a final symlink.
@@ -417,14 +439,26 @@ fn git_dir_probe(git_dir: &Path) -> Option<i32> {
     if let Some(fake) = FAKE_PROBE.with(|p| p.borrow().clone()) {
         return fake(git_dir);
     }
+    cached_probe(probed(), git_dir, &mut |dir| {
+        #[cfg(test)]
+        PROBES.with(|n| n.set(n.get() + 1));
+        git_dir_write_probe(dir)
+    })
+}
+
+/// Each `.git`'s remembered write-probe errno, for the process.
+fn probed() -> &'static std::sync::Mutex<std::collections::HashMap<PathBuf, Option<i32>>> {
     static PROBED: std::sync::OnceLock<
         std::sync::Mutex<std::collections::HashMap<PathBuf, Option<i32>>>,
     > = std::sync::OnceLock::new();
-    cached_probe(
-        PROBED.get_or_init(Default::default),
-        git_dir,
-        &mut git_dir_write_probe,
-    )
+    PROBED.get_or_init(Default::default)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Real write probes and lease scans on this thread, for the tests.
+    static PROBES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static SCANS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 /// `cache`'s answer for `key`, computed with `probe` only the first time.
@@ -652,6 +686,40 @@ mod bug_home_038_containment_tests {
                 main_errno
             }
         })
+    }
+
+    /// Real probes and lease scans one `contained_in_clone` call made.
+    fn counted(clone: &Path) -> (bool, u32, u32) {
+        PROBES.with(|n| n.set(0));
+        SCANS.with(|n| n.set(0));
+        let got = contained_in_clone(clone);
+        (got, PROBES.with(|n| n.get()), SCANS.with(|n| n.get()))
+    }
+
+    /// BUG-3021: a main remembered writable answers "not contained" with no
+    /// lease scan from the second call on; a remembered EROFS still runs every
+    /// check; a marker naming a main without this clone's lease is never
+    /// probed.
+    // trace:BUG-3021 | ai:claude
+    #[test]
+    fn bug_3021_a_remembered_writable_main_skips_the_lease_scans() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (_, leased) = layout(dir.path(), "writable", true);
+        assert_eq!(
+            [counted(&leased), counted(&leased)],
+            [(false, 1, 2), (false, 0, 0)]
+        );
+        let (main, sealed) = layout(dir.path(), "sealed", true);
+        probed()
+            .lock()
+            .unwrap()
+            .insert(main.join(".git"), Some(libc::EROFS));
+        assert_eq!([counted(&sealed).2, counted(&sealed).2], [2, 2]);
+        let (_, unknown) = layout(dir.path(), "unleased", false);
+        assert_eq!(
+            [counted(&unknown), counted(&unknown)],
+            [(false, 0, 1), (false, 0, 1)]
+        );
     }
 
     /// (a) A forged main in a writable temp dir, its `.git` chmod 0555 and
