@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T06:54:50.020653210Z
+modified_at: 2026-12-26T06:55:51.215394942Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -90,6 +90,12 @@ comments:
   content: Implementer push 4fa61594a3d4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-26T06:53:52.384900008Z
   modified_at: 2026-12-26T06:53:52.384900008Z
+  session_id: 01a2b0d88385
+- id: 01a2b122-65af-7872-83e3-a2fc9d1318a1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3017-undeclared-exit` at head `4fa61594a3d4909692517a1c5fad9625a555ee7a`.'
+  created_at: 2026-12-26T06:55:51.215391749Z
+  modified_at: 2026-12-26T06:55:51.215391749Z
   session_id: 01a2b0d88385
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
