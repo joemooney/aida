@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T09:33:11.077976845Z
+modified_at: 2026-12-26T10:33:44.114690010Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2bf955d8
@@ -96,6 +96,21 @@ comments:
     A reference merge (commit c3c4c46335f6, `(Refs BUG-3018)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-26T09:33:11.077968972Z
   modified_at: 2026-12-26T09:33:11.077968972Z
+- id: 01a2b1e9-e153-7712-9169-41aee7d50074
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f plus the native worktree diff. The merge-base diff is empty before the host commit. Four tracked files changed, 200 insertions, no untracked files.
+
+    AC1: [evidence: behavioral-test] Base PR 6590 covers head selection and waiting on an absent pipeline in forge_tests_inline_tests.rs:2369 and :2420. forge.rs:6713 and :6839 only expose the existing helpers.
+    AC2: [evidence: behavioral-test] review_watch_forge.rs:462 filters full SHAs case-insensitively before selecting the newest pipeline. land.rs:1245 and :1273 share the result, including errors. story_2768_land_tests.rs:651 checks the pinned host, full endpoint, exact call counts, CI-FAILED, READY, UNKNOWN and JSON null. All seven deliberate regressions failed their assertions.
+    AC3: [evidence: behavioral-test] The same fixture checks empty lists, disabled CI and the legacy flag, including enabled taking priority over jobs_enabled=false. The GitHub rollup paths remain first, with existing rollup tests in story_2768_land_tests.rs:558 and :583.
+
+    Probes: Checked case and escaping against the pinned origin, JSON type errors and missing status, zero, one and multiple pipelines, and the failed-read path with conflicting project flags. Stalls can ask for head_red after a failed read, so the per-pass GitLab cache also retains errors. No authority, contract or landing policy edits. The shared land row serializer now emits null for absent CI. Real GitLab verification remains open with the product seat.
+  created_at: 2026-12-26T10:33:44.114690010Z
+  modified_at: 2026-12-26T10:33:44.114690010Z
+  session_id: 01a2b1a4e0ab
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
   author: aida-session-start

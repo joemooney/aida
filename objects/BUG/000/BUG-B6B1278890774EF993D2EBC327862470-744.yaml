@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T09:57:11.515573205Z
+modified_at: 2026-12-26T10:37:12.557714743Z
 req_type: Bug
 tags:
 - forge
@@ -56,6 +56,19 @@ comments:
   created_at: 2026-12-26T09:57:11.515568261Z
   modified_at: 2026-12-26T09:57:11.515568261Z
   session_id: 01a2b17c17b3
+- id: 01a2b1ed-0e58-74f3-a048-a42c2919f302
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d7574ad3512da8d6c62b797fb8eb4340a2283fbd, including published PR 6593 at 225982c651503ce790202f138de1d490afa918a4. Reviewed origin/main...HEAD, git diff HEAD and untracked files. Clean tree, git diff --check passed.
+    AC1: [evidence: behavioral-test] PASS. merge_hold.rs:63 and queue_cmd/mod.rs:165 reuse work.rs:9262. bug_2993_review_label_tests.rs:24 checked GitLab MR-13 and GitHub PR-13 with zero specs and STORY-77 with one spec.
+    AC2: [evidence: behavioral-test] PASS. bug_2149_2150_standalone_reviewer_tests.rs:1481 exercised launcher collection, checked the MR-13 arming body, refusal and SHA, and verified that only a current-head approval for that key answered the hold. The test injects approval at the release predicate. Actual grant and independence checks remain at rework_hold_release.rs:1281 and are covered by story_1697_attested_release_tests.rs:313,356,367,563.
+    Probe findings in order. 1. Both callers use the same label formatting and the re-export exposes the same function. 2. The fixture uses serialized JSON and the existing forge resolver handles provider configuration. 3. Empty input yields exactly one change label, and one or more spec records retain first-record precedence. 4. Wrong MR, stale SHA and absent approval held at the release predicate. Existing holds with the old key remain a manual recovery case. 5. The reviewer draft must pass record and identity verification at review_verdict.rs:3434 before placement. The key change grants no authority. Ungranted and self approvals remain refused. Existing tests were retained. 6. No contract clauses changed.
+    Validation and fixes. Built the matching agent CLI after the launcher fixture initially stopped at test_exec.rs:141. Both bug_3020 tests passed on retry. All 51 fast gates passed. GitHub run 51931381536 succeeded at the published SHA after retrying cli-1, which initially failed in the session-end mail writer scan. No additional source edits were needed.
+  created_at: 2026-12-26T10:37:12.557714743Z
+  modified_at: 2026-12-26T10:37:12.557714743Z
+  session_id: 01a2b1d7dd19
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b176-06d0-7440-95a1-e6673361c5e9
   author: joe
