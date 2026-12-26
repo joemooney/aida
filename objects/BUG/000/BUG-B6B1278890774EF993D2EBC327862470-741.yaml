@@ -17,12 +17,12 @@ description: |
   5. The lane is told the path of its brief file. In the case above it had only the text, copied a diff by hand and introduced the wrong bytes that way.
 
   Open before a brief: how often do healthy lanes end without a declaration today? If often, only the draft form is acceptable.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T06:45:34.352169682Z
+modified_at: 2026-12-26T06:53:52.384900706Z
 req_type: Bug
 comments:
 - id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
@@ -79,6 +79,12 @@ comments:
   modified_at: 2026-12-26T06:45:34.352169682Z
   session_id: 01a2b0d88385
   harness_version: codex-cli 0.167.0
+- id: 01a2b120-9580-7f31-af5a-92285921013e
+  author: aida-publication-done
+  content: Implementer push 4fa61594a3d4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T06:53:52.384900008Z
+  modified_at: 2026-12-26T06:53:52.384900008Z
+  session_id: 01a2b0d88385
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
@@ -95,6 +101,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b120-9580-7f31-af5a-921035f046f3
+  author: aida-publication-done
+  timestamp: 2026-12-26T06:53:52.384898084Z
+  session_id: 01a2b0d88385
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
   branch: main
