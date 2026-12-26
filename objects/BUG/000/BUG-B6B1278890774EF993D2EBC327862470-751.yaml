@@ -14,7 +14,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T19:33:41.915053523Z
+modified_at: 2026-12-26T19:34:11.996646259Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1d7dc271
@@ -73,6 +73,11 @@ history:
       - The refusal without a roster, and the refusal for a seat the roster does not list, name the complete command with the user and the seat that were asked for, where the place knows them, otherwise the form with <USER> <SEAT>. The text still says that a person at a terminal runs it.
       - Tests cover both refusals. `aida team allow-seat` without a terminal stays refused.
       - Who may do what does not change; `aida init` without a terminal still writes no roster.
+- id: 01a2b3d8-b14d-7e90-97b8-c26e23a0f915
+  author: joe
+  timestamp: 2026-12-26T19:34:12.557122863Z
+  session_id: 01a2b3d4b8dc
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
@@ -83,3 +88,18 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3027 FAIL, round 1. Reviewed head 45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3 as landed in 5af475c912db094c9ed38ff647ccf850efa27504 against main 0d67545218c5c9451a985f213dda40e7acdeed20. The merge-base diff and landed diff change the same three files. The intervening commit changes init guidance, not roster seeding or the reviewed refusal logic. CI pending at review time. Source review only.
+    BUG-3027 bug protocol, the PR touches at least one test file — met. Both bug_2200_roster_store_tests.rs and seat_authority_tests.rs add BUG-3027 traces.
+    Worksheet BUG-b6b1278890774ef993d2ebc327862470-751, supplied untraced criteria checked against the diff.
+    ac1151a9 — unverified. Direct issuance formats both ordinary commands, including 'Ann Lee', and retains the interactive human instruction. The leading-option and parent-denial cases fail as detailed below.
+    ace5abe9 — verified by the new command assertions in bug_2200_roster_store_tests.rs:53–55 and 74–78 for both direct refusals, plus seat_authority_tests.rs:842–844 for the missing parent roster. team_cmd.rs:282 requires a direct TTY before any roster write, with stdin and stderr required by seat_authority.rs:1903–1909.
+    ac49d9f6 — verified by the diagnostic-only production diff, the unchanged roster checks and direct-human guard at init_cmd.rs:3558–3575 on the landed tree, and the existing init_at_non_tty_writes_no_team_roster assertion in init_cmd_init_roster_tests_inline_tests.rs.
+    Additional pre-existing coverage for advisor follow-up. A valid advisor parent with reviewer delegation but only advisor listed still gets a bare child-seat refusal at seat_authority.rs:3124–3136. Explicit role entry with an unlisted --delegate-seat still gets the generic message at 2713–2714. Detached worker and review-watch checks at 3460 and 4286 also use bare descriptions. These separate checks already omitted repair hints on pinned main. Where a roster disappears after validation, the child and detached checks now expose the generic placeholders despite having both arguments. Consider sharing the typed formatter across these callers.
+  recovery_hint: address the review findings, move BUG-3027 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T19:34:11.996646259Z
