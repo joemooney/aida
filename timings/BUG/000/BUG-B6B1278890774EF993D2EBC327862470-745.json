@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-745",
+  "publishes": [
+    {
+      "at": "2026-12-26T23:12:15.215904515Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T15:57:00.961787372Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-26T17:22:06.341904979Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-26T18:33:34.369830206Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-26T18:33:34.385567402Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-26T18:35:23.046931610Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-26T23:12:10.197213056Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-745",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8712c1b312913cc63e7e8ae9e602dbba2df18236",
+        "pr": 6611,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
