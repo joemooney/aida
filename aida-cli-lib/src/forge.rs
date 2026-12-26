@@ -6710,7 +6710,7 @@ fn parse_glab_mr_approvals(body: &str) -> Result<ChangeReviews> {
 /// did not pass, so a CI-wait must treat it as a failure); `skipped`/`manual`
 /// are non-failing terminal states (nothing to block on) → `Success`; an empty
 /// or unknown token → `None` (no signal). trace:STORY-510 | ai:claude
-fn glab_ci_state_from_status(status: &str) -> CiState {
+pub(crate) fn glab_ci_state_from_status(status: &str) -> CiState {
     match status {
         "success" => CiState::Success,
         "failed" | "canceled" | "cancelled" => CiState::Failed,
@@ -6836,7 +6836,9 @@ pub(crate) fn check_rows_from_glab_jobs(
         .collect()
 }
 
-fn newest_glab_pipeline<'a>(arr: impl IntoIterator<Item = &'a Value>) -> Option<&'a Value> {
+pub(crate) fn newest_glab_pipeline<'a>(
+    arr: impl IntoIterator<Item = &'a Value>,
+) -> Option<&'a Value> {
     arr.into_iter().max_by(|a, b| {
         let ai = a.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
         let bi = b.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
