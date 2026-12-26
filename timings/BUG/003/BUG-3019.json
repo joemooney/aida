@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3019",
+  "publishes": [
+    {
+      "at": "2026-12-26T16:26:08.899626885Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T14:38:36.255675132Z",
+      "spec": "BUG-3019",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6601,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a904e0ee67026110f4bbb2e5eab594bf29ba71e6"
+      }
+    },
+    {
+      "ts": "2026-12-26T14:39:02.232068737Z",
+      "spec": "BUG-3019",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-3019 PASS on behavior, REQUEST CHANGES for gate coverage. Reviewed all five files in the landing diff from main 918a8fcdda50221da48820f34fe1a9bda79d7a03 to tree 8851a6cce41f09878103b2347f2b392f7ce792e6, attributed against merge base 9d9a66f8077d. The two intervening commits touch unrelated vendor-run and mailbox code. No finding depends on those changes. The PR title and sole head commit both end in (BUG-3019). The spec is Done.\n\nBUG-b6b1278890774ef993d2ebc327862470-743.ac505d2d — verified by source inspection of lane_fast_gate.rs:842–877 and punt_done.rs:73–91, plus the reported cargo test -p aida-cli-lib --lib bug_3019 cases. The gate stores a filename pattern covering the original, -resumeN and .fast-fix logs. Only local stderr receives the quote. standalone_implementer.rs:2027 reads the current capture, bounded to 4,000 characters by vendors/terminal_quote.rs:272–286. Queue resume and drain supply the explicit fallback. The declared path returns before reading the quote. The separate formatter and hold tests leave the emission itself untested.\n\nBUG-b6b1278890774ef993d2ebc327862470-743.ac811ad2 — verified by pinned-base evidence from PR 6596, queue_cmd/work.rs:7168, brief.rs:1302–1338 and seat_clone.rs:1399–1406. The single-brief path copies exact bytes under the ignored seat directory. Multiple briefs return before copying. The linked worktree probe refuses the .git file and preserves inline delivery. Existing coverage includes cargo test -p aida-cli-lib --lib bug_3019_brief and cargo test -p aida-cli --test bug_2139_headless_child_grant bug_3019_a_fresh_pickup_tries_to_copy_its_brief.\n\nBUG-3019 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. The supplied untraced list names both criteria. The diff adds AC1 tests and leaves AC2 coverage on main. CI pending at review time. The author reported both new tests passing and an unrelated SIGHUP fixture failing twice. Review used source and existing evidence only.",
+        "recovery_hint": "address the review findings, move BUG-3019 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T15:51:33.988055284Z",
+      "spec": "BUG-3019",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6601,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d7ad4669560fdbf8668753bdc1639c9338c5b0cd"
+      }
+    },
+    {
+      "ts": "2026-12-26T16:26:08.560230553Z",
+      "spec": "BUG-3019",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9d9a66f8077de73058d0588342669d546eb70741",
+        "pr": 6596,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
