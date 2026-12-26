@@ -20,8 +20,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:12:43.186420523Z
-modified_at: 2026-12-26T19:40:02.313427082Z
+modified_at: 2026-12-26T20:24:53.147835719Z
 req_type: Bug
+comments:
+- id: 01a2b407-1705-7ff1-a096-be8b2f5b826c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 0d67545218c5c9451a985f213dda40e7acdeed20 and pending native edits including both untracked files. The merge-base diff was empty.
+    AC1: [evidence: behavioral-test] The temporary selection table used all seven exact names plus a negative sender, AgentName, three isolated sender stamps, the two exact boundaries, one millisecond early, a future stamp, urgency, reply and all three terminal states. All 12 isolated library mutations failed on assertions. The permanent CLI fixture checks the flag off, dry run and real run. The 150-line cap leaves the permanent selection table outstanding.
+    AC2: [evidence: manual-inspection] The count run belongs to the product seat on a copy. No live mailbox was used.
+    AC3: [evidence: behavioral-test] The 501-message backlog checks the oldest 500 including a tie and the next pass. The CLI checks the archived marker, byte-identical seat mail and malformed file, and the unreadable count. Five CLI mutations failed on assertions. A temporary test covered no folder and a repeat run with a byte snapshot. Permanent checks for those cases and explicit two and 1,000 message fixtures remain outstanding.
+    AC4: [evidence: manual-inspection] The pass reads the local directory at the hygiene root, without filtering recipients. The tests use an advisor address and broadcast.
+    Config validation uses the project TOML parser and bool check. The repository opt-in, config registry, trust inventory and mailbox documentation agree. Probe results include the exact case-sensitive sender comparison, the existing timestamp and sender stamp decoders, the boundary tie, bad JSON and rereading the current file by sanitized ID. A concurrent replacement after reread can still race the existing marker writer. No gate, grant or transport code changed. The original archive command still uses its own read-mail policy.
+  created_at: 2026-12-26T20:24:53.147835719Z
+  modified_at: 2026-12-26T20:24:53.147835719Z
+  session_id: 01a2b3dd0a97
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b3d3-19c3-7500-ab5c-092074408c38
   author: joe
