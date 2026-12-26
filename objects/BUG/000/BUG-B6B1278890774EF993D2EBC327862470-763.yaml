@@ -20,8 +20,23 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:05:48.165703594Z
-modified_at: 2026-12-26T23:12:58.374799665Z
+modified_at: 2026-12-26T23:53:06.623210026Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:b52ccd75
+comments:
+- id: 01a2b4c5-b93f-70c0-847c-dd8c668f5363
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b52ccd75
+
+    from-review:BUG-3040
+    Reviewed sha: 970cae7655f8f64e69e716c4ccebd783e92bb751
+
+    BUG-3040 BUG-b6b1278890774ef993d2ebc327862470-763.ace09cf8 “One call prints at most 50 unread mails, the newest first, and says how many more there are and which command shows them.” With 51 messages timestamped in ascending ID order 0 through 50, aida mailbox inbox --unread should print 50 through 1. The new keep_newest_unread in mailbox_cmd.rs:2184–2198 sorts indices only to choose exclusions, then retains the original order, yielding 1 through 50. The own path at 781–790 receives oldest-first rows from select_inbox_rows and inspect_inbox at 2137–2157 receives oldest-first inbox_for rows. Pinned main 56165b5554f5 already displayed 0 through 50 oldest first. Sort the retained unread rows newest first on both paths and update bug_3040_inbox_limit.rs:58,66,70,77 to assert descending timestamps, including --no-limit.
+  created_at: 2026-12-26T23:53:06.623206267Z
+  modified_at: 2026-12-26T23:53:06.623206267Z
+  session_id: 01a2b4c319ad
 history:
 - id: 01a2b4a0-fa06-7a21-b11e-6b05133dfbf8
   author: joe
