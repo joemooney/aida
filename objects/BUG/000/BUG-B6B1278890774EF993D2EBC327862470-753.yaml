@@ -1,0 +1,32 @@
+id: 01a2b3c7-6ec4-7ee1-a3c7-c84a14973a20
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-753
+agreed_id: BUG-3029
+title: aida init asks a question that nobody can see and waits
+description: |-
+  `aida init` asks a question where nobody can see it. Seen in a real run: init was started from a terminal with its output sent to a file; it asked "Commit them to `main` now? [y/N]" into the file and waited. The person saw a hanging program.
+
+  Read in the code (init_cmd.rs, main 2026-12-26), all seven questions of init:
+  - Commit the scaffold files: asks when standard input is a terminal; standard output is not checked. This is the reported case.
+  - "Acquire a node id for this clone?" (init in a clone of a project that has AIDA): no check at all. With standard input closed it takes the default; with standard input open and silent, as some agent programs leave it, it would wait. Read, not yet seen.
+  - Antigravity registration, `git init`, project itch, VISION spec: both streams are checked, nothing to do. The two follow-up lines of the last two come only after a yes.
+
+  Acceptance:
+  - init asks a question only when standard input and standard output are terminals. Otherwise it takes the default of that question and goes on: files not committed, node id acquired.
+  - A test with standard input open and silent: init in a clone ends by itself.
+  - At a terminal nothing changes. Who counts as a person for the team roster does not change.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T19:15:21.412451045Z
+modified_at: 2026-12-26T19:15:21.412451045Z
+req_type: Bug
+filed_at:
+  code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 44404c767c0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
