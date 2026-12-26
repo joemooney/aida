@@ -17,8 +17,49 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:09:29.812243973Z
-modified_at: 2026-12-26T18:10:26.929955510Z
+modified_at: 2026-12-26T18:37:27.968086264Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:6bfc2bda
+- deferred-comment:finding-hash:8ebd8bca
+- deferred-comment:finding-hash:efbe87ee
+comments:
+- id: 01a2b3a4-bcf9-7f50-9c7b-1bfd4651221b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6bfc2bda
+
+    from-review:BUG-3024
+    Reviewed sha: 76b967dc5bf5c5bd908d14d4eae837bf0ee353c6
+
+    Deferred follow-up. BUG-3024.acf4929a. Exercise the reject and close refusals at lines 391 and 481. The new test only checks approve in this file. Restoring the bare command in either independent message would escape that test. Assert the exact eval "$(command aida role enter advisor)" guidance for both refusals.
+  created_at: 2026-12-26T18:37:27.673652450Z
+  modified_at: 2026-12-26T18:37:27.673652450Z
+  session_id: 01a2b3a2bbdc
+- id: 01a2b3a4-bd8d-7d12-85e4-4a5a0594aa3a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ebd8bca
+
+    from-review:BUG-3024
+    Reviewed sha: 76b967dc5bf5c5bd908d14d4eae837bf0ee353c6
+
+    Deferred follow-up. BUG-3024.acf4929a. Cover the advisor refusal for metadata-only Draft to Approved rework at line 722. The new test never invokes rework. Assert the exact eval "$(command aida role enter advisor)" guidance so this site cannot revert to the bare command independently.
+  created_at: 2026-12-26T18:37:27.821011116Z
+  modified_at: 2026-12-26T18:37:27.821011116Z
+  session_id: 01a2b3a2bbdc
+- id: 01a2b3a4-be20-7421-afc7-e8dd44964caf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:efbe87ee
+
+    from-review:BUG-3024
+    Reviewed sha: 76b967dc5bf5c5bd908d14d4eae837bf0ee353c6
+
+    Deferred follow-up. BUG-3024.ac4e4fe4. The init test checks ordering but would still pass if the old “once per terminal” instruction returned alongside the exit command. Assert its absence in the first-run output.
+  created_at: 2026-12-26T18:37:27.968081974Z
+  modified_at: 2026-12-26T18:37:27.968081974Z
+  session_id: 01a2b3a2bbdc
 history:
 - id: 01a2b38c-01f1-7482-8787-24a016c22352
   author: joe
