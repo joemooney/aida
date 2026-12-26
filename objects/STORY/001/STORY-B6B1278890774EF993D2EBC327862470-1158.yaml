@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T14:31:46.092382377Z
+modified_at: 2026-12-26T15:34:24.072296129Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -587,6 +587,13 @@ comments:
   content: 'Open after PR 6599 (a small piece of its own, after that landing): restoring a contained claude seat has not been tried. Under [contained.vendors] claude = "aida" (the shared wrapper), claude_contained_flags_for_roots refuses with CLAUDE_WRAPPER_RESUME_UNSUPPORTED outside the wrapper scope. agent_new_with_config_wake opens that scope for a contained claude launch whether or not it resumes; the comment there says fresh launches only. To find out, for the wrapper config and for the claude-native boundary: whether the restore stops; if so, at which step (apply_agent_default_flags, rescope_contained_settings, or the launch itself); and whether the relay run was bound or mail moved before that point. The guide says only that it has not been tried yet.'
   created_at: 2026-12-26T14:31:46.092382377Z
   modified_at: 2026-12-26T14:31:46.092382377Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b2fd-2448-7b32-ae97-8e3d79385e94
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-1158-s4d-start` at head `b858433bdded3adf3c238f347b9de01d5842368d`.'
+  created_at: 2026-12-26T15:34:24.072291670Z
+  modified_at: 2026-12-26T15:34:24.072291670Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
