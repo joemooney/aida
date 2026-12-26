@@ -15,8 +15,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T22:30:22.867899379Z
-modified_at: 2026-12-26T01:28:38.843989523Z
+modified_at: 2026-12-26T01:30:01.253725126Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:18cc3319
 relationships:
 - rel_type:
     custom: implemented-by
@@ -55,6 +57,18 @@ comments:
   created_at: 2026-12-26T01:28:38.843986223Z
   modified_at: 2026-12-26T01:28:38.843986223Z
   session_id: 01a2afa5ad9c
+- id: 01a2aff8-16a5-7a71-bab8-ab4a2f5fe990
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18cc3319
+
+    from-review:BUG-3014
+    Reviewed sha: 8642d03531762325351054be139dfc9e6324e0be
+
+    Deferred follow-up for BUG-3014.ac71385b: extend the registry listing test with an effective permission denial for a searchable but unreadable .aida with agents absent. This exercises the new parent-open guard. Also cover unreadable agents and an unreadable TOML row, asserting complete=false for each. The existing fixtures cover missing paths, wrong types and malformed TOML.
+  created_at: 2026-12-26T01:30:01.253714835Z
+  modified_at: 2026-12-26T01:30:01.253714835Z
+  session_id: 01a2aff5c036
 history:
 - id: 01a2af54-0fbb-7d92-9b46-1d316fbf0148
   author: joe
