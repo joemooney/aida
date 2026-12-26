@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T08:34:40.233254862Z
+modified_at: 2026-12-26T09:44:42.009616946Z
 req_type: Bug
 tags:
 - forge
@@ -18,6 +18,21 @@ relationships:
 - rel_type: Child
   target_id: 01a29fb3-e304-78d2-9f5c-0d44ec93e2d9
   created_at: 2026-12-26T08:27:09.067591049Z
+comments:
+- id: 01a2b1bc-fc1c-74a0-b5eb-8d215d041a09
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 45e8bc3474eff58400a8231404683b1e5bb097f9 and native pending diff. The merge-base diff was empty before host publication. Four tracked files, 105 additions, no untracked additions.
+    AC1: [evidence: behavioral-test] PASS. merge_hold.rs:63 reuses the standalone label through queue_cmd/mod.rs:165. bug_2993_review_label_tests.rs:24 exercises both forges with and without STORY-77. All three mutations failed on the expected key at line 42.
+    AC2: [evidence: behavioral-test] PASS. bug_2149_2150_standalone_reviewer_tests.rs:1481 exercises launcher draft collection, verification and placement. The old fallback failed at line 1500. The arming reader returned the stored rationale and reviewed SHA.
+    AC3: [evidence: behavioral-test] PASS. The same test checks refusal_release with no approval, wrong SHA, wrong MR and current-head MR-13 approval. Only the last released and returned the MR-13 key.
+    Probe findings: The helper returns one canonical change label for empty input. One or multiple spec records use the first without resolving the forge. Configuration parsing and normalization use the existing recorder path. The production re-export adds no authority path. Refusals still require the existing blocking kind check and locked placement. The fixture preserves existing test assertions and runs its PATH changes in an isolated child. No contract clauses changed. Corrected the test helper scope and supplied the pinned GitLab response fields. No actionable findings. Previously armed holds require human clearance.
+    The final regression run hit the documented sandbox exception in reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant at aida-cli-lib/src/gate/tests/story_1917_dispatch_exec_tests.rs:1350. The diagnostic was "the process scan is incomplete: process 1418945 looks like an AIDA writer but its executable is unreadable". The retry skipped only that test. Full CI must show it green by name.
+  created_at: 2026-12-26T09:44:42.009616946Z
+  modified_at: 2026-12-26T09:44:42.009616946Z
+  session_id: 01a2b17c17b3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b176-06d0-7440-95a1-e6673361c5e9
   author: joe
