@@ -18,7 +18,7 @@ use aida_core::mailbox::{
 use aida_core::mailbox_lifecycle::CanonicalPermit;
 use aida_core::mailbox_logical::{MailboxContext, ReadLimits, ReceiptInspector};
 use anyhow::{Context, Result};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// The local mailbox directory: `<project_root>/.aida/mailbox/` (fast layer).
@@ -571,6 +571,41 @@ impl ReadEvidence {
             return reads.contains(&m.id);
         }
         reads.contains(&m.id) || self.read_by(key, m)
+    }
+
+    /// Add to `reads` the mail to a handle that a recipient of that handle
+    /// (current or earlier, live or retired record) has a receipt for. True
+    /// when a handle record could not be read.
+    // trace:BUG-2986 | ai:claude
+    pub(crate) fn add_handle_reads(
+        &self,
+        root: &Path,
+        mail: &[Message],
+        reads: &mut HashSet<String>,
+    ) -> bool {
+        use aida_core::mailbox_delivery::RecipientUuid;
+        let mut partial = false;
+        let mut keys: HashMap<&str, Vec<String>> = HashMap::new();
+        for m in mail.iter().filter(|m| !m.deleted && !m.archived) {
+            let aida_core::mailbox::Recipient::Agent(to) = &m.to else {
+                continue;
+            };
+            let keys = keys.entry(to).or_insert_with(|| {
+                if crate::agent_handle::handle_spelling_rejection(to).is_some() {
+                    return Vec::new();
+                }
+                let record = crate::agent_handle::checked_reservation(root, to);
+                partial |= record.is_err();
+                let ids = record.ok().flatten().into_iter();
+                ids.flat_map(|r| r.previous_recipients.into_iter().chain([r.recipient_id]))
+                    .filter_map(|id| Some(RecipientUuid::parse(&id)?.receipt_key()))
+                    .collect()
+            });
+            if keys.iter().any(|key| self.receipted(key, m)) {
+                reads.insert(m.id.clone());
+            }
+        }
+        partial
     }
 
     /// `messages` without the ones `key` holds a receipt for, so a

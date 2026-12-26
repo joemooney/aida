@@ -1670,6 +1670,54 @@ fn bug2986_role_list_reads() {
     assert!(reads.contains("z"), "seat first");
 }
 
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_handle_rows_count_own_receipts() {
+    use crate::mailbox_store as store;
+    let r = mail_repo();
+    let uuid = |n: u32| format!("00000000-0000-0000-0000-{n:012}");
+    let handles = crate::agent_handle::handles_dir(&r.main);
+    std::fs::create_dir_all(handles.join("retired")).unwrap();
+    let record = |path: &str, handle: &str| {
+        let body = format!(
+            "handle = \"{handle}\"\nrecipient_id = \"{}\"\nprevious_recipients = [\"{}\"]\n\
+             agent_type = \"other\"\nreserved_at = \"2026-01-01T00:00:00Z\"\n",
+            uuid(2),
+            uuid(1)
+        );
+        std::fs::write(handles.join(path), body).unwrap();
+    };
+    record("live-01.toml", "live-01");
+    record("retired/gone-01.toml", "gone-01");
+    let seen = |n: u32, id: &str| {
+        store::record_seen(&r.main, &format!("uuid:{}", uuid(n)), &[id]).unwrap()
+    };
+    seen(1, "earlier");
+    seen(2, "current");
+    seen(3, "foreign");
+    let unread = |to: &str| {
+        let messages = ["earlier", "current", "foreign", "none"].map(|id| mail(id, to, 10, false));
+        let (rows, partial, _) =
+            crate::mailbox_cmd::list_summaries(&r.main, &r.store, &messages, &[]).unwrap();
+        (rows[0].unread_ids.clone(), partial)
+    };
+    let left = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        unread("live-01"),
+        (left(&["foreign", "none"]), false),
+        "live"
+    );
+    assert_eq!(
+        unread("gone-01"),
+        (left(&["foreign", "none"]), false),
+        "retired"
+    );
+    let all = left(&["current", "earlier", "foreign", "none"]);
+    assert_eq!(unread("nobody-01"), (all.clone(), false), "no record");
+    std::fs::write(handles.join("live-01.toml"), "[").unwrap();
+    assert_eq!(unread("live-01"), (all, true), "unreadable record");
+}
+
 // trace:STORY-4555 | ai:codex
 #[test]
 fn story4555_json_counts_and_ids() {
