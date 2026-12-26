@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T05:35:00.870227827Z
+modified_at: 2026-12-26T05:35:03.790733133Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:45ae749b
@@ -140,6 +140,12 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 · BUG-3013 (BUG-b6b1278890774ef993d2ebc327862470-737) · PARTIAL. Reviewed the full landed diff 5297957748c233a36c56832836ad0283d0c660a7 against main b20a62cd4517fb00611d61ab9ca6cd7a329293cf and checked the merge-base attribution. The one intervening commit touches agent_launch_prompt.rs only. No finding depends on it. CI pending at review time. Source review and PR-reported tests and mutations only.. No triage reason was given.'
   created_at: 2026-12-26T05:35:00.576977854Z
   modified_at: 2026-12-26T05:35:00.576977854Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b0d8-6f84-78b0-a252-012154d54740
+  author: joe
+  content: 'Advisor ruling, PR 6588 round 1: narrowed to the reported case. Reading a Makefile with a pattern cannot tell whether a target exists (several targets on a line, includes, variables), so nothing in a Makefile is read any more: absent means no Makefile at all. Other entries (cli-help and so on) keep today''s behaviour; no project has reported them. A missing target in an existing Makefile refuses as today, with make''s own message.'
+  created_at: 2026-12-26T05:35:03.790733133Z
+  modified_at: 2026-12-26T05:35:03.790733133Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
