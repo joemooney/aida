@@ -18,6 +18,12 @@ modified_at: 2026-12-26T02:53:01.511875385Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:d44dcead
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2b046-0e06-7123-b88e-1082b4bf463e
+  created_at: 2026-12-26T02:55:25.198854920Z
+  created_by: dirtlab
 comments:
 - id: 01a2afbf-e5c1-7243-87f0-ec541e8977e9
   author: joe
@@ -80,6 +86,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2b046-525e-70d2-b518-7708e683be4b
+  author: dirtlab
+  timestamp: 2026-12-26T02:55:28.350184068Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: e684001f6483f4eae26b51ce04543b839e0a7703
