@@ -6637,6 +6637,11 @@ fn prepare_leased_rework_merge(
 // trace:BUG-3017 | ai:claude
 #[test]
 fn bug_3017_undeclared_end_through_native() {
+    check_native_exit(false);
+    check_native_exit(true); // trace:BUG-3017 | ai:codex
+}
+
+fn check_native_exit(resume: bool) {
     use crate::{lane_fast_gate as gate, punt};
     if !bwrap_live_or_skip() {
         return;
@@ -6646,8 +6651,21 @@ fn bug_3017_undeclared_end_through_native() {
     let tree = &seat_with_publication_pending(&fx, branch, REFUSED_LEASE, branch);
     seed_lane_spec(&fx, aida_core::RequirementStatus::InProgress);
     let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
-    let _reservation = gate::reserve(main, branch).unwrap();
     let repair = |_: &str| panic!("nothing to repair");
+    if resume {
+        self_push(tree, branch, "prior (BUG-1)");
+        let tip = git_ok(tree, &["rev-parse", "origin/work"]);
+        assert_ne!(crate::seat_clone::pinned_base(main, tree).unwrap(), tip);
+        assert_eq!(git_ok(tree, &["rev-parse", "HEAD"]), tip);
+        let _reservation = gate::reserve(main, branch).unwrap();
+        assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, repair).unwrap());
+        assert!(!punt::signal_path(main, spec).exists());
+        assert!(punt::read_ledger(main).is_empty());
+        assert_ne!(gate::marker(main, branch), "skipped(pending)");
+        assert!(lane_bug_1_status(&fx) == aida_core::RequirementStatus::InProgress);
+        std::fs::write(tree.join("work.txt"), "pending").unwrap();
+    }
+    let _reservation = gate::reserve(main, branch).unwrap();
     assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, repair).unwrap());
     let signal = punt::read_signal(&punt::signal_path(main, spec)).unwrap();
     assert!(signal.detail.contains("without declaring"));
@@ -6655,7 +6673,7 @@ fn bug_3017_undeclared_end_through_native() {
     assert_eq!(lane_bug_1_status(&fx), needs_attention);
     assert_eq!(git_ok(tree, &["show", "HEAD:work.txt"]), "pending");
     assert_eq!(gate::marker(main, branch), "skipped(pending)");
-    assert!(!ref_exists(&fx.origin, "refs/heads/work"));
+    assert_eq!(ref_exists(&fx.origin, "refs/heads/work"), resume);
 }
 
 // trace:BUG-3017 | ai:codex
@@ -6690,6 +6708,8 @@ fn bug_3017_native_exit() {
         let work = || Ok(tip != pinned_base(main, tree).unwrap());
         let red = std::cell::Cell::new(case == "repair");
         let _reservation = gate::reserve(main, branch).unwrap();
+        let comment = aida_core::Comment::new("advisor".into(), "concurrent".into());
+        crate::punt_done::COMMENT_BEFORE_PUNT.set((case == "punt").then_some(comment));
         let result = gate::native_rounds(
             main,
             branch,
@@ -6724,7 +6744,13 @@ fn bug_3017_native_exit() {
             publish_queue_exit(main, tree, spec, REFUSED_LEASE, true).unwrap();
             assert!(!remote());
             // Walk the printed steps. trace:BUG-3017 | ai:claude
-            let text = gate::way_out(spec, tree, parked);
+            if parked {
+                let objects = main.join(".aida-store/objects");
+                let row = aida_core::object_store::read_object(&objects, spec).unwrap();
+                assert!(row.comments.iter().any(|c| c.content == "concurrent"));
+            }
+            let text = gate::way_out(spec, Path::new("/srv/Team Work"), parked);
+            assert!(text.contains("`aida ship --from-seat '/srv/Team Work'`"));
             let steps: Vec<_> = text.split('`').filter(|s| s.contains(" edit ")).collect();
             let to = |s| format!("aida edit BUG-1 --status {s}");
             let all = ["in-progress", "needs-attention", "approved"].map(to);

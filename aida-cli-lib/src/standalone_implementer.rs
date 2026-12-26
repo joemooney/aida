@@ -113,12 +113,11 @@ pub(crate) const NATIVE_STOP_CONTRACT: &str = "\n\nStandalone native implementer
 Git metadata is read-only. Finish the edits and targeted tests, leave the edits uncommitted, \
 and write a final handoff listing changed files, validation results and blockers, then exit. \
 Do not commit, push, open a PR or run `aida queue done` from this seat. After your process \
-exits, the host launcher commits and publishes the PR; queue completion follows publication. \
+exits, the host commits pending edits. Failed exits are salvage only. Every native lane with finished work must declare it with `aida ship -m`, adding `--partial-slice` if any part remains open. The host holds undeclared work for triage. \
 Do not run `aida pr ship` or `aida review record`. For a design fork or manual gate, \
 run `aida punt`; existing punt or hold signals remain publication vetoes. \
-When the exit summary claims every acceptance criterion, declare completion with \
+The first declaration covers repairs. Declare with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
-Add `--partial-slice` only when the brief or exit summary declares a partial slice. \
 The host derives the PR title from this declaration and checks for outstanding child slices. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \

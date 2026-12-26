@@ -35,6 +35,11 @@ pub(crate) fn locate_for_status(
     })
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static COMMENT_BEFORE_PUNT: std::cell::Cell<Option<aida_core::Comment>> = const { std::cell::Cell::new(None) };
+}
+
 /// `aida punt` — pause a spec in `NeedsAttention` with a structured reason
 /// instead of guessing past a design-fork (STORY-332). The transition is
 /// enforced (`InProgress → NeedsAttention` only); a punt record is appended
@@ -51,42 +56,50 @@ pub(crate) fn handle_punt_command(
 ) -> Result<()> {
     let category = punt::parse_punt_category(category).map_err(|e| anyhow::anyhow!(e))?;
 
-    let mut req = backend
+    let req = backend
         .get_requirement_unambiguous(id)? // trace:TASK-1468 | ai:claude
         .ok_or_else(|| not_found::requirement_not_found(id, Some(store_path)))?;
     let display_id = req.spec_id.clone().unwrap_or_else(|| id.to_string());
 
-    // STORY-332: a spec can only be punted out of In Progress — punting is
-    // the "I was working this and hit a fork" move. This is the same edge
-    // `forbidden_attention_transition` guards for `aida edit`, asserted here
-    // directly so the error is punt-shaped.
-    if forbidden_attention_transition(&req.status, &RequirementStatus::NeedsAttention).is_some() {
-        anyhow::bail!(
-            "{display_id} is {} — only an In Progress spec can be punted \
-             (punting is the \"I was working this and hit a fork\" move). \
-             Take it to In Progress first if you mean to pause it.",
-            req.status
-        );
+    // trace:BUG-3017 | ai:codex
+    #[cfg(test)]
+    if let Some(comment) = COMMENT_BEFORE_PUNT.take() {
+        backend.update_spec_atomically(&req, |row| row.add_comment(comment))?;
     }
-
     let raised_by = std::env::var("AIDA_SESSION_ROLE")
         .ok()
         .filter(|r| !r.is_empty());
     let now = chrono::Utc::now();
 
-    // BUG-1637: the CLI punt is caller-authored, recorded under the caller.
-    // trace:BUG-1637 | ai:claude
-    let from = std::mem::replace(&mut req.status, RequirementStatus::NeedsAttention);
-    record_caller_status_transition(&mut req, &from);
-    req.attention_reason = Some(AttentionReason {
+    let attention = AttentionReason {
         category,
         detail: reason.to_string(),
         lean: lean.map(|s| s.to_string()),
         raised_by: raised_by.clone(),
         raised_at: now,
-    });
-    req.modified_at = now;
-    backend.update_requirement(&req)?;
+    };
+    let mut refused = None;
+    let updated = backend.update_spec_atomically(&req, |req| {
+        let next = RequirementStatus::NeedsAttention;
+        if forbidden_attention_transition(&req.status, &next).is_some() {
+            refused = Some(req.status.clone());
+            return;
+        }
+        // trace:BUG-1637 | ai:claude
+        let from = std::mem::replace(&mut req.status, next);
+        record_caller_status_transition(req, &from);
+        req.attention_reason = Some(attention);
+        req.modified_at = now;
+    })?;
+    updated.ok_or_else(|| not_found::requirement_not_found(id, Some(store_path)))?;
+    if let Some(status) = refused {
+        anyhow::bail!(
+            "{display_id} is {} — only an In Progress spec can be punted \
+             (punting is the \"I was working this and hit a fork\" move). \
+             Take it to In Progress first if you mean to pause it.",
+            status
+        );
+    }
     record_role_activity(&display_id, "punt");
 
     // Append the punt ledger record (`.aida/punts.jsonl`). Best-effort — a

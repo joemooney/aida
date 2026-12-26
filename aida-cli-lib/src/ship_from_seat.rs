@@ -955,6 +955,19 @@ fn bug_2488_failed_unchanged_exit_retains_advisor_notice() {
     assert!(!skip_unchanged_notice(true, || Ok(false)).unwrap());
 }
 
+// trace:BUG-3017 | ai:codex
+pub(crate) fn clean_lane_has_work(probe: crate::seat_clone::Probe) -> Result<bool> {
+    use crate::seat_clone::Probe::*;
+    match probe {
+        Known(facts) if facts.unpushed > 0 => Ok(true),
+        Known(facts) if facts.dirty.is_empty() => Ok(false),
+        Known(_) => anyhow::bail!("clean lane still has pending file changes"),
+        Unknown(why) | HasSubmodules(why) => {
+            anyhow::bail!("could not inspect clean lane for pending publication: {why}")
+        }
+    }
+}
+
 // These effects are injected at the publication boundary so tests exercise
 // the same veto, probe and dispatch as all three lane exit paths.
 // trace:STORY-2475 | ai:codex
@@ -972,16 +985,8 @@ pub(crate) fn publish_queue_exit_with(
     }
     let no_change = std::cell::Cell::new(false);
     finish_queue_exit(commit(), &publish, || {
-        match probe() {
-            crate::seat_clone::Probe::Known(facts) if facts.unpushed > 0 => return publish(),
-            crate::seat_clone::Probe::Unknown(why)
-            | crate::seat_clone::Probe::HasSubmodules(why) => {
-                anyhow::bail!("could not inspect clean lane for pending publication: {why}")
-            }
-            crate::seat_clone::Probe::Known(facts) if !facts.dirty.is_empty() => {
-                anyhow::bail!("clean lane still has pending file changes")
-            }
-            _ => {}
+        if clean_lane_has_work(probe())? {
+            return publish();
         }
         notify()?;
         no_change.set(true);

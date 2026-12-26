@@ -771,7 +771,7 @@ fn native_inner(
                 return Ok(None);
             }
             if !gate_after_commit(main, tree, spec, &declared, || {
-                crate::seat_clone::has_commits_beyond_base(main, tree)
+                crate::ship_from_seat::clean_lane_has_work(crate::seat_clone::probe(main, tree))
             })
             .map_err(|e| NativeCommitError(format!("{e:#}")))?
             {
@@ -797,7 +797,7 @@ pub(crate) fn way_out(spec: &str, tree: &Path, punted: bool) -> String {
     format!(
         "To publish it: run {}`aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
         if punted { "" } else { &first },
-        tree.display()
+        crate::cast_recording::shell_quote(&tree.to_string_lossy())
     )
 }
 
