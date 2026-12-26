@@ -1,0 +1,29 @@
+id: 01a2b476-0cc7-71d2-b89e-be688e9ea6c9
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-760
+agreed_id: BUG-3037
+title: Starting or restoring an advisor or product seat waits for a description nobody may be there to type
+description: |
+  `aida agent new --role advisor` (and `product`) stops at the question "Agent description (optional):" whenever standard input is a terminal. A seat that a program starts in a terminal pane (restore after a crash, seat keeper, terminal multiplexer) waits there for a person who may be away, and never starts. Seen on 2026-12-26 in the first real restore of a crashed seat, at the start and again at the restore.
+
+  The question is no longer needed: the launch prompt already asks the seat itself to state its goal with `aida agent describe`, and `--description` exists.
+
+  ## Acceptance criteria
+  - `aida agent new` asks for no description, for any role, on a terminal or not. `--description <text>` works as today.
+  - A restored seat (`--rotate --resume`) keeps the description of the crashed seat's record; without one the field stays empty.
+  - Help and docs that mention the question are corrected.
+  - A test starts from argv or from the shared launch function and shows that the restore carries the description over.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T22:26:05.127419286Z
+modified_at: 2026-12-26T22:26:05.127419286Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
