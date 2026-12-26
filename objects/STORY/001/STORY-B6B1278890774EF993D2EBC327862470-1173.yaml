@@ -1,0 +1,36 @@
+id: 01a2b2b6-455e-78c0-8e11-f56740c94a8b
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1173
+title: 'Review PR-6599: [AI:claude] feat(agent): `--rotate --resume` restores a crashed seat from its row (Refs STORY-HOME-1158)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-1158-s4d-start`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6599>
+  - Branch: `story-1158-s4d-start` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-B6B1278890774EF993D2EBC327862470-1158
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6599` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T14:16:59.486032821Z
+modified_at: 2026-12-26T14:16:59.486032821Z
+req_type: Story
+filed_at:
+  code_sha: 8ac6362ae8e83c4345a9e13337e8f7204a8c832b
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8ac6362ae8e
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
