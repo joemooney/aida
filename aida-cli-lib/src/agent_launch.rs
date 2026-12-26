@@ -7923,7 +7923,15 @@ fn run_rotating_agent(
     if let Some(row) = plan.resumed_from.as_deref() {
         #[cfg(test)]
         AFTER_BIND.with(|hook| hook.take().map(|hook| hook()));
-        if let Err(e) = crate::agent_restore_proof::prove_restorable(&plan.project_root, row) {
+        let launched = &crate::agent_restore_proof::Launched {
+            vendor: config.agent_type,
+            conversation: plan.native_session_id.as_deref(),
+            handle: &plan.name,
+            role: plan.role.as_deref(),
+        };
+        if let Err(e) =
+            crate::agent_restore_proof::prove_restorable(&plan.project_root, row, launched)
+        {
             run.block(&e)?;
             return Err(e);
         }

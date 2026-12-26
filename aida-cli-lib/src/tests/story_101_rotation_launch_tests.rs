@@ -1654,7 +1654,7 @@ fn resume(
 /// A plan restoring the crashed row `row-1` of conversation [`RESUMED`].
 fn resuming(fx: &Fixture) -> AgentLaunchPlan {
     let mut row = talking("row-1", 99_999_901, "claude-advisor-08", "advisor", -60);
-    row.native_session_id = Some(RESUMED.into());
+    (row.native_session_id, row.role) = (Some(RESUMED.into()), None);
     // A day old: the test row's pid namespace is not this machine's, so the
     // handle check cannot verify its process and falls back to the heartbeat.
     row.last_active_at -= chrono::Duration::days(1);
@@ -1695,7 +1695,11 @@ fn story_1158_generation_one_resumes_and_generation_two_starts_fresh() {
         ),
     ] {
         let fx = fixture(GEN1_HANDOFF);
-        resume(&fx, vendor, defaults, resuming(&fx)).unwrap();
+        let plan = resuming(&fx);
+        let mut row = agent_registry::load_entries(&fx.project).remove(0).1;
+        row.agent_type = vendor.into(); // the restored row is of the launched vendor
+        store(&fx.project, &[row], &[]);
+        resume(&fx, vendor, defaults, plan).unwrap();
         let lines = generations(&fx);
         let relaunch = relaunch_prompt_args(&claude_config(None), vendor).join(" ");
         let second = format!(
@@ -1773,20 +1777,27 @@ fn story_1158_an_unsupported_vendor_or_a_missing_id_is_refused_before_anything_i
         let fx = fixture("exit 0\n");
         let mut plan = resuming(&fx);
         plan.native_session_id = id.map(str::to_string);
+        let before = [listing(&fx, ".aida"), listing(&fx, ".aida/agents")];
         let refused = resume(&fx, vendor, &[], plan)
             .map(|_| ())
             .unwrap_err()
             .to_string();
-        let written = std::fs::read_dir(fx.project.join(".aida/agents"))
-            .unwrap()
-            .map(|e| e.unwrap().file_name());
-        let written: Vec<_> = written.collect();
         assert!(
             refused.contains(words) && generations(&fx).is_empty(),
             "{vendor}: {refused}"
         );
-        assert_eq!(written, ["row-1.toml"], "{vendor}: nothing is written");
+        let after = [listing(&fx, ".aida"), listing(&fx, ".aida/agents")];
+        assert_eq!(after, before, "{vendor}: nothing is written");
     }
+}
+
+fn listing(fx: &Fixture, dir: &str) -> Vec<std::ffi::OsString> {
+    let mut names: Vec<_> = std::fs::read_dir(fx.project.join(dir))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    names.sort();
+    names
 }
 
 #[test]
@@ -1794,7 +1805,7 @@ fn story_1158_an_unsupported_vendor_or_a_missing_id_is_refused_before_anything_i
 fn story_1158_proof_two_reads_the_rows_after_the_bind_and_releases_the_run() {
     let (fx, alive) = (fixture("exit 0\n"), aida_core::proc_identity::Verdict::Alive);
     let plan = resuming(&fx);
-    let (project, live) = (fx.project.clone(), talking("r2", 99_999_902, "x", "advisor", 0));
+    let (project, live) = (fx.project.clone(), talking("r2", 99_999_902, "claude-advisor-08", "advisor", 0));
     let hook = move || store(&project, &[live], &[(99_999_902, alive)]);
     super::AFTER_BIND.with(|after| after.set(Some(Box::new(hook))));
     let refused = resume(&fx, "claude", &[], plan).map(|_| ()).unwrap_err().to_string();
@@ -1802,5 +1813,21 @@ fn story_1158_proof_two_reads_the_rows_after_the_bind_and_releases_the_run() {
     let locks = std::fs::read_dir(locks).map_or(0, |dir| dir.count());
     let got = (generations(&fx).len(), locks, handle_released(&fx.project));
     assert_eq!(got, (0, 0, true), "{refused}");
-    assert!(refused.contains("x (pid 99999902) holds the same seat"), "{refused}");
+    assert!(refused.contains("claude-advisor-08 (pid 99999902) has the same handle"), "{refused}");
+}
+
+/// A row ID (vendor plus pid) reused by another session after the bind refuses.
+#[test]
+#[rustfmt::skip]
+fn story_1158_proof_two_refuses_a_reused_row_id() {
+    let (fx, alive) = (fixture("exit 0\n"), aida_core::proc_identity::Verdict::Alive);
+    let plan = resuming(&fx);
+    let (mut reused, mut holder) = (talking("row-1", 99_999_903, "other", "product", 0), talking("r2", 99_999_902, "x", "x", 0));
+    (reused.last_active_at, holder.native_session_id) = (reused.started_at - chrono::Duration::days(1), Some(RESUMED.into()));
+    let project = fx.project.clone();
+    let hook = move || store(&project, &[reused, holder], &[(99_999_902, alive)]);
+    super::AFTER_BIND.with(|after| after.set(Some(Box::new(hook))));
+    let refused = resume(&fx, "claude", &[], plan).map(|_| ()).unwrap_err().to_string();
+    assert_eq!((generations(&fx).len(), handle_released(&fx.project)), (0, true), "{refused}");
+    assert!(refused.contains("the registry row row-1 now belongs to another session"), "{refused}");
 }

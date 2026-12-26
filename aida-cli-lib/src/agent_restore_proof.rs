@@ -208,15 +208,33 @@ pub(crate) fn load_rows(project_root: &Path) -> anyhow::Result<Vec<AgentRegistry
     Ok(rows.into_iter().map(|(_, row)| row).collect())
 }
 
-/// Reads the rows fresh, finds `chosen_id` again and proves its holder gone.
+/// The seat being launched: a row found again by its ID must still be it,
+/// because a row ID (vendor plus pid) can be reused.
+#[rustfmt::skip]
+pub(crate) struct Launched<'a> {
+    pub(crate) vendor: &'a str, pub(crate) conversation: Option<&'a str>,
+    pub(crate) handle: &'a str, pub(crate) role: Option<&'a str>,
+}
+
+/// Reads the rows fresh, finds `chosen_id` again, checks it is still the
+/// `launched` seat and proves its holder gone.
 pub(crate) fn prove_restorable(
     project_root: &Path,
     chosen_id: &str,
+    launched: &Launched<'_>,
 ) -> anyhow::Result<AgentRegistryEntry> {
     let rows = load_rows(project_root)?;
     let Some(chosen) = rows.iter().find(|row| row.id == chosen_id) else {
         anyhow::bail!("the agent registry no longer has the row {chosen_id} to restore");
     };
+    let key = |value: Option<&str>| value.map(mail_key);
+    let same = chosen.agent_type == launched.vendor
+        && conversation(chosen) == launched.conversation
+        && key(chosen.name.as_deref()) == key(Some(launched.handle))
+        && key(chosen.role.as_deref()) == key(launched.role);
+    if !same {
+        anyhow::bail!("the registry row {chosen_id} now belongs to another session");
+    }
     prove_holder_gone(&rows, chosen, verdict).map_err(|e| {
         let who = chosen.name.as_deref().unwrap_or(&chosen.id);
         let vendor = &chosen.agent_type;
@@ -448,6 +466,13 @@ pub(crate) mod tests {
         row
     }
 
+    /// The seat `row` describes.
+    #[rustfmt::skip]
+    fn launched(row: &AgentRegistryEntry) -> Launched<'_> {
+        let (vendor, handle, role) = (&row.agent_type[..], row.name.as_deref().unwrap(), row.role.as_deref());
+        Launched { vendor, conversation: conversation(row), handle, role }
+    }
+
     /// Writes `rows` as the registry of `project`; the pids in `alive` live.
     pub(crate) fn store(project: &Path, rows: &[AgentRegistryEntry], alive: &[(u32, Verdict)]) {
         let dir = crate::agent_registry::agents_dir(project);
@@ -463,7 +488,8 @@ pub(crate) mod tests {
     fn refusal(rows: &[AgentRegistryEntry], alive: &[(u32, Verdict)], chosen: &str) -> String {
         let tmp = tempfile::tempdir().unwrap();
         store(tmp.path(), rows, alive);
-        prove_restorable(tmp.path(), chosen).err().map(|e| e.to_string()).unwrap_or_default()
+        let seat = launched(rows.iter().find(|row| row.id == chosen).unwrap());
+        prove_restorable(tmp.path(), chosen, &seat).err().map(|e| e.to_string()).unwrap_or_default()
     }
 
     #[test]
@@ -498,7 +524,8 @@ pub(crate) mod tests {
                 "broken.toml" => std::fs::write(path, "id = [").unwrap(),
                 _ => std::fs::create_dir(path).unwrap(),
             }
-            prove_restorable(tmp.path(), "r1").map(|_| ()).map_err(|e| e.to_string())
+            let row = talking("r1", 1, "adv-1", "advisor", 0);
+            prove_restorable(tmp.path(), "r1", &launched(&row)).map(|_| ()).map_err(|e| e.to_string())
         });
         let refused = Err("1 agent registry file(s) could not be read, so no seat is restored".into());
         assert_eq!(got, [refused.clone(), refused]);
