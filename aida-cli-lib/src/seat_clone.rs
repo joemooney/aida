@@ -1709,6 +1709,20 @@ fn run_probe_retrying(
     }
 }
 
+// trace:BUG-3019 | ai:codex
+pub(crate) fn require_ignored(main: &Path, seat: &Path, path: &str) -> Result<()> {
+    let args = ["check-ignore", "-q", "--", path].map(std::ffi::OsStr::new);
+    match run_probe_retrying(seat, main, "git", &args, PROBE_TIMEOUT, None) {
+        Ok(_) => Ok(()),
+        Err(SandboxFailure::Failed(reason))
+            if reason.starts_with("the sandboxed git exited with exit status: 1:") =>
+        {
+            anyhow::bail!("{path} is not ignored by Git")
+        }
+        Err(error) => anyhow::bail!("cannot check whether Git ignores {path}: {error}"),
+    }
+}
+
 // Status, HEAD, refs, tree and coverage by origin's freshly read heads, in one
 // process. trace:BUG-2868 | ai:claude
 const MERGE_ONLY_PROOF: &str = r#"set -eu
