@@ -15,12 +15,12 @@ description: |
   - [ ] 1. A commit on the default branch that names the spec by its node form counts like one with the short or the long ID, in the text line and in `--format json`.
   - [ ] 2. The warning of `aida edit --status completed` uses the same IDs and does not appear for such a spec.
   - [ ] 3. The number of git processes stays the same; a project without node aliases runs the same search as today.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T02:19:43.167810017Z
+modified_at: 2026-12-26T02:45:51.139949351Z
 req_type: Bug
 comments:
 - id: 01a2afa7-6606-7880-93d4-bad0cc58daf6
@@ -29,6 +29,19 @@ comments:
   created_at: 2026-12-26T00:01:52.288785162Z
   modified_at: 2026-12-26T00:01:52.288785162Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b03d-5e81-7043-b2a3-209718eb0db8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375 and the pending native diff. The merge-base diff was empty and there were no untracked additions. Part 1 only. JSON is deferred.
+    AC1: [evidence: behavioral-test] Pending. The width and panic fixtures in story_1649_shipped_linkage_tests.rs:364 and the landing, mention, exclusion and warning fixture at line 539 require execution. requirements_cli.rs:7318 passes the label to TOON. shipped_linkage.rs:731 renders the stored ID at configured width and requests the friendly spelling independently of canonical output.
+    AC2: [evidence: behavioral-test] Pending. At shipped_linkage.rs:484 the mandate passes None. The fixture at line 539 checks false for the label alone and true after an agreed-ID commit. At line 568 the recording fixture checks the exact log and grep calls.
+    Probe findings. The message filter compares case-sensitive tokens and the landing parser retains uppercase normalization for existing IDs. The mixed case of a label in a message that also names an agreed ID merits a separate probe. The scan keeps the existing ref order, pinning, deadlines and mention fallback. A separate landing set keeps labels out of trace searches. Direct matches and unrelated labels bypass the expensive literal check. No authority code or contract clauses changed. Test adapters preserve the BUG-1958 and BUG-1993 callers.
+    Validation. Formatting, diff checks, 11 structural tests and the 441-test ratchet check passed. An earlier production cargo check passed before the final edits. Mutation 1 job j20261226T022926038-2-0-5feb14c279b2 timed out during compilation with rc=124 and seed: overlay-stale. The runner reported an in-place rewrite of generation agent-9f45444a6fe8ce7f. I restored the implementation and verified its blob hash. No Rust test executed. The remaining mutations, final production check, fast gate, CI guards, CLI build and final filtered suite require a fresh runner. Publication blocked by the pickup timeout rule.
+  created_at: 2026-12-26T02:45:41.082396454Z
+  modified_at: 2026-12-26T02:45:41.082396454Z
+  session_id: 01a2b0251012
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aec9-f05e-74d1-80aa-51416f370bb1
   author: joe
@@ -50,6 +63,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b03d-840f-7d30-86a1-2201df42989c
+  author: dirtlab
+  timestamp: 2026-12-26T02:45:51.247106941Z
+  session_id: 01a2b0251012
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ba3023b8b2d3f3902a2eb99591beb9adc71205a5
@@ -60,3 +82,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'Publication veto under the binding pickup brief. The first mutation job j20261226T022926038-2-0-5feb14c279b2 timed out at 900s with exit 124 during compilation, before any test executed. The runner reported seed: overlay-stale because the primary rewrote a file in pinned generation agent-9f45444a6fe8ce7f in place. The host must provide a fresh build generation and runner for the required mutation evidence and final gates. I restored the original implementation and left the three-file part 1 diff uncommitted. Keep BUG-3010 open.'
+  raised_by: implementer
+  raised_at: 2026-12-26T02:45:51.139949351Z
