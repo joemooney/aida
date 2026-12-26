@@ -15,8 +15,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-26T23:45:54.711088550Z
+modified_at: 2026-12-26T23:52:14.959714723Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2c72dd18
+- deferred-comment:finding-hash:8a5e095e
+- deferred-comment:finding-hash:ec72526c
 relationships:
 - rel_type:
     custom: implemented-by
@@ -31,6 +35,42 @@ comments:
   modified_at: 2026-12-26T23:45:54.711079931Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b4c4-edb7-7ee3-b094-fa68421af0d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a5e095e
+
+    from-review:BUG-3033
+    Reviewed sha: df2264643309a977da7a65d1a39fe59f202c3501
+
+    BUG-b6b1278890774ef993d2ebc327862470-757.ac00ed2e “With `autosync = false`, `aida mailbox sync` copies nothing, ends with an error and says in one sentence why and which setting decides.” Set [mailbox] autosync = false and AIDA_MAILBOX_AUTOSYNC=0 together. The refusal should identify the environment because store_push_pull.rs:810 checks it first. The new mailbox_cmd.rs:1292–1303 rereads the file and reports only the file whenever it is false. Removing the file setting still leaves copying disabled. Return the effective value and source together from the shared resolver and test both settings together.
+  created_at: 2026-12-26T23:52:14.519875375Z
+  modified_at: 2026-12-26T23:52:14.519875375Z
+  session_id: 01a2b4c1ec73
+- id: 01a2b4c4-eea2-7ad0-8c25-ea403192bff9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c72dd18
+
+    from-review:BUG-3033
+    Reviewed sha: df2264643309a977da7a65d1a39fe59f202c3501
+
+    Deferred follow-up for BUG-b6b1278890774ef993d2ebc327862470-757.ac671872. The new test restores the unset file and checks copying only in that state. Add an explicit [mailbox] autosync = true case with the environment unset and assert the ordinary sync copies and commits the message.
+  created_at: 2026-12-26T23:52:14.754374114Z
+  modified_at: 2026-12-26T23:52:14.754374114Z
+  session_id: 01a2b4c1ec73
+- id: 01a2b4c4-ef6f-7c73-9ea7-3811fe8dc9f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec72526c
+
+    from-review:BUG-3033
+    Reviewed sha: df2264643309a977da7a65d1a39fe59f202c3501
+
+    Deferred follow-up for BUG-b6b1278890774ef993d2ebc327862470-757.acb94349. The supplied untraced list includes list, inbox, send and wake-snapshot. The new test invokes only sync. Exercise those four verbs with autosync disabled and assert their ordinary local results and side effects, including no canonical publication from send.
+  created_at: 2026-12-26T23:52:14.959710569Z
+  modified_at: 2026-12-26T23:52:14.959710569Z
+  session_id: 01a2b4c1ec73
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
   author: aida-session-start
