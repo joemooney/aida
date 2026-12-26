@@ -8,19 +8,52 @@ description: |
   Effects: the unread number says nothing, a real question between them is hard to see, and the project mailbox holds 13,000 files. An inbox read already warns that the view is partial (too many entries).
 
   ## Acceptance criteria
-  1. An automatic notice ends by itself: it no longer counts as unread when its event is over (the scheduled job was marked done, the change landed or closed) or when it is older than a set age. Mail that a seat, another project or a person wrote is never ended this way.
-  2. After one run on this project the unread number of the advisor role contains only mail written by a seat, another project or a person, plus notices younger than that age. The numbers before and after are in the pull request.
-  3. Ended notices are archived, not deleted.
-  4. review-watch does not write to an inbox that no seat reads.
+  1. A project setting under [mailbox] (off by default, on in this project) archives automatic notices by age: 2 days, and 14 days for urgent ones and replies. Only known automatic senders count. Mail that a seat, another project or a person wrote is never archived by this rule.
+  2. After the backlog is worked off, the unread number of the advisor role in this project contains only mail written by a seat, another project or a person, plus younger notices. The numbers before and after are in the pull request (a count run that writes nothing).
+  3. Notices are archived, not deleted. A run archives at most 500, oldest first, and reports how many are left. The command `aida mailbox archive` keeps its promise not to touch unread mail.
+  4. The rule also covers the inbox of the user name that review-watch writes to.
 
-  First step is a proposal with the smallest repair, not code: the hygiene job already archives read mail, so one more rule there may be enough for 1 to 3.
+  ## Not here
+  Following each event to its end; whether review-watch should write to that inbox at all.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T19:12:43.186420523Z
-modified_at: 2026-12-26T19:12:43.186420523Z
+modified_at: 2026-12-26T19:28:06.083794738Z
 req_type: Bug
+history:
+- id: 01a2b3d3-19c3-7500-ab5c-092074408c38
+  author: joe
+  timestamp: 2026-12-26T19:28:06.083793940Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      Measured on 2026-12-26 in this project, read-only: the role inboxes of the advisor show 2,232 unread mails (2,162 for `advisor`, 70 for `seat:advisor`). At least 1,900 of them are automatic notices: review-watch 1,101, throughput guard 321, schedule 224, red-main watch 98, review launch 92, dispatch 66. The oldest is from October. The seat acts on these events through its wake feed and `aida schedule due`, so nobody opens the mails, and nothing ever ends them. A second inbox, the user name that review-watch writes to, has 2,458 mails, all unread.
+
+      Effects: the unread number says nothing, a real question between them is hard to see, and the project mailbox holds 13,000 files. An inbox read already warns that the view is partial (too many entries).
+
+      ## Acceptance criteria
+      1. An automatic notice ends by itself: it no longer counts as unread when its event is over (the scheduled job was marked done, the change landed or closed) or when it is older than a set age. Mail that a seat, another project or a person wrote is never ended this way.
+      2. After one run on this project the unread number of the advisor role contains only mail written by a seat, another project or a person, plus notices younger than that age. The numbers before and after are in the pull request.
+      3. Ended notices are archived, not deleted.
+      4. review-watch does not write to an inbox that no seat reads.
+
+      First step is a proposal with the smallest repair, not code: the hygiene job already archives read mail, so one more rule there may be enough for 1 to 3.
+    new_value: |
+      Measured on 2026-12-26 in this project, read-only: the role inboxes of the advisor show 2,232 unread mails (2,162 for `advisor`, 70 for `seat:advisor`). At least 1,900 of them are automatic notices: review-watch 1,101, throughput guard 321, schedule 224, red-main watch 98, review launch 92, dispatch 66. The oldest is from October. The seat acts on these events through its wake feed and `aida schedule due`, so nobody opens the mails, and nothing ever ends them. A second inbox, the user name that review-watch writes to, has 2,458 mails, all unread.
+
+      Effects: the unread number says nothing, a real question between them is hard to see, and the project mailbox holds 13,000 files. An inbox read already warns that the view is partial (too many entries).
+
+      ## Acceptance criteria
+      1. A project setting under [mailbox] (off by default, on in this project) archives automatic notices by age: 2 days, and 14 days for urgent ones and replies. Only known automatic senders count. Mail that a seat, another project or a person wrote is never archived by this rule.
+      2. After the backlog is worked off, the unread number of the advisor role in this project contains only mail written by a seat, another project or a person, plus younger notices. The numbers before and after are in the pull request (a count run that writes nothing).
+      3. Notices are archived, not deleted. A run archives at most 500, oldest first, and reports how many are left. The command `aida mailbox archive` keeps its promise not to touch unread mail.
+      4. The rule also covers the inbox of the user name that review-watch writes to.
+
+      ## Not here
+      Following each event to its end; whether review-watch should write to that inbox at all.
 execution_mode: drive
 filed_at:
   code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
