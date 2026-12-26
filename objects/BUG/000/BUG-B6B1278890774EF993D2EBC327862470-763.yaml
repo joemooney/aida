@@ -10,7 +10,7 @@ description: |
   It becomes likelier with BUG-3032, which shows role mail that was hidden before.
 
   ## Acceptance Criteria
-  - [ ] One call prints at most 50 unread mails, the newest first, and says how many more there are and which command shows them.
+  - [ ] One call prints at most 50 unread mails, and says how many more there are and which command shows them. The 50 newest are chosen; within the output the order of each view stays as it was (`--unread` oldest first, so that the newest stand at the end of a cut-off output).
   - [ ] Only the printed mails are marked as read; the others are still unread afterwards.
   - [ ] With 50 or fewer unread mails the output is as before, apart from the order if it changes.
   - [ ] An explicit option prints all.
@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:05:48.165703594Z
-modified_at: 2026-12-26T23:53:42.526814509Z
+modified_at: 2026-12-26T23:54:00.211191257Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52ccd75
@@ -51,6 +51,38 @@ history:
   timestamp: 2026-12-26T23:53:43.418568466Z
   session_id: 01a2b4c319ad
   changes: []
+- id: 01a2b4c6-8a93-7442-866e-9cff40984144
+  author: joe
+  timestamp: 2026-12-26T23:54:00.211190317Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      `aida mailbox inbox --unread` prints every unread mail in one call and then marks all of them as read. With a large backlog the output is far longer than an agent session keeps (measured 2026-12-26: 1,929 mails, about 8,600 lines, 1.2 MB). The session sees a cut-off part, and the mails it never saw count as read.
+
+      Read in the code: the call plans the acknowledgement for exactly the records it prints (`plan_ack(&view, &inbox)` in `mailbox_cmd.rs`), and `inbox` has no limit. So a limit on what is printed also limits what is acknowledged.
+
+      It becomes likelier with BUG-3032, which shows role mail that was hidden before.
+
+      ## Acceptance Criteria
+      - [ ] One call prints at most 50 unread mails, the newest first, and says how many more there are and which command shows them.
+      - [ ] Only the printed mails are marked as read; the others are still unread afterwards.
+      - [ ] With 50 or fewer unread mails the output is as before, apart from the order if it changes.
+      - [ ] An explicit option prints all.
+      - [ ] Zero, two, fifty, fifty-one and a thousand unread mails are covered by a test.
+    new_value: |
+      `aida mailbox inbox --unread` prints every unread mail in one call and then marks all of them as read. With a large backlog the output is far longer than an agent session keeps (measured 2026-12-26: 1,929 mails, about 8,600 lines, 1.2 MB). The session sees a cut-off part, and the mails it never saw count as read.
+
+      Read in the code: the call plans the acknowledgement for exactly the records it prints (`plan_ack(&view, &inbox)` in `mailbox_cmd.rs`), and `inbox` has no limit. So a limit on what is printed also limits what is acknowledged.
+
+      It becomes likelier with BUG-3032, which shows role mail that was hidden before.
+
+      ## Acceptance Criteria
+      - [ ] One call prints at most 50 unread mails, and says how many more there are and which command shows them. The 50 newest are chosen; within the output the order of each view stays as it was (`--unread` oldest first, so that the newest stand at the end of a cut-off output).
+      - [ ] Only the printed mails are marked as read; the others are still unread afterwards.
+      - [ ] With 50 or fewer unread mails the output is as before, apart from the order if it changes.
+      - [ ] An explicit option prints all.
+      - [ ] Zero, two, fifty, fifty-one and a thousand unread mails are covered by a test.
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
