@@ -3,11 +3,36 @@
   "spec": "BUG-3015",
   "publishes": [
     {
+      "at": "2026-12-26T04:06:12.343511370Z",
+      "closed_by": "auto-bump"
+    },
+    {
       "at": "2026-12-26T04:06:46.022560293Z",
       "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-26T02:53:13.253965762Z",
+      "spec": "BUG-3015",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6581,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ca8fc3460ab541de3444b4b8094af4da1fd0fa77"
+      }
+    },
+    {
+      "ts": "2026-12-26T04:06:11.462324096Z",
+      "spec": "BUG-3015",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "fea592584edc680104555d6ac47b0b0bfd72ec75",
+        "pr": 6581,
+        "closed_by": "auto-bump"
+      }
+    },
     {
       "ts": "2026-12-26T04:06:45.723939532Z",
       "spec": "BUG-3015",
