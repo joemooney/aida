@@ -22,8 +22,15 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T01:21:15.880696040Z
+modified_at: 2026-12-26T01:21:22.298003779Z
 req_type: Bug
+comments:
+- id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
+  author: joe
+  content: 'Advisor disposition: approved, strict path (publishing code), sketch before the brief. Direction: nothing is lost and nothing looks finished. A lane that ended without a publication declaration and without a punt is pushed as a DRAFT change request, the first line of its body says that the lane stopped without declaring its work and quotes the lane''s last message in short, and the spec goes to needs-attention. The sketch must answer: (1) how many of the recent normal lanes had no declaration, so that good work does not end as a draft; (2) that review dispatch, auto-train and ship leave the draft alone, with a test each; (3) what happens on a forge without drafts; (4) how a person or seat releases it; (5) all callers of the changed publication function. A missing or stale test record alone is not the trigger.'
+  created_at: 2026-12-26T01:21:22.298003779Z
+  modified_at: 2026-12-26T01:21:22.298003779Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
