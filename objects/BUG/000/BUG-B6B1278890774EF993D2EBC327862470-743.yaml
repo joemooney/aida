@@ -16,8 +16,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T11:44:11.744782908Z
+modified_at: 2026-12-26T11:47:08.857952446Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:03057908
+- deferred-comment:finding-hash:f0480d59
 comments:
 - id: 01a2b215-8c39-7120-a4ae-b09ce86a2b92
   author: dirtlab
@@ -44,6 +47,30 @@ comments:
   created_at: 2026-12-26T11:44:11.744777677Z
   modified_at: 2026-12-26T11:44:11.744777677Z
   session_id: 01a2b1cbae1a
+- id: 01a2b22d-1528-7bf2-b454-235009f4f1b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0480d59
+
+    from-review:PR-6596
+    Reviewed sha: 4f9a026b6bcc652f8962881b02b02fbc33818aff
+
+    BUG-3019 AC2, “A lane started with a brief file is told a path at which it can read that file inside its sandbox.” Use a fresh contained single-spec pickup with [contained] seat_tree = "worktree", a valid --brief and the project's .aida/* ignore rule. The lane should receive a readable path. seat_clone.rs:1713 calls the clone probe, which binds a config onto <seat>/.git/config at 1399 and treats <seat>/.git as GIT_DIR. A linked worktree has a .git file, so the probe fails and brief.rs:1327 emits only a host warning. The child receives inline text alone, as the PR body confirms. This is also reachable through the default no-origin fallback. Support linked worktrees with a safe ignore check and verify the child can read the named bytes.
+  created_at: 2026-12-26T11:47:08.712314743Z
+  modified_at: 2026-12-26T11:47:08.712314743Z
+  session_id: 01a2b229a1ef
+- id: 01a2b22d-15b9-7df3-84f1-c4f75a8d728d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03057908
+
+    from-review:PR-6596
+    Reviewed sha: 4f9a026b6bcc652f8962881b02b02fbc33818aff
+
+    BUG-3019, brief.rs:1291-1329. With two different briefs all bodies precede the end marker, then both notices say “The brief above”. If the second copy fails, the sole notice immediately below the second body points to the first file. A lane following the instruction can copy the wrong patch. Label each inline body and its corresponding notice with the same ordinal, including gaps, and assert the mapping for a mixed success and refusal.
+  created_at: 2026-12-26T11:47:08.857939576Z
+  modified_at: 2026-12-26T11:47:08.857939576Z
+  session_id: 01a2b229a1ef
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
