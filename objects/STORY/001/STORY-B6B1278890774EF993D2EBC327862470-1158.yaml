@@ -26,18 +26,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T14:17:52.222136517Z
+modified_at: 2026-12-26T14:24:59.970658154Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
 - deferred-comment:finding-hash:19aa67c4
 - deferred-comment:finding-hash:1faa2899
+- deferred-comment:finding-hash:2968a036
 - deferred-comment:finding-hash:2ccbe54c
 - deferred-comment:finding-hash:32616a90
 - deferred-comment:finding-hash:3fbf76f1
 - deferred-comment:finding-hash:44ecf5be
 - deferred-comment:finding-hash:475b3eb9
 - deferred-comment:finding-hash:4dbde43b
+- deferred-comment:finding-hash:5a22a407
 - deferred-comment:finding-hash:6dc9a9f9
 - deferred-comment:finding-hash:72507187
 - deferred-comment:finding-hash:74780a01
@@ -46,7 +48,9 @@ tags:
 - deferred-comment:finding-hash:a369c77c
 - deferred-comment:finding-hash:c7426516
 - deferred-comment:finding-hash:d187226b
+- deferred-comment:finding-hash:dacdca3b
 - deferred-comment:finding-hash:e3840da1
+- deferred-comment:finding-hash:f93b76cd
 - deferred-comment:finding-hash:ff9d2601
 - grants
 - rotation
@@ -530,6 +534,54 @@ comments:
   modified_at: 2026-12-26T14:17:52.222132165Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b2bd-9897-7f90-a5ea-0637da77952a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f93b76cd
+
+    from-review:PR-6599
+    Reviewed sha: f6153dcd3a5963f8661bb494fbb2fc7ebe175c5c
+
+    The claimed role-entry exception requires a matching recorded start when present. In agent_restore_proof.rs:106–114, a role-enter row sharing only the seat with an ancestor PID, a recorded pid_start and missing pid_namespace takes the is_none_or success path even if its recorded start differs. ProcIdentity::from_record requires both fields. Main 918a8fcdda50221da48820f34fe1a9bda79d7a03 refused that incomplete identity. Distinguish a genuinely unstamped entry from a partial or malformed one. Require positive matching evidence for recorded fields or refuse the exception, and add a mismatched-start fixture.
+  created_at: 2026-12-26T14:24:59.543978302Z
+  modified_at: 2026-12-26T14:24:59.543978302Z
+  session_id: 01a2b2b8a464
+- id: 01a2b2bd-9926-76e3-a0be-8e6339c16e6c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dacdca3b
+
+    from-review:PR-6599
+    Reviewed sha: f6153dcd3a5963f8661bb494fbb2fc7ebe175c5c
+
+    The new restore instructions in docs/cli/06-roles-sessions.md:357–367 contradict the rotation paragraph at landed line 522, which still says the explicit combination is refused. Main 918a8fcdda50221da48820f34fe1a9bda79d7a03 had that refusal and the old paragraph agreed with it. Update the paragraph to distinguish explicit restore from a config-only rotation default. Explain that the parent must delegate the seat and any requested onward delegations.
+  created_at: 2026-12-26T14:24:59.686268144Z
+  modified_at: 2026-12-26T14:24:59.686268144Z
+  session_id: 01a2b2b8a464
+- id: 01a2b2bd-99b4-78d3-83a3-3ab42eef2cf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a22a407
+
+    from-review:PR-6599
+    Reviewed sha: f6153dcd3a5963f8661bb494fbb2fc7ebe175c5c
+
+    The common --rotate help at agent_launch_args.rs:1179–1185 also advertises restoration under antigravity in the landed snapshot at line 19072. The Antigravity dispatcher omits rotation and vendors/mod.rs:86 warns that it is ignored. Scope the new text to Claude and Codex or explicitly qualify it. The snapshot on main 918a8fcdda50221da48820f34fe1a9bda79d7a03 named the two supported vendors without this extra promise.
+  created_at: 2026-12-26T14:24:59.828336723Z
+  modified_at: 2026-12-26T14:24:59.828336723Z
+  session_id: 01a2b2b8a464
+- id: 01a2b2bd-9a42-72b2-933c-7b2ad83bdcde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2968a036
+
+    from-review:PR-6599
+    Reviewed sha: f6153dcd3a5963f8661bb494fbb2fc7ebe175c5c
+
+    With [contained.vendors] claude = "aida", a contained Claude restore with a valid row, grant and transcript can report that the checks passed with --no-exec at agent_launch.rs:3529–3534. The actual launch adds --resume at 8057–8059 and the shared wrapper refuses it at launch/contained.rs:1059,2030–2037. Main 918a8fcdda50221da48820f34fe1a9bda79d7a03 already had the limited dry checks and refused real rotation with resume. Surface the known incompatibility during preflight before the relay bind, and document the supported Claude boundary.
+  created_at: 2026-12-26T14:24:59.970654741Z
+  modified_at: 2026-12-26T14:24:59.970654741Z
+  session_id: 01a2b2b8a464
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
