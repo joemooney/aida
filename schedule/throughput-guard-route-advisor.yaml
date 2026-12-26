@@ -5,3 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: '[STUCK-MERGE] #6602 is approved at d040c980 and has not landed for 26 min (approved at d040c98032d7) -> land #6602 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-26T18:15:15.324132240Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-26T18:15:15Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6602 is approved at d040c980 and has not landed for 26 min (approved at d040c98032d7) -> land #6602 (the reconciler shows BLOCKED: wait)'
