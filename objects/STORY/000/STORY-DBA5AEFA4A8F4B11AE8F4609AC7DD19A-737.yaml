@@ -1,0 +1,32 @@
+id: 01a2b0bc-936e-7dd0-910c-33d46a927f44
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-737
+title: 'Review PR-6587: [AI:codex] feat(agent): ask standing seats to describe their goal at launch (STORY-4570)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b089`) for branch `story-1169-describe-line`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6587>
+  - Branch: `story-1169-describe-line` → `main`
+
+  ## Covers
+
+  - STORY-4570
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6587` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T05:04:38.254795927Z
+modified_at: 2026-12-26T05:04:38.254795927Z
+req_type: Story
+filed_at:
+  code_sha: 4cab6f58a52686459095589a366bcad8bf19106f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4cab6f58a52
+  session: 01a2b0893e19
