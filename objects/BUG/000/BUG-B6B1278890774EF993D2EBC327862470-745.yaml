@@ -27,12 +27,12 @@ description: |
   A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
 
   A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T21:22:47.656541040Z
+modified_at: 2026-12-26T23:08:59.559524319Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bd33520
@@ -171,6 +171,11 @@ comments:
   created_at: 2026-12-26T21:22:47.656537119Z
   modified_at: 2026-12-26T21:22:47.656537119Z
   session_id: 01a2b439929c
+- id: 01a2b49d-54d8-7822-8fa2-f32c62770477
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-3021 was In Progress when merge 8712c1b312913cc63e7e8ae9e602dbba2df18236 completed it; verify that no active round remains.'
+  created_at: 2026-12-26T23:08:59.480750963Z
+  modified_at: 2026-12-26T23:08:59.480750963Z
 history:
 - id: 01a2b311-d5db-7a62-a9dd-f56c66c3be8d
   author: joe
@@ -385,6 +390,22 @@ history:
       A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
 
       A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
+- id: 01a2b49d-54d8-7822-8fa2-f3370eed1916
+  author: aida-auto-bump
+  timestamp: 2026-12-26T23:08:59.480756803Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2b49d-5527-7223-b74b-c498a8f9d7ff
+  timestamp: 2026-12-26T23:08:59.559511933Z
+  agent: aida
+  commit_sha: 8712c1b312913cc63e7e8ae9e602dbba2df18236
+  summary: PASS BUG-3021 (BUG-b6b1278890774ef993d2ebc327862470-745) with deferred follow-ups. Round 1 reviewed all five files at 94092082ffbbdae898e42297ffd79faec78d882e against main 923e55048e8f85e2dad5f7507f6b785e1b5501d4. HEAD tree matches df71cb2f5402ee45988f8a89d8ff840fe74686d6. CI pending at review time. Source review and PR-reported runs only. 1. ac0414a9 verified by status_awaiting.rs:1091,1246,1329–1342 and the reported cargo test -p aida-cli-lib --lib -- story_465 status_awaiting awaiting unshipped status_prs. The BUG-3025 test checks the absent scan and empty results. The BUG-3021 Condvar test requires both entries before either proceeds. The PR reports red serial mutations and a debug panic on record_read. The worker checks its thread-local cache flag after the unowned check. The orphan and idle cache reads stay on the caller. 2. acdeb9a8 verified by the PR's five alternating warm runs per build at load 10.0–11.6. Mean wall time fell from 35.4 s to 25.2 s, a 10.2 s reduction against the current 8 s requirement. The launch's untraced list quotes the superseded 20 s ceiling. That ceiling was missed. The generated worksheet and aida show BUG-3021 --full agree on the revised criterion and document the change. 3. ac0b5553 verified by the whitespace-insensitive diff, unchanged result mapping and PR-reported normalized JSON equality in pair 2. The other pairs had changing mail, reviews and orphan state. Both section bodies retain their filters, clock checks and render inputs. The supplied untraced list is addressed by the overlap test, timing table and output comparison. Automated coverage gaps and recovery documentation corrections are deferred below.
+  punted:
+  - 'punted: FAIL — BUG-3021 (BUG-b6b1278890774ef993d2ebc327862470-745). Round 1, head 6b34d95e5f5ad2230c3957acd018a4c4a8e34412. Reviewed the complete landing diff from main 711525a5bc3209dd1847bd0691a576c9a6bc22c6 to tree 520e85e4b02dbd7d041033f0c21f3de15a731c3c. The one intervening base commit does not affect these findings. CI pending at review time. Source review and PR evidence only. acb7fd76 verified by the two scoped spawns and caller execution at status_awaiting.rs:1845, the three-party rendezvous in cargo test -p aida-cli-lib bug_3021_the_awaiting_sections_run_side_by_side, and the PR''s reported M1 and M2 failures. The fixture checks entry only. acdeb9a8 verified by PR measurements on the real project, 35.5/35.9/34.9 s before and 18.6/17.9/17.0 s after, with 17.8 s on the PR binary. The timing evidence is manual. ac390d56 unverified — the PR reports matching sorted JSON apart from elapsed fields, but the initialized-project debug path panics and the worker loses caller cache observations in release builds. The supplied untraced list has new concurrency coverage for acb7fd76. Timing and output parity still lack tests in the diff. BUG-3021 is in-progress. Both the title and sole commit subject claim completion. Fix the cache boundary and cover a populated checkout, or use Refs for partial work.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
@@ -394,3 +415,7 @@ filed_at:
   aida_build_sha: 918a8fcdda5
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T23:08:59.480729144Z
+  completion_sha: 8712c1b312913cc63e7e8ae9e602dbba2df18236
