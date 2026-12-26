@@ -636,6 +636,7 @@ allow_retract = "policy"
 allow_delete = "policy"
 act_on_mail = "policy"
 autosync = "policy"
+archive_automatic_notices = "policy"
 
 [keys.worktree.statusline]
 role_mismatch_warning = "policy"

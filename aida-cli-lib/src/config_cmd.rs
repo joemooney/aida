@@ -691,6 +691,13 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             reason: "resolution involves AIDA_MAILBOX_AUTOSYNC — set via config.toml or env",
         },
     },
+    KnobSpec {
+        section: "mailbox",
+        key: "archive_automatic_notices",
+        doc: "Archive aging automatic notices during session hygiene.",
+        default: "false",
+        edit: EditSafety::Bool { default: false },
+    },
     // --- [advisor]. ---
     KnobSpec {
         section: "advisor",
@@ -3330,6 +3337,8 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                     None => ("true".to_string(), PolicySource::Default),
                 },
             };
+        let notices = config_lookup(cfg.as_ref(), "mailbox", "archive_automatic_notices")
+            .and_then(|v| v.as_bool());
         PolicySection {
             section: "mailbox",
             header: "[mailbox]".to_string(),
@@ -3343,6 +3352,11 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                     key: "autosync",
                     value: autosync_value,
                     source: autosync_source,
+                },
+                PolicyRow {
+                    key: "archive_automatic_notices",
+                    value: notices.unwrap_or(false).to_string(),
+                    source: notices.map_or(PolicySource::Default, |_| PolicySource::ProjectConfig),
                 },
             ],
         }

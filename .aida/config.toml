@@ -809,3 +809,5 @@ enabled = true
 # trace:TASK-b6b1278890774ef993d2ebc327862470-2197
 [mailbox]
 autosync = false
+# Let session hygiene archive aging automatic notices. trace:BUG-3028
+archive_automatic_notices = true

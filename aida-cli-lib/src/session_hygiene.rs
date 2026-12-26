@@ -113,6 +113,7 @@ pub(crate) struct KeepItem {
 // trace:STORY-2351 | ai:claude
 #[derive(Debug, Default)]
 pub(crate) struct HygieneOutcome {
+    pub notices: Option<String>,
     /// `(session, outcome)` per lease the reap touched, as `reap_one` words it.
     pub reap: Vec<(String, String)>,
     pub(crate) visited: Option<SessionVisits>,
@@ -223,7 +224,7 @@ pub(crate) fn route_line(items: &[KeepItem]) -> String {
 /// The human summary printed on stdout.
 // trace:STORY-2351 | ai:claude
 pub(crate) fn render_summary(outcome: &HygieneOutcome, dry_run: bool) -> String {
-    let mut out = String::new();
+    let mut out = outcome.notices.clone().unwrap_or_default();
     let verb = if dry_run { "would reap" } else { "reaped" };
     let reaped = outcome
         .reap
@@ -474,6 +475,7 @@ pub(super) fn finish_hygiene(
     mut outcome: HygieneOutcome,
 ) -> Result<()> {
     outcome.salvageable = salvage_candidates(root, &mut outcome.unknown);
+    outcome.notices = crate::mailbox_store::mail_notice_age::archive(root, opts.dry_run);
     if started.elapsed() >= SOFT_BUDGET && outcome.visited.as_ref().is_none_or(|v| v.complete) {
         outcome.reclaim_skipped = Some(format!(
             "the {}s budget was spent on reap; deferred to the next run",

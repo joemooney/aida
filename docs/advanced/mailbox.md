@@ -82,6 +82,8 @@ publication path as `aida push`. Both honor the mailbox autosync opt-out and
 warn if best-effort mailbox publication fails.
 <!-- trace:BUG-2615 | ai:codex -->
 
+With `[mailbox] archive_automatic_notices = true` (default off), `aida session hygiene` archives automatic notices after two days, or 14 days for urgent notices and replies. Archived notices stay readable with `aida mailbox inbox --archived`.
+
 **Policy.** Projects configure mailbox behaviour in `.aida/config.toml`. The mutation knobs default to `true`; the act-on-mail knob defaults to the safe `surface-and-recommend`:
 
 ```toml

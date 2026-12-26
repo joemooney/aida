@@ -760,6 +760,8 @@ pub(crate) fn sanitize_id(id: &str) -> String {
         .collect()
 }
 
+#[path = "mail_notice_age.rs"]
+pub(crate) mod mail_notice_age;
 #[cfg(test)]
 mod tests {
     use super::*;
