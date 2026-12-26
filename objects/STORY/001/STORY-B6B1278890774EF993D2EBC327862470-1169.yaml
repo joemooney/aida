@@ -20,12 +20,12 @@ description: |
 
   ## Open
   The implementer seat of this project shows no spec although it works on one. First find out whether it took the spec up in a way that does not reach its record; that may be a bug of its own.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T04:31:45.115976271Z
+modified_at: 2026-12-26T05:04:10.779788490Z
 req_type: Story
 comments:
 - id: 01a2b07d-837a-7fa0-a77b-d5864235e7d5
@@ -55,6 +55,12 @@ comments:
   modified_at: 2026-12-26T04:31:45.115976271Z
   session_id: 01a2b0893e19
   harness_version: codex-cli 0.167.0
+- id: 01a2b0bc-281b-76b2-9b28-56611c170873
+  author: aida-publication-done
+  content: Implementer push da40a13e35af declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T05:04:10.779787846Z
+  modified_at: 2026-12-26T05:04:10.779787846Z
+  session_id: 01a2b0893e19
 history:
 - id: 01a2b07d-6b14-7780-9630-f92281fd90a3
   author: joe
@@ -77,6 +83,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b0bc-281b-76b2-9b28-5654ba8d6cae
+  author: aida-publication-done
+  timestamp: 2026-12-26T05:04:10.779785744Z
+  session_id: 01a2b0893e19
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 30a29b37fa8d532aadabdc1dc85469050b711524
   branch: main
