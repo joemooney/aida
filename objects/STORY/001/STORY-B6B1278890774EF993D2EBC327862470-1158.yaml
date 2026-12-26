@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T10:11:35.570016868Z
+modified_at: 2026-12-26T10:18:00.408746634Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -35,9 +35,11 @@ tags:
 - deferred-comment:finding-hash:2ccbe54c
 - deferred-comment:finding-hash:32616a90
 - deferred-comment:finding-hash:3fbf76f1
+- deferred-comment:finding-hash:44ecf5be
 - deferred-comment:finding-hash:475b3eb9
 - deferred-comment:finding-hash:4dbde43b
 - deferred-comment:finding-hash:6dc9a9f9
+- deferred-comment:finding-hash:72507187
 - deferred-comment:finding-hash:74780a01
 - deferred-comment:finding-hash:9390fe4f
 - deferred-comment:finding-hash:94b6e42d
@@ -474,6 +476,30 @@ comments:
   modified_at: 2026-12-26T10:11:35.570010983Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b1db-78a6-74a1-8abf-e08b6de2a4f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:44ecf5be
+
+    from-review:PR-6592
+    Reviewed sha: 5bbaee6963dec16b9043d1b8a82ec61e7434c312
+
+    STORY-HOME-1158 AC1, “same conversation, role, handle and rotation”, dry selection only. The PR promises “within --role if given”. With a direct operator grant delegating advisor, one dead advisor adv-1 and an available conversation, run aida agent new codex --rotate --resume latest --no-exec on a terminal without --role. Expect the advisor preview. agent_launch.rs:1293–1303,1372 and role.rs:957–969 infer operator. The new launch_role at 2888–2897,2955,3105 passes that role into RestoreAsk at 3517. agent_restore_proof.rs:146–154 finds no match. With --resume adv-1, line 185 asks to drop flags the caller never supplied. Both vendors share the path. Preserve the typed option through dispatch and add a direct-grant terminal case alongside the piped argv tests. This persists from 94432e4a6b5. Base c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f rejected the triple in agent_launch_args.rs:1377,1395.
+  created_at: 2026-12-26T10:18:00.230950299Z
+  modified_at: 2026-12-26T10:18:00.230950299Z
+  session_id: 01a2b1d87272
+- id: 01a2b1db-7958-75c2-bf75-d0ce50875c0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72507187
+
+    from-review:PR-6592
+    Reviewed sha: 5bbaee6963dec16b9043d1b8a82ec61e7434c312
+
+    STORY-HOME-1158 rule 6, “every command printed works as printed”. With a valid advisor delegation and a unique ended codex-11 advisor row carrying a native ID, no pid_start and a deleted worktree, run aida agent new codex --rotate --resume codex-11 --no-exec. Expect a refusal explaining that the missing directory also prevents plain resume. Proof runs first at agent_restore_proof.rs:297–304. The new advice at 246–247,273–281 offers aida agent new codex --resume codex-11 as the remaining option. agent_launch.rs:1602–1608 refuses that command because the recorded worktree is gone, as on c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f. Check the directory before suggesting that fallback and combine the missing-identity and missing-worktree fixtures. This persists from 94432e4a6b5.
+  created_at: 2026-12-26T10:18:00.408742515Z
+  modified_at: 2026-12-26T10:18:00.408742515Z
+  session_id: 01a2b1d87272
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
