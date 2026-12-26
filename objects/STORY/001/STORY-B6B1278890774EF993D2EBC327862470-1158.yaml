@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T10:04:02.403026532Z
+modified_at: 2026-12-26T10:04:16.434032347Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -461,6 +461,12 @@ comments:
   created_at: 2026-12-26T10:02:32.243869070Z
   modified_at: 2026-12-26T10:02:32.243869070Z
   session_id: 01a2b1ca5a13
+- id: 01a2b1ce-e85b-7fd1-8408-75e315119cb9
+  author: joe
+  content: 'Deferred from the approved review of PR 6592 (head 94432e4a6b5), first commit of part 2b-2: (1) from an operator terminal the role is filled from the grant before the restore sees it, so the dry restore wrongly refuses; only a typed role may count. (2) The refusal text recommends the plain resume although the recorded directory is gone. Also fixed for 2b-2: containment posture comes from the row''s role.'
+  created_at: 2026-12-26T10:04:16.434032347Z
+  modified_at: 2026-12-26T10:04:16.434032347Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
