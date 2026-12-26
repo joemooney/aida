@@ -12,12 +12,12 @@ description: |
   1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
   2. The guide that describes `aida vendor run` says the same in one or two sentences.
   3. No change of the sandbox, the request or the answer.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T23:25:19.598266154Z
-modified_at: 2026-12-26T12:58:41.621024265Z
+modified_at: 2026-12-26T13:27:12.669780925Z
 req_type: Bug
 comments:
 - id: 01a2b26e-9814-7cf0-8808-10dc00fc4de4
@@ -33,6 +33,12 @@ comments:
   modified_at: 2026-12-26T12:58:41.621024265Z
   session_id: 01a2b241b0f5
   harness_version: codex-cli 0.167.0
+- id: 01a2b288-b21d-7192-a12f-9a3743f9495e
+  author: aida-publication-done
+  content: Implementer push c9ffb4a05928 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T13:27:12.669780144Z
+  modified_at: 2026-12-26T13:27:12.669780144Z
+  session_id: 01a2b241b0f5
 history:
 - id: 01a2b22e-8f73-77f3-963f-7aeaf0268e7a
   author: joe
@@ -81,6 +87,14 @@ history:
   session_id: 01a2b241b0f5
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b288-b21d-7192-a12f-9a2025290b2f
+  author: aida-publication-done
+  timestamp: 2026-12-26T13:27:12.669775660Z
+  session_id: 01a2b241b0f5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
   branch: main
