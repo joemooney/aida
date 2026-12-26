@@ -1,5 +1,6 @@
 id: 01a2b454-7a06-7252-b10a-aca5518b309b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1178
+agreed_id: STORY-4595
 title: Delete old mail for good, with a compressed archive on disk first
 description: |
   Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
@@ -24,6 +25,13 @@ feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
 modified_at: 2026-12-26T21:49:24.870593586Z
 req_type: Story
+history:
+- id: 01a2b458-8d1f-7900-96cc-7545855231b0
+  author: joe
+  timestamp: 2026-12-26T21:53:51.903460762Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
