@@ -1,0 +1,33 @@
+id: 01a2b476-8e52-71e0-829c-703e8e54671d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-761
+agreed_id: BUG-3038
+title: aida awaiting says no role mail although a queued mail waits for the role
+description: |
+  `aida awaiting` reports 0 unread role mail although a mail to that role waits, sent before any session held the role.
+
+  Seen on 2026-12-26 in a fresh project with two mails, one to `advisor` and one to `product`: the restored advisor session got 0 from `aida awaiting`, 1 from `aida mailbox list`, and `aida mailbox inbox` showed the mail.
+
+  Cause, read in the code, not run: such a mail is stored as a queued delivery (`queued_for_role`, no reader yet). Only a binding read takes it: `aida mailbox inbox` and the per-turn notice. `aida awaiting`, status and the status line never take it, which is intended, but they also do not say that one waits. `pending_deliveries()` in `mailbox_view.rs` already has the number; only the wake feed uses it.
+
+  This is not BUG-3032: no allowance is involved.
+
+  ## Acceptance Criteria
+  - [ ] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
+  - [ ] `aida awaiting` still takes no queued mail; after it the mail is still queued.
+  - [ ] With no queued mail nothing is added to the output.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T22:26:38.290834656Z
+modified_at: 2026-12-26T22:26:38.290834656Z
+req_type: Bug
+filed_at:
+  code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 923e55048e8
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
