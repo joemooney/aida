@@ -810,7 +810,7 @@ fn setup_block_references_target_project_not_binary_repo() {
 // ahead of the default branch — that silently starts a second lineage
 // containing none of the reviewed work. trace:BUG-1525 | ai:claude
 
-fn brief_git(root: &std::path::Path, args: &[&str]) {
+fn brief_git(root: &std::path::Path, args: &[&str]) -> String {
     let output = crate::test_git::git_command()
         .args(args)
         .current_dir(root)
@@ -823,6 +823,7 @@ fn brief_git(root: &std::path::Path, args: &[&str]) {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+    String::from_utf8(output.stdout).unwrap()
 }
 
 fn brief_init_repo(root: &std::path::Path) {
@@ -833,6 +834,70 @@ fn brief_init_repo(root: &std::path::Path) {
     std::fs::write(root.join("README.md"), "seed\n").unwrap();
     brief_git(root, &["add", "README.md"]);
     brief_git(root, &["commit", "-m", "seed"]);
+}
+
+// trace:BUG-3019 | ai:codex
+fn bug_3019_prompt(seat: &std::path::Path, bodies: &[&str]) -> String {
+    let brief = |body: &str| PickupBrief {
+        path: Default::default(),
+        body: body.to_string(),
+        consume: false,
+    };
+    let briefs: Vec<_> = bodies.iter().copied().map(brief).collect();
+    let mut prompt = "start".to_string();
+    copy_pickup_briefs(seat, seat, &mut prompt, &briefs);
+    lead_with_pickup_briefs(&mut prompt, "", &briefs);
+    prompt
+}
+#[test]
+fn bug_3019_brief_files() {
+    use std::fs;
+    let temp = tempfile::tempdir().unwrap();
+    let seat = temp.path();
+    brief_init_repo(seat);
+    let first = ".aida/pickup-brief-1.md";
+    let second = ".aida/pickup-brief-2.md";
+    let body = "patch  \n\tline\n\n";
+    assert_eq!(bug_3019_prompt(seat, &[]), "start");
+    assert!(!seat.join(first).exists());
+    let inline = bug_3019_prompt(seat, &[body]);
+    assert!(!seat.join(first).exists());
+    assert!(inline.contains("patch") && !inline.contains(first));
+    fs::write(seat.join(".gitignore"), include_str!("../../../.gitignore")).unwrap();
+    let prompt = bug_3019_prompt(seat, &[body]);
+    assert_eq!(fs::read(seat.join(first)).unwrap(), body.as_bytes());
+    assert_eq!(prompt.matches(first).count(), 1);
+    assert!(prompt.contains("END OF THE PICKUP BRIEF.\n\nThe brief above"));
+    let prompt = bug_3019_prompt(seat, &[body, "two"]);
+    assert!(prompt.contains(first) && prompt.contains(second));
+    assert_eq!(fs::read_to_string(seat.join(second)).unwrap(), "two");
+    assert!(!brief_git(seat, &["status", "--porcelain"]).contains("pickup-brief"));
+    brief_git(seat, &["add", "-f", first]);
+    assert!(!bug_3019_prompt(seat, &["new"]).contains(first));
+    assert_eq!(fs::read(seat.join(first)).unwrap(), body.as_bytes());
+}
+
+#[test]
+fn bug_3019_brief_links() {
+    use std::{fs, os::unix::fs::symlink};
+    let temp = tempfile::tempdir().unwrap();
+    let seat = temp.path().join("seat");
+    fs::create_dir(&seat).unwrap();
+    brief_init_repo(&seat);
+    fs::write(seat.join(".gitignore"), ".aida/*\n").unwrap();
+    let outside = temp.path().join("outside");
+    fs::write(&outside, "keep").unwrap();
+    let file = seat.join(".aida/pickup-brief-1.md");
+    fs::create_dir(seat.join(".aida")).unwrap();
+    symlink(&outside, &file).unwrap();
+    bug_3019_prompt(&seat, &["patch"]);
+    assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
+    assert!(file.symlink_metadata().unwrap().is_file());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "patch");
+    fs::remove_dir_all(seat.join(".aida")).unwrap();
+    symlink(temp.path(), seat.join(".aida")).unwrap();
+    assert!(!bug_3019_prompt(&seat, &["patch"]).contains("pickup-brief"));
+    assert!(!file.exists());
 }
 
 /// A spec with an existing branch carrying commits ahead of `main` gets a

@@ -1295,6 +1295,40 @@ pub(crate) fn lead_with_pickup_briefs(prompt: &mut String, conflict: &str, brief
     *prompt = blocks.join("\n\n");
 }
 
+// trace:BUG-3019 | ai:codex
+pub(crate) fn copy_pickup_briefs(
+    main: &std::path::Path,
+    seat: &std::path::Path,
+    prompt: &mut String,
+    briefs: &[PickupBrief],
+) {
+    use std::io::Write;
+    use std::os::fd::AsRawFd;
+    let mut notices = String::new();
+    for (index, brief) in briefs.iter().enumerate() {
+        let relative = format!(".aida/pickup-brief-{}.md", index + 1);
+        let write = || -> Result<()> {
+            let path = std::path::Path::new(&relative);
+            crate::seat_clone::require_ignored(main, seat, &relative)?;
+            let parent = crate::punt::seat_handshake_parent(seat, &seat.join(path), true)?
+                .context("cannot open the seat's .aida directory")?;
+            let dir = format!("/proc/self/fd/{}", parent.as_raw_fd());
+            let mut file = tempfile::NamedTempFile::new_in(&dir)?;
+            file.write_all(brief.body.as_bytes())?;
+            file.persist(std::path::Path::new(&dir).join(path.file_name().unwrap()))
+                .map_err(|err| err.error)?;
+            Ok(())
+        };
+        match write() {
+            Ok(()) => notices.push_str(&format!(
+                "The brief above is also in this file in your working folder, byte for byte: `{relative}`. Copy patches and code from the file, not from this text.\n\n"
+            )),
+            Err(error) => eprintln!("warning: cannot copy pickup brief to {relative}: {error:#}"),
+        }
+    }
+    prompt.insert_str(0, &notices);
+}
+
 pub(crate) fn consume_pickup_briefs(briefs: &[PickupBrief]) {
     for brief in briefs.iter().filter(|brief| brief.consume) {
         let acknowledge = || -> Result<()> {

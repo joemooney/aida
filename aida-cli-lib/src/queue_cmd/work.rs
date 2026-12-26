@@ -7164,6 +7164,12 @@ pub(crate) fn handle_queue_work(
             if !briefs.is_empty() {
                 prompt = crate::vendors::headless::expand_invocation(launch_vendor, prompt);
             }
+            crate::brief::copy_pickup_briefs(
+                &project_root,
+                &lease.worktree_path,
+                &mut prompt,
+                &briefs,
+            );
             crate::brief::lead_with_pickup_briefs(&mut prompt, &conflict_task, &briefs);
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);
