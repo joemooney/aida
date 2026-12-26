@@ -1,0 +1,33 @@
+id: 01a2b311-6223-76d2-8cdf-a5322617bccf
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-745
+agreed_id: BUG-3021
+title: aida awaiting takes 36 to 82 seconds because it reads the same lease files hundreds of times
+description: |
+  Every seat runs `aida awaiting` when it starts. Measured in this project on 2026-12-26, read-only: 82 s cold, 36 to 42 s warm, of that about 28 s CPU. The mailbox is not the cause (measured, BUG-2986).
+
+  ## Where the time goes (one warm run, 42 s)
+  - AIDA itself, about 23 s: the same small files are read again and again. Each of the 213 session leases is opened about 330 times in one run (69,000 opens), each transcript of a seat up to 712 times (67,000), the gate ledger 20,000 times.
+  - Child processes, about 19 s, one after another: 919 git calls (14.5 s) and 13 bwrap probes (4.8 s). `git cherry` 52 calls 6.6 s; the same `git ls-tree` of the review ledger 188 times and `git rev-parse HEAD` 196 times, together 2.9 s; `git worktree list` 75 calls 1.0 s.
+
+  ## Acceptance criteria
+  1. One run of `aida awaiting` reads the session leases and the list of worktrees once, or a small fixed number of times, not once per item. A test counts the reads and goes red if an item adds one.
+  2. In this project a warm run takes 20 s or less. The measured times before and after are in the pull request.
+  3. The output is the same as before for the same state.
+
+  ## Not here
+  A cache file that `aida awaiting` writes; the git cherry answers and the review ledger reads come later, only if 1 is not enough.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T15:56:30.627040113Z
+modified_at: 2026-12-26T15:56:30.627040113Z
+req_type: Bug
+filed_at:
+  code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 918a8fcdda5
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
