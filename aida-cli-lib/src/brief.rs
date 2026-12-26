@@ -1295,6 +1295,9 @@ pub(crate) fn lead_with_pickup_briefs(prompt: &mut String, conflict: &str, brief
     *prompt = blocks.join("\n\n");
 }
 
+/// Name a byte-exact copy of the one delivered brief in the seat. Several
+/// briefs stay text only: "the brief above" would be ambiguous, and every
+/// copy would lengthen the prompt. Nothing in the seat is replaced.
 // trace:BUG-3019 | ai:codex
 pub(crate) fn copy_pickup_briefs(
     main: &std::path::Path,
@@ -1304,29 +1307,35 @@ pub(crate) fn copy_pickup_briefs(
 ) {
     use std::io::Write;
     use std::os::fd::AsRawFd;
-    let mut notices = String::new();
-    for (index, brief) in briefs.iter().enumerate() {
-        let relative = format!(".aida/pickup-brief-{}.md", index + 1);
-        let write = || -> Result<()> {
-            let path = std::path::Path::new(&relative);
-            crate::seat_clone::require_ignored(main, seat, &relative)?;
-            let parent = crate::punt::seat_handshake_parent(seat, &seat.join(path), true)?
-                .context("cannot open the seat's .aida directory")?;
-            let dir = format!("/proc/self/fd/{}", parent.as_raw_fd());
-            let mut file = tempfile::NamedTempFile::new_in(&dir)?;
-            file.write_all(brief.body.as_bytes())?;
-            file.persist(std::path::Path::new(&dir).join(path.file_name().unwrap()))
-                .map_err(|err| err.error)?;
-            Ok(())
-        };
-        match write() {
-            Ok(()) => notices.push_str(&format!(
-                "The brief above is also in this file in your working folder, byte for byte: `{relative}`. Copy patches and code from the file, not from this text.\n\n"
-            )),
-            Err(error) => eprintln!("warning: cannot copy pickup brief to {relative}: {error:#}"),
+    let [brief] = briefs else { return };
+    let body = brief.body.as_bytes();
+    let digest = crate::gate::dispatch_io::sha256_hex(body);
+    let name = format!("pickup-brief-{}.md", &digest[..12]);
+    let relative = format!(".aida/{name}");
+    let write = || -> Result<()> {
+        crate::seat_clone::require_ignored(main, seat, &relative)?;
+        let parent = crate::punt::seat_handshake_parent(seat, &seat.join(&relative), true)?
+            .context("cannot open the seat's .aida directory")?;
+        let dir = std::path::PathBuf::from(format!("/proc/self/fd/{}", parent.as_raw_fd()));
+        let mut file = tempfile::NamedTempFile::new_in(&dir)?;
+        file.write_all(body)?;
+        match file.persist_noclobber(dir.join(&name)) {
+            Ok(_) => Ok(()),
+            // A relaunch finds its own copy; anything else is not ours.
+            Err(err) if err.error.kind() == std::io::ErrorKind::AlreadyExists => {
+                let same = read_pickup_brief(&dir.join(&name))? == brief.body;
+                anyhow::ensure!(same, "a different file is already there");
+                Ok(())
+            }
+            Err(err) => Err(err.error.into()),
         }
+    };
+    match write() {
+        Ok(()) => prompt.insert_str(0, &format!(
+            "The brief above is also in this file in your working folder, byte for byte: `{relative}`. Copy patches and code from the file, not from this text.\n\n"
+        )),
+        Err(error) => eprintln!("warning: cannot copy pickup brief to {relative}: {error:#}"),
     }
-    prompt.insert_str(0, &notices);
 }
 
 pub(crate) fn consume_pickup_briefs(briefs: &[PickupBrief]) {

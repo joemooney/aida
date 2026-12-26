@@ -837,44 +837,58 @@ fn brief_init_repo(root: &std::path::Path) {
 }
 
 // trace:BUG-3019 | ai:codex
-fn bug_3019_prompt(seat: &std::path::Path, bodies: &[&str]) -> String {
-    let brief = |body: &str| PickupBrief {
+fn bug_3019_brief(body: &&str) -> PickupBrief {
+    PickupBrief {
         path: Default::default(),
         body: body.to_string(),
         consume: false,
-    };
-    let briefs: Vec<_> = bodies.iter().copied().map(brief).collect();
+    }
+}
+
+fn bug_3019_prompt(seat: &std::path::Path, bodies: &[&str]) -> String {
+    let briefs: Vec<_> = bodies.iter().map(bug_3019_brief).collect();
     let mut prompt = "start".to_string();
     copy_pickup_briefs(seat, seat, &mut prompt, &briefs);
     lead_with_pickup_briefs(&mut prompt, "", &briefs);
     prompt
 }
+/// The one name a brief gets: the first 12 hex digits of its sha256.
+fn bug_3019_name(body: &str) -> String {
+    let digest = crate::gate::dispatch_io::sha256_hex(body.as_bytes());
+    format!(".aida/pickup-brief-{}.md", &digest[..12])
+}
+
 #[test]
 fn bug_3019_brief_files() {
     use std::fs;
     let temp = tempfile::tempdir().unwrap();
     let seat = temp.path();
     brief_init_repo(seat);
-    let first = ".aida/pickup-brief-1.md";
-    let second = ".aida/pickup-brief-2.md";
     let body = "patch  \n\tline\n\n";
+    let first = &bug_3019_name(body);
     assert_eq!(bug_3019_prompt(seat, &[]), "start");
-    assert!(!seat.join(first).exists());
     let inline = bug_3019_prompt(seat, &[body]);
     assert!(!seat.join(first).exists());
     assert!(inline.contains("patch") && !inline.contains(first));
     fs::write(seat.join(".gitignore"), include_str!("../../../.gitignore")).unwrap();
-    let prompt = bug_3019_prompt(seat, &[body]);
-    assert_eq!(fs::read(seat.join(first)).unwrap(), body.as_bytes());
-    assert_eq!(prompt.matches(first).count(), 1);
-    assert!(prompt.contains("END OF THE PICKUP BRIEF.\n\nThe brief above"));
-    let prompt = bug_3019_prompt(seat, &[body, "two"]);
-    assert!(prompt.contains(first) && prompt.contains(second));
-    assert_eq!(fs::read_to_string(seat.join(second)).unwrap(), "two");
+    // Several briefs: no file, and the prompt of a pickup without copies.
+    let two = [body, "two"];
+    let mut plain = "start".to_string();
+    lead_with_pickup_briefs(&mut plain, "", &two.each_ref().map(bug_3019_brief));
+    assert_eq!(bug_3019_prompt(seat, &two), plain);
+    assert!(!seat.join(first).exists());
+    // One brief, and the same one again on a relaunch.
+    for _ in 0..2 {
+        let prompt = bug_3019_prompt(seat, &[body]);
+        assert_eq!(fs::read(seat.join(first)).unwrap(), body.as_bytes());
+        assert_eq!(prompt.matches(first).count(), 1);
+        assert!(prompt.contains("END OF THE PICKUP BRIEF.\n\nThe brief above"));
+    }
     assert!(!brief_git(seat, &["status", "--porcelain"]).contains("pickup-brief"));
-    brief_git(seat, &["add", "-f", first]);
-    assert!(!bug_3019_prompt(seat, &["new"]).contains(first));
-    assert_eq!(fs::read(seat.join(first)).unwrap(), body.as_bytes());
+    // A file of that name with other bytes is somebody's: kept, not named.
+    fs::write(seat.join(first), "mine").unwrap();
+    assert!(!bug_3019_prompt(seat, &[body]).contains(first));
+    assert_eq!(fs::read_to_string(seat.join(first)).unwrap(), "mine");
 }
 
 #[test]
@@ -886,14 +900,13 @@ fn bug_3019_brief_links() {
     brief_init_repo(&seat);
     fs::write(seat.join(".gitignore"), ".aida/*\n").unwrap();
     let outside = temp.path().join("outside");
-    fs::write(&outside, "keep").unwrap();
-    let file = seat.join(".aida/pickup-brief-1.md");
+    fs::write(&outside, "patch").unwrap();
+    let file = seat.join(bug_3019_name("patch"));
     fs::create_dir(seat.join(".aida")).unwrap();
     symlink(&outside, &file).unwrap();
-    bug_3019_prompt(&seat, &["patch"]);
-    assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
-    assert!(file.symlink_metadata().unwrap().is_file());
-    assert_eq!(fs::read_to_string(&file).unwrap(), "patch");
+    // Even a link to the same bytes is not used and not replaced.
+    assert!(!bug_3019_prompt(&seat, &["patch"]).contains("pickup-brief"));
+    assert!(file.symlink_metadata().unwrap().is_symlink());
     fs::remove_dir_all(seat.join(".aida")).unwrap();
     symlink(temp.path(), seat.join(".aida")).unwrap();
     assert!(!bug_3019_prompt(&seat, &["patch"]).contains("pickup-brief"));
