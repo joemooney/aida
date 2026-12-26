@@ -1287,6 +1287,7 @@ fn ask_open_questions(
 // trace:STORY-4486 | ai:codex
 fn agent_new_role_and_posture(
     options: &AgentNewOptions,
+    vendor: &str,
     has_spec: bool,
     terminal: bool,
 ) -> Result<(Option<String>, bool)> {
@@ -1299,7 +1300,15 @@ fn agent_new_role_and_posture(
     } else {
         None
     };
-    let typed = options.role.as_deref();
+    // A restore without `--role` takes its row's, posture included.
+    let target = options
+        .resume
+        .as_deref()
+        .filter(|_| restoring && options.role.is_none());
+    let from_row = target.and_then(|t| {
+        crate::agent_restore_proof::restore_row_role(options.cwd.as_deref(), vendor, t)
+    });
+    let typed = options.role.as_deref().or(from_row.as_deref());
     let role = role::agent_new_role(typed, has_spec, terminal, grant.as_ref());
     if let (None, Some(entered)) = (typed, &role) {
         eprintln!("role: {entered} (from aida role enter)");
@@ -1372,8 +1381,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         _ => None,
     };
     let has_spec = spec.is_some() || codex_bg.is_some_and(Option::is_some);
+    let vendor = cmd.launch_vendor().as_str();
     let (role, role_uncontained) =
-        agent_new_role_and_posture(options, has_spec, std::io::stdin().is_terminal())?;
+        agent_new_role_and_posture(options, vendor, has_spec, std::io::stdin().is_terminal())?;
     if role_uncontained {
         eprintln!(
             "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
@@ -3461,21 +3471,21 @@ pub(crate) fn agent_new_with_config_wake(
         config_rotate,
         std::io::stdin().is_terminal(),
     );
-    // `--rotate --resume` restores a crashed seat (only its `--no-exec` checks
-    // so far); the config default leaves a resume unsupervised. trace:STORY-HOME-1158 | ai:claude
-    let mut restore = None;
+    // `--rotate --resume` restores a crashed seat; the config default leaves
+    // a resume unsupervised. trace:STORY-HOME-1158 | ai:claude
+    let (mut restore, mut restored) = (None, None);
     anyhow::ensure!(
         !(rotate && explicit_rotate && noexec) || resume.direct_target.is_some(),
         "`--rotate` takes `--no-exec` only with `--resume`, to check a restore"
     );
     if rotate && resume.direct_target.is_some() {
-        crate::agent_rotation::refuse_rotating_resume(explicit_rotate && !noexec)
-            .map_err(anyhow::Error::msg)?;
         match explicit_rotate {
             true => restore = resume.direct_target.take(),
-            false => eprintln!("  rotation: off for a resumed session"),
+            false => {
+                eprintln!("  rotation: off for a resumed session");
+                rotate = false;
+            }
         }
-        rotate = false;
     }
     // A supervised launch starts a new session, so the resume picker never
     // turns it into an unsupervised resume.
@@ -3519,7 +3529,12 @@ pub(crate) fn agent_new_with_config_wake(
         #[rustfmt::skip]
         let ask = restore::RestoreAsk { role: role.as_deref(), spec: spec.is_some(), bg: false, cwd, name: name.as_deref(), seat: seat.as_deref() };
         let (row, dir) = restore::restore_checks(&project_root, config.agent_type, target, &ask)?;
-        return restore::print_restore_checked(&row, &dir);
+        restore::print_restore_checked(&row, &dir, noexec);
+        if noexec {
+            return Ok(());
+        }
+        config.delegate_seats = row.delegate_seats.clone();
+        restored = Some(restore::restore_plan(&project_root, row, dir));
     }
 
     // BUG-408: `--show-context` is a PURE PREVIEW. Render the launch-context
@@ -3678,18 +3693,22 @@ pub(crate) fn agent_new_with_config_wake(
     // A launch that fails before its child spawns releases its handle.
     // trace:STORY-1843 | ai:claude
     let mut handle_guard = crate::agent_handle::LaunchReservationGuard::new(&project_root);
-    let (mut plan, mut setup_receipt) = prepare_agent_launch_attempt(
-        &project_root,
-        role,
-        spec,
-        config.agent_type,
-        name,
-        cwd,
-        // trace:BUG-2169 | ai:claude
-        launch_wants_seat_clone(&config),
-    )?;
-    plan.seat = seat.clone(); // trace:STORY-2745 | ai:claude
-                              // trace:BUG-2169 | ai:claude
+    // A restore's relay run binds the row's handle: no launcher reservation. trace:STORY-HOME-1158 | ai:claude
+    let (mut plan, mut setup_receipt) = match restored {
+        Some(plan) => (plan, None),
+        None => prepare_agent_launch_attempt(
+            &project_root,
+            role,
+            spec,
+            config.agent_type,
+            name,
+            cwd,
+            // trace:BUG-2169 | ai:claude
+            launch_wants_seat_clone(&config),
+        )?,
+    };
+    plan.seat = seat.clone().or(plan.seat.take()); // trace:STORY-2745 | ai:claude
+                                                   // trace:BUG-2169 | ai:claude
     {
         let _composition = wrapper.then(session::ClaudeWrapperComposition::enter);
         rescope_contained_settings(&mut config, &plan.launch_cwd, plan.role.as_deref())?;

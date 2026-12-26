@@ -353,6 +353,18 @@ option that binds the mail seat. `aida agent list` shows the registry seat
 binding separately from the role label.
 <!-- trace:BUG-2625 | ai:codex -->
 
+**Restoring a crashed seat.** `aida agent new <claude|codex> --rotate --resume
+<handle|latest>` restores a seat whose process died. AIDA first proves the old
+process gone, then resumes its conversation in the seat's own directory under
+its handle and role; later generations start fresh from the handoff. Run `aida
+role enter <role>` first: the restored seat takes its permissions from that
+grant, not the old one, and its delegated seats from its row (a typed
+`--delegate-seat` is not used); background tasks of the old process do not come
+back. Unread mail to its handle is kept; mail to its role or seat is not handed
+over yet. `--no-exec` runs the checks and starts nothing. A conversation opened
+by hand outside AIDA is not seen.
+<!-- trace:STORY-HOME-1158 | ai:claude -->
+
 Use `aida agent list --mail` for local live agents' `aida mailbox send --to`
 addresses. Add `--format json` for the same rows as JSON.
 

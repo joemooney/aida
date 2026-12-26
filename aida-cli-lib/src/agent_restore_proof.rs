@@ -92,11 +92,26 @@ pub(crate) fn prove_holder_gone(
     };
     judge(chosen, Relation::Chosen)?;
     for row in rows.iter().filter(|row| row.id != chosen.id) {
-        if let Some(relation) = relation(row, chosen) {
-            judge(row, relation)?;
+        match relation(row, chosen) {
+            Some(Relation::SameSeat) if own_role_shell(row, &observe) => {}
+            Some(relation) => judge(row, relation)?,
+            None => {}
         }
     }
     Ok(())
+}
+
+/// Whether `row` is the role entry of this restore's own shell (an ancestor pid, same start
+/// if recorded): it holds the role, not the seat. trace:STORY-HOME-1158 | ai:claude
+fn own_role_shell(
+    row: &AgentRegistryEntry,
+    observe: &impl Fn(&AgentRegistryEntry) -> Verdict,
+) -> bool {
+    row.source == "role-enter"
+        && aida_core::liveness::walk_ancestor_pids(std::process::id()).contains(&row.pid)
+        && row
+            .process_identity()
+            .is_none_or(|_| observe(row) == Verdict::Alive)
 }
 
 /// The relation of `row` to `chosen`, if any; a missing value never matches.
@@ -246,6 +261,8 @@ pub(crate) fn prove_restorable(
 fn refusal(e: &HolderNotGone, chosen: &AgentRegistryEntry) -> String {
     let (id, resume) = (&chosen.id, resume_steps(chosen));
     match e.why {
+        // A role entry of another terminal. trace:STORY-HOME-1158 | ai:claude
+        NotGone::Alive if e.name.as_deref().is_some_and(|n| n.starts_with("role:")) => format!("{e} (row {}), so {id} is not restored; that is another terminal that entered the role: close it, then run the restore again with the row ID {id}", e.id),
         NotGone::Alive => format!("{e} (row {}), so {id} is not restored; end that session in its own window, then run the restore again with the row ID {id}", e.id),
         NotGone::NoProcessIdentity if !resumable(chosen) => format!("{e}, so {id} cannot be restored with rotation; {resume}"),
         NotGone::NoProcessIdentity => format!("{e}, so {id} cannot be restored with rotation; only the resume without rotation remains: {resume}"),
@@ -254,17 +271,51 @@ fn refusal(e: &HolderNotGone, chosen: &AgentRegistryEntry) -> String {
     }
 }
 
-/// The `--no-exec` form of a restore: what would start, and that only the
-/// checks exist. trace:STORY-HOME-1158 | ai:claude
+/// The line before a restore starts; `--no-exec` adds that nothing started.
+/// trace:STORY-HOME-1158 | ai:claude
 #[rustfmt::skip]
-pub(crate) fn print_restore_checked(row: &AgentRegistryEntry, dir: &Path) -> anyhow::Result<()> {
+pub(crate) fn print_restore_checked(row: &AgentRegistryEntry, dir: &Path, noexec: bool) {
     let (handle, role, seen) = (row.name.as_deref().unwrap_or(&row.id), row.role.as_deref().unwrap_or("-"), row.last_active_at.to_rfc3339());
-    let lines = [format!("restoring {handle} ({role}, {}), last seen {seen}, in {}", row.agent_type, dir.display()),
-        "the checks passed; this version does not start a restore yet".to_string()];
+    let mut lines = vec![format!("restoring {handle} ({role}, {}), last seen {seen}, in {}", row.agent_type, dir.display())];
+    lines.extend(noexec.then(|| "the checks passed; --no-exec starts nothing".to_string()));
     #[cfg(test)]
     PRINTED.with(|p| p.borrow_mut().extend(lines.iter().cloned()));
     lines.iter().for_each(|line| eprintln!("  {line}"));
-    Ok(())
+}
+
+/// A restore's launch, from its row only; `launch_cwd` holds its conversation.
+pub(crate) fn restore_plan(
+    project_root: &Path,
+    row: AgentRegistryEntry,
+    launch_cwd: std::path::PathBuf,
+) -> crate::agent_launch::AgentLaunchPlan {
+    crate::agent_launch::AgentLaunchPlan {
+        project_root: project_root.into(),
+        launch_cwd,
+        native_session_id: conversation(&row).map(str::to_owned),
+        resumed_from: Some(row.id),
+        role: row.role,
+        role_instance: crate::role::RoleInstanceKind::Driver,
+        seat: row.seat,
+        current_spec: None,
+        name: row.name.unwrap_or_default(),
+        lease_id: None,
+    }
+}
+
+/// The row's role for a restore without `--role`, posture included; `None`: the checks refuse.
+pub(crate) fn restore_row_role(cwd: Option<&Path>, vendor: &str, target: &str) -> Option<String> {
+    let base = cwd
+        .map_or_else(std::env::current_dir, |cwd| Ok(cwd.into()))
+        .ok()?;
+    let root = crate::agent_registry_root::agent_launch_project_root_from(
+        &crate::agent_registry_root::find_aida_project_root_from(&base).ok()?,
+    );
+    let rows = load_rows(&root).ok()?;
+    find_restore_row(&rows, vendor, target, None)
+        .ok()?
+        .role
+        .clone()
 }
 
 #[cfg(test)]
@@ -573,7 +624,7 @@ pub(crate) mod tests {
         let mut rows = vec![
             talking("r1", 1, "Adv-1", "advisor", 1), talking("r2", 2, "adv-1", "advisor", 2),
             talking("r3", 3, "prod-1", "product", 3), talking("r4", 4, "adv-1", "advisor", 9),
-            talking("r5", 5, "adv-1", "advisor", 8),
+            talking("r5", 5, "adv-1", "advisor", 8), talking("r6", 6, "adv-2", "advisor", 5),
         ];
         rows[0].ended_at = Some(rows[0].started_at);
         rows[3].agent_type = "codex".into();
@@ -585,7 +636,8 @@ pub(crate) mod tests {
         let none = find("nobody", None).unwrap_err();
         assert!(none.contains("no claude session") && none.contains("`nobody`"), "{none}");
         let got = [find("r1", None), find("ADV-1", None), find("latest", None), find("latest", Some("Advisor"))];
-        assert_eq!(got, [Ok("r1"), Ok("r2"), Ok("r3"), Ok("r2")]);
+        // Two dead advisors under different handles: `latest` takes the newer one.
+        assert_eq!(got, [Ok("r1"), Ok("r2"), Ok("r6"), Ok("r6")]);
     }
 
     #[test]

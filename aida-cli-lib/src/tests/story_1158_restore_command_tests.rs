@@ -28,7 +28,7 @@ fn fixture() -> Option<Fx> {
     [project.join(".aida"), wt.clone(), project.join("other")].map(mkdir);
     std::fs::write(project.join(".aida/config.toml"), "").unwrap();
     std::env::set_current_dir(project.join("other")).unwrap(); // trace:STORY-HOME-1158 | ai:claude
-    ["claude", "codex"].map(|v| crate::test_exec::write_executable(&base.join(v), "#!/bin/sh\nexit 0\n"));
+    ["claude", "codex"].map(|v| crate::test_exec::write_executable(&base.join(v), "#!/bin/sh\necho \"$PWD $AIDA_AGENT_NAME $*\" >> \"$0.log\"\n"));
     Some(Fx { _tmp: tmp, project, wt, path: format!("{}:/usr/bin:/bin", base.display()) })
 }
 
@@ -48,17 +48,37 @@ fn seat(fx: &Fx, vendor: &str, id: &str, pid: u32, secs: i64) -> AgentRegistryEn
     row
 }
 
-/// `aida agent new <vendor> --rotate --no-exec <args>`, parsed and
-/// dispatched: what the dry restore printed, or the refusal.
-#[rustfmt::skip]
+/// `aida agent new <vendor> --rotate --no-exec <args>`: what it printed, or the refusal.
 fn dry(vendor: &str, args: &str) -> Result<Vec<String>, String> {
+    launch(vendor, &format!("--no-exec {args}"))
+}
+
+/// `aida agent new <vendor> --rotate <args>`, parsed and dispatched.
+#[rustfmt::skip]
+fn launch(vendor: &str, args: &str) -> Result<Vec<String>, String> {
     super::PRINTED.with(|p| p.borrow_mut().clear());
-    let argv = format!("aida agent new {vendor} --rotate --no-exec {args}");
+    let argv = format!("aida agent new {vendor} --rotate {args}");
     let cli = crate::TEST_CLI.try_parse_from(argv.split_whitespace()).map_err(|e| e.to_string())?;
     let AgentArgs { inner: crate::cli::AgentCommand::New { command: Some(command), .. } } = cli.command.registered::<AgentArgs>() else {
         panic!("expected agent new");
     };
     dispatch_agent_new(&command, false).map(|()| super::PRINTED.with(|p| p.take())).map_err(|e| format!("{e:#}"))
+}
+
+/// The role entry of a living shell `pid` for advisor, with `conversation`.
+fn shell(pid: u32, conversation: Option<&str>) -> AgentRegistryEntry {
+    let mut row = talking(&format!("shell-{pid}"), pid, "role:advisor", "advisor", 0);
+    (row.agent_type, row.source, row.native_session_id) = (
+        "shell".into(),
+        "role-enter".into(),
+        conversation.map(Into::into),
+    );
+    row
+}
+
+/// The shell this test runs in, as `aida role enter` records it.
+fn own_shell() -> u32 {
+    aida_core::liveness::walk_ancestor_pids(std::process::id())[1]
 }
 
 /// Every file under `dir`, with its contents.
@@ -79,14 +99,12 @@ fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 fn story_1158_the_dry_restore_names_the_rows_seat_and_directory() {
     let Some(fx) = fixture() else { return };
     let _env = grant(&fx, Some(&["advisor"]));
-    let transcripts = crate::session::claude_project_dir(&fx.wt).unwrap();
-    std::fs::create_dir_all(&transcripts).unwrap();
-    std::fs::write(transcripts.join(format!("{CONV}.jsonl")), "{}\n").unwrap();
+    conversation(&fx);
     let got = ["codex", "claude"].map(|vendor| {
         let row = seat(&fx, vendor, "r1", 11, 0);
         store(&fx.project, std::slice::from_ref(&row), &[]);
         let seen = row.last_active_at.to_rfc3339();
-        (dry(vendor, "--resume latest"), vec![format!("restoring adv-1 (advisor, {vendor}), last seen {seen}, in {}", fx.wt.display()), "the checks passed; this version does not start a restore yet".into()])
+        (dry(vendor, "--resume latest"), vec![format!("restoring adv-1 (advisor, {vendor}), last seen {seen}, in {}", fx.wt.display()), "the checks passed; --no-exec starts nothing".into()])
     });
     got.into_iter().for_each(|(got, want)| assert_eq!(got, Ok(want)));
 }
@@ -101,7 +119,7 @@ fn story_1158_every_refusal_of_a_restore_writes_nothing() {
     let gone = AgentRegistryEntry { worktree_path: fx.project.join("gone"), ..old.clone() };
     let delegating = AgentRegistryEntry { delegate_seats: vec!["reviewer".into()], ..old.clone() };
     let advisor: Option<&[&str]> = Some(&["advisor"]);
-    let cases: [(&str, Option<&[&str]>, Vec<AgentRegistryEntry>, &str, &str); 9] = [
+    let cases: [(&str, Option<&[&str]>, Vec<AgentRegistryEntry>, &str, &str); 11] = [
         ("codex", advisor, vec![old.clone(), new], "--resume latest", "agent adv-1 (pid 12) is the holder to restore and is still running"),
         ("codex", advisor, vec![old.clone()], "--resume adv-1", "1 agent registry file(s) could not be read"),
         ("codex", advisor, vec![old.clone()], "--resume adv-1 --role product", "drop `--role` and `--seat`"),
@@ -111,10 +129,12 @@ fn story_1158_every_refusal_of_a_restore_writes_nothing() {
         ("claude", advisor, vec![seat(&fx, "claude", "r3", 13, 0)], "--resume adv-1", CONV),
         ("codex", advisor, vec![delegating], "--resume adv-1", "reviewer"),
         ("codex", advisor, vec![old.clone()], "", "`--rotate` takes `--no-exec` only with `--resume`"),
+        ("codex", advisor, vec![old.clone(), shell(12, None)], "--resume adv-1", "another terminal that entered the role: close it"),
+        ("codex", advisor, vec![old.clone(), shell(own_shell(), Some(CONV))], "--resume adv-1", "holds the same conversation and is still running"),
     ];
     for (i, (vendor, delegable, rows, args, want)) in cases.into_iter().enumerate() {
         let _ = std::fs::remove_dir_all(crate::agent_registry::agents_dir(&fx.project));
-        store(&fx.project, &rows, &[(12, Alive)]);
+        store(&fx.project, &rows, &[(12, Alive), (own_shell(), Alive)]);
         if i == 1 {
             std::fs::write(crate::agent_registry::agents_dir(&fx.project).join("bad.toml"), "not toml").unwrap();
         }
@@ -124,4 +144,74 @@ fn story_1158_every_refusal_of_a_restore_writes_nothing() {
         assert!(refused.contains(want), "case {i}: {refused}");
         assert_eq!(files(&fx.project.join(".aida")), before, "case {i}");
     }
+}
+
+/// The claude conversation of the seat in `wt`.
+fn conversation(fx: &Fx) {
+    let transcripts = crate::session::claude_project_dir(&fx.wt).unwrap();
+    std::fs::create_dir_all(&transcripts).unwrap();
+    std::fs::write(transcripts.join(format!("{CONV}.jsonl")), "{}\n").unwrap();
+}
+
+/// A real restore of `latest`: its start line, and generation 1 as
+/// `<directory> <handle> <arguments>`.
+#[rustfmt::skip]
+fn start(fx: &Fx, vendor: &str) -> Result<(String, String), String> {
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    let printed = launch(vendor, "--resume latest --no-title --no-context --no-prompt")?;
+    let log = std::fs::read_to_string(fx.project.with_file_name(format!("{vendor}.log"))).unwrap_or_default();
+    Ok((printed.concat(), log.lines().filter(|line| line.contains(CONV)).last().unwrap_or_default().into()))
+}
+
+/// From argv to a real start, run from another directory: generation 1
+/// resumes the row's conversation in the row's directory under the row's
+/// handle and role. It binds, so no launcher reservation came before. (A
+/// codex start probes its seat with the built `aida`: the real test.)
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_restore_starts_from_its_row() {
+    let (vendor, id) = ("claude", "r1");
+    let Some(fx) = &fixture() else { return };
+        let _env = grant(fx, Some(&["advisor"]));
+        conversation(fx);
+        // In the guide's order: the shell entered the role first.
+        store(&fx.project, &[seat(fx, vendor, id, 11, 0), shell(own_shell(), None)], &[(own_shell(), Alive)]);
+        let (printed, generation) = start(fx, vendor).unwrap();
+        assert!(printed.starts_with(&format!("restoring adv-1 (advisor, {vendor})")), "{printed}");
+        let at = format!("{} adv-1 ", fx.wt.display());
+        assert!(generation.starts_with(&at) && generation.contains(&format!("--resume {CONV}")), "{vendor}: {generation}");
+        let rows = crate::agent_registry::load_entries(&fx.project).into_iter().map(|(_, row)| row);
+        let restored = rows.filter(|row| row.resumed_from.as_deref() == Some(id)).map(|row| (row.name, row.role)).collect::<Vec<_>>();
+        assert_eq!(restored, [(Some("adv-1".into()), Some("advisor".into()))], "{vendor}");
+}
+
+/// A crashed rotation left its relay run open: a dead controller does not
+/// block the restore, which gets the run's two unread messages; a living or
+/// unknown controller refuses it.
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_crashed_rotations_run_blocks_only_while_its_controller_may_live() {
+    use crate::relay_mail::{self as relay, reuse_tests::{held_lock, recorded, seen_by}};
+    let mut got = Vec::new();
+    for controller in ["dead", "live", "unknown"] {
+        let Some(fx) = fixture() else { return };
+        let _env = grant(&fx, Some(&["advisor"]));
+        conversation(&fx);
+        store(&fx.project, &[seat(&fx, "claude", "r1", 11, 0)], &[]);
+        let lock = held_lock(&fx.project, "old.lock");
+        let old = relay::bind(&fx.project, "adv-1", std::process::id(), &lock.path, relay::PROTOCOL).unwrap();
+        recorded(&fx.project, &aida_core::mailbox_delivery::RecipientUuid::parse(&old.run).unwrap(), &[("m1", "adv-1"), ("m2", "adv-1")]);
+        let mut run = relay::load_run(&fx.project, &old.run).unwrap().unwrap();
+        match controller {
+            "dead" => run.controller.boot_id = Some(uuid::Uuid::new_v4().to_string()),
+            "unknown" => run.controller.pid_namespace = Some(1),
+            _ => {}
+        }
+        relay::write_run(&fx.project, &run).unwrap();
+        let started = start(&fx, "claude").map(|(_, generation)| !generation.is_empty());
+        let run = crate::agent_handle::load_reservation(&fx.project, "adv-1").unwrap().recipient_id;
+        let held = started.as_ref().is_err_and(|e| e.contains("relay label `adv-1` is in use by relay run"));
+        got.push((controller, started.is_ok_and(|s| s), held, run != old.run, seen_by(&fx.project, "adv-1", &run).0));
+    }
+    assert_eq!(got, [("dead", true, false, true, 2), ("live", false, true, false, 2), ("unknown", false, true, false, 2)]);
 }

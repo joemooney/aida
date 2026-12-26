@@ -54,9 +54,9 @@ fn direct_interactive_grant_defaults_role_before_posture() {
         }
     };
     let (mut options, _) = parse(&[]);
-    let entered = agent_new_role_and_posture(&options, false, true).unwrap();
+    let entered = agent_new_role_and_posture(&options, "codex", false, true).unwrap();
     options.role = Some("advisor".into());
-    let typed = agent_new_role_and_posture(&options, false, true).unwrap();
+    let typed = agent_new_role_and_posture(&options, "codex", false, true).unwrap();
     assert_eq!(typed, (options.role, true));
     assert_eq!(entered, typed);
 
@@ -64,7 +64,8 @@ fn direct_interactive_grant_defaults_role_before_posture() {
         for args in [vec!["--bg", "--spec", scope], vec!["--bg", scope]] {
             let (opts, positional) = parse(&args);
             let spec = opts.spec.as_ref().or(positional.as_ref());
-            let (role, _) = agent_new_role_and_posture(&opts, spec.is_some(), true).unwrap();
+            let (role, _) =
+                agent_new_role_and_posture(&opts, "codex", spec.is_some(), true).unwrap();
             assert_eq!(role, None, "{args:?}");
             assert_eq!(agent_new_scope_role(spec.unwrap()), expected);
             #[rustfmt::skip]
@@ -101,8 +102,31 @@ fn story_1158_a_restore_takes_no_role_from_the_grant() {
                 _ => unreachable!(),
             };
             options.cwd = Some(root.into());
-            let (role, _) = agent_new_role_and_posture(&options, false, true).unwrap();
+            let (role, _) = agent_new_role_and_posture(&options, vendor, false, true).unwrap();
             assert_eq!(role.as_deref(), want, "{argv}");
         }
     }
+}
+
+/// A restore without `--role` has the posture of its row's role, as if typed.
+/// trace:STORY-HOME-1158 | ai:claude
+#[test]
+#[rustfmt::skip]
+fn story_1158_a_restore_takes_the_posture_of_its_rows_role() {
+    use crate::agent_restore_proof::tests::{store, talking};
+    let temp = tempfile::tempdir().unwrap();
+    let (root, home) = (temp.path(), temp.path().join("home"));
+    let _env = AmbientGuard::hermetic_and(root, None, &[("AIDA_HOME", home.to_str())]);
+    [home.join(".aida"), root.join(".aida")].map(|dir| std::fs::create_dir_all(dir).unwrap());
+    std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+    std::fs::write(home.join(".aida/agents.toml"), "[agents.roles.advisor]\ncontained = false\n").unwrap();
+    store(root, &[talking("r1", 11, "adv-1", "advisor", 0)], &[]);
+    let posture = |args: &str| {
+        let cli = crate::TEST_CLI.try_parse_from(format!("aida agent new claude --rotate {args}").split_whitespace()).unwrap();
+        let AgentCommand::New { command: Some(AgentNewCommand::Claude { mut common }), .. } = cli.command.registered::<AgentArgs>().inner else { unreachable!() };
+        common.cwd = Some(root.into());
+        agent_new_role_and_posture(&common, "claude", false, false).unwrap()
+    };
+    assert_eq!(posture("--resume latest"), (Some("advisor".into()), true));
+    assert_eq!(posture("--resume adv-1"), posture("--resume adv-1 --role advisor"));
 }

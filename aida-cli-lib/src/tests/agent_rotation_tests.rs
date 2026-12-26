@@ -686,14 +686,6 @@ fn codex_freshness_uses_the_thread_once_known_else_the_spawn_time() {
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 #[test]
-fn an_explicit_rotate_refuses_a_resume_and_the_default_is_off_for_it() {
-    let err = refuse_rotating_resume(true).unwrap_err();
-    assert!(err.contains("cannot supervise a resumed session"), "{err}");
-    assert!(refuse_rotating_resume(false).is_ok());
-}
-
-// trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-#[test]
 fn the_supervisor_and_the_handoff_commands_share_one_seat() {
     use crate::session_misc::resolve_handoff_seat_from;
     // No --role: the supervisor rotates on the agent type and names it in

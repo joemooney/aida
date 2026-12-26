@@ -1176,6 +1176,11 @@ pub struct AgentNewOptions {
 
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
     /// Relaunch Claude or Codex after a fresh seat handoff.
+    ///
+    /// With `--resume <handle|latest>`, restore a crashed seat: its conversation resumes in
+    /// its own directory under its handle and role; later generations start fresh from the
+    /// handoff. Run `aida role enter <role>` first: the seat gets that grant, not the old
+    /// one, and no background task of the old process. Unread mail to its handle is kept.
     #[arg(long)]
     pub(crate) rotate: bool,
 
