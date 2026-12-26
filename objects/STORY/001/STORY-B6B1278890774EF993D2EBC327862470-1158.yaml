@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T04:31:04.201800098Z
+modified_at: 2026-12-26T04:38:47.714839347Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:19aa67c4
@@ -284,6 +284,12 @@ comments:
   created_at: 2026-12-26T04:28:48.833719312Z
   modified_at: 2026-12-26T04:28:48.833719312Z
   session_id: 01a2b0973b21
+- id: 01a2b0a4-eb77-7811-a3e8-14db35b7b79e
+  author: joe
+  content: 'Advisor ruling, PR 6585 round 1: a restore hands over the mail addressed to the seat''s own handle. Role and seat mail recorded for the old session is not handed over in this slice: on this project''s mailbox the lookup is incomplete, and a restore would refuse. The restore says so in one line. Handing it over stays open in this spec.'
+  created_at: 2026-12-26T04:38:47.714839347Z
+  modified_at: 2026-12-26T04:38:47.714839347Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
