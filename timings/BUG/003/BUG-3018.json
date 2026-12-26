@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3018",
+  "publishes": [
+    {
+      "at": "2026-12-26T12:47:56.494477222Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T10:54:59.335878564Z",
+      "spec": "BUG-3018",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6594,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e7b820d8e35751527df46c2cf371bd2ae50bb9c0"
+      }
+    },
+    {
+      "ts": "2026-12-26T10:55:14.941622871Z",
+      "spec": "BUG-3018",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL — BUG-3018 (BUG-b6b1278890774ef993d2ebc327862470-742), round 1. Reviewed all four files against main bf32d3fa80f5aff09392b464c97e3309714ce9ba as landed in 41432c51ea5590baaa50620068ea4fa3ff2755c1. The head is two commits behind. The intervening changes do not affect these findings. CI pending at review time. Source review and existing test evidence only.\nBug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/story_2768_land_tests.rs, trace:BUG-3018.\nWorksheet and supplied untraced criteria, using the origin ID above:\n.accb1599 verified by the existing PR-6590 tests in forge_tests_inline_tests.rs:2369–2460 (cargo test -p aida-cli-lib bug_3018_) and forge.rs:4307–4316, 4820–4848, ci_gate.rs:594–654. The base covers foreign, absent and disappearing pipelines, including informational wildcards. This diff only exposes shared helpers. The existing review-gated mode and no-workflow skip in pr_cmd/shipping.rs:721–735 precede the wait. The evidence concerns CI-gated shipping.\n.acfb1d9f unverified — the added bug_3018_gitlab_landing_pipeline fixture covers valid SHA filtering, newest ID, pending, empty, unknown status, failed reads and CI-FAILED for an approved CI-gated change. land_stalls.rs:405,1016 copies the row into JSON. Malformed identity and ordering evidence give false results and the normal text output omits CI. Review-gated red remains informational under STORY-2897.\n.ac0a7cb8 unverified — the fixture exercises empty and explicitly disabled projects. Existing GitHub rollup tests at story_2768_land_tests.rs:558–621 cover check classification. The shared serializer changes GitHub output and an inaccessible pipeline endpoint can block a no-CI project.\nThe supplied trace list has no criterion-specific links. The new test covers parts of AC2 and AC3. AC1 coverage predates this diff. The title and sole commit e7b820d8e357 both use (BUG-3018). The spec is Done. Use Refs for partial work and restore In Progress before landing.",
+        "recovery_hint": "address the review findings, move BUG-3018 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T11:20:25.018864796Z",
+      "spec": "BUG-3018",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6594,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cc28bde614d34635a375e174392e39a8c5b703ca"
+      }
+    },
+    {
+      "ts": "2026-12-26T12:47:56.078111389Z",
+      "spec": "BUG-3018",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "25537cfbf24897445654e825ce71620b90392a1c",
+        "pr": 6594,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
