@@ -25,8 +25,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T16:24:25.431420088Z
-modified_at: 2026-12-26T18:01:58.999793917Z
+modified_at: 2026-12-26T18:04:28.164220627Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:7aedbeaf
 relationships:
 - rel_type:
     custom: implemented-by
@@ -105,6 +107,18 @@ comments:
   created_at: 2026-12-26T18:01:58.999790656Z
   modified_at: 2026-12-26T18:01:58.999790656Z
   session_id: 01a2b32eefea
+- id: 01a2b386-8884-7250-9598-b9f4d017b3e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7aedbeaf
+
+    from-review:BUG-3022
+    Reviewed sha: a62dd4037eba0320e72f515197d10217b4762025
+
+    BUG-3022 has behavioral coverage but the two changed test files omit the three criterion markers in the supplied untraced list. Add trace:BUG-b6b1278890774ef993d2ebc327862470-746.ac44aa00 and trace:BUG-b6b1278890774ef993d2ebc327862470-746.acebae4d to fresh_project_links_printed_id_and_trace in aida-cli/tests/bug_3022_long_id_linkage.rs. Add trace:BUG-b6b1278890774ef993d2ebc327862470-746.ac44aa00 for the warning and trace:BUG-b6b1278890774ef993d2ebc327862470-746.ac982738 for the bookkeeping checks to bug_3022_long_id_linkage in aida-cli-lib/src/tests/story_1649_shipped_linkage_tests.rs.
+  created_at: 2026-12-26T18:04:28.164208475Z
+  modified_at: 2026-12-26T18:04:28.164208475Z
+  session_id: 01a2b3843785
 history:
 - id: 01a2b32c-b823-7612-b5f9-9fe1d2f84271
   author: joe
