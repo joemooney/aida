@@ -5,10 +5,10 @@ last_by:
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   vendor: claude
 result: done
-note: 'product: unread [request] from peer:aida-desk:product, 3h59m old: [comms-check] aida-desk:product <-> aida:product (ping-99c8a0); product: unread [handoff] from peer:aida-desk:product, 3h57m old: [handoff from aida-desk:product] From the product seat of aida-desk, a small loc…; product: unread [handoff] from peer:aida-desk:product, 3h24m old: [handoff from aida-desk:product] From the product seat of aida-desk: a fault in …; product: unread [handoff] from peer:aida-desk:product, 51m old: [handoff from aida-desk:product] From the product seat of aida-desk, a request t…'
+note: 'product: unread [request] from peer:aida-desk:product, 5h34m old: [comms-check] aida-desk:product <-> aida:product (ping-99c8a0); product: unread [handoff] from peer:aida-desk:product, 5h32m old: [handoff from aida-desk:product] From the product seat of aida-desk, a small loc…; product: unread [handoff] from peer:aida-desk:product, 4h59m old: [handoff from aida-desk:product] From the product seat of aida-desk: a fault in …; product: unread [handoff] from peer:aida-desk:product, 2h26m old: [handoff from aida-desk:product] From the product seat of aida-desk, a request t…'
 due_since: 2026-12-26T01:55:42.283265094Z
 due_reason: on CronJobFired:mail-backlog-guard-route-product
 due_failure:
-  trip_id: mail-backlog-guard-route-product@2026-12-26T04:42:25Z
+  trip_id: mail-backlog-guard-route-product@2026-12-26T06:17:33Z
   job: mail-backlog
-  error: 'product: unread [request] from peer:aida-desk:product, 3h59m old: [comms-check] aida-desk:product <-> aida:product (ping-99c8a0); product: unread [handoff] from peer:aida-desk:product, 3h57m old: [handoff from aida-desk:product] From the product seat of aida-desk, a small loc…; product: unread [handoff] from peer:aida-desk:product, 3h24m old: [handoff from aida-desk:product] From the product seat of aida-desk: a fault in …; product: unread [handoff] from peer:aida-desk:product, 51m old: [handoff from aida-desk:product] From the product seat of aida-desk, a request t…'
+  error: 'product: unread [request] from peer:aida-desk:product, 5h34m old: [comms-check] aida-desk:product <-> aida:product (ping-99c8a0); product: unread [handoff] from peer:aida-desk:product, 5h32m old: [handoff from aida-desk:product] From the product seat of aida-desk, a small loc…; product: unread [handoff] from peer:aida-desk:product, 4h59m old: [handoff from aida-desk:product] From the product seat of aida-desk: a fault in …; product: unread [handoff] from peer:aida-desk:product, 2h26m old: [handoff from aida-desk:product] From the product seat of aida-desk, a request t…'
