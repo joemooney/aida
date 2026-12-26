@@ -1,0 +1,27 @@
+id: 01a2b4b4-0093-75f1-a464-8945e5765402
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-764
+agreed_id: BUG-3041
+title: mailbox list compares the names of retained delivery records by exact case
+description: |
+  `aida mailbox list` rules out a retained delivery record by comparing file name and mail ID exactly (`seat_list_reads` in `aida-core/src/mailbox_logical.rs`, since #6570). In a folder that ignores upper and lower case the lookup it replaces would find `G1.json` for the mail `g1`; the listing does not. The unread count for a role or seat can then be wrong. No mail text is shown to anybody by this.
+
+  Read in the code, not seen in use. The inbox gets a comparison without case with #6614; the same function can be used here.
+
+  ## Acceptance Criteria
+  - [ ] `aida mailbox list` rules out a retained record only by an ASCII name that is absent in any case.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:33:45.235048393Z
+modified_at: 2026-12-26T23:33:45.235048393Z
+req_type: Bug
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e93f6eab5d3
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
