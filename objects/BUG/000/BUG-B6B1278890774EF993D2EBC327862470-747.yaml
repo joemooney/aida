@@ -22,8 +22,49 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T16:24:35.368563051Z
-modified_at: 2026-12-26T16:26:25.639886246Z
+modified_at: 2026-12-26T17:01:54.108049875Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:62600e69
+- deferred-comment:finding-hash:ab907ed7
+- deferred-comment:finding-hash:ca2c88d3
+comments:
+- id: 01a2b34d-3ee6-79b1-8374-2ec32aa01ae1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab907ed7
+
+    from-review:BUG-3023
+    Reviewed sha: 4dd1de3c52ff6372cfb022286cd9c1b0f14da40d
+
+    BUG-3023 .ac9df61f — "The loop printed by `aida init` can be typed line by line in a new project and ends with a completed task". In the edited complete_init_scaffolding loop, typing the printed line aida done TASK-E0217620E5EC4CA990B2F6DC3476C997-001    mark it finished after the new eval step passes mark, it and finished as extra arguments. DoneArgs in punt_done.rs:1326 takes only spec. Clap rejects mark before handle_done_command, so the task stays open. The same issue affects the add, list and show lines in init_cmd.rs:2412-2459. The printed annotations also existed on the pinned base, so this is a claimed acceptance gap rather than a regression. Put explanations on separate lines or make them shell comments.
+  created_at: 2026-12-26T17:01:53.766519656Z
+  modified_at: 2026-12-26T17:01:53.766519656Z
+  session_id: 01a2b34b3c07
+- id: 01a2b34d-3f95-7c72-a322-442ba7af100f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca2c88d3
+
+    from-review:BUG-3023
+    Reviewed sha: 4dd1de3c52ff6372cfb022286cd9c1b0f14da40d
+
+    BUG-3023 .ac9df61f — The supplied untraced list includes the first loop. The new test checks the role line and ordering but drives add with independent arguments and stops at refusal. Exercise the printed commands in one fresh terminal and verify the resulting task is Completed.
+  created_at: 2026-12-26T17:01:53.941511868Z
+  modified_at: 2026-12-26T17:01:53.941511868Z
+  session_id: 01a2b34b3c07
+- id: 01a2b34d-403c-7bc2-97b5-792eaff30bf2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62600e69
+
+    from-review:BUG-3023
+    Reviewed sha: 4dd1de3c52ff6372cfb022286cd9c1b0f14da40d
+
+    BUG-3023 .aca227f1 — The supplied untraced list includes the refusal. The assertion at task_3961_init_output_short.rs:99 checks only the inner substitution and ignores exit status. It would pass with eval missing. Check the failed exit and the complete quoted command, then execute it and retry done in the same terminal.
+  created_at: 2026-12-26T17:01:54.108045978Z
+  modified_at: 2026-12-26T17:01:54.108045978Z
+  session_id: 01a2b34b3c07
 history:
 - id: 01a2b32c-c5e7-70b3-bbc1-fc142afcd371
   author: joe
