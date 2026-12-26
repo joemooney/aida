@@ -15,8 +15,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T22:30:22.867899379Z
-modified_at: 2026-12-26T00:01:07.367474569Z
+modified_at: 2026-12-26T01:16:03.461136411Z
 req_type: Bug
+comments:
+- id: 01a2afeb-50e0-7232-bc8a-4dfc8d2a4323
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e9d288b0cebf2949355fe00a18b48d4d2108a26e and the two-file native diff. The merge-base diff and untracked list were empty.
+    AC1: [evidence: behavioral-test] agent_registry.rs:2153 and bug_2212_agent_ls_namespace_tests.rs:161 verify zero errors and empty complete JSON. The CLI returned complete=true with only an empty config.
+    AC2: [evidence: behavioral-test] Lines 168–178 verify absent parent, dangling symlink, regular file and malformed row. All five mutation runs failed as intended. The positive suite passed 275 tests with one existing ignored fixture.
+    AC3: [evidence: behavioral-test] Lines 164–165 verify that agents remains absent and .aida empty.
+    Probes: registry and test use the same agents_dir path. JSON keys and TOML parsing agree with existing callers. Zero and one-row cases are covered and multiple rows retain the existing iterator. The dangling link and missing parent fail closed. Non-NotFound errors remain counted, and a failed parent read cannot satisfy the condition. No authority paths or contracts changed. The checks are sequential observations, so concurrent filesystem changes can affect a listing. No actionable defects found.
+  created_at: 2026-12-26T01:16:03.461136411Z
+  modified_at: 2026-12-26T01:16:03.461136411Z
+  session_id: 01a2afa5ad9c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2af54-0fbb-7d92-9b46-1d316fbf0148
   author: joe
