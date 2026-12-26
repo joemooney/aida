@@ -264,3 +264,35 @@ fn story_1158_a_restore_keeps_the_rows_seat_and_delegation() {
     let seats = rows.filter(|row| row.resumed_from.as_deref() == Some("r1")).map(|row| row.seat).collect::<Vec<_>>();
     assert_eq!((child.delegable_seats, generation.contains(" seat=s-custom "), seats), (vec!["reviewer".to_string()], true, vec![Some("s-custom".into())]));
 }
+
+/// What a restore with `extra` arguments records as the new row's description;
+/// the crashed seat's row says "keeps the queue". None in the parent process.
+// trace:BUG-3037 | ai:claude
+#[rustfmt::skip]
+fn restored_description(extra: &str) -> Option<Vec<Option<String>>> {
+    let fx = fixture()?;
+    let _env = grant(&fx, Some(&["advisor"]));
+    conversation(&fx);
+    store(&fx.project, &[AgentRegistryEntry { description: Some("keeps the queue".into()), ..seat(&fx, "claude", "r1", 11, 0) }], &[]);
+    start_with(&fx, "claude", extra).unwrap();
+    let rows = crate::agent_registry::load_entries(&fx.project).into_iter().map(|(_, row)| row);
+    Some(rows.filter(|row| row.resumed_from.as_deref() == Some("r1")).map(|row| row.description).collect())
+}
+
+// BUG-3037: nothing asks for a description; a restore keeps the row's.
+#[test]
+fn bug_3037_a_restore_keeps_the_crashed_seats_description() {
+    let Some(got) = restored_description("") else {
+        return;
+    };
+    assert_eq!(got, [Some("keeps the queue".to_string())]);
+}
+
+// BUG-3037: a description given on the command line wins over the row's.
+#[test]
+fn bug_3037_a_typed_description_wins_over_the_rows() {
+    let Some(got) = restored_description("--description typed") else {
+        return;
+    };
+    assert_eq!(got, [Some("typed".to_string())]);
+}

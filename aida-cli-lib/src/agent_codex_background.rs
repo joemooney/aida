@@ -825,7 +825,7 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
         "the prepared lease's role `{plan_role}` differs from the admitted `{}`",
         scope.role
     );
-    let description = resolve_agent_description(plan.role.as_deref(), req.description.take())?;
+    let description = crate::agent_registry::normalize_description(req.description.take());
     let prompt_args = agent_initial_prompt_args(&config, &plan, &req.prompt);
     let launch_context = prepare_agent_launch_context(&config, &plan, req.context, false)?;
 
