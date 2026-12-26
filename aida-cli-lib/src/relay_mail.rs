@@ -167,6 +167,10 @@ pub(crate) struct RelayRun {
     // trace:STORY-1843 | ai:claude
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) notices_settled: bool,
+    /// A restore's old recipient ID, until every handover from it is written.
+    // trace:STORY-HOME-1158 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) handover_from: Option<String>,
 }
 
 /// Whether a run's controller is alive, as this process can see it.
@@ -781,7 +785,37 @@ pub(crate) fn bind(
         protocol,
         None,
         None,
+        None,
     )
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Runs once in a bind, between the unread count and the namespace lock.
+    pub(crate) static AFTER_PLAN: std::cell::Cell<Option<Box<dyn FnOnce()>>> = std::cell::Cell::new(None);
+}
+
+/// Clear a restored run's `handover_from` once every handover is written,
+/// on a fresh read under the namespace lock. A missing record is an error.
+// trace:STORY-HOME-1158 | ai:claude
+pub(crate) fn clear_handover_from(project_root: &Path, run_id: &str) -> Result<()> {
+    let _lock = agent_handle::lock_namespace(project_root)?;
+    #[cfg(test)]
+    let fault = CLEAR_FAULT.with(|f| f.take());
+    #[cfg(not(test))]
+    let fault: Option<&str> = None;
+    let mut run = load_run(project_root, run_id)?
+        .filter(|_| fault != Some("missing"))
+        .with_context(|| format!("the relay run record {run_id} is missing"))?;
+    run.handover_from = None;
+    anyhow::ensure!(fault != Some("write"), "test fault at the write");
+    write_run(project_root, &run)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Fail [`clear_handover_from`]: "missing" record or a failed "write".
+    pub(crate) static CLEAR_FAULT: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
 }
 
 /// Whether a newly bound run settles the fault of an earlier one; each is its
@@ -810,6 +844,8 @@ pub(crate) fn bind_reusing(
     protocol: &str,
     choice: Option<reuse::ReuseChoice>,
     rotation_role: Option<&str>,
+    // A restore's old recipient ID. trace:STORY-HOME-1158 | ai:claude
+    restore: Option<&str>,
 ) -> Result<BindOutcome> {
     // The capability check comes before anything is observed or reserved.
     if protocol != PROTOCOL {
@@ -839,7 +875,12 @@ pub(crate) fn bind_reusing(
     // unread mail is counted now, with no lock held; the reservation it was
     // counted for is re-checked under the namespace lock below.
     // trace:STORY-1843 | ai:claude
-    let plan = reuse::plan_reuse(project_root, label, choice)?;
+    let plan = match restore {
+        Some(restore) => Some(reuse::plan_restore(project_root, label, restore)?),
+        None => reuse::plan_reuse(project_root, label, choice)?,
+    };
+    #[cfg(test)]
+    AFTER_PLAN.with(|hook| hook.take().map(|hook| hook()));
     let capability = new_capability()?;
     let capability_sha256 = capability_digest(&capability);
     let (run, plan) = {
@@ -873,7 +914,13 @@ pub(crate) fn bind_reusing(
         }
         // The decision above was about the run that held the label then.
         let previous = reuse::ended_run_of_label(project_root, label)?.map(|r| r.run_id);
-        if previous.as_deref() != plan.as_ref().map(|p| p.previous.as_str()) {
+        // A restore checks that the handle has not changed hands since it was read.
+        let now = agent_handle::checked_reservation(project_root, label)?.map(|r| r.recipient_id);
+        let changed = match restore {
+            Some(old) => now.as_deref() != Some(old),
+            None => previous.as_deref() != plan.as_ref().map(|p| p.previous.as_str()),
+        };
+        if changed {
             bail!("relay label `{label}` changed while it was checked; retry the bind");
         }
         let req = HandleRequest {
@@ -895,6 +942,7 @@ pub(crate) fn bind_reusing(
             children: Vec::new(),
             terminal: None,
             notices_settled: false,
+            handover_from: restore.map(str::to_string),
         };
         write_run(project_root, &run)?;
         // A successfully bound successor resolves the earlier faults it replaces.
@@ -1163,6 +1211,7 @@ pub(crate) fn handle_relay_mail_command(cmd: &RelayMailCommand) -> Result<()> {
                 protocol,
                 choice,
                 None,
+                None,
             )?;
             if let Some(reuse) = &out.reuse {
                 for error in &reuse.handover_errors {
@@ -1346,7 +1395,7 @@ mod outbox_tests;
 
 #[cfg(test)]
 #[path = "tests/story_1843_relay_reuse_tests.rs"]
-mod reuse_tests;
+pub(crate) mod reuse_tests;
 
 // Unresolved rotation faults stay in the live index, including after notices settle.
 // trace:BUG-2639 | ai:codex

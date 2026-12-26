@@ -7913,11 +7913,15 @@ fn run_rotating_agent(
             anyhow::bail!("the session to resume has no conversation id to resume");
         }
     }
-    let mut run = agent_rotation::RotationRun::bind_for_role(
+    let mut run = agent_rotation::RotationRun::bind_restoring(
         &plan.project_root,
         &plan.name,
         plan.role.as_deref(),
+        plan.resumed_from.is_some(),
     )?;
+    if let Some(note) = &run.restore_note {
+        eprintln!("  {note}");
+    }
     // Proof 2: the rows read fresh now that the run is bound; a refusal
     // releases the run before anything spawns. trace:STORY-HOME-1158 | ai:claude
     if let Some(row) = plan.resumed_from.as_deref() {

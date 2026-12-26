@@ -112,6 +112,39 @@ pub(crate) fn plan_reuse(
     }))
 }
 
+/// A restore hands over the unread label mail of the handle's old recipient
+/// ID, and of each ID a cut-short restore left in `handover_from`. Stopping
+/// early is safe: the chain keeps the older IDs reachable until every
+/// handover is written. Label mail and broadcasts with no record do not
+/// refuse (the new run reads them, as on main); role and seat mail recorded
+/// for the old ID is not handed over. An incomplete count refuses.
+// trace:STORY-HOME-1158 | ai:claude
+#[rustfmt::skip]
+pub(crate) fn plan_restore(root: &Path, label: &str, old: &str) -> Result<ReusePlan> {
+    let (ctx, limits) = (mailbox_context(root)?, &ReadLimits::explicit_read());
+    let (mut next, mut seen, mut unread) = (Some(old.to_string()), Vec::new(), Vec::new());
+    while let Some(id) = next.take().filter(|id| !seen.contains(id)) {
+        let uuid = RecipientUuid::parse(&id).context("the old recipient id is not a UUID")?;
+        let found = aida_core::mailbox_logical::relay_run_unread_deliveries(&ctx, label, &uuid, limits);
+        if !found.complete {
+            bail!("the unread mail of `{label}` could not be fully counted, so it is not restored; retry");
+        }
+        unread.extend(found.unread);
+        let run = load_run(root, &id).with_context(|| format!("the relay run {id} cannot be read, so `{label}` is not restored"))?;
+        next = run.and_then(|run| run.handover_from);
+        seen.push(id);
+    }
+    let mut ids = std::collections::HashSet::new();
+    unread.retain(|d| ids.insert(d.message_id.clone()));
+    Ok(ReusePlan { previous: old.to_string(), choice: Some(ReuseChoice::Handover), unread })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Fail the handover after this many writes.
+    pub(crate) static FAULT_AFTER: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
 /// For a reservation other than `relay-mail bind` (a session or launch
 /// taking `label` by name): the ended relay run holding `label`, once its
 /// unread mail was counted as none. Such a requester cannot choose what
@@ -191,6 +224,11 @@ pub(crate) fn apply_reuse(project_root: &Path, plan: ReusePlan, new_run: &str) -
         return report;
     };
     for d in &plan.unread {
+        #[cfg(test)]
+        if FAULT_AFTER.with(|f| f.get()) == Some(report.handed_over) {
+            report.handover_errors.push("test fault".into());
+            break;
+        }
         let record =
             aida_core::mailbox_delivery::handover_record(&d.message_id, &d.delivery_id, &recipient);
         match aida_core::mailbox_delivery::write_handover(project_root, &record) {
