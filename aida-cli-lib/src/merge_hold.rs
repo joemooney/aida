@@ -60,11 +60,10 @@ pub(crate) fn place_collected_refusal(
     if !kind.requires_changes() {
         return Ok(false);
     }
-    let key = collected
-        .spec_records
-        .first()
-        .cloned()
-        .unwrap_or_else(|| format!("PR-{pr}"));
+    // trace:BUG-3020 | ai:codex
+    let key = collected.spec_records.first().cloned().unwrap_or_else(|| {
+        crate::queue_cmd::standalone_record_labels(project_root, pr, &[]).remove(0)
+    });
     let hold = refusal_hold(
         pr,
         &key,
