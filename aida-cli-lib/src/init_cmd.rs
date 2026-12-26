@@ -445,13 +445,13 @@ impl ScaffoldCommit {
 ///
 /// `--commit` always commits. Otherwise an explicit `AIDA_INIT_COMMIT_SCAFFOLD`
 /// override wins (`1`/`true`/`yes`/`on` → commit, `0`/`false`/`no`/`off` →
-/// never). With neither, a terminal is asked and everything else (CI, scripts,
-/// agents, piped) leaves the files uncommitted: init never commits to the
+/// never). With neither, a person who can see the question is asked
+/// ([`init_can_ask`]) and everything else (CI, scripts, agents, piped) leaves the files uncommitted: init never commits to the
 /// user's branch unless asked.
 // trace:TASK-631 trace:TASK-3952 | ai:claude
 fn should_auto_commit_scaffold(
     commit_requested: bool,
-    stdin_is_tty: bool,
+    can_ask: bool,
     env_override: Option<&str>,
 ) -> Option<bool> {
     if commit_requested {
@@ -464,7 +464,7 @@ fn should_auto_commit_scaffold(
             _ => {}
         }
     }
-    if stdin_is_tty {
+    if can_ask {
         None
     } else {
         Some(false)
@@ -1620,10 +1620,9 @@ fn commit_init_scaffolding(
         return Ok(false);
     }
 
-    let stdin_is_tty = std::io::stdin().is_terminal();
     let env_override = std::env::var("AIDA_INIT_COMMIT_SCAFFOLD").ok();
     let decision =
-        should_auto_commit_scaffold(commit_requested, stdin_is_tty, env_override.as_deref());
+        should_auto_commit_scaffold(commit_requested, init_can_ask(), env_override.as_deref());
 
     // Always say what init wrote before deciding on a commit, so a commit is
     // never a surprise and an uncommitted tree is never a mystery.
@@ -2215,10 +2214,7 @@ fn complete_init_scaffolding(
         );
         // trace:STORY-789 | ai:codex — init offers project identity on a TTY,
         // but non-interactive runs stay completely silent and unblocked.
-        if init_identity_checklist_is_interactive(
-            std::io::stdin().is_terminal(),
-            std::io::stdout().is_terminal(),
-        ) {
+        if init_can_ask() {
             let storage_path = if db_path.is_absolute() {
                 db_path.clone()
             } else {
@@ -2652,6 +2648,16 @@ fn build_initial_scaffold_requirement() -> aida_core::Requirement {
     // trace:BUG-445 | ai:claude — primary-worktree-only guardrail (see fn doc).
     req.human_only = true;
     req
+}
+
+/// Whether init may ask a question: the answer can be typed and the question
+/// can be seen. With output in a file or a pipe a question looks like a hang.
+// trace:BUG-3029 | ai:claude
+fn init_can_ask() -> bool {
+    init_identity_checklist_is_interactive(
+        std::io::stdin().is_terminal(),
+        std::io::stdout().is_terminal(),
+    )
 }
 
 fn init_identity_checklist_is_interactive(stdin_is_tty: bool, stdout_is_tty: bool) -> bool {
@@ -4442,9 +4448,15 @@ fn finish_clone_node_setup(
     println!();
     println!("{}", "Node identity setup".cyan().bold());
     println!("  This clone needs a unique node id to issue requirement IDs without colliding");
-    println!("  with other clones. Acquire one now? (Recommended.)");
-
-    let acquire_now = prompt_yes_no("Acquire a node id for this clone? [Y/n] ", true)?;
+    // Without a person who sees the question, take its default.
+    // trace:BUG-3029 | ai:claude
+    let acquire_now = if init_can_ask() {
+        println!("  with other clones. Acquire one now? (Recommended.)");
+        prompt_yes_no("Acquire a node id for this clone? [Y/n] ", true)?
+    } else {
+        println!("  with other clones. Acquiring one now.");
+        true
+    };
     if !acquire_now {
         println!();
         println!(

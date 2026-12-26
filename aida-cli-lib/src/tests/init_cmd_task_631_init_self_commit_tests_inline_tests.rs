@@ -700,7 +700,7 @@ fn the_branch_name_is_never_assumed_to_be_main() {
 
 #[test]
 fn auto_vs_prompt_decision() {
-    // (--commit, TTY, AIDA_INIT_COMMIT_SCAFFOLD) → commit / never / ask.
+    // (--commit, can ask, AIDA_INIT_COMMIT_SCAFFOLD) → commit / never / ask.
     // trace:TASK-3952 | ai:claude
     let cases: &[(bool, bool, Option<&str>, Option<bool>)] = &[
         // No flag, no env: never commit without a TTY; ask at a TTY.
