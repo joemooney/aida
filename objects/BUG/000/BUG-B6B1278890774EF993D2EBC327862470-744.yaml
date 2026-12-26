@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-744
 agreed_id: BUG-3020
 title: Standalone GitLab refusals without spec IDs arm the hold under PR-N instead of MR-N
 description: 'Observed by source review of PR-6591 against main 45e8bc3474eff58400a8231404683b1e5bb097f9. See BUG-2993 comment about MR !13. On a GitLab Refs-only change with no pr_spec_ids, queue_cmd/work.rs:8771 records the draft under MR-13, but verify_recorded_draft in gate/review_verdict.rs:3427 returns an empty spec_records list. merge_hold.rs:63-68 then names PR-13 in the hold. gate/rework_hold_release.rs:725 and 1327 read that literal key and can report a missing arming verdict even with a valid MR-13 record. The same flow exists on main and the landed tree. Acceptance: a standalone GitLab refusal for a change with no spec IDs arms its hold against the recorded MR key. An independent current-head approval can answer the hold subject to all existing authority and release checks. Exercise the launcher collection path and retain GitHub and covered-spec behavior.'
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T10:47:38.568180044Z
+modified_at: 2026-12-26T11:21:57.297955209Z
 req_type: Bug
 tags:
 - forge
@@ -114,6 +114,21 @@ history:
   timestamp: 2026-12-26T09:55:41.978843214Z
   session_id: 01a2b17c17b3
   changes: []
+- id: 01a2b216-04fe-7812-aaf8-a5a7d7ae2a21
+  author: aida-auto-bump
+  timestamp: 2026-12-26T11:21:57.246624111Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b216-0531-75d1-96ed-e49f935ede2b
+  timestamp: 2026-12-26T11:21:57.297950148Z
+  agent: aida
+  commit_sha: 077ca1bc60cfb49908e5d373609c1e6f23bd4469
+  summary: PASS BUG-3020 (BUG-b6b1278890774ef993d2ebc327862470-744). Round 1 full sweep of the four-file merge-base and landed diffs. The completing title and commit 225982c6515 match the Done spec. The head is two commits behind main bf32d3fa80f5aff09392b464c97e3309714ce9ba. Neither base commit changes the reviewed path. On that base merge_hold.rs:63 always selected PR-13 for empty spec records. On landed tree cabb0b59ed234a4da1d49ff5fb4f388e4ccb8411 it uses the same forge resolver as draft recording. AC1 Standalone GitLab refusal without spec IDs arms the recorded MR key — verified by queue_cmd/work.rs:8771,9262, gate/review_verdict.rs:3433 and merge_hold.rs:64. The launcher fixture verifies the MR-13 hold, reads its arming body and checks the refusal, summary and SHA. AC2 Independent current-head approval can answer the hold subject to existing authority and release checks — verified by the launcher test's refusal_release cases and pr_service.rs:408. Missing approval, stale SHA and MR-14 stay held. Current-head MR-13 answers the predicate. The test injects the approval at that boundary. Production grant and independence checks remain in gate/rework_hold_release.rs:1281 and story_1697_attested_release_tests.rs:313,356,367,563. Empty covered-spec sets still require human clearance at rework_hold_release.rs:233. AC3 Exercise launcher collection — verified by bug_2149_2150_standalone_reviewer_tests.rs:1481 running the standalone reviewer with a GitLab remote, mock glab and Refs-only draft through recording, verification and hold placement. AC4 Retain GitHub and covered-spec behavior — verified by bug_2993_review_label_tests.rs:24 and the lazy first-spec selection in merge_hold.rs:64. Both providers retain STORY-77 and GitHub defaults to PR-13. The implementer reported two passes for cargo test --profile agent -p aida-cli-lib --lib -- bug_3020 and mutation failures for the old PR fallback, forced MR and lost spec precedence. The broader run skipped one cleanup test on retry after a sandbox process-read refusal. CI pending at review time on d7574ad3512d, with fast gates and both CLI shards green. No actionable defects found.
+  review_verdict: approved
 filed_at:
   code_sha: df7a7fffc41e494e0f3f28eef8c69df17f2bbc9e
   branch: pr-6591
@@ -121,3 +136,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 45e8bc3474e
   vendor: codex
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T11:21:57.246616780Z
+  completion_sha: 077ca1bc60cfb49908e5d373609c1e6f23bd4469
