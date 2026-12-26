@@ -78,6 +78,110 @@ comments:
     A reference merge (commit 9d9a66f8077d, `(Refs BUG-3019)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-26T14:18:12.943482376Z
   modified_at: 2026-12-26T14:18:12.943482376Z
+- id: 01a2b2bd-82cf-74c2-a8a5-f0cec870fc46
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9d9a66f8077de73058d0588342669d546eb70741 and the pending native diff. The branch matches origin/main.
+
+    AC1: [evidence: behavioral-test] lane_fast_gate.rs:842 checks declaration and work before forming the shared stem pattern. The gate reads the quote only for stderr at line 877. bug_home_038_seat_publish_tests.rs:6648 exercises the real native hold and a declared end. The test at line 6654 compares both complete stderr strings. All four mutations failed on their intended assertions, including the private quote, folder, missing fallback, and early callback.
+
+    AC2: [evidence: manual-inspection] The base contains the byte-exact brief file change from PR 6596. The current diff covers the remaining criterion. I checked the base commit and the scope of the diff. The brief-file behavior was verified in that earlier slice.
+
+    I traced the signal through the punt writer to the stored spec and ledger. The pattern handles both resume and repair suffixes, including log stems with dots. The standalone callback at standalone_implementer.rs:2027 reads the current cell after repair. Drain and resume at session/headless.rs:2161 and queue_cmd/work.rs:767 report an unavailable quote. The existing veto, crash, no-work and declaration checks precede the diagnostic. No authority changes or weakened tests. The locator is a pattern for the originating machine. Non-UTF-8 stems use lossy display.
+
+    ## BUG-3019 validation
+
+    The held lane points to the newest matching log. The quote is read only for stderr. The stored reason uses the filename pattern alone.
+
+    ```text
+    git log --format=%s origin/main..HEAD
+    ```
+    The command returned no subjects before host publication. The pending completing subject is `[AI:codex] fix(lane): point undeclared holds to the latest lane message (BUG-3019)`.
+
+    ### Mutation runs
+
+    Each run exited 101 on its intended assertion. All mutations were reverted.
+
+    Quote in signal.detail
+
+    ```text
+    test seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end ... FAILED
+    thread 'seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end' (3489874) panicked at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6699:5:
+    assertion failed: !signal.detail.contains(PRIVATE_WORDS)
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17065 filtered out; finished in 0.42s
+    ```
+
+    Folder in signal.detail
+
+    ```text
+    test seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end ... FAILED
+    thread 'seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end' (3495779) panicked at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6698:5:
+    assertion failed: !signal.detail.contains("/some/folder")
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17065 filtered out; finished in 0.44s
+    ```
+
+    Empty fallback
+
+    ```text
+    test seat_clone::seat_publish_tests::bug_3019_stderr ... FAILED
+    thread 'seat_clone::seat_publish_tests::bug_3019_stderr' (3501848) panicked at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6660:9:
+    assertion `left == right` failed
+      left: "Last message of the lane:  (newest log: /some/folder/lane-x*.jsonl)"
+     right: "Last message of the lane: not captured (newest log: /some/folder/lane-x*.jsonl)"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17065 filtered out; finished in 0.00s
+    ```
+
+    Early quote read
+
+    ```text
+    test seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end ... FAILED
+    thread 'seat_clone::seat_publish_tests::bug_3019_private_message_and_declared_end' (3505678) panicked at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:6756:21:
+    assertion `left != right` failed: declared end read the quote
+      left: "ship"
+     right: "ship"
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17065 filtered out; finished in 0.45s
+    ```
+
+    ### Final tree
+
+    ```text
+    cargo fmt --all -- --check
+    exit 0
+    python3 scripts/check-ratchets.py --only-set
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py
+    ...........
+    ----------------------------------------------------------------------
+    Ran 11 tests in 3.151s
+
+    OK
+    cargo check --profile agent -p aida-cli-lib
+        Finished `agent` profile [optimized] target(s) in 1m 40s
+    make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    cargo test --profile agent -p aida-ci-guards --lib
+        Finished `agent` profile [optimized] target(s) in 3.07s
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.57s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests
+        Finished `agent` profile [optimized] target(s) in 7m 54s
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 16983 filtered out; finished in 3.24s
+    cargo build --profile agent -p aida-cli
+        Finished `agent` profile [optimized] target(s) in 4m 25s
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_3019 bug_3017 task_3978 fast_gate terminal_quote standalone_implementer
+    test result: FAILED. 153 passed; 1 failed; 2 ignored; 0 measured; 16910 filtered out; finished in 6.30s
+    One retry on the same tree
+        Finished `agent` profile [optimized] target(s) in 2m 59s
+    test lane_job::fast_gate_job_tests::task_2155_fast_gate_job_ends_on_blocked_signals ... FAILED
+    thread 'lane_job::fast_gate_job_tests::task_2155_fast_gate_job_ends_on_blocked_signals' (3619105) panicked at aida-cli-lib/src/lane_job.rs:3127:9:
+    test result: FAILED. 153 passed; 1 failed; 2 ignored; 0 measured; 16910 filtered out; finished in 7.13s
+    ```
+
+    Both runs exited 101. The unrelated `task_2155_fast_gate_job_ends_on_blocked_signals` fixture failed at `aida-cli-lib/src/lane_job.rs:3127` on `assert!(!out.contains("survived"), "{out}")`. The mock shell survived its own SIGHUP, printed `survived`, and exited 0. The SIGTERM case ended with 137. The new tests passed in both runs. No timeout or skipped retry. Full CI must decide the signal fixture.
+  created_at: 2026-12-26T14:24:53.480840484Z
+  modified_at: 2026-12-26T14:24:53.480840484Z
+  session_id: 01a2b2809d18
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
