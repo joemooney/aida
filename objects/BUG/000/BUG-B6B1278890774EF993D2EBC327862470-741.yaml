@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T07:54:15.720869940Z
+modified_at: 2026-12-26T07:54:19.192820671Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ce19784
@@ -206,6 +206,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-26T07:54:15.278043939Z
   modified_at: 2026-12-26T07:54:15.278043939Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b157-e9ed-76d0-91dd-5fb3619d4a50
+  author: joe
+  content: 'PR 6589: review: unchanged resume is punted, the punt can lose a concurrent update, lane text contradicts the hold'
+  created_at: 2026-12-26T07:54:18.477581773Z
+  modified_at: 2026-12-26T07:54:18.477581773Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
