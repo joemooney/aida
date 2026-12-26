@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T05:35:31.198275308Z
+modified_at: 2026-12-26T06:45:34.352169682Z
 req_type: Bug
 comments:
 - id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
@@ -62,6 +62,23 @@ comments:
   created_at: 2026-12-26T04:58:08.824030696Z
   modified_at: 2026-12-26T04:58:08.824030696Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b118-fc89-7232-81a4-64a5446e158a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD b20a62cd4517fb00611d61ab9ca6cd7a329293cf and the native seat diff. The base matches origin/main. Seven files, 165 additions, no untracked source files.
+
+    AC1 [evidence: behavioral-test] bug_3017_native_exit at bug_home_038_seat_publish_tests.rs:6638 verifies the committed edit, skipped gate, host-only Other signal, one ledger entry, Needs Attention, no remote ref and Punted classification. The Approved edit clears the veto. The already Approved case warns and retains the signal.
+    AC2 [evidence: behavioral-test] The same fixture verifies declared publication, empty no-change, malformed refusal and publication after repair clears the declaration. Each of six independent mutations failed its intended assertion. I corrected the first empty fixture to start at the pinned base.
+    AC3 [evidence: documentation-inspection] docs/cli/04-git-lifecycle.md:220 and native_publication.rs:375 match the post-commit decision.
+
+    Probes checked seat-first signal precedence and canonical scope, malformed JSON, zero and one commits, two gate rounds, a failed status update and the signal error path. The host writes its own signal first and passes an explicit ledger root. The existing publication-error wrapper handles failed checks. No new authority or weakened tests. The regression injects the Git and gate effects at the sandbox boundary.
+
+    The CLI build, non-test check, formatting, ratchets, structural checks, both guard suites and all 51 fast gates passed. The final filter and its one rerun each had 155 passed, 2 ignored and 1 unrelated failure. task_2155_fast_gate_job_ends_on_blocked_signals at lane_job.rs:3127 saw the mock make survive SIGTERM. Full CI remains necessary. Independent review is pending.
+  created_at: 2026-12-26T06:45:34.352169682Z
+  modified_at: 2026-12-26T06:45:34.352169682Z
+  session_id: 01a2b0d88385
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
