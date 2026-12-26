@@ -12,12 +12,12 @@ description: |
   1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
   2. The guide that describes `aida vendor run` says the same in one or two sentences.
   3. No change of the sandbox, the request or the answer.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T23:25:19.598266154Z
-modified_at: 2026-12-26T13:30:01.083772400Z
+modified_at: 2026-12-26T14:26:39.820411230Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:107aca59
@@ -158,6 +158,21 @@ history:
   timestamp: 2026-12-26T13:28:00.389448133Z
   session_id: 01a2b241b0f5
   changes: []
+- id: 01a2b2bf-2021-7621-afaf-9dd17d4ebb62
+  author: aida-auto-bump
+  timestamp: 2026-12-26T14:26:39.777958529Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b2bf-204c-7c82-8f57-34e416b42f9c
+  timestamp: 2026-12-26T14:26:39.820406621Z
+  agent: aida
+  commit_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
+  summary: Round 1 PASS for BUG-3001 (BUG-b6b1278890774ef993d2ebc327862470-725). Reviewed all four files from protected main 8ac6362ae8e83c4345a9e13337e8f7204a8c832b to landed tree d53c7f49dda5a8e63a388d85efd3d164e0f53051 and checked the merge-base scope. The original head is two commits behind. Neither intervening commit affects these findings. The PR title and sole commit both complete BUG-3001. CI pending at review time (fast gates and fast compile). BUG-3001 bug protocol, the PR touches at least one test file — met by the new test in vendor_run.rs and the golden help fixture. BUG-b6b1278890774ef993d2ebc327862470-725.acfc3bfd — verified by vendor_run_args.rs:65–74, the rendered help and the full golden snapshot. The help covers prompt-only input, no files or checkout, project command limits, putting all needed context in the prompt and the program location exclusion. The PR reports passing cargo test -p aida-cli-lib bug_3001_run_help_explains_prompt_and_checkout and cargo test -p aida-cli-lib help_surface_matches_golden_snapshot, plus a failure when the paragraph was removed. These tests cover the listed trace gap. BUG-b6b1278890774ef993d2ebc327862470-725.acff5436 — verified by reading docs/cli/09-integrations.md:132–133. Two sentences cover all points, with vendor-specific limits below. Automated coverage deferred. BUG-b6b1278890774ef993d2ebc327862470-725.ac13b243 — verified by comparing the entire landed diff to pinned main. Changes consist of clap documentation, a help test, its snapshot and guide prose. Sandbox, request and answer code match main. Automated coverage deferred. Deferred follow-ups cover the two remaining test gaps and the ambiguous wording of vendor check --checkout.
+  review_verdict: approved
 filed_at:
   code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
   branch: main
@@ -167,3 +182,7 @@ filed_at:
   vendor: claude
   session: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T14:26:39.777951362Z
+  completion_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
