@@ -7318,6 +7318,7 @@ fn run_show(
                                             crate::shipped_linkage::toon_show_linkage_for_status(
                                                 root,
                                                 &ids,
+                                                crate::shipped_linkage::label_form(&req).as_deref(),
                                                 req.status == RequirementStatus::Completed,
                                             ),
                                         );
