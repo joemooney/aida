@@ -16,12 +16,12 @@ description: |-
   - On a machine where no role was ever entered, `aida status` prints no "Last-used role" hint. Role files seeded before this fix count too (created and last active within a millisecond).
   - After `aida role enter <role>` the hint names that role, as before.
   - A test covers both.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:21:54.968505331Z
-modified_at: 2026-12-26T22:15:09.733518283Z
+modified_at: 2026-12-26T23:08:27.609744292Z
 req_type: Bug
 comments:
 - id: 01a2b46c-0ca5-7422-b7e0-f93024398fa3
@@ -31,6 +31,12 @@ comments:
   modified_at: 2026-12-26T22:15:09.733508522Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b49c-d801-7fb1-becf-9516b429816a
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-3030 was In Progress when merge 8bb835fbebb63864aaf49c3ac7c05510b947bc2a completed it; verify that no active round remains.'
+  created_at: 2026-12-26T23:08:27.521191347Z
+  modified_at: 2026-12-26T23:08:27.521191347Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b43b-e887-7cf3-9570-9ffa0a8d54c1
   author: joe
@@ -55,6 +61,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b49c-d801-7fb1-becf-952796ddf48d
+  author: aida-auto-bump
+  timestamp: 2026-12-26T23:08:27.521205631Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2b49c-d859-7a60-8403-ae5e0b2cce50
+  timestamp: 2026-12-26T23:08:27.609737886Z
+  agent: aida
+  commit_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  summary: PASS BUG-3030 (BUG-b6b1278890774ef993d2ebc327862470-754). Reviewed the full diff from main a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c to landed tree 47ea9f91a58bf7a5d6838a84f46e4db90e07ee20, which matches the PR head. The title and sole commit both claim completion. CI pending at review time. Source review only. ac452182 verified by status_cmd.rs:416 and role.rs:337–363,925–930. Main selected the newest file even when all were seeded. The new lookup skips directory-less seeds with a timestamp gap below 1 ms. The regression test checks no hint for fresh seeds and a legacy reviewer file 76 ns apart. ac45e115 verified by role_cmd.rs:422–425 and role.rs:303–305,337–363. Normal entry saves the current directory and updates recency. The lookup retains that role even among newer seeds. The test models the saved directory on advisor and checks the advisor enter command in the hint. ac5cfc98 verified by the assertions in role_identity_tests.rs:360–383, covered by cargo test -p aida-cli-lib bug_3030_seeded_roles_are_not_a_last_used_role. The test exercises the shared hint renderer with persisted files. The two adjusted fixtures preserve the recency tie and advisor refusal checks using previously active roles. The drain documentation matches the GC output, session reap details and lease-specific session end check. No actionable defects found.
+  review_verdict: approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -64,3 +85,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T23:08:27.521160275Z
+  completion_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
