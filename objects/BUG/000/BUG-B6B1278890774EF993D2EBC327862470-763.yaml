@@ -1,0 +1,33 @@
+id: 01a2b49a-6985-7c10-9a0c-34f170993235
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-763
+agreed_id: BUG-3040
+title: One inbox call marks more mail as read than a session can see
+description: |
+  `aida mailbox inbox --unread` prints every unread mail in one call and then marks all of them as read. With a large backlog the output is far longer than an agent session keeps (measured 2026-12-26: 1,929 mails, about 8,600 lines, 1.2 MB). The session sees a cut-off part, and the mails it never saw count as read.
+
+  Read in the code: the call plans the acknowledgement for exactly the records it prints (`plan_ack(&view, &inbox)` in `mailbox_cmd.rs`), and `inbox` has no limit. So a limit on what is printed also limits what is acknowledged.
+
+  It becomes likelier with BUG-3032, which shows role mail that was hidden before.
+
+  ## Acceptance Criteria
+  - [ ] One call prints at most 50 unread mails, the newest first, and says how many more there are and which command shows them.
+  - [ ] Only the printed mails are marked as read; the others are still unread afterwards.
+  - [ ] With 50 or fewer unread mails the output is as before, apart from the order if it changes.
+  - [ ] An explicit option prints all.
+  - [ ] Zero, two, fifty, fifty-one and a thousand unread mails are covered by a test.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-26T23:05:48.165703594Z
+modified_at: 2026-12-26T23:05:48.165703594Z
+req_type: Bug
+filed_at:
+  code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a936d3d2e0c
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
