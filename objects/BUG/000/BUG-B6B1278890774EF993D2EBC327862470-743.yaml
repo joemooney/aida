@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T11:43:42.650446554Z
+modified_at: 2026-12-26T11:44:11.744782908Z
 req_type: Bug
 comments:
 - id: 01a2b215-8c39-7120-a4ae-b09ce86a2b92
@@ -37,6 +37,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3019-brief-path` at head `4f9a026b6bcc652f8962881b02b02fbc33818aff`.'
   created_at: 2026-12-26T11:43:42.650443531Z
   modified_at: 2026-12-26T11:43:42.650443531Z
+  session_id: 01a2b1cbae1a
+- id: 01a2b22a-61e0-7461-a458-07e47bfeae56
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3019-brief-path` at head `unavailable`.'
+  created_at: 2026-12-26T11:44:11.744777677Z
+  modified_at: 2026-12-26T11:44:11.744777677Z
   session_id: 01a2b1cbae1a
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
