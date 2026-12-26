@@ -1,21 +1,59 @@
 id: 01a2a539-356e-7031-b695-04a1ca9a9a61
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-725
 agreed_id: BUG-3001
-title: 'aida vendor run: codex can''t start codex-code-mode-host, so it never runs commands in the checkout but still reports completed'
+title: 'aida vendor run: the help does not say that the vendor sees only the prompt, and the field checkout suggests the opposite'
 description: |
-  Found 2026-12-23 while comparing review engines. Under `aida vendor run` with vendor codex (codex-cli 0.179.0) and a `checkout`, codex cannot run any command: "failed to spawn code-mode host .../@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host: host executable was not found". The file exists (-rwxrwxr-x, 58 MB) next to the codex binary, so the sandbox exposes the codex program but not its sibling helper. The answer still comes back as outcome=completed, so the caller can't tell that the agent never looked at the checkout. 40 of about 95 engine comparisons today said they fell back to excerpts. `codex exec -C <dir> --sandbox read-only` outside vendor run works.
-  Repro: echo '{"schema":1,"vendor":"codex","pass":"p","prompt":"Run `git log -1 --format=%H` and reply with only its output.","deadline_ms":180000,"checkout":"<a worktree>"}' | aida vendor run
+  Found 2026-12-23 while comparing review engines. Under `aida vendor run` with vendor codex and a `checkout`, codex runs no command ("failed to spawn code-mode host ... host executable was not found"), and the answer is `completed`. About 40 of 95 comparisons fell back to excerpts, because the callers expected the agent to read the checkout.
 
-  ## Acceptance
-  - AC1: under vendor run, codex can start its code-mode host (expose the program's own vendor bin directory read-only), or vendor run turns the tool off cleanly and says so in `detail`.
-  - AC2: a test proves the repro returns the commit hash, or a named detail when commands are off.
-status: Draft
+  ## Finding (2026-12-26, repeated on the installed version)
+  This is not a gap of the sandbox. The runner hides the repository on purpose: the vendor starts in an empty folder and sees only its prompt, and `checkout` names a folder that the vendor program must NOT lie in, not one it may read. With the helper program mounted, `git log` would still not see the checkout. What is wrong is the help: it does not say so, and the name `checkout` suggests the opposite.
+
+  ## Acceptance criteria
+  1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
+  2. The guide that describes `aida vendor run` says the same in one or two sentences.
+  3. No change of the sandbox, the request or the answer.
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T23:25:19.598266154Z
-modified_at: 2026-12-23T23:25:19.598266154Z
+modified_at: 2026-12-26T11:48:45.809304650Z
 req_type: Bug
+history:
+- id: 01a2b22e-8f73-77f3-963f-7aeaf0268e7a
+  author: joe
+  timestamp: 2026-12-26T11:48:45.555952846Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2b22e-9071-76f3-98a2-3b9b4095ed87
+  author: joe
+  timestamp: 2026-12-26T11:48:45.809303529Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: title
+    old_value: 'aida vendor run: codex can''t start codex-code-mode-host, so it never runs commands in the checkout but still reports completed'
+    new_value: 'aida vendor run: the help does not say that the vendor sees only the prompt, and the field checkout suggests the opposite'
+  - field_name: description
+    old_value: |
+      Found 2026-12-23 while comparing review engines. Under `aida vendor run` with vendor codex (codex-cli 0.179.0) and a `checkout`, codex cannot run any command: "failed to spawn code-mode host .../@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host: host executable was not found". The file exists (-rwxrwxr-x, 58 MB) next to the codex binary, so the sandbox exposes the codex program but not its sibling helper. The answer still comes back as outcome=completed, so the caller can't tell that the agent never looked at the checkout. 40 of about 95 engine comparisons today said they fell back to excerpts. `codex exec -C <dir> --sandbox read-only` outside vendor run works.
+      Repro: echo '{"schema":1,"vendor":"codex","pass":"p","prompt":"Run `git log -1 --format=%H` and reply with only its output.","deadline_ms":180000,"checkout":"<a worktree>"}' | aida vendor run
+
+      ## Acceptance
+      - AC1: under vendor run, codex can start its code-mode host (expose the program's own vendor bin directory read-only), or vendor run turns the tool off cleanly and says so in `detail`.
+      - AC2: a test proves the repro returns the commit hash, or a named detail when commands are off.
+    new_value: |
+      Found 2026-12-23 while comparing review engines. Under `aida vendor run` with vendor codex and a `checkout`, codex runs no command ("failed to spawn code-mode host ... host executable was not found"), and the answer is `completed`. About 40 of 95 comparisons fell back to excerpts, because the callers expected the agent to read the checkout.
+
+      ## Finding (2026-12-26, repeated on the installed version)
+      This is not a gap of the sandbox. The runner hides the repository on purpose: the vendor starts in an empty folder and sees only its prompt, and `checkout` names a folder that the vendor program must NOT lie in, not one it may read. With the helper program mounted, `git log` would still not see the checkout. What is wrong is the help: it does not say so, and the name `checkout` suggests the opposite.
+
+      ## Acceptance criteria
+      1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
+      2. The guide that describes `aida vendor run` says the same in one or two sentences.
+      3. No change of the sandbox, the request or the answer.
 filed_at:
   code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
   branch: main
