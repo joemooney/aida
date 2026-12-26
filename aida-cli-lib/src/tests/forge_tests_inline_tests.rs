@@ -1668,22 +1668,11 @@ fn glab_ci_state_maps_pipeline_status_tokens() {
 // STORY-1166: GitLab registration + per-check row mapping are pure.
 #[test]
 fn glab_registration_and_job_rows_map_to_forge_neutral_shapes() {
-    assert_eq!(
-        registration_from_glab_pipelines("[]"),
-        CheckRegistration::NotYet
-    );
-    assert_eq!(
-        registration_from_glab_pipelines(""),
-        CheckRegistration::NotYet
-    );
-    assert_eq!(
-        registration_from_glab_pipelines("garbage"),
-        CheckRegistration::NotYet
-    );
-    assert_eq!(
-        registration_from_glab_pipelines(r#"[{"id":7,"status":"running"}]"#),
-        CheckRegistration::Registered
-    );
+    let list = |body| glab_pipeline_list(Ok(fake_output(0, body, "")));
+    for body in ["[]", "", "garbage"] {
+        assert!(list(body).is_empty());
+    }
+    assert_eq!(list(r#"[{"id":7,"status":"running"}]"#).len(), 1);
     let jobs = r#"[{"name":"build","status":"success"},{"name":"merge-hold-gate","status":"failed"},
             {"name":"lint","status":"running"},{"name":"deploy","status":"manual"},{"name":"old","status":"canceled"}]"#;
     let rows = check_rows_from_glab_jobs(jobs, "gitlab-ci", Some(42));
@@ -2303,6 +2292,10 @@ fn bug_2974_get_fixture(run: impl FnOnce(GitLabForge, ChangeRef, &dyn Fn(u8, &st
         let (header, body) = stdout.split_once("\n\n").unwrap_or(("", stdout));
         crate::test_exec::write_executable(&glab, format!(r#"#!/bin/sh
 case " $* " in *" --include "*) included=yes;; esac
+case "$4" in
+*/merge_requests/1) echo mr >> calls; cat head; exit 0;;
+*/1/jobs) if test -f jobs; then cat jobs; exit 0; fi;;
+esac
 case "$4" in */jobs) [ "$included" != yes ] || printf 'HTTP/2.0 502 Bad Gateway\n\n'; echo '{{}}'; exit 0;; esac
 if [ "$included" = yes ] && [ -n '{header}' ]; then printf '%s\n\n' '{header}'; fi
 printf '%s' '{body}'
@@ -2363,8 +2356,60 @@ fn bug_2974_pipeline_reads() {
             reply(1, body, "fixture diagnostic");
             assert!(forge.checks_registered(&change).is_err());
         }
-        reply(0, "HTTP/2.0 200 OK\n\n[{\"id\":1}]", "");
+        let sha = "a".repeat(40);
+        std::fs::write(forge.project_root.join("head"), format!("HTTP/2.0 200 OK\n\n{{\"sha\":\"{sha}\"}}")).unwrap();
+        reply(0, &format!("HTTP/2.0 200 OK\n\n[{{\"id\":1,\"sha\":\"{sha}\"}}]"), "");
         assert_eq!(forge.checks_registered(&change).unwrap(), CheckRegistration::Registered);
         assert!(forge.check_rows(&change).unwrap_err().to_string().contains("/1/jobs"));
+    });
+}
+
+#[test]
+#[rustfmt::skip]
+fn bug_3018_head_pipeline() {
+    bug_2974_get_fixture(|forge, mut change, reply| {
+        let root = &forge.project_root;
+        let write = |file: &str, body: &str| std::fs::write(root.join(file), body).unwrap();
+        let list = |body: &str| reply(0, &format!("HTTP/2.0 200 OK\n\n{body}"), "");
+        let registered = || forge.checks_registered(&change);
+        let rows = || forge.check_rows(&change);
+        let status = || forge.ci_status(CiTarget::Change(change.clone())).map(|s| s.state);
+        let ship = || crate::ci_gate::wait_for_ship_ci(root, &forge, &change, false, false, Some(std::time::Duration::ZERO), std::time::Duration::ZERO);
+        let head = "a".repeat(40);
+        let foreign = serde_json::json!({"id":3,"sha":"b".repeat(40),"status":"success"});
+        let mut current = serde_json::json!({"id":1,"sha":head.to_uppercase(),"status":"pending"});
+        list("[]");
+        assert_eq!(registered().unwrap(), CheckRegistration::NotYet);
+        assert!(rows().unwrap().is_empty());
+        assert_eq!(status().unwrap(), CiState::None);
+        assert!(!root.join("calls").exists());
+        list(&format!("[{foreign}]"));
+        for body in ["HTTP/2.0 502 Bad Gateway\n\n{}", "HTTP/2.0 200 OK\n\n{\"sha\":\"abc\"}"] {
+            write("head", body);
+            assert!(registered().is_err());
+            assert!(rows().is_err());
+            assert!(status().is_err());
+        }
+        write("head", &format!("HTTP/2.0 200 OK\n\n{{\"sha\":\"{head}\"}}"));
+        assert_eq!(registered().unwrap(), CheckRegistration::NotYet);
+        assert_eq!(rows().unwrap(), vec![crate::ci_gate::CheckRow {
+            name: "pipeline for aaaaaaaaaaaa".into(), workflow: "gitlab-ci".into(),
+            bucket: "pending".into(), run_id: None, job_id: None,
+        }]);
+        assert_eq!(status().unwrap(), CiState::Running);
+        assert!(ship().unwrap_err().to_string().contains("timed out"));
+
+        list(&format!("[{foreign},{current},{{\"id\":2}}]"));
+        assert_eq!(registered().unwrap(), CheckRegistration::Registered);
+        assert!(ship().unwrap_err().to_string().contains("timed out"));
+        write("jobs", "HTTP/2.0 200 OK\n\n[{\"name\":\"build\",\"status\":\"success\"}]");
+        assert_eq!(rows().unwrap()[0].run_id.as_deref(), Some("1"));
+        current["status"] = "success".into();
+        list(&format!("[{current}]"));
+        assert_eq!(ship().unwrap(), CiState::Success);
+        change.id = 0;
+        list(&format!("[{foreign}]"));
+        assert_eq!(forge.checks_registered(&change).unwrap(), CheckRegistration::Registered);
+        assert_eq!(forge.ci_status(CiTarget::Change(change)).unwrap().state, CiState::Success);
     });
 }
