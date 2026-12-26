@@ -220,6 +220,22 @@ fn a_handover_of_an_unknown_delivery_owns_nothing() {
 }
 
 #[test]
+fn bug_3016_only_direct_mail_counts_as_legacy_label_mail() {
+    let r = repo();
+    let broadcast = Message {
+        to: Recipient::Broadcast,
+        ..message("broadcast")
+    };
+    crate::mailbox::write_local_message(&r.main, &broadcast).unwrap();
+    let counts = unread(&r.main, 1);
+    assert_eq!(counts.legacy_label, 0);
+    assert!(!counts.any_or_unknown());
+
+    send(&r.main, "direct", None);
+    assert_eq!(unread(&r.main, 1).legacy_label, 1);
+}
+
+#[test]
 fn the_inspection_counts_legacy_label_mail_and_flags_notices() {
     let r = repo();
     send(&r.main, "legacy", None);

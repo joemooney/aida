@@ -845,6 +845,7 @@ pub struct RelayRunUnread {
     /// Mail addressed to the label with no delivery record (written before
     /// relay ownership, or by a writer that bypasses it): readable by
     /// whoever holds the label, so it is never handed over.
+    /// A broadcast is not mail to the label.
     pub legacy_label: usize,
     /// Every source and receipt was fully observed.
     pub complete: bool,
@@ -922,6 +923,8 @@ pub fn relay_run_unread_deliveries(
                 subject: record.message.subject.clone(),
                 notice: delivery.notice_of.is_some(),
             }),
+            // trace:BUG-3016 | ai:codex
+            None if matches!(record.message.to, Recipient::Broadcast) => {}
             None => out.legacy_label += 1,
         }
     }

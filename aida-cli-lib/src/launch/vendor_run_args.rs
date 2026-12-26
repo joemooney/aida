@@ -47,8 +47,8 @@ pub(crate) enum VendorCommand {
     Check {
         /// A vendor as `list` names it, or as a request of `run` would.
         vendor: String,
-        /// The checkout a run would be given, an absolute folder: it may not
-        /// hold the program either.
+        /// The `checkout` a run would name, an absolute folder: the vendor
+        /// program may not lie in it. It is not read.
         #[clap(long)]
         checkout: Option<std::path::PathBuf>,
         // trace:BUG-2967 | ai:codex
@@ -56,16 +56,22 @@ pub(crate) enum VendorCommand {
         #[clap(long)]
         json: bool,
     },
+    // trace:BUG-3001 | ai:codex
     /// Run one prompt: a JSON request on stdin, a JSON answer on stdout
     ///
     /// Request, at most 16 MiB; an unknown field is refused:
     ///   schema (1), vendor, pass (a short label), prompt, deadline_ms
     ///   optional: checkout, stdout_max, stderr_max, model, effort
+    /// The vendor is given only `prompt`. It starts in an empty folder and gets no
+    /// files, no checkout and no commands that reach the project, so put everything
+    /// it needs into the prompt. How strictly a vendor is held to that is in `list`:
+    /// sandboxed, confinement_verified.
     /// Limits can only be tightened: at most 900000 ms, counted from the start
     /// of this command, 4194304 bytes of output and 1048576 of error output. A
     /// larger or zero value is refused.
-    /// The vendor program may not lie in the repository this command is started
-    /// in, nor in `checkout`, an absolute folder.
+    /// `checkout`, an absolute folder, is not given to the vendor. It names a folder
+    /// under review: the vendor program may not lie in it, nor in the repository
+    /// this command is started in.
     ///
     /// Answer, exactly one object unless the run was cancelled:
     ///   schema, outcome, text, redacted, vendor, program, detail, stream,

@@ -603,6 +603,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bug_3001_run_help_explains_prompt_and_checkout() {
+        let mut vendor = (VENDOR.command)();
+        let run = vendor.find_subcommand_mut("run").unwrap();
+        let help = run.render_long_help().to_string();
+        assert!(help.contains("is given only `prompt`"));
+        assert!(help.contains("is not given to the vendor"));
+    }
+
+    #[test]
     fn story3966_git_pointer_socket() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(".git");
