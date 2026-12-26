@@ -67,6 +67,8 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
     let enter = all.find("\n    eval \"$(command aida role enter advisor)\"\n");
     let done = all.find("\n    aida done ");
     assert!(enter.is_some() && enter < done, "{all}");
+    let end = all.find("\n    eval \"$(command aida role end)\"\n");
+    assert!(done < end, "{all}");
     for jargon in [
         "global roles installed",
         "starter global role",
@@ -84,8 +86,24 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
     #[cfg(unix)]
     {
         let bin = Path::new(env!("CARGO_BIN_EXE_aida")).parent().unwrap();
-        let lines: Vec<&str> = all.lines().filter(|l| l.starts_with("    aida ")).collect();
+        let mut lines: Vec<&str> = all.lines().filter(|l| l.starts_with("    aida ")).collect();
         assert_eq!(lines.len(), 4, "add, list, done, show:\n{all}");
+        // Other steps that need the role name it the same way. trace:BUG-3024 | ai:claude
+        let edit = lines[2].replace(" done ", " edit ");
+        let (approve, mode) = (
+            format!("{edit} --status approved"),
+            format!("{edit} --mode drive"),
+        );
+        let advance = lines[2].replace(" done ", " queue advance ");
+        let refused = [
+            lines[2],
+            &approve,
+            &mode,
+            &advance,
+            "aida add Two --mode drive",
+            "aida add Three --status approved --queue",
+        ];
+        lines.extend(&refused[1..]);
         let mut added = String::new();
         for line in lines {
             // `<ID>` (IDs from a shared block) stands for the ID that add prints.
@@ -100,11 +118,13 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
                 .env("AIDA_TELEMETRY", "0")
                 .env_remove("AIDA_SESSION_ROLE"));
             let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
-            if line.contains(" done ") {
+            if refused.iter().any(|r| r.replace("<ID>", &added) == *line) {
                 let command = "`eval \"$(command aida role enter advisor)\"`";
+                assert!(text.contains(command), "{line}: {text}");
+                // `queue advance` reports the refusal and exits with 0.
                 assert!(
-                    !out.status.success() && text.contains(command),
-                    "{line}: {text}"
+                    !out.status.success() || line.contains(" advance "),
+                    "{line}"
                 );
                 continue;
             }

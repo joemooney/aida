@@ -179,7 +179,7 @@ fn build_refusal_message(code_files: &[&str], role_source: &str) -> String {
         "Refusing commit: you are in the ADVISOR seat (role decided by {role_source}) and \
 this commit stages code.\nThe advisor seat does specs, routing, and review -- not \
 implementation. Staged code:\n{}{}\nPick one:\n  \
-- aida role enter implementer              : switch hats and implement it yourself\n  \
+- eval \"$(command aida role end)\"         : leave the advisor seat, then commit again\n  \
 - aida queue add <SPEC> --for implementer  : route the work to an implementer\n  \
 - aida solo                                : operator-sanctioned, code + integrate from this seat\n\
 This is a vendor-agnostic substrate gate (STORY-684), not a Claude-only hook. To \
@@ -512,6 +512,8 @@ mod tests {
         let m = msg.unwrap();
         assert!(m.contains("ADVISOR seat"), "got: {m}");
         assert!(m.contains("src/main.rs"), "lists the offending file: {m}");
+        // trace:BUG-3024 | ai:claude
+        assert!(m.contains("- eval \"$(command aida role end)\" "), "{m}");
     }
 
     #[test]
