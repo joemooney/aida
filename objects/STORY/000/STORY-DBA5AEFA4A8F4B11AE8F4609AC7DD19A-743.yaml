@@ -1,5 +1,6 @@
 id: 01a2b1f8-89b9-7e13-a868-2ef036782d03
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-743
+agreed_id: STORY-4582
 title: 'Review PR-6594: [AI:codex] fix(land): show GitLab CI for the current head (BUG-3018)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b1a4`) for branch `bug-3018-land-gitlab-ci`.
@@ -34,6 +35,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-26T10:50:10.281727244Z
   session_id: 01a2b1a4e0ab
+  changes: []
+- id: 01a2b215-721d-7193-8a1e-de63415fcc42
+  author: joe
+  timestamp: 2026-12-26T11:21:19.645651771Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f
