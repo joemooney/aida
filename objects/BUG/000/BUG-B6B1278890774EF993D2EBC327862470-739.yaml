@@ -14,8 +14,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T23:25:20.200659063Z
-modified_at: 2026-12-25T23:37:26.658701139Z
+modified_at: 2026-12-26T00:28:38.149533202Z
 req_type: Bug
+comments:
+- id: 01a2afbf-e5c1-7243-87f0-ec541e8977e9
+  author: joe
+  content: 'Criterion 1, more exact (product seat, 12-25): the text gets its OWN line with the number of unreadable message files, not the ''partial read evidence'' line. That line speaks of read receipts and says counts may be too high; with a missing message they are too low. A file that is gone by the time it is read counts as archived, not as unreadable. The shared readers keep signature and result; only the list uses the new count.'
+  created_at: 2026-12-26T00:28:38.149533202Z
+  modified_at: 2026-12-26T00:28:38.149533202Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2af91-0582-7f50-acc1-789d9c54e5cf
   author: joe
