@@ -1252,6 +1252,22 @@ fn bug_2493_native_prompts_name_safe_body_file_surface() {
     }
 }
 
+/// A drain launch gets no `NATIVE_STOP_CONTRACT`, only the pickup text.
+// trace:BUG-3017 | ai:claude
+#[test]
+fn bug_3017_the_pickup_text_of_a_drain_lane_says_undeclared_work_is_held() {
+    let codex = crate::session::HeadlessVendor::Codex;
+    let prompt = crate::vendors::headless::expand_invocation(codex, "/aida-pickup BUG-1".into());
+    let skill = include_str!("../../../aida-core/templates/skills/aida-pickup.md");
+    for text in [prompt.as_str(), skill] {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(text.contains("Every native lane with finished work must declare it"));
+        assert!(text.contains("The host holds undeclared work for triage."));
+        assert!(!text.contains("claims every acceptance criterion"));
+        assert!(!text.contains("The host launcher commits"));
+    }
+}
+
 // trace:BUG-2679 | ai:codex
 #[test]
 fn bug_2679_retains_pending_merge_even_when_staged_resolution_matches_head() {

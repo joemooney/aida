@@ -926,7 +926,9 @@ fn repair_prompt(output: &str, host_published: bool) -> String {
     }
     let output = &output[start..];
     let finish = if host_published {
-        "Leave your edits uncommitted: the host commits and publishes them after you exit"
+        "Leave your edits uncommitted: the host commits them after you exit. It publishes them \
+         only if the work is declared with `aida ship -m` (a declaration from the first round \
+         counts) and holds undeclared work for triage"
     } else {
         // The queued repair may be picked up by any lane; only a native seat
         // (its Git read-only) defers the commit to the host.
@@ -1360,6 +1362,8 @@ mod tests {
     fn fast_gate_repair_prompt_tells_only_host_published_lanes_to_leave_edits_uncommitted() {
         let native = repair_prompt("red", true);
         assert!(native.contains("Leave your edits uncommitted"), "{native}");
+        // trace:BUG-3017 | ai:claude
+        assert!(native.contains("only if the work is declared"), "{native}");
         let pushed = repair_prompt("red", false);
         assert!(!pushed.contains("Leave your edits uncommitted"), "{pushed}");
         assert!(pushed.contains("Commit your fix"), "{pushed}");

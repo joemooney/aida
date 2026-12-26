@@ -191,7 +191,7 @@ process terminates even when compete is killed with SIGKILL.
 <!-- trace:BUG-2439 | ai:codex -->
 
 A native Codex child leaves tested edits uncommitted and exits with a
-handoff. Every native lane with finished work must declare it with `aida ship -m`, adding `--partial-slice` if any part remains open. The host holds undeclared work for triage.
+handoff. Every native lane with finished work must declare it with `aida ship -m`, using `aida ship --partial-slice` if any part remains open. The host holds undeclared work for triage.
 The host commits pending edits and publishes declared work after a clean exit. Native `queue done`
 defers to the host before inspecting committed-only branch/test evidence.
 The host merges any newer remote PR head before pushing, aborts on conflicts,

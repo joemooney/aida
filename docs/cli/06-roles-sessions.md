@@ -1014,7 +1014,7 @@ automatic dispatch and end-to-end vendor acceptance remain later work.
 <!-- trace:BUG-2553 | ai:codex -->
 <!-- trace:STORY-2710 | ai:claude -->
 
-Every native lane with finished work must declare it with `aida ship -m`, adding `--partial-slice` if any part remains open. The host holds undeclared work for triage.
+Every native lane with finished work must declare it with `aida ship -m`, using `aida ship --partial-slice` if any part remains open. The host holds undeclared work for triage.
 After a clean exit, the host commits pending seat edits and publishes declared work through `ship --from-seat`, updating the existing
 PR or opening one. Standalone, drain and explicit resume launches share this
 step. Failed exits retain salvage-only `Refs` commit trailers. Explicit
