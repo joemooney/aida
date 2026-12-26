@@ -12,12 +12,12 @@ description: |
   2. That skip applies only if the generator is absent. A generator that exists and fails still refuses, as today.
   3. A skipped entry never hides an unresolved conflict: files of that entry with conflict markers or unmerged index entries still refuse.
   4. In the AIDA repository itself nothing changes: a missing generator there refuses (the entry's own source files, Makefile included, are tracked in the base).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T05:09:43.066000590Z
+modified_at: 2026-12-26T05:29:36.031873927Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -39,6 +39,12 @@ comments:
   modified_at: 2026-12-26T05:09:43.066000590Z
   session_id: 01a2b09abb7d
   harness_version: codex-cli 0.167.0
+- id: 01a2b0d3-6e1f-7b40-8a2a-1804017fb37c
+  author: aida-publication-done
+  content: Implementer push b4785dc21186 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T05:29:36.031873330Z
+  modified_at: 2026-12-26T05:29:36.031873330Z
+  session_id: 01a2b09abb7d
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
   author: joe
@@ -64,6 +70,14 @@ history:
   session_id: 01a2b09abb7d
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b0d3-6e1f-7b40-8a2a-17f5e1b64bb5
+  author: aida-publication-done
+  timestamp: 2026-12-26T05:29:36.031870869Z
+  session_id: 01a2b09abb7d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 29f7a99333e3f48a20713cd8aff0cc07a6c64b5a
