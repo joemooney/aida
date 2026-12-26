@@ -17,13 +17,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T20:45:59.606403896Z
-modified_at: 2026-12-26T04:28:34.585581027Z
+modified_at: 2026-12-26T05:09:43.066000590Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
   target_id: 01a2aef3-ce7b-7281-8da8-fafde4623306
   created_at: 2026-12-25T20:59:11.266116878Z
   created_by: joe
+comments:
+- id: 01a2b0c1-3a92-7780-8b02-b496ebe829ef
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4cab6f58a52686459095589a366bcad8bf19106f and the native working diff. The branch has no additional commits or untracked files.
+    AC1: [evidence: behavioral-test] tests/test_repair_generated.py:673,682 cover no Makefile, unrelated target, absent store script and deleted mirror. aida-cli-lib/src/seat_clone.rs:4703 verified a committed repair with the expected second parent and resolved content.
+    AC2: [evidence: behavioral-test] tests/test_repair_generated.py:688,694 cover failing targets and included rules. scripts/repair-generated.py:402 checks Git blobs before any generator launch.
+    AC3: [evidence: behavioral-test] tests/test_repair_generated.py:702,727 exercise both conflict sides, refusal, staging, and preexisting examples. scripts/repair-generated.py:447-465 preserves the unresolved index and checks staged bytes.
+    AC4: [evidence: behavioral-test] tests/test_repair_generated.py:740 covers staged and working-tree removal. Eight isolated mutation runs failed at the intended assertions.
+    Probes covered all three root file names, optional includes, tabs, untracked targets, single markers, a pair without a trailing newline, and four simultaneous skips. Git maintenance caught two fixture calls and the direct test_git command fixed them. The Rust changes are test-only, with no authority or contract changes. The driver returns and prints the skip warning on success. The host consumes only deferred warnings on exit 75, so it does not surface successful stderr. Independent approval remains required.
+  created_at: 2026-12-26T05:09:43.066000590Z
+  modified_at: 2026-12-26T05:09:43.066000590Z
+  session_id: 01a2b09abb7d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aef4-9b61-7bf0-883c-7264aaf9f26d
   author: joe
