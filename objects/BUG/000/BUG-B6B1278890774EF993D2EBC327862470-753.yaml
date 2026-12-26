@@ -15,12 +15,12 @@ description: |-
   - init asks a question only when standard input and standard output are terminals. Otherwise it takes the default of that question and goes on: files not committed, node id acquired, the suggested node name used. One exception stays as it was: the typed confirmation before `init --force` resets a filled store; it protects data.
   - A test with standard input open and silent: init in a clone ends by itself.
   - At a terminal nothing changes. Who counts as a person for the team roster does not change.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T21:53:31.838946148Z
+modified_at: 2026-12-26T21:55:37.226516363Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -172,6 +172,13 @@ history:
   timestamp: 2026-12-26T21:42:06.435527101Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2b45a-288a-7c50-a749-9c9fda549c32
+  author: aida-session-start
+  timestamp: 2026-12-26T21:55:37.226514862Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 44404c767c0efde769cb8a2cc1debc89f49a4812
