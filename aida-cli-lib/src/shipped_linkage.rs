@@ -16,7 +16,8 @@
 //! the spec (plan commits and `update SPEC` bookkeeping excluded, via the same
 //! `referenced_spec_ids_from_messages` the scan uses), OR a tracked file at
 //! that ref carrying a `trace:SPEC-ID` comment. Sharing the message filter is
-//! the baseline for both reads. TOON and the warning also recognize node labels.
+//! the baseline for both reads. The `aida show` line and the completion warning
+//! also find the label form of an ID; the doctor does not.
 //!
 //! Advisor amendment A1: `gh pr merge` lands on the remote first; the local
 //! default branch is often stale when the agent runs `--status completed`.
@@ -287,12 +288,16 @@ fn referencing_commits(
     let Some(log) = git_out_until(project_root, &args, deadline, strict)? else {
         return Ok(Vec::new());
     };
+    // "update <ID>", any form of ID: refuses the whole message, body included.
+    static BOOKKEEPING: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?i)^update\s+[a-z][a-z0-9]*(?:-[a-z0-9]+)*-[0-9]+$").unwrap()
+    });
     let reference = |sha: &str, subject: &str, message: &str| {
         // trace:BUG-3010 | ai:codex
         let labeled = label.is_some_and(|id| {
             !subject.is_empty()
                 && !crate::zen_drive_root::is_plan_commit_subject(subject)
-                && subject.strip_prefix("update ") != Some(id)
+                && !BOOKKEEPING.is_match(subject.trim())
                 && message
                     .split(|c: char| !c.is_alphanumeric() && c != '-')
                     .any(|token| token == id)
@@ -903,7 +908,7 @@ pub(crate) fn format_completion_linkage_warning(
          run `git fetch` and check `aida show {spec_id}`. If the work legitimately \
          landed outside this repo, opt out with `aida edit {spec_id} --add-tag \
          {COMPLETED_NO_CODE_OPT_OUT_TAG}`. `aida doctor --category \
-         completed-without-commit` applies the same rule."
+         completed-without-commit` checks all specs, but not node labels in IDs."
     );
     if shallow {
         text.push_str(

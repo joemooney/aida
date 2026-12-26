@@ -547,7 +547,17 @@ fn bug_3010_labels() {
         let show = || toon_show_linkage_for_status(&root, &ids, label.as_deref(), false);
         let near = "TASK-HOME-11580 X-TASK-HOME-1158 TASK-HOME-1158-2";
         commit(&root, "a", near, near);
-        commit(&root, "a", "update", "update TASK-HOME-1158");
+        // Bookkeeping refuses the whole message, whichever ID it names.
+        for id in [
+            "update TASK-4549",
+            "Update TASK-HOME-1158",
+            "update  TASK-HOME-1158",
+        ] {
+            let message = format!("{id}\n\n* work (TASK-HOME-1158)");
+            commit(&root, "a", id, &message);
+            assert!(show().contains("shipped=false commits=0 "), "{message}");
+            assert!(completion_linkage_warning(&root, &req).is_some());
+        }
         commit(&root, "a", "plan", "docs(plan): TASK-HOME-1158");
         assert!(show().contains("shipped=false commits=0 "));
         commit(&root, "a", "text", "see TASK-HOME-1158 here");
@@ -559,6 +569,13 @@ fn bug_3010_labels() {
         assert!(line.contains("commits=1 "), "{line}");
         assert_eq!(completion_linkage_warning(&root, &req), None);
         assert!(!has_shipped_commit_on_default_branch(&root, &ids));
+        commit(
+            &root,
+            "a",
+            "body",
+            "update command-registry\n\n* work (TASK-HOME-1158)",
+        );
+        assert!(show().contains("commits=2 "), "{}", show());
         commit(&root, "a", "agreed", "work (TASK-4549)");
         assert!(has_shipped_commit_on_default_branch(&root, &ids));
     }
