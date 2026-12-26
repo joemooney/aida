@@ -14,12 +14,12 @@ description: |
   2. A codex lane that exits cleanly with work that is not yet on origin, without a publication declaration and without a punt, is not published: the spec goes to Needs Attention and the printed lines say how to publish the work.
   3. A lane with a declaration publishes exactly as today. A lane that crashed or was cut off is treated as today. A resumed lane whose commits are all on origin and that changed nothing ends as today.
   4. The text that a lane gets at its start, and the guides, say that work without a declaration is held.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T09:03:24.929675997Z
+modified_at: 2026-12-26T09:12:32.036398433Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ce19784
@@ -231,6 +231,12 @@ comments:
   modified_at: 2026-12-26T09:03:24.929675997Z
   session_id: 01a2b15abb1c
   harness_version: codex-cli 0.167.0
+- id: 01a2b19f-8824-7133-9dc5-832d43e2493c
+  author: aida-publication-done
+  content: Implementer push ec907698a808 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T09:12:32.036397640Z
+  modified_at: 2026-12-26T09:12:32.036397640Z
+  session_id: 01a2b15abb1c
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
@@ -316,6 +322,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b19f-8824-7133-9dc5-831962053ae2
+  author: aida-publication-done
+  timestamp: 2026-12-26T09:12:32.036390817Z
+  session_id: 01a2b15abb1c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
   branch: main
