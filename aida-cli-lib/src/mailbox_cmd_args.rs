@@ -249,6 +249,12 @@ pub enum MailboxCommand {
         // trace:TASK-1211 | ai:codex
         #[clap(long, default_value_t = 5)]
         recent_read_tail: usize,
+
+        /// Show every unread message. Without this one call shows the 50
+        /// newest, marks only those seen and says how many it left out.
+        // trace:BUG-3040 | ai:claude
+        #[clap(long, conflicts_with_all = ["all", "archived"])]
+        no_limit: bool,
     },
 
     // trace:STORY-585

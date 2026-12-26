@@ -1253,6 +1253,7 @@ mod tests {
                 peek: false,
                 unread: true,
                 recent_read_tail: 0,
+                no_limit: false,
             },
             &store,
         )

@@ -1958,6 +1958,7 @@ fn bug2984_default_seat_send_inbox_reply_isolation_and_wake() {
         peek: false,
         unread: false,
         recent_read_tail: 0,
+        no_limit: false,
     };
     let _cwd = crate::session::contained_cwd_seam::pin(&r.main);
     // 1. Send to `seat:product` via the command; address stays `seat:product`.
