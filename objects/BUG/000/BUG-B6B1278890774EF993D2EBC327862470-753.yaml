@@ -19,8 +19,75 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T19:27:26.114905488Z
+modified_at: 2026-12-26T21:40:47.754499485Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:507bc8c7
+- deferred-comment:finding-hash:7b2b28b3
+- deferred-comment:finding-hash:affd20a7
+- deferred-comment:finding-hash:baaf402a
+- deferred-comment:finding-hash:f22bfb0d
+comments:
+- id: 01a2b44c-9363-73f2-a755-08b01b95167c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:baaf402a
+
+    from-review:BUG-3029
+    Reviewed sha: a8330eb65d979b7418ff69e2630575ec842830df
+
+    BUG-3029.ac6d2dec “init asks a question only when standard input and standard output are terminals.” In an enrolled HOME clone without --node-name, run aida init >init.log from a terminal. The changed finish_clone_node_setup branch at init_cmd.rs:4453 takes true and proceeds to line 4514. queue_misc.rs:428-433 checks stdin alone, writes Node name to the file and waits for input before registration. Expected silent default naming and acquisition. Apply the two-stream rule to node naming here and in fresh HOME init at line 3765. Main 923e55048e8f already waited at the acquisition question and had the same naming read. The changed default path still misses the claimed outcome.
+  created_at: 2026-12-26T21:40:47.075876697Z
+  modified_at: 2026-12-26T21:40:47.075876697Z
+  session_id: 01a2b44a70f6
+- id: 01a2b44c-941e-7b20-a98b-6ce914d49ebd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f22bfb0d
+
+    from-review:BUG-3029
+    Reviewed sha: a8330eb65d979b7418ff69e2630575ec842830df
+
+    BUG-3029.ac6d2dec needs a CLI regression with PTY stdin and file stdout. Exercise fresh scaffold init and an enrolled clone, check bounded exit, unchanged product HEAD, default node registration and absence of hidden prompts. The new pipe test would pass with a stdin-only check.
+  created_at: 2026-12-26T21:40:47.262538380Z
+  modified_at: 2026-12-26T21:40:47.262538380Z
+  session_id: 01a2b44a70f6
+- id: 01a2b44c-94d0-7450-a9b5-96484069f82e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b2b28b3
+
+    from-review:BUG-3029
+    Reviewed sha: a8330eb65d979b7418ff69e2630575ec842830df
+
+    BUG-3029.acf8b4e8 has no new terminal or roster test. Cover both-terminal prompt choices, including declining acquisition, and verify roster eligibility remains tied to the direct-human check.
+  created_at: 2026-12-26T21:40:47.440616701Z
+  modified_at: 2026-12-26T21:40:47.440616701Z
+  session_id: 01a2b44a70f6
+- id: 01a2b44c-956e-7f80-bde5-00cc01e93f00
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:affd20a7
+
+    from-review:BUG-3029
+    Reviewed sha: a8330eb65d979b7418ff69e2630575ec842830df
+
+    The new test in story_1741_adoption_cli.rs:174 traces BUG-3029 only. Add the criterion trace BUG-b6b1278890774ef993d2ebc327862470-753.ac6a06e8 so the acceptance inventory recognizes the coverage.
+  created_at: 2026-12-26T21:40:47.598100127Z
+  modified_at: 2026-12-26T21:40:47.598100127Z
+  session_id: 01a2b44a70f6
+- id: 01a2b44c-960a-7052-a65e-d0389c9f1e24
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:507bc8c7
+
+    from-review:BUG-3029
+    Reviewed sha: a8330eb65d979b7418ff69e2630575ec842830df
+
+    Separate follow-up for BUG-3029. On main 923e55048e8f and this tree, init --force on a populated store still reads a typed reset with redirected output via scaffold_init.rs:134. Reconcile the two-stream policy with agent_write_confirm.rs:335, which expects this prompt with file stdout. Preserve cancellation and explicit confirmation for destructive resets.
+  created_at: 2026-12-26T21:40:47.754494799Z
+  modified_at: 2026-12-26T21:40:47.754494799Z
+  session_id: 01a2b44a70f6
 history:
 - id: 01a2b3d2-7da2-7973-acda-f17d97928391
   author: joe
