@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:05:48.165703594Z
-modified_at: 2026-12-26T23:53:06.623210026Z
+modified_at: 2026-12-26T23:53:42.526814509Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52ccd75
@@ -46,6 +46,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b4c6-48fa-7893-af97-cd420e5cff39
+  author: joe
+  timestamp: 2026-12-26T23:53:43.418568466Z
+  session_id: 01a2b4c319ad
+  changes: []
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
@@ -55,3 +60,20 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, BUG-3040 (BUG-b6b1278890774ef993d2ebc327862470-763) — PARTIAL. CI pending at review time. Source review only. Reviewed the full landed diff from main 56165b5554f5a8e3da645ce5a7f593f229b7b135 to tree 5e3b46596fa0306db455d22a511f0976b9345217 and checked the merge-base changes. The one intervening base commit does not affect the findings.
+    BUG-3040 bug protocol — the PR touches at least one test file — met by aida-cli/tests/bug_3040_inbox_limit.rs.
+    Worksheet and supplied untraced criteria for BUG-b6b1278890774ef993d2ebc327862470-763. The new test traces BUG-3040 and supplies behavioral evidence for all five rows, including assertions for the incorrect ordering.
+    BUG-b6b1278890774ef993d2ebc327862470-763.ace09cf8 — unverified. keep_newest_unread selects the newest 50 and print_left_out reports the remainder and --no-limit. The --unread display order fails on both paths.
+    BUG-b6b1278890774ef993d2ebc327862470-763.ac09e49c — verified by mailbox_cmd.rs:781–925 filtering before plan_ack and finish_inbox_read flushing before commit. The new test checks remaining IDs, peek and pipe closure.
+    BUG-b6b1278890774ef993d2ebc327862470-763.acad051f — verified by keep_newest_unread dropping zero rows at or below 50, print_left_out emitting nothing at zero, and the new test checking 0, 2 and 50 without a truncation notice.
+    BUG-b6b1278890774ef993d2ebc327862470-763.acd68d8e — verified by mailbox_cmd_args.rs:253 and the no_limit early return in keep_newest_unread. The test checks all 950 remaining IDs after the first 1,000-message read and all 900 after the second.
+    BUG-b6b1278890774ef993d2ebc327862470-763.ac76d494 — verified by the five-count loop in aida-cli/tests/bug_3040_inbox_limit.rs:52–79. Focused command for CI reproduction is cargo test -p aida-cli --test bug_3040_inbox_limit.
+    BUG-3040 is Approved in the store. The completing PR title and sole commit require correction if the ordering gap remains.
+  recovery_hint: address the review findings, move BUG-3040 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T23:53:42.526814509Z
