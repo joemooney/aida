@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T12:02:15.570583346Z
+modified_at: 2026-12-26T12:47:26.327795636Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -515,6 +515,14 @@ comments:
   modified_at: 2026-12-26T11:32:10.998120596Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b264-4877-7a11-8c6c-0f9740206d0a
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] e39957ef3dc5
+    A reference merge (commit e39957ef3dc5, `(Refs STORY-4549)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-26T12:47:26.327783968Z
+  modified_at: 2026-12-26T12:47:26.327783968Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
