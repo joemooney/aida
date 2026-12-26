@@ -26,15 +26,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T06:48:47.638948134Z
+modified_at: 2026-12-26T06:55:32.736692126Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:19aa67c4
+- deferred-comment:finding-hash:1faa2899
 - deferred-comment:finding-hash:3fbf76f1
 - deferred-comment:finding-hash:475b3eb9
+- deferred-comment:finding-hash:4dbde43b
+- deferred-comment:finding-hash:6dc9a9f9
 - deferred-comment:finding-hash:74780a01
 - deferred-comment:finding-hash:9390fe4f
 - deferred-comment:finding-hash:94b6e42d
+- deferred-comment:finding-hash:a369c77c
+- deferred-comment:finding-hash:ff9d2601
 - grants
 - rotation
 - seats
@@ -297,6 +302,66 @@ comments:
   modified_at: 2026-12-26T06:48:47.638941352Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b122-1a91-7d53-8fa7-cbe37dd1f45c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4dbde43b
+
+    from-review:PR-6585
+    Reviewed sha: ad3b91f7e8e4eb3f441abc44886df99c1dffbe57
+
+    STORY-HOME-1158 part 2a rule 4 says “a second restore still gets every unread message.” Give an ended relay 400 unread label messages with distinct valid 180-byte IDs and readable sidecars. Make only the existing .deliveries/handover directory readable and searchable but unwritable to the launcher. With a complete count, each staging write fails. relay_mail_reuse.rs:224–240 accumulates every error and agent_rotation.rs:1286–1307 joins them before block at 1338–1345. Even the IDs alone total 72,000 bytes. relay_mail.rs:277–283 writes the full terminal detail, but :63,232–234 and agent_handle.rs:318–336 reject records above 65,536 bytes. After restoring write access, plan_restore at relay_mail_reuse.rs:133 cannot read the predecessor link and refuses again. Bound the persisted diagnostic, retain the total and a sample, and test recovery after repeated real write failures. The test hook stops at one error.
+  created_at: 2026-12-26T06:55:31.985222554Z
+  modified_at: 2026-12-26T06:55:31.985222554Z
+  session_id: 01a2b11e160f
+- id: 01a2b122-1b95-75c2-adb8-8f0c248a9d74
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff9d2601
+
+    from-review:PR-6585
+    Reviewed sha: ad3b91f7e8e4eb3f441abc44886df99c1dffbe57
+
+    STORY-HOME-1158 rule 4 promises “a second restore still gets every unread message.” After an interrupted handover leaves one predecessor, take a mailbox where each full scan needs 1.2 seconds of local discovery. Both counts fit individually. relay_mail_reuse.rs:124–130 constructs one absolute deadline outside the loop, then scans the entire mailbox again for the predecessor. mailbox_logical.rs:673–674,1642–1664 shares the two-second deadline across both scans. The second runs out of time and refuses on every retry at that speed. The PR reports single scans of 1.98 and 1.87 seconds. Those timings leave little room for another scan. Test a two-ID retry under a controlled budget and reuse discovery or explicitly budget the chain.
+  created_at: 2026-12-26T06:55:32.245917087Z
+  modified_at: 2026-12-26T06:55:32.245917087Z
+  session_id: 01a2b11e160f
+- id: 01a2b122-1c38-7c82-ad94-e1bd87c6a8e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1faa2899
+
+    from-review:PR-6585
+    Reviewed sha: ad3b91f7e8e4eb3f441abc44886df99c1dffbe57
+
+    STORY-HOME-1158 write boundary says “a refusal before the bind changes no message, delivery record, receipt, handle reservation or run record.” Take the incomplete-count fixture with an open target relay whose controller is provably dead and the receipt anchor unreadable. relay_mail.rs:860–879 calls reconciliation before the new plan_restore refusal. Lines 745–746 persist Crash on the target itself, outside the exception for other dead runs. Separately, with an expired plain reservation, agent_rotation.rs:1247 runs maintenance before the new restore check. agent_registry.rs:1954–1957 and agent_handle.rs:1079–1121 rewrite and retire that reservation before refusal. The test at story_1843_relay_reuse_tests.rs:474–499 starts with an ended run and calls bind_reusing directly. Check the full entry point with both inputs and either enforce the boundary or agree on explicit maintenance exceptions.
+  created_at: 2026-12-26T06:55:32.408654081Z
+  modified_at: 2026-12-26T06:55:32.408654081Z
+  session_id: 01a2b11e160f
+- id: 01a2b122-1cdd-7280-831a-0852bfaa1b9e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6dc9a9f9
+
+    from-review:PR-6585
+    Reviewed sha: ad3b91f7e8e4eb3f441abc44886df99c1dffbe57
+
+    STORY-HOME-1158 follow-up for the guard boundary. A successful write of the new run followed by a failed rewrite of an older unresolved fault at relay_mail.rs:947–960 returns Err before agent_rotation.rs:1285–1295 constructs the guard. For example, inject an I/O error on that second write with a previous blocked run for the same label. The new run stays open and the rotation lock file remains. The controller can still be alive. Cover the interval between the first run write and the returned BindOutcome or narrow the claim that every error after a committed bind releases the run.
+  created_at: 2026-12-26T06:55:32.573630345Z
+  modified_at: 2026-12-26T06:55:32.573630345Z
+  session_id: 01a2b11e160f
+- id: 01a2b122-1d80-7c62-8b4d-cfaf5fc336b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a369c77c
+
+    from-review:PR-6585
+    Reviewed sha: ad3b91f7e8e4eb3f441abc44886df99c1dffbe57
+
+    STORY-HOME-1158 ruling 6585 addition 2 asks for “one printed line (tested) on how to see older role and seat mail.” Restore the fixture containing r1 and s1. agent_rotation.rs:1216–1217 and agent_launch.rs:7922–7923 tell the operator that mail stays in the mailbox but give no retrieval method. The test at story_1843_relay_reuse_tests.rs:427–429 compares the note with its own constant. Give the supported lookup or state the actual access limit and assert the user-facing guidance.
+  created_at: 2026-12-26T06:55:32.736674775Z
+  modified_at: 2026-12-26T06:55:32.736674775Z
+  session_id: 01a2b11e160f
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
