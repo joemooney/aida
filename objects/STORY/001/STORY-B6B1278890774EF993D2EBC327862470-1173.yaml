@@ -23,8 +23,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T14:16:59.486032821Z
-modified_at: 2026-12-26T14:16:59.486032821Z
+modified_at: 2026-12-26T14:17:15.644079915Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a2ad54-e940-7b13-b410-c70ed9a644ab
+  created_at: 2026-12-26T14:17:15.411139321Z
+  created_by: joe
+history:
+- id: 01a2b2b6-8f16-7ce3-9fbf-b5dc79fc105c
+  author: joe
+  timestamp: 2026-12-26T14:17:18.358060335Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8ac6362ae8e83c4345a9e13337e8f7204a8c832b
   branch: main
