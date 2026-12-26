@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T08:26:47.151091866Z
-modified_at: 2026-12-26T09:56:50.450860188Z
+modified_at: 2026-12-26T09:57:11.515573205Z
 req_type: Bug
 tags:
 - forge
@@ -49,6 +49,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3020-hold-key` at head `225982c651503ce790202f138de1d490afa918a4`.'
   created_at: 2026-12-26T09:56:50.450855294Z
   modified_at: 2026-12-26T09:56:50.450855294Z
+  session_id: 01a2b17c17b3
+- id: 01a2b1c8-6adb-7bc1-8dd2-816583820bb8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3020-hold-key` at head `unavailable`.'
+  created_at: 2026-12-26T09:57:11.515568261Z
+  modified_at: 2026-12-26T09:57:11.515568261Z
   session_id: 01a2b17c17b3
 history:
 - id: 01a2b176-06d0-7440-95a1-e6673361c5e9
