@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:31.964416371Z
-modified_at: 2026-12-26T19:56:18.376796199Z
+modified_at: 2026-12-26T19:56:59.559829847Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -30,6 +30,14 @@ relationships:
   target_id: 01a2b3eb-a31c-77a0-b037-af5d24d5dc70
   created_at: 2026-12-26T19:56:18.060454650Z
   created_by: joe
+comments:
+- id: 01a2b3ed-8d27-70f3-9723-bbd207a7f072
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3025-awaiting-no-unshipped` at head `f53e3704c2cfa6227bf7626c39628d7a82dc54bf`.'
+  created_at: 2026-12-26T19:56:59.559824665Z
+  modified_at: 2026-12-26T19:56:59.559824665Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b3a3-af32-7b53-a00b-286ab1dd7a67
   author: aida-session-start
