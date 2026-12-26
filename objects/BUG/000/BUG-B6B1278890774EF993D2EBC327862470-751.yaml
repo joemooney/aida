@@ -12,12 +12,12 @@ description: |
 
 
   Decision of 2026-12-26: the case of a role name beginning with a dash was found in the review of PR 6607 and left out on purpose. Nobody has such a role; the user name with a dash is covered. It is added when this function is changed next.
-status: Approved
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T18:38:08.571693294Z
-modified_at: 2026-12-26T21:56:32.276303259Z
+modified_at: 2026-12-26T23:09:32.074811412Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1d7dc271
@@ -145,6 +145,23 @@ history:
 
 
       Decision of 2026-12-26: the case of a role name beginning with a dash was found in the review of PR 6607 and left out on purpose. Nobody has such a role; the user name with a dash is covered. It is added when this function is changed next.
+- id: 01a2b49d-d40d-7590-bc3f-e86777d4c000
+  author: aida-auto-bump
+  timestamp: 2026-12-26T23:09:32.045140064Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2b49d-d42a-7503-9345-af6ef0c462a2
+  timestamp: 2026-12-26T23:09:32.074806671Z
+  agent: aida
+  commit_sha: e93f6eab5d3f0b5385c38636c069e407b6ea59bc
+  summary: PASS BUG-3027. Round 3 full sweep of the four-file merge-base diff and landed tree 71d196ebb8fbdf1af3429445621c6c299fc426ab on main a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c. The four intervening commits preserve the relevant guards and refusal paths. The PR title and all three commit subjects use the completing (BUG-3027) trailer. CI pending at review time. Source review only. BUG-3027 bug protocol — the PR touches at least one test file — met by gate/tests/bug_2200_roster_store_tests.rs and gate/tests/seat_authority_tests.rs. BUG-b6b1278890774ef993d2ebc327862470-751.acf36978 — verified by RosterRefusal::describe and no_roster_text, which give an interactive human the command for both refusals and use <USER> <SEAT> for the bare error. The assertions in cargo test -p aida-cli-lib roster_command_is_complete_and_leaves_paths_alone cover quoted names, literal placeholder paths and Clap parsing of --help as the user after --. The advisor explicitly excluded dash-leading seat names on December 26. BUG-b6b1278890774ef993d2ebc327862470-751.ace5abe9 — verified by the new command assertions in cargo test -p aida-cli-lib solo_store_without_objects_still_reads_its_roster, cargo test -p aida-cli-lib store_without_roster_file_is_named_not_blamed_on_roster_contents and cargo test -p aida-cli-lib bug_2544_roster_refusal_names_the_roster_that_was_read. Both issuance and parent refusal paths are covered. team_cmd.rs::handle_team_allow_seat requires direct TTY on stdin and stderr before mutation. BUG-b6b1278890774ef993d2ebc327862470-751.ac49d9f6 — verified by the unchanged roster lookup and store_allows decision, the diagnostic-only shell_quote dependency, and the direct-human guard around init roster seeding in landed init_cmd.rs. The existing cargo test -p aida-cli-lib init_at_non_tty_writes_no_team_roster fixture checks absence of registry/team.toml. All three supplied untraced rows have evidence in the diff or existing guards and tests. The new assertions trace BUG-3027 by display ID. No actionable defects found.
+  punted:
+  - 'punted: BUG-3027 FAIL, round 1. Reviewed head 45bda9bfb005d2fc6ac0c9a53f555e53e78ad5e3 as landed in 5af475c912db094c9ed38ff647ccf850efa27504 against main 0d67545218c5c9451a985f213dda40e7acdeed20. The merge-base diff and landed diff change the same three files. The intervening commit changes init guidance, not roster seeding or the reviewed refusal logic. CI pending at review time. Source review only. BUG-3027 bug protocol, the PR touches at least one test file — met. Both bug_2200_roster_store_tests.rs and seat_authority_tests.rs add BUG-3027 traces. Worksheet BUG-b6b1278890774ef993d2ebc327862470-751, supplied untraced criteria checked against the diff. ac1151a9 — unverified. Direct issuance formats both ordinary commands, including ''Ann Lee'', and retains the interactive human instruction. The leading-option and parent-denial cases fail as detailed below. ace5abe9 — verified by the new command assertions in bug_2200_roster_store_tests.rs:53–55 and 74–78 for both direct refusals, plus seat_authority_tests.rs:842–844 for the missing parent roster. team_cmd.rs:282 requires a direct TTY before any roster write, with stdin and stderr required by seat_authority.rs:1903–1909. ac49d9f6 — verified by the diagnostic-only production diff, the unchanged roster checks and direct-human guard at init_cmd.rs:3558–3575 on the landed tree, and the existing init_at_non_tty_writes_no_team_roster assertion in init_cmd_init_roster_tests_inline_tests.rs. Additional pre-existing coverage for advisor follow-up. A valid advisor parent with reviewer delegation but only advisor listed still gets a bare child-seat refusal at seat_authority.rs:3124–3136. Explicit role entry with an unlisted --delegate-seat still gets the generic message at 2713–2714. Detached worker and review-watch checks at 3460 and 4286 also use bare descriptions. These separate checks already omitted repair hints on pinned main. Where a roster disappears after validation, the child and detached checks now expose the generic placeholders despite having both arguments. Consider sharing the typed formatter across these callers.'
+  - 'punted: BUG-3027 review round 2. BUG-3027 (bug protocol) — the PR touches at least one test file: met. Both gate test files changed. ac1151a9 FAIL for an option-shaped custom seat. The new diagnostics cover both refusals, preserve the interactive human instruction, quote spaced names, handle option-shaped users and use <USER> <SEAT> when values are unavailable. ace5abe9 PASS by source review. Both issuance and parent refusal tests check the hints, and handle_team_allow_seat still requires a direct TTY before writing. ac49d9f6 PASS. The quoting helper affects diagnostics only. The pinned landing tree still guards init roster seeding with require_direct_human. The head is four commits behind main. Neither finding depends on intervening base changes. CI pending at review time. Source review only.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
@@ -155,11 +172,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-3027 review round 2. BUG-3027 (bug protocol) — the PR touches at least one test file: met. Both gate test files changed. ac1151a9 FAIL for an option-shaped custom seat. The new diagnostics cover both refusals, preserve the interactive human instruction, quote spaced names, handle option-shaped users and use <USER> <SEAT> when values are unavailable. ace5abe9 PASS by source review. Both issuance and parent refusal tests check the hints, and handle_team_allow_seat still requires a direct TTY before writing. ac49d9f6 PASS. The quoting helper affects diagnostics only. The pinned landing tree still guards init roster seeding with require_direct_human. The head is four commits behind main. Neither finding depends on intervening base changes. CI pending at review time. Source review only.'
-  recovery_hint: address the review findings, move BUG-3027 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-26T21:55:42.963590316Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T23:09:32.045132595Z
+  completion_sha: e93f6eab5d3f0b5385c38636c069e407b6ea59bc
