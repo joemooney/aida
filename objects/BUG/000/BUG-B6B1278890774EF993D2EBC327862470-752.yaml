@@ -20,8 +20,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T19:12:43.186420523Z
-modified_at: 2026-12-26T20:58:40.104637733Z
+modified_at: 2026-12-26T21:04:49.736593816Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:671ff8e6
+- deferred-comment:finding-hash:7ee77526
 comments:
 - id: 01a2b407-1705-7ff1-a096-be8b2f5b826c
   author: dirtlab
@@ -49,6 +52,30 @@ comments:
   created_at: 2026-12-26T20:58:40.104634386Z
   modified_at: 2026-12-26T20:58:40.104634386Z
   session_id: 01a2b3dd0a97
+- id: 01a2b42b-a759-7563-a6a4-4fb702a4f322
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ee77526
+
+    from-review:PR-6610
+    Reviewed sha: b4b1dc8ca531da15805026ee2dbdb527968f59a4
+
+    AC3 says a run “reports how many are left.” With one due notice and a readable directory that refuses marker creation, mail_notice_age.rs:34-58 reports 'archived 0, 0 left, 1 failed' although the next pass still has one candidate. The precomputed remainder subtracts the entire batch even for failed or skipped rereads. Include still-due failures in the remainder and indicate uncertainty on unreadable or changed files.
+  created_at: 2026-12-26T21:04:49.497273887Z
+  modified_at: 2026-12-26T21:04:49.497273887Z
+  session_id: 01a2b42760f2
+- id: 01a2b42b-a848-7e63-950a-1e6286c0a075
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:671ff8e6
+
+    from-review:PR-6610
+    Reviewed sha: b4b1dc8ca531da15805026ee2dbdb527968f59a4
+
+    The committed backlog and CLI fixtures use only old nonurgent, nonreply messages, and the sole negative sender changes from_source to AgentName. Removing the 14-day branch or any individual stamp check would still pass. Retain the boundary and provenance cases described in the implementer self-review, including a real CLI sender override, a direct user notice and a failed marker write.
+  created_at: 2026-12-26T21:04:49.736586530Z
+  modified_at: 2026-12-26T21:04:49.736586530Z
+  session_id: 01a2b42760f2
 history:
 - id: 01a2b3d3-19c3-7500-ab5c-092074408c38
   author: joe
