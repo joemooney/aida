@@ -63,7 +63,7 @@ class AidaProductionBoundaryTests(unittest.TestCase):
                 os.close(terminal)
                 os.close(master)
             self.assertEqual(result.returncode, 2, result.stdout + stderr)
-            self.assertIn("fixture-role-enter-refused", stderr)
+            self.assertIn("fixture-role-enter-refused-managed", stderr)
             self.assertIn("AIDA-managed agent sessions cannot issue direct TTY grants", stderr)
             report = json.loads((output / "report.json").read_text())
             self.assertEqual(report["boundary"], "aida")
@@ -79,8 +79,9 @@ class AidaProductionBoundaryTests(unittest.TestCase):
             self.assertEqual(report["setup"][-1]["argv"][1:4], ["role", "enter", "advisor"])
             self.assertEqual(report["setup"][-2]["exit_code"], 0)
             self.assertEqual(report["setup"][-2]["argv"][-2:], ["fixture-operator", "implementer"])
-            self.assertEqual(report["unsupported_reason"], "fixture-role-enter-refused")
-            self.assertIn("operator's terminal", report["setup"][-1]["diagnostic"])
+            self.assertEqual(report["unsupported_reason"], "fixture-role-enter-refused-managed")
+            self.assertIn("AIDA-managed agent sessions cannot issue direct TTY grants",
+                          report["setup"][-1]["diagnostic"])
             self.assertNotEqual(report["setup"][-1]["exit_code"], 0)
             self.assertFalse(marker.exists())
             repo = output / "repository"

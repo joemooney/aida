@@ -101,6 +101,12 @@ pub(crate) const INIT_CD_FILE_CAP: &str = "init-cd-file";
 // trace:BUG-2005 | ai:antigravity
 pub(crate) const ZSH_LOCALOPTS_CAP: &str = "zsh-localopts";
 
+/// The capability token of a caller that captures stdout and evaluates nothing
+/// after a failure: it gets the refusal of a shell-code command on stdout. The
+/// `aida()` shell function does not advertise it.
+// trace:BUG-3026 | ai:claude
+pub(crate) const REFUSAL_ON_STDOUT_CAP: &str = "refusal-on-stdout";
+
 /// Environment variable the wrapper sets on the `aida init` child, naming the
 /// private file that receives the marker-delimited `cd` block. Set per
 /// invocation (never exported into the shell), so the child's stdout stays its
@@ -179,7 +185,12 @@ pub(crate) fn marker_speaks_zsh_localopts(marker: Option<&str>) -> bool {
 /// (unmarked) payload, which is exactly what they have always consumed.
 // trace:TASK-1171 | ai:claude
 pub(crate) fn wrapper_speaks_eval_block() -> bool {
-    marker_speaks_eval_block(std::env::var("AIDA_SHELL_WRAPPER").ok().as_deref())
+    caller_has_cap(EVAL_BLOCK_CAP)
+}
+
+/// Does the caller advertise `cap` in `AIDA_SHELL_WRAPPER`?
+pub(crate) fn caller_has_cap(cap: &str) -> bool {
+    marker_has_cap(std::env::var("AIDA_SHELL_WRAPPER").ok().as_deref(), cap)
 }
 
 /// Scope guard around a region of stdout that is SHELL CODE, not prose.

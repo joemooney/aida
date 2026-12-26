@@ -655,6 +655,15 @@ def fixture_command(argv, cwd, env, report, stage):
     return result.stdout.strip()
 
 
+# trace:BUG-2462 | ai:codex
+def role_enter_refusal(diagnostic):
+    if "has no team roster" in diagnostic:
+        return "fixture-roster-missing"
+    if "AIDA-managed agent sessions cannot issue direct TTY grants" in diagnostic:
+        return "fixture-role-enter-refused-managed"
+    return "fixture-role-enter-refused"
+
+
 # Prompt libraries can leave raw/no-output-processing modes behind when killed.
 # Hold our own fd until children have been reaped, including supervisor cleanup.
 # trace:BUG-2485 | ai:codex
@@ -933,10 +942,8 @@ def run_aida(args):
 
 
 # Successful role output includes a secret key-adoption heredoc. Keep it only
-# in memory. A refusal prints its reason on standard error, which stays the
-# operator's terminal: the role step needs it there.
+# in memory; failed output is displayable diagnostic evidence.
 # trace:BUG-2465 | ai:codex
-# trace:BUG-3026 | ai:claude
 @preserved_terminal()
 def fixture_role_enter(aida, repo, env, root, report, seat):
     # Only the executing seat needs to delegate to the queue-work child.
@@ -950,11 +957,16 @@ def fixture_role_enter(aida, repo, env, root, report, seat):
     # trace:BUG-2485 | ai:codex
     print(f"Waiting for operator role entry ({seat}); answer any terminal prompts "
           "within 5 minutes (Ctrl+C cancels).", file=sys.stderr, flush=True)
-    entered = subprocess.run(argv, cwd=repo, env=env, stdout=subprocess.PIPE, text=True, timeout=300)
+    # A refusal goes to stderr, which stays the terminal, unless the caller asks
+    # for it here. An older program ignores the word. trace:BUG-3026 | ai:claude
+    caps = ",".join(filter(None, [env.get("AIDA_SHELL_WRAPPER"), "refusal-on-stdout"]))
+    entered = subprocess.run(argv, cwd=repo, env=dict(env, AIDA_SHELL_WRAPPER=caps),
+                             stdout=subprocess.PIPE, text=True, timeout=300)
     report["setup"].append({"stage": "role-enter", "argv": argv, "exit_code": entered.returncode})
     if entered.returncode:
-        report["setup"][-1]["diagnostic"] = "The reason was printed on the operator's terminal."
-        aida_refuse(root, report, "fixture-role-enter-refused")
+        print(entered.stdout, file=sys.stderr, end="")
+        report["setup"][-1]["diagnostic"] = entered.stdout
+        aida_refuse(root, report, role_enter_refusal(entered.stdout))
     lines = entered.stdout.splitlines()
     if lines.count("#aida:eval:begin") != 1 or lines.count("#aida:eval:end") != 1:
         aida_refuse(root, report, "fixture-role-enter-invalid-eval-block")

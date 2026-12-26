@@ -444,9 +444,11 @@ SIGKILL reap budget so the inner group is killed before setup is killed.
 managed-agent identity is retained. The original `CODEX_HOME` location is
 preserved so the production authentication checks still apply; credentials
 are never copied. A managed agent's refusal to issue a direct TTY grant is expected:
-the harness exits nonzero with `fixture-role-enter-refused`, as for every
-role-entry failure. The reason stands on the operator's terminal, not in
-`report.json`; its `diagnostic` says so. Successful eval output is never recorded. Roster provisioning failures stop earlier with
+the harness exits nonzero with `fixture-role-enter-refused-managed`. A role-entry
+diagnostic reporting no team roster maps to `fixture-roster-missing`; other
+role-entry failures map to `fixture-role-enter-refused`. Failed role-entry stdout
+is retained as `diagnostic` in `report.json` and displayed on stderr; successful
+eval output is never recorded. Roster provisioning failures stop earlier with
 `fixture-roster-allow-seat-refused`. Each refusal records the setup commands and
 exit status, leaves the receipt digest null, and marks C0–C4 unknown.
 It does not create a TTY, clear agent identity, or fall back
