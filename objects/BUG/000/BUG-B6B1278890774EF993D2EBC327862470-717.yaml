@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-22T21:41:36.132670292Z
-modified_at: 2026-12-26T13:31:20.401497484Z
+modified_at: 2026-12-26T13:31:22.903110992Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0f15e568
@@ -136,6 +136,12 @@ comments:
     A reference merge (commit 47034742ba12, `(Refs BUG-2993)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-26T09:33:05.185346114Z
   modified_at: 2026-12-26T09:33:05.185346114Z
+- id: 01a2b28c-8467-7c42-838b-a99a23ced908
+  author: joe
+  content: 'Advisor, 2026-12-26: criterion 2 reworded to what is on main. A command that records a kept draft is not built: it would be new code with review authority, for a case whose known causes are repaired (PR 6454, PR 6591, PR 6593) and that now costs one repeated review of a few minutes. The refusal names the path of the kept draft, says that nothing records it, and gives the steps to a fresh review (draft_handoff_refusal in queue_cmd/work.rs). All three criteria hold. If a finished draft is lost again, file the case with its cause.'
+  created_at: 2026-12-26T13:31:22.903110992Z
+  modified_at: 2026-12-26T13:31:22.903110992Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b125-7ad7-7f41-8a4b-8606e5fb20b2
   author: aida-session-start
