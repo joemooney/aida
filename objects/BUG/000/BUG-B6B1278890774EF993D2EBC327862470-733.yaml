@@ -18,12 +18,12 @@ description: |
 
   ## Origin
   Contract pilot, findings F2-F3, F2-F21, F2-F19, F2-F17 (private repository aida-contracts-lab, docs/pilot-report.md).
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-26T01:06:20.736573599Z
+modified_at: 2026-12-26T01:15:05.868246578Z
 req_type: Bug
 comments:
 - id: 01a2afe2-6bc4-7280-96c6-b6b5207a845f
@@ -36,6 +36,12 @@ comments:
   modified_at: 2026-12-26T01:06:20.736573599Z
   session_id: 01a2af875c31
   harness_version: codex-cli 0.167.0
+- id: 01a2afea-6d0c-7c52-b5be-fb1cce593b62
+  author: aida-publication-done
+  content: Implementer push 7b93a381d962 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T01:15:05.868246001Z
+  modified_at: 2026-12-26T01:15:05.868246001Z
+  session_id: 01a2af875c31
 history:
 - id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
   author: aida-session-start
@@ -50,6 +56,14 @@ history:
   session_id: 01a2af875c31
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2afea-6d0c-7c52-b5be-fb08b8cf5ea4
+  author: aida-publication-done
+  timestamp: 2026-12-26T01:15:05.868244125Z
+  session_id: 01a2af875c31
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 64cf4464b881c29da1db8beaf1b9b4363c3426e3
