@@ -20,13 +20,23 @@ description: |-
   - [ ] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
   - [ ] The trace comment is found in the form that `aida add` prints
   - [ ] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T16:24:25.431420088Z
-modified_at: 2026-12-26T16:24:25.431420088Z
+modified_at: 2026-12-26T16:26:22.115624131Z
 req_type: Bug
+history:
+- id: 01a2b32c-b823-7612-b5f9-9fe1d2f84271
+  author: joe
+  timestamp: 2026-12-26T16:26:22.115616067Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
   branch: main
