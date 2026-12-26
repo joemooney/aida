@@ -54,6 +54,17 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// trace:BUG-3026 | ai:codex
+pub(crate) fn prints_shell_code(command: &str, sub: Option<&str>) -> bool {
+    matches!(
+        (command, sub),
+        ("dev", Some("activate" | "deactivate"))
+            | ("role", Some("enter" | "end" | "add"))
+            | ("session", Some("start" | "end"))
+            | ("worktree", Some("enter" | "exit"))
+    )
+}
+
 /// Opening marker of the eval block. A shell comment, so a legacy
 /// whole-stdout eval treats it as a no-op line.
 pub(crate) const EVAL_BEGIN: &str = "#aida:eval:begin";
@@ -217,6 +228,25 @@ impl Drop for EvalBlock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bug_3026_shell_commands_match_helper() {
+        let (_, cases) = crate::dev_cmd::SHELL_HELPERS
+            .split_once("case \"$_aida_cmd\" in")
+            .unwrap();
+        let (arm, _) = cases.split_once(')').unwrap();
+        let pairs = arm.trim().split('|');
+        assert_eq!(pairs.clone().count(), 9);
+        for pair in pairs {
+            let (command, sub) = pair.trim_matches('"').split_once(' ').unwrap();
+            assert!(prints_shell_code(command, Some(sub)), "{pair}");
+        }
+        assert!(!prints_shell_code("add", None));
+        assert!(!prints_shell_code("list", None));
+        assert!(!prints_shell_code("role", Some("list")));
+        assert!(!prints_shell_code("role", Some("status")));
+        assert!(!prints_shell_code("session", Some("leases")));
+    }
 
     #[test]
     fn cap_probe_is_whole_token_and_case_insensitive() {

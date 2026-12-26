@@ -521,7 +521,10 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // trace:BUG-2505 | ai:codex
     let review_comments =
         cli.command.name() == "review" && cli.command.subcommand_name() == Some("comments");
-    *refusal_to_stderr = cli.command.name() == "add" || review_comments;
+    // trace:BUG-3026 | ai:codex
+    *refusal_to_stderr = cli.command.name() == "add"
+        || review_comments
+        || crate::shell_eval::prints_shell_code(cli.command.name(), cli.command.subcommand_name());
     #[cfg(unix)]
     if review_comments {
         // Let the publisher report a broken output pipe after a possible post.
