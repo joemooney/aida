@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T09:35:07.465933631Z
+modified_at: 2026-12-26T10:07:18.110546758Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:12d57976
@@ -268,6 +268,24 @@ comments:
   created_at: 2026-12-26T09:19:46.414416192Z
   modified_at: 2026-12-26T09:19:46.414416192Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b1d1-acca-7281-915c-e0be8a40cf35
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD b8cc41917e07be4fd24bad24b35e878742eb386f, origin/main...HEAD and the 81 added lines in the working tree. No untracked additions. PR #6589 now ends in (Refs BUG-3017). BUG-3017 is in progress. The advisor moved the final message and brief path to BUG-3019.
+
+    AC1 [evidence: behavioral-test] bug_3017_undeclared_end_through_native in bug_home_038_seat_publish_tests.rs:6639 checks a real host commit, retained work and no new remote tip.
+    AC2 [evidence: behavioral-test] lane_fast_gate.rs:774 and ship_from_seat.rs:959 share the unpublished-work probe. punt_done.rs:82 checks live status inside update_spec_atomically. bug_3017_native_exit verifies the inserted comment survives at line 6763. It runs the printed edits, splits the quoted ship command in a Unix shell, parses it with ShipArgs and pushes the retained tip to the fixture origin with a fake forge at lines 6778–6809. Both InProgress and Approved cases pass.
+    AC3 [evidence: behavioral-test] The real pinned resume at lines 6655–6676 reaches NoChange with no punt. The declared and repair cases publish. Malformed intent refuses and bug_2648_failed_native_exit_leaves_pending_work_untouched checks failed exit. The fixture does not exercise a live forge or a full drain.
+    AC4 [evidence: documentation-inspection] The pickup command and skill, standalone and role prompts and both guides now require declarations. task_2879_native_stop_hands_pending_work_to_host at story_1662_standalone_implementer_tests.rs:1211 checks the rendered Codex pickup and standalone text for the hold, partial flag and repair exception.
+
+    Checked scope resolution, whitespace and apostrophes, empty and pushed histories, repeated rounds, concurrent edits and status refusal. The host still checks vetoes before committing, validates lease-bound intent, and propagates probe failures. The clean probe counts all local refs under the existing publication policy. No new authority paths. The first fixture used a space in the clone basename, which cannot form a pin ref. Moving it to the parent fixed the test. The focused run passed 20 tests. The subsequent formatting and Unix scope corrections preserve the Linux test path.
+
+    The final make check-ci-fast run passed all 51 checks after correcting the shell test formatting and Unix scope. git diff --check passed. A partial declaration is required for the new host commit. The published commit subjects remain historical evidence.
+  created_at: 2026-12-26T10:07:18.110546758Z
+  modified_at: 2026-12-26T10:07:18.110546758Z
+  session_id: 01a2b1b3d521
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2aff0-1268-7b00-9aa1-2c32c963867f
   author: joe
