@@ -31,6 +31,9 @@ pub(crate) use ready::required_checks;
 // The author's findings mail and the round-cap wake. trace:TASK-1945 | ai:claude
 #[path = "review_watch_notice.rs"]
 mod notice;
+// The watcher's notices of a closed change are archived. trace:BUG-2986 | ai:claude
+#[path = "review_watch_closed.rs"]
+mod closed;
 // The watcher's one branch write: updating a stale head whose author is
 // gone, else routing it to the advisor. trace:BUG-2426 | ai:claude
 #[path = "review_watch_update.rs"]
@@ -1000,6 +1003,10 @@ impl Store {
         let bytes = serde_json::to_vec(&state)?;
         self.reconcile_lost_dispatchers(&mut state);
         let before = state.entries.len();
+        // trace:BUG-2986 | ai:claude
+        let saved = state.entries.iter().map(|(k, e)| (k, &e.sent_ids));
+        let saved = saved.filter(|(_, ids)| !ids.is_empty());
+        let mut dropped: Vec<_> = saved.map(|(k, ids)| (k.clone(), ids.clone())).collect();
         state.entries.retain(|key, entry| {
             open.is_none_or(|open| open.contains(key))
                 || entry.attempts.iter().any(|attempt| {
@@ -1023,6 +1030,11 @@ impl Store {
                 })
         });
         let removed = before - state.entries.len();
+        // Noted before the state that still holds them is written.
+        dropped.retain(|(key, _)| !state.entries.contains_key(key));
+        if !dropped.is_empty() {
+            closed::note(&self.dir, dropped, chrono::Utc::now());
+        }
         if bytes != serde_json::to_vec(&state)? {
             validate_state(&state, &self.repository)?;
             self.dir.write(STATE, &serde_json::to_vec_pretty(&state)?)?;
@@ -3884,6 +3896,11 @@ pub(crate) fn run_with_program(
             Ok(_) => {}
             Err(error) if is_busy(&error) => eprintln!("review-watch prune deferred: busy"),
             Err(error) => return Err(error),
+        }
+        // Mail work never stops a pass. trace:BUG-2986 | ai:claude
+        let is_closed = |id| repo.is_closed(&root, id);
+        if let Err(error) = closed::archive_due(&store, chrono::Utc::now(), is_closed) {
+            eprintln!("review-watch: notices of a closed change were not archived: {error:#}");
         }
         // A change that closed or went draft mid-supersede is no longer
         // discovered; its superseding attempt still has to finish.

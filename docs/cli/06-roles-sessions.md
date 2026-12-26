@@ -1392,6 +1392,11 @@ The fixed service also prunes local orphan reservations for changes absent from
 complete discovery, including when its retired-controller limit is reached. Live
 processes and process-group descendants, unrecorded descendants, and distributed
 claims retain their protection.
+About an hour after a change closes or merges, the watcher archives the notices
+it sent about it, read or unread. It asks the forge first; an open change, a
+draft or an unreadable answer archives nothing. Archived notices stay findable
+with `aida mailbox inbox --archived`.
+<!-- trace:BUG-2986 | ai:claude -->
 A growing service failure streak above `[review_watch] failure_escalation_threshold`
 (default 100, positive integer) repeatedly requests operator push notification
 through the configured notify transport, in addition to the initial advisor mail.

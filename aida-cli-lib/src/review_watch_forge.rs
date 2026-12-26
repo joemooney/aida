@@ -337,6 +337,13 @@ impl Repository {
         );
         serde_json::from_slice(&out.stdout).context("invalid forge discovery JSON")
     }
+    /// Whether the forge says that change `id` is closed or merged; anything
+    /// but a clear answer is an error.
+    // trace:BUG-2986 | ai:claude
+    pub fn is_closed(&self, root: &Path, id: u64) -> Result<bool> {
+        let value = self.json(root, Some(id), 1)?;
+        closed_state(&value, self.kind != ForgeKind::GitHub, id)
+    }
     // trace:BUG-2735 | ai:codex
     pub fn discover_for_watch(&self, root: &Path) -> Result<Vec<Change>> {
         if let Some(reason) = crate::forge::watcher_backoff(root, self.kind, Some(self)) {
@@ -772,6 +779,19 @@ pub(super) fn sweep_probe_refs(root: &Path) -> usize {
         }
     }
     removed
+}
+
+pub(super) fn closed_state(value: &serde_json::Value, gitlab: bool, id: u64) -> Result<bool> {
+    let number = &value[if gitlab { "iid" } else { "number" }];
+    anyhow::ensure!(
+        number.as_u64() == Some(id),
+        "the forge named another change"
+    );
+    match value["state"].as_str() {
+        Some("CLOSED" | "MERGED" | "closed" | "merged") => Ok(true),
+        Some("OPEN" | "opened" | "locked") => Ok(false),
+        state => anyhow::bail!("unknown change state {state:?}"),
+    }
 }
 
 pub(super) fn parse_change(value: &serde_json::Value, gitlab: bool) -> Result<Option<Change>> {
