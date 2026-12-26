@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T19:15:21.412451045Z
-modified_at: 2026-12-26T21:53:19.505477350Z
+modified_at: 2026-12-26T21:53:30.409986726Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:507bc8c7
@@ -94,6 +94,25 @@ comments:
   content: 'Advisor ruling: PR 6612: ruling r1 b4d86363a90f: the node name question follows the same rule as the others; list every place init can wait for typing'
   created_at: 2026-12-26T21:53:19.359432346Z
   modified_at: 2026-12-26T21:53:19.359432346Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b458-3849-7f32-971f-3dec26692d9e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3029):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a8330eb65d97
+    Recorded: 2026-12-26T21:40:38.092925040+00:00
+    Findings:
+    1. BUG-3029.ac6d2dec “init asks a question only when standard input and standard output are terminals.” In an enrolled HOME clone without --node-name, run aida init >init.log from a terminal. The changed finish_clone_node_setup branch at init_cmd.rs:4453 takes true and proceeds to line 4514. queue_misc.rs:428-433 checks stdin alone, writes Node name to the file and waits for input before registration. Expected silent default naming and acquisition. Apply the two-stream rule to node naming here and in fresh HOME init at line 3765. Main 923e55048e8f already waited at the acquisition question and had the same naming read. The changed default path still misses the claimed outcome.
+    2. BUG-3029 partial completion. Both the PR title and the sole commit subject at a8330eb65d97 end in (BUG-3029) while ac6d2dec remains unmet. Complete the fix or change both trailers to (Refs BUG-3029) to keep the approved spec open.
+    3. BUG-3029.ac6d2dec needs a CLI regression with PTY stdin and file stdout. Exercise fresh scaffold init and an enrolled clone, check bounded exit, unchanged product HEAD, default node registration and absence of hidden prompts. The new pipe test would pass with a stdin-only check.
+    4. BUG-3029.acf8b4e8 has no new terminal or roster test. Cover both-terminal prompt choices, including declining acquisition, and verify roster eligibility remains tied to the direct-human check.
+    5. The new test in story_1741_adoption_cli.rs:174 traces BUG-3029 only. Add the criterion trace BUG-b6b1278890774ef993d2ebc327862470-753.ac6a06e8 so the acceptance inventory recognizes the coverage.
+    6. Separate follow-up for BUG-3029. On main 923e55048e8f and this tree, init --force on a populated store still reads a typed reset with redirected output via scaffold_init.rs:134. Reconcile the two-stream policy with agent_write_confirm.rs:335, which expects this prompt with file stdout. Preserve cancellation and explicit confirmation for destructive resets.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-26T21:53:30.185988068Z
+  modified_at: 2026-12-26T21:53:30.185988068Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
