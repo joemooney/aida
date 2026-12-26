@@ -20,12 +20,12 @@ description: |
 
   ## Open
   The implementer seat of this project shows no spec although it works on one. First find out whether it took the spec up in a way that does not reach its record; that may be a bug of its own.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T05:11:20.342734031Z
+modified_at: 2026-12-26T06:05:40.619067622Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:67945ef9
@@ -175,6 +175,23 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b0f4-7553-7411-912e-2ed2bd28059f
+  author: aida-auto-bump
+  timestamp: 2026-12-26T06:05:40.563144624Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a2b0f4-758b-70a2-8456-6bf43a6c8c31
+  timestamp: 2026-12-26T06:05:40.619062928Z
+  agent: aida
+  commit_sha: b20a62cd4517fb00611d61ab9ca6cd7a329293cf
+  summary: STORY-4570 (STORY-b6b1278890774ef993d2ebc327862470-1169) — PARTIAL. The complete landed diff adds 55 lines in agent_launch_prompt.rs. The head is one commit behind main 4cab6f58a52686459095589a366bcad8bf19106f. The intervening landing changes do not affect these findings. CI pending at review time. ac7f03bf — unverified. The author's passing cargo test --profile agent -p aida-cli-lib --lib -- standing_seats_describe_their_goal_once checks one paragraph across vendors and custom role text. agent_launch.rs:4552,7296,8346 and agent_codex_background.rs:1254 supply the generated prompt and the seat's own name for shell expansion. The expected paragraph in the test and the launch message both omit the waiting instruction from the stated rule. accc83d1 — not-applicable-because the advisor explicitly dropped criterion 2 in STORY-4570 comment 1 and authorized completion on criteria 1 and 3. ac6564c4 — verified by the same focused test at agent_launch_prompt.rs:223–234, the reported failing reviewer and spec-check mutations, and the guest/requester write gate in agent_launch.rs:9132–9135. The four allowed roles exclude both stakeholder roles, reviewer, dialog and unspecified roles. The supplied untraced list has behavioral coverage for the two active criteria in this diff. Restore the missing sentence and update the exact paragraph assertion to complete the story. If the PR lands partial, the title and subject need Refs and the advisor must reopen the Done story to avoid BUG-2696 completion.
+  punted:
+  - 'punted: STORY-4570 (STORY-b6b1278890774ef993d2ebc327862470-1169) — PARTIAL. The complete landed diff adds 55 lines in agent_launch_prompt.rs. The head is one commit behind main 4cab6f58a52686459095589a366bcad8bf19106f. The intervening landing changes do not affect these findings. CI pending at review time. ac7f03bf — unverified. The author''s passing cargo test --profile agent -p aida-cli-lib --lib -- standing_seats_describe_their_goal_once checks one paragraph across vendors and custom role text. agent_launch.rs:4552,7296,8346 and agent_codex_background.rs:1254 supply the generated prompt and the seat''s own name for shell expansion. The expected paragraph in the test and the launch message both omit the waiting instruction from the stated rule. accc83d1 — not-applicable-because the advisor explicitly dropped criterion 2 in STORY-4570 comment 1 and authorized completion on criteria 1 and 3. ac6564c4 — verified by the same focused test at agent_launch_prompt.rs:223–234, the reported failing reviewer and spec-check mutations, and the guest/requester write gate in agent_launch.rs:9132–9135. The four allowed roles exclude both stakeholder roles, reviewer, dialog and unspecified roles. The supplied untraced list has behavioral coverage for the two active criteria in this diff. Restore the missing sentence and update the exact paragraph assertion to complete the story. If the PR lands partial, the title and subject need Refs and the advisor must reopen the Done story to avoid BUG-2696 completion.'
+  review_verdict: request-changes
 filed_at:
   code_sha: 30a29b37fa8d532aadabdc1dc85469050b711524
   branch: main
@@ -184,3 +201,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-26T06:05:40.563137353Z
+  completion_sha: b20a62cd4517fb00611d61ab9ca6cd7a329293cf
