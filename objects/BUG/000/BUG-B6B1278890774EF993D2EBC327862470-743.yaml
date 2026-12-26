@@ -16,8 +16,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T07:49:09.736010377Z
-modified_at: 2026-12-26T10:01:34.034309223Z
+modified_at: 2026-12-26T11:21:25.956728459Z
 req_type: Bug
+comments:
+- id: 01a2b215-8c39-7120-a4ae-b09ce86a2b92
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c3c4c46335f6406f030ba1ebbbf2a9a36c5b645f and the six-file pending diff. No untracked additions or earlier branch commits.
+    AC1: N/A for slice 1.
+    AC2: [evidence: behavioral-test] PASS. queue_cmd/work.rs:7167 places the relative path notice after invocation expansion and before the existing lead. brief.rs:1299 writes the exact body via a pinned parent and atomic replacement. seat_clone.rs:1713 requires a successful sandboxed check for each path. task_492_brief_tests.rs:850 exercises the actual project ignore rules, Git status, tracked and unignored refusals, byte preservation and zero, one and two briefs. The links test checks both a leaf link and a linked parent. Four mutations failed at their intended assertions.
+    The path checked, written and displayed comes from one numbered string. Whitespace survives file delivery. Error paths keep the inline prompt with a warning. The new probe grants no authority. The main root comes from find_main_worktree_root. The documented host-root contract still holds. The inventory classifies only the four new host-side sites. The docs describe the conditional copy. I corrected the indentation after mutation restoration.
+    Limitations: the tests call the helper in a real Git fixture because there is no fake-vendor queue work --brief launch fixture. Linked worktrees with a .git file cannot mount .git/config in the probe and fall back to inline delivery. The ignore check is a point-in-time observation.
+  created_at: 2026-12-26T11:21:25.956728459Z
+  modified_at: 2026-12-26T11:21:25.956728459Z
+  session_id: 01a2b1cbae1a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b1cb-f0c0-7692-8708-d5fe6ca6dec3
   author: aida-session-start
