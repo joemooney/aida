@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 pub(crate) const HOLD_GATE_CHECK: &str = "merge-hold-gate";
 
 /// Workflow of the row that stands for "the head has no pipeline yet". It is
-/// no CI job, so no project setting may ignore it.
+/// no CI job, so [`wait_for_ship_ci`] never judges it as one.
 // trace:BUG-3018 | ai:claude
 pub(crate) const HEAD_PIPELINE_MISSING: &str = "head-pipeline-missing";
 
@@ -150,10 +150,6 @@ pub(crate) fn wild_match(pattern: &str, text: &str) -> bool {
 
 impl CiGateConfig {
     fn is_informational(&self, row: &CheckRow) -> bool {
-        // trace:BUG-3018 | ai:claude
-        if row.workflow == HEAD_PIPELINE_MISSING {
-            return false;
-        }
         self.informational_workflows
             .iter()
             .any(|p| wild_match(p, &row.workflow))
@@ -603,7 +599,13 @@ pub(crate) fn wait_for_ship_ci(
             CheckRegistration::NotYet => "checks have not registered".to_string(),
             CheckRegistration::Registered => {
                 let rows = forge.check_rows(change);
-                if rows.is_ok() || forge.kind() == ForgeKind::GitHub {
+                // Without a job row of the head's pipeline, GitLab is judged by
+                // the pipeline itself. trace:BUG-3018 | ai:claude
+                let judge_rows = rows.as_ref().is_ok_and(|rows| {
+                    let job = |row: &CheckRow| row.workflow != HEAD_PIPELINE_MISSING;
+                    forge.kind() != ForgeKind::GitLab || rows.iter().any(job)
+                });
+                if judge_rows || forge.kind() == ForgeKind::GitHub {
                     let rows = rows?;
                     let required = forge.required_check_names(change);
                     if polled && timeout.is_some_and(|budget| started.elapsed() >= budget) {
@@ -1189,6 +1191,16 @@ mod tests {
         assert!(!r.is_real(), "{r:?}");
         assert!(r.hold_gate_is_the_hold);
         assert!(!r.hold_gate_label_lingering);
+    }
+
+    // trace:BUG-3018 | ai:claude
+    #[test]
+    fn bug_3018_a_real_workflow_with_the_reserved_name_stays_informational() {
+        let cfg = CiGateConfig {
+            informational_workflows: vec![HEAD_PIPELINE_MISSING.into()],
+            ..Default::default()
+        };
+        assert!(cfg.is_informational(&row("lint", HEAD_PIPELINE_MISSING, "fail")));
     }
 
     #[test]

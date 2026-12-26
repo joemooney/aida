@@ -2425,7 +2425,7 @@ fn bug_3018_no_setting_ignores_a_missing_head_pipeline() {
 printf 'HTTP/2.0 200 OK\n\n'
 case "$4" in
 */merge_requests/1) cat head ;;
-*/jobs) echo '[{"name":"build","status":"failed"}]' ;;
+*/jobs) cat jobs ;;
 *) cat list; [ ! -f next ] || mv next list ;;
 esac
 "#);
@@ -2435,9 +2435,19 @@ esac
         for config in [r#"informational_workflows = ["gitlab-*"]"#, "informational_workflows = [\"*\"]\ninformational_checks = [\"*\"]"] {
             write(".aida/config.toml", &format!("[ci]\n{config}\n"));
             let ship = || crate::ci_gate::wait_for_ship_ci(root, &forge, &change, false, false, Some(std::time::Duration::ZERO), std::time::Duration::ZERO);
+            write("jobs", r#"[{"name":"build","status":"failed"}]"#);
             write("list", &head);
             assert_eq!(ship().unwrap(), CiState::Success, "an ordinary job stays informational");
-            write("next", &head.replace(&"a".repeat(40), &"b".repeat(40)));
+            for next in [head.replace(&"a".repeat(40), &"b".repeat(40)), "[]".into()] {
+                write("list", &head);
+                write("next", &next);
+                assert!(ship().unwrap_err().to_string().contains("timed out"), "{config} {next}");
+            }
+            // Without jobs of its own a pipeline counts by its own status.
+            write("jobs", "[]");
+            write("list", &head);
+            assert_eq!(ship().unwrap(), CiState::Success);
+            write("list", &head.replace("success", "running"));
             assert!(ship().unwrap_err().to_string().contains("timed out"), "{config}");
         }
     });
