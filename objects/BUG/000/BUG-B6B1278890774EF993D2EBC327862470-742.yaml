@@ -20,8 +20,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T05:19:09.886511858Z
-modified_at: 2026-12-26T05:24:34.108961348Z
+modified_at: 2026-12-26T06:08:05.048673223Z
 req_type: Bug
+comments:
+- id: 01a2b0f6-ac76-76a3-8921-bafc25db5ebe
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4cab6f58a52686459095589a366bcad8bf19106f and the two-file native diff. No untracked additions. 120 added lines.
+
+    AC1: [evidence: behavioral-test] forge.rs:4307,4820,4837,5206 and forge_tests_inline_tests.rs:2369 exercise the three readers and zero-budget ship. The recorded control passed. M1–M5 each failed their intended assertions, including the isolated jobs failure at 2404. Corrected the fixture so the head pipeline is pending and the newer green pipeline is foreign.
+    AC2: N/A for this slice. Land and stalls remain open.
+    AC3: [evidence: behavioral-test] The empty-list fixture at 2381 checks no MR lookup, and the id-zero branch at 2410 checks legacy selection. GitHub dispatch is separate. Cargo check, format, structural guards and the 441-test ratchet inventory passed.
+
+    Probes in order. The selector compares full SHA strings ignoring ASCII case. JSON missing or null SHA cannot match a valid head. Filtering precedes the existing highest-id ordering, including the empty and mixed lists. Full hex validation precedes the 12-byte prefix, so whitespace and non-ASCII heads refuse. The fixture distinguishes MR, jobs and list requests. No authority changes. The pending row and status fallback prevent foreign green results from clearing the ship wait. The GitLab merge PUT carries the snapshot SHA at forge.rs:6105. A delayed MR update can still expose the old head and its matching pipeline. MR-only refs remain outside the branch list. Two out-of-scope fixtures in landing_health.rs and bug_2515_gitlab_ship_tests.rs omit the pipeline SHA and may need updates. No contract clauses changed.
+  created_at: 2026-12-26T06:08:05.048673223Z
+  modified_at: 2026-12-26T06:08:05.048673223Z
+  session_id: 01a2b0ce00ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
   author: aida-session-start
