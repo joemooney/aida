@@ -3,22 +3,22 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-750
 agreed_id: BUG-3026
 title: A failed role step inside eval runs its own error message as shell commands
 description: |-
-  Measured with 0.17.0 (44404c767c0 minus docs), empty home, real terminal, project initialized without a terminal (as an agent does it): `eval "$(command aida role enter advisor)"` is refused, because the project has no team roster. The refusal is printed to standard output (compact form, because standard output is captured), so the shell executes the message. Seen: `advisor: command not found`, `.aida-store: Is a directory`, and the command in backquotes, `aida team allow-seat`, was really started by the shell. The user never sees the reason.
+  Measured with 0.17.0 (44404c767c0 minus docs), empty home, simulated terminal, project initialized without a terminal (as an agent does it): `eval "$(command aida role enter advisor)"` is refused, because the project has no team roster. The refusal is printed to standard output (compact form, because standard output is captured), so the shell executes the message. Seen: `advisor: command not found`, `.aida-store: Is a directory`, and the command in backquotes, `aida team allow-seat`, was really started by the shell. The user never sees the reason.
 
   `aida init` and the refusals of `aida done` and others print exactly this eval form. The same holds for every command whose output is meant for eval: role enter, role end, role add, session start, session end, worktree enter, worktree exit, dev activate, dev deactivate.
 
   `aida add` already has the switch that is needed (`refusal_to_stderr` in cli_entry.rs).
 
   Acceptance:
-  - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error.
-  - By hand: the eval form in a project without a team roster shows the reason and runs nothing.
+  - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error. A caller that evaluates nothing after a failure can ask for the reason on standard output (`refusal-on-stdout` in AIDA_SHELL_WRAPPER); the containment check uses that.
+  - With an empty standard output the eval form has nothing to run; a test with the built program checks that for three of the commands. Not tried by a person at a terminal.
   - Other commands keep their error on standard output in the compact form.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T18:34:45.703267123Z
-modified_at: 2026-12-26T20:50:47.726491907Z
+modified_at: 2026-12-26T21:52:10.510165125Z
 req_type: Bug
 comments:
 - id: 01a2b3d6-8102-76e0-bd9b-8028bc2d126b
@@ -91,6 +91,34 @@ history:
   timestamp: 2026-12-26T20:50:48.623427703Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2b457-010e-75b2-8e4a-8274016b8627
+  author: joe
+  timestamp: 2026-12-26T21:52:10.510155641Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Measured with 0.17.0 (44404c767c0 minus docs), empty home, real terminal, project initialized without a terminal (as an agent does it): `eval "$(command aida role enter advisor)"` is refused, because the project has no team roster. The refusal is printed to standard output (compact form, because standard output is captured), so the shell executes the message. Seen: `advisor: command not found`, `.aida-store: Is a directory`, and the command in backquotes, `aida team allow-seat`, was really started by the shell. The user never sees the reason.
+
+      `aida init` and the refusals of `aida done` and others print exactly this eval form. The same holds for every command whose output is meant for eval: role enter, role end, role add, session start, session end, worktree enter, worktree exit, dev activate, dev deactivate.
+
+      `aida add` already has the switch that is needed (`refusal_to_stderr` in cli_entry.rs).
+
+      Acceptance:
+      - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error.
+      - By hand: the eval form in a project without a team roster shows the reason and runs nothing.
+      - Other commands keep their error on standard output in the compact form.
+    new_value: |-
+      Measured with 0.17.0 (44404c767c0 minus docs), empty home, simulated terminal, project initialized without a terminal (as an agent does it): `eval "$(command aida role enter advisor)"` is refused, because the project has no team roster. The refusal is printed to standard output (compact form, because standard output is captured), so the shell executes the message. Seen: `advisor: command not found`, `.aida-store: Is a directory`, and the command in backquotes, `aida team allow-seat`, was really started by the shell. The user never sees the reason.
+
+      `aida init` and the refusals of `aida done` and others print exactly this eval form. The same holds for every command whose output is meant for eval: role enter, role end, role add, session start, session end, worktree enter, worktree exit, dev activate, dev deactivate.
+
+      `aida add` already has the switch that is needed (`refusal_to_stderr` in cli_entry.rs).
+
+      Acceptance:
+      - When one of these commands fails, standard output is empty and the whole reason stands on standard error; the exit status stays an error. A caller that evaluates nothing after a failure can ask for the reason on standard output (`refusal-on-stdout` in AIDA_SHELL_WRAPPER); the containment check uses that.
+      - With an empty standard output the eval form has nothing to run; a test with the built program checks that for three of the commands. Not tried by a person at a terminal.
+      - Other commands keep their error on standard output in the compact form.
 execution_mode: drive
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
