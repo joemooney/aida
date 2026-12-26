@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3009",
+  "publishes": [
+    {
+      "at": "2026-12-26T02:36:36.431707627Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-26T01:21:51.086937314Z",
+      "spec": "BUG-3009",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6577,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7b93a381d962758b7c21c33787dc2a07e0194c84"
+      }
+    },
+    {
+      "ts": "2026-12-26T01:22:08.305438430Z",
+      "spec": "BUG-3009",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-3009 (BUG-b6b1278890774ef993d2ebc327862470-733) PARTIAL. Reviewed the full landed diff against main 7ccd67aa934c532ce7444d27825f9c1ac38ebb08 and checked attribution in the merge-base diff. The head is three commits behind. The intervening golden snapshot edits add mailbox JSON help and do not affect these findings. CI pending at review time, nine jobs running and no failures observed. Source review only.\nBUG-3009 (bug protocol): the PR touches at least one test file — met by aida-cli-lib/src/tests/story_698_test_plan_capture_tests.rs.\nWorksheet and supplied untraced criteria, in order:\nac879130 verified by plan_followups.rs:786,875 and queue_cmd/done.rs:874–886. The interactive lookup propagates a load error or missing UUID before prompting or writing. The caller warns once about skipped capture. The initial Done write preserves notes. The new load_error_refuses_capture and missing_spec_refuses_capture cases exercise the lookup.\nac83ab02 verified by plan_followups.rs:816–830,890 and queue_cmd/done.rs:874–886. A read error drops the accumulated lines before the write and reaches the warning. The new read_error_discards_partial_steps fixture errors after two lines. EOF and a blank line still finish normally.\nac046dbe verified by queue_cmd_args.rs:516 and the new queue_done_rejects_combined_test_plan_flags parser case, which accepts each flag alone and checks ArgumentConflict for the pair.\naccdb5d4 unverified — the changed CLI and MCP help correctly describe Done before removal, but the prescribed recovery can fail or remove other routes. The updated help snapshot checks wording only.\nThe first two criteria have helper tests and source evidence for the caller, with command-level gaps detailed below. The exact PR title and sole commit subject both end in (BUG-3009). The spec is already done. Under BUG-2696 even a Refs commit can complete it on landing, so the advisor should return it to in-progress before a partial landing.",
+        "recovery_hint": "address the review findings, move BUG-3009 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-26T02:36:35.898741419Z",
+      "spec": "BUG-3009",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e4dc7749960cd565de5c4f4ba1733e5118477be9",
+        "pr": 6577,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
