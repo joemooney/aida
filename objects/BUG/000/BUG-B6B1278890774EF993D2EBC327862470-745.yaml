@@ -25,12 +25,12 @@ description: |
   A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
 
   A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T15:56:30.627040113Z
-modified_at: 2026-12-26T18:35:22.343147244Z
+modified_at: 2026-12-26T19:59:07.557601935Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f3b10ef
@@ -250,6 +250,15 @@ history:
       A trial with all three sections on threads (PR 6605, closed) showed that two of them read the store cache, whose settings live on the calling thread.
 
       A cache file that `aida awaiting` writes; the git calls inside `aida queue list`; a separate report when one section fails.
+- id: 01a2b3ef-8125-7100-9be4-faca59cd80eb
+  author: aida-session-start
+  timestamp: 2026-12-26T19:59:07.557597271Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
