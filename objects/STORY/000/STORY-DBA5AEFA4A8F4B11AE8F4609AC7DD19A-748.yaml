@@ -1,5 +1,6 @@
 id: 01a2b382-bc5b-7272-9f85-fccafe848342
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-748
+agreed_id: STORY-4591
 title: 'Review PR-6604: [AI:codex] fix(show): link commits and traces for long local task IDs (BUG-3022)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b32e`) for branch `bug-3022-long-id-linkage`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2b3a4-9a55-77c2-8903-4295ad3b30ed
+  author: joe
+  timestamp: 2026-12-26T18:37:18.805176559Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 38e2aa5628f2d22461b1db2b86cde1896173e635
   branch: main
