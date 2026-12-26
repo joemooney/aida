@@ -15,7 +15,7 @@ description: |-
 
   ## Slices
   Criterion 1 first (small, landing path); criterion 2 after it.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -200,6 +200,12 @@ comments:
   created_at: 2026-12-26T10:54:56.038118328Z
   modified_at: 2026-12-26T10:54:56.038118328Z
   session_id: 01a2b1fa438c
+- id: 01a2b1fd-8e0b-7772-afc1-4f7f5a4cca8f
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-26T10:55:13.931949057Z
+  modified_at: 2026-12-26T10:55:13.931949057Z
+  session_id: 01a2b1fa438c
 history:
 - id: 01a2b0ce-4a8d-7cd2-9f1e-c0db51843a94
   author: aida-session-start
@@ -313,6 +319,14 @@ history:
   timestamp: 2026-12-26T10:50:16.557718162Z
   session_id: 01a2b1a4e0ab
   changes: []
+- id: 01a2b1fd-8e0b-7772-afc1-4f6b665016fa
+  author: aida-orchestrator
+  timestamp: 2026-12-26T10:55:13.931941128Z
+  session_id: 01a2b1fa438c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 4cab6f58a52686459095589a366bcad8bf19106f
   branch: main
@@ -321,3 +335,18 @@ filed_at:
   aida_build_sha: 4cab6f58a52
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    FAIL — BUG-3018 (BUG-b6b1278890774ef993d2ebc327862470-742), round 1. Reviewed all four files against main bf32d3fa80f5aff09392b464c97e3309714ce9ba as landed in 41432c51ea5590baaa50620068ea4fa3ff2755c1. The head is two commits behind. The intervening changes do not affect these findings. CI pending at review time. Source review and existing test evidence only.
+    Bug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/story_2768_land_tests.rs, trace:BUG-3018.
+    Worksheet and supplied untraced criteria, using the origin ID above:
+    .accb1599 verified by the existing PR-6590 tests in forge_tests_inline_tests.rs:2369–2460 (cargo test -p aida-cli-lib bug_3018_) and forge.rs:4307–4316, 4820–4848, ci_gate.rs:594–654. The base covers foreign, absent and disappearing pipelines, including informational wildcards. This diff only exposes shared helpers. The existing review-gated mode and no-workflow skip in pr_cmd/shipping.rs:721–735 precede the wait. The evidence concerns CI-gated shipping.
+    .acfb1d9f unverified — the added bug_3018_gitlab_landing_pipeline fixture covers valid SHA filtering, newest ID, pending, empty, unknown status, failed reads and CI-FAILED for an approved CI-gated change. land_stalls.rs:405,1016 copies the row into JSON. Malformed identity and ordering evidence give false results and the normal text output omits CI. Review-gated red remains informational under STORY-2897.
+    .ac0a7cb8 unverified — the fixture exercises empty and explicitly disabled projects. Existing GitHub rollup tests at story_2768_land_tests.rs:558–621 cover check classification. The shared serializer changes GitHub output and an inaccessible pipeline endpoint can block a no-CI project.
+    The supplied trace list has no criterion-specific links. The new test covers parts of AC2 and AC3. AC1 coverage predates this diff. The title and sole commit e7b820d8e357 both use (BUG-3018). The spec is Done. Use Refs for partial work and restore In Progress before landing.
+  recovery_hint: address the review findings, move BUG-3018 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-26T10:55:13.647975669Z
