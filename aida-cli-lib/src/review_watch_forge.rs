@@ -3,6 +3,8 @@
 // trace:TASK-1945 trace:TASK-1993 | ai:codex
 use super::*;
 use crate::forge::ForgeKind;
+use crate::gate::dispatch_types::CiState;
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Change {
@@ -428,36 +430,84 @@ impl Repository {
         change.conflict = conflict;
         Ok(base_tip)
     }
-    /// Every CI check on `sha`, through the shared commit-keyed reader,
-    /// pinned to this repository like discovery. Any failure is an error.
-    // trace:TASK-1945 | ai:claude
-    pub fn commit_checks(&self, root: &Path, sha: &str) -> Result<crate::forge::CommitChecks> {
-        anyhow::ensure!(valid_sha(sha), "invalid commit for a CI read");
+    fn api(
+        &self,
+        root: &Path,
+        endpoint: &str,
+        timeout: impl FnOnce() -> std::io::Result<Duration>,
+    ) -> Result<std::process::Output> {
         anyhow::ensure!(
             Self::load(root)?.identity == self.identity,
             "origin identity changed during the CI read"
         );
         let gitlab = self.kind == ForgeKind::GitLab;
         let program = if gitlab { "glab" } else { "gh" };
+        let mut command = Command::new(program);
+        command
+            .args(["api", "-X", "GET", endpoint])
+            .current_dir(root)
+            .stdin(Stdio::null());
+        self.pin_command(&mut command);
+        let out = crate::command_output_with_timeout(command, timeout()?)
+            .with_context(|| format!("{program} CI read timed out or failed to spawn"))?;
+        anyhow::ensure!(
+            out.stdout.len() as u64 <= LIMIT,
+            "CI read output exceeds size limit"
+        );
+        Ok(out)
+    }
+
+    /// The newest pipeline for this commit, independent of individual job states.
+    // trace:BUG-3018 | ai:codex
+    pub(crate) fn pipeline(&self, root: &Path, sha: &str) -> Result<Option<CiState>> {
+        anyhow::ensure!(
+            self.kind == ForgeKind::GitLab && valid_sha(sha),
+            "invalid GitLab pipeline target"
+        );
+        let project = format!("projects/{}", self.project.replace('/', "%2F"));
+        let budget = || crate::forge_lookup::remaining_call_budget(Duration::from_secs(30));
+        let get = |endpoint: &str| self.api(root, endpoint, budget);
+        let out = get(&format!("{project}/pipelines?sha={sha}"))?;
+        if !out.status.success() {
+            let info = get(&project)?;
+            anyhow::ensure!(info.status.success(), "GitLab project read failed");
+            let info: serde_json::Value = serde_json::from_slice(&info.stdout)?;
+            let disabled = match info.get("builds_access_level") {
+                Some(level) => level == "disabled",
+                None => info["jobs_enabled"] == false,
+            };
+            anyhow::ensure!(disabled, "GitLab pipelines read failed ({})", out.status);
+            return Ok(None);
+        }
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
+        // Without its commit and number a row cannot be placed: not "no CI".
+        let placed = |row: &serde_json::Value| {
+            row["id"].is_u64() && row["sha"].as_str().is_some_and(valid_sha)
+        };
+        anyhow::ensure!(rows.iter().all(placed), "GitLab pipeline without id or sha");
+        let matching = rows.iter().filter(|row| {
+            let id = row["sha"].as_str().unwrap_or_default();
+            id.eq_ignore_ascii_case(sha)
+        });
+        Ok(crate::forge::newest_glab_pipeline(matching).map(|row| {
+            crate::forge::glab_ci_state_from_status(row["status"].as_str().unwrap_or_default())
+        }))
+    }
+
+    /// Every CI check on `sha`, through the shared commit-keyed reader,
+    /// pinned to this repository like discovery. Any failure is an error.
+    // trace:TASK-1945 | ai:claude
+    pub fn commit_checks(&self, root: &Path, sha: &str) -> Result<crate::forge::CommitChecks> {
+        anyhow::ensure!(valid_sha(sha), "invalid commit for a CI read");
+        let gitlab = self.kind == ForgeKind::GitLab;
+        let program = if gitlab { "glab" } else { "gh" };
         let mut api = |endpoint: &str| -> Result<Vec<u8>> {
-            let mut command = Command::new(program);
-            command
-                .args(["api", "-X", "GET", endpoint])
-                .current_dir(root)
-                .stdin(Stdio::null());
-            self.pin_command(&mut command);
-            let out =
-                crate::command_output_with_timeout(command, std::time::Duration::from_secs(30))
-                    .with_context(|| format!("{program} CI read timed out or failed to spawn"))?;
+            let out = self.api(root, endpoint, || Ok(Duration::from_secs(30)))?;
             anyhow::ensure!(
                 out.status.success(),
                 "{program} CI read failed ({}): {}",
                 out.status,
                 bounded_diagnostic(String::from_utf8_lossy(&out.stderr).trim())
-            );
-            anyhow::ensure!(
-                out.stdout.len() as u64 <= LIMIT,
-                "CI read output exceeds size limit"
             );
             Ok(out.stdout)
         };
