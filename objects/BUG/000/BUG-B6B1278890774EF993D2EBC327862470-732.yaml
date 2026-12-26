@@ -20,13 +20,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:13.258928501Z
-modified_at: 2026-12-26T02:52:55.871388204Z
+modified_at: 2026-12-26T02:56:19.534029854Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7cad1de5
 - deferred-comment:finding-hash:84a0d54b
 - deferred-comment:finding-hash:9a11ef17
 - deferred-comment:finding-hash:a42ee552
+- deferred-comment:finding-hash:c6c17130
+- deferred-comment:finding-hash:dcff6fb4
 - deferred-comment:finding-hash:e679d775
 - deferred-comment:finding-hash:eb734aa6
 relationships:
@@ -563,6 +565,30 @@ comments:
   created_at: 2026-12-26T02:52:55.871384036Z
   modified_at: 2026-12-26T02:52:55.871384036Z
   session_id: 01a2b005b26a
+- id: 01a2b047-199d-7bc2-976a-9cfba34be248
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcff6fb4
+
+    from-review:BUG-3008
+    Reviewed sha: d3636cc29de6c07f8167d3ca188ea4a3539a4879
+
+    Deferred follow-up for BUG-3008. db_reconcile.rs:2544-2556 collapses an ancestry probe failure into an unusable checkpoint, so a transient failure can replace a valid checkpoint with the tip after reading only 50. A failed gap log clears the local checkpoint variable but can still return scanned=true. db_cmd.rs:789-794 can then mark the incomplete pass current for 15 minutes. With a valid checkpoint and a landing 53 commits back, inject a one-time failure in each Git call and retry with unchanged inputs. Preserve the prior checkpoint and report incomplete coverage to the caller on probe or range errors. Main d06c6a62c6c3d94a8a30d60d9b21b0454a9cb375 already misses the older landing in this scenario.
+  created_at: 2026-12-26T02:56:19.357801204Z
+  modified_at: 2026-12-26T02:56:19.357801204Z
+  session_id: 01a2b0431641
+- id: 01a2b047-1a4e-7a80-b7c2-8421d512369c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6c17130
+
+    from-review:BUG-3008
+    Reviewed sha: d3636cc29de6c07f8167d3ca188ea4a3539a4879
+
+    Deferred follow-up for BUG-3008. AIDA reports Done. If landing partial work, ask the advisor to restore in-progress before landing. db_reconcile.rs:2827-2847 allows a Done spec to complete on a Refs landing under BUG-2696.
+  created_at: 2026-12-26T02:56:19.534025618Z
+  modified_at: 2026-12-26T02:56:19.534025618Z
+  session_id: 01a2b0431641
 history:
 - id: 01a2ae48-38ad-7691-ac34-b018baf7984c
   author: joe
