@@ -12,12 +12,12 @@ description: |
   1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
   2. The guide that describes `aida vendor run` says the same in one or two sentences.
   3. No change of the sandbox, the request or the answer.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T23:25:19.598266154Z
-modified_at: 2026-12-26T11:48:45.809304650Z
+modified_at: 2026-12-26T12:09:56.768800989Z
 req_type: Bug
 history:
 - id: 01a2b22e-8f73-77f3-963f-7aeaf0268e7a
@@ -54,6 +54,13 @@ history:
       1. `aida vendor run --help` says that the vendor sees only the prompt, no files and no checkout, that commands it tries to run cannot reach the project, and that the caller has to put everything needed into the prompt. It says what `checkout` is for.
       2. The guide that describes `aida vendor run` says the same in one or two sentences.
       3. No change of the sandbox, the request or the answer.
+- id: 01a2b241-f520-7802-a5c1-8798ef834aca
+  author: aida-session-start
+  timestamp: 2026-12-26T12:09:56.768800090Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d87f3534e860437ba624bf7860f5a7b2beb0ad31
   branch: main
