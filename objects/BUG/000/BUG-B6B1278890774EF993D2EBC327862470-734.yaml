@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T19:58:50.654456222Z
-modified_at: 2026-12-26T03:14:48.114559873Z
+modified_at: 2026-12-26T04:34:56.300736319Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:34f368af
@@ -98,6 +98,15 @@ comments:
   content: 'Part 2 also covers two points from the review of PR 6583, both as on main today: a label written in lower case, and a label form with an older number width. JSON output of aida show stays the main part.'
   created_at: 2026-12-26T03:14:48.114559873Z
   modified_at: 2026-12-26T03:14:48.114559873Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b0a1-62ac-72e1-9e31-501ecf0e55d0
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 4d341b5ecd96
+    A reference merge (commit 4d341b5ecd96, `(Refs BUG-3010)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-26T04:34:56.300731471Z
+  modified_at: 2026-12-26T04:34:56.300731471Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
