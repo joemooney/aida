@@ -6,7 +6,7 @@
 //!   `aida db sync --pull`, a train's post-merge `aida pull`) ran the whole
 //!   pull itself, one after another on the store write lock;
 //! * every pull re-ran the code-derived reconcile (auto-bump, waiting-review
-//!   and stranded-review forge lookups) over the last 50 commits, even when
+//!   and stranded-review forge lookups) over the newest commits, even when
 //!   neither the code repo nor the store had moved since the last one.
 //!
 //! [`coalesce`] lets one pull of a kind run per checkout and lets a caller

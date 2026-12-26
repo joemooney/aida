@@ -6886,3 +6886,25 @@ fn completion_seam_withholds_and_audits_override() {
                 |c| c.field_name == "completion_override" && c.new_value == "Finish validation"
             )));
 }
+
+/// A pull-side scan without a starting commit reads the newest 500 commits;
+/// an older landing is left to `reconcile-status --since`.
+// trace:BUG-3008 | ai:claude
+#[test]
+fn bug_3008_pull_scan_reads_the_newest_500_commits() {
+    let (_tmp, root, path) = init_test_project();
+    let storage = Storage::new(&path);
+    let first = run_git(&root, &["rev-parse", "HEAD"]);
+    land(&root, "a", "fix: 501 back (BUG-9301)");
+    land(&root, "b", "fix: 500 back (BUG-9302)");
+    crate::test_git::add_filler_commits(&root, 438);
+    land(&root, "c", "fix: 61 back (BUG-9303)");
+    crate::test_git::add_filler_commits(&root, 60);
+    let ids = ["BUG-9301", "BUG-9302", "BUG-9303"];
+    ids.map(|id| seed_done_spec(&path, id));
+    let completed = || ids.map(|id| status_of(&storage, id) == RequirementStatus::Completed);
+    auto_bump_done_to_completed(&root, &path, None, &storage).unwrap();
+    assert_eq!(completed(), [false, true, true]);
+    handle_db_reconcile_status(&path, Some(&first), None, false).unwrap();
+    assert_eq!(completed(), [true, true, true]);
+}
