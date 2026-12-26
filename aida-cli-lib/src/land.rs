@@ -404,6 +404,7 @@ pub(crate) struct Row {
     pub actor: Option<String>,
     /// CI on the head, once the derivation read it. CI gates the landing,
     /// never the review: only a red head changes the state.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub ci: Option<String>,
 }
 

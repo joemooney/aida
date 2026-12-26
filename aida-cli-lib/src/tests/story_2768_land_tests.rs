@@ -709,6 +709,12 @@ esac
         ("object", json!({}), None),
         ("unknown", one("brand-new"), None),
         ("missing", json!([{"id":1,"sha":head}]), None),
+        ("no sha", json!([green, {"id":3,"status":"success"}]), None),
+        (
+            "no id",
+            json!([failed, {"sha":head,"status":"success"}]),
+            None,
+        ),
     ];
     let disabled = r#"{"builds_access_level":"disabled"}"#;
     let enabled = r#"{"builds_access_level":"enabled","jobs_enabled":false}"#;
@@ -733,16 +739,25 @@ esac
         let ci = memo.ci(&pr);
         assert_eq!(ci.clone().ok(), expected, "{name}");
         assert_eq!(memo.ci(&pr), ci, "{name}");
-        let row = derive(&pr, &Fake { ci, ..approved() });
+        let evidence = Fake { ci, ..approved() };
+        let row = derive(&pr, &evidence);
+        assert_eq!(row.ci, expected.as_ref().map(Ci::label), "{name}");
         match expected {
             Some(Ci::Green) => assert_eq!(row.state, State::Ready, "{name}"),
             Some(Ci::Red(names)) => {
                 assert_eq!(row.state, State::CiFailed, "{name}");
-                assert_eq!(memo.head_red(&pr).unwrap(), Some(names), "{name}");
+                let fact = stalls::pr_fact(&pr, &row, &evidence);
+                assert_eq!(fact.ci.as_deref(), Some("red: pipeline"), "{name}");
+                let red = Some(names);
+                assert!(
+                    matches!(&fact.standing, stalls::Standing::Approved { red: r, .. } if *r == red),
+                    "{name}"
+                );
+                assert_eq!(memo.head_red(&pr).unwrap(), red, "{name}");
             }
             None => {
                 assert_eq!(row.state, State::Unknown, "{name}");
-                assert_eq!(json!(row).get("ci"), Some(&json!(null)), "{name}");
+                assert_eq!(json!(row).get("ci"), None, "{name}");
                 assert!(memo.head_red(&pr).is_err(), "{name}");
             }
             _ => {}
@@ -754,6 +769,19 @@ esac
         assert_eq!(std::fs::read_to_string(&calls).unwrap(), call, "{name}");
         pr.id += 1;
     }
+}
+
+/// A change under review ends before CI is read: no `ci` key, on any forge.
+// trace:BUG-3018 | ai:claude
+#[test]
+fn bug_3018_unread_ci_is_absent_from_the_json() {
+    let fake = Fake {
+        reviewing: Ok(Some("codex reviewing".into())),
+        ..approved()
+    };
+    let row = serde_json::json!(derive(&pr("main", "feature"), &fake));
+    assert_eq!(row["state"], serde_json::json!(State::Reviewing));
+    assert!(row.get("ci").is_none(), "{row}");
 }
 
 #[test]

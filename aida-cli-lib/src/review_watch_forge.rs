@@ -480,6 +480,11 @@ impl Repository {
             return Ok(None);
         }
         let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
+        // Without its commit and number a row cannot be placed: not "no CI".
+        let placed = |row: &serde_json::Value| {
+            row["id"].is_u64() && row["sha"].as_str().is_some_and(valid_sha)
+        };
+        anyhow::ensure!(rows.iter().all(placed), "GitLab pipeline without id or sha");
         let matching = rows.iter().filter(|row| {
             let id = row["sha"].as_str().unwrap_or_default();
             id.eq_ignore_ascii_case(sha)
