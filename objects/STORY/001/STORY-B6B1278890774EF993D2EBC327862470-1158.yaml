@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-26T01:07:46.438464254Z
+modified_at: 2026-12-26T01:09:31.691804818Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:475b3eb9
@@ -199,6 +199,12 @@ comments:
   modified_at: 2026-12-26T00:55:16.456128656Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2afe5-5543-7dc3-bdf3-1dc8221cf171
+  author: joe
+  content: 'Advisor ruling, PR 6574 round 2: tests only, one post-bind case for a living seat of the same role.'
+  created_at: 2026-12-26T01:09:31.691804818Z
+  modified_at: 2026-12-26T01:09:31.691804818Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
   author: joe
