@@ -23,8 +23,19 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T15:12:24.272419195Z
-modified_at: 2026-12-25T23:27:48.424244585Z
+modified_at: 2026-12-26T01:06:20.736573599Z
 req_type: Bug
+comments:
+- id: 01a2afe2-6bc4-7280-96c6-b6b5207a845f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e684001f6483f4eae26b51ce04543b839e0a7703 and the five pending files against origin/main. AC1: [evidence: behavioral-test] plan_followups.rs:786,875 and story_698_test_plan_capture_tests.rs:7–26 cover failed loads, missing specs and trimmed notes before prompting. AC2: [evidence: behavioral-test] plan_followups.rs:816,890 and tests:52–61 verify errors discard partial input while EOF and blank lines finish. done.rs:874–887 warns and continues. AC3: [evidence: behavioral-test] queue_cmd_args.rs:516 and tests:65–76 exercise both individual flags and the conflict. AC4: [evidence: documentation-inspection] queue_cmd_args.rs:309,450 and mcp_schema.rs:1255 agree on status and recovery. The golden test passed byte for byte after manual snapshot updates for the read-only test tree.
+    Probes covered UUID lookup, whitespace, unterminated input, blank separators, repeated steps, explicit overrides, errors and omitted flags. The existing compare-and-swap handles concurrent changes. All three mutations failed at their assertions. Production check, build, 51 fast gates, 58 CI guards, 83 CLI guards and 16 final tests passed. No actionable findings. Full CI remains pending host publication.
+  created_at: 2026-12-26T01:06:20.736573599Z
+  modified_at: 2026-12-26T01:06:20.736573599Z
+  session_id: 01a2af875c31
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2af87-be30-78c0-bd0c-c8b0ecfda995
   author: aida-session-start
