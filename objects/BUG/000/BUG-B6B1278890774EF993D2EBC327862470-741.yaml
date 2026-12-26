@@ -17,12 +17,12 @@ description: |
   5. The lane is told the path of its brief file. In the case above it had only the text, copied a diff by hand and introduced the wrong bytes that way.
 
   Open before a brief: how often do healthy lanes end without a declaration today? If often, only the draft form is acceptable.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T01:19:20.984208835Z
-modified_at: 2026-12-26T04:58:08.824030696Z
+modified_at: 2026-12-26T05:35:31.198275308Z
 req_type: Bug
 comments:
 - id: 01a2aff0-3110-7cd0-9c67-dc1a41ee3854
@@ -71,6 +71,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b0d8-d97e-7fa1-9cc6-8cb554445eac
+  author: aida-session-start
+  timestamp: 2026-12-26T05:35:31.198274188Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c7ccf21245b1cf6ad1434cc434c1007510359e13
   branch: main
