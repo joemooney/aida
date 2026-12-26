@@ -20,12 +20,12 @@ description: |-
   - [ ] In a new project without a remote, a commit on the default branch that names the long ID as `aida init` prints it is shown by `aida show <ID> --full`, and `aida done` prints no "no commit referencing it" warning
   - [ ] The trace comment is found in the form that `aida add` prints
   - [ ] Short IDs behave as before; `update <ID>` bookkeeping subjects do not count, for long IDs too
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T16:24:25.431420088Z
-modified_at: 2026-12-26T17:31:23.714998061Z
+modified_at: 2026-12-26T17:59:55.126223431Z
 req_type: Bug
 comments:
 - id: 01a2b368-4128-7ac2-99a4-b9cc8e9bcf3c
@@ -81,6 +81,12 @@ comments:
   modified_at: 2026-12-26T17:31:23.714998061Z
   session_id: 01a2b32eefea
   harness_version: codex-cli 0.167.0
+- id: 01a2b382-5df6-7801-b138-66dac610025a
+  author: aida-publication-done
+  content: Implementer push a62dd4037eba declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-26T17:59:55.126222929Z
+  modified_at: 2026-12-26T17:59:55.126222929Z
+  session_id: 01a2b32eefea
 history:
 - id: 01a2b32c-b823-7612-b5f9-9fe1d2f84271
   author: joe
@@ -103,6 +109,14 @@ history:
   session_id: 01a2b32eefea
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b382-5df6-7801-b138-66c006b5ee3c
+  author: aida-publication-done
+  timestamp: 2026-12-26T17:59:55.126221417Z
+  session_id: 01a2b32eefea
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 918a8fcdda50221da48820f34fe1a9bda79d7a03
