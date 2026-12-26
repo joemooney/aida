@@ -7314,9 +7314,13 @@ fn run_show(
                                     if let Some(root) = store_path.parent() {
                                         let ids = crate::shipped_linkage::spec_lookup_ids(&req);
                                         let _phase = crate::usage::phase("linkage");
-                                        lines.push(crate::shipped_linkage::toon_show_linkage_line(
-                                            root, &ids,
-                                        ));
+                                        lines.push(
+                                            crate::shipped_linkage::toon_show_linkage_for_status(
+                                                root,
+                                                &ids,
+                                                req.status == RequirementStatus::Completed,
+                                            ),
+                                        );
                                     }
                                 }
                                 println!("{}", lines.join("\n"));

@@ -413,7 +413,7 @@ fn bug_2954_landing_subjects_and_list_items() {
         commit(&root, "a", message, message);
         let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
         commit(&root, "b", message, "other (#11)\n\nTASK-1 stays open");
-        let line = toon_show_linkage_line(&root, &["TASK-1".into()]);
+        let line = toon_show_linkage_for_status(&root, &["TASK-1".into()], true);
         let prefix = format!("linkage: shipped=true shipped_pr={pr} commit={sha} ");
         assert!(line.starts_with(&prefix), "{line}");
     }
@@ -451,14 +451,65 @@ fn bug_2954_trailing_groups() {
         let wanted = HashSet::from([id.into()]);
         let body = format!("promote\n\n* {line}");
         for (subject, message) in [(line, line), ("promote", body.as_str())] {
-            if !lands_spec(subject, message, &wanted) {
+            if lands_spec(subject, message, &wanted).is_none() {
                 failures.push(format!("{id} should land in {message:?}"));
             }
         }
     }
     let mention = "promote\n\n* deferred work (Refs TASK-1) (discussion only)";
-    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])) {
+    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])).is_some() {
         failures.push(format!("{mention:?} should only mention TASK-1"));
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// trace:BUG-3011 | ai:codex
+#[test]
+fn bug_3011_parts() {
+    let (_tmp, root) = init_repo();
+    let ids = ["TASK-1".into()];
+    for count in 1..=2 {
+        commit(&root, "a", &count.to_string(), "work (Refs TASK-1) (#53)");
+        let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
+        let tail = format!("shipped_pr=53 commit={sha} commits={count} files=0 on=main");
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, false),
+            format!("linkage: shipped=partial {tail}")
+        );
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, true),
+            format!("linkage: shipped=true {tail}")
+        );
+        // The mandate gate, the doctor and the completion warning still count
+        // a part-only landing; only the display tells it apart.
+        assert!(has_shipped_commit_on_default_branch(&root, &ids));
+        assert_eq!(completion_linkage_warning(&root, &task("TASK-1")), None);
+    }
+    let mut scan = scan_default_branch_linkage(&root, &ids);
+    scan.scan_incomplete = true;
+    assert!(render_toon_linkage_for_status(&scan, false).starts_with("shipped=true "));
+}
+
+#[test]
+fn bug_3011_completion() {
+    let part = "work (Refs TASK-1)";
+    let full = "work (TASK-1)";
+    let ids = ["TASK-1".into()];
+    for messages in [
+        &[full][..],
+        &[full, part],
+        &[part, full],
+        &["work (TASK-1) (Ref TASK-1)"],
+        &["work (Refs TASK-1)\n\n- work (TASK-1)"],
+    ] {
+        let (_tmp, root) = init_repo();
+        for message in messages {
+            commit(&root, "a", message, message);
+        }
+        let line = toon_show_linkage_for_status(&root, &ids, false);
+        assert!(
+            line.starts_with("linkage: shipped=true "),
+            "{messages:?}: {line}"
+        );
+    }
 }

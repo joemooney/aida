@@ -70,6 +70,8 @@ pub(crate) struct DefaultBranchLinkage {
     pub(crate) found_on: Option<String>,
     /// `(short_sha, subject)` of the landing commits on `found_on`, newest first.
     pub(crate) commits: Vec<(String, String)>,
+    // trace:BUG-3011 | ai:codex
+    pub(crate) has_completion: bool,
     /// Short SHAs of commits on `found_on` that only mention the spec, newest first.
     pub(crate) mentions: Vec<String>,
     /// Distinct tracked files at `found_on` carrying a `trace:SPEC-ID` comment.
@@ -513,8 +515,9 @@ pub(crate) fn scan_default_branch_linkage_until(
 // trace:BUG-2402 | ai:codex
 type Commits = Vec<(String, String, String)>;
 
-// trace:BUG-2954 | ai:codex
-fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
+/// None for a mention, Some(false) for parts only, Some(true) for completion.
+// trace:BUG-2954 BUG-3011 | ai:codex
+fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> Option<bool> {
     let body_items = message
         .lines()
         .skip_while(|line| line.trim_ascii().is_empty())
@@ -522,11 +525,12 @@ fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
         .filter_map(|line| line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")));
     std::iter::once(subject)
         .chain(body_items)
-        .any(|line| landing_line_matches(line, wanted))
+        .filter_map(|line| landing_line_matches(line, wanted))
+        .max()
 }
 
 // trace:BUG-2954 | ai:codex
-fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> bool {
+fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> Option<bool> {
     use crate::pr_lookup::{claim_group_tokens, looks_like_spec_id};
     use aida_core::node_alias::expand_or_keep;
     use std::sync::LazyLock;
@@ -534,21 +538,26 @@ fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> bool {
     static SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r" \[promotion [0-9]+\]$|\(#[0-9]+\)$|\(([^()]*)\)$").unwrap()
     });
+    let mut part = None;
     while let Some(suffix) = SUFFIX.captures(tail.trim_end()) {
         tail = &tail[..suffix.get(0).unwrap().start()];
         let Some(group) = suffix.get(1) else { continue };
         let tokens = || claim_group_tokens(group.as_str());
         let lead = tokens().next().unwrap_or_default().to_ascii_lowercase();
-        if !looks_like_spec_id(&lead) && lead != "ref" && lead != "refs" {
+        let is_ref = matches!(lead.as_str(), "ref" | "refs");
+        if !is_ref && !looks_like_spec_id(&lead) {
             break;
         }
         if tokens().any(|id| {
             looks_like_spec_id(id) && wanted.contains(&expand_or_keep(&id.to_ascii_uppercase()))
         }) {
-            return true;
+            if !is_ref {
+                return Some(true);
+            }
+            part = Some(false);
         }
     }
-    false
+    part
 }
 
 #[derive(Default)]
@@ -659,7 +668,8 @@ fn scan_refs_until(
             continue;
         }
         for (short, subject, message) in commits {
-            if lands_spec(&subject, &message, &wanted) {
+            if let Some(completing) = lands_spec(&subject, &message, &wanted) {
+                out.has_completion |= completing;
                 out.shipped_pr = out.shipped_pr.or_else(|| parse_squash_pr_number(&subject));
                 out.commits.push((short, subject));
             } else {
@@ -703,7 +713,7 @@ pub(crate) fn spec_lookup_ids(req: &aida_core::Requirement) -> Vec<String> {
 /// comma) so `toon::scalar` emits it unquoted and an agent can split on
 /// whitespace.
 // trace:STORY-1649 | ai:claude
-pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
+fn render_toon_linkage_for_status(linkage: &DefaultBranchLinkage, completed: bool) -> String {
     if linkage.scanned_refs.is_empty() && !linkage.scan_incomplete {
         return "unknown (no default branch found)".to_string();
     }
@@ -718,7 +728,14 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
             );
         }
     }
-    let shipped = if shipped_evidence {
+    // trace:BUG-3011 | ai:codex
+    let shipped = if !linkage.commits.is_empty()
+        && !linkage.has_completion
+        && !linkage.scan_incomplete
+        && !completed
+    {
+        "partial"
+    } else if shipped_evidence {
         "true"
     } else if linkage.scan_incomplete {
         "unknown"
@@ -765,13 +782,30 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
 /// whole TOON linkage phase, so its [`SHIPPED_SCAN_BUDGET`] deadline (inside
 /// [`crate::SHOW_LINKAGE_DEADLINE`]) covers default-branch resolution too.
 // trace:STORY-1649 trace:BUG-1993 | ai:claude
-pub(crate) fn toon_show_linkage_line(project_root: &std::path::Path, ids: &[String]) -> String {
+pub(crate) fn toon_show_linkage_for_status(
+    project_root: &Path,
+    ids: &[String],
+    completed: bool,
+) -> String {
     let linkage = scan_default_branch_linkage_until(
         project_root,
         ids,
         std::time::Instant::now() + SHIPPED_SCAN_BUDGET,
     );
-    crate::toon::scalar("linkage", &render_toon_linkage(&linkage))
+    crate::toon::scalar(
+        "linkage",
+        &render_toon_linkage_for_status(&linkage, completed),
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
+    render_toon_linkage_for_status(linkage, false)
+}
+
+#[cfg(test)]
+pub(crate) fn toon_show_linkage_line(project_root: &Path, ids: &[String]) -> String {
+    toon_show_linkage_for_status(project_root, ids, false)
 }
 
 /// The tag that opts a Completed spec out of the completed-without-commit
