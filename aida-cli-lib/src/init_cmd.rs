@@ -2408,11 +2408,10 @@ fn complete_init_scaffolding(
     // trace:TASK-3956 | ai:claude
     let first_id = first_task_id_example(root);
     let shown_id = first_id.as_deref().unwrap_or("<ID>");
-    println!(
-        "    {}{}capture a task",
-        "aida add \"Build login page\"".cyan(),
-        " ".repeat(4),
-    );
+    // Each command stands alone on its line, so the whole line can be pasted;
+    // zsh would pass a trailing `# note` on. trace:BUG-3023 | ai:claude
+    println!("    {}", "Capture a task:".dimmed());
+    println!("    {}", "aida add \"Build login page\"".cyan());
     match &first_id {
         Some(id) => println!(
             "      {} AIDA will give it the ID {}",
@@ -2432,11 +2431,8 @@ fn complete_init_scaffolding(
                 .dimmed()
         );
     }
-    println!(
-        "    {}{}see what's on your plate",
-        "aida list".cyan(),
-        " ".repeat(22)
-    );
+    println!("    {}", "See what's on your plate:".dimmed());
+    println!("    {}", "aida list".cyan());
     println!(
         "    {}",
         format!("… now build it in your editor, and put ({shown_id}) in your commit message …")
@@ -2450,15 +2446,14 @@ fn complete_init_scaffolding(
             .dimmed()
     );
     println!("    {}", crate::role::enter_command("advisor").cyan());
+    println!("    {}", "Mark it finished:".dimmed());
+    println!("    {}", format!("aida done {shown_id}").cyan());
     println!(
-        "    {}    mark it finished",
-        format!("aida done {shown_id}").cyan()
+        "    {} {}",
+        "See your commit linked to the task —".dimmed(),
+        "that's the point:".bold()
     );
-    println!(
-        "    {}    see your commit linked to the task — {}",
-        format!("aida show {shown_id}").cyan(),
-        "that's the point".bold()
-    );
+    println!("    {}", format!("aida show {shown_id}").cyan());
 
     // TASK-645: surface the role model at the onboarding moment so there is
     // no undefined-role window. The default is read-side (`AIDA_SESSION_ROLE`
