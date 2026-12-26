@@ -719,11 +719,12 @@ pub(crate) fn handle_queue_rework(
             && !crate::gate::role_authority::has_advisor_authority()
         {
             println!(
-                "  {} reworking {} from {} to {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
+                "  {} reworking {} from {} to {} needs advisor authority. Enter the advisor role at an interactive TTY with `{}`, or ask an advisor session to do it.{}",
                 crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                 display_id.bold(),
                 current_status,
                 new_status,
+                crate::role::enter_command("advisor"), // trace:BUG-3024 | ai:claude
                 crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
             );
             return Ok(());

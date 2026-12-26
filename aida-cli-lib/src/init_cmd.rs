@@ -2442,12 +2442,17 @@ fn complete_init_scaffolding(
     // part of the loop. trace:BUG-3023 | ai:claude
     println!(
         "    {}",
-        "Finishing a task is the owner's decision. Once per terminal, enter the owner's role first:"
-            .dimmed()
+        "Finishing a task is the owner's decision. Enter the owner's role for it:".dimmed()
     );
     println!("    {}", crate::role::enter_command("advisor").cyan());
     println!("    {}", "Mark it finished:".dimmed());
     println!("    {}", format!("aida done {shown_id}").cyan());
+    // A commit with code is refused in the advisor seat. trace:BUG-3024 | ai:claude
+    println!(
+        "    {}",
+        "Back to building, leave the owner's role:".dimmed()
+    );
+    println!("    {}", "eval \"$(command aida role end)\"".cyan());
     println!(
         "    {} {}",
         "See your commit linked to the task —".dimmed(),

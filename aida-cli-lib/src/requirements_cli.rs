@@ -3153,7 +3153,8 @@ fn run_add(
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
                             "--mode sets the advisor's routing classification and needs advisor \
-                             authority. Enter the advisor role with `aida role enter advisor`.{}",
+                             authority. Enter the advisor role with `{}`.{}",
+                            crate::role::enter_command("advisor"), // trace:BUG-3024 | ai:claude
                             crate::role::advisor_recovery_sentence()
                         );
                         }
@@ -3944,9 +3945,10 @@ fn run_add(
                                 QueueAtFilingRefusal::Downgraded => anyhow::bail!(
                                     "{} was filed but NOT queued: queuing work for execution needs \
                                      advisor authority. Enter the advisor role at an interactive \
-                                     TTY with `aida role enter advisor`, or leave it for advisor \
+                                     TTY with `{}`, or leave it for advisor \
                                      triage: the spec landed as a draft.{}",
                                     did,
+                                    crate::role::enter_command("advisor"),
                                     crate::role::advisor_recovery_sentence()
                                 ),
                                 QueueAtFilingRefusal::NotApproved => anyhow::bail!(
@@ -8908,7 +8910,8 @@ fn run_edit(
                             anyhow::bail!(
                             "--mode sets the advisor's routing classification and needs advisor \
                              authority. Enter the advisor role at an interactive TTY with \
-                             `aida role enter advisor`, or leave it for advisor grooming.{}{}",
+                             `{}`, or leave it for advisor grooming.{}{}",
+                            crate::role::enter_command("advisor"),
                             team_role_refusal_clause(),
                             crate::role::advisor_recovery_sentence()
                         );
@@ -9065,10 +9068,11 @@ fn run_edit(
                             if !crate::gate::role_authority::has_advisor_authority() {
                                 anyhow::bail!(
                                 "promoting a {} spec to {} needs advisor authority. Enter the advisor role at an \
-                                 interactive TTY with `aida role enter advisor`, or leave it for \
+                                 interactive TTY with `{}`, or leave it for \
                                  advisor triage.{}{}",
                                 req.status,
                                 canonical,
+                                crate::role::enter_command("advisor"),
                                 team_role_refusal_clause(),
                                 crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
                             );

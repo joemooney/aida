@@ -333,9 +333,10 @@ pub(crate) fn advance_dispatch(
                 && !crate::gate::role_authority::has_advisor_authority()
             {
                 println!(
-                    "  {} approving {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
+                    "  {} approving {} needs advisor authority. Enter the advisor role at an interactive TTY with `{}`, or ask an advisor session to do it.{}",
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                     display.bold(),
+                    crate::role::enter_command("advisor"), // trace:BUG-3024 | ai:claude
                     crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
                 );
                 return Ok(());
@@ -387,9 +388,10 @@ pub(crate) fn advance_dispatch(
                     && !crate::gate::role_authority::has_advisor_authority()
                 {
                     println!(
-                        "  {} rejecting {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
+                        "  {} rejecting {} needs advisor authority. Enter the advisor role at an interactive TTY with `{}`, or ask an advisor session to do it.{}",
                         crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                         display.bold(),
+                        crate::role::enter_command("advisor"),
                         crate::role::advisor_recovery_sentence()
                     );
                     return Ok(());
@@ -476,9 +478,10 @@ pub(crate) fn advance_dispatch_close(display: &str, store_path: &std::path::Path
         && !crate::gate::role_authority::has_advisor_authority()
     {
         println!(
-            "  {} closing {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
+            "  {} closing {} needs advisor authority. Enter the advisor role at an interactive TTY with `{}`, or ask an advisor session to do it.{}",
             crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
             display.bold(),
+            crate::role::enter_command("advisor"),
             crate::role::advisor_recovery_sentence()
         );
         return Ok(());
