@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T03:54:45.550675449Z
-modified_at: 2026-12-26T03:55:45.124783727Z
+modified_at: 2026-12-26T03:59:09.916921905Z
 req_type: Story
 comments:
 - id: 01a2b07d-837a-7fa0-a77b-d5864235e7d5
@@ -32,6 +32,12 @@ comments:
   content: 'Advisor ruling: approved. Slice 1 = criteria 1 and 3, text only, at most 60 added lines, fast rules, lands with (Refs STORY-HOME-1169). The line goes into the start text a seat already gets, once, with its own handle; no reminder, no new command, no hook. Criterion 2 waits: first find out why the implementer record shows no spec; if that is a bug, it gets repaired as one. The record is local to the machine, but the text still says: no secrets, no names of persons.'
   created_at: 2026-12-26T03:55:45.124783727Z
   modified_at: 2026-12-26T03:55:45.124783727Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b080-a3c5-7640-b267-a57a32f1d5af
+  author: joe
+  content: 'Advisor ruling on criterion 2: dropped, no change to the agent record. The record leaves out the spec for claude sessions on purpose, and a repo-wide seat with a spec in its record could no longer be restored after a crash (STORY-HOME-1158). The lease knows the spec, as aida ps shows. A page that wants to show it reads aida ps. The spec completes with slice 1 (criteria 1 and 3).'
+  created_at: 2026-12-26T03:59:09.916921905Z
+  modified_at: 2026-12-26T03:59:09.916921905Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b07d-6b14-7780-9630-f92281fd90a3
