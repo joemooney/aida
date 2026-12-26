@@ -62,8 +62,12 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
 
     // AC2: the first-run guide carries the loop, not role/seat jargon.
     assert!(all.contains("The loop:"), "{all}");
+    // `aida done` needs the owner's role, so its line comes first, in the form
+    // that also works with the shell helper. trace:BUG-3023 | ai:claude
+    let enter = all.find("\n    eval \"$(command aida role enter advisor)\"\n");
+    let done = all.find("\n    aida done ");
+    assert!(enter.is_some() && enter < done, "{all}");
     for jargon in [
-        "role enter advisor",
         "global roles installed",
         "starter global role",
         "Agent bypass confirmation",
@@ -73,5 +77,41 @@ fn task3961_fresh_init_output_is_short_and_jargon_free() {
             !all.contains(jargon),
             "first-run init mentions {jargon:?}:\n{all}"
         );
+    }
+
+    // Each printed `aida` line runs as it stands, pasted whole into a shell.
+    // Without the role `aida done` refuses and names the printed command.
+    #[cfg(unix)]
+    {
+        let bin = Path::new(env!("CARGO_BIN_EXE_aida")).parent().unwrap();
+        let lines: Vec<&str> = all.lines().filter(|l| l.starts_with("    aida ")).collect();
+        assert_eq!(lines.len(), 4, "add, list, done, show:\n{all}");
+        let mut added = String::new();
+        for line in lines {
+            // `<ID>` (IDs from a shared block) stands for the ID that add prints.
+            let line = &line.replace("<ID>", &added);
+            let out = run(Command::new("sh")
+                .args(["-c", "PATH=\"$1:$PATH\"; eval \"$2\"", "sh"])
+                .arg(bin)
+                .arg(line)
+                .current_dir(&repo)
+                .env("HOME", &home)
+                .env("AIDA_OUTPUT_FORMAT", "human")
+                .env("AIDA_TELEMETRY", "0")
+                .env_remove("AIDA_SESSION_ROLE"));
+            let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
+            if line.contains(" done ") {
+                let command = "`eval \"$(command aida role enter advisor)\"`";
+                assert!(
+                    !out.status.success() && text.contains(command),
+                    "{line}: {text}"
+                );
+                continue;
+            }
+            assert!(out.status.success(), "{line}: {text}");
+            if let Some((_, rest)) = text.split_once("Added: ") {
+                added = rest.split(' ').next().unwrap().to_string();
+            }
+        }
     }
 }

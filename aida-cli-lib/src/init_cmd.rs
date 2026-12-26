@@ -2408,11 +2408,10 @@ fn complete_init_scaffolding(
     // trace:TASK-3956 | ai:claude
     let first_id = first_task_id_example(root);
     let shown_id = first_id.as_deref().unwrap_or("<ID>");
-    println!(
-        "    {}{}capture a task",
-        "aida add \"Build login page\"".cyan(),
-        " ".repeat(4),
-    );
+    // Each command stands alone on its line, so the whole line can be pasted;
+    // zsh would pass a trailing `# note` on. trace:BUG-3023 | ai:claude
+    println!("    {}", "Capture a task:".dimmed());
+    println!("    {}", "aida add \"Build login page\"".cyan());
     match &first_id {
         Some(id) => println!(
             "      {} AIDA will give it the ID {}",
@@ -2432,28 +2431,29 @@ fn complete_init_scaffolding(
                 .dimmed()
         );
     }
-    println!(
-        "    {}{}see what's on your plate",
-        "aida list".cyan(),
-        " ".repeat(22)
-    );
+    println!("    {}", "See what's on your plate:".dimmed());
+    println!("    {}", "aida list".cyan());
     println!(
         "    {}",
         format!("… now build it in your editor, and put ({shown_id}) in your commit message …")
             .dimmed()
     );
+    // `aida done` asks for the advisor role at a terminal too, so the step is
+    // part of the loop. trace:BUG-3023 | ai:claude
     println!(
-        "    {}    mark it finished",
-        format!("aida done {shown_id}").cyan()
+        "    {}",
+        "Finishing a task is the owner's decision. Once per terminal, enter the owner's role first:"
+            .dimmed()
     );
-    // BUG-585's dead end is closed where it happens: off a TTY, `aida done`'s
-    // own refusal names the command that unblocks it, so the first-run guide
-    // stays free of role jargon. trace:BUG-585 trace:TASK-3961 | ai:claude
+    println!("    {}", crate::role::enter_command("advisor").cyan());
+    println!("    {}", "Mark it finished:".dimmed());
+    println!("    {}", format!("aida done {shown_id}").cyan());
     println!(
-        "    {}    see your commit linked to the task — {}",
-        format!("aida show {shown_id}").cyan(),
-        "that's the point".bold()
+        "    {} {}",
+        "See your commit linked to the task —".dimmed(),
+        "that's the point:".bold()
     );
+    println!("    {}", format!("aida show {shown_id}").cyan());
 
     // TASK-645: surface the role model at the onboarding moment so there is
     // no undefined-role window. The default is read-side (`AIDA_SESSION_ROLE`
