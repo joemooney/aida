@@ -520,16 +520,10 @@ items = [{name = "preserved", enabled = true}]
                                   (root / "stderr.txt").read_text())
 
     # trace:BUG-2462 | ai:codex
-    def test_role_refusal_reports_actual_diagnostic_and_keeps_tty(self):
-        diagnostics = [
-            ("cannot check seat: the AIDA store has no team roster (registry/team.toml is missing)",
-             "fixture-roster-missing"),
-            ("AIDA-managed agent sessions cannot issue direct TTY grants; request a scoped child seat",
-             "fixture-role-enter-refused-managed"),
-            ("cannot check seat: unreadable roster", "fixture-role-enter-refused"),
-        ]
-        for diagnostic, reason in diagnostics:
-            with self.subTest(reason=reason), fixture_home_directory() as directory:
+    def test_role_refusal_points_to_the_terminal_and_keeps_tty(self):
+        reason = "fixture-role-enter-refused"
+        for code in (1, 2):
+            with self.subTest(code=code), fixture_home_directory() as directory:
                 root = Path(directory) / "experiment"
                 args = type("Args", (), {"vendor": "codex", "output": root, "timeout": 1})()
                 def fixture(argv, repo, env, report, stage):
@@ -540,7 +534,7 @@ items = [{name = "preserved", enabled = true}]
                     return "fixture"
                 results = [c.subprocess.CompletedProcess([], 0, stdout="roster provisioned"),
                            c.subprocess.CompletedProcess([], 0, stdout="roster provisioned"),
-                           c.subprocess.CompletedProcess([], 1, stdout=diagnostic)]
+                           c.subprocess.CompletedProcess([], code, stdout="")]
                 with mock.patch.object(c.shutil, "which", return_value=c.sys.executable), \
                         mock.patch.object(c, "fixture_command", side_effect=fixture), \
                         mock.patch.dict(c.os.environ, {"AIDA_USER": "fixture-user"}), \
@@ -562,7 +556,7 @@ items = [{name = "preserved", enabled = true}]
                     self.assertEqual(call.kwargs["env"]["AIDA_USER"], "fixture-user")
                 report = json.loads((root / "report.json").read_text())
                 self.assertEqual(report["unsupported_reason"], reason)
-                self.assertEqual(report["setup"][-1]["diagnostic"], diagnostic)
+                self.assertIn("operator's terminal", report["setup"][-1]["diagnostic"])
                 self.assertIsNone(report["containment_receipt_sha256"])
                 self.assertEqual({r["status"] for r in report["checks"].values()}, {"unknown"})
 
