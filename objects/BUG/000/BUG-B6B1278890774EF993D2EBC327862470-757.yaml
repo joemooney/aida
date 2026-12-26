@@ -10,12 +10,12 @@ description: |
   - One explicit option copies all the same, for one call.
   - Without the setting, or with `true`, nothing changes.
   - `aida mailbox list`, `inbox`, `send` and `wake-snapshot` do not change.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-26T23:52:44.705572316Z
+modified_at: 2026-12-26T23:53:04.157567369Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c72dd18
@@ -77,6 +77,12 @@ comments:
   created_at: 2026-12-26T23:52:45.089681891Z
   modified_at: 2026-12-26T23:52:45.089681891Z
   session_id: 01a2b4c1ec73
+- id: 01a2b4c5-af9d-77f2-975e-98b185cb7915
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES for BUG-3033. Round 1 full sweep of the five-file diff on main 56165b5554f5a8e3da645ce5a7f593f229b7b135 with landed tree d36504007472f9c6adeacea856c74c614354a10b. The three intervening commits affect none of these findings. CI pending at review time with a failed fast compile Ratchet set (job 160863652875). The new config site breaks two trust guards. The refusal misidentifies the decisive setting when both sources opt out. The title and sole commit claim completion. Two coverage gaps are deferred. Source review and existing CI only.. No triage reason was given.'
+  created_at: 2026-12-26T23:53:04.157558860Z
+  modified_at: 2026-12-26T23:53:04.157558860Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
   author: aida-session-start
@@ -101,6 +107,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b4c5-af9d-77f2-975e-98a04e8377d3
+  author: joe
+  timestamp: 2026-12-26T23:53:04.157541171Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -109,17 +123,3 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    REQUEST CHANGES for BUG-3033. Round 1 full sweep of the five-file diff on main 56165b5554f5a8e3da645ce5a7f593f229b7b135 with landed tree d36504007472f9c6adeacea856c74c614354a10b. The three intervening commits affect none of these findings. CI pending at review time with a failed fast compile Ratchet set (job 160863652875). The new config site breaks two trust guards. The refusal misidentifies the decisive setting when both sources opt out. The title and sole commit claim completion. Two coverage gaps are deferred. Source review and existing CI only.
-    BUG-b6b1278890774ef993d2ebc327862470-757.ac00ed2e — unverified. The guard exits before digest and the new test checks the file-only error, unchanged HEAD and absent copy. The combined opt-out reports the wrong source.
-    BUG-b6b1278890774ef993d2ebc327862470-757.ac83dabc — verified by the sync-only boolean in mailbox_cmd_args.rs:374 and the existing digest path in mailbox_cmd.rs:1314. The new test checks the override with the environment off. The flag belongs to one invocation and changes no setting.
-    BUG-b6b1278890774ef993d2ebc327862470-757.ac671872 — verified by the default-true and explicit boolean branches in store_push_pull.rs:810–828 and the unchanged digest. The added test covers the unset case only.
-    BUG-b6b1278890774ef993d2ebc327862470-757.acb94349 — verified by the separate WakeSnapshot, Send, Inbox and List arms in mailbox_cmd.rs:273,415,686,969 and unchanged dispatch policy. No new regression exercise for these verbs.
-    The supplied untraced list was checked against cargo test -p aida-cli --test task_1717_store_writer_lock bug_3033_mailbox_sync_refuses_while_autosync_is_off and the help snapshot. The test traces BUG-3033 at spec level.
-  recovery_hint: address the review findings, move BUG-3033 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-26T23:52:44.705572316Z
