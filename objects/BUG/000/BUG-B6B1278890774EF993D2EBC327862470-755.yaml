@@ -11,12 +11,12 @@ description: |
   - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
   - `AC1. text` and `AC1: text` keep their label.
   - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T05:10:21.403609360Z
+modified_at: 2026-12-27T05:18:24.075222132Z
 req_type: Bug
 comments:
 - id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-27T05:10:21.403609360Z
   session_id: 01a2b5c6d0f5
   harness_version: codex-cli 0.167.0
+- id: 01a2b5ef-894b-7ed1-9ef4-83c74d278d51
+  author: aida-publication-done
+  content: Implementer push f6d6f98f1d20 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T05:18:24.075221609Z
+  modified_at: 2026-12-27T05:18:24.075221609Z
+  session_id: 01a2b5c6d0f5
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
   author: aida-session-start
@@ -96,6 +102,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b5ef-894b-7ed1-9ef4-83b95e20612c
+  author: aida-publication-done
+  timestamp: 2026-12-27T05:18:24.075219967Z
+  session_id: 01a2b5c6d0f5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
