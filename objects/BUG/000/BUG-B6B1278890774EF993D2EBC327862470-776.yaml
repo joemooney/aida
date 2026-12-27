@@ -17,7 +17,7 @@ description: |
 
   ## Limits of part 1 (the probe), chosen on purpose
   - Part 1 covers the first two criteria only; the three about the Codex sandbox question are part 2, which has its own pull request.
-  - Only `aida init` asks a second time, and only after a timeout: each program at most twice, 5 seconds each. A program that is not installed, or that ends with an error, is asked once.
+  - Only `aida init`, and the Antigravity check of `aida doctor` that shares its function (it prints nothing), ask a second time, and only after a timeout: each program at most twice, 5 seconds each. A program that is not installed, or that ends with an error, is asked once.
   - The other commands that ask for a version (compete, remote create, scaffold) stay as they are, with their old note.
   - There is no note when the vendor ends up selected, and none when no program answered at all, because then all vendors are suggested.
   - The note is about the suggestion only. In a project that is already set up `aida init --agent` does not change the list; the note names the setting to edit instead.
@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-27T22:19:09.431875694Z
+modified_at: 2026-12-27T22:20:45.389913108Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -101,6 +101,52 @@ history:
       ## Limits of part 1 (the probe), chosen on purpose
       - Part 1 covers the first two criteria only; the three about the Codex sandbox question are part 2, which has its own pull request.
       - Only `aida init` asks a second time, and only after a timeout: each program at most twice, 5 seconds each. A program that is not installed, or that ends with an error, is asked once.
+      - The other commands that ask for a version (compete, remote create, scaffold) stay as they are, with their old note.
+      - There is no note when the vendor ends up selected, and none when no program answered at all, because then all vendors are suggested.
+      - The note is about the suggestion only. In a project that is already set up `aida init --agent` does not change the list; the note names the setting to edit instead.
+      - Without a terminal the note is printed as well; nothing is asked.
+- id: 01a2b997-87cd-7711-bcdf-aad504f72f02
+  author: joe
+  timestamp: 2026-12-27T22:20:45.389911937Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (person, reported by aida-extensions:advisor, 2026-12-27 06:55): found in the first real run of `aida init` for a new project.
+
+      1. "agy did not answer --version within 5s; treating it as unavailable" reads like a fault. The first call takes 2.2 s and more on a busy machine, the second 0.2 s. The vendor is listed as enabled all the same, so the note has no visible consequence.
+      2. The question about Codex's native sandbox offers no, even where the person's own configuration on this machine already says yes, and does not say what happens with no.
+
+      ## Acceptance Criteria
+      - [ ] The probe is tried a second time before a vendor counts as unavailable; the total wait is bounded.
+      - [ ] The note says what follows from it for this project; if nothing follows, there is no note.
+      - [ ] If the person's own configuration on this machine already allows the native sandbox, init asks nothing and says in one line what applies and where it is set. Otherwise the default stays no.
+      - [ ] The question says in one sentence what happens with no.
+      - [ ] Without a terminal nothing changes: no question, and the weaker setting is never written.
+
+      ## Limits of part 1 (the probe), chosen on purpose
+      - Part 1 covers the first two criteria only; the three about the Codex sandbox question are part 2, which has its own pull request.
+      - Only `aida init` asks a second time, and only after a timeout: each program at most twice, 5 seconds each. A program that is not installed, or that ends with an error, is asked once.
+      - The other commands that ask for a version (compete, remote create, scaffold) stay as they are, with their old note.
+      - There is no note when the vendor ends up selected, and none when no program answered at all, because then all vendors are suggested.
+      - The note is about the suggestion only. In a project that is already set up `aida init --agent` does not change the list; the note names the setting to edit instead.
+      - Without a terminal the note is printed as well; nothing is asked.
+    new_value: |
+      ORIGIN (person, reported by aida-extensions:advisor, 2026-12-27 06:55): found in the first real run of `aida init` for a new project.
+
+      1. "agy did not answer --version within 5s; treating it as unavailable" reads like a fault. The first call takes 2.2 s and more on a busy machine, the second 0.2 s. The vendor is listed as enabled all the same, so the note has no visible consequence.
+      2. The question about Codex's native sandbox offers no, even where the person's own configuration on this machine already says yes, and does not say what happens with no.
+
+      ## Acceptance Criteria
+      - [ ] The probe is tried a second time before a vendor counts as unavailable; the total wait is bounded.
+      - [ ] The note says what follows from it for this project; if nothing follows, there is no note.
+      - [ ] If the person's own configuration on this machine already allows the native sandbox, init asks nothing and says in one line what applies and where it is set. Otherwise the default stays no.
+      - [ ] The question says in one sentence what happens with no.
+      - [ ] Without a terminal nothing changes: no question, and the weaker setting is never written.
+
+      ## Limits of part 1 (the probe), chosen on purpose
+      - Part 1 covers the first two criteria only; the three about the Codex sandbox question are part 2, which has its own pull request.
+      - Only `aida init`, and the Antigravity check of `aida doctor` that shares its function (it prints nothing), ask a second time, and only after a timeout: each program at most twice, 5 seconds each. A program that is not installed, or that ends with an error, is asked once.
       - The other commands that ask for a version (compete, remote create, scaffold) stay as they are, with their old note.
       - There is no note when the vendor ends up selected, and none when no program answered at all, because then all vendors are suggested.
       - The note is about the suggestion only. In a project that is already set up `aida init --agent` does not change the list; the note names the setting to edit instead.
