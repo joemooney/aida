@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:52:49.504933123Z
+modified_at: 2026-12-27T22:53:04.189472666Z
 req_type: Story
 tags:
 - area:forge
@@ -133,6 +133,22 @@ comments:
   content: 'Advisor ruling: PR 6645: a recognized address decides as on main; [forge] provider counts only for an unrecognized host; the refusal of a contradiction goes away. Follow the brief, only the three blocking findings'
   created_at: 2026-12-27T22:52:44.494555038Z
   modified_at: 2026-12-27T22:52:44.494555038Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b9b5-1c22-7513-a151-e3ce824caabc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6645):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ec2a36cc04e1
+    Recorded: 2026-12-27T22:42:12.315893063+00:00
+    Findings:
+    1. STORY-3699 AC1 “without breaking GitHub/pure-git defaults” and slice promise “Without a configured provider the guess stays as it is”. With no provider (or pure-git), a recognized GitHub or GitLab origin should still resolve from the pinned URL. At cc9692af56cd827a15d063c40996dff7b3c541d4, review_watch_forge.rs:196–198 classifies that URL directly. The new Repository::load call at line 199 invokes forge.rs:1748–1750 and 1782–1807, which ask Git again with inherited routing. In task_1993_review_watch_tests.rs:1102–1154 the wrapper supplies a recognized URL only for remote get-url origin. The new git -C <root> remote get-url origin sees the local hub path instead, returning None and causing the recognized-origin refusal before dispatch. The same fixture sets GIT_DIR, GIT_WORK_TREE and GIT_COMMON_DIR to unrelated-parent-context at lines 952–971, so the child lookup can fail even with a real GitHub origin. A second repository can also supply a different kind for the first URL. Resolve the checked provider against the original sanitized URL and preserve the existing TASK-1993 fixture.
+    2. STORY-3699 regression in the discovery deadline. At cc9692af56cd827a15d063c40996dff7b3c541d4, review_watch_forge.rs:90–135,196–198 uses the remaining deadline and typed ListingTimedOut for the only origin probe. The new line 199 calls checked_forge_kind, which runs unbounded Command::output in forge.rs:1782–1807 on missing or pure-git provider. With a fast remote get-url origin and a slow git -C <root> remote, the five-second TASK-3854 budget in forge.rs:2096–2098 can hang indefinitely. The same path runs for every listing page at review_watch_forge.rs:271, so a stalled second page can prevent the partial inventory from returning. Reuse the bounded origin read and cover the fallback under the deadline.
+    3. STORY-3699 changes the shared loader used by the independent GitHub budget diagnostic. At cc9692af56cd827a15d063c40996dff7b3c541d4, a GitHub origin with provider gitlab still produces the origin-pinned budget reading in doctor and land status. The new conflict refusal at review_watch_forge.rs:201–206 is swallowed by forge.rs:2098, so doctor silently drops the reading. CI (cli-1), job 161359476834, failed aida-cli/tests/task_3852_core_budget.rs:104 with the expected 19/100 reading absent. The unit fixture at aida-cli-lib/src/tests/forge_tests_inline_tests.rs:2135–2175 also expects Some and now gets None. Preserve origin-based budget diagnostics separately from the requested discovery conflict refusal, and keep the conflict-before-contact checks for review watch and land stalls.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-27T22:53:03.906748853Z
+  modified_at: 2026-12-27T22:53:03.906748853Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
