@@ -16,12 +16,12 @@ description: |
   - The environment variable can switch copying off, but not on when the main checkout says false.
   - One test per copying place, started from a worktree whose own configuration lacks the setting.
   - Without the setting in the main checkout nothing changes.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T02:29:01.507095360Z
+modified_at: 2026-12-27T02:49:24.256131480Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1124d82b
@@ -134,6 +134,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b567-2020-73b2-9782-ce3e2483ce41
+  author: aida-session-start
+  timestamp: 2026-12-27T02:49:24.256130543Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c
   branch: main
