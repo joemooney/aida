@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-1071
 agreed_id: STORY-4198
 title: Review prepare gives each batch the modified bodies of cross-batch callers/callees and a PR touched-symbol digest (Candidate A slice 1), default on with a trusted-base opt-out
 description: 'Signed sketch: agy-implementer-02 mail 2332d71c (2026-12-13 09:30), ~220 lines across aida-core/src/review_engine.rs and aida-cli-lib/src/review_prepare.rs. Evidence in DOC-209 (test25 Balanced High F1 54.17% -> 66.51% for XCTX v1; Panel 1 +2.37 pp H+M; unseen large PRs). ACs: AC1 trusted-base review-rules cross_batch_context defaults ON; false on the trusted base suppresses both the cross-batch bodies and the touched-symbol annotations; uncommitted worktree overrides are ignored (STORY-3936 rule). AC2 in a multi-batch PR where modified file A calls/is called by modified file B, batch(A) renders B''s body snippet, and it is omitted when A and B share a batch. AC3 ''Other Files Modified in This Change'' lists up to 6 touched symbols per sibling file when enabled, plain filenames when disabled. AC4 (advisor) with cross_batch_context=false the batch prompt is byte-identical to main''s for the same input (must-fail test). AC5 (advisor) the added cross-batch context is bounded: at most 3 callers + 3 callees x 70 lines per batch, and a total added-bytes cap per batch (state the number) with a test at the cap. No new git subprocesses, no extra model calls, no new files read; existing excludes and slice_external_symbol_body confinement unchanged.'
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-27T13:00:39.043698219Z
+modified_at: 2026-12-27T13:04:17.340568202Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00f7dac9
@@ -944,6 +944,12 @@ comments:
   created_at: 2026-12-27T13:00:39.043698219Z
   modified_at: 2026-12-27T13:00:39.043698219Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b79a-11bc-7061-aec9-ee6a7e8ea680
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Review round 2 at e82992afce5b7648c678b1ad40ad19fa52d8764d. Compared against trusted main fbdb67adea64ae32b15850f1d6603c619969782e. The forge integration base dad825156587ebf61906beaab09945c8b0a8496a has the same tree. Request changes because the live title and earlier completing commit still claim completion of STORY-4198, contrary to the required Refs-only publication for the partial slice. STORY-4198 currently reads in-progress. AC1 PASS by trusted-base configuration and default-on/opt-out fixture inspection. AC2 PARTIAL because candidates may be lost before batch filtering. AC3 PARTIAL because some declared names are misidentified and split siblings lose the digest. AC4 PASS by source inspection and the disabled-prompt golden. AC5 PARTIAL because the fence cap excludes the digest. Pass-0 scheduling PASS by source inspection for the prior deterministic byte-budget failure. The fresh lookup render excludes both enrichment types, while it incurs repeated repository reads and the scheduler fixture covers synthetic rendering only. The advisor-deferred S2 items remain visible in findings. CI pending at review time. At this exact head fast gates passed, fast compile was running and the merge-hold status was pending. Review used source and available CI evidence. No local Cargo, tests or builds were run.. No triage reason was given.'
+  created_at: 2026-12-27T13:04:17.340561274Z
+  modified_at: 2026-12-27T13:04:17.340561274Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
@@ -1018,6 +1024,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b79a-11bc-7061-aec9-ee54b90447ff
+  author: joe
+  timestamp: 2026-12-27T13:04:17.340540010Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: df4bff687d1cb3279c0d084e30f751ef9f2624d9
@@ -1031,11 +1045,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: fbdb67adea64ae32b15850f1d6603c619969782e
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Review round 2 at e82992afce5b7648c678b1ad40ad19fa52d8764d. Compared against trusted main fbdb67adea64ae32b15850f1d6603c619969782e. The forge integration base dad825156587ebf61906beaab09945c8b0a8496a has the same tree. Request changes because the live title and earlier completing commit still claim completion of STORY-4198, contrary to the required Refs-only publication for the partial slice. STORY-4198 currently reads in-progress. AC1 PASS by trusted-base configuration and default-on/opt-out fixture inspection. AC2 PARTIAL because candidates may be lost before batch filtering. AC3 PARTIAL because some declared names are misidentified and split siblings lose the digest. AC4 PASS by source inspection and the disabled-prompt golden. AC5 PARTIAL because the fence cap excludes the digest. Pass-0 scheduling PASS by source inspection for the prior deterministic byte-budget failure. The fresh lookup render excludes both enrichment types, while it incurs repeated repository reads and the scheduler fixture covers synthetic rendering only. The advisor-deferred S2 items remain visible in findings. CI pending at review time. At this exact head fast gates passed, fast compile was running and the merge-hold status was pending. Review used source and available CI evidence. No local Cargo, tests or builds were run.
-  recovery_hint: address the review findings, move STORY-4198 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-14T19:43:10.738911036Z
