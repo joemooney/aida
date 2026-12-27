@@ -30,12 +30,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T07:46:44.423707843Z
+modified_at: 2026-12-27T07:50:15.493010068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:27ef3f0b
+- deferred-comment:finding-hash:3367c5c3
 - deferred-comment:finding-hash:37b5352c
+- deferred-comment:finding-hash:4debe74f
 - deferred-comment:finding-hash:5e6dfe50
+- deferred-comment:finding-hash:6fa2d232
+- deferred-comment:finding-hash:bb76c9b8
 - deferred-comment:finding-hash:c1ddef89
 - deferred-comment:finding-hash:ea1bd41d
 relationships:
@@ -257,6 +261,54 @@ comments:
   created_at: 2026-12-27T07:46:44.423704261Z
   modified_at: 2026-12-27T07:46:44.423704261Z
   session_id: 01a2b62ddc1f
+- id: 01a2b67a-8f11-7510-a14a-9b7425215941
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3367c5c3
+
+    from-review:PR-6626
+    Reviewed sha: 2e0aa7cf12a6fe229dfd236c03e709617fe2c455
+
+    Deferred follow-up for BUG-3032 AC7 “Mails that were not read are counted in the existing "mail view partial" line. The line says that only older mails are missing only if that is so.” The distinct-ID set fixes duplicate skipped filenames, but :2563 inserts every unexamined filename before audience selection. One visible advisor message and one skipped file addressed to someone else produce “1 not read” with no missing advisor mail. If a second source fails listing, its missing mail is uncounted. The new awaiting_you.rs:2963 and mailbox_root.rs:118 wording can present the known subset as the entire omission. Label skipped files as such and distinguish incomplete inventory from a known mail count.
+  created_at: 2026-12-27T07:50:15.057414502Z
+  modified_at: 2026-12-27T07:50:15.057414502Z
+  session_id: 01a2b677bbdd
+- id: 01a2b67a-8fa2-7223-afd3-e71fb1fb5d73
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4debe74f
+
+    from-review:PR-6626
+    Reviewed sha: 2e0aa7cf12a6fe229dfd236c03e709617fe2c455
+
+    Deferred follow-up for BUG-3032 AC1 “Unread mail that could not be checked because an allowance ran out is shown, marked as not checked; it is never left out.” With 21 legacy advisor messages and the exhausted retained allowance in story_1843_mailbox_view_tests.rs:1805, the changed mailbox_view.rs:139 path gives the CLI 21 unchecked rows. mailbox_cmd.rs:797–808 prints only 20 and “and 1 more” even with --no-limit. The heading attributes the failure to receipts although ownership was unchecked. The passive paths show a count alone. Provide safe, individually marked entries for the affected mail without exposing unverified content.
+  created_at: 2026-12-27T07:50:15.202997689Z
+  modified_at: 2026-12-27T07:50:15.202997689Z
+  session_id: 01a2b677bbdd
+- id: 01a2b67a-9034-79e2-8b2f-192b44f99704
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bb76c9b8
+
+    from-review:PR-6626
+    Reviewed sha: 2e0aa7cf12a6fe229dfd236c03e709617fe2c455
+
+    Deferred follow-up for BUG-3032 AC3 “The warning says how many mails are affected.” With the one-receipt allowance in mailbox_logical_tests.rs:1741–1754, m1 is inspection-unknown, m2 is acknowledged and m0 is skipped. The new omission_note at mailbox_logical.rs:1041 counts only skipped IDs and unchecked_roles, so the warning reports “1 older not read” and omits the one unchecked receipt. Count distinct receipt-unknown rows as well as unchecked role rows.
+  created_at: 2026-12-27T07:50:15.348687378Z
+  modified_at: 2026-12-27T07:50:15.348687378Z
+  session_id: 01a2b677bbdd
+- id: 01a2b67a-90c5-73f3-97e0-bc669116f7fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6fa2d232
+
+    from-review:PR-6626
+    Reviewed sha: 2e0aa7cf12a6fe229dfd236c03e709617fe2c455
+
+    Deferred follow-up for BUG-3032 AC6–7. The journey fixture at aida-cli/tests/journey.rs:708 exercises a complete one-message read. Add deterministic partial output cases for the turn notice, awaiting and status warning, covering the actual clock cutoff, duplicate IDs and a newer envelope with an older file time.
+  created_at: 2026-12-27T07:50:15.493006553Z
+  modified_at: 2026-12-27T07:50:15.493006553Z
+  session_id: 01a2b677bbdd
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
