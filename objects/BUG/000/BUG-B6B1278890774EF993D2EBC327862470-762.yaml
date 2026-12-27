@@ -21,8 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T02:23:40.127878310Z
+modified_at: 2026-12-27T02:28:02.251215699Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1124d82b
+- deferred-comment:finding-hash:539de567
+- deferred-comment:finding-hash:587019ca
+- deferred-comment:finding-hash:d982abd5
 relationships:
 - rel_type:
     custom: implemented-by
@@ -37,6 +42,54 @@ comments:
   modified_at: 2026-12-27T02:23:40.127873272Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b553-8e75-78a1-aa57-8f1732e5fd5d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:587019ca
+
+    from-review:BUG-3039
+    Reviewed sha: 7a0c71abb138c841d95d21418dbe24c67b1667bd
+
+    BUG-3039.ac8653a5 “One test per copying place, started from a worktree whose own configuration lacks the setting.” The single test at mailbox_digest_autotrigger_tests.rs:205–217 calls maybe_publish_mailbox_for_sync and maybe_digest_mailbox_best_effort with “session-end”. Removing the drain-end calls or bypassing the opt-out in db sync --push or pull would leave it green. The typed assertion calls only the policy helper. Add distinct linked-worktree cases for store sync (push, pull, db sync --push), session end and drain end, asserting mail stays local. Exercise the claimed typed refusal through mailbox sync too. The existing BUG-3033 argv test uses the main repo.
+  created_at: 2026-12-27T02:28:01.781161537Z
+  modified_at: 2026-12-27T02:28:01.781161537Z
+  session_id: 01a2b550ce27
+- id: 01a2b553-8f11-7f12-ad67-bcd51ae1d679
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1124d82b
+
+    from-review:BUG-3039
+    Reviewed sha: 7a0c71abb138c841d95d21418dbe24c67b1667bd
+
+    BUG-3039.ac9d396f and acf72ff1 need linked-worktree evidence for conflicting settings and fallback. The new fixture only sets main=false and omits the worktree key. Test main=false/worktree=true, main=true/worktree=false, and main absent with worktree=false and env unset. Verify the default-on case with both keys absent. These cases would catch a resolver that checks only for false in main and otherwise always uses the worktree.
+  created_at: 2026-12-27T02:28:01.937543777Z
+  modified_at: 2026-12-27T02:28:01.937543777Z
+  session_id: 01a2b550ce27
+- id: 01a2b553-8fae-7fa3-9115-c4d4bcaf25e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d982abd5
+
+    from-review:BUG-3039
+    Reviewed sha: 7a0c71abb138c841d95d21418dbe24c67b1667bd
+
+    Follow-up for the pre-existing sibling-store limitation affecting BUG-3039.ac9d396f. With the documented --sibling layout, main and linked checkout under a non-Git workspace and store_path="../aida-store", the store parent is the workspace. For push, pull, db sync --push and session end, store_push_pull.rs:878,947 still pass that parent to the policy reader. A local message under workspace/.aida/mailbox can be copied despite main=false because main_worktree_root_from falls back to the workspace. This also bypasses the checkout config on 8e805cd15172af5f6ff823e420be93239bdaddfc. Pass the invoking checkout separately for policy resolution and cover external stores.
+  created_at: 2026-12-27T02:28:02.094867401Z
+  modified_at: 2026-12-27T02:28:02.094867401Z
+  session_id: 01a2b550ce27
+- id: 01a2b553-904b-7c81-98b8-876b9d4a9451
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:539de567
+
+    from-review:BUG-3039
+    Reviewed sha: 7a0c71abb138c841d95d21418dbe24c67b1667bd
+
+    Follow-up for unresolved main checkout discovery. In a linked checkout with no local autosync setting, main=false and a failed git worktree list, worktree_gc.rs:1076–1118 returns the starting checkout. The new reader treats that as a valid main and enables copying. The pinned base also enabled copying in this case. Distinguish an unresolved main from an absent setting and test the failure path before publishing.
+  created_at: 2026-12-27T02:28:02.251202631Z
+  modified_at: 2026-12-27T02:28:02.251202631Z
+  session_id: 01a2b550ce27
 history:
 - id: 01a2b516-a8c5-7170-8681-76ca099e036a
   author: aida-session-start
