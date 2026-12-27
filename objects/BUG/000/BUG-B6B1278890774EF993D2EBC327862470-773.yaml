@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [ ] The hint names the base branch of the pull request.
   - [ ] For a pull request to `main` the text stays as it is.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T14:00:59.987883412Z
+modified_at: 2026-12-27T14:11:21.555587933Z
 req_type: Bug
 comments:
 - id: 01a2b799-7648-7440-8857-c6c1f93ec213
@@ -71,6 +71,12 @@ comments:
   modified_at: 2026-12-27T14:00:59.987883412Z
   session_id: 01a2b7a1d7e0
   harness_version: codex-cli 0.167.0
+- id: 01a2b7d7-7953-7bc0-8c00-8727bb75f4f7
+  author: aida-publication-done
+  content: Implementer push 39cee636d7a5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T14:11:21.555587133Z
+  modified_at: 2026-12-27T14:11:21.555587133Z
+  session_id: 01a2b7a1d7e0
 history:
 - id: 01a2b799-8ed0-7e20-b457-38bb017cbc1c
   author: joe
@@ -93,6 +99,14 @@ history:
   session_id: 01a2b7a1d7e0
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b7d7-7953-7bc0-8c00-8715f5aadb09
+  author: aida-publication-done
+  timestamp: 2026-12-27T14:11:21.555584614Z
+  session_id: 01a2b7a1d7e0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
