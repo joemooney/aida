@@ -15,12 +15,12 @@ description: |
   - [ ] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
   - [ ] `aida awaiting` still takes no queued mail; after it the mail is still queued.
   - [ ] With no queued mail nothing is added to the output.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T11:04:28.281435913Z
+modified_at: 2026-12-27T11:09:23.315031330Z
 req_type: Bug
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
@@ -31,6 +31,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b730-dff3-7b91-b2c0-89ccccd365a6
+  author: aida-session-start
+  timestamp: 2026-12-27T11:09:23.315029957Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
