@@ -3193,6 +3193,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             spec: self.spec.clone(),
             branch: self.branch.clone(),
             base_branch: self.base_branch.clone(),
+            default_branch: crate::forge::local_origin_head_branch(&self.project_root),
             pr_number: self.pr_number,
             implementer_session: self.implementer_lease.clone(),
             ci_run_id: self.ci_run_id.clone(),

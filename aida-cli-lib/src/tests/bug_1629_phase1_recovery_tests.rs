@@ -81,6 +81,31 @@ fn driver(root: &std::path::Path, spec: &str, stub: std::path::PathBuf) -> RealP
     d
 }
 
+// trace:BUG-3056 | ai:codex
+#[test]
+fn bug_3056_driver_reads_local_default_branch() {
+    let temp = tempfile::TempDir::new().unwrap();
+    let root = git_project(&temp);
+    let driver = driver(&root, "BUG-3056", root.join("unused"));
+    assert_eq!(driver.hint_context().default_branch, None);
+    git(
+        &root,
+        &["update-ref", "refs/remotes/origin/develop", "HEAD"],
+    );
+    git(
+        &root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/develop",
+        ],
+    );
+    assert_eq!(
+        driver.hint_context().default_branch.as_deref(),
+        Some("develop")
+    );
+}
+
 /// A stub `aida`. Every `queue work` invocation appends its argv to
 /// `.aida/attempts`. `first` runs on the first invocation, `rest` on later
 /// ones; both see `$sid` (the `--session-id`) and `$spec`.
