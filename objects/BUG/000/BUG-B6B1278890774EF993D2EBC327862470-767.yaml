@@ -19,8 +19,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T02:59:58.220322236Z
+modified_at: 2026-12-27T03:03:22.582387134Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0c62a4aa
+- deferred-comment:finding-hash:17bb2199
+- deferred-comment:finding-hash:71af2bad
 relationships:
 - rel_type:
     custom: implemented-by
@@ -61,6 +65,42 @@ comments:
   created_at: 2026-12-27T02:59:58.220319170Z
   modified_at: 2026-12-27T02:59:58.220319170Z
   session_id: 01a2b520fa9b
+- id: 01a2b573-e7b1-7db2-bd51-ba1cf3fc23f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:17bb2199
+
+    from-review:BUG-3044
+    Reviewed sha: 812f3ec2be02d757403e518f7eaecc9caf45e5e5
+
+    BUG-3044.acad020c says “The index question is asked once per store commit”. At review_publication.rs:1217–1222 only an empty listing is cached. In bug_3044_moved_tip_sees_signed_refusal, the two consecutive STORY-1 reads at the same populated commit each ask ls-tree reviews/v1/specs. The test expects four total queries, including those two, instead of three with the existing eviction on return. Main 8e805cd15172af5f6ff823e420be93239bdaddfc also repeats the query. Reuse the successful presence result as well as absence, keeping per-spec selection and tip checks, and assert one index question for the populated tip.
+  created_at: 2026-12-27T03:03:21.777109070Z
+  modified_at: 2026-12-27T03:03:21.777109070Z
+  session_id: 01a2b571644c
+- id: 01a2b573-e95f-7ff1-898b-4ebe1fd4305b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c62a4aa
+
+    from-review:BUG-3044
+    Reviewed sha: 812f3ec2be02d757403e518f7eaecc9caf45e5e5
+
+    BUG-3044.ac6542ef says “Seconds before and after are measured in this repository, cold and warm.” The PR reports three untraced runs per binary following traced runs, explicitly with no forced cold cache and varying workload. There is no identified cold before/after pair. Supply cold and warm wall times for both versions in this repository with cache conditions documented.
+  created_at: 2026-12-27T03:03:22.207197890Z
+  modified_at: 2026-12-27T03:03:22.207197890Z
+  session_id: 01a2b571644c
+- id: 01a2b573-ead6-7091-8813-4bea20ddcce7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71af2bad
+
+    from-review:BUG-3044
+    Reviewed sha: 812f3ec2be02d757403e518f7eaecc9caf45e5e5
+
+    Deferred follow-up for the advisor. aida show BUG-3044 reports done from this publication. Set BUG-3044 back to in-progress before a partial landing so BUG-2696 reconciliation in db_reconcile.rs cannot complete it from a Refs commit.
+  created_at: 2026-12-27T03:03:22.582383109Z
+  modified_at: 2026-12-27T03:03:22.582383109Z
+  session_id: 01a2b571644c
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
   author: joe
