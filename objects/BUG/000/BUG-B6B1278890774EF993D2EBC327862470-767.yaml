@@ -19,8 +19,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T01:33:36.933012616Z
+modified_at: 2026-12-27T02:49:14.391206218Z
 req_type: Bug
+comments:
+- id: 01a2b566-fa00-7a60-bde7-7e796d96ca63
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8e805cd15172af5f6ff823e420be93239bdaddfc plus the native lane diff against origin/main. The only changes are in review_publication.rs and story_2492_publication_tests.rs.
+
+    AC1: [evidence: behavioral-test] PASS. spec_change at review_publication.rs:1206-1222 rereads the tip before comparing the exact path and commit. The test at story_2492_publication_tests.rs:397-405 observes 0, 1, 1 index starts for 0, 2, 1000 specs, all None. Removing the cache write produced 2 starts for two specs.
+    AC2: [evidence: behavioral-test] PASS. Lines 409-427 publish a signed refusal between reads, recheck it and return to the earlier tip. Omitting the commit comparison hid that refusal. Omitting eviction suppressed the fresh lookup on return. Lines 431-450 exercise identical commit IDs in separate clones then alternate distinct histories. Omitting the path comparison failed the two-query assertion. Lines 454-463 delete the root tree while retaining HEAD. Caching the error made the second unreadable verdict disappear.
+    AC3: [evidence: manual-inspection] PASS for the brief's three runs per binary. Installed 6.588, 10.895, 8.544 s. Built 6.401, 6.507, 6.501 s with inherited AIDA_BIN unset so the child used the build too. Successful execve counts 521 to 421, index 128 to 3, HEAD 134 to 152. Shared host, varying workload, no forced cold cache.
+
+    Probes in order. The exact OS path and complete Git output are compared without case folding, prefix matching or path conversion. The existing reader still handles Git text and the full hash with no fixed width. The counter covers zero, two and 1,000, and repeated nonempty reads. A removed tree, equal commits across clones and the tip round trip exercised failure and reuse. The only shortcut is a successful empty listing reached by current_for after store_view, with no grant or authority change. Any error propagates through current_for or becomes unreadable through current. Signed receipts still require verification. Existing tests and contract clauses were untouched. The cache relies on immutable Git objects at a given path and commit. The runner reported overlay-stale on the seeded target.
+  created_at: 2026-12-27T02:49:14.391206218Z
+  modified_at: 2026-12-27T02:49:14.391206218Z
+  session_id: 01a2b520fa9b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
   author: joe
