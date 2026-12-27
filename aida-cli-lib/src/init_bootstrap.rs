@@ -375,7 +375,9 @@ fn origin_exists(dir: &Path) -> bool {
 /// Steps 6–8, run AFTER the standard init created the `aida-store` branch:
 /// create/attach the remote, push the code branch, push the store branch —
 /// in that order, every time. cwd is already the project dir here.
-pub(crate) fn finish_remote(plan: &BootstrapPlan, never_committed: &[String]) -> Result<()> {
+const NOT_ON_SERVER: &str = "  ! pushed, but AIDA's files were never committed, so they are not on the server.\n  Look at them with git status, commit what belongs to the project, then git push.";
+
+pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
     let dir = std::env::current_dir().context("no current dir")?;
     let Some(hubs) = publish_remotes(plan, &dir)? else {
         let branch = current_branch(&dir)?;
@@ -400,13 +402,9 @@ pub(crate) fn finish_remote(plan: &BootstrapPlan, never_committed: &[String]) ->
         }
     }
     println!();
-    // BUG-3042: files that were never committed did not go to the server.
-    // trace:BUG-3042 | ai:claude
-    if !never_committed.is_empty() {
-        let add = crate::init_cmd::git_add_hint_paths(never_committed);
-        let hint = format!("git add {add} && git commit -m 'chore: scaffold AIDA' && git push");
-        println!("  ! pushed, but AIDA's files are not committed, so not on the server.");
-        println!("  Commit and push them with:\n    {hint}");
+    // BUG-3042: files never committed did not go to the server. trace:BUG-3042 | ai:claude
+    if crate::init_cmd::aida_files_never_committed(&dir) {
+        println!("{NOT_ON_SERVER}");
     } else {
         println!("  {} project ready:", "✓".green().bold());
     }

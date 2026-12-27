@@ -202,9 +202,10 @@ channels = ["worktree"]
 sites = 2
 
 # 12 since BUG-HOME-046: write_ids_widths writes the [ids] widths.
+# BUG-3042: the thirteenth site probes Git for an untracked, non-ignored config.
 [readers."aida-cli-lib/src/init_cmd.rs"]
 channels = ["worktree", "write", "probe", "prose"]
-sites = 12
+sites = 13
 
 [readers."aida-cli-lib/src/intake.rs"]
 channels = ["worktree"]

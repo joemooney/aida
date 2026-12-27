@@ -532,7 +532,7 @@ fn scaffold_summary_rows(root: &std::path::Path, paths: &[String]) -> Vec<String
 /// individual shipped skills selected by `portable_pack_commit_paths`.
 // trace:TASK-3952 | ai:claude
 // trace:TASK-3580 | ai:codex
-pub(crate) fn git_add_hint_paths(paths: &[String]) -> String {
+fn git_add_hint_paths(paths: &[String]) -> String {
     let quote = |e: String| crate::cast_recording::shell_quote(&e);
     let mut words = paths.to_vec();
     words.extend(backup_exclusions(paths).into_iter().map(quote));
@@ -1607,40 +1607,23 @@ pub(crate) fn write_enabled_agent_selection(
     )
 }
 
-fn scaffold_commit_for(
+/// `.aida/config.toml` is untracked and not ignored (a failing git says no).
+// trace:BUG-3042 | ai:codex
+pub(crate) fn aida_files_never_committed(root: &std::path::Path) -> bool {
+    let mut git = aida_core::git_ops::host_git_command(root);
+    git.args("ls-files -o --exclude-standard -- .aida/config.toml".split(' '));
+    matches!(git.output(), Ok(o) if o.status.success() && !o.stdout.is_empty())
+}
+
+fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
     commit_requested: bool,
     created_readme: bool,
 ) -> Result<bool> {
-    let paths = init_scaffold_commit_paths(root, footprint, created_readme);
-    commit_init_scaffolding(root, paths, commit_requested)
-}
-
-/// The scaffold paths git tracks nothing under, and the files they hold: what
-/// an interrupted first init left. A path with tracked files may hold the
-/// user's edits, so it is never counted here.
-// trace:BUG-3042 | ai:claude
-#[rustfmt::skip]
-pub(crate) fn never_committed_scaffold(root: &std::path::Path) -> (Vec<String>, usize) {
-    let footprint = read_init_footprint(root).unwrap_or(crate::cli::InitFootprint::Full);
-    let (stageable, _) = partition_scaffold_paths_by_gitignore(
-        root,
-        &init_scaffold_commit_paths(root, footprint, false),
-    );
-    let ls = |p: &String| aida_core::git_ops::host_git_command(root).args(["ls-files", "--", p]).output();
-    let held: Vec<String> = stageable.into_iter().filter(|p| ls(p).is_ok_and(|o| o.status.success() && o.stdout.is_empty())).collect();
-    let files = held.iter().map(|p| count_files_and_lines(&root.join(p)).0).sum();
-    (held, files)
-}
-
-fn commit_init_scaffolding(
-    root: &std::path::Path,
-    paths: Vec<String>,
-    commit_requested: bool,
-) -> Result<bool> {
     use aida_core::git_ops;
 
+    let paths = init_scaffold_commit_paths(root, footprint, created_readme);
     if paths.is_empty() {
         return Ok(false);
     }
@@ -1943,7 +1926,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            scaffold_commit_for(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -1989,7 +1972,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            scaffold_commit_for(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -2586,7 +2569,7 @@ fn complete_init_scaffolding(
         }
         false
     } else {
-        scaffold_commit_for(root, footprint, commit_requested, created_readme).unwrap_or(false)
+        commit_init_scaffolding(root, footprint, commit_requested, created_readme).unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly
@@ -3507,13 +3490,12 @@ pub(crate) fn handle_init_distributed_worktree(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
         );
-        // BUG-3042: an interrupted first run left its files uncommitted; ask the
-        // same question again, for those files only. trace:BUG-3042 | ai:claude
-        let (held, files) = never_committed_scaffold(&cwd);
-        if files > 0 {
-            println!("  {files} AIDA file(s) from an earlier `aida init` were never committed.");
-            commit_init_scaffolding(&cwd, held, commit_scaffold)?;
-            return Ok(true);
+        // BUG-3042: a second run says so and commits nothing. trace:BUG-3042 | ai:claude
+        if aida_files_never_committed(&cwd) {
+            eprintln!("  AIDA's files were never committed; see git status.");
+            if commit_scaffold {
+                eprintln!("  --commit does not apply to a second run.");
+            }
         }
         eprintln!("  Use {} to reinitialize.", "--force".bold());
         eprintln!("  To refresh just the scaffolding (CLAUDE.md, .claude/skills/, hooks),");
@@ -5914,7 +5896,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // STORY-780: remote + ordered pushes, only for a bootstrap init and
     // only now that the store branch exists. trace:STORY-780 | ai:claude
     if let Some(plan) = &bootstrap {
-        init_bootstrap::finish_remote(plan, &never_committed_scaffold(&cfg_root).0)?;
+        init_bootstrap::finish_remote(plan)?;
     }
     // STORY-1467: classify forge / CI / local-only capabilities now that
     // any bootstrap remote exists, record them under
