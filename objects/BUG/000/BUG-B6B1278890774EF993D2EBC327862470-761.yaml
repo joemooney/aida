@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T12:25:15.451781428Z
+modified_at: 2026-12-27T12:50:19.430042449Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:619e1970
@@ -175,6 +175,24 @@ comments:
   created_at: 2026-12-27T12:23:11.218699088Z
   modified_at: 2026-12-27T12:23:11.218699088Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b78d-4908-7680-b852-b1924cb30989
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 31383d7192ad4616b20f25636bdaa7120d9abf68 and the native pending diff. BUG-3038
+
+    AC1: [evidence: behavioral-test] The bare piped invocation and JSON in aida-cli/tests/bug_3038_queued_role_mail.rs:46–63 check the count and command. The human and compact lines cover singular and plural in aida-cli-lib/src/tests/awaiting_you_tests.rs:2481–2513. The seat-only fixture in story_1843_mailbox_view_tests.rs:1561–1573 checks the same wording for seat:integration.
+    AC2: [evidence: behavioral-test] The pending count survives passive status in story_1843_mailbox_view_tests.rs:1106–1124. The CLI fixture still retrieves the advisor message and excludes the product message after all three formats.
+    AC3: [evidence: behavioral-test] The quiet report and post-inbox JSON assert absent keys, including the command. TOON omits both lines and the quiet human report is empty.
+
+    The command is shared across all formats in awaiting_you.rs:990–998, 2054–2057 and 3428–3432. The positive guard keeps both fields together. The tests cover 0, 1, 2 and 1000, and the CLI fixture checks that private message text stays out of the report. Rendering uses a fixed command and a numeric count, independent of recipient spelling or message contents. The passive count in status_awaiting.rs:700 uses the existing delivery view. No authority or contract changes. A sender-deleted queued message can still inflate the count. The brief assigns that case to follow-up work.
+
+    Publication note: the existing subject ends in (BUG-3038) while the spec is in progress. The host should check the trailer gate before updating PR 6630. This round uses a Refs trailer and a single additional commit.
+    All local gates passed, including the final two library tests and one integration test under bug_3038.
+  created_at: 2026-12-27T12:50:19.430042449Z
+  modified_at: 2026-12-27T12:50:19.430042449Z
+  session_id: 01a2b77611b3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
