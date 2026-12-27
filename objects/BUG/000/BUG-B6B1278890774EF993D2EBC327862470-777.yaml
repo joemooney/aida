@@ -1,0 +1,40 @@
+id: 01a2b7d7-38b8-78d3-828b-ae943945e584
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-777
+agreed_id: BUG-3054
+title: A lane that ends by a signal does not say who sent it
+description: |-
+  ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+  ## What happened
+  On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+  Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+  ## What is wanted
+  The next such case explains itself.
+
+  ## Acceptance
+  - Every SIGTERM or SIGKILL that aida sends to a process, group or tree of a lane or lane job leaves one line in a log on the host: time, sending process and its command, target number, the target's command, reason.
+  - The lane log names the number and process group of the agent it started, so that a line of the log can be matched to the lane.
+  - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+  - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+  - Writing the log never delays or prevents the signal or the cleanup.
+
+  ## Limit
+  The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T14:11:05.016929715Z
+modified_at: 2026-12-27T14:11:05.016929715Z
+req_type: Bug
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae0f0ba84ad
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
