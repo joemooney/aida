@@ -9,9 +9,9 @@ description: |
   Measured on 2026-12-26 in this repository: 16,359 entries, 25 below the limit, and each new role mail adds two. So this happens within hours, not in January as an earlier estimate said, which had left out the delivery records. With the limit set below the real number, the folder is reported as failed; with a higher one it is read completely in about 0.4 s.
 
   ## Acceptance Criteria
-  - [ ] A short read of a folder with more than 16,384 entries shows its unread mail and is not partial for that reason.
-  - [ ] The time limits of the short reads stay as they are.
-  - [ ] Zero and two entries behave as before.
+  - [x] A short read of a folder with more than 16,384 entries shows its unread mail and is not partial for that reason.
+  - [x] The time limits of the short reads stay as they are.
+  - [x] Zero and two entries behave as before.
 
   ## Not in this spec
   The short look also needs 0.4 of its 0.5 seconds for reading, so on a busy computer time runs out. Reading the newest mail first is the lasting repair and stays with the spec for unchecked role mail.
@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T02:28:11.612408934Z
-modified_at: 2026-12-27T02:29:28.550372885Z
+modified_at: 2026-12-27T12:09:20.069786063Z
 req_type: Bug
 history:
 - id: 01a2b554-e166-7b82-8051-3c7817e5fae3
@@ -31,6 +31,38 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b767-c1c5-7c00-980e-663e24da0d8b
+  author: joe
+  timestamp: 2026-12-27T12:09:20.069784934Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      Every short mail read (the turn notice, `aida awaiting`, the status lines, the wake watcher, seat health) stops after 16,384 directory entries. Mails and delivery records share this number. When it is reached, the whole folder counts as not read: no mail in it is shown or wakes anybody; there is only a "partial" note.
+
+      Measured on 2026-12-26 in this repository: 16,359 entries, 25 below the limit, and each new role mail adds two. So this happens within hours, not in January as an earlier estimate said, which had left out the delivery records. With the limit set below the real number, the folder is reported as failed; with a higher one it is read completely in about 0.4 s.
+
+      ## Acceptance Criteria
+      - [ ] A short read of a folder with more than 16,384 entries shows its unread mail and is not partial for that reason.
+      - [ ] The time limits of the short reads stay as they are.
+      - [ ] Zero and two entries behave as before.
+
+      ## Not in this spec
+      The short look also needs 0.4 of its 0.5 seconds for reading, so on a busy computer time runs out. Reading the newest mail first is the lasting repair and stays with the spec for unchecked role mail.
+    new_value: |
+      ## Problem
+      Every short mail read (the turn notice, `aida awaiting`, the status lines, the wake watcher, seat health) stops after 16,384 directory entries. Mails and delivery records share this number. When it is reached, the whole folder counts as not read: no mail in it is shown or wakes anybody; there is only a "partial" note.
+
+      Measured on 2026-12-26 in this repository: 16,359 entries, 25 below the limit, and each new role mail adds two. So this happens within hours, not in January as an earlier estimate said, which had left out the delivery records. With the limit set below the real number, the folder is reported as failed; with a higher one it is read completely in about 0.4 s.
+
+      ## Acceptance Criteria
+      - [x] A short read of a folder with more than 16,384 entries shows its unread mail and is not partial for that reason.
+      - [x] The time limits of the short reads stay as they are.
+      - [x] Zero and two entries behave as before.
+
+      ## Not in this spec
+      The short look also needs 0.4 of its 0.5 seconds for reading, so on a busy computer time runs out. Reading the newest mail first is the lasting repair and stays with the spec for unchecked role mail.
 filed_at:
   code_sha: 8e805cd15172af5f6ff823e420be93239bdaddfc
   branch: main
