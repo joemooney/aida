@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-27T22:19:06.517361526Z
+modified_at: 2026-12-27T22:19:09.431875694Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -43,6 +43,15 @@ comments:
   modified_at: 2026-12-27T21:50:07.520769810Z
   session_id: 01a2b94b6668
   harness_version: codex-cli 0.167.0
+- id: 01a2b996-121b-7cf0-b6fe-ad8727701eb0
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 15:19): the limits that the brief sets on purpose now stand in the description, under the criteria.
+    Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
+  created_at: 2026-12-27T22:19:09.431875694Z
+  modified_at: 2026-12-27T22:19:09.431875694Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b94b-a587-76a0-a942-6693095651dd
   author: aida-session-start
