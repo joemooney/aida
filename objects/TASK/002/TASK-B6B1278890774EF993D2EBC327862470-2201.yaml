@@ -9,12 +9,12 @@ description: |
   - [x] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
   - [x] The control with autosync on shows the mail in the store branch, so the test can see a leak.
   - [x] If the test finds a leak, it is repaired in the same change.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T07:51:08.628788012Z
-modified_at: 2026-12-27T08:44:45.195652464Z
+modified_at: 2026-12-27T09:13:01.354478379Z
 req_type: Task
 comments:
 - id: 01a2b6a0-7567-7870-99be-7cd3d87b99d1
@@ -77,6 +77,14 @@ history:
       - [x] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
       - [x] The control with autosync on shows the mail in the store branch, so the test can see a leak.
       - [x] If the test finds a leak, it is repaired in the same change.
+- id: 01a2b6c6-56aa-7b02-80cf-23580b829c42
+  author: joe
+  timestamp: 2026-12-27T09:13:01.354466595Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
@@ -85,3 +93,6 @@ filed_at:
   aida_build_sha: 9fb2f2f2b76
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T09:13:01.201385953Z
