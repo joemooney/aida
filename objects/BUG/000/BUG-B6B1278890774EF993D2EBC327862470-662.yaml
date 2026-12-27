@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-19T10:06:04.381325045Z
+modified_at: 2026-12-27T13:02:41.974190062Z
 req_type: Bug
 tags:
 - area:train
@@ -115,6 +115,14 @@ comments:
     Preserve the existing trigger. A future case should bind the actual train refusal to the same project and admission holder, then verify the holder's ended context from an appropriate observer before asking the advisor to revive the fix. A journal without a driver or a policy observation failure belongs to its own recovery path. No train was started, and no journal or receipt was moved or cleared.
   created_at: 2026-12-19T10:06:04.381325045Z
   modified_at: 2026-12-19T10:06:04.381325045Z
+- id: 01a2b798-9e40-7921-bbc4-00772afe943e
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:02): dropped.
+    Why: the block was never seen or reproduced, and the repair is about 260 lines in a landing check. If it happens: a new bug with the receipt file.
+  created_at: 2026-12-27T13:02:41.974190062Z
+  modified_at: 2026-12-27T13:02:41.974190062Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a26368-84bb-7472-b0d1-e57e4f862438
   author: joe
