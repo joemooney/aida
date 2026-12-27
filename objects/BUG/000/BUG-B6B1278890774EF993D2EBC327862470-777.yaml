@@ -27,8 +27,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T16:20:59.026706997Z
+modified_at: 2026-12-27T16:27:14.576147814Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2beeb08e
+- deferred-comment:finding-hash:3d1d43cd
+- deferred-comment:finding-hash:83384932
+- deferred-comment:finding-hash:869afc04
+- deferred-comment:finding-hash:88d6f382
+- deferred-comment:finding-hash:90881f88
+- deferred-comment:finding-hash:9cb8fb95
+- deferred-comment:finding-hash:c16bfe6a
+- deferred-comment:finding-hash:d0f4e04a
+- deferred-comment:finding-hash:e14c6ee0
+- deferred-comment:finding-hash:f6dfbd22
 comments:
 - id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
   author: joe
@@ -69,6 +81,138 @@ comments:
   created_at: 2026-12-27T16:20:59.026703717Z
   modified_at: 2026-12-27T16:20:59.026703717Z
   session_id: 01a2b7eb0980
+- id: 01a2b853-d963-7c83-9ae0-4867c3beeae8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:90881f88
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC3 «When a lane ends by a signal, its end line names the matching entry». standalone_implementer.rs:1890–1895 starts the window before spawn, and lane_salvage.rs:254–267 only checks a lower bound. A child dies by external TERM, is reaped, and its PID is reused during post-exit publication before gather at line 2215. A later status-stop TERM to that PID is reported as the dead agent's sender. Capture the actual child lifetime per spawn and reject entries after its exit. Test a matching future timestamp and a resumed child.
+  created_at: 2026-12-27T16:27:12.611006320Z
+  modified_at: 2026-12-27T16:27:12.611006320Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-da26-7072-abf6-035769b12a48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f6dfbd22
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC3 «When a lane ends by a signal, its end line names the matching entry». forwarded_signals.rs:209–218 and exit_signal.rs:503–512 collapse any successful delivery into sent for the root. If the leader has exited and only a descendant receives the signal, a successful batch can be attributed to the leader by lane_salvage.rs:260–267. Conversely a tree rooted at a supervisor can successfully signal a distinct agent PID or PGID, yet the matcher ignores every member and reports no entry. Preserve one batch record with target-specific evidence or explicitly report ambiguity. Test both directions with distinct root and agent.
+  created_at: 2026-12-27T16:27:12.806172185Z
+  modified_at: 2026-12-27T16:27:12.806172185Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-dad3-7182-96d0-1be168adfbfb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e14c6ee0
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC3 «When a lane ends by a signal, its end line names the matching entry». lane_salvage.rs:100–107 gates archive reads on a successful active read. If rotation moves the matching line to .1 and the next append fails or has yet to create the active file, gather reports unreadable despite a readable match. Conversely an unreadable archive plus an empty active file reports no entry. Read both independently and distinguish incomplete evidence. The new fixture only checks rotation after recreating an empty active file.
+  created_at: 2026-12-27T16:27:12.979869712Z
+  modified_at: 2026-12-27T16:27:12.979869712Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-db92-72a1-af7a-c737405b7b3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c16bfe6a
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC1 «Every SIGTERM or SIGKILL that aida sends to a process, group or tree of a lane or lane job leaves one line in a log on the host». forwarded_signals.rs:166–177 equates a .git directory with the main checkout. A verified private seat clone has a .git directory too. A stop there writes to the clone or fails, while standalone_implementer.rs:2215 reads the verified main. Use the verified launch root or the seat-aware resolver in worktree_gc.rs:1076. Exercise a private clone with separate log directories.
+  created_at: 2026-12-27T16:27:13.170313478Z
+  modified_at: 2026-12-27T16:27:13.170313478Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-dc4c-7fd3-af8b-1c0199abbf0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9cb8fb95
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC1 «Every SIGTERM or SIGKILL that aida sends to a process, group or tree of a lane or lane job leaves one line in a log on the host». In the changed headless-linger path a TERM-resistant child can survive the grace with unavailable start data. headless_linger.rs:296–322 then has no verified survivors and sends the final child.kill() without logging the only KILL. The lane-job fallback at lane_job.rs:2353 and worker-start fallback at agent_codex_background.rs:1451 also bypass recording. Cover direct fallback sends and preserve their actual result.
+  created_at: 2026-12-27T16:27:13.356420989Z
+  modified_at: 2026-12-27T16:27:13.356420989Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-dcf4-7b51-b35d-ec2ae9c1f9af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:869afc04
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054 AC1 «Every SIGTERM or SIGKILL that aida sends to a process, group or tree of a lane or lane job leaves one line in a log on the host». With two senders observing the same oversized file, both enter events.rs:1040–1048. If the first rotates and appends a new record before the second renames, the second replaces the archive with the new one-line file and discards the previous generation. Coordinate the size check and rotation off the delivery path. The concurrent test stays below the cap and the rotation test is sequential.
+  created_at: 2026-12-27T16:27:13.524912427Z
+  modified_at: 2026-12-27T16:27:13.524912427Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-ddac-7af0-ada4-6981c6d1fa12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:83384932
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054. launch/review_runner.rs:727–739 invokes run_guarded for codex login status. The new unconditional review-cleanup reason at 1185 logs this helper even though the PR excludes ordinary helper cleanup and line 1021 explicitly identifies the probe. Pass an empty reason for the probe and cover both calls.
+  created_at: 2026-12-27T16:27:13.708578156Z
+  modified_at: 2026-12-27T16:27:13.708578156Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-de9d-7a40-b928-70050a82aa65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d0f4e04a
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054. solo_cmd.rs:361–378 reports 'already gone' whenever the second check or delivery fails. A live loop can lose identity visibility between checks or return EPERM. Distinguish refusal from confirmed absence so the operator knows the loop may still be running.
+  created_at: 2026-12-27T16:27:13.949316137Z
+  modified_at: 2026-12-27T16:27:13.949316137Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-df5e-74f2-adc8-d3a534f75025
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2beeb08e
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054. forwarded_signals.rs:143–162 uses the last errno for an entire failed batch. For example a refused group followed by a missing PID is reported as no such process. Preserve per-call failure evidence or report a mixed result. The target command is sampled only after delivery, so a promptly reaped target can disappear or be replaced. Use previously captured names where available and distinguish unknown from a replacement.
+  created_at: 2026-12-27T16:27:14.142732207Z
+  modified_at: 2026-12-27T16:27:14.142732207Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-e041-7181-ba04-bcfc9e64a72b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3d1d43cd
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054. The signal inventory omits direct Child::kill calls in the changed paths, including lane_job.rs:2353, headless_linger.rs:322 and session/headless.rs:2981. Add these with the ownership and identity checks used at each send. Include the pidfd paths as individual entries with their comparison evidence.
+  created_at: 2026-12-27T16:27:14.369061178Z
+  modified_at: 2026-12-27T16:27:14.369061178Z
+  session_id: 01a2b84e7bf4
+- id: 01a2b853-e110-7f92-99af-c87e3bd56dda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:88d6f382
+
+    from-review:PR-6635
+    Reviewed sha: 8aa79a2d6e3c1c03ac5001152e4c67ff04a5b8aa
+
+    BUG-3054. forwarded_signals.rs:284–303 uses a thousand copies of one sleep PID, which cannot distinguish group, root and descendant results. The new job and land tests check only a reason substring. Exercise separate processes and end-to-end delivery through gather, including a failed group with a successful member and an actual SIGKILL escalation. Test the real forwarding thread and solo stop with a mismatched numeric start, rather than only the malformed string 'wrong'.
+  created_at: 2026-12-27T16:27:14.576133214Z
+  modified_at: 2026-12-27T16:27:14.576133214Z
+  session_id: 01a2b84e7bf4
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
