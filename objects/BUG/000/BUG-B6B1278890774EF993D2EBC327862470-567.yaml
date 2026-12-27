@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-18T23:24:38.641458714Z
+modified_at: 2026-12-27T12:59:42.541319228Z
 req_type: Bug
 tags:
 - strict
@@ -541,6 +541,15 @@ comments:
   modified_at: 2026-12-18T23:24:38.641452044Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2b795-e143-76d1-9f1d-09727138b3bb
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 05:59): dropped, the failure no longer happens.
+    Why: 0 occurrences of a truncated GitHub answer. Evidence: 1,156 lane logs of 2026-12-11 to 12-27 on the lane host, searched for the failure text. Landing is also being tried on our own GitLab. The kept branch and the finished work of the old pull request stay in the branch archive.
+    If it returns: a new bug with the log.
+  created_at: 2026-12-27T12:59:42.541319228Z
+  modified_at: 2026-12-27T12:59:42.541319228Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
