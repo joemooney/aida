@@ -965,6 +965,10 @@ pub(crate) struct MailChannel {
     /// so the report must not read as caught up.
     // trace:STORY-1843 | ai:claude
     pub partial: bool,
+    /// Mail that may be read or taken already: it could not be checked. Part
+    /// of the partial line, never of a count above.
+    // trace:BUG-3032 | ai:claude
+    pub unchecked: usize,
     /// Unread mail addressed to this session's ROLE (e.g. `advisor`). It is
     /// direct mail for the seat, so it never reads as `shared` noise.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
@@ -989,6 +993,15 @@ impl MailChannel {
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
     pub(crate) fn own_urgent(&self) -> usize {
         self.urgent.saturating_sub(self.role_urgent)
+    }
+
+    /// ` (N not checked)`, or nothing.
+    // trace:BUG-3032 | ai:claude
+    fn unchecked_suffix(&self) -> String {
+        match self.unchecked {
+            0 => String::new(),
+            n => format!(" ({n} not checked)"),
+        }
     }
 }
 
@@ -1215,6 +1228,7 @@ pub(crate) fn split_mail_scopes_for_role(
         shared_unread: shared_mail.len(),
         shared_scope: (!shared_mail.is_empty()).then(|| shared_ids.join(" + ")),
         partial: false,
+        unchecked: 0,
         role_unread: role_mail.len(),
         role_urgent: role_mail.iter().filter(|m| m.urgent).count(),
         role: role.filter(|_| !role_mail.is_empty()).map(str::to_string),
@@ -2048,6 +2062,9 @@ impl AwaitingReport {
         let _ = writeln!(out, "mail_stale_automated: {}", self.mail.stale_automated);
         let _ = writeln!(out, "mail_shared_unread: {}", self.mail.shared_unread);
         let _ = writeln!(out, "mail_partial: {}", self.mail.partial);
+        if self.mail.unchecked > 0 {
+            let _ = writeln!(out, "mail_unchecked: {}", self.mail.unchecked);
+        }
         let _ = writeln!(
             out,
             "mail_shared_scope: {}",
@@ -2955,8 +2972,9 @@ impl AwaitingReport {
             } else {
                 writeln!(
                     w,
-                    "  {} mail view partial: some mail may be missing — `{}`",
+                    "  {} mail view partial: some mail may be missing{} — `{}`",
                     crate::glyph(crate::glyphs::Glyph::Warning),
+                    self.mail.unchecked_suffix(),
                     "aida mailbox inbox".cyan(),
                 )?;
                 budget -= 1;
@@ -3273,6 +3291,7 @@ impl AwaitingReport {
                 "shared_unread": self.mail.shared_unread,
                 "shared_scope": self.mail.shared_scope,
                 "partial": self.mail.partial,
+                "unchecked": self.mail.unchecked,
                 // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
                 "role_unread": self.mail.role_unread,
                 "role": self.mail.role,
@@ -3568,7 +3587,7 @@ impl AwaitingReport {
         }
         // trace:STORY-1843 | ai:claude
         if self.mail.partial {
-            parts.push("mail view partial".to_string());
+            parts.push(format!("mail view partial{}", self.mail.unchecked_suffix()));
         }
         // trace:TASK-1146 | ai:claude
         if self.worker_directives.pending > 0 {

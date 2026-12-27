@@ -799,7 +799,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 const LIMIT: usize = 20;
                 if !unchecked.is_empty() {
                     println!(
-                        "May already be read (receipts could not be checked) ({})",
+                        "May already be read (could not be checked) ({})",
                         unchecked.len()
                     );
                     for message in unchecked.iter().take(LIMIT) {

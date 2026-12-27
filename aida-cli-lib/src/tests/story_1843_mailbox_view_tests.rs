@@ -1448,6 +1448,74 @@ fn bug2892_unchecked_receipt_mail_requires_no_read_evidence_and_known_owner() {
     assert!(view.unread().is_empty());
 }
 
+/// Role mail that no lookup could settle is shown apart: never unread, never
+/// acknowledged, and it keeps nothing else from being acknowledged.
+// trace:BUG-3032 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3032_unexamined_role_mail_is_only_shown() {
+    use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
+    use std::os::unix::fs::DirBuilderExt;
+    let other = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    for count in [0, 2, 1000] {
+        let r = mail_repo();
+        let retained = ".git/aida/mail-lifecycle/retained/k/g/data/.deliveries";
+        let mut private = std::fs::DirBuilder::new();
+        private.recursive(true).mode(0o700);
+        private.create(r.main.join(retained)).unwrap();
+        std::fs::write(r.main.join(retained).join("past-the-limit.json"), "{}").unwrap();
+        for n in 0..count {
+            put_canonical(&r.store, &mail(&format!("m{n}"), "advisor", 10 + n, false));
+        }
+        for id in ["read", "taken"] {
+            put_canonical(&r.store, &mail(id, "advisor", 5, false));
+        }
+        crate::mailbox_store::record_seen(&r.main, "advisor", &["read"]).unwrap();
+        let receipts = r.main.join(".aida/mailbox/.read-receipts/advisor");
+        std::fs::write(receipts.join("m0.txt"), "bad receipt").unwrap();
+        let record = DeliverySidecar::cohort("taken", "advisor", 5, std::slice::from_ref(&other));
+        let live = r.main.join(".aida/mailbox/.deliveries");
+        std::fs::create_dir_all(&live).unwrap();
+        let bytes = serde_json::to_vec(&record).unwrap();
+        std::fs::write(live.join("taken.json"), bytes).unwrap();
+        crate::mailbox_store::write_message(&r.main, &mail("own", "operator", 1, false)).unwrap();
+        let mut limits = explicit_limits();
+        limits.max_retained_entries = Some(2); // the folders `k` and `g`
+        limits.max_retained_probes = 0;
+        let read = || read_own_mail(&r.main, &r.store, &operator(), &limits);
+        let view = read();
+        assert_eq!(ids(&view.unread()), ["own"], "of {count}");
+        let shown = view.unchecked_receipt_mail();
+        assert_eq!(shown.len(), count as usize, "of {count}");
+        assert!(shown.iter().all(|m| m.id.starts_with('m')));
+
+        let keys: Vec<String> = operator().keys().map(str::to_string).collect();
+        let notice = crate::mailbox_cmd::notice_text(&view, &keys, 10);
+        let note = format!("{count} mail not checked");
+        assert_eq!(notice.matches(&note).count(), usize::from(count > 0));
+        assert_eq!(notice.contains("not checked"), count > 0, "{notice}");
+        let status = crate::mailbox_latency_warning_for(&view, 2, i64::MAX).unwrap();
+        assert_eq!(status.contains("not checked"), count > 0, "{status}");
+        let facts = unbound_facts("operator", Some("advisor"), None);
+        let mail = crate::collect_mail_channel(&r.main, None, &facts, &limits, None);
+        assert_eq!((mail.unchecked, mail.role_unread), (count as usize, 0));
+        // The same state again says the same and has marked nothing.
+        assert_eq!(crate::mailbox_cmd::notice_text(&read(), &keys, 10), notice);
+
+        let rows: Vec<_> = view.records().iter().collect();
+        assert_eq!(rows.len(), 1, "only `own` can be acknowledged");
+        assert!(crate::mailbox_view::plan_ack(&view, &rows)
+            .unwrap()
+            .is_some());
+
+        // A source that cannot be read may hold the record: nothing is shown.
+        let hidden = r.sib.join(".aida/mailbox");
+        std::fs::create_dir_all(&hidden).unwrap();
+        std::fs::write(hidden.join(".deliveries"), "no folder").unwrap();
+        assert!(read().unchecked_receipt_mail().is_empty(), "of {count}");
+    }
+}
+
 /// An incomplete inventory warns without blanking independently readable
 /// private mail, and the partial view still refuses acknowledgement.
 // trace:BUG-2449 | ai:codex
@@ -2035,6 +2103,9 @@ fn story2767_retired_sender_preserves_seat_delivery_ownership() {
     assert_eq!(issues.len(), 4);
     assert_eq!(issues[0].reason, "delivery sidecar missing");
     assert!(issues[1..].iter().all(|issue| issue.reason == "UNEXAMINED"));
+    // Seat mail keeps this warning and is not shown apart. trace:BUG-3032 | ai:claude
+    let view = read_own_mail(&r.main, &r.store, &successor, &limits);
+    assert!(view.unchecked_receipt_mail().is_empty());
 
     // trace:TASK-3851 | ai:codex
     let registry = crate::agent_registry::agents_dir(&r.main);

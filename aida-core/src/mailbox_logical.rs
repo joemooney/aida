@@ -989,6 +989,11 @@ pub struct LogicalSnapshot {
     /// eligibility still follow the source errors.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-178 | ai:codex
     pub inspection_unknown_ids: Vec<String>,
+    /// Role mail whose delivery record was not looked up because an allowance
+    /// ran out. It may belong to another holder of the role: shown apart,
+    /// never as a record, so it is neither unread nor acknowledged.
+    // trace:BUG-3032 | ai:claude
+    pub unexamined_mail: Vec<Message>,
     /// History was omitted after complete discovery; unread bodies are retained.
     pub history_truncated: bool,
     pub non_archived_history_truncated: bool,
@@ -1232,6 +1237,7 @@ fn snapshot_for_policy(
         retained_inventory_incomplete,
         retained_open_error,
         retained_limit,
+        unexamined,
     ) = delivery_gates(ctx, &observed, salvaged, unsighted, audience, &mut budget);
     budget.limit = None; // Binding errors affect individual IDs only.
     let (mut records, mut conflicts) = reconcile(
@@ -1321,8 +1327,43 @@ fn snapshot_for_policy(
         });
     }
 
+    // Read last and on copies: a failed receipt read for this mail must not
+    // spoil the evidence of the records above.
+    // trace:BUG-3032 | ai:claude
+    let mut unexamined_mail = Vec::new();
+    if *query == Query::Inbox && !unexamined.is_empty() {
+        let mut gates = delivered.clone();
+        gates.retain(|id, _| !unexamined.contains(id));
+        let mut reports = sources.clone();
+        let (error, limit) = (anchor.error, anchor.limit);
+        for (message, provenance) in reconcile(&observed, local_count, audience, false, &gates).0 {
+            if message.archived || message.retracted || !unexamined.contains(&message.id) {
+                continue;
+            }
+            let keys = audience.matching_keys(&message);
+            let keys: Vec<String> = keys.into_iter().map(str::to_string).collect();
+            let read = read_evidence(
+                &message,
+                &keys,
+                &provenance,
+                &observed,
+                local_count,
+                &mut reports,
+                &mut receipts,
+                &mut anchor,
+                &mut budget,
+                &mut false,
+            );
+            if read == ReadEvidence::Unread {
+                unexamined_mail.push(message);
+            }
+        }
+        (anchor.error, anchor.limit) = (error, limit);
+    }
+
     let mut snapshot = LogicalSnapshot {
         records: out_records,
+        unexamined_mail,
         history_truncated: false,
         non_archived_history_truncated: false,
         ack_complete_ids: HashSet::new(),
@@ -2664,6 +2705,7 @@ fn delivery_gates(
     bool,
     Option<SourceErrorCode>,
     Option<ReadLimit>,
+    HashSet<String>,
 ) {
     let mut sidecars: BTreeMap<String, Vec<DeliverySidecar>> = BTreeMap::new();
     let mut handovers: HashMap<&str, Vec<&DeliveryRecord>> = HashMap::new();
@@ -2860,6 +2902,9 @@ fn delivery_gates(
         };
         gates.insert(id.to_string(), gate);
     }
+    // Seat mail has its own warning, and an unread source may hold the record.
+    // trace:BUG-3032 | ai:claude
+    unexamined.retain(|id| !unsighted && !seat_addressed.contains_key(id));
     (
         gates,
         pending,
@@ -2869,6 +2914,7 @@ fn delivery_gates(
         retained_inventory_incomplete,
         retained_open_error,
         retained_limit,
+        unexamined.into_iter().map(str::to_string).collect(),
     )
 }
 

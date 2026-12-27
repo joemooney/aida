@@ -1902,6 +1902,32 @@ fn unread_mail_folds_into_report_and_renders_with_urgent() {
     );
 }
 
+// trace:BUG-3032 | ai:claude
+#[test]
+fn bug_3032_unchecked_mail_is_named_in_the_partial_line_only() {
+    for unchecked in [0, 7] {
+        let r = AwaitingReport {
+            mail: MailChannel {
+                partial: true,
+                unchecked,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert_eq!(r.total(), 1, "one row, whatever the number");
+        let mut full = Vec::new();
+        r.render(false, &mut full).unwrap();
+        let full = String::from_utf8(full).unwrap();
+        for text in [r.compact_line().unwrap(), full] {
+            let named = text.matches("7 not checked").count();
+            assert_eq!(named, usize::from(unchecked > 0), "{text}");
+        }
+        let agent = r.render_agent_view();
+        assert_eq!(agent.contains("mail_unchecked: 7"), unchecked > 0);
+        assert_eq!(r.to_json()["mail"]["unchecked"], unchecked);
+    }
+}
+
 // STORY-741: the header total counts mail as ONE line regardless of how
 // many messages are unread — the notice is a breadcrumb, not the inbox.
 #[test]

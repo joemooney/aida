@@ -115,7 +115,14 @@ pub(crate) fn mailbox_latency_warning_for(
             format_mail_age(latency.oldest_unread_age_ms.unwrap_or(0))
         ))
     } else if view.is_partial() {
-        Some("⚠ mail: view partial — some mail may be missing".to_string())
+        // trace:BUG-3032 | ai:claude
+        let unchecked = match view.unchecked_receipt_mail().len() {
+            0 => String::new(),
+            n => format!(", {n} not checked"),
+        };
+        Some(format!(
+            "⚠ mail: view partial — some mail may be missing{unchecked}"
+        ))
     } else {
         None
     }

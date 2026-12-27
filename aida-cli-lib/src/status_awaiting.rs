@@ -697,6 +697,7 @@ pub(crate) fn collect_mail_channel(
         }
     }
     channel.partial = view.is_partial();
+    channel.unchecked = view.unchecked_receipt_mail().len();
     channel
 }
 

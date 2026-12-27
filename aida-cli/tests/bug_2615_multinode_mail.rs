@@ -177,7 +177,7 @@ fn bug2892_inbox_groups_unchecked_receipts_without_marking() {
         });
         std::fs::write(local.join(format!("{id}.json")), message.to_string()).unwrap();
     };
-    let heading = "May already be read (receipts could not be checked)";
+    let heading = "May already be read (could not be checked)";
     put("mail00", 1);
     let receipt = receipts.join("mail00.txt");
     std::fs::write(&receipt, "bad receipt").unwrap();

@@ -136,6 +136,7 @@ impl OwnMail {
                     && unknown.contains(&r.message.id)
             })
             .map(|r| &r.message)
+            .chain(&snapshot.unexamined_mail)
             .collect();
         messages.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.id.cmp(&b.id)));
         messages
@@ -325,6 +326,11 @@ impl OwnMail {
                 codes.len(),
                 names.join(", ")
             ));
+        }
+        // trace:BUG-3032 | ai:claude
+        let unchecked = self.unchecked_receipt_mail().len();
+        if unchecked > 0 {
+            parts.push(format!("{unchecked} mail not checked"));
         }
         if *conflicts > 0 {
             parts.push(format!("{conflicts} message(s) with conflicting copies"));
