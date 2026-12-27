@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:55:21.672756272Z
-modified_at: 2026-12-27T12:00:04.404141402Z
+modified_at: 2026-12-27T12:00:24.865349707Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -119,6 +119,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3034-setting-is-no-session` at head `06b0397a48f6c6a82c3e661d70cc3f9b43bc2c59`.'
   created_at: 2026-12-27T12:00:04.404138254Z
   modified_at: 2026-12-27T12:00:04.404138254Z
+  session_id: 01a2b72ef114
+- id: 01a2b75f-9721-7a73-8b87-b7b7dcb7f279
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3034-setting-is-no-session` at head `unavailable`.'
+  created_at: 2026-12-27T12:00:24.865346741Z
+  modified_at: 2026-12-27T12:00:24.865346741Z
   session_id: 01a2b72ef114
 history:
 - id: 01a2b72c-53e7-7371-9729-f3bc0487e8ad
