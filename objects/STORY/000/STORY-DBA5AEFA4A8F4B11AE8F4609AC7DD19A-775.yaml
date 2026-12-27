@@ -1,5 +1,6 @@
 id: 01a2b9ac-e3e1-7a00-b204-066ee9285429
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-775
+agreed_id: STORY-4634
 title: 'Review PR-6646: [AI:codex] fix(init): retry timed-out agent probes and explain omitted suggestions (Refs BUG-3053)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b94b`) for branch `bug-3053-agent-probe`.
@@ -41,6 +42,12 @@ history:
   author: joe
   timestamp: 2026-12-27T22:46:18.054652303Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2b9b0-7e76-7732-b230-9b9c1dcbff5e
+  author: joe
+  timestamp: 2026-12-27T22:48:01.398574137Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: cc9692af56cd827a15d063c40996dff7b3c541d4
