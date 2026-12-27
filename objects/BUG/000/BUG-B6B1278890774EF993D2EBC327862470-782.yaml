@@ -18,13 +18,22 @@ description: |
   - A test starts from the command line: an older row with a conversation, a newer dead one without; both are in the JSON.
   - The pull request names all callers of `agent_views_for_list` and says for each that its result stays the same or why it changes.
   - No row file is deleted or changed by listing.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-27T17:33:22.416095160Z
+modified_at: 2026-12-27T17:33:44.538789088Z
 req_type: Bug
+history:
+- id: 01a2b890-c2da-7392-a3a8-e3314d042738
+  author: joe
+  timestamp: 2026-12-27T17:33:44.538781570Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
