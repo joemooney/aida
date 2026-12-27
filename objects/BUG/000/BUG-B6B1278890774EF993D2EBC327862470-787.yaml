@@ -1,0 +1,39 @@
+id: 01a2b9da-63ae-7cb0-84c7-7386d065473a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-787
+agreed_id: BUG-3064
+title: aida review sync --push replaces another clone's review decisions without a warning
+description: |
+  ORIGIN (agent, 2026-12-27 16:32): reported by the advisor of aida-review-workbench (ho-1d3af7d9), seen in throwaway clones with aida 0.17.0 (cc9692af56c); confirmed by reading aida-cli-lib/src/review_hub.rs.
+
+  `aida review sync --push` puts local review files under a name built from report and author. If the shared ref already has a file of that name with other content, it is replaced, and the push reports success.
+
+  1. Two clones with the same git user, each with a different approval in `.aida/reviews/mr-9-codex.feedback.jsonl`: after both pushes only the second approval is in the tip of `refs/aida/reviews`.
+  2. `mr-9.a.sarif` and `mr-9-a.sarif` in one clone get the same cleaned name: one report is lost.
+
+  Cause: `collect_local_review_files_for_publish` builds the names, `sync_review_ref_with_hooks` inserts them over what the remote has. Replaced versions stay in the history of the ref.
+
+  ## Acceptance Criteria
+  - [ ] After two pushes from two clones with the same git user, both decisions are in the tip of the ref, in either order, also when one clone pushes again.
+  - [ ] Two local files whose cleaned names are equal are both published.
+  - [ ] Pushing the same files a second time adds nothing, and `aida review sync --status` counts each decision once.
+  - [ ] Files that are already in the ref under today's names are still read.
+  - [ ] A test starts from the command line with two clones and a bare repository.
+
+  ## Limits, chosen on purpose
+  - Replaced decisions from the past are not restored automatically.
+  - A changed decision with the same id: the brief says which one counts, and why.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T23:33:47.054256674Z
+modified_at: 2026-12-27T23:33:47.054256674Z
+req_type: Bug
+filed_at:
+  code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cc9692af56c
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
