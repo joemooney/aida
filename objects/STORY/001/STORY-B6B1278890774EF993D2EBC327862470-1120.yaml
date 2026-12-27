@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T13:56:02.849825212Z
+modified_at: 2026-12-27T13:57:17.462909645Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -41,6 +41,20 @@ comments:
   created_at: 2026-12-27T13:56:02.849825212Z
   modified_at: 2026-12-27T13:56:02.849825212Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b7ca-9901-7911-ae23-83ad9614e507
+  author: joe
+  content: |
+    session hygiene, looked at on 2026-12-27 (one traced dry run, read only; the trace itself slows it down, so its times are not used):
+
+    - 22,251 spec files opened: about two full loads of the store. Which steps load it is not found yet.
+    - 1,665 programs started, 500 of them `git rev-list --stdin --count`. They match UNPUSHED_COUNT_SCRIPT in seat_clone.rs: when a clone holds any commit that origin does not, it counts again for every single ref outside origin/*. One seat clone here has 158 tags. Whether all 500 come from there was not checked clone by clone.
+    - The hourly job also ends with the same complaint each time: one session whose folder no longer exists, reported as "dirty state unknown".
+
+    Direction, not decided: ask once for all refs instead of once per ref. This code decides what may be deleted, so it is strict and gets its own slice, after the two slices about full loads.
+  created_at: 2026-12-27T13:57:17.462909645Z
+  modified_at: 2026-12-27T13:57:17.462909645Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
