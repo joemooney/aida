@@ -14,12 +14,12 @@ description: |
   - [ ] The index question is asked once per store commit; the question for the tip stays once per spec, because it notices a moved tip. A test counts the index questions for zero, two and many specs.
   - [ ] A tip that moves during the call is still noticed as it is today.
   - [ ] Seconds before and after are measured in this repository, cold and warm.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T03:03:22.582387134Z
+modified_at: 2026-12-27T03:04:03.268142685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c62a4aa
@@ -101,6 +101,12 @@ comments:
   created_at: 2026-12-27T03:03:22.582383109Z
   modified_at: 2026-12-27T03:03:22.582383109Z
   session_id: 01a2b571644c
+- id: 01a2b574-8c92-73b3-a230-f3635d77f1dc
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T03:04:03.986319669Z
+  modified_at: 2026-12-27T03:04:03.986319669Z
+  session_id: 01a2b571644c
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
   author: joe
@@ -167,6 +173,14 @@ history:
   timestamp: 2026-12-27T02:58:36.852653381Z
   session_id: 01a2b520fa9b
   changes: []
+- id: 01a2b574-8c92-73b3-a230-f35b68f91c94
+  author: aida-orchestrator
+  timestamp: 2026-12-27T03:04:03.986317367Z
+  session_id: 01a2b571644c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
@@ -175,3 +189,16 @@ filed_at:
   aida_build_sha: 56165b5554f
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 REQUEST CHANGES for BUG-3044 (BUG-b6b1278890774ef993d2ebc327862470-767). Reviewed both files against protected base and merge base 8e805cd15172af5f6ff823e420be93239bdaddfc. Landed tree 7c170caff68bbc3f009fea346f327690b61b13c1 matches the PR tree. CI pending at review time. BUG-3044 bug protocol “the PR touches at least one test file” met by gate/tests/story_2492_publication_tests.rs. Both files trace BUG-3044. The supplied untraced rows were checked against the diff and author evidence from cargo test --profile agent -p aida-cli-lib --lib -- story_2492_publication_tests (four reported passes).
+    acad020c unverified. The empty fixture counts 0, 1, 1 at zero, two and 1,000 specs. store_view still resolves HEAD per spec. The populated fixture explicitly counts two index queries at the same tip.
+    aca056d4 verified by bug_3044_moved_tip_sees_signed_refusal in the command above and store_view before the cache comparison. A signed refusal appears on the next read and disappears on reset. The alternating-store case checks path isolation.
+    ac6542ef unverified. Installed times were 6.588, 10.895, 8.544 s and built times 6.401, 6.507, 6.501 s. Cold before/after evidence is missing.
+    The cache can suppress an unreadable verdict after a successful empty read. The completing title and commit need Refs for a partial landing. BUG-3044 is done, so the advisor needs to restore in-progress before landing a partial fix under BUG-2696.
+  recovery_hint: address the review findings, move BUG-3044 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T03:04:03.268142685Z
