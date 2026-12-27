@@ -1,0 +1,32 @@
+id: 01a2b710-6bf2-76e0-b069-6aa0e7eab502
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-757
+title: 'Review PR-6628: [AI:codex] fix(pr): suggest the merge train only for supported forges (BUG-3046)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b6c9`) for branch `bug-3046-no-train-on-gitlab`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6628>
+  - Branch: `bug-3046-no-train-on-gitlab` → `main`
+
+  ## Covers
+
+  - BUG-3046
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6628` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T10:33:56.466601624Z
+modified_at: 2026-12-27T10:33:56.466601624Z
+req_type: Story
+filed_at:
+  code_sha: 048a6dec143ff8d274ac5ef5fa7cece623fb927e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 048a6dec143
+  session: 01a2b6c9a85e
