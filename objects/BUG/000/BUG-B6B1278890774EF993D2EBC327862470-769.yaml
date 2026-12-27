@@ -19,6 +19,10 @@ feature: Uncategorized
 created_at: 2026-12-27T01:50:58.966555624Z
 modified_at: 2026-12-27T10:35:47.170001862Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:94dee9bd
+- deferred-comment:finding-hash:bdbb51b9
+- deferred-comment:finding-hash:cbbe4f21
 relationships:
 - rel_type:
     custom: implemented-by
@@ -59,6 +63,42 @@ comments:
   created_at: 2026-12-27T10:35:47.169999042Z
   modified_at: 2026-12-27T10:35:47.169999042Z
   session_id: 01a2b6c9a85e
+- id: 01a2b713-eee7-7d43-9310-ed064fa3cb11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bdbb51b9
+
+    from-review:BUG-3046
+    Reviewed sha: 76e9faaa2c4e5f42e4107fc03ab892e54036e7ac
+
+    BUG-3046.ac16e6f5 requires “Where the train is not supported, both refusals name only the way that works: merge the base into the branch, wait for green, ship again.” For a GitLab MR behind release with a transient fetch failure, aida-cli-lib/src/gate/ci_freshness.rs:89–100 emits “Fix the fetch, then ship again.” The changed second refusal omits the update and green CI steps. A retry after restoring connectivity still refuses the behind head. Keep the fetch repair and explain that if the head is behind, the user must merge release into the branch, wait for green and ship again. Update the expectations in story_2401_ci_digest_tests.rs and task_1287_label_only_merge_hold.rs. Base 048a6dec143ff8d274ac5ef5fa7cece623fb927e offered the unsupported train here.
+  created_at: 2026-12-27T10:37:46.599488931Z
+  modified_at: 2026-12-27T10:37:46.599488931Z
+  session_id: 01a2b711d88e
+- id: 01a2b713-ef76-7241-ba41-039cc1ad9cfc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbbe4f21
+
+    from-review:BUG-3046
+    Reviewed sha: 76e9faaa2c4e5f42e4107fc03ab892e54036e7ac
+
+    aida show BUG-3046 reports done. If the partial change lands with Refs, the advisor should return BUG-3046 to in-progress before landing so BUG-2696 does not complete it from the earlier Done state.
+  created_at: 2026-12-27T10:37:46.742609789Z
+  modified_at: 2026-12-27T10:37:46.742609789Z
+  session_id: 01a2b711d88e
+- id: 01a2b713-f004-7293-9d09-999b3a09949b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94dee9bd
+
+    from-review:BUG-3046
+    Reviewed sha: 76e9faaa2c4e5f42e4107fc03ab892e54036e7ac
+
+    In aida-cli-lib/src/auto_complete.rs:2331 the new GitLab drain hint says to merge main even when phase_driver_trait.rs:2840–2850 received release as the base. It also asserts the head is behind on fetch errors, contradicting the failure reason. Use the actual base and distinguish uncertain staleness from a confirmed behind head, or point to the specific refusal for recovery. Cover a release target and a failed fetch.
+  created_at: 2026-12-27T10:37:46.884858586Z
+  modified_at: 2026-12-27T10:37:46.884858586Z
+  session_id: 01a2b711d88e
 history:
 - id: 01a2b6c9-e6e0-7bf2-9365-5e3640eaac7d
   author: aida-session-start
