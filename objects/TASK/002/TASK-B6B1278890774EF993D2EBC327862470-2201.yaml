@@ -6,15 +6,15 @@ description: |
   With `[mailbox] autosync = false` no mail may reach the store branch. Tests cover a typed sync, pull, push and linked worktrees; a trial in a throwaway project confirmed them. Not covered: `aida session end` that runs to its end, which pushes the store as well. Until a test shows it, that path is unproven.
 
   ## Acceptance Criteria
-  - [ ] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
-  - [ ] The control with autosync on shows the mail in the store branch, so the test can see a leak.
-  - [ ] If the test finds a leak, it is repaired in the same change.
+  - [x] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
+  - [x] The control with autosync on shows the mail in the store branch, so the test can see a leak.
+  - [x] If the test finds a leak, it is repaired in the same change.
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T07:51:08.628788012Z
-modified_at: 2026-12-27T08:42:13.474536836Z
+modified_at: 2026-12-27T08:44:45.195652464Z
 req_type: Task
 comments:
 - id: 01a2b6a0-7567-7870-99be-7cd3d87b99d1
@@ -57,6 +57,26 @@ history:
   session_id: 01a2b67f0f23
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b6ac-750b-7cb2-a0c8-b7ed37cd2dc1
+  author: joe
+  timestamp: 2026-12-27T08:44:45.195645649Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      With `[mailbox] autosync = false` no mail may reach the store branch. Tests cover a typed sync, pull, push and linked worktrees; a trial in a throwaway project confirmed them. Not covered: `aida session end` that runs to its end, which pushes the store as well. Until a test shows it, that path is unproven.
+
+      ## Acceptance Criteria
+      - [ ] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
+      - [ ] The control with autosync on shows the mail in the store branch, so the test can see a leak.
+      - [ ] If the test finds a leak, it is repaired in the same change.
+    new_value: |
+      With `[mailbox] autosync = false` no mail may reach the store branch. Tests cover a typed sync, pull, push and linked worktrees; a trial in a throwaway project confirmed them. Not covered: `aida session end` that runs to its end, which pushes the store as well. Until a test shows it, that path is unproven.
+
+      ## Acceptance Criteria
+      - [x] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
+      - [x] The control with autosync on shows the mail in the store branch, so the test can see a leak.
+      - [x] If the test finds a leak, it is repaired in the same change.
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
