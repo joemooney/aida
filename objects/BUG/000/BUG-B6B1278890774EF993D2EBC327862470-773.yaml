@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T14:12:49.970250828Z
+modified_at: 2026-12-27T14:14:35.970966165Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -82,6 +82,12 @@ comments:
   content: Implementer push 39cee636d7a5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T14:11:21.555587133Z
   modified_at: 2026-12-27T14:11:21.555587133Z
+  session_id: 01a2b7a1d7e0
+- id: 01a2b7da-70c2-77d3-bb15-9674548eb2f8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3050-drain-hint-base` at head `39cee636d7a59bd96072140cf965b3e140730293`.'
+  created_at: 2026-12-27T14:14:35.970960483Z
+  modified_at: 2026-12-27T14:14:35.970960483Z
   session_id: 01a2b7a1d7e0
 history:
 - id: 01a2b799-8ed0-7e20-b457-38bb017cbc1c
