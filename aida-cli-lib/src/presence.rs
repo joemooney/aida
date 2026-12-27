@@ -1607,7 +1607,7 @@ mod tests {
     }
 
     // trace:TASK-3111 | ai:codex
-    // trace:TASK-1059.Presence | ai:codex
+    // trace:TASK-1059.ac492b46 | ai:codex
     #[test]
     fn presence_config_parses_questions_knob() {
         // Missing → quiet-when-away default.
