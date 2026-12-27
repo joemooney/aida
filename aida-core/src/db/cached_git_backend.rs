@@ -502,6 +502,14 @@ impl CachedGitBackend {
         Ok(pick.and_then(|uuid| found.into_iter().find(|r| r.id == uuid)))
     }
 
+    /// Read the same collision projection as list without migrating or refreshing the cache.
+    // trace:BUG-3045 | ai:codex
+    pub fn snapshot_id_collisions(root: &Path) -> Result<Vec<crate::id_collisions::IdCollision>> {
+        let path =
+            Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
+        Self::with_inner_stale_snapshot(GitBackend::open_existing(root)?, &path)?.id_collisions()
+    }
+
     /// Every ambiguous id in the store, from the cache (one full-table read,
     /// grouped in Rust — no YAML load). Backs the `aida list` relabel.
     // trace:BUG-1535 | ai:claude

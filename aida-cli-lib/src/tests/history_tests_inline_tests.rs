@@ -1756,3 +1756,41 @@ fn history_keeps_an_event_when_its_object_is_malformed() {
     assert_eq!(digest["history"][0]["short_id"], "BUG-1");
     assert_eq!(digest["history"][0]["status"], "(parse-error)");
 }
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn story_1650_history_status_flow_counts_lookups_per_query() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = tmp.path();
+    write_status_flip_fixture(store, 1);
+    let opts = HistoryOpts {
+        limit: 2,
+        events_mode: false,
+        ..base_opts()
+    };
+    let query = |opts: &HistoryOpts, count, reads| {
+        CURRENT_READS.with(|n| n.set(0));
+        COLLISION_SCANS.with(|n| n.set(0));
+        let records = collect_event_records(store, opts).unwrap();
+        assert_eq!(records.events.len(), count);
+        assert_eq!(CURRENT_READS.with(|n| n.get()), reads);
+        assert_eq!(COLLISION_SCANS.with(|n| n.get()), reads);
+    };
+    query(
+        &HistoryOpts {
+            author_filter: Some("nobody".into()),
+            ..opts.clone()
+        },
+        0,
+        0,
+    );
+    query(&opts, 2, 1);
+    let (events, _, _) = collect_filtered_events_git(store, &opts).unwrap();
+    let many: Vec<_> = events.iter().cycle().take(1000).cloned().collect();
+    COLLISION_SCANS.with(|n| n.set(0));
+    CURRENT_READS.with(|n| n.set(0));
+    let rows = crate::history_flow::flow_rows(store, &many);
+    assert_eq!(rows.len(), 1000);
+    assert_eq!(CURRENT_READS.with(|n| n.get()), 1);
+    assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
+}

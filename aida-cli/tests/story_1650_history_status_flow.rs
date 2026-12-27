@@ -896,3 +896,164 @@ fn history_shows_current_short_ids_and_preserves_json_identity() {
         assert!(layout.contains(id), "{layout}");
     }
 }
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_collision_keeps_the_native_owner_and_relabels_the_other_holder() {
+    let fx = init_fixture();
+    let store = fx.store();
+    let date = "2025-03-06T10:00:00Z";
+    for (id, uuid, title) in [
+        ("BUG-34", "77777777-7777-4777-8777-777777777777", "Owner"),
+        (
+            "BUG-2-081",
+            "88888888-8888-4888-8888-888888888888",
+            "Holder",
+        ),
+    ] {
+        write_obj(&store, "BUG", id, uuid, "Bug", title, "Draft", date, date);
+        let path = store.join(format!("objects/BUG/000/{id}.yaml"));
+        let yaml = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(
+            path,
+            yaml.replace(&format!("agreed_id: {id}"), "agreed_id: BUG-34"),
+        )
+        .unwrap();
+    }
+    commit_at(&store, "two holders", date);
+    ok("cache rebuild", &aida(&fx, &["cache", "rebuild"], &[]));
+    warm(&fx);
+    for mode in ["", "--digest", "events"] {
+        for format in ["human", "toon"] {
+            let mut args = vec!["history", "--since", "2025-03-06", "--format", format];
+            if !mode.is_empty() {
+                args.push(mode);
+            }
+            let out = ok(&format!("{args:?}"), &aida(&fx, &args, &[]));
+            for id in ["BUG-34", "BUG-2-081"] {
+                assert_eq!(out.matches(id).count(), 1, "{args:?} {out}");
+            }
+            if mode != "events" || format == "toon" {
+                for (id, title) in [("BUG-34", "Owner"), ("BUG-2-081", "Holder")] {
+                    assert!(
+                        out.lines()
+                            .any(|line| line.contains(id) && line.contains(title)),
+                        "{out}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+// trace:BUG-3045 | ai:codex
+fn progression_fixture() -> Fixture {
+    let fx = init_fixture();
+    let store = fx.store();
+    let id = "BUG-ABCDEF0123456789ABCDEF0123456789-1";
+    let date = "2025-03-06T10:00:00Z";
+    for (status, modified) in [
+        ("Draft", date),
+        ("Approved", "2025-03-07T10:00:00Z"),
+        ("Completed", "2025-03-08T10:00:00Z"),
+    ] {
+        write_obj(
+            &store, "BUG", id, BUG_UUID, "Bug", "Progress", status, date, modified,
+        );
+        let path = store.join(format!("objects/BUG/000/{id}.yaml"));
+        let yaml = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(
+            path,
+            yaml.replace(&format!("agreed_id: {id}"), "agreed_id: BUG-3044"),
+        )
+        .unwrap();
+        commit_at(&store, status, modified);
+    }
+    warm(&fx);
+    fx
+}
+
+fn selected_history(fx: &Fixture, mode: &str, format: &str) -> String {
+    let args = ["history", mode, "--since", "2025-03-06", "--format", format];
+    ok(&format!("{args:?}"), &aida(fx, &args, &[]))
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_progression_uses_the_current_agreement() {
+    let fx = progression_fixture();
+    let id = "BUG-ABCDEF0123456789ABCDEF0123456789-1";
+    let run = |mode, format| selected_history(&fx, mode, format);
+    let human = run("BUG-3044", "human");
+    assert!(
+        human
+            .lines()
+            .any(|line| line.starts_with("BUG-3044 — Progress")),
+        "{human}"
+    );
+    assert!(!human.contains(id), "{human}");
+    for status in ["Approved", "Completed"] {
+        assert!(
+            human.lines().any(|line| line.contains(status)
+                && line.contains("BUG-3044")
+                && line.contains("→")),
+            "{human}"
+        );
+    }
+    let toon = run("BUG-3044", "toon");
+    assert!(toon.contains("\nid: BUG-3044\n"), "{toon}");
+    assert!(!toon.contains(id), "{toon}");
+    assert!(
+        toon.contains(",BUG-3044,status_change,Draft,Approved,"),
+        "{toon}"
+    );
+    assert!(
+        toon.contains(",BUG-3044,status_change,Approved,Completed,"),
+        "{toon}"
+    );
+    let json: serde_json::Value = serde_json::from_str(&run("BUG-3044", "json")).unwrap();
+    let rows = json["events"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{json}");
+    for row in std::iter::once(&json).chain(rows) {
+        assert_eq!(row["id"], id, "{row}");
+        assert_eq!(row["short_id"], "BUG-3044", "{row}");
+    }
+}
+
+fn assert_selector(mode: &str, status: &str) {
+    let fx = progression_fixture();
+    for format in ["human", "toon"] {
+        let out = selected_history(&fx, mode, format);
+        assert_eq!(out.matches("BUG-3044").count(), 1, "{out}");
+        assert!(
+            out.contains(status) && !out.contains("ABCDEF0123456789"),
+            "{out}"
+        );
+    }
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_opened_shows_short_id() {
+    assert_selector("--opened", "Draft");
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_shipped_shows_short_id() {
+    assert_selector("--shipped", "Completed");
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_progression_empty_hint_uses_short_id() {
+    let fx = progression_fixture();
+    let out = aida(
+        &fx,
+        &["history", "BUG-3044", "--comments", "--format", "human"],
+        &[],
+    );
+    assert!(out.status.success(), "{out:?}");
+    let msg = stderr(&out);
+    assert!(msg.contains("no matching history for BUG-3044"), "{msg}");
+}

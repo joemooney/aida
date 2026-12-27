@@ -88,7 +88,7 @@ pub(crate) fn answer(
 /// added or deleted event carries for a spec that no longer exists.
 pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
     let mut titles = HashMap::new();
-    events
+    let mut rows: Vec<_> = events
         .iter()
         .filter_map(|e| {
             let (from, to, kind, own_title) = match &e.kind {
@@ -121,7 +121,10 @@ pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
                 sha: e.sha.clone(),
             })
         })
-        .collect()
+        .collect();
+    let ids = rows.iter_mut().map(|r| (r.id.as_str(), &mut r.short_id));
+    history::relabel(store, ids);
+    rows
 }
 
 /// The current title and display ID, shared with the events feed.

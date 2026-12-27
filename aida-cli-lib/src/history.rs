@@ -964,7 +964,8 @@ fn run_single_spec_progress(
         .expect("run_single_spec_progress requires opts.id_filter");
 
     let (mut filtered, _hidden_archived, window_exhausted, source) =
-        collect_filtered_events_sourced(store_path, opts)?;
+        collect_filtered_events_unresolved(store_path, opts)?;
+    resolve_edge_targets(store_path, &mut filtered);
 
     if filtered.is_empty() {
         // Errors when the id never had any recorded history at all.
@@ -974,9 +975,16 @@ fn run_single_spec_progress(
     // Oldest-first: see the doc comment above.
     filtered.reverse();
 
-    let (current_status, title) = current_snapshot(store_path, id);
+    // trace:BUG-3045 | ai:codex
+    let (current_status, title, mut short_id) = current_snapshot(store_path, id);
+    let header = filtered.first().map(|_| (id, &mut short_id));
+    relabel(store_path, header);
+    for event in &mut filtered {
+        event.short_id.clone_from(&short_id);
+    }
     let view = Progression {
         id,
+        short_id,
         title,
         current_status,
         events: &filtered,
@@ -991,7 +999,7 @@ fn run_single_spec_progress(
             if output == HistoryOutput::Toon {
                 print!("{}", render_progression_toon(&view, opts));
             } else {
-                report_empty_single_spec(id);
+                report_empty_single_spec(&view.short_id);
             }
         }
         HistoryOutput::Oneline => print!("{}", render_oneline(&filtered)),
@@ -1006,6 +1014,7 @@ fn run_single_spec_progress(
 /// rendering shows.
 // trace:BUG-1635 | ai:claude
 pub(crate) struct Progression<'a> {
+    pub(crate) short_id: String,
     pub(crate) id: &'a str,
     /// Current title; empty when the spec is no longer in the store.
     pub(crate) title: String,
@@ -1041,13 +1050,15 @@ pub(crate) fn render_progression_human(view: &Progression<'_>, opts: &HistoryOpt
         Some(s) => format!("  [current: {}]", s.green()),
         None => "  [not currently in the store]".dimmed().to_string(),
     };
-    let mut out = format!("{}{}{}\n", view.id.bold(), header_title, header_status);
+    let id = view.short_id.bold();
+    let mut out = format!("{id}{header_title}{header_status}\n");
     let (label, _) = progression_label(opts);
     out.push_str(&format!("{} (oldest → newest):\n\n", label.dimmed()));
     for e in view.events {
         out.push_str(&format!(
-            "  {}  {}  {}\n",
+            "  {}  {}  {}  {}\n",
             e.timestamp.dimmed(),
+            e.short_id.bold(),
             format_event_body(e),
             format!("(by {})", e.author).dimmed()
         ));
@@ -1078,7 +1089,7 @@ pub(crate) fn render_progression_toon(view: &Progression<'_>, opts: &HistoryOpts
                 r.sha.chars().take(8).collect(),
                 r.ts,
                 r.author,
-                r.id,
+                r.short_id,
                 r.kind,
                 r.from.unwrap_or_default(),
                 r.to.unwrap_or_default(),
@@ -1088,7 +1099,7 @@ pub(crate) fn render_progression_toon(view: &Progression<'_>, opts: &HistoryOpts
         .collect();
     let mut out = format!(
         "view: {view_name}\n{}\n{}\n{}\norder: oldest-first\ncount: {}\n",
-        crate::toon::scalar("id", view.id),
+        crate::toon::scalar("id", &view.short_id),
         crate::toon::scalar("title", &view.title),
         crate::toon::scalar("current", view.current_status.as_deref().unwrap_or("")),
         rows.len()
@@ -1119,6 +1130,7 @@ pub(crate) fn progression_json(
     if let Some(obj) = doc.as_object_mut() {
         obj.insert("view".into(), json!(view_name));
         obj.insert("id".into(), json!(view.id));
+        obj.insert("short_id".into(), json!(view.short_id));
         obj.insert(
             "title".into(),
             if view.title.is_empty() {
@@ -1177,16 +1189,17 @@ fn report_empty_single_spec(id: &str) {
 /// object file no longer exists); the progression view still renders fine
 /// without it.
 // trace:TASK-1480 | ai:claude
-fn current_snapshot(store_path: &Path, spec_id: &str) -> (Option<String>, String) {
+fn current_snapshot(store_path: &Path, spec_id: &str) -> (Option<String>, String, String) {
     let objects_root = store_path.join("objects");
     let Ok(yaml_path) = aida_core::object_store::object_path(&objects_root, spec_id) else {
-        return (None, String::new());
+        let id = aida_core::node_alias::display_spec_id(spec_id);
+        return (None, String::new(), id);
     };
-    let (status, title, _, _) = read_current(&yaml_path, spec_id);
+    let (status, title, _, short_id) = read_current(&yaml_path, spec_id);
     if status == "(deleted)" {
-        (None, String::new())
+        (None, String::new(), short_id)
     } else {
-        (Some(status), title)
+        (Some(status), title, short_id)
     }
 }
 
@@ -1194,7 +1207,8 @@ fn current_snapshot(store_path: &Path, spec_id: &str) -> (Option<String>, String
 /// shows the same header facts as the status-progression view.
 // trace:STORY-1478 | ai:claude
 pub(crate) fn current_snapshot_for(store_path: &Path, spec_id: &str) -> (Option<String>, String) {
-    current_snapshot(store_path, spec_id)
+    let (status, title, _) = current_snapshot(store_path, spec_id);
+    (status, title)
 }
 
 /// Collect structured event records using the same filters as
@@ -1260,7 +1274,7 @@ fn collect_filtered_events(
     store_path: &Path,
     opts: &HistoryOpts,
 ) -> Result<(Vec<Event>, usize, bool)> {
-    let (events, hidden, exhausted, _source) = collect_filtered_events_sourced(store_path, opts)?;
+    let (events, hidden, exhausted, _) = collect_filtered_events_unresolved(store_path, opts)?;
     Ok((events, hidden, exhausted))
 }
 
@@ -1277,12 +1291,14 @@ pub(crate) fn collect_filtered_events_sourced(
     resolve_edge_targets(store_path, &mut events);
     // trace:BUG-3045 | ai:codex
     let mut ids = std::collections::HashMap::new();
-    for event in events.iter_mut().filter(|_| opts.events_mode) {
+    for event in &mut events {
         event.short_id = ids
             .entry(event.spec_id.clone())
             .or_insert_with(|| crate::history_flow::current_title(store_path, &event.spec_id).1)
             .clone();
     }
+    let ids = events.iter_mut().map(|e| (&*e.spec_id, &mut e.short_id));
+    relabel(store_path, ids);
     Ok((events, hidden, exhausted, source))
 }
 
@@ -1439,6 +1455,7 @@ thread_local! {
     /// How many times this thread ran the per-commit git walk, so tests can
     /// assert structurally that a path never takes it.
     static GIT_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static COLLISION_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static CURRENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -2122,6 +2139,8 @@ fn build_digest_rows(
     // `...Z` with git `%aI` offsets). trace:BUG-1945 | ai:claude
     sort_digest_rows(&mut entries);
     entries.truncate(opts.limit);
+    let ids = entries.iter_mut().map(|e| (&*e.spec_id, &mut e.short_id));
+    relabel(store_path, ids);
 
     Ok((entries, archived_hidden, deferred_hidden))
 }
@@ -2190,6 +2209,28 @@ struct DigestRow {
     last_author: String,
     had_add: bool,
     had_delete: bool,
+}
+
+// trace:BUG-3045 | ai:codex
+pub(crate) fn relabel<'a>(store: &Path, rows: impl IntoIterator<Item = (&'a str, &'a mut String)>) {
+    let mut rows = rows.into_iter().peekable();
+    if rows.peek().is_none() || aida_core::node_alias::canonical_ids() {
+        return;
+    }
+    #[cfg(test)]
+    COLLISION_SCANS.with(|n| n.set(n.get() + 1));
+    let collisions = aida_core::CachedGitBackend::snapshot_id_collisions(store).unwrap_or_default();
+    let moved = aida_core::id_collisions::relabel_to_native(&collisions);
+    let candidates = collisions.iter().flat_map(|c| &c.candidates);
+    let ids: std::collections::HashSet<_> = candidates
+        .filter(|c| moved.contains(&c.uuid))
+        .filter_map(|c| c.spec_id.as_deref())
+        .collect();
+    for (id, short_id) in rows {
+        if ids.contains(id) {
+            *short_id = aida_core::node_alias::display_spec_id(id);
+        }
+    }
 }
 
 /// Returns (status, title, modified_at, short_id). `modified_at` is None for

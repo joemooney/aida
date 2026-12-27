@@ -6351,3 +6351,38 @@ fn bug_2500_mcp_waiting_rework_refuses_before_writes_and_keeps_reviewer_route() 
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].for_role.as_deref(), Some("reviewer"));
 }
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn story_1650_history_status_flow_mcp_events_false() {
+    let dir = tempdir().unwrap();
+    let store = dir.path().join("store");
+    let file = store.join("objects/BUG/000/BUG-2-081.yaml");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(&store)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "history@example.com"]);
+    git(&["config", "user.name", "History"]);
+    git(&["config", "commit.gpgsign", "false"]);
+    std::fs::write(
+        file,
+        "spec_id: BUG-2-081\nagreed_id: BUG-3044\nstatus: Draft\n",
+    )
+    .unwrap();
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "file bug"]);
+    let storage = Storage::new(&store);
+    let server = McpServer::new(&storage, dir.path().to_path_buf());
+    let result = server.tool_history(&json!({"events": false})).unwrap();
+    let doc: Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(doc["count"], 1, "{doc}");
+    assert_eq!(doc["events"][0]["id"], "BUG-2-081");
+    assert_eq!(doc["events"][0]["short_id"], "BUG-3044");
+}
