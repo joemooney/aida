@@ -1534,3 +1534,157 @@ fn bug2986_an_unlistable_retained_folder_is_partial() {
     FAIL_RETAINED_LISTING.set(true);
     assert!(list().1, "d) a listing that failed");
 }
+
+// trace:BUG-3032 | ai:codex
+fn bug_3032_put(root: &Path, n: usize, file_time: u64) {
+    let id = format!("m{n}");
+    put(
+        root,
+        &message(&id, "t", "advisor", 1_700_000_000_000 + n as i64 * 1000),
+    );
+    let path = root.join(format!(".aida/mailbox/{id}.json"));
+    File::open(path)
+        .unwrap()
+        .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(file_time))
+        .unwrap();
+}
+
+fn bug_3032_limits(count: usize) -> ReadLimits {
+    let mut limits = ReadLimits::passive(Duration::from_secs(60));
+    limits.passive.as_mut().unwrap().files_left = count;
+    limits
+}
+
+#[test]
+fn bug_3032_cutoff_keeps_newest_and_refuses_ack() {
+    use crate::mailbox_lifecycle::ack::{AckError, AckPlan};
+    let r = repo();
+    for n in 0..10 {
+        bug_3032_put(&r.main, n, 1_700_000_000 + n as u64);
+    }
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let before = tree_listing(&r.main);
+    let short = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(3));
+    assert_eq!(ids(&short), ["m7", "m8", "m9"]);
+    assert_eq!(short.unread_ids(), ["m7", "m8", "m9"]);
+    assert_eq!(short.omission_note().as_deref(), Some("7 older not read"));
+    assert!(!short.complete());
+    assert_eq!(short.caught_up(), None);
+    assert!(!short.live_sources_observed());
+    assert!(matches!(
+        AckPlan::prepare(
+            &short,
+            ctx.repository().map(|r| r.path()),
+            &advisor(),
+            &[&short.records[0]]
+        ),
+        Err(AckError::Partial)
+    ));
+    let full = snap(&r.main, None, Query::Inbox);
+    assert!(full.complete());
+    assert_eq!(full.unread_ids().len(), 10);
+    assert_eq!(tree_listing(&r.main), before);
+
+    // A future mtime sorts first, but cannot make an older envelope new.
+    for n in [0, 1] {
+        bug_3032_put(&r.main, n, 2_000_000_000);
+    }
+    let future = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(3));
+    assert_eq!(ids(&future), ["m0", "m1", "m9"]);
+    assert_eq!(future.omission_note().as_deref(), Some("7 not read"));
+    let empty = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(0));
+    assert_eq!(empty.omission_note().as_deref(), Some("10 not read"));
+    assert_eq!(empty.caught_up(), None);
+}
+
+#[test]
+fn bug_3032_unknown_time_first_and_equal_times_by_name() {
+    let r = repo();
+    for n in [2, 1] {
+        bug_3032_put(&r.main, n, 1_700_000_000);
+    }
+    let dir = PinnedDir::open_root(&r.main.join(".aida/mailbox")).unwrap();
+    // A listed name disappeared before its stat.
+    let names = ["m2.json", "m1.json", "missing.json"].map(|n| n.as_bytes().to_vec());
+    let files = message_files(&dir, names.to_vec(), true);
+    assert_eq!(files[0].1, b"missing.json");
+    assert_eq!(files[1].1, b"m1.json");
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let one = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(1));
+    assert_eq!(ids(&one), ["m1"]);
+    assert_eq!(one.omission_note().as_deref(), Some("1 older not read"));
+}
+
+#[test]
+fn bug_3032_passive_matches_explicit_with_room() {
+    let r = repo();
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let mut limits = bug_3032_limits(1000);
+    limits.max_entries = 1000;
+    for n in 0..2 {
+        std::fs::create_dir_all(
+            r.main
+                .join(format!(".git/aida/mail-lifecycle/retained/k/g{n}/data")),
+        )
+        .unwrap();
+    }
+    let mut written = 0;
+    for count in [0, 2, 1000] {
+        for n in written..count {
+            bug_3032_put(&r.main, n, 1_700_000_000 + n as u64);
+        }
+        written = count;
+        let short = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+        let full = snap(&r.main, None, Query::Inbox);
+        assert!(short.complete() && full.complete(), "of {count}");
+        assert_eq!(short.records, full.records);
+        assert_eq!(short.unread_ids().len(), count);
+        assert_eq!(short.omission_note(), None);
+    }
+}
+
+#[test]
+fn bug_3032_only_observed_deliveries_and_newest_receipts() {
+    let r = repo();
+    for n in 0..3 {
+        bug_3032_put(&r.main, n, 1_700_000_000 + n as u64);
+    }
+    let sidecars = r.sib_a.join(".aida/mailbox/.deliveries");
+    std::fs::create_dir_all(&sidecars).unwrap();
+    std::fs::write(sidecars.join("m0.json"), b"bad").unwrap();
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let mut limits = bug_3032_limits(2);
+    let short = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(short.unread_ids(), ["m1", "m2"]);
+    let recipient = RecipientUuid::parse("00000000-0000-0000-0000-000000000001").unwrap();
+    let sidecar = DeliverySidecar::cohort("m1", "advisor", 10, &[recipient]);
+    std::fs::write(
+        sidecars.join("m1.json"),
+        serde_json::to_vec(&sidecar).unwrap(),
+    )
+    .unwrap();
+    let short = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(short.unread_ids(), ["m2"]);
+
+    // Only one receipt fits. The newest must get it.
+    std::fs::remove_file(sidecars.join("m1.json")).unwrap();
+    for id in ["m1", "m2"] {
+        receipt(&r.main, "advisor", id, 9);
+    }
+    let inventory = list_worktrees(&r.main, &mut Budget::new(&limits)).unwrap();
+    limits.max_discovery_bytes = inventory.len() as u64 + 1;
+    for id in ["m1", "m2"] {
+        limits.max_discovery_bytes +=
+            std::fs::metadata(r.main.join(format!(".aida/mailbox/{id}.json")))
+                .unwrap()
+                .len();
+    }
+    let short = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(ids(&short), ["m1", "m2"]);
+    assert_eq!(short.inspection_unknown_ids, ["m1"]);
+    assert!(matches!(
+        short.records[1].read,
+        ReadEvidence::Acknowledged { .. }
+    ));
+    assert!(short.unread_ids().is_empty());
+}

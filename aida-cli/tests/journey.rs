@@ -703,6 +703,35 @@ fn coordination_journey_awaiting_unifies_mail_briefs_findings() {
     }
 }
 
+// trace:BUG-3032 | ai:codex
+#[test]
+fn bug_3032_awaiting_shows_new_mail() {
+    let (_base, repo, home) = init_repo();
+    let dir = repo.join(".aida/mailbox");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mail = serde_json::json!({
+        "id": "new", "thread_id": "t", "from": "sender",
+        "to": {"kind": "agent", "agent": "journeytester"},
+        "timestamp": chrono::Utc::now().timestamp_millis(), "body": "New mail for awaiting",
+    });
+    std::fs::write(dir.join("new.json"), mail.to_string()).unwrap();
+    let out = aida(&repo, &home)
+        .args(["awaiting", "--no-ci", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["mail"]["unread"], 1);
+    assert_eq!(
+        report["mail"]["previews"][0]["subject"],
+        "New mail for awaiting"
+    );
+}
+
 /// BUG-1558: `aida show` must render each relationship with its STORED type
 /// on every surface — human, TOON, and the machine `--json` projection — not
 /// collapse everything but Parent into "Related". The fixture mirrors

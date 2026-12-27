@@ -965,6 +965,7 @@ pub(crate) struct MailChannel {
     /// so the report must not read as caught up.
     // trace:STORY-1843 | ai:claude
     pub partial: bool,
+    pub omission: Option<String>,
     /// Unread mail addressed to this session's ROLE (e.g. `advisor`). It is
     /// direct mail for the seat, so it never reads as `shared` noise.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
@@ -1215,6 +1216,7 @@ pub(crate) fn split_mail_scopes_for_role(
         shared_unread: shared_mail.len(),
         shared_scope: (!shared_mail.is_empty()).then(|| shared_ids.join(" + ")),
         partial: false,
+        omission: None,
         role_unread: role_mail.len(),
         role_urgent: role_mail.iter().filter(|m| m.urgent).count(),
         role: role.filter(|_| !role_mail.is_empty()).map(str::to_string),
@@ -2048,6 +2050,9 @@ impl AwaitingReport {
         let _ = writeln!(out, "mail_stale_automated: {}", self.mail.stale_automated);
         let _ = writeln!(out, "mail_shared_unread: {}", self.mail.shared_unread);
         let _ = writeln!(out, "mail_partial: {}", self.mail.partial);
+        if let Some(note) = &self.mail.omission {
+            let _ = writeln!(out, "mail_omission: {note}");
+        }
         let _ = writeln!(
             out,
             "mail_shared_scope: {}",
@@ -2955,8 +2960,12 @@ impl AwaitingReport {
             } else {
                 writeln!(
                     w,
-                    "  {} mail view partial: some mail may be missing — `{}`",
+                    "  {} mail view partial: {} — `{}`",
                     crate::glyph(crate::glyphs::Glyph::Warning),
+                    self.mail
+                        .omission
+                        .as_deref()
+                        .unwrap_or("some mail may be missing"),
                     "aida mailbox inbox".cyan(),
                 )?;
                 budget -= 1;
@@ -3273,6 +3282,7 @@ impl AwaitingReport {
                 "shared_unread": self.mail.shared_unread,
                 "shared_scope": self.mail.shared_scope,
                 "partial": self.mail.partial,
+                "omission": self.mail.omission,
                 // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
                 "role_unread": self.mail.role_unread,
                 "role": self.mail.role,
@@ -3568,7 +3578,10 @@ impl AwaitingReport {
         }
         // trace:STORY-1843 | ai:claude
         if self.mail.partial {
-            parts.push("mail view partial".to_string());
+            parts.push(match &self.mail.omission {
+                Some(note) => format!("mail view partial ({note})"),
+                None => "mail view partial".to_string(),
+            });
         }
         // trace:TASK-1146 | ai:claude
         if self.worker_directives.pending > 0 {

@@ -697,6 +697,7 @@ pub(crate) fn collect_mail_channel(
         }
     }
     channel.partial = view.is_partial();
+    channel.omission = view.omission_note();
     channel
 }
 

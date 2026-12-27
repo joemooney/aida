@@ -165,6 +165,11 @@ impl OwnMail {
         matches!(self.coverage, Coverage::Partial { .. })
     }
 
+    // trace:BUG-3032 | ai:codex
+    pub(crate) fn omission_note(&self) -> Option<String> {
+        self.ack_basis.as_ref()?.1.omission_note()
+    }
+
     /// New mail: no read evidence and not archived. A legacy watermark is
     /// not new (passive surfaces stay quiet about historic mail).
     pub(crate) fn unread(&self) -> Vec<&Message> {
@@ -315,6 +320,7 @@ impl OwnMail {
         names.sort();
         names.dedup();
         let mut parts = Vec::new();
+        parts.extend(self.omission_note());
         let exhausted = codes.contains(&SourceErrorCode::OverBudget);
         let show_prune = places.is_some() || !exhausted;
         if let Some(places) = places {
@@ -438,7 +444,7 @@ pub fn explicit_limits() -> ReadLimits {
 
 /// The limits for a passive read.
 pub(crate) fn passive_limits() -> ReadLimits {
-    ReadLimits::with_deadline(Instant::now() + PASSIVE_DEADLINE)
+    ReadLimits::passive(PASSIVE_DEADLINE)
 }
 
 /// Read `audience`'s mail as seen from the checkout `project_root`, with the

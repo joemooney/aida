@@ -104,10 +104,13 @@ pub(crate) fn mailbox_latency_warning_for(
             .min()
             .map(|ts| (now_ms - ts).max(0)),
     };
-    let partial = if view.is_partial() {
-        " (partial view)"
+    let omission = view.omission_note();
+    let partial = if let Some(note) = &omission {
+        format!(" (partial view, {note})")
+    } else if view.is_partial() {
+        " (partial view)".to_string()
     } else {
-        ""
+        String::new()
     };
     if aida_core::mailbox::mailbox_latency_warns(&latency, warn_after_ms) {
         Some(format!(
@@ -115,7 +118,10 @@ pub(crate) fn mailbox_latency_warning_for(
             format_mail_age(latency.oldest_unread_age_ms.unwrap_or(0))
         ))
     } else if view.is_partial() {
-        Some("⚠ mail: view partial — some mail may be missing".to_string())
+        Some(format!(
+            "⚠ mail: view partial — {}",
+            omission.as_deref().unwrap_or("some mail may be missing")
+        ))
     } else {
         None
     }

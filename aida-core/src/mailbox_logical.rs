@@ -35,6 +35,7 @@ use crate::mailbox_delivery::{
 };
 use crate::mailbox_identity::{classified_identities, IdentityClass, MailIdentityFacts};
 use std::cell::{Cell, RefCell};
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::{CStr, CString, OsStr};
 use std::fs::File;
@@ -650,6 +651,7 @@ impl Query {
 /// number of small-file reads (no listing, no git process).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReadLimits {
+    passive: Option<Passive>,
     #[cfg(test)]
     expire_at_retained_checkpoint: Option<usize>,
     pub deadline: Instant,
@@ -667,15 +669,33 @@ pub struct ReadLimits {
     pub receipt_reserve_bytes: u64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Passive {
+    cutoff: Instant,
+    files_left: usize,
+}
+
 impl ReadLimits {
-    /// The bounded foreground profile for an explicit read (2 s). Passive
-    /// callers pass their own shorter deadline.
+    // trace:BUG-3032 | ai:codex
+    pub fn passive(allowance: Duration) -> Self {
+        let start = Instant::now();
+        let mut limits = Self::with_deadline(start + allowance);
+        limits.passive = Some(Passive {
+            cutoff: start + allowance * 3 / 5,
+            files_left: usize::MAX,
+        });
+        limits.max_retained_entries = Some(limits.max_entries);
+        limits
+    }
+
+    /// The bounded foreground profile for an explicit read (2 s).
     pub fn explicit_read() -> Self {
         Self::with_deadline(Instant::now() + Duration::from_secs(2))
     }
 
     pub fn with_deadline(deadline: Instant) -> Self {
         Self {
+            passive: None,
             #[cfg(test)]
             expire_at_retained_checkpoint: None,
             deadline,
@@ -957,6 +977,9 @@ pub enum RetentionCoverage {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogicalSnapshot {
+    /// Listed message files skipped by a passive look, across all sources.
+    pub not_read: usize,
+    pub only_older: bool,
     /// Visible, reconciled records, oldest first.
     pub records: Vec<SnapshotRecord>,
     /// IDs of visible messages whose replicas disagree; never projected.
@@ -998,6 +1021,11 @@ pub struct LogicalSnapshot {
 }
 
 impl LogicalSnapshot {
+    pub fn omission_note(&self) -> Option<String> {
+        let older = if self.only_older { " older" } else { "" };
+        (self.not_read > 0).then(|| format!("{}{older} not read", self.not_read))
+    }
+
     /// Every inventoried source and receipt was observed, and all selected
     /// history was materialized.
     pub fn complete(&self) -> bool {
@@ -1179,7 +1207,9 @@ fn snapshot_for_policy(
             Ok(path) => {
                 let result = read_source(&path, &[".aida", "mailbox"], &mut budget);
                 limit = budget.limit.take();
-                if result.is_err() {
+                if result.is_err() && limits.passive.is_some() {
+                    unsighted = true;
+                } else if result.is_err() {
                     match read_source_deliveries(&path, &[".aida", "mailbox"], &mut budget) {
                         Ok(sidecars) => salvaged.extend(sidecars),
                         Err(_) => unsighted = true,
@@ -1213,6 +1243,22 @@ fn snapshot_for_policy(
         observed.push(obs);
     }
     settle_unstamped_timestamps(&mut observed, local_count);
+    // A sidecar can live in a different checkout from its message.
+    if limits.passive.is_some() {
+        let ids: HashSet<_> = observed
+            .iter()
+            .flatten()
+            .flat_map(|s| s.messages.iter().map(|m| m.message.id.as_bytes().to_vec()))
+            .collect();
+        for (source, report) in observed.iter_mut().zip(&mut sources) {
+            let Some(source) = source else { continue };
+            if let Err(code) = read_deliveries(source, Some(&ids), &mut budget) {
+                report.status = SourceStatus::Error(code);
+                report.limit = budget.limit.take();
+                unsighted = true;
+            }
+        }
+    }
 
     let in_query = |id: &str, thread: &str| match query {
         Query::Inbox | Query::Addressable => true,
@@ -1268,6 +1314,9 @@ fn snapshot_for_policy(
         .filter(|(m, _)| pending_ids.contains(m.id.as_str()) && !m.archived)
         .map(|(m, _)| m)
         .collect();
+    if limits.passive.is_some() {
+        records.reverse();
+    }
     let mut receipts = ReceiptCache::default();
     let mut out_records = Vec::with_capacity(records.len());
     for (mut message, provenance) in records {
@@ -1321,7 +1370,19 @@ fn snapshot_for_policy(
         });
     }
 
+    if limits.passive.is_some() {
+        out_records.reverse();
+    }
     let mut snapshot = LogicalSnapshot {
+        not_read: budget.not_read,
+        only_older: budget.not_read > 0
+            && observed
+                .iter()
+                .flatten()
+                .flat_map(|s| &s.messages)
+                .map(|m| i128::from(m.message.timestamp) * 1_000_000)
+                .min()
+                .is_some_and(|oldest| budget.newest_skipped <= oldest),
         records: out_records,
         history_truncated: false,
         non_archived_history_truncated: false,
@@ -1616,8 +1677,12 @@ fn observation(
 ) -> (SourceStatus, Option<SourceIdentity>, Option<ObservedSource>) {
     match result {
         Ok(Some(obs)) => (
-            SourceStatus::Observed {
-                messages: obs.messages.len(),
+            if obs.skipped {
+                SourceStatus::Error(SourceErrorCode::OverBudget)
+            } else {
+                SourceStatus::Observed {
+                    messages: obs.messages.len(),
+                }
             },
             Some(obs.identity),
             Some(obs),
@@ -1630,6 +1695,9 @@ fn observation(
 // ── Budget ───────────────────────────────────────────────────────────────────
 
 struct Budget {
+    passive: Option<Passive>,
+    not_read: usize,
+    newest_skipped: i128,
     limit: Option<ReadLimit>,
     deadline: Instant,
     max_roots: usize,
@@ -1645,6 +1713,9 @@ struct Budget {
 impl Budget {
     fn new(limits: &ReadLimits) -> Self {
         Self {
+            passive: limits.passive,
+            not_read: 0,
+            newest_skipped: i128::MIN,
             limit: None,
             deadline: limits.deadline,
             max_roots: limits.max_roots,
@@ -1656,6 +1727,17 @@ impl Budget {
             max_message_bytes: limits.max_message_bytes,
             bytes_left: limits.max_total_bytes,
         }
+    }
+
+    fn stop_messages(&mut self) -> bool {
+        let Some(passive) = &mut self.passive else {
+            return false;
+        };
+        if passive.files_left == 0 || Instant::now() >= passive.cutoff {
+            return true;
+        }
+        passive.files_left -= 1;
+        false
     }
 
     fn expired(&mut self) -> bool {
@@ -2024,9 +2106,12 @@ impl PinnedDir {
     }
 
     fn is_symlink(&self, name: &str) -> bool {
-        let Ok(c) = CString::new(name) else {
-            return false;
-        };
+        self.stat(name.as_bytes())
+            .is_some_and(|st| st.st_mode & libc::S_IFMT == libc::S_IFLNK)
+    }
+
+    fn stat(&self, name: &[u8]) -> Option<libc::stat> {
+        let c = CString::new(name).ok()?;
         let mut st: libc::stat = unsafe { std::mem::zeroed() };
         let rc = unsafe {
             libc::fstatat(
@@ -2036,7 +2121,7 @@ impl PinnedDir {
                 libc::AT_SYMLINK_NOFOLLOW,
             )
         };
-        rc == 0 && st.st_mode & libc::S_IFMT == libc::S_IFLNK
+        (rc == 0).then_some(st)
     }
 
     fn metadata(&self) -> Result<std::fs::Metadata, SourceErrorCode> {
@@ -2187,6 +2272,7 @@ struct ObservedMessage {
 }
 
 struct ObservedSource {
+    skipped: bool,
     mailbox: PinnedDir,
     identity: SourceIdentity,
     messages: Vec<ObservedMessage>,
@@ -2336,12 +2422,38 @@ fn read_source_deliveries(
             None => return Ok(Vec::new()),
         }
     }
-    read_sidecars(&dir, budget)
+    read_sidecars(&dir, None, budget)
 }
 
 // The per-file and entry caps bound the extra physical input to one stamp per entry.
 // trace:BUG-2839 | ai:codex
 const SESSION_STAMP_BYTES: usize = 94;
+
+// trace:BUG-3032 | ai:codex
+fn message_files(
+    dir: &PinnedDir,
+    names: Vec<Vec<u8>>,
+    passive: bool,
+) -> Vec<(Reverse<i128>, Vec<u8>)> {
+    let mut files: Vec<_> = names
+        .into_iter()
+        .filter(|name| name.ends_with(b".json") && !name.starts_with(b"."))
+        .map(|name| {
+            // An unknown time must be tried first and cannot prove an older omission.
+            let time = passive
+                .then(|| dir.stat(&name))
+                .flatten()
+                .map_or(i128::MAX, |st| {
+                    i128::from(st.st_mtime) * 1_000_000_000 + i128::from(st.st_mtime_nsec)
+                });
+            (Reverse(time), name)
+        })
+        .collect();
+    if passive {
+        files.sort_unstable();
+    }
+    files
+}
 
 /// Read every top-level `*.json` message under `root/<components…>`.
 /// `Ok(None)` when the mailbox directory (or an ancestor) does not exist.
@@ -2365,9 +2477,16 @@ fn read_source(
     };
     let mut messages = Vec::new();
     let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    for name in budget.names(&dir)? {
-        if !name.ends_with(b".json") || name.starts_with(b".") {
-            continue;
+    let files = message_files(&dir, budget.names(&dir)?, budget.passive.is_some());
+    let mut skipped = false;
+    let mut files = files.into_iter();
+    while let Some((Reverse(time), name)) = files.next() {
+        if budget.stop_messages() {
+            skipped = true;
+            budget.limit = Some(ReadLimit::Time);
+            budget.not_read += 1 + files.len();
+            budget.newest_skipped = budget.newest_skipped.max(time);
+            break;
         }
         if budget.expired() {
             return Err(SourceErrorCode::OverBudget);
@@ -2401,13 +2520,49 @@ fn read_source(
             stamped,
         });
     }
+    let mut source = ObservedSource {
+        skipped,
+        mailbox: dir,
+        identity,
+        messages,
+        deliveries: Vec::new(),
+        handovers: Vec::new(),
+    };
+    if budget.passive.is_none() {
+        read_deliveries(&mut source, None, budget)?;
+    }
+    // Recheck that the path still names the directory that was read.
+    let mut again = PinnedDir::open_root(root)?;
+    for component in components {
+        again = again
+            .child_dir(component)?
+            .ok_or(SourceErrorCode::SourceChanged)?;
+    }
+    if again.metadata().map(|m| (m.dev(), m.ino()))? != (identity.dev, identity.ino) {
+        return Err(SourceErrorCode::SourceChanged);
+    }
+    Ok(Some(source))
+}
+
+fn read_deliveries(
+    source: &mut ObservedSource,
+    ids: Option<&HashSet<Vec<u8>>>,
+    budget: &mut Budget,
+) -> Result<(), SourceErrorCode> {
+    if ids.is_some_and(HashSet::is_empty) {
+        return Ok(());
+    }
     let mut handovers = Vec::new();
-    let deliveries = match dir.child_dir(DELIVERIES_DIR)? {
+    let deliveries = match source.mailbox.child_dir(DELIVERIES_DIR)? {
         Some(sidecars) => {
             // trace:STORY-1843 | ai:claude
             if let Some(handover) = sidecars.child_dir(HANDOVER_DIR)? {
                 for name in budget.names(&handover)? {
                     if !name.ends_with(b".json") || name.starts_with(b".") {
+                        continue;
+                    }
+                    let id = name.split(|&b| b == b'.').next().unwrap_or_default();
+                    if ids.is_some_and(|ids| !ids.contains(id)) {
                         continue;
                     }
                     if budget.expired() {
@@ -2427,27 +2582,13 @@ fn read_source(
                     );
                 }
             }
-            read_sidecars(&sidecars, budget)?
+            read_sidecars(&sidecars, ids, budget)?
         }
         None => Vec::new(),
     };
-    // Recheck that the path still names the directory that was read.
-    let mut again = PinnedDir::open_root(root)?;
-    for component in components {
-        again = again
-            .child_dir(component)?
-            .ok_or(SourceErrorCode::SourceChanged)?;
-    }
-    if again.metadata().map(|m| (m.dev(), m.ino()))? != (identity.dev, identity.ino) {
-        return Err(SourceErrorCode::SourceChanged);
-    }
-    Ok(Some(ObservedSource {
-        mailbox: dir,
-        identity,
-        messages,
-        deliveries,
-        handovers,
-    }))
+    source.deliveries = deliveries;
+    source.handovers = handovers;
+    Ok(())
 }
 
 // ── Naming refused entries ──────────────────────────────────────────────────
@@ -2736,6 +2877,10 @@ fn delivery_gates(
     let mut retained_open_error = None;
     let mut unexamined = HashSet::new();
     if let (false, Some(common)) = (wanted.is_empty(), &ctx.repository) {
+        let deadline = budget.deadline;
+        if let Some(passive) = budget.passive {
+            budget.deadline -= deadline.saturating_duration_since(passive.cutoff) / 2;
+        }
         match RetainedDeliveries::open(common.path(), budget) {
             Ok(retained) => {
                 // Only a complete listing, read in time, can rule out a retained record.
@@ -2782,6 +2927,7 @@ fn delivery_gates(
                 }
             }
         }
+        budget.deadline = deadline;
     }
     let retained_limit = budget.limit.take();
     let mut missing_seat_sidecars = Vec::new();
@@ -2997,6 +3143,7 @@ impl RetainedDeliveries {
 /// Parse every `<message-id>.json` sidecar in a `.deliveries/` directory.
 fn read_sidecars(
     sidecars: &PinnedDir,
+    ids: Option<&HashSet<Vec<u8>>>,
     budget: &mut Budget,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
     let mut out = Vec::new();
@@ -3007,6 +3154,9 @@ fn read_sidecars(
         else {
             continue;
         };
+        if ids.is_some_and(|ids| !ids.contains(stem)) {
+            continue;
+        }
         if budget.expired() {
             return Err(SourceErrorCode::OverBudget);
         }
