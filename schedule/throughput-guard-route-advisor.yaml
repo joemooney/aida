@@ -1,14 +1,7 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-27T13:16:34.580783871Z
+last_run: 2026-12-27T16:47:27.380531102Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6636 is approved at d5204df6 but its CI is red (Build (ubuntu-latest) run 52136706022 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 52136706022 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 22 min; failing tests: agent_registry_root::bug_2212_agent_ls_namespace_tests::agent_list_json_registry_completeness; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/agent_registry_root.rs`, which failing test `agent_registry_root::bug_2212_agent_ls_namespace_tests::agent_list_json_registry_completeness` of `CI (lib-1)` covers (matched by module path) -> route rework of #6636 for the failing tests'
-due_since: 2026-12-27T16:46:33.381479440Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-27T16:46:33Z
-  job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6636 is approved at d5204df6 but its CI is red (Build (ubuntu-latest) run 52136706022 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (lib-1) run 52136706022 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 22 min; failing tests: agent_registry_root::bug_2212_agent_ls_namespace_tests::agent_list_json_registry_completeness; the change plausibly caused it: the log of `Build (ubuntu-latest)` names no failing test; the change touches `aida-cli-lib/src/agent_registry_root.rs`, which failing test `agent_registry_root::bug_2212_agent_ls_namespace_tests::agent_list_json_registry_completeness` of `CI (lib-1)` covers (matched by module path) -> route rework of #6636 for the failing tests'
