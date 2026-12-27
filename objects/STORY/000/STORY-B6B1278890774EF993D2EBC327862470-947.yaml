@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:19:11.097418927Z
+modified_at: 2026-12-27T22:19:12.352425715Z
 req_type: Story
 tags:
 - area:forge
@@ -98,6 +98,15 @@ comments:
   modified_at: 2026-12-27T22:15:54.191690722Z
   session_id: 01a2b953b821
   harness_version: codex-cli 0.167.0
+- id: 01a2b996-1d54-7500-a493-77f55db47317
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 15:19): the limits that the brief sets on purpose now stand in the description, under the criteria.
+    Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
+  created_at: 2026-12-27T22:19:12.352425715Z
+  modified_at: 2026-12-27T22:19:12.352425715Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe
