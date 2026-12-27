@@ -10,12 +10,12 @@ description: |
   - One explicit option copies all the same, for one call.
   - Without the setting, or with `true`, nothing changes.
   - `aida mailbox list`, `inbox`, `send` and `wake-snapshot` do not change.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-27T00:17:38.923548418Z
+modified_at: 2026-12-27T00:26:31.049701526Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c72dd18
@@ -100,6 +100,12 @@ comments:
   modified_at: 2026-12-27T00:17:38.923548418Z
   session_id: 01a2b4ca7b6c
   harness_version: codex-cli 0.167.0
+- id: 01a2b4e4-4f09-7d91-a3df-9b25dd79cd7d
+  author: aida-publication-done
+  content: Implementer push f98cbd8db2a7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T00:26:31.049701070Z
+  modified_at: 2026-12-27T00:26:31.049701070Z
+  session_id: 01a2b4ca7b6c
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
   author: aida-session-start
@@ -145,6 +151,14 @@ history:
   session_id: 01a2b4ca7b6c
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b4e4-4f09-7d91-a3df-9b1e5a46efc4
+  author: aida-publication-done
+  timestamp: 2026-12-27T00:26:31.049699441Z
+  session_id: 01a2b4ca7b6c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
