@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T20:49:04.957958513Z
+modified_at: 2026-12-27T21:00:18.862745268Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -156,6 +156,12 @@ comments:
   modified_at: 2026-12-27T20:49:04.957958513Z
   session_id: 01a2b909a54f
   harness_version: codex-cli 0.167.0
+- id: 01a2b94d-e22e-7e22-b0df-70c479b23819
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4489-reconcile-read` at head `019c62e3ce041668821541941183a86ca1a37840`.'
+  created_at: 2026-12-27T21:00:18.862741472Z
+  modified_at: 2026-12-27T21:00:18.862741472Z
+  session_id: 01a2b909a54f
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
