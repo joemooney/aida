@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:50:58.966555624Z
-modified_at: 2026-12-27T10:34:11.574162235Z
+modified_at: 2026-12-27T10:35:14.542808585Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -46,6 +46,12 @@ comments:
   content: Implementer push 76e9faaa2c4e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T10:33:29.890216726Z
   modified_at: 2026-12-27T10:33:29.890216726Z
+  session_id: 01a2b6c9a85e
+- id: 01a2b711-9cee-7422-a282-5795e0028c49
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3046-no-train-on-gitlab` at head `76e9faaa2c4e5f42e4107fc03ab892e54036e7ac`.'
+  created_at: 2026-12-27T10:35:14.542805363Z
+  modified_at: 2026-12-27T10:35:14.542805363Z
   session_id: 01a2b6c9a85e
 history:
 - id: 01a2b6c9-e6e0-7bf2-9365-5e3640eaac7d
