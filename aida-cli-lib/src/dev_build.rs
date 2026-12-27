@@ -920,6 +920,22 @@ pub(crate) fn run_dev_build_with(
     let mut candidates: Vec<PathBuf> = LIVE_BINARIES.iter().map(|n| layout.link(n)).collect();
     candidates.extend(steps.path_aida());
     let exposed = live_binaries_in_target(layout, &candidates);
+    // A full clean also deletes the retired aida-server an old link names; a
+    // plain build no longer writes that file. trace:STORY-3962 | ai:claude
+    let server_note = live_binaries_in_target(layout, &[layout.link("aida-server")])
+        .first()
+        .filter(|_| opts.clean == Some(DevCleanMode::Full))
+        .map(|(link, real)| {
+            format!(
+                "\n  {} -> {}\nAIDA no longer builds aida-server, and `--install-links` leaves \
+                 this link alone; remove the link if nothing uses it any more.",
+                link.display(),
+                real.display()
+            )
+        });
+    if let (true, Some(note)) = (exposed.is_empty(), &server_note) {
+        bail!("refusing --clean=full: `cargo clean` would delete this link's file:{note} Nothing was changed.");
+    }
     if !exposed.is_empty() {
         let list = exposed
             .iter()
@@ -932,7 +948,8 @@ pub(crate) fn run_dev_build_with(
                  and `cargo clean` would delete it for every session until the build finishes \
                  (or for good if the build fails):\n{list}\n\
                  Run `aida dev build --install-links` first (from a clean `main` in the primary \
-                 checkout) so the PATH points at the live directory, then retry. Nothing was changed."
+                 checkout) so the PATH points at the live directory, then retry. Nothing was changed.{}",
+                server_note.unwrap_or_default()
             );
         }
         writeln!(
@@ -1692,7 +1709,9 @@ pub(crate) fn recover_live_dir_with_steps(
         let marked = swap.join(ROLLBACK_MARKER).exists();
         let swapped = !layout.prev("aida").exists() || (marked && !swap.join("aida").is_file());
         settle_records(layout, &swap, swapped, &mut |_| Ok(()))?;
-        for name in LIVE_BINARIES {
+        // A legacy pair parks its retired aida-server too; never lose it.
+        // trace:STORY-3962 | ai:claude
+        for name in LIVE_BINARIES.into_iter().chain(["aida-server"]) {
             let parked = swap.join(name);
             if parked.is_file() && !layout.prev(name).exists() {
                 std::fs::create_dir_all(layout.prev_dir())?;

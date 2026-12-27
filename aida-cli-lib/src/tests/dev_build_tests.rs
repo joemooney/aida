@@ -3424,3 +3424,116 @@ fn task_2161_absent_and_malformed_config_keep_clean_main() {
         assert_eq!(RealSteps.promote_from(repo).unwrap(), CleanMain);
     }
 }
+
+// --- STORY-3962: the retired aida-server ------------------------------------------
+// trace:STORY-3962 | ai:claude
+
+/// Two generations from before the inventory: only `aida` and `aida-server`.
+fn legacy_server_pairs(f: &Fixture) {
+    for (dir, tag) in [(f.layout.live_dir.clone(), "A"), (f.layout.prev_dir(), "B")] {
+        for n in ["aida", "aida-server"] {
+            write(&dir.join(n), &format!("{tag}-{n}"));
+        }
+    }
+}
+
+#[test]
+fn story_3962_interrupted_legacy_rollback_keeps_the_retired_server() {
+    let f = fixture();
+    legacy_server_pairs(&f);
+    let mut total = 0;
+    rollback_with_steps(&f.layout, &mut |_| {
+        total += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert!(total > 0);
+    for crash_at in 1..=total {
+        let f = fixture();
+        legacy_server_pairs(&f);
+        let mut seen = 0;
+        let r = rollback_with_steps(&f.layout, &mut |_| {
+            seen += 1;
+            if seen == crash_at {
+                bail!("simulated crash")
+            }
+            Ok(())
+        });
+        assert!(r.is_err(), "crash after step {crash_at}");
+        recover(&f);
+        for n in ["aida", "aida-server"] {
+            let mut both = [read(&f.layout.live(n)), read(&f.layout.prev(n))];
+            both.sort();
+            let ctx = format!("crash after step {crash_at} of {total}: {n}");
+            assert_eq!(both, [format!("A-{n}"), format!("B-{n}")], "{ctx}");
+        }
+        rollback(&f.layout).unwrap();
+    }
+}
+
+/// The old installed `aida-server` link points at a file in target/agent.
+fn server_link_into_target(layout: &DevLayout) {
+    write(&layout.built("aida-server"), "OLD-aida-server");
+    fs::create_dir_all(&layout.link_dir).unwrap();
+    std::os::unix::fs::symlink(layout.built("aida-server"), layout.link("aida-server")).unwrap();
+}
+
+fn full_clean() -> DevBuildOptions {
+    DevBuildOptions {
+        clean: Some(DevCleanMode::Full),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn story_3962_clean_full_refuses_for_the_old_server_link_alone() {
+    let f = fixture();
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let err = format!("{:#}", run(&f, &full_clean(), &mut steps).0.unwrap_err());
+    let link = f.layout.link("aida-server").display().to_string();
+    assert!(
+        err.contains("refusing --clean=full") && err.contains(&link),
+        "{err}"
+    );
+    assert!(err.contains("AIDA no longer builds aida-server"), "{err}");
+    assert!(
+        !err.contains("Run `aida dev build --install-links` first"),
+        "{err}"
+    );
+    assert!(!steps.called("clean_full") && !steps.called("build"));
+    assert_eq!(read(&f.layout.built("aida-server")), "OLD-aida-server");
+}
+
+#[test]
+fn story_3962_plain_build_does_not_warn_about_the_old_server_link() {
+    let f = fixture();
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let (r, out) = run(&f, &DevBuildOptions::default(), &mut steps);
+    r.unwrap();
+    assert!(steps.called("build"));
+    assert!(
+        !out.contains("lives in this build's target dir") && !out.contains("aida-server"),
+        "{out}"
+    );
+}
+
+#[test]
+fn story_3962_clean_full_names_both_when_both_links_are_in_target() {
+    let f = fixture();
+    link_into_target(&f.layout);
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let err = format!("{:#}", run(&f, &full_clean(), &mut steps).0.unwrap_err());
+    assert!(
+        err.contains("Run `aida dev build --install-links` first"),
+        "{err}"
+    );
+    assert!(err.contains("AIDA no longer builds aida-server"), "{err}");
+    assert!(
+        err.contains(&f.layout.link("aida-server").display().to_string()),
+        "{err}"
+    );
+    assert!(!steps.called("clean_full"));
+}
