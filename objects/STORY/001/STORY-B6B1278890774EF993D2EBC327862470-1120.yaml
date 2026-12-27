@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T19:46:09.260083405Z
+modified_at: 2026-12-27T20:49:04.957958513Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -140,6 +140,22 @@ comments:
   modified_at: 2026-12-27T19:43:46.692268420Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b943-9a3b-7ff2-bc48-5f078cb4454e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 46edb80b2bdbad9bf4b16977d869bc028c7d8542 and the pending native edit against origin/main for PR 6642. The launcher merge follows 03115ef884c4. Only reconcile_report.rs changed.
+
+    Round 1 behavioral evidence
+    - Lines 55–69 use the object writer’s canonical ID and retain the UUID check. The mixed-store test at 268 compares full-load order and watches selected files. Removing canonicalization opened unrelated YAML and failed the test.
+    - Lines 22–28 retry the full read and reject skipped YAML. The recovery test at 437 restores bytes without committing. Removing fallback broke recovery. Removing the count check hid damaged objects in both cold and warm fixtures.
+    - The zero, two and 1,000-object cases passed. The 1,000-object test at 351 checks mismatched UUIDs and missing keys. The full reader warns and omits unreadable files, so a count discrepancy keeps the diagnostic.
+
+    The tick at maintenance_schedule.rs:1122 remains the sole caller. A concurrent object change during fallback can produce a count mismatch and a diagnostic until the next tick. Custom labels over InProgress and uncommitted manual edits remain deferred. All 51 fast gates, 58 CI guards, 83 CLI guards and the final five story_4489 tests passed.
+  created_at: 2026-12-27T20:49:04.957958513Z
+  modified_at: 2026-12-27T20:49:04.957958513Z
+  session_id: 01a2b909a54f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
