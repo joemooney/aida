@@ -16,8 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:57:29.638919724Z
-modified_at: 2026-12-27T14:27:10.304451915Z
+modified_at: 2026-12-27T14:28:06.765828755Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2b7e6-636e-7212-9d4a-55d63c2d98d3
+  created_at: 2026-12-27T14:28:06.765810704Z
+  created_by: dirtlab
 comments:
 - id: 01a2b7c7-967e-70b0-878c-24d13c921ae9
   author: dirtlab
@@ -68,6 +74,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b7e6-dc4e-7f31-8bb1-93b6de568ff8
+  author: dirtlab
+  timestamp: 2026-12-27T14:28:09.934226407Z
+  session_id: 01a2b79dd492
+  changes: []
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
