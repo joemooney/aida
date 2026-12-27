@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-25T07:35:48.324978525Z
+modified_at: 2026-12-27T12:20:23.559551232Z
 req_type: Story
 tags:
 - architecture
@@ -1788,6 +1788,12 @@ comments:
     A reference merge (commit a627a1b3acf2, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T07:35:48.324973038Z
   modified_at: 2026-12-25T07:35:48.324973038Z
+- id: 01a2b771-e294-7e92-8fa3-bbda6ba62605
+  author: joe
+  content: 'Operator decision, 2026-12-27: the TUI and all web parts leave the core as well. This replaces the sentence in the description that the TUI stays (EPIC-29). Measured on main today (Rust source, tests included): aida-cli-lib 52.4 MB of about 64 MB, aida-core 7.7, aida-tui 1.2, aida-server 0.5. The TUI and the server depend only on aida-core; aida-cli-lib depends on aida-tui. Order proposed by the advisor: server and web client first (no crate depends on them), then the TUI. Moving the command line itself out is also wanted; how (own repository, or first a cut inside this one between engine and commands) needs a sketch, because aida-cli-lib holds the gates, landing and sessions, which must not exist twice.'
+  created_at: 2026-12-27T12:20:23.559551232Z
+  modified_at: 2026-12-27T12:20:23.559551232Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
