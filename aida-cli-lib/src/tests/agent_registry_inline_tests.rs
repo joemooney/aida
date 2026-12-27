@@ -1859,6 +1859,65 @@ fn pid_has_ancestor_detects_live_child_parent() {
     let _ = child.wait();
 }
 
+// trace:BUG-3051 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3051_launcher_keeps_its_role_and_spec_on_mcp_heartbeat() {
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_SESSION_ROLE", "implementer"),
+        ("AIDA_SESSION_SCOPE", "BUG-3051"),
+    ]);
+    let binary = AgentBinaryIdentity::new("test".into(), "abc".into());
+    for (role, spec) in [
+        (Some("product"), None),
+        (None, None),
+        (Some("reviewer"), Some("TASK-1")),
+    ] {
+        let root = TempDir::new().unwrap();
+        let mut launcher = entry_with(std::process::id(), Utc::now() - Duration::hours(1));
+        launcher.agent_type = detect_agent_type();
+        launcher.id = agent_id(&launcher.agent_type, launcher.pid);
+        launcher.worktree_path = root.path().to_path_buf();
+        launcher.source = "agent-launcher".into();
+        launcher.role = role.map(str::to_string);
+        launcher.current_spec = spec.map(str::to_string);
+        write_entry(root.path(), &launcher).unwrap();
+
+        touch_mcp_agent(root.path(), &binary).unwrap();
+        let rows = load_entries(root.path());
+        assert_eq!(rows.len(), 1);
+        let row = &rows[0].1;
+        assert_eq!(row.source, "agent-launcher");
+        assert_eq!(row.role.as_deref(), role);
+        assert_eq!(row.current_spec.as_deref(), spec);
+        assert!(row.last_active_at > launcher.last_active_at);
+        assert_eq!(row.binary_version.as_deref(), Some("test"));
+        assert_eq!(row.build_sha.as_deref(), Some("abc"));
+    }
+}
+
+// trace:BUG-3051 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3051_standalone_mcp_uses_environment_and_retains_missing_values() {
+    let root = TempDir::new().unwrap();
+    let binary = AgentBinaryIdentity::new("test".into(), "abc".into());
+    let mut env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_SESSION_ROLE", "implementer"),
+        ("AIDA_SESSION_SCOPE", "BUG-3051"),
+    ]);
+    let created = touch_mcp_agent(root.path(), &binary).unwrap();
+    assert_eq!(created.source, "mcp");
+    assert_eq!(created.role.as_deref(), Some("implementer"));
+    assert_eq!(created.current_spec.as_deref(), Some("BUG-3051"));
+
+    env.unset_key("AIDA_SESSION_ROLE");
+    env.unset_key("AIDA_SESSION_SCOPE");
+    let refreshed = touch_mcp_agent(root.path(), &binary).unwrap();
+    assert_eq!(refreshed.role, created.role);
+    assert_eq!(refreshed.current_spec, created.current_spec);
+}
+
 // STORY-528: pause then resume roundtrips through the on-disk record.
 #[test]
 fn pause_then_resume_roundtrips() {
