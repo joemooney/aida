@@ -32,8 +32,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:10:27.224301572Z
-modified_at: 2026-12-26T23:10:27.224301572Z
+modified_at: 2026-12-27T14:09:46.681127880Z
 req_type: Story
+comments:
+- id: 01a2b7d6-07d1-7ec0-b673-b26dc401734a
+  author: joe
+  content: 'Found on 2026-12-27 07:10: the public address of the showcase (https://joemooney.github.io/aida/) answers 404; Pages is switched off for the GitHub project. Whether on purpose is not recorded in this spec. Two files still call it the live website: README.md line 91 and docs/showcase/README.md (section Public GitHub Pages site). The project aida-library waits for a valid address. Smallest step independent of this story: take the dead link out of the two files.'
+  created_at: 2026-12-27T14:09:46.681127880Z
+  modified_at: 2026-12-27T14:09:46.681127880Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b4d7-4aa7-74f2-bfe4-050df1c2ae30
   author: joe
