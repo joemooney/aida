@@ -1084,6 +1084,52 @@ fn pending(r: &MailRepo, audience: &ResolvedAudience) -> usize {
     taken.unwrap().1.pending_deliveries.len()
 }
 
+// trace:BUG-3038 | ai:codex
+#[test]
+fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
+    use crate::awaiting_you::AwaitingReport;
+
+    let r = mail_repo();
+    let _env = d1_env();
+    queue_role_mail(&r.sib, "waiting", 10);
+    let audience = register_self_as_reviewer(&r.main);
+    let collect = |bind| AwaitingReport {
+        mail: crate::collect_mail_channel(
+            &r.main,
+            None,
+            &crate::collect_mail_identity_facts_in(Some(&r.main)),
+            &passive_limits(),
+            bind,
+        ),
+        ..Default::default()
+    };
+    let status = collect(None);
+    assert_eq!(status.total(), 1);
+    assert_eq!(status.mail.role_queued, 1);
+    assert_eq!(status.mail.role_unread, 0);
+    assert_eq!(pending(&r, &audience), 1);
+    let compact = status.compact_line().unwrap();
+    assert_eq!(
+        compact
+            .matches("1 mail waits for your role — `aida mailbox inbox`")
+            .count(),
+        1
+    );
+    assert!(status.mail_preview_lines().is_empty());
+    assert!(crate::statusbar_cmd::you_channels(&status).is_empty());
+
+    let notice = collect(Some(BindWait::Notice));
+    assert_eq!(pending(&r, &audience), 0);
+    assert_eq!(notice.mail.role_queued, 0);
+    assert_eq!(notice.mail.role_unread, 1);
+    assert!(!notice.compact_line().unwrap().contains("for your role"));
+    assert_eq!(notice.mail_preview_lines().len(), 1);
+    assert!(!notice.render_agent_view().contains("mail_role_queued"));
+    let mut human = Vec::new();
+    notice.render(false, &mut human).unwrap();
+    assert!(!String::from_utf8(human).unwrap().contains("for your role"));
+}
+
 // F4 happy path through the adapter: an owning reader binds queued role mail
 // from an explicit read and from the notice, and the re-taken view shows it
 // as delivered to its UUID.

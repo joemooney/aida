@@ -696,6 +696,8 @@ pub(crate) fn collect_mail_channel(
             });
         }
     }
+    // trace:BUG-3038 | ai:codex — count only deliveries still queued after this read.
+    channel.role_queued = view.pending_deliveries();
     channel.partial = view.is_partial();
     channel
 }
