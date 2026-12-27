@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T18:01:42.349702841Z
+modified_at: 2026-12-27T19:17:56.937297407Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -55,6 +55,26 @@ comments:
   modified_at: 2026-12-27T13:57:17.462909645Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b8f0-2ab5-7043-aab9-c129375f67df
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b298c35b548d26e40d9b9ad8e534eef5029ccf35 and pending native diff against origin/main. The branch had no prior commits or untracked additions. Only aida-cli-lib/src/reconcile_report.rs changed, with 40 added program lines plus tests.
+
+    Slice selection and output [evidence: behavioral-test] lines 18–70 and 261–303. The mixed fixture passed on the original code and the replacement. It forces the first object to be older than the second, checks exact text and order, and excludes deferred, archived and epic work. The sole production caller is maintenance_schedule.rs:1122. No script or Python test consumes moved text.
+
+    Freshness and failures [evidence: behavioral-test] lines 309–444. The cold, old-schema and behind-cache cases include a foreign refresh holder. The 1,000-object test watches actual YAML opens. Corrupt selected files, UUID substitution, a missing selected path with unchanged file count and an incomplete rebuild each require a store diagnostic. The separate full-load, silent-skip and missing-filter mutations failed. The archive mutation initially survived, so I added the mixed fixture's file-open assertion and confirmed that it caught the omission.
+
+    Measurement [evidence: manual-inspection] Temporary agent build and 5,000 generated specs. Median warm report 0.019906 CPU seconds and two YAML opens. Original bulk load 0.096456 CPU seconds and 5,000 YAML opens. Stub forge and minimal registry limit attribution to the measured steps. The detailed table is in the publication body.
+
+    Adversarial probes covered normalized status spelling, case-sensitive filenames, UUID mismatch, legacy schema, 0/1/many selections and a concurrent refresh holder. No new parser or authority path. The inventory check covers skipped files on rebuild. A current cache can still miss an out-of-band status edit with unchanged Git HEAD. Cold rebuilds can read the entire store. The existing scheduler-wide acceptance criteria remain outside this slice.
+
+    Final checks passed including 51 FAST gates, 58 CI guard tests, 83 CLI guard tests and all five story_4489 tests. Pending file blob 63be31909a76b0798ac3c163a1c893718ecf2140.
+  created_at: 2026-12-27T19:17:56.937297407Z
+  modified_at: 2026-12-27T19:17:56.937297407Z
+  session_id: 01a2b8a97289
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
