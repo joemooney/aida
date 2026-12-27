@@ -19,12 +19,12 @@ description: |
   - The upgrade script of v0.17.0, run on a bundle built as release.yml builds it, ends with 0 and installs the new `aida`.
   - The new upgrade script and `install.sh`, run on the same bundle, do not install that file and do not touch an `aida-server` that is already there.
   - No release is published before this is solved.
-status: InProgress
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T17:20:53.453659554Z
-modified_at: 2026-12-27T21:40:08.652831787Z
+modified_at: 2026-12-27T21:40:11.521570863Z
 req_type: Bug
 comments:
 - id: 01a2b972-4e6f-76d1-a2df-4868202ff427
@@ -52,6 +52,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b972-6481-7b80-a238-893ebde4c6ee
+  author: joe
+  timestamp: 2026-12-27T21:40:11.521564883Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
@@ -60,3 +68,6 @@ filed_at:
   aida_build_sha: 3c632984e95
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T21:40:11.369105827Z
