@@ -2027,6 +2027,15 @@ fn bug_2975_load_origin_ports() {
     }
 }
 
+#[cfg(unix)]
+fn fake_glab_listing(root: &Path, host: &str, rows: &str) {
+    let glab = format!(
+        "#!/bin/sh\n[ \"$GITLAB_HOST\" = {host} ] && [ \"$4\" = projects/g%2Frepo/merge_requests ] && touch listed && echo '{rows}'\n"
+    );
+    crate::test_exec::write_executable(&root.join("glab"), &glab);
+}
+
+#[cfg(unix)]
 #[test]
 fn bug_2975_open_change_count_uses_api_hostname() {
     if crate::test_env::run_path_isolated_test() {
@@ -2037,11 +2046,161 @@ fn bug_2975_open_change_count_uses_api_hostname() {
     let rows = serde_json::to_string(&page.as_array().unwrap()[..2]).unwrap();
     let config = "[remote \"origin\"]\nurl=ssh://git@gitlab.example.test:2222/g/repo.git\n";
     std::fs::write(root.path().join(".git/config"), config).unwrap();
-    let glab = format!("#!/bin/sh\n[ \"$GITLAB_HOST\" = gitlab.example.test ] && echo '{rows}'\n");
-    crate::test_exec::write_executable(&root.path().join("glab"), &glab);
+    fake_glab_listing(root.path(), "gitlab.example.test", &rows);
     let path = format!("{}:/usr/bin:/bin", root.path().display());
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
     assert_eq!(crate::land::open_change_count(root.path()).unwrap(), 2);
+}
+
+// trace:STORY-3699 | ai:codex
+fn story_3699_repo() -> tempfile::TempDir {
+    use crate::test_git::submodule::{git, repo};
+    let tmp = repo();
+    let root = tmp.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let url = "https://git.example.test/g/repo.git";
+    git(root, &["remote", "add", "origin", url]);
+    tmp
+}
+
+#[test]
+fn story_3699_configured_gitlab_pins_the_origin() {
+    use crate::review_watch::forge::Repository;
+    use crate::test_git::submodule::git;
+    let tmp = story_3699_repo();
+    let root = tmp.path();
+    let config = root.join(".aida/config.toml");
+    for remote in [
+        "https://git.example.test/g/repo.git",
+        "git@git.example.test:g/repo.git",
+        "ssh://git@git.example.test:2222/g/repo.git",
+    ] {
+        git(root, &["remote", "set-url", "origin", remote]);
+        for doc in [
+            "[forge]\nprovider = \"gitlab\"",
+            "forge.provider = \"gitlab\"",
+            "forge = { provider = \"gitlab\" }",
+        ] {
+            std::fs::write(&config, doc).unwrap();
+            let pinned = Repository::load(root).unwrap();
+            assert_eq!(pinned.identity, "gitlab:git.example.test/g/repo");
+            assert_eq!(
+                pinned.origin_parts(),
+                ("git.example.test", "g/repo", remote)
+            );
+            assert_eq!(std::fs::read_to_string(&config).unwrap(), doc);
+        }
+    }
+}
+
+#[test]
+fn story_3699_fallback_and_config_errors_on_recognized_origins() {
+    use crate::review_watch::forge::Repository;
+    use crate::test_git::submodule::git;
+    let tmp = story_3699_repo();
+    let root = tmp.path();
+    let config = root.join(".aida/config.toml");
+    let refusal = || {
+        Repository::load(root)
+            .err()
+            .expect("expected refusal")
+            .to_string()
+    };
+    assert!(refusal().contains("needs a recognized GitHub or GitLab origin"));
+    std::fs::write(&config, "[forge]\n").unwrap();
+    assert!(refusal().contains("needs a recognized GitHub or GitLab origin"));
+    std::fs::write(&config, "forge.provider = ' GH '").unwrap();
+    assert_eq!(
+        Repository::load(root).unwrap().identity,
+        "github:git.example.test/g/repo"
+    );
+    std::fs::remove_file(&config).unwrap();
+    for (host, kind) in [("gitlab.com", "gitlab"), ("github.com", "github")] {
+        let url = format!("https://{host}/g/repo.git");
+        git(root, &["remote", "set-url", "origin", &url]);
+        let identity = format!("{kind}:{host}/g/repo");
+        assert_eq!(Repository::load(root).unwrap().identity, identity);
+        let doc = "forge.provider = 'pure-git'";
+        std::fs::write(&config, doc).unwrap();
+        assert_eq!(Repository::load(root).unwrap().identity, identity);
+        assert_eq!(std::fs::read_to_string(&config).unwrap(), doc);
+        let other = if kind == "github" { "gitlab" } else { "github" };
+        std::fs::write(&config, format!("forge.provider = '{other}'")).unwrap();
+        let error = refusal();
+        assert!(error.contains(other) && error.contains(kind), "{error}");
+        std::fs::remove_file(&config).unwrap();
+    }
+    for (doc, reason) in [
+        ("[forge", "unparseable config"),
+        ("forge.provider = 1", "not a string"),
+        ("forge.provider = 'other'", "unrecognized forge provider"),
+    ] {
+        std::fs::write(&config, doc).unwrap();
+        let error = refusal();
+        assert!(
+            error.contains(reason) && error.contains("config.toml"),
+            "{error}"
+        );
+    }
+    std::fs::remove_file(&config).unwrap();
+    std::fs::create_dir(&config).unwrap();
+    assert!(refusal().contains("could not read"));
+}
+
+#[cfg(unix)]
+#[test]
+fn story_3699_land_stalls_uses_pinned_glab_and_refuses_conflicts_before_contact() {
+    use crate::test_git::submodule::git;
+    let tmp = story_3699_repo();
+    let root = tmp.path();
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[forge]\nprovider = 'gitlab'",
+    )
+    .unwrap();
+    fake_glab_listing(root, "git.example.test", "[]");
+    crate::test_exec::write_executable(&root.join("gh"), "#!/bin/sh\ntouch contacted\nexit 1\n");
+    let run = || {
+        std::process::Command::new(crate::test_exec::matching_aida_cli())
+            .current_dir(root)
+            .env_clear()
+            .env("HOME", root)
+            .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+            .args(["land", "stalls", "--json"])
+            .output()
+            .unwrap()
+    };
+    let output = run();
+    assert!(output.status.success(), "{output:?}");
+    let _: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(root.join("listed").exists());
+
+    crate::test_exec::write_executable(&root.join("glab"), "#!/bin/sh\ntouch contacted\nexit 1\n");
+    git(
+        root,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/g/repo.git",
+        ],
+    );
+    let output = run();
+    assert!(!output.status.success());
+    let error = std::str::from_utf8(&output.stdout).unwrap();
+    assert!(
+        error.contains("provider gitlab") && error.contains("origin identifies github"),
+        "{error} {output:?}"
+    );
+    assert!(!root.join("contacted").exists());
 }
 
 // Page one is read, page two's own bounded read times out before the outer

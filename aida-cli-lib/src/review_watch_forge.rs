@@ -195,7 +195,15 @@ impl Repository {
     pub fn load(root: &Path) -> Result<Self> {
         let remote = git(root, &["remote", "get-url", "origin"])?;
         let remote = remote.trim().to_string();
-        let kind = crate::forge::detect_forge_kind(&remote);
+        // trace:STORY-3699 | ai:codex
+        let kind = crate::forge::checked_forge_kind(root).map_err(anyhow::Error::msg)?;
+        let detected = crate::forge::detect_forge_kind(&remote);
+        anyhow::ensure!(
+            detected == ForgeKind::None || detected == kind,
+            "review-watch refused configured forge provider {}: origin identifies {}",
+            kind.config_token(),
+            detected.config_token()
+        );
         anyhow::ensure!(
             matches!(kind, ForgeKind::GitHub | ForgeKind::GitLab),
             "review-watch needs a recognized GitHub or GitLab origin"
