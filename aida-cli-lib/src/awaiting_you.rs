@@ -969,7 +969,7 @@ pub(crate) struct MailChannel {
     /// direct mail for the seat, so it never reads as `shared` noise.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
     pub role_unread: usize,
-    /// Deliveries waiting for this session's role, separate from unread mail.
+    /// Deliveries waiting for this session, including role and seat mail.
     // trace:BUG-3038 | ai:codex
     pub role_queued: usize,
     /// The role `role_unread` counts, e.g. `advisor`.
@@ -987,12 +987,15 @@ pub(crate) struct MailChannel {
     pub stale_automated: usize,
 }
 
+// trace:BUG-3038 | ai:codex
+const QUEUED_MAIL_CMD: &str = "aida mailbox inbox";
+
 impl MailChannel {
     fn queued_line(&self) -> Option<String> {
         let n = self.role_queued;
         (n > 0).then(|| {
             let count = pluralize(n, "mail waits", "mails wait");
-            format!("{count} for your role — `aida mailbox inbox`")
+            format!("{count} for you — `{QUEUED_MAIL_CMD}`")
         })
     }
 
@@ -2050,6 +2053,7 @@ impl AwaitingReport {
         let _ = writeln!(out, "mail_role_unread: {}", self.mail.role_unread);
         if self.mail.role_queued > 0 {
             let _ = writeln!(out, "mail_role_queued: {}", self.mail.role_queued);
+            let _ = writeln!(out, "mail_role_queued_cmd: {QUEUED_MAIL_CMD}");
         }
         let _ = writeln!(
             out,
@@ -3253,7 +3257,7 @@ impl AwaitingReport {
     /// Machine-readable JSON shape for `--json` consumers. Stable contract:
     /// adding a field is non-breaking; renaming or removing is breaking.
     pub fn to_json(&self) -> serde_json::Value {
-        serde_json::json!({
+        let mut report = serde_json::json!({
             "total": self.total(),
             "completion_withheld": self.completion_withheld,
             "idle_eligible": self.idle_eligible,
@@ -3295,7 +3299,6 @@ impl AwaitingReport {
                 "partial": self.mail.partial,
                 // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
                 "role_unread": self.mail.role_unread,
-                "role_queued": self.mail.role_queued,
                 "role": self.mail.role,
                 "previews": self.mail.previews.iter().map(MailPreview::to_json).collect::<Vec<_>>(),
                 "overdue_requests": self.mail.overdue_requests.iter().map(MailPreview::to_json).collect::<Vec<_>>(),
@@ -3421,7 +3424,12 @@ impl AwaitingReport {
                 "reason": j.reason,
                 "log": j.output,
             })).collect::<Vec<_>>(),
-        })
+        });
+        if self.mail.role_queued > 0 {
+            report["mail"]["role_queued"] = self.mail.role_queued.into();
+            report["mail"]["role_queued_cmd"] = QUEUED_MAIL_CMD.into();
+        }
+        report
     }
 
     /// The lines the per-turn notice prints under [`Self::compact_line`]:

@@ -1111,7 +1111,7 @@ fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
     let compact = status.compact_line().unwrap();
     assert_eq!(
         compact
-            .matches("1 mail waits for your role — `aida mailbox inbox`")
+            .matches("1 mail waits for you — `aida mailbox inbox`")
             .count(),
         1
     );
@@ -1122,12 +1122,12 @@ fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
     assert_eq!(pending(&r, &audience), 0);
     assert_eq!(notice.mail.role_queued, 0);
     assert_eq!(notice.mail.role_unread, 1);
-    assert!(!notice.compact_line().unwrap().contains("for your role"));
+    assert!(!notice.compact_line().unwrap().contains("waits for you"));
     assert_eq!(notice.mail_preview_lines().len(), 1);
     assert!(!notice.render_agent_view().contains("mail_role_queued"));
     let mut human = Vec::new();
     notice.render(false, &mut human).unwrap();
-    assert!(!String::from_utf8(human).unwrap().contains("for your role"));
+    assert!(!String::from_utf8(human).unwrap().contains("waits for you"));
 }
 
 // F4 happy path through the adapter: an owning reader binds queued role mail
@@ -1560,6 +1560,16 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
 
     let status = crate::collect_mail_channel(&r.main, None, &facts(), &passive_limits(), None);
     assert_eq!(total(&status), 0, "a status read never takes queued mail");
+    // trace:BUG-3038 | ai:codex
+    assert_eq!(status.role_queued, 1);
+    let report = crate::awaiting_you::AwaitingReport {
+        mail: status,
+        ..Default::default()
+    };
+    assert!(report
+        .compact_line()
+        .unwrap()
+        .contains("1 mail waits for you — `aida mailbox inbox`"));
     assert_eq!(pending(&r, &audience), 1);
 
     let notice = crate::collect_mail_channel(

@@ -2487,7 +2487,9 @@ fn bug_3038_queued_mail_is_one_row_at_any_positive_count() {
     assert!(human.is_empty());
     assert!(report.compact_line().is_none());
     assert!(!report.render_agent_view().contains("mail_role_queued"));
-    assert_eq!(report.to_json()["mail"]["role_queued"], 0);
+    let quiet = report.to_json();
+    assert!(quiet["mail"].get("role_queued").is_none());
+    assert!(quiet["mail"].get("role_queued_cmd").is_none());
     for (count, words) in [
         (1, "1 mail waits"),
         (2, "2 mails wait"),
@@ -2497,16 +2499,16 @@ fn bug_3038_queued_mail_is_one_row_at_any_positive_count() {
         assert_eq!(report.total(), 1);
         human.clear();
         assert!(report.render(false, &mut human).unwrap());
-        let line = format!("{words} for your role — `aida mailbox inbox`");
+        let line = format!("{words} for you — `aida mailbox inbox`");
         let text = std::str::from_utf8(&human).unwrap();
         assert_eq!(
             text.trim_end().lines().skip(1).collect::<Vec<_>>(),
             [format!("  {line}")]
         );
         assert_eq!(report.compact_line().unwrap().matches(&line).count(), 1);
-        assert!(report
-            .render_agent_view()
-            .contains(&format!("mail_role_queued: {count}\n")));
+        assert!(report.render_agent_view().contains(&format!(
+            "mail_role_queued: {count}\nmail_role_queued_cmd: aida mailbox inbox\n"
+        )));
         assert_eq!(report.to_json()["mail"]["role_queued"], count);
     }
 }
