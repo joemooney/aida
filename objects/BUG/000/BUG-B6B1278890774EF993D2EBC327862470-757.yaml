@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-27T00:27:39.747872713Z
+modified_at: 2026-12-27T00:28:04.955879906Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c72dd18
@@ -111,6 +111,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3033-mailbox-sync-refuses` at head `f98cbd8db2a7151516d487d70d96d3c0bcd38922`.'
   created_at: 2026-12-27T00:27:39.747866904Z
   modified_at: 2026-12-27T00:27:39.747866904Z
+  session_id: 01a2b4ca7b6c
+- id: 01a2b4e5-bddb-7012-ba51-3de803e98107
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3033-mailbox-sync-refuses` at head `unavailable`.'
+  created_at: 2026-12-27T00:28:04.955877047Z
+  modified_at: 2026-12-27T00:28:04.955877047Z
   session_id: 01a2b4ca7b6c
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
