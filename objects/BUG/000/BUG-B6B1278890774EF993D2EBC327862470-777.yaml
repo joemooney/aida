@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T19:41:53.684314644Z
+modified_at: 2026-12-27T19:45:57.600668505Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -340,6 +340,25 @@ comments:
   created_at: 2026-12-27T19:41:53.684310117Z
   modified_at: 2026-12-27T19:41:53.684310117Z
   session_id: 01a2b90254f1
+- id: 01a2b909-d09c-7b52-a24b-d7cfb4c90a0a
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 12:50): one more small round for PR 6635, by hand.
+    Why: the review has no finding on the log any more, only on finding its place with git (can hang), on opening it (a hard link) and on one sentence of solo stop. A function that finds the main checkout from files exists already.
+    # ORDER BUG-3054 s1, round 2 for PR 6635 (advisor, 2026-12-27 12:50, SIGNED). By hand by the integration seat, one commit on be3bd624f39c20de2c886f3063e7671a3111d14d, subject "[AI:claude] fix(lanes): find the signal log without git (Refs BUG-3054)"
+    The log itself has no findings any more; only how its place is found, how it is opened, and one sentence. At most 20 added program lines, and it should remove about as many. Nothing else.
+    1. `forwarded_signals::discover` runs no program: it finds the main checkout from files alone with `now::primary_root` (make it pub(crate); no third function of this kind) instead of `main_worktree_root_from`. That settles findings 1, 2 and 4 at all six call sites.
+       CHECK: a private seat clone has its own .git directory; then the log must not silently go into the clone. If a check from files exists (seat_clone / seat_clone_detect), use it and write no line there; if only one with git exists, tell me instead of using it.
+       No main checkout found, or no .aida there: no log, as today.
+    2. Opening: the file must be a regular file with exactly one link, opened below the pinned .aida directory without following links, as `events::open_checked_event_log` does. Give that function the file name (and whether it may create the file) as an argument instead of writing a second one; behaviour for events.jsonl unchanged. If the log is refused, the signal is delivered all the same.
+    3. `aida solo stop`: a stale lock is handled exactly as on main again ("solo mode off"), so `Stale` leaves the new arm; the test is adapted.
+    TESTS: with a `git` first on PATH that hangs: the real `solo stop` with a live loop delivers TERM within 2 s; a review run without a checkout ends at its short deadline; a linked worktree with its own .aida: the line is in the MAIN checkout's log and none in the worktree; signals.log hard-linked to another file: that file stays byte-identical and the signal arrives; the same for a symlinked .aida; stale lock: text as on main, no signal, no line.
+    Must fail, each alone: discover uses main_worktree_root_from again; the link count is not checked; Stale is back in the arm.
+    Before the push: bug_3054, the tests of events, solo and review_runner on dell1, rc=0; cargo fmt; make check-ci-fast; `gh pr ready 6635 --undo` before, PR body section "Round 2", then `gh pr ready 6635`.
+    If this round comes back with a blocking finding again, the six discover() calls go out completely and only the programs that already know the main checkout write lines.
+  created_at: 2026-12-27T19:45:57.600668505Z
+  modified_at: 2026-12-27T19:45:57.600668505Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
