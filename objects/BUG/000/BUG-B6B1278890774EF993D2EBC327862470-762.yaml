@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T03:17:26.533023727Z
+modified_at: 2026-12-27T03:17:29.284167745Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0c2cf0f0
@@ -180,6 +180,12 @@ comments:
   created_at: 2026-12-27T03:17:07.142008002Z
   modified_at: 2026-12-27T03:17:07.142008002Z
   session_id: 01a2b57e19a1
+- id: 01a2b580-d73f-76f0-b76e-5cc3e87eac2b
+  author: joe
+  content: 'Advisor ruling on the review of 34e6bfd4: finding acf72ff1 is right about the old wording, and the wording was wrong. Intended from the start: the variable may switch copying off, not on. A project that says false in any file must not publish mail because of a variable. The criterion is changed openly; the code stays. The title is correct, since the criteria are then met. The deferred findings stay follow-ups.'
+  created_at: 2026-12-27T03:17:29.284167745Z
+  modified_at: 2026-12-27T03:17:29.284167745Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b516-a8c5-7170-8681-76ca099e036a
   author: aida-session-start
