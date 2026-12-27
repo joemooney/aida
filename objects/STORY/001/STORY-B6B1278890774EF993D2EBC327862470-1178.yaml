@@ -31,7 +31,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T22:21:14.256986884Z
+modified_at: 2026-12-27T22:21:15.371793801Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -84,6 +84,15 @@ comments:
     Why: aida mailbox retention prune exists already and does something else; on a busy project some mail always changes during a run.
   created_at: 2026-12-27T13:20:48.323137936Z
   modified_at: 2026-12-27T13:20:48.323137936Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b997-fe2f-7101-ae4d-91582ef37496
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 15:20): the limits that the brief sets on purpose now stand in the description, under the criteria.
+    Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
+  created_at: 2026-12-27T22:21:15.371793801Z
+  modified_at: 2026-12-27T22:21:15.371793801Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
