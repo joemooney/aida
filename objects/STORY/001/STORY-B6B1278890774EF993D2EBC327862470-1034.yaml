@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T23:49:37.465490818Z
+modified_at: 2026-12-27T23:49:38.554865631Z
 req_type: Story
 tags:
 - architecture
@@ -2168,6 +2168,12 @@ comments:
   created_at: 2026-12-27T23:29:03.564762820Z
   modified_at: 2026-12-27T23:29:03.564762820Z
   session_id: 01a2b9d25359
+- id: 01a2b9e8-e98d-7600-9d5d-cb4694d7ba6c
+  author: joe
+  content: 'Slice 2a-1 landed 2026-12-27 16:49 (PR 6647): the settings menu and its offer in aida init are gone. Next: 2a-2 part A, aida-tui as its own program, brief c85ec4627d59 (signed).'
+  created_at: 2026-12-27T23:49:38.554865631Z
+  modified_at: 2026-12-27T23:49:38.554865631Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
