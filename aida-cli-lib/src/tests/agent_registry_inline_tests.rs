@@ -2015,6 +2015,61 @@ fn looks_like_spec_id_accepts_canonical_ids_only() {
     ));
 }
 
+// trace:BUG-3034 | ai:codex
+#[test]
+fn bug_3034_claude_settings_and_session_markers() {
+    let setting = ("CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY", "1");
+    let cases: &[(&[(&str, &str)], &str)] = &[
+        (&[], "other"),
+        (&[setting], "other"),
+        (
+            &[setting, ("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "1")],
+            "other",
+        ),
+        (&[setting, ("CLAUDE_CODE_SESSION_ID", "s")], "claude"),
+        (&[setting, ("CODEX_THREAD_ID", "t")], "codex"),
+        (&[("CLAUDECODE", "1")], "claude"),
+        (&[("CLAUDE_CODE_SESSION_ID", "s")], "claude"),
+        (&[("CLAUDE_CODE_ENTRYPOINT", "cli")], "claude"),
+        (&[("CLAUDE_CODE_CHILD_SESSION", "1")], "claude"),
+        (&[("CLAUDE_CODE_EXECPATH", "claude")], "claude"),
+        (&[("CLAUDE_PROJECT_DIR", "project")], "claude"),
+        (&[("CLAUDE_CODE_SESSION_ID_EXTRA", "s")], "other"),
+        (&[("claude_code_session_id", "s")], "other"),
+        (
+            &[("CLAUDE_CODE_ENTRYPOINT", ""), ("GEMINI_MODEL", "pro")],
+            "claude",
+        ),
+        (&[setting, ("GEMINI_MODEL", "pro")], "antigravity"),
+        (
+            &[("CLAUDECODE", "1"), ("ANTIGRAVITY_SESSION_ID", "a")],
+            "antigravity",
+        ),
+        (
+            &[
+                setting,
+                ("CLAUDECODE", "1"),
+                ("CODEX_THREAD_ID", "t"),
+                ("ANTIGRAVITY_SESSION_ID", "a"),
+                ("GEMINI_MODEL", "pro"),
+                ("CLAUDE_PROJECT_DIR", "project"),
+                ("AIDA_AGENT_TYPE", " claude "),
+            ],
+            "claude",
+        ),
+    ];
+    for &(vars, expected) in cases {
+        assert_eq!(
+            detect_agent_type_from_env(vars.iter().copied()),
+            expected,
+            "{vars:?}"
+        );
+    }
+
+    let settings = (0..1000).map(|i| (format!("CLAUDE_CODE_SETTING_{i}"), "1"));
+    assert_eq!(detect_agent_type_from_env(settings), "other");
+}
+
 // trace:BUG-1920 | ai:claude
 #[test]
 fn detect_agent_type_prefers_live_session_over_api_key() {

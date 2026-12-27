@@ -3225,14 +3225,24 @@ pub(crate) fn detect_agent_type() -> String {
     detect_agent_type_from_env(std::env::vars())
 }
 
+// trace:BUG-3034 | ai:codex
+// Claude Code sets these session markers itself, while shell profiles can export settings.
+const CLAUDE_SESSION_MARKERS: &[&str] = &[
+    "CLAUDECODE",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_EXECPATH",
+];
+
 /// Pure agent-type detection over an explicit env snapshot.
 ///
 /// Precedence (strongest signal wins):
 /// 1. explicit override: a non-empty `AIDA_AGENT_TYPE`;
 /// 2. live session/tool markers set by the running tool itself:
-///    `CODEX_*`, then `ANTIGRAVITY_*`, then `CLAUDECODE` / `CLAUDE_CODE_*`;
+///    `CODEX_*`, then `ANTIGRAVITY_*`, then the five `CLAUDE_SESSION_MARKERS`;
 /// 3. weak vendor prefixes that may be stale shell config: `GEMINI_*`, then
-///    `CLAUDE*`;
+///    `CLAUDE*` outside the `CLAUDE_CODE_*` namespace;
 /// 4. otherwise `"other"`.
 ///
 /// Credential variable names (`*_KEY`, `*_TOKEN`, e.g. `GEMINI_API_KEY`) are
@@ -3273,16 +3283,16 @@ where
     if any_name(&names, |k| k.starts_with("ANTIGRAVITY_")) {
         return "antigravity".to_string();
     }
-    if any_name(&names, |k| {
-        k == "CLAUDECODE" || k.starts_with("CLAUDE_CODE_")
-    }) {
+    if any_name(&names, |k| CLAUDE_SESSION_MARKERS.contains(&k)) {
         return "claude".to_string();
     }
     // Tier 3: weak vendor prefixes.
     if any_name(&names, |k| k.starts_with("GEMINI_")) {
         return "antigravity".to_string();
     }
-    if any_name(&names, |k| k.starts_with("CLAUDE")) {
+    if any_name(&names, |k| {
+        k.starts_with("CLAUDE") && !k.starts_with("CLAUDE_CODE_")
+    }) {
         return "claude".to_string();
     }
     "other".to_string()
