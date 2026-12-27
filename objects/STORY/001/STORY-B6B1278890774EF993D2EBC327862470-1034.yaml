@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T14:52:04.491511478Z
+modified_at: 2026-12-27T14:56:49.332798055Z
 req_type: Story
 tags:
 - architecture
@@ -45,6 +45,7 @@ tags:
 - deferred-comment:finding-hash:52fb3367
 - deferred-comment:finding-hash:6cacfcd6
 - deferred-comment:finding-hash:745be0fd
+- deferred-comment:finding-hash:7476d7f5
 - deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
@@ -1924,6 +1925,18 @@ comments:
   created_at: 2026-12-27T14:52:04.491507035Z
   modified_at: 2026-12-27T14:52:04.491507035Z
   session_id: 01a2b7d42314
+- id: 01a2b801-18b4-78f1-88e4-d9a8310a0314
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7476d7f5
+
+    from-review:PR-6631
+    Reviewed sha: 22b0a0d82290833ab48984988ba31c275e870d07
+
+    STORY-3962. docs/what-is-aida.md:342 and docs/what-is-aida.html:1044 replace the interface list in the dated October verification record. The cited 28bbe9d540b tree contains aida-web-react alongside aida-server and aida-tui, as recorded on b32b97585f7a. Preserve that historical observation and date the later change separately in both formats.
+  created_at: 2026-12-27T14:56:49.332794525Z
+  modified_at: 2026-12-27T14:56:49.332794525Z
+  session_id: 01a2b7fd3940
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
