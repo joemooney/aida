@@ -1,9 +1,9 @@
 job: watchdog
-last_run: 2026-12-26T23:46:10.040623655Z
+last_run: 2026-12-27T00:08:11.422892783Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: watchdog@2026-12-13T19:23:29.805732352Z
   at: 2026-12-13T19:23:29.805732352Z
