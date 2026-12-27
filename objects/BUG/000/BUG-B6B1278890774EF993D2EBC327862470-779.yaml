@@ -1,0 +1,29 @@
+id: 01a2b7de-4064-7853-9025-a82b734a4db1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-779
+agreed_id: BUG-3056
+title: 'Drain hints: quote branch names, and advise the merge train only for a base it accepts'
+description: |-
+  ORIGIN (agent, 2026-12-27 07:20): both found by the review of the change for BUG-3050.
+
+  1. `recovery_hint` in `aida-cli-lib/src/auto_complete.rs` prints commands with the head and base branch unquoted. A name with shell characters, such as release(v2), gives a command that the shell rejects or reads differently.
+  2. For a pull request to a base other than the default branch the hint still advises `aida pr train`, which refuses such a pull request.
+
+  ## Acceptance Criteria
+  - [ ] Every command in the hints quotes branch names with the existing shell_quote helper; ordinary names look as before.
+  - [ ] For a base that the merge train refuses, the hint names the way by hand instead.
+  - [ ] A test with release(v2) as base and one with it as head.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T14:18:45.732256790Z
+modified_at: 2026-12-27T14:18:45.732256790Z
+req_type: Bug
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae0f0ba84ad
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
