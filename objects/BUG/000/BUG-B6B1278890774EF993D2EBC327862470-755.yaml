@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:23:53.540679531Z
+modified_at: 2026-12-27T04:29:22.260407297Z
 req_type: Bug
 comments:
 - id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
@@ -31,6 +31,12 @@ comments:
   created_at: 2026-12-27T04:23:53.540676146Z
   modified_at: 2026-12-27T04:23:53.540676146Z
   session_id: 01a2b5bb249c
+- id: 01a2b5c2-a6b1-7440-acab-67a3b1fe2a42
+  author: joe
+  content: 'Advisor ruling: the lane stopped rightly. The one trace comment with an old label (presence.rs:1610, TASK-1059.Presence) is changed in the same PR to TASK-1059.ac492b46; the other 79 changed labels are named by no trace comment.'
+  created_at: 2026-12-27T04:29:22.260407297Z
+  modified_at: 2026-12-27T04:29:22.260407297Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
   author: aida-session-start
