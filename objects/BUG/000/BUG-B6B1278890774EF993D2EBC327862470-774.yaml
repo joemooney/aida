@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T20:52:32.298640485Z
+modified_at: 2026-12-27T20:53:56.119884335Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -403,6 +403,12 @@ comments:
   content: Implementer push 3f88f8b71c75 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T20:52:32.298640009Z
   modified_at: 2026-12-27T20:52:32.298640009Z
+  session_id: 01a2b8fd4155
+- id: 01a2b948-0b17-7a61-ba84-64c94f902094
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3051-restore-by-seat` at head `3f88f8b71c7506db74fb5e78cd938202202922ab`.'
+  created_at: 2026-12-27T20:53:56.119879752Z
+  modified_at: 2026-12-27T20:53:56.119879752Z
   session_id: 01a2b8fd4155
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
