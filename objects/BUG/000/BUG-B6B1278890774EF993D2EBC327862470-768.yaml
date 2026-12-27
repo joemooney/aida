@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:44:18.986327883Z
+modified_at: 2026-12-27T08:48:15.757283088Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -25,6 +25,7 @@ tags:
 - deferred-comment:finding-hash:50e46deb
 - deferred-comment:finding-hash:63aa2145
 - deferred-comment:finding-hash:a397e535
+- deferred-comment:finding-hash:df0d281f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -364,6 +365,18 @@ comments:
   created_at: 2026-12-27T08:44:18.986324490Z
   modified_at: 2026-12-27T08:44:18.986324490Z
   session_id: 01a2b6832317
+- id: 01a2b6af-ab8d-79d2-b319-1bb113acd45b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df0d281f
+
+    from-review:BUG-3045
+    Reviewed sha: 768d58868086a4528f76912fa7a2287c0506a3bf
+
+    BUG-3045 is done after publication of 768d58868086. For a partial landing, the advisor should restore in-progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can complete an already-done spec even with a Refs commit.
+  created_at: 2026-12-27T08:48:15.757279042Z
+  modified_at: 2026-12-27T08:48:15.757279042Z
+  session_id: 01a2b6ad19ae
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
