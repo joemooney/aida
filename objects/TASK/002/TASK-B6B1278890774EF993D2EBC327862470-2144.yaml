@@ -16,12 +16,12 @@ description: |
   Not part of this: any write to the requirement store or the queue, a re-run of CI, and a change to the queue order. Those belong to slice 2.
 
   About 200 changed lines, at most 300, tests included. Base: integration.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-27T13:01:23.040105761Z
+modified_at: 2026-12-27T13:04:35.279927491Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -1015,6 +1015,12 @@ comments:
   created_at: 2026-12-27T13:01:00.257653697Z
   modified_at: 2026-12-27T13:01:00.257653697Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b79a-57cf-7952-89f8-7c4d71bae6a6
+  author: joe
+  content: Returned from NeedsAttention to Approved via `aida edit --status`. No triage reason was given.
+  created_at: 2026-12-27T13:04:35.279920812Z
+  modified_at: 2026-12-27T13:04:35.279920812Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
@@ -1228,6 +1234,14 @@ history:
   - field_name: priority
     old_value: High
     new_value: Low
+- id: 01a2b79a-57cf-7952-89f8-7c317f6ddf07
+  author: joe
+  timestamp: 2026-12-27T13:04:35.279914260Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
