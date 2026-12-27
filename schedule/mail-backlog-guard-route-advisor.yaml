@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-27T16:11:56.382575645Z
+last_run: 2026-12-27T16:46:48.365183517Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [request] from review-watch, 930h48m old: PR-4137: ready to ship after its branch is updated; advisor: unread [request] from review-watch, 927h41m old: PR-4270: ready to ship after its branch is updated; advisor: unread [request] from review-watch, 927h19m old: PR-4272: ready to ship after its branch is updated'
-due_since: 2026-12-27T16:46:09.621099340Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-27T16:46:09Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from review-watch, 930h48m old: PR-4137: ready to ship after its branch is updated; advisor: unread [request] from review-watch, 927h41m old: PR-4270: ready to ship after its branch is updated; advisor: unread [request] from review-watch, 927h19m old: PR-4272: ready to ship after its branch is updated'
