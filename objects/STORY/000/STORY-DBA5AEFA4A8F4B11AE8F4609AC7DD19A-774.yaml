@@ -1,0 +1,34 @@
+id: 01a2b99f-58a9-7741-8f0e-227c5f837f9a
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-774
+title: 'Review PR-6645: [AI:codex] fix(forge): honor the configured provider in review and land discovery (Refs STORY-3699)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b953`) for branch `story-3699-configured-forge`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6645>
+  - Branch: `story-3699-configured-forge` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3699
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6645` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T22:29:17.609752108Z
+modified_at: 2026-12-27T22:29:17.609752108Z
+req_type: Story
+filed_at:
+  code_sha: f79a622242aa76c9c87054d3c925c479cee25d61
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f79a622242a
+  session: 01a2b953b821
