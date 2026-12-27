@@ -1186,6 +1186,21 @@ fn full_clean_removes_exactly_the_agent_profile_dir() {
 
 // trace:STORY-3962 | ai:codex
 #[test]
+fn story_3962_rollback_legacy_pair_and_roll_forward() {
+    let f = fixture();
+    let l = &f.layout;
+    put_live(l, "LIVE");
+    write(&l.prev("aida"), "OLD-aida");
+    write(&l.prev("aida-server"), "OLD-server");
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "OLD-aida");
+    assert_eq!(read(&l.live("aida-server")), "OLD-server");
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "LIVE-aida");
+}
+
+// trace:STORY-3962 | ai:codex
+#[test]
 fn story_3962_promote_and_rollback_ignore_retired_server() {
     let f = fixture();
     let l = &f.layout;
@@ -1245,6 +1260,11 @@ fn rollback_without_prev_errors_and_changes_nothing() {
     assert!(err.contains("no previous build"), "{err}");
     assert_eq!(read(&f.layout.live("aida")), "OLD-aida");
     assert!(!f.layout.prev_dir().exists());
+    // Half a prev pair is also refused before anything moves.
+    write(&f.layout.prev("aida"), "PREV-aida");
+    assert!(rollback(&f.layout).is_err());
+    assert_eq!(read(&f.layout.live("aida")), "OLD-aida");
+    assert_eq!(read(&f.layout.prev("aida")), "PREV-aida");
 }
 
 // --- --install-links ----------------------------------------------------------------
@@ -1527,6 +1547,7 @@ fn a_held_live_lock_blocks_promote_and_rollback() {
     let f = fixture();
     put_live(&f.layout, "OLD");
     write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     let held = lock_live_dir(&f.layout).unwrap();
 
     let mut steps = FakeSteps::new(clean_main());
@@ -1608,6 +1629,7 @@ fn rollback_respects_the_live_wave_guard_unless_forced() {
     let f = fixture();
     put_live(&f.layout, "LIVE");
     write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     let mut steps = FakeSteps::new(clean_main());
     steps.fail_guard = true;
     let mut out = Vec::new();
@@ -2667,6 +2689,7 @@ fn rollback_first_porcelain_adoption_restores_generation_membership() {
     let f = fixture();
     put_live(&f.layout, "LIVE");
     write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     std::os::unix::fs::symlink("aida-porcelain", f.layout.live("aida-flow")).unwrap();
     rollback(&f.layout).unwrap();
     assert_eq!(read(&f.layout.live("aida")), "PREV-aida");
@@ -2686,6 +2709,7 @@ fn rollback_generation_inventory_recovers_ready_snapshot() {
     let f = fixture();
     put_live(&f.layout, "LIVE");
     write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     std::os::unix::fs::symlink("aida-porcelain", f.layout.live("aida-flow")).unwrap();
     assert!(rollback_with_steps(&f.layout, &mut |step| {
         if step == "generation-ready" {

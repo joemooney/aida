@@ -305,8 +305,11 @@ impl Allowlist {
         if let Some(home) = home {
             let live = home.join(".local/share/aida/live");
             never.push(live.canonicalize().unwrap_or(live));
-            if let Ok(real) = home.join(".local/bin/aida").canonicalize() {
-                never.push(real);
+            // trace:STORY-3962 | ai:codex
+            for name in ["aida", "aida-server", "aida-porcelain"] {
+                if let Ok(real) = home.join(".local/bin").join(name).canonicalize() {
+                    never.push(real);
+                }
             }
         }
         for wt in worktrees {

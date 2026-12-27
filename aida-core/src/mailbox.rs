@@ -1185,9 +1185,9 @@ where
 // `<project_root>/.aida/mailbox/`. The CLI (`aida-cli::mailbox_store`) and the
 // REST server (`aida-web`) are both writers of this layer — e.g. an
 // assignment notification fires from `aida assign` AND from
-// `PUT /api/v2/requirements/:id/assignee`. Hosting the file-write side here in
-// aida-core keeps the two surfaces from drifting (the recurring STORY-82
-// hazard). trace:STORY-650 | ai:claude
+// `PUT /api/v2/requirements/:id/assignee`. `aida-web` has its own copy
+// of this crate. Only the on-disk formats are shared, so changes here do
+// not automatically reach the web server. trace:STORY-650 | ai:claude
 
 /// The local mailbox directory: `<project_root>/.aida/mailbox/`.
 pub fn local_mailbox_dir(project_root: &Path) -> PathBuf {

@@ -452,7 +452,7 @@ Options:
           Project name to use from central registry
 
   -s, --server <SERVER>
-          Server address for external commands Can also be set via AIDA_SERVER environment variable
+          No longer used by AIDA; accepted so that old scripts do not fail.
 
       --asciinema
           Record this invocation with asciinema when running in a terminal

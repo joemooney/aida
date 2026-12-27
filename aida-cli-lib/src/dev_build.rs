@@ -1751,10 +1751,15 @@ fn generation_inventory(dir: &Path) -> Result<Vec<String>> {
     let path = dir.join(INVENTORY);
     if path.exists() {
         let mut names: Vec<String> = serde_json::from_slice(&std::fs::read(path)?)?;
+        // Keep the legacy companion for rollback and recovery of pre-porcelain pairs.
         // trace:STORY-3962 | ai:codex
-        names.retain(|name| name != "aida-server");
+        if names.iter().any(|n| n == "aida-porcelain") {
+            names.retain(|name| name != "aida-server");
+        }
         anyhow::ensure!(
-            names.iter().all(|n| GENERATION_NAMES.contains(&n.as_str())),
+            names
+                .iter()
+                .all(|n| n == "aida-server" || GENERATION_NAMES.contains(&n.as_str())),
             "invalid generation inventory"
         );
         anyhow::ensure!(
@@ -1765,8 +1770,10 @@ fn generation_inventory(dir: &Path) -> Result<Vec<String>> {
     }
     // Legacy generations predate the inventory. Capture their actual members,
     // including lexical aliases, rather than borrowing the current binary set.
+    let legacy = (!dir.join("aida-porcelain").exists()).then_some(&"aida-server");
     Ok(GENERATION_NAMES
         .iter()
+        .chain(legacy)
         .filter(|n| dir.join(n).symlink_metadata().is_ok())
         .map(|n| (*n).to_string())
         .collect())
@@ -1795,9 +1802,14 @@ fn finish_generation_swap(layout: &DevLayout) -> Result<()> {
         ] {
             std::fs::create_dir_all(&destination)?;
             let names = generation_inventory(&source)?;
+            let legacy = names
+                .iter()
+                .any(|n| n == "aida-server")
+                .then_some("aida-server");
             for name in GENERATION_NAMES
                 .iter()
                 .copied()
+                .chain(legacy)
                 .chain([PROMOTED_FILE, INVENTORY])
             {
                 let to = destination.join(name);
@@ -2007,7 +2019,12 @@ pub(crate) fn rollback_with_steps(
     let live_names = generation_inventory(&layout.live_dir)?;
     let prev_names = generation_inventory(&layout.prev_dir())?;
     anyhow::ensure!(
-        live_names.iter().any(|n| n == "aida") && prev_names.iter().any(|n| n == "aida"),
+        [&live_names, &prev_names].iter().all(|names| {
+            names.iter().any(|n| n == "aida")
+                && names
+                    .iter()
+                    .any(|n| n == "aida-porcelain" || n == "aida-server")
+        }),
         "no previous build or complete live build; nothing was changed"
     );
     let rolled_away = read_promotion_meta(&layout.live_dir).map(|m| m.sha);

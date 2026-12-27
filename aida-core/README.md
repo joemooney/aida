@@ -20,7 +20,7 @@ AIDA tracks what you build and why, with structured context for AI coding agents
 
 ## Usage
 
-This crate is the shared library used by `aida-cli` (the CLI tool) and the separate `aida-web` project. Most users should install the CLI:
+The CLI uses this crate. `aida-web` maintains its own copy and shares only the on-disk file formats with the CLI. Changes here do not automatically reach `aida-web`. Most users should install the CLI:
 
 ```bash
 cargo install aida-cli
