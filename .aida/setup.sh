@@ -58,14 +58,6 @@ else
     fail "Git not installed"
 fi
 
-# Node.js (optional, for React dashboard)
-if command -v node &>/dev/null; then
-    NODE_VERSION=$(node --version)
-    ok "Node.js $NODE_VERSION (for React dashboard)"
-else
-    warn "Node.js not found — React dashboard won't build (optional)"
-fi
-
 echo ""
 
 # ============================================================================

@@ -573,15 +573,15 @@ class SourceTests(unittest.TestCase):
         self.assertNotIn("secret", str(error.exception))
 
     def test_registry_policy_uses_exact_host_and_path_boundary(self):
-        approved = "https://packages.example.invalid/repository/npm/"
-        sources.check_registry(approved, approved)
-        sources.check_registry(approved + "pkg/-/pkg.tgz", approved, artifact=True)
-        for url in ("http://packages.example.invalid/repository/npm/",
-                    "https://packages.example.invalid/repository/npm-evil/pkg.tgz",
-                    "https://secret@packages.example.invalid/repository/npm/pkg.tgz",
-                    "https://other.invalid/repository/npm/pkg.tgz"):
+        approved = "https://packages.example.invalid/repository/cargo/"
+        sources.check_registry(approved.rstrip("/"), approved)
+        for url in ("http://packages.example.invalid/repository/cargo/",
+                    "https://packages.example.invalid/repository/cargo-evil/",
+                    "https://packages.example.invalid/repository/cargo/other/",
+                    "https://secret@packages.example.invalid/repository/cargo/",
+                    "https://other.invalid/repository/cargo/"):
             with self.subTest(url=url), self.assertRaises(ValueError):
-                sources.check_registry(url, approved, artifact=True)
+                sources.check_registry(url, approved)
 
     def test_cargo_canonical_identity_requires_configured_replacement(self):
         approved = "https://packages.example.invalid/repository/cargo/"
@@ -595,14 +595,6 @@ class SourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sources.check_cargo(config, {"package": [{"source": "git+https://other.invalid/repo"}]},
                                 "gitlab.example.invalid", approved)
-
-    def test_npm_downloads_cannot_escape_configured_registry(self):
-        approved = "https://packages.example.invalid/repository/npm/"
-        sources.check_npm({"packages": {"pkg": {"resolved": approved + "pkg/-/pkg.tgz"}}},
-                          "gitlab.example.invalid", approved)
-        with self.assertRaises(ValueError):
-            sources.check_npm({"packages": {"pkg": {"resolved": "https://other.invalid/pkg.tgz"}}},
-                              "gitlab.example.invalid", approved)
 
 
 if __name__ == "__main__":

@@ -2005,6 +2005,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &self.project_root,
             pr as u64,
             self.lifecycle_forge,
+            &mut self.base_branch,
         ) {
             Ok(outcome) => match pr_rebase::stale_base_launch(pr as u64, stale_policy, &outcome) {
                 pr_rebase::StaleBaseLaunch::Silent => {}
@@ -2832,6 +2833,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         .map_err(|error| {
             auto_complete::PhaseFailure::new(base_unavailable(&error, self.merge_request_possible))
         })?;
+        self.base_branch = Some(lease_target.clone());
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them. trace:BUG-1468 | ai:claude
@@ -3190,6 +3192,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         auto_complete::HintContext {
             spec: self.spec.clone(),
             branch: self.branch.clone(),
+            base_branch: self.base_branch.clone(),
             pr_number: self.pr_number,
             implementer_session: self.implementer_lease.clone(),
             ci_run_id: self.ci_run_id.clone(),

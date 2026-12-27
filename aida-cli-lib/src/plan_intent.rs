@@ -1462,10 +1462,7 @@ pub(crate) fn handle_why_code(arg: &str, json: bool) -> Result<()> {
                     ),
                     None => println!("  this code exists because of {}", id.cyan()),
                 }
-                println!("    {}", it.title.bold());
-                if !it.why.is_empty() {
-                    println!("    {} {}", "why:".dimmed(), it.why);
-                }
+                print_why_intent(&it.title, &it.why);
                 match &it.markdown {
                     Some(p) => println!("    {} {}", "spec:".dimmed(), p.display()),
                     None => println!(
@@ -1485,6 +1482,35 @@ pub(crate) fn handle_why_code(arg: &str, json: bool) -> Result<()> {
         println!();
     }
     Ok(())
+}
+
+// trace:STORY-4614 | ai:codex
+fn print_why_intent(title: &str, why: &str) {
+    println!("    {}", title.bold());
+    if !why.is_empty() {
+        println!("    {} {}", "why:".dimmed(), why);
+    }
+}
+
+fn completed_why(root: &std::path::Path, req: &Requirement) -> (String, Option<String>) {
+    use crate::shipped_linkage::{label_form, spec_lookup_ids, toon_show_linkage_for_status};
+
+    let mut why = why_first_sentence(&req.description);
+    if why.is_empty() {
+        why = "no reason recorded".into();
+    }
+    // The show linkage scalar exposes the newest default-branch landing as commit=.
+    let linkage = toon_show_linkage_for_status(
+        root,
+        &spec_lookup_ids(req),
+        label_form(req).as_deref(),
+        true,
+    );
+    let landed = linkage
+        .split_whitespace()
+        .find_map(|token| token.strip_prefix("commit="))
+        .map(str::to_owned);
+    (why, landed)
 }
 
 #[cfg(test)]
@@ -1607,20 +1633,27 @@ pub(crate) fn handle_why(id: &str, plain: bool, json: bool) -> Result<()> {
         aida_core::RequirementStatus::Completed | aida_core::RequirementStatus::Rejected
     ) {
         let status = format!("{:?}", eff_status);
+        let intent =
+            (eff_status == RequirementStatus::Completed).then(|| completed_why(&project_root, req));
         // STORY-729 (FIX 7): name the REALITY behind the terminal status, not
         // just its colour. Pure helper so the Completed-vs-Rejected wording is
         // unit-testable without a store fixture. trace:STORY-729
         let (reason, human) = terminal_why_text(eff_status, &status);
         if json {
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "spec": disp,
-                    "bucket": "closed",
-                    "reason": reason,
-                    "needs_human": false,
-                }))?
-            );
+            let mut answer = serde_json::json!({
+                "spec": disp,
+                "bucket": "closed",
+                "reason": reason,
+                "needs_human": false,
+            });
+            if let Some((why, landed)) = intent {
+                answer["title"] = req.title.clone().into();
+                answer["why"] = why.into();
+                if let Some(commit) = landed {
+                    answer["landed"] = commit.into();
+                }
+            }
+            println!("{}", serde_json::to_string_pretty(&answer)?);
         } else {
             println!(
                 "{}{} is {} — {}",
@@ -1629,6 +1662,12 @@ pub(crate) fn handle_why(id: &str, plain: bool, json: bool) -> Result<()> {
                 status.green(),
                 human
             );
+            if let Some((why, landed)) = intent {
+                print_why_intent(&req.title, &why);
+                if let Some(commit) = landed {
+                    println!("    {} {commit}", "landed:".dimmed());
+                }
+            }
         }
         return Ok(());
     }

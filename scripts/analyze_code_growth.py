@@ -48,7 +48,7 @@ BUCKETS = [
     ("server", "Server", "product", "aida-server"),
     ("tui", "TUI", "product", "aida-tui"),
     ("desktop_gui", "Desktop GUI", "product", "aida-gui, aida-desktop, legacy requirements-gui"),
-    ("web_ui", "Web UI", "product", "aida-web-react, legacy aida-web, shared TypeScript types"),
+    ("web_ui", "Web UI", "product", "historical aida-web-react, legacy aida-web, shared TypeScript types"),
     ("developer_tooling", "Developer tooling", "product", "aida-generate-types, helper"),
     ("tests_automation", "Tests & automation", "supporting", "tests, fixtures, benchmarks, scripts, CI workflows, Makefile"),
     ("docs", "Documentation", "supporting", "docs/, prose files (.md/.txt/.docx...), root HTML reports, AIDA discipline docs"),

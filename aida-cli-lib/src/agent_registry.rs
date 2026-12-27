@@ -839,11 +839,12 @@ pub fn touch_mcp_agent(
         entry.pid_namespace = Some(current_identity.pidns_inode);
     }
     entry.last_active_at = now;
-    entry.role = env_nonempty("AIDA_SESSION_ROLE").or(entry.role);
-    entry.current_spec = env_nonempty("AIDA_SESSION_SCOPE")
-        .filter(|s| looks_like_spec_id(s))
-        .or(entry.current_spec);
+    // trace:BUG-3051 | ai:codex
     if entry.source != "agent-launcher" {
+        entry.role = env_nonempty("AIDA_SESSION_ROLE").or(entry.role);
+        entry.current_spec = env_nonempty("AIDA_SESSION_SCOPE")
+            .filter(|s| looks_like_spec_id(s))
+            .or(entry.current_spec);
         entry.worktree_path = project_root.to_path_buf();
         entry.source = "mcp".to_string();
     }

@@ -44,7 +44,7 @@ AIDA tracks what you build and why, with structured context for AI coding agents
 | Mode | Best For | Setup |
 |------|----------|-------|
 | SQLite | Solo dev (default) | `aida init` |
-| PostgreSQL | Teams, web dashboard | `make serve` |
+| PostgreSQL | Teams, REST API for the standalone `aida-web` dashboard | `make serve` starts `aida-server` |
 | Git Worktree | Distributed, offline | `aida init --distributed` |
 | Git Sibling | Multi-repo workspaces | `aida init --distributed --sibling` |
 | YAML | Simplest | `aida init` |

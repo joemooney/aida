@@ -935,6 +935,7 @@ pub(crate) enum PhaseReconcile {
 pub(crate) struct HintContext {
     pub(crate) spec: String,
     pub(crate) branch: Option<String>,
+    pub(crate) base_branch: Option<String>,
     pub(crate) pr_number: Option<u32>,
     pub(crate) implementer_session: Option<String>,
     pub(crate) ci_run_id: Option<String>,
@@ -2037,6 +2038,12 @@ pub(crate) fn recovery_hint(phase: Phase, kind: FailureKind, ctx: &HintContext) 
         ctx.spec.as_str()
     };
     let branch = ctx.branch.as_deref().unwrap_or("<branch>");
+    // trace:BUG-3050 | ai:codex
+    let base = ctx
+        .base_branch
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("main");
     let session = ctx.implementer_session.as_deref().unwrap_or("<session>");
     let pr = ctx
         .pr_number
@@ -2300,7 +2307,7 @@ pub(crate) fn recovery_hint(phase: Phase, kind: FailureKind, ctx: &HintContext) 
         // trace:BUG-1186 | ai:claude
         (Phase::Reviewer, FailureKind::ReviewerWrote) => format!(
             "The reviewer pushed to `{branch}` during the review — inspect the extra commits \
-             (`git log origin/main..origin/{branch}`), drop or keep them deliberately, then \
+             (`git log origin/{base}..origin/{branch}`), drop or keep them deliberately, then \
              re-run the review: `aida queue work PR-{pr}`"
         ),
         // By phase 3 the spec is Done — the implementer opened the PR in
@@ -2329,12 +2336,12 @@ pub(crate) fn recovery_hint(phase: Phase, kind: FailureKind, ctx: &HintContext) 
         // STORY-1690: the drain-to-train handoff. trace:STORY-1690 | ai:claude
         // trace:BUG-3046 | ai:codex
         (Phase::Merge, FailureKind::BehindBase) if crate::pr_train::forge_refusal(ctx.forge).is_some() => {
-            format!("PR-{pr} is behind main. Merge main into the branch, wait for green, and ship again.")
+            format!("PR-{pr} is behind {base}. Merge {base} into the branch, wait for green, and ship again.")
         }
         (Phase::Merge, FailureKind::BehindBase) => format!(
-            "PR-{pr} is approved and green, but its head is behind main, so the drain will \
+            "PR-{pr} is approved and green, but its head is behind {base}, so the drain will \
              not merge it. Land it through the merge train, which tests it on the current \
-             main first: `aida pr train {pr}`."
+             {base} first: `aida pr train {pr}`."
         ),
         (Phase::Merge, FailureKind::MissingTool) => {
             forge_cli_missing_hint(ctx.forge, "merge the PR", "merge the PR manually")
