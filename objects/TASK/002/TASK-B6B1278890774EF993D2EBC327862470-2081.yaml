@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-10T21:24:53.464676418Z
+modified_at: 2026-12-27T13:00:14.358387882Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -224,6 +224,14 @@ comments:
   modified_at: 2026-12-10T21:24:53.464676418Z
   session_id: 01a261d2-2408-7af2-90f3-52e240b5e301
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b796-5e4d-7620-96ec-ec6df457f4f3
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 05:59): dropped.
+    Why: the harm is a kept folder, no work is lost; the repair is deletion code, needed two failed review rounds, and the lane host has 230 GB free. A kept folder can be ended by hand after a look inside.
+  created_at: 2026-12-27T13:00:14.358387882Z
+  modified_at: 2026-12-27T13:00:14.358387882Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
   author: joe
