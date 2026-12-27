@@ -11,12 +11,12 @@ description: |
   - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
   - `AC1. text` and `AC1: text` keep their label.
   - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:31:28.406899239Z
+modified_at: 2026-12-27T04:34:14.121912677Z
 req_type: Bug
 comments:
 - id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
@@ -74,6 +74,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b5c7-19e9-7cc3-a042-9862775b5ff1
+  author: aida-session-start
+  timestamp: 2026-12-27T04:34:14.121911538Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
