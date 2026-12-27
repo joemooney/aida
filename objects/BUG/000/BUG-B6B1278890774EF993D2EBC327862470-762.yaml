@@ -16,12 +16,12 @@ description: |
   - The environment variable can switch copying off, but not on when the main checkout says false.
   - One test per copying place, started from a worktree whose own configuration lacks the setting.
   - Without the setting in the main checkout nothing changes.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T02:28:02.251215699Z
+modified_at: 2026-12-27T02:28:22.873940309Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1124d82b
@@ -90,6 +90,12 @@ comments:
   created_at: 2026-12-27T02:28:02.251202631Z
   modified_at: 2026-12-27T02:28:02.251202631Z
   session_id: 01a2b550ce27
+- id: 01a2b553-ee66-7a51-9296-9162df88b6d1
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T02:28:26.342910572Z
+  modified_at: 2026-12-27T02:28:26.342910572Z
+  session_id: 01a2b550ce27
 history:
 - id: 01a2b516-a8c5-7170-8681-76ca099e036a
   author: aida-session-start
@@ -106,6 +112,14 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b553-ee66-7a51-9296-9151d15e065b
+  author: aida-orchestrator
+  timestamp: 2026-12-27T02:28:26.342907799Z
+  session_id: 01a2b550ce27
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: a936d3d2e0c7d0f30c31a6fa709d6bade5dbfe8c
   branch: main
@@ -114,3 +128,18 @@ filed_at:
   aida_build_sha: a936d3d2e0c
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3039 (BUG-b6b1278890774ef993d2ebc327862470-762) — FAIL. Round 1, pinned main and merge base 8e805cd15172af5f6ff823e420be93239bdaddfc, landed tree 3f1534623b0ee0151d650f75b82dce9b81b126a1. CI pending at review time. Source review and PR evidence only.
+    acc4c322 verified by PR body “First check” and base store_push_pull.rs:817,874,946. The old reader used the store parent directly. The new linked-worktree fixture tests that distinction.
+    ac9d396f unverified. The new test covers main=false with an unset worktree. The main-first lookup handles conflicting booleans for checkout-local stores. The sibling-store case below still misses the main checkout.
+    ac92ae9d verified by store_push_pull.rs:820–836 and the assertions in cargo test -p aida-cli-lib --lib -- mailbox_digest_autotrigger. Environment 0 disables copying and 1 cannot override main=false.
+    ac8653a5 unverified. The linked fixture exercises the shared publication helper and a session-end digest. The PR reports a push demonstration. Separate caller coverage is missing.
+    acf72ff1 unverified. With main unset, worktree=false and environment=1, the base enabled copying and this head disables it.
+    The PR title and sole commit both end in (BUG-3039). The spec is in-progress. The effective-policy display and docs still describe the old precedence. The sibling-store limitation predates this PR. A failed main lookup also retains the base behavior of defaulting to copying in a worktree with no local setting.
+  recovery_hint: address the review findings, move BUG-3039 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T02:28:22.873940309Z
