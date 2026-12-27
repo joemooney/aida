@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3042",
+  "publishes": [
+    {
+      "at": "2026-12-27T07:37:27.244948119Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T00:26:57.526452271Z",
+      "spec": "BUG-3042",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-27T01:25:01.836889212Z",
+      "spec": "BUG-3042",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6619,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1ac9b23cdb8a725581f14e7416517d769062539c"
+      }
+    },
+    {
+      "ts": "2026-12-27T01:25:36.419951207Z",
+      "spec": "BUG-3042",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR 6619 round 1 — request changes for BUG-3042. Reviewed the full five-file diff on main 8e805cd15172af5f6ff823e420be93239bdaddfc, landed tree 9ccddb5638c93ad2dd2cb4004302929ee0ba9133, attesting 1ac9b23cdb8a725581f14e7416517d769062539c. Four commits behind. The relevant init, Git and scaffold code is identical at the reviewed head and landed tree. CI pending at review time. Source review and author-reported results only.\n\nBUG-3042 bug protocol “the PR touches at least one test file” — met. New argv integration test and two updated unit test callers. The supplied untraced criteria for BUG-b6b1278890774ef993d2ebc327862470-765 are covered as follows. Focused evidence: cargo test -p aida-cli --test bug_3042_init_uncommitted_scaffold.\nac14b727 — unverified. The shared prompt and non-TTY decision are wired before publication, but index and directory checks miss or miscount files.\nace79554 — unverified. The no-commit test checks the warning and push suffix. Staged additions and partial directories still yield false readiness.\nac1739f9 — unverified. The test preserves untracked mine.txt beside the scaffold. Staged and nested user files can be committed.\nac670fff — unverified. No committed rerun test. A user-only docs/plans directory changes behavior.\nac164d09 — verified by second_run in the new argv test. It invokes the binary with null stdin, leaves the scaffold uncommitted, and retries against a local bare repository.\n\nThe blocking regressions are publication of user files and changed behavior on a committed project. The completing title and subject also need correction for partial delivery. The remaining acceptance and test gaps are follow-ups under the configured tiers.",
+        "recovery_hint": "address the review findings, move BUG-3042 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T02:25:11.150643053Z",
+      "spec": "BUG-3042",
+      "seat": "implementer",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-27T05:19:58.625531567Z",
+      "spec": "BUG-3042",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-27T06:04:17.321559898Z",
+      "spec": "BUG-3042",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6619,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7b03c857898595c5ac16085227d2c5804854116a"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:37:26.859287574Z",
+      "spec": "BUG-3042",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9fb2f2f2b76de138b307fe890ec009d288414200",
+        "pr": 6619,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
