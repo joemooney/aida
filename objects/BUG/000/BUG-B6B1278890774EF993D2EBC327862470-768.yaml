@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T06:40:14.962105759Z
+modified_at: 2026-12-27T07:15:34.499680926Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -298,6 +298,24 @@ comments:
   created_at: 2026-12-27T06:37:34.034994814Z
   modified_at: 2026-12-27T06:37:34.034994814Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b65a-d05a-7512-bd51-da42e5fd110f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5ba503842a4054d4801e0efd82c1b451dd6464dc and pending native changes. Checked the merge-base diff, git diff HEAD and untracked paths.
+
+    AC1: [evidence: behavioral-test] history.rs:2215 and cached_git_backend.rs:513 use one pinned collision projection. mcp_tests.rs:6412 covers cold, unreadable and rebuilt snapshots. The new assertion at :6460 reproduced the extra MCP note and passed after the change. The contract script passed with both processes using the same build.
+    AC2: [evidence: behavioral-test] story_1650_history_status_flow.rs:856 checks human columns sized from the displayed IDs in flow and digest.
+    AC3: [evidence: behavioral-test] The fixture at :816 covers an unagreed ID, a deleted object and an empty result. history_tests_inline_tests.rs:1759 covers malformed YAML.
+    AC4: [evidence: behavioral-test] The CLI fixture at :816, progression at :1008 and MCP fixture at mcp_tests.rs:6412 check native id and short_id independently.
+    AC5: [evidence: behavioral-test] history_tests_inline_tests.rs:1696 verifies 50 reads for 5,000 events. The test at :1774 checks zero scans for zero rows and one for 1,000. The earlier round recorded the 20 and 5,000 row timings.
+    AC6: [evidence: behavioral-test] story_1650_history_status_flow.rs:816, :1062 and :1068 cover digest, opened and shipped.
+
+    The review checked native IDs in JSON and templates, aliases in human and TOON output, numeric padding and case in collision grouping, malformed and absent objects, repeated rows, empty progression, and warm and cold collision evidence. The pinned projection still accepts an older readable cache, which can miss a later collision. The history lookup now reads the shared ID projection directly. List still uses the labelled read path. The regression checks the full tools/call text array. No authority paths or contract clauses changed. No untracked additions.
+  created_at: 2026-12-27T07:15:34.499680926Z
+  modified_at: 2026-12-27T07:15:34.499680926Z
+  session_id: 01a2b63a320b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
