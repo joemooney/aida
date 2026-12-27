@@ -15,12 +15,12 @@ description: |-
   - [ ] `--resume latest` refuses and names the newer session when it would skip a newer one of the same seat.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T17:02:54.747627575Z
+modified_at: 2026-12-27T17:48:23.684674505Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -163,6 +163,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2b89e-2d04-7713-9917-4fedb838771d
+  author: aida-session-start
+  timestamp: 2026-12-27T17:48:23.684672052Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
