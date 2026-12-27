@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T22:21:00.935286276Z
+modified_at: 2026-12-27T22:21:04.285568843Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -396,6 +396,15 @@ comments:
   created_at: 2026-12-27T21:43:10.402870078Z
   modified_at: 2026-12-27T21:43:10.402870078Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b997-d38e-7ac1-8750-9f1730e3db71
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 15:20): the limits that the brief sets on purpose now stand in the description, under the criteria.
+    Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
+  created_at: 2026-12-27T22:21:04.285568843Z
+  modified_at: 2026-12-27T22:21:04.285568843Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
