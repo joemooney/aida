@@ -1,5 +1,6 @@
 id: 01a2b625-6946-78a2-86ba-2bb5a310f4f3
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-755
+agreed_id: STORY-4609
 title: 'Review PR-6626: [AI:codex] fix(mailbox): show the newest mail within the passive read budget (BUG-3032)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b5f5`) for branch `bug-3032-short-look`.
@@ -34,6 +35,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T06:17:26.020335756Z
   session_id: 01a2b5f5bb54
+  changes: []
+- id: 01a2b62c-75f7-7e71-80af-882e1315ddb1
+  author: joe
+  timestamp: 2026-12-27T06:24:56.823783629Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2
