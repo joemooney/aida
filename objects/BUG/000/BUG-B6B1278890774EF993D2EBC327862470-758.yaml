@@ -15,12 +15,12 @@ description: |
   - [ ] A Claude Code setting alone, without a running session, gives "other".
   - [ ] A running Claude session is still recognised by the variables that the session itself sets.
   - [ ] The explicit `AIDA_AGENT_TYPE` still wins.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:55:21.672756272Z
-modified_at: 2026-12-27T11:50:04.636976265Z
+modified_at: 2026-12-27T11:58:10.759627758Z
 req_type: Bug
 comments:
 - id: 01a2b756-20c6-7500-8180-55d73386f303
@@ -102,6 +102,12 @@ comments:
   modified_at: 2026-12-27T11:50:04.636976265Z
   session_id: 01a2b72ef114
   harness_version: codex-cli 0.167.0
+- id: 01a2b75d-8b47-75e1-8592-b25f13431a4d
+  author: aida-publication-done
+  content: Implementer push 06b0397a48f6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T11:58:10.759627196Z
+  modified_at: 2026-12-27T11:58:10.759627196Z
+  session_id: 01a2b72ef114
 history:
 - id: 01a2b72c-53e7-7371-9729-f3bc0487e8ad
   author: joe
@@ -124,6 +130,14 @@ history:
   session_id: 01a2b72ef114
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b75d-8b47-75e1-8592-b24597f6dcb3
+  author: aida-publication-done
+  timestamp: 2026-12-27T11:58:10.759625410Z
+  session_id: 01a2b72ef114
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
