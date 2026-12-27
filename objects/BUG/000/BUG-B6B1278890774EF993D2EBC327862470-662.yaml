@@ -17,12 +17,12 @@ description: |
   AC2. If that proof is not complete, the receipt stays and the refusal is the one of today.
   AC3. A live train in another PID namespace is never removed, also when the reader itself is in a sandbox that shows the inode of the initial namespace (BUG-2212).
   AC4. Only admission receipts use the new proof; `proc_identity::observe` gives every other caller the same answer as today.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T04:40:50.005766108Z
-modified_at: 2026-12-27T13:02:41.974190062Z
+modified_at: 2026-12-27T13:02:46.053108229Z
 req_type: Bug
 tags:
 - area:train
@@ -133,6 +133,14 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: Low
+- id: 01a2b798-ad25-7970-8585-b63e721d13ac
+  author: joe
+  timestamp: 2026-12-27T13:02:46.053102752Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 4719d5d98be93b0363abf49ad594a651c3a8e9a4
   branch: integration
