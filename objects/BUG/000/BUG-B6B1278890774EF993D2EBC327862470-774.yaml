@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:59:44.973538630Z
+modified_at: 2026-12-27T18:59:48.204254311Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -258,6 +258,24 @@ comments:
   created_at: 2026-12-27T18:58:33.601189515Z
   modified_at: 2026-12-27T18:58:33.601189515Z
   session_id: 01a2b8db8269
+- id: 01a2b8df-8eb7-76c2-bdf0-e747f3232cf1
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 12:02): one repair round for PR 6641; two criteria are made exact.
+    Why: the review showed that a freely chosen name can hide a newer session from --resume latest, and that a typed name of the generated form could change the role a grant is checked for. A row alone cannot prove more than its launcher wrote, so a damaged row with its own name stays refused, but is now named instead of skipped.
+    # RULING PR 6641 round 1 (advisor, 2026-12-27 12:02): one small round, same branch bug-3051-restore-by-seat, one commit on 83259815d2fcb92468fb750e5d9980afb2cbeade
+    Findings 1 and 2 are correct and block (strict). Only `aida-cli-lib/src/agent_restore_proof.rs`. At most 20 added program lines plus tests.
+    A. `restore_identity`: one more condition. If the RECORDED role is itself a repo-wide role (`is_repo_scoped_role`), the row counts as recorded. An overwritten row carries the role of a lane, never that of another seat; a row "role advisor, seat product, name claude-product-03" was typed by a person and stays an advisor row, for `latest`, for the handle and for the grant check, exactly as on main.
+    B. `find_restore_row`, target `latest` with a role R: it must never silently pass over a newer launch that has to do with R. Extend the EXISTING check for a newer row (BUG-3057), no second one: a newer row of source "agent-launcher" also refuses if its recorded role OR its seat is R, but it does not count as R. The text names both rows with ID and start time, as today, and says for this case that the newer row has a different role and seat recorded (both named), and that its ID restores it if that is allowed. The command for the older row stays.
+       Without a role, and for a handle or an ID, nothing changes.
+    C. A damaged row with a name of its own (`--name roadmap`) stays refused by handle; that is the limit of what can be proven from the row. With B it is no longer skipped silently.
+    Not in this round: finding 5 (coverage index), resume without --rotate, SessionStart.
+    TESTS: (1) two sessions, role advisor, seat product, names adv-1 and claude-product-03 (newer), no spec: `latest --role advisor` takes the newer one, the handle with and without `--role advisor` counts as advisor, and the grant check is asked for advisor, never for product; (2) an older intact product row and a newer damaged row named roadmap: `latest --role product` refuses and names both IDs; `--resume <older ID>` works; (3) the same with a newer row that has the seat product and the recorded role advisor; (4) newer row of ANOTHER seat: not named, as today. The two existing test cases with a damaged row whose role is advisor are adapted to A, and the PR body says so.
+    Must fail, each alone: condition A removed; in B the comparison by seat removed; in B the comparison by recorded role removed (if no case can turn red for that one, leave that comparison out and say so).
+    Title and commit stay "(BUG-3051)": the criteria are corrected on the spec to what can be proven. Fill the PR body with a "Round 1" section BEFORE the end of the lane.
+  created_at: 2026-12-27T18:59:48.204254311Z
+  modified_at: 2026-12-27T18:59:48.204254311Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
