@@ -1,5 +1,6 @@
 id: 01a2b7e0-d65d-71c3-b631-dfc48b0d790e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1187
+agreed_id: STORY-4618
 title: 'Full CI on our own GitLab: result of the trial and the way to a shadow run'
 description: |-
   ORIGIN (person, 2026-12-27 05:16): a trial of running the full CI on our own GitLab was agreed. This spec holds its result and the next steps. The switch itself is a decision of a person and is not part of it.
@@ -32,6 +33,13 @@ feature: Uncategorized
 created_at: 2026-12-27T14:21:35.197304561Z
 modified_at: 2026-12-27T14:21:35.197304561Z
 req_type: Story
+history:
+- id: 01a2b7e9-7082-7a73-976b-5cd1e5f10d97
+  author: joe
+  timestamp: 2026-12-27T14:30:58.946267464Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
