@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3039",
+  "publishes": [
+    {
+      "at": "2026-12-27T04:32:50.089113898Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T04:32:49.870887942Z",
+      "spec": "BUG-3039",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "62e1c20267bf0b25b28fd38d1f1bd0ccfdbfb8b8",
+        "pr": 6621,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
