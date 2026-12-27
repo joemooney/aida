@@ -15,12 +15,12 @@ description: |
   - [x] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
   - [x] `aida awaiting` still takes no queued mail; after it the mail is still queued.
   - [x] With no queued mail nothing is added to the output.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T13:08:09.225789965Z
+modified_at: 2026-12-27T13:26:38.703399882Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0cbd729b
@@ -315,6 +315,14 @@ history:
       - [x] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
       - [x] `aida awaiting` still takes no queued mail; after it the mail is still queued.
       - [x] With no queued mail nothing is added to the output.
+- id: 01a2b7ae-896f-7623-aec9-2dfec91483ff
+  author: joe
+  timestamp: 2026-12-27T13:26:38.703393681Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -324,3 +332,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T13:26:38.536604049Z
