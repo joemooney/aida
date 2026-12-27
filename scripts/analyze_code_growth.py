@@ -48,7 +48,7 @@ BUCKETS = [
     ("server", "Server", "product", "aida-server"),
     ("tui", "TUI", "product", "aida-tui"),
     ("desktop_gui", "Desktop GUI", "product", "aida-gui, aida-desktop, legacy requirements-gui"),
-    ("web_ui", "Web UI", "product", "legacy aida-web, shared TypeScript types"),
+    ("web_ui", "Web UI", "product", "historical aida-web-react, legacy aida-web, shared TypeScript types"),
     ("developer_tooling", "Developer tooling", "product", "aida-generate-types, helper"),
     ("tests_automation", "Tests & automation", "supporting", "tests, fixtures, benchmarks, scripts, CI workflows, Makefile"),
     ("docs", "Documentation", "supporting", "docs/, prose files (.md/.txt/.docx...), root HTML reports, AIDA discipline docs"),
@@ -88,7 +88,7 @@ COMPONENT_PREFIXES = [
     ("aida-server/", "server"),
     ("aida-tui/", "tui"),
     ("aida-gui/", "desktop_gui"), ("aida-desktop/", "desktop_gui"), ("requirements-gui/", "desktop_gui"),
-    ("aida-web/", "web_ui"), ("shared/", "web_ui"),
+    ("aida-web-react/", "web_ui"), ("aida-web/", "web_ui"), ("shared/", "web_ui"),
     ("aida-generate-types/", "developer_tooling"), ("helper/", "developer_tooling"),
 ]
 

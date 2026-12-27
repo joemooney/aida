@@ -49,6 +49,8 @@ class ClassifyTest(unittest.TestCase):
             "aida-server/src/main.rs": "server",
             "aida-tui/src/app.rs": "tui",
             "aida-gui/src/app.rs": "desktop_gui",
+            "aida-web-react/src/App.tsx": "web_ui",
+            "aida-web-react/index.html": "web_ui",
             "aida-web/src/App.tsx": "web_ui",
             "aida-web/index.html": "web_ui",
             "shared/types.ts": "web_ui",
@@ -232,7 +234,7 @@ class EndToEndTest(unittest.TestCase):
         cls.commit("side work (#99)", "2026-02-02T12:00:00+00:00")
         cls.git("checkout", "-q", "main")
         cls.commit("Merge pull request #11 from x/side", "2026-02-10T12:00:00+00:00", merge="side")
-        cls.write("aida-web/index.html",
+        cls.write("aida-web-react/index.html",
                   "<html>\n<script>\nvar a = 1;\n</script>\n<style>\na{color:red}\n</style>\n</html>\n")
         cls.write("README.md", "# R\n\n```rust\nfn doc() {}\n```\n")
         cls.write("package-lock.json", "{\n  \"lockfileVersion\": 3\n}\n")

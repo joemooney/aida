@@ -9,7 +9,6 @@
         sync-templates check-templates sync-agent-skills check-agent-skills \
         install-agent-skill-hooks ensure-agent-skill-hooks \
         check-ci check-ci-fast check-ci-source check-ratchets check-ci-compile check-ci-audit check-ci-list test-touched test-lane task-1800-replay task-1800-fixture-check \
-        docker-build docker-up docker-up-d docker-down docker-shell \
         dev dev-server dev-pg dev-stop \
         release-patch release-minor release-major release-version
 
@@ -59,10 +58,6 @@ help: ## Show this help message
 	@echo "$(CYAN)Development:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; /^dev/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
-	@echo ""
-	@echo "$(CYAN)Docker:$(RESET)"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; /^docker/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Release:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -662,27 +657,6 @@ check-templates: ## Check if .claude/ templates are properly linked
 		exit 1; \
 	fi
 	@echo "All templates OK!"
-
-#==============================================================================
-# DOCKER TARGETS
-#==============================================================================
-
-COMPOSE_FILE := .aida/docker-compose.yml
-
-docker-build: ## Build Docker image (API)
-	docker compose -f $(COMPOSE_FILE) build
-
-docker-up: ## Start AIDA in Docker (foreground)
-	docker compose -f $(COMPOSE_FILE) up
-
-docker-up-d: ## Start AIDA in Docker (background)
-	docker compose -f $(COMPOSE_FILE) up -d
-
-docker-down: ## Stop AIDA Docker containers
-	docker compose -f $(COMPOSE_FILE) down
-
-docker-shell: ## Open a shell in the running AIDA container
-	docker compose -f $(COMPOSE_FILE) exec aida bash
 
 #==============================================================================
 # DEVELOPMENT TARGETS (hot-reload)

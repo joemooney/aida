@@ -75,12 +75,12 @@ GitLab's own `timeout: 40m` enforces the whole-job budget.
 
 ## Optional source policy
 
-`GDMA_CHECK_SOURCES=1` runs `check-sources.py` before any upstream steps. Set all
-of `GDMA_GITLAB_HOST`, `GDMA_CARGO_REGISTRY`, `GDMA_NPM_REGISTRY`, `CARGO_HOME` and
-`NPM_CONFIG_REGISTRY`. The registry values are complete approved HTTPS URLs;
-the GitLab value is a hostname. The checker accepts HTTPS/SSH Git sources only
-on that host, requires Cargo's crates.io replacement to the approved registry,
-and checks npm's resolved lockfile downloads against the approved registry path.
+`GDMA_CHECK_SOURCES=1` runs `check-sources.py` before any upstream steps. Set
+`GDMA_GITLAB_HOST` to the GitLab hostname, `GDMA_CARGO_REGISTRY` to the full
+approved HTTPS registry URL and `CARGO_HOME` to the directory containing
+`config.toml`. The checker validates the origin and Git dependencies against
+that host over HTTPS or SSH. It checks the crates.io replacement and other
+registries in `Cargo.lock` against the approved registry.
 Cargo's canonical crates.io identity in `Cargo.lock` is allowed only with that
 replacement. Registry URLs must not embed credentials. Errors omit source URLs.
 
