@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a2b509-42cd-7923-ab20-0c74ac38e9e5
-  position: -2620000
+  position: -2621000
   added_by: role:implementer
-  note: 'PR 6622: CI contract test red: MCP and command differ'
-  added_at: 2026-12-27T06:37:34.942291489Z
+  note: 'PR 6622: one new test is over the time limit'
+  added_at: 2026-12-27T07:57:15.418401021Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2b455-8fde-7a70-be00-55104c010dbd
