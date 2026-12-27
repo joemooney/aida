@@ -24,8 +24,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T23:33:42.672767464Z
+modified_at: 2026-12-27T23:41:01.868703755Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:08e6d0ba
+- deferred-comment:finding-hash:486163b5
+- deferred-comment:finding-hash:9c694dff
+- deferred-comment:finding-hash:9ce5c9d9
+- deferred-comment:finding-hash:c318fe2f
+- deferred-comment:finding-hash:fa2039ed
 relationships:
 - rel_type:
     custom: implemented-by
@@ -79,6 +86,78 @@ comments:
   created_at: 2026-12-27T23:33:42.672755751Z
   modified_at: 2026-12-27T23:33:42.672755751Z
   session_id: 01a2b9a62e65
+- id: 01a2b9e1-02d7-75f3-a84d-325f5cdef3f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9ce5c9d9
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413.ac4d364c requires “The same check can be started by hand on a machine that has access to the GitLab server, with one documented command; it reads the credentials that glab already has.” On a reachable host with project creation rights, a saved glab login, no Git credential helper and terminal prompting disabled, docs/advanced/forge-providers.md:126-131 supplies only AIDA_GITLAB_LIVE_HOST. Expected the existing login to authenticate the round trip. By source inspection glab can create the private project, but forge_tests_inline_tests.rs:184-190 independently invokes git clone on http_url_to_repo, which fails for lack of credentials. The removed main workflow at c0115f481c60:182 supplied !glab auth git-credential. Include the host-scoped helper in the manual invocation or provide an equivalent one-command path. See https://docs.gitlab.com/cli/auth/login/ and https://git-scm.com/docs/gitcredentials.
+  created_at: 2026-12-27T23:41:01.015683943Z
+  modified_at: 2026-12-27T23:41:01.015683943Z
+  session_id: 01a2b9dd74fb
+- id: 01a2b9e1-0377-7ae3-aa1b-15398f1bc434
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa2039ed
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413 is already done according to aida show. If the partial PR proceeds with Refs, ask the advisor to restore in-progress before landing so BUG-2696 cannot complete the outstanding work.
+  created_at: 2026-12-27T23:41:01.175738196Z
+  modified_at: 2026-12-27T23:41:01.175738196Z
+  session_id: 01a2b9dd74fb
+- id: 01a2b9e1-0417-7091-9aae-af0b08f479f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:486163b5
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413.ac1d29b5 lacks a targeted guard for removal of gitlab-forge-smoke and its obsolete references and preservation of both remaining weekly jobs. Extend the workflow checks to cover these invariants.
+  created_at: 2026-12-27T23:41:01.335553086Z
+  modified_at: 2026-12-27T23:41:01.335553086Z
+  session_id: 01a2b9dd74fb
+- id: 01a2b9e1-04c5-7b41-ab41-45952e53ad0c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c318fe2f
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413.ac6cc940 lacks a regression check for the three retired secret names across workflows. Add a source check covering all workflow files.
+  created_at: 2026-12-27T23:41:01.509829355Z
+  modified_at: 2026-12-27T23:41:01.509829355Z
+  session_id: 01a2b9dd74fb
+- id: 01a2b9e1-0582-7f00-9b0c-2ce5471feaa3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c694dff
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413.ac4d364c lacks a check of the documented invocation with a saved glab login. Exercise the command with a simulated private HTTPS clone and no ambient Git credentials.
+  created_at: 2026-12-27T23:41:01.698492874Z
+  modified_at: 2026-12-27T23:41:01.698492874Z
+  session_id: 01a2b9dd74fb
+- id: 01a2b9e1-062c-7e63-97c6-ac0399d95599
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:08e6d0ba
+
+    from-review:TASK-4413
+    Reviewed sha: 90c2de1723995d28874ec20fe1bbfea6bd5c5c56
+
+    TASK-4413.ac7cdae9 lacks a targeted check for the project-only weekly-linux-result reminder. Verify the enabled seven-day advisor route and latest-run prompt in a schedule fixture.
+  created_at: 2026-12-27T23:41:01.868699389Z
+  modified_at: 2026-12-27T23:41:01.868699389Z
+  session_id: 01a2b9dd74fb
 history:
 - id: 01a2b7c6-f0c2-76e1-af1b-15a3baa221ad
   author: joe
