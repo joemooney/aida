@@ -11,7 +11,7 @@ description: |
   - Without tracing the call in the other project takes 1.3 to 1.6 s with warm files. While the disk was busy and the files cold it gave no answer within 58 s, twice, and then needed about 12 s. How much of that comes from the repeated questions is NOT measured; it also reads about 3,700 files of the deputy shell's jobs.
 
   ## Acceptance Criteria
-  - [ ] Within one call the two questions are asked once per store tip; a test counts them for zero, two and many specs.
+  - [ ] The index question is asked once per store commit; the question for the tip stays once per spec, because it notices a moved tip. A test counts the index questions for zero, two and many specs.
   - [ ] A tip that moves during the call is still noticed as it is today.
   - [ ] Seconds before and after are measured in this repository, cold and warm.
 status: Approved
@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T01:16:59.354660879Z
+modified_at: 2026-12-27T01:29:21.977785431Z
 req_type: Bug
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
@@ -30,6 +30,37 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b51d-d939-77a1-a44a-423b35fd7d44
+  author: joe
+  timestamp: 2026-12-27T01:29:21.977784513Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      `aida awaiting` asks git the same question again for every spec it looks at. `spec_change` in `aida-cli-lib/src/gate/review_publication.rs` runs `git rev-parse HEAD^{commit}` and `git ls-tree <tip> -- reviews/v1/specs` each time, although the tip does not change within the call.
+
+      Measured 2026-12-26, live 56165b5554f, load 19 to 23:
+      - Another project: 182 programs started in one call, 100 of them these two questions (50 each); its store has no reviews at all.
+      - This repository, traced and stopped after 55 s: 721 programs, 285 of them these two.
+      - Without tracing the call in the other project takes 1.3 to 1.6 s with warm files. While the disk was busy and the files cold it gave no answer within 58 s, twice, and then needed about 12 s. How much of that comes from the repeated questions is NOT measured; it also reads about 3,700 files of the deputy shell's jobs.
+
+      ## Acceptance Criteria
+      - [ ] Within one call the two questions are asked once per store tip; a test counts them for zero, two and many specs.
+      - [ ] A tip that moves during the call is still noticed as it is today.
+      - [ ] Seconds before and after are measured in this repository, cold and warm.
+    new_value: |
+      `aida awaiting` asks git the same question again for every spec it looks at. `spec_change` in `aida-cli-lib/src/gate/review_publication.rs` runs `git rev-parse HEAD^{commit}` and `git ls-tree <tip> -- reviews/v1/specs` each time, although the tip does not change within the call.
+
+      Measured 2026-12-26, live 56165b5554f, load 19 to 23:
+      - Another project: 182 programs started in one call, 100 of them these two questions (50 each); its store has no reviews at all.
+      - This repository, traced and stopped after 55 s: 721 programs, 285 of them these two.
+      - Without tracing the call in the other project takes 1.3 to 1.6 s with warm files. While the disk was busy and the files cold it gave no answer within 58 s, twice, and then needed about 12 s. How much of that comes from the repeated questions is NOT measured; it also reads about 3,700 files of the deputy shell's jobs.
+
+      ## Acceptance Criteria
+      - [ ] The index question is asked once per store commit; the question for the tip stays once per spec, because it notices a moved tip. A test counts the index questions for zero, two and many specs.
+      - [ ] A tip that moves during the call is still noticed as it is today.
+      - [ ] Seconds before and after are measured in this repository, cold and warm.
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
