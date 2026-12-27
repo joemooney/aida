@@ -208,6 +208,64 @@ fn explicit_file_dir_routes_mcp_serve_past_not_yet_supported() {
     );
 }
 
+// trace:BUG-3051 | ai:codex
+#[test]
+fn bug_3051_two_mcp_servers_refresh_their_launcher_without_taking_its_identity() {
+    use aida_core::proc_identity::{registry_wire_id, ProcIdentity};
+
+    let f = fixture();
+    let agents = f.root.join(".aida/agents");
+    std::fs::create_dir_all(&agents).unwrap();
+    let process = ProcIdentity::capture(std::process::id()).unwrap();
+    let id = format!("fixture-{}", process.pid);
+    let path = agents.join(format!("{id}.toml"));
+    let start = "2020-01-01T00:00:00Z";
+    let launcher = toml::toml! {
+        id = (registry_wire_id(&id))
+        agent_type = "fixture"
+        pid = (i64::from(process.pid))
+        pid_start = (process.legacy().start)
+        pid_namespace = (process.pidns_inode as i64)
+        started_at = (start)
+        last_active_at = (start)
+        worktree_path = (f.root.to_str().unwrap())
+        source = "agent-launcher"
+        role = "product"
+    };
+    for scope in ["BUG-3051", "TASK-1"] {
+        std::fs::write(&path, launcher.to_string()).unwrap();
+        let mut child = base_cmd(&f, &f.root)
+            .arg("--file")
+            .arg(f.root.join(".aida-store"))
+            .arg("mcp-serve")
+            .env("AIDA_SESSION_ROLE", "implementer")
+            .env("AIDA_SESSION_SCOPE", scope)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        for request in 1..=2 {
+            writeln!(
+                stdin,
+                r#"{{"jsonrpc":"2.0","id":{request},"method":"ping"}}"#
+            )
+            .unwrap();
+        }
+        drop(stdin);
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{}", text(&out));
+        let replies = std::str::from_utf8(&out.stdout).unwrap().lines().count();
+        assert_eq!(replies, 2);
+
+        let row: toml::Table = std::fs::read_to_string(&path).unwrap().parse().unwrap();
+        assert_eq!(row["role"].as_str(), Some("product"));
+        assert!(!row.contains_key("current_spec"));
+        assert_ne!(row["last_active_at"].as_str(), Some(start));
+    }
+}
+
 /// The strict review's regression catch: `--file`/`AIDA_STORE` conventionally
 /// point at the STORE directory (`<repo>/.aida-store`), not the project root.
 /// `aida --file <repo>/.aida-store mcp-serve` must resolve its project root
