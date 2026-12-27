@@ -1,0 +1,25 @@
+id: 01a2b4f2-aa32-74b3-b0f5-862d6ee5c4d0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2200
+title: Move the ReviewBench pages out of this repository
+description: |
+  The ReviewBench report, its page of corrections and two internal testing notes are kept in the project's own GitLab from now on. They leave this repository.
+
+  ## Acceptance criteria
+  - docs/showcase/reviewbench-report.html, docs/showcase/reviewbench-errata.html, docs/internal/testing/reviewbench-regression-suite.md and docs/internal/testing/reviewbench-sentencestudio-72-erratum.md are gone from the tree.
+  - No page, test or comment links to them any more; the showcase build and the link checks pass.
+  - No program behaviour changes.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T00:42:11.890935559Z
+modified_at: 2026-12-27T00:42:11.890935559Z
+req_type: Task
+filed_at:
+  code_sha: 56165b5554f5a8e3da645ce5a7f593f229b7b135
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 56165b5554f
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
