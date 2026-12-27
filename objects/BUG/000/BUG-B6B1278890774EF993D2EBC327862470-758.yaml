@@ -15,12 +15,12 @@ description: |
   - [ ] A Claude Code setting alone, without a running session, gives "other".
   - [ ] A running Claude session is still recognised by the variables that the session itself sets.
   - [ ] The explicit `AIDA_AGENT_TYPE` still wins.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:55:21.672756272Z
-modified_at: 2026-12-27T11:04:25.319923537Z
+modified_at: 2026-12-27T11:07:32.862027988Z
 req_type: Bug
 history:
 - id: 01a2b72c-53e7-7371-9729-f3bc0487e8ad
@@ -31,6 +31,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b72f-307e-73f1-8b22-71cf9d6c06b7
+  author: aida-session-start
+  timestamp: 2026-12-27T11:07:32.862026121Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
