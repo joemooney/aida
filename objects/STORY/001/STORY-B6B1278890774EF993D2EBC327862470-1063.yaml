@@ -43,7 +43,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:08:10.608024291Z
-modified_at: 2026-12-19T08:30:36.536063662Z
+modified_at: 2026-12-27T13:03:13.036436427Z
 req_type: Story
 tags:
 - config
@@ -70,6 +70,14 @@ comments:
     The existing BUG-2615 multinode record separately observed A-to-B broadcast after store push/pull. That is a shipped compatibility dependency, even though the particular direct recipient was refused by roster policy. Keep current defaults and the local-only migration policy undecided until Joe and the advisor choose what to do with pending mailbox history and cross-host consumers. No real mail or project refs were published in this test.
   created_at: 2026-12-19T08:30:36.536063662Z
   modified_at: 2026-12-19T08:30:36.536063662Z
+- id: 01a2b799-17b0-7b13-a504-7e251b747ec7
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:02): dropped, replaced.
+    Why: mail is no longer copied to the shared store at all ([mailbox] autosync = false, live since 2026-12-26, and tested by PR 6627). A choice between kinds of mail is not needed for that. An archive on disk comes with STORY-4595.
+  created_at: 2026-12-27T13:03:13.036436427Z
+  modified_at: 2026-12-27T13:03:13.036436427Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a270db-bb68-7482-bc02-1db26042ac25
   author: joe
