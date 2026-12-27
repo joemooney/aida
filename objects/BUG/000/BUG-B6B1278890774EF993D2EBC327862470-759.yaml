@@ -17,8 +17,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T22:14:01.602231318Z
-modified_at: 2026-12-26T22:14:01.602231318Z
+modified_at: 2026-12-27T13:12:52.156458570Z
 req_type: Bug
+comments:
+- id: 01a2b7a1-f0be-7850-82a2-9b596b621233
+  author: joe
+  content: 'Measured on 2026-12-27: the folder is listed once, not four times. 17,529 files, 67,353 opens: each file twice (the inventory and the check of its identity), and every parent again for each child, one of them 2,746 times. aida awaiting opens 2 grant files, aida whoami 6, aida role status 3. Way: the inventory keeps each reading for this one call; every other caller keeps reading fresh.'
+  created_at: 2026-12-27T13:12:52.156458570Z
+  modified_at: 2026-12-27T13:12:52.156458570Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
