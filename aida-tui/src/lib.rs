@@ -33,7 +33,6 @@ mod board;
 /// rendering/launcher integration is a separate slice.
 pub mod cmd_palette;
 mod config;
-mod config_menu;
 mod dashboard;
 /// In-process intent dispatch: turns the launcher's exit Intent into a
 /// spawned child the `aida tui` process runs and waits on, then re-enters —
@@ -73,7 +72,6 @@ mod welcome;
 pub use app::{App, ExitKind};
 pub use cmd_palette::{enumerate, fuzzy_score, rank, CommandEntry, Scored, COMMON_ACTIONS};
 pub use config::{TuiConfig, TuiMode};
-pub use config_menu::{run as run_config_menu, ConfigMenuItem, EditKind, EditOutcome};
 pub use launcher::LauncherOptions;
 /// Is the EPIC-54 action→target redesign selected for this `aida tui`?
 /// Default-on (TASK-1051); `AIDA_TUI_REDESIGN=0`/`false`/`no`/`off` opts out to

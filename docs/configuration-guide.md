@@ -56,7 +56,7 @@ The [setup reference](cli/07-project-setup.md), [roles and sessions](cli/06-role
 
 `[landing] mode` in `.aida/config.toml` sets what a merge into the default branch waits for: `ci-gated` (the default) or `review-gated`.
 
-`[landing] red_main.fix_window` (default `"2h"`, from one minute to one week) is how long a confirmed red main may wait for a fix before AIDA recommends a revert. Set it with `aida config menu`, which checks that the value is a duration in range. See [When main goes red](advanced/landing.md#when-main-goes-red).
+`[landing] red_main.fix_window` (default `"2h"`, from one minute to one week) is how long a confirmed red main may wait for a fix before AIDA recommends a revert. Check the effective value with `aida config show` and set `fix_window` under `[landing.red_main]` in `.aida/config.toml`. See [When main goes red](advanced/landing.md#when-main-goes-red).
 
 `[landing.red_main] fix_item` defaults to `"off"`. Set `"report"` and designate a registered `[landing] watch_host` in the default-branch config. The report reads that policy at the fetched remote tip and records `fix_item_due` and `fix_item_cleared` in `.aida/land/fix-report.jsonl`. `"queue"` warns and falls back to `"off"`. See [When main goes red](advanced/landing.md#when-main-goes-red).
 

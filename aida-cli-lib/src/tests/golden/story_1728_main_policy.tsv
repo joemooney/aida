@@ -348,7 +348,6 @@ config glyph theme --user	Configuration	false	false	false
 config glyph unset --user TASK-1	Configuration	false	false	false
 config glyph unset TASK-1	Configuration	false	false	false
 config hints	Configuration	false	false	false
-config menu	Configuration	false	false	false
 config migrate	Configuration	true	false	false
 config migrate --yes	Configuration	true	false	false
 config numbering TASK-1	Configuration	true	false	false
