@@ -18,8 +18,8 @@ pub(crate) fn lines(project_root: &Path, now: DateTime<Utc>) -> Vec<String> {
     let Some(store) = aida_core::store_locate::detect_distributed_store_from(project_root) else {
         return Vec::new();
     };
-    let reqs = match aida_core::Storage::new(store.clone()).load_for_read() {
-        Ok(loaded) => loaded.requirements,
+    let reqs = match in_progress_specs(&store) {
+        Ok(reqs) => reqs,
         Err(e) => {
             return vec![format!(
                 "reconcile (report only): nothing listed; store: {e}"
@@ -29,6 +29,44 @@ pub(crate) fn lines(project_root: &Path, now: DateTime<Utc>) -> Vec<String> {
     let open: Vec<&Requirement> = reqs.iter().filter(|r| is_open_work(r)).collect();
     let signals = backlog_report::read_holders(project_root, now);
     report(&open, &signals, read_claims(&store), now)
+}
+
+// trace:STORY-4489 | ai:codex
+fn in_progress_specs(store: &Path) -> anyhow::Result<Vec<Requirement>> {
+    use aida_core::{object_store, CachedGitBackend, GitBackend, ListFilter};
+    let cache = CachedGitBackend::with_inner_cache_snapshot(
+        GitBackend::new(store)?,
+        &CachedGitBackend::default_cache_path(store),
+    )?;
+    let head = aida_core::git_ops::head_sha(store).ok();
+    let rows = cache.list_summaries_strict(&ListFilter {
+        status: Some("in-progress".into()),
+        archive: aida_core::ArchiveFilter::Both,
+        defer: aida_core::DeferFilter::Both,
+        ..Default::default()
+    })?;
+    let expected = rows.len();
+    let mut pending: std::collections::HashMap<_, _> = rows
+        .into_iter()
+        .filter_map(|row| Some((row.spec_id?, row.id)))
+        .collect();
+    // Match the loader's directory order. A rebuild may skip unreadable YAML.
+    let files = object_store::list_objects(&store.join("objects"))?;
+    let count = cache.cache().requirement_count()?;
+    anyhow::ensure!(files.len() == count, "incomplete store cache");
+    let mut specs = Vec::new();
+    for (id, path) in files {
+        if let Some(uuid) = pending.remove(&id) {
+            let req = object_store::read_object_from_path(&path)?;
+            anyhow::ensure!(req.id == uuid, "mismatched UUID for {id}");
+            specs.push(req);
+        }
+    }
+    anyhow::ensure!(specs.len() == expected, "missing in-progress objects");
+    anyhow::ensure!(!cache.cache_snapshot_is_stale()?, "stale store cache");
+    let end = aida_core::git_ops::head_sha(store).ok();
+    anyhow::ensure!(head == end, "store HEAD moved");
+    Ok(specs)
 }
 
 // trace:STORY-4063 | ai:codex
@@ -184,6 +222,226 @@ mod tests {
             review_verb: false,
             authorized_by: None,
             lease_id: None,
+        }
+    }
+
+    #[cfg(unix)]
+    mod story_4489 {
+        use super::*;
+        use crate::test_env::{write_project_config_fixture, EnvVarsGuard};
+        use aida_core::{git_ops, object_store, CachedGitBackend};
+
+        fn project() -> (tempfile::TempDir, EnvVarsGuard) {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            write_project_config_fixture(
+                root,
+                "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n",
+            );
+            let gh = root.join("gh");
+            crate::test_exec::write_executable(&gh, "#!/bin/sh\necho '[]'\n");
+            let env = EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())]);
+            let store = root.join(".aida-store");
+            std::fs::create_dir(&store).unwrap();
+            git_ops::init(&store).unwrap();
+            git_ops::configure_user(&store, "Test", "test@example.com").unwrap();
+            crate::test_env::enroll_synthetic_home(&store).unwrap();
+            (dir, env)
+        }
+
+        fn commit(store: &Path, specs: &[Requirement]) {
+            for spec in specs {
+                object_store::write_object(&store.join("objects"), spec).unwrap();
+            }
+            git_ops::add(store, &["objects"]).unwrap();
+            git_ops::commit(store, "fixture").unwrap();
+        }
+
+        #[test]
+        fn mixed_store_preserves_report_and_order() {
+            let (dir, _env) = project();
+            let store = dir.path().join(".aida-store");
+            let mut specs: Vec<_> = (1..=6)
+                .map(|i| in_progress(&format!("STORY-{i}"), Duration::hours(3)))
+                .collect();
+            specs[2].deferred = true;
+            specs[3].archived = true;
+            specs[4].req_type = RequirementType::Epic;
+            specs[5].status = RequirementStatus::Completed;
+            commit(&store, &specs);
+            let ids: Vec<_> = object_store::list_objects(&store.join("objects"))
+                .unwrap()
+                .into_iter()
+                .map(|(id, _)| id)
+                .filter(|id| id == "STORY-1" || id == "STORY-2")
+                .collect();
+            let first = specs
+                .iter_mut()
+                .find(|s| s.spec_id.as_ref() == Some(&ids[0]))
+                .unwrap();
+            first.modified_at = now() - Duration::hours(5);
+            commit(&store, &specs);
+            let expected = [
+                "reconcile (report only): 2 stuck spec(s), 0 releasable claim(s)".to_string(),
+                format!("  {} in-progress 5h, no lease/claim/PR", ids[0]),
+                format!("  {} in-progress 3h, no lease/claim/PR", ids[1]),
+            ];
+            assert_eq!(lines(dir.path(), now()), expected);
+            #[cfg(target_os = "linux")]
+            let watch = watch_specs(&store);
+            assert_eq!(lines(dir.path(), now()), expected);
+            #[cfg(target_os = "linux")]
+            assert_eq!(
+                opened_specs(watch),
+                [
+                    "STORY-1.yaml",
+                    "STORY-2.yaml",
+                    "STORY-3.yaml",
+                    "STORY-4.yaml",
+                ]
+            );
+        }
+
+        const ZERO: &str = "reconcile (report only): 0 stuck spec(s), 0 releasable claim(s)";
+        const ERROR: &str = "reconcile (report only): nothing listed; store: ";
+
+        #[test]
+        fn no_store_returns_no_lines() {
+            let dir = tempfile::tempdir().unwrap();
+            assert!(lines(dir.path(), now()).is_empty());
+        }
+
+        #[test]
+        fn cold_old_and_behind_cache() {
+            let (dir, _env) = project();
+            let store = dir.path().join(".aida-store");
+            let cache = CachedGitBackend::default_cache_path(&store);
+            let mut spec = in_progress("STORY-1", Duration::hours(3));
+            spec.status = RequirementStatus::Completed;
+            commit(&store, &[spec.clone()]);
+            assert!(!cache.exists());
+            assert_eq!(lines(dir.path(), now()), [ZERO]);
+            let db = rusqlite::Connection::open(&cache).unwrap();
+            db.execute_batch("UPDATE cache_meta SET value = '1' WHERE key = 'schema_version'; DELETE FROM requirements_cache;").unwrap();
+            drop(db);
+            spec.status = RequirementStatus::InProgress;
+            commit(&store, &[spec.clone()]);
+            let expected = [
+                "reconcile (report only): 1 stuck spec(s), 0 releasable claim(s)",
+                "  STORY-1 in-progress 3h, no lease/claim/PR",
+            ];
+            assert_eq!(lines(dir.path(), now()), expected);
+            spec.status = RequirementStatus::Completed;
+            commit(&store, &[spec.clone()]);
+            assert_eq!(lines(dir.path(), now()), [ZERO]);
+            spec.status = RequirementStatus::InProgress;
+            commit(&store, &[spec]);
+            let _refresh = crate::stale_cache_fixture::hold_foreign_refresh(&cache);
+            assert_eq!(lines(dir.path(), now()), expected);
+        }
+
+        #[test]
+        fn thousand_objects_only_reads_in_progress() {
+            let (dir, _env) = project();
+            let store = dir.path().join(".aida-store");
+            let specs: Vec<_> = (1..=1000)
+                .map(|i| {
+                    let mut spec = in_progress(&format!("STORY-{i}"), Duration::hours(3));
+                    if i > 2 {
+                        spec.status = RequirementStatus::Completed;
+                    } else if i == 2 {
+                        spec.deferred = true;
+                    }
+                    spec
+                })
+                .collect();
+            commit(&store, &specs);
+            let expected = [
+                "reconcile (report only): 1 stuck spec(s), 0 releasable claim(s)",
+                "  STORY-1 in-progress 3h, no lease/claim/PR",
+            ];
+            assert_eq!(lines(dir.path(), now()), expected);
+            let path = |id| object_store::object_path(&store.join("objects"), id).unwrap();
+            std::fs::write(path("STORY-1000"), b"\xff").unwrap();
+            #[cfg(target_os = "linux")]
+            let watch = watch_specs(&store);
+            assert_eq!(lines(dir.path(), now()), expected);
+            #[cfg(target_os = "linux")]
+            assert_eq!(opened_specs(watch), ["STORY-1.yaml", "STORY-2.yaml"]);
+            for id in ["STORY-2", "STORY-1"] {
+                std::fs::write(path(id), b"\xff").unwrap();
+                let out = lines(dir.path(), now());
+                assert_eq!(out.len(), 1);
+                assert!(out[0].starts_with(ERROR) && out[0].contains(id), "{out:?}");
+                object_store::write_object(
+                    &store.join("objects"),
+                    &specs[usize::from(id == "STORY-2")],
+                )
+                .unwrap();
+            }
+            let wrong = in_progress("STORY-1", Duration::hours(3));
+            std::fs::write(path("STORY-1"), serde_yaml::to_string(&wrong).unwrap()).unwrap();
+            let out = lines(dir.path(), now());
+            assert!(
+                out[0].starts_with(ERROR) && out[0].contains("STORY-1"),
+                "{out:?}"
+            );
+            std::fs::rename(
+                path("STORY-1"),
+                path("STORY-1").with_file_name("STORY-1001.yaml"),
+            )
+            .unwrap();
+            let out = lines(dir.path(), now());
+            assert!(
+                out[0].starts_with(ERROR) && out[0].contains("missing in-progress objects"),
+                "{out:?}"
+            );
+        }
+
+        #[cfg(target_os = "linux")]
+        fn watch_specs(store: &Path) -> std::os::fd::OwnedFd {
+            use rustix::fs::inotify::{add_watch, init, CreateFlags, WatchFlags};
+            let watch = init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC).unwrap();
+            for shard in std::fs::read_dir(store.join("objects/STORY")).unwrap() {
+                add_watch(&watch, shard.unwrap().path(), WatchFlags::OPEN).unwrap();
+            }
+            watch
+        }
+
+        #[cfg(target_os = "linux")]
+        fn opened_specs(watch: std::os::fd::OwnedFd) -> Vec<String> {
+            use rustix::fs::inotify::Reader;
+            let mut buffer = [std::mem::MaybeUninit::uninit(); 4096];
+            let mut events = Reader::new(watch, &mut buffer);
+            let mut opened = Vec::new();
+            loop {
+                match events.next() {
+                    Ok(event) => {
+                        if let Some(name) = event.file_name() {
+                            opened.push(name.to_str().unwrap().to_string());
+                        }
+                    }
+                    Err(rustix::io::Errno::AGAIN) => break,
+                    Err(e) => panic!("watch failed: {e}"),
+                }
+            }
+            opened.sort();
+            opened
+        }
+
+        #[test]
+        fn incomplete_rebuild_refuses_zero() {
+            let (dir, _env) = project();
+            let store = dir.path().join(".aida-store");
+            let spec = in_progress("STORY-1", Duration::hours(3));
+            commit(&store, &[spec]);
+            std::fs::write(
+                object_store::object_path(&store.join("objects"), "STORY-1").unwrap(),
+                b"\xff",
+            )
+            .unwrap();
+            let out = lines(dir.path(), now());
+            assert!(out[0].starts_with(ERROR), "{out:?}");
         }
     }
 
