@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T19:43:45.641979115Z
+modified_at: 2026-12-27T19:43:47.170575621Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -131,6 +131,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-27T19:43:45.404919891Z
   modified_at: 2026-12-27T19:43:45.404919891Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b907-d004-7950-905c-1b05dc33b8ee
+  author: joe
+  content: 'PR 6642: review: IDs with lower-case letters are never found; no recovery after a damaged file'
+  created_at: 2026-12-27T19:43:46.692268420Z
+  modified_at: 2026-12-27T19:43:46.692268420Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
