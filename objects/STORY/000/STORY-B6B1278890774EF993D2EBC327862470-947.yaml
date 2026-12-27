@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:44:39.981665669Z
+modified_at: 2026-12-27T22:44:44.706689883Z
 req_type: Story
 tags:
 - area:forge
@@ -119,6 +119,15 @@ comments:
   created_at: 2026-12-27T22:32:06.763441494Z
   modified_at: 2026-12-27T22:32:06.763441494Z
   session_id: 01a2b953b821
+- id: 01a2b9ad-81a6-72d2-9d29-28b4c861074e
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 15:48): slice 1 reads [forge] only for an origin whose host is not recognized; the refusal of a contradiction is dropped.
+    Why: the loader also serves landing, the train and the GitHub budget line. Reading the configuration for recognized origins changed those, added a git call without a time limit and gave no benefit in the reported case.
+    Source: review of PR 6645, round 1.
+  created_at: 2026-12-27T22:44:44.706689883Z
+  modified_at: 2026-12-27T22:44:44.706689883Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe
