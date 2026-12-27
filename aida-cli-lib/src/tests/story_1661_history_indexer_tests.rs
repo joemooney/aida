@@ -401,10 +401,7 @@ fn bug2598_tick_recovers_rewritten_history() {
         TickOutcome::Advanced { lag: 0, .. }
     ));
     assert_eq!(test_support::meta(&fx.db, "complete").as_deref(), Some("1"));
-    assert_eq!(
-        test_support::meta(&fx.db, "last_reset_reason").as_deref(),
-        Some("store history was rewritten")
-    );
+    assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
     assert_eq!(run_tick(&fx.store).unwrap(), TickOutcome::UpToDate);
 }
 
@@ -458,7 +455,11 @@ fn task_1753_tick_skips_when_behind_and_no_ref_holds_the_tip() {
 fn bug2598_tick_resumes_backfill_after_budgeted_rewrite_reset() {
     let _env = crate::test_env::EnvVarGuard::set("AIDA_HISTORY_CACHE", "1");
     let fx = Fixture::new();
-    move_head_behind_index(&fx, None);
+    // A partial build anchored above the fork still needs a full reset.
+    fx.append(1);
+    std::fs::remove_file(&fx.db).unwrap();
+    test_support::partial_build(&fx.store, &fx.db, 1, 1).unwrap();
+    fx.git(&["reset", "-q", "--hard", "HEAD~1"]);
     fx.append(2);
     run_tick_at(&fx.store, &fx.db, Duration::ZERO).unwrap();
     assert_eq!(test_support::meta(&fx.db, "complete").as_deref(), Some("0"));
