@@ -15,7 +15,7 @@ description: |
   - [ ] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
   - [ ] `aida awaiting` still takes no queued mail; after it the mail is still queued.
   - [ ] With no queued mail nothing is added to the output.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -151,6 +151,12 @@ comments:
   created_at: 2026-12-27T12:22:59.485307521Z
   modified_at: 2026-12-27T12:22:59.485307521Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b774-643b-7422-ac0a-ac7294d1868a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 FAIL for BUG-3038. Reviewed all six files against main e8a03cddce503c7a84b7bd6c7a5e9b3726364188. The merge base is that same SHA and the PR head tree matches cf70725b7cdca08683b85b4965faf67c8514e3bc. CI pending at review time. The implementer reported one CLI and two library tests passing. I reviewed source and existing evidence only.. Triage reason: PR 6630: the forms for programs lack the command'
+  created_at: 2026-12-27T12:23:08.091350237Z
+  modified_at: 2026-12-27T12:23:08.091350237Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
@@ -194,6 +200,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b774-643b-7422-ac0a-ac6b27c04ef4
+  author: joe
+  timestamp: 2026-12-27T12:23:08.091330629Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -203,20 +217,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 FAIL for BUG-3038. Reviewed all six files against main e8a03cddce503c7a84b7bd6c7a5e9b3726364188. The merge base is that same SHA and the PR head tree matches cf70725b7cdca08683b85b4965faf67c8514e3bc. CI pending at review time. The implementer reported one CLI and two library tests passing. I reviewed source and existing evidence only.
-
-    Bug protocol met. The PR touches three test files. All three supplied untraced criteria have corresponding assertions in the diff. The output assertions cover only part of the required behavior.
-
-    BUG-b6b1278890774ef993d2ebc327862470-761.acaf10f8 — unverified. Human and compact output name aida mailbox inbox, but default piped TOON and JSON omit the command. See cargo test -p aida-cli bug_3038_awaiting_leaves_role_mail_for_inbox and cargo test -p aida-cli-lib bug_3038_queued_mail_is_one_row_at_any_positive_count.
-    BUG-b6b1278890774ef993d2ebc327862470-761.ac1c10f8 — verified by status_awaiting.rs:539–565, 612–625 and 700. Ordinary awaiting uses the passive read. The CLI test above checks the same pending count through three reads and then retrieves only the advisor body. cargo test -p aida-cli-lib bug_3038_status_counts_pending_and_notice_takes_it_once checks one pending after status and zero after the binding notice.
-    BUG-b6b1278890774ef993d2ebc327862470-761.ac8d5963 — unverified. Human, compact and TOON omit the queued line at zero. Both the CLI and renderer tests explicitly expect a new zero field in JSON.
-
-    The PR title and sole commit subject both end in (BUG-3038). BUG-3038 is done. If the output gaps remain, use (Refs BUG-3038) in both places and have the advisor return the spec to in-progress before landing because BUG-2696 can complete a done spec on a Refs merge. Additional reporting follow-ups cover named seats and deleted messages.
-  recovery_hint: address the review findings, move BUG-3038 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T12:21:14.280842947Z
