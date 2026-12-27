@@ -23,12 +23,12 @@ description: |
   - With catching up paused, one background tick after a rebase removes the old end and appends the new one.
   - A failed append in the background does not change the foreground's counter.
   - The pull request deletes more program lines than it adds, or says why not.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:49:46.920721896Z
-modified_at: 2026-12-27T17:50:24.174214860Z
+modified_at: 2026-12-27T19:00:05.531480298Z
 req_type: Bug
 history:
 - id: 01a2b8a0-03ae-7010-933a-95844c9b50eb
@@ -39,6 +39,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b8df-d11b-77a0-b3e3-1e6c2e80df23
+  author: aida-session-start
+  timestamp: 2026-12-27T19:00:05.531477592Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
