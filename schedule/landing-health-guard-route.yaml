@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-27T02:48:08.782454736Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-27T03:23:27.762790711Z
+  trip_id: landing-health-guard@2026-12-27T03:40:01.046180747Z
   job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 135 minutes; 5 open PRs; #6623: merge hold; #6622: merge hold; #6621: awaiting review; #6620: CI red: Release (${{ matrix.os }}); #6619: merge hold'
+  error: 'exit 1: landing-health: main tip age 151 minutes; 5 open PRs; #6624: awaiting review; #6623: merge hold; #6622: merge hold; #6621: awaiting review; #6619: merge hold'
