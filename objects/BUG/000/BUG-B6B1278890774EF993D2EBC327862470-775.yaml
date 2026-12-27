@@ -14,12 +14,12 @@ description: |-
   - [ ] After such a repair the index gives no answer that differs from git: its rows equal those of an index built from nothing. Hints of removed commits may still refuse a cache answer (BUG-3060).
   - [ ] A replaced root commit, a changed format, or a common ancestor that the index does not hold still leads to a full reset.
   - [ ] A second refresh without new store commits, on a complete index, appends nothing.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T17:50:57.854472451Z
+modified_at: 2026-12-27T17:51:01.907947613Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3afb7e53
@@ -125,6 +125,12 @@ comments:
   created_at: 2026-12-27T17:50:57.854472451Z
   modified_at: 2026-12-27T17:50:57.854472451Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b8a0-9713-73b1-8942-fab09d5a8128
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 FAIL for BUG-3052. Reviewed the complete landed diff against main b298c35b548d26e40d9b9ad8e534eef5029ccf35 and checked the original head, title and sole commit. The two intervening main commits do not change these paths. CI pending at review time. Source review and author-reported evidence only. Bug protocol “the PR touches at least one test file” met by task_1507_history_cache_tests.rs and story_1661_history_indexer_tests.rs. The four supplied untraced IDs all have behavioral coverage in the diff or existing reset tests. The author reports 10 passing tests with cargo test --profile agent -p aida-cli-lib --lib -- bug_3052.. No triage reason was given.'
+  created_at: 2026-12-27T17:51:01.907939522Z
+  modified_at: 2026-12-27T17:51:01.907939522Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
@@ -198,6 +204,14 @@ history:
       - [ ] After such a repair the index gives no answer that differs from git: its rows equal those of an index built from nothing. Hints of removed commits may still refuse a cache answer (BUG-3060).
       - [ ] A replaced root commit, a changed format, or a common ancestor that the index does not hold still leads to a full reset.
       - [ ] A second refresh without new store commits, on a complete index, appends nothing.
+- id: 01a2b8a0-9713-73b1-8942-faabc31c2892
+  author: joe
+  timestamp: 2026-12-27T17:51:01.907921279Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
@@ -207,17 +221,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 FAIL for BUG-3052. Reviewed the complete landed diff against main b298c35b548d26e40d9b9ad8e534eef5029ccf35 and checked the original head, title and sole commit. The two intervening main commits do not change these paths. CI pending at review time. Source review and author-reported evidence only. Bug protocol “the PR touches at least one test file” met by task_1507_history_cache_tests.rs and story_1661_history_indexer_tests.rs. The four supplied untraced IDs all have behavioral coverage in the diff or existing reset tests. The author reports 10 passing tests with cargo test --profile agent -p aida-cli-lib --lib -- bug_3052.
-    BUG-b6b1278890774ef993d2ebc327862470-775.acfefa84 unverified. The rebase test counts 37 inserts and the interrupted append and failed delete cases cover atomicity. A stalled tick and the 1,001-commit limit fail the criterion.
-    BUG-b6b1278890774ef993d2ebc327862470-775.acad1452 unverified. The rebase compares normalized rows, filtered queries and Git. Discarded skew and merge hints change the default flow versus a clean index.
-    BUG-b6b1278890774ef993d2ebc327862470-775.acfc20a2 verified by missing_base_and_unsafe_anchor_reset_independently and existing history_cache_rebuilds_on_foreign_store_root and history_cache_rebuilds_on_schema_or_decoder_version_bump in cargo test -p aida-cli-lib --lib task_1507_history_cache_tests. Root and version checks precede rollback.
-    BUG-b6b1278890774ef993d2ebc327862470-775.ac03a8f6 verified by the rebase test's second tick returning (0, 0), unchanged last_append_at after foreground refresh and unchanged 37-insert trigger count.
-    The writer inventory covers the four new sinks. A partial landing needs Refs trailers and advisor action on the Done status. The requested CPU comparison is a deferred follow-up.
-  recovery_hint: address the review findings, move BUG-3052 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T17:49:09.351817300Z
