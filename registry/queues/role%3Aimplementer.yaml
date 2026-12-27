@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2a180-e497-7c52-ad69-57bff4792daf
+  position: -2626000
+  added_by: role:implementer
+  note: 'PR 6642: review: IDs with lower-case letters are never found; no recovery after a damaged file'
+  added_at: 2026-12-27T19:43:49.962935096Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b79d-ccb1-7d33-b5ea-6929610aa8bb
   position: -2625000
   added_by: role:implementer
