@@ -38,12 +38,12 @@ description: |
   - [ ] In `all` mode, existing full sync behavior is preserved for backward compatibility.
   - [ ] `aida doctor` / `aida mailbox status` (or `aida mailbox sync`) clearly reports the active `sync_to_store` mode and warns if a public GitHub repo is configured to publish all mailbox traffic.
   - [ ] Unit and integration tests cover all three modes and verify zero unintended store commits in `local-only` mode.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-13T19:08:10.608024291Z
-modified_at: 2026-12-27T13:03:13.036436427Z
+modified_at: 2026-12-27T13:03:14.696005805Z
 req_type: Story
 tags:
 - config
@@ -85,6 +85,14 @@ history:
   session_id: 01a27088-838b-75c3-9d99-1fb61ba1dd56
   harness_version: 2.1.346 (Claude Code)
   changes: []
+- id: 01a2b799-1d07-7761-a648-3dae1e89a8e6
+  author: joe
+  timestamp: 2026-12-27T13:03:14.695999808Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: cca6afac3ce003e00e390a79afb162797db74646
   branch: main
