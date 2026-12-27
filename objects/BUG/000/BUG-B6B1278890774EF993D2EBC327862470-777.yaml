@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T14:33:24.109020611Z
+modified_at: 2026-12-27T15:54:30.061154284Z
 req_type: Bug
 comments:
 - id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
@@ -41,6 +41,13 @@ comments:
   content: 'Two earlier cases on the same host, both 2026-12-14: the lanes of STORY-4170 (about 11:44) and STORY-4089 (about 12:06) also ended by SIGTERM, no memory kill in the kernel log. The first had no final answer in the agent''s log; the second was waiting for a test job. Neither lane log names an operator stop. Whether someone stopped them by hand cannot be settled any more. Unlike 2026-12-27 both ran a Claude agent, so the cause does not belong to one vendor. Checked and cleared for 2026-12-27: the 58 tests of aida-ci-guards that ran at that moment; none sends a signal.'
   created_at: 2026-12-27T14:17:22.535183578Z
   modified_at: 2026-12-27T14:17:22.535183578Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b835-e80e-7ad0-97e1-e41675e307e1
+  author: joe
+  content: 'For the next round or slice (no round of its own): if the start time of the child cannot be read at launch, forward_signal_to_child sends nothing and says nothing. It should write one line to the signal log, for example: not sent: start time unknown.'
+  created_at: 2026-12-27T15:54:30.061154284Z
+  modified_at: 2026-12-27T15:54:30.061154284Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
