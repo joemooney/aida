@@ -1,0 +1,34 @@
+id: 01a2b4d0-7333-79a3-a778-30885d152bad
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1182
+title: 'Review PR-6618: [AI:claude] fix(agent): a seat start never asks for a description (BUG-3037)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3037-no-description-question`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6618>
+  - Branch: `bug-3037-no-description-question` → `main`
+
+  ## Covers
+
+  - BUG-3037
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6618` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T00:04:49.587065817Z
+modified_at: 2026-12-27T00:04:49.587065817Z
+req_type: Story
+filed_at:
+  code_sha: 56165b5554f5a8e3da645ce5a7f593f229b7b135
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8bb835fbebb
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
