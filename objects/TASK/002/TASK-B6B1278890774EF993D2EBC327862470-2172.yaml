@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-10T21:40:04.705788988Z
-modified_at: 2026-12-19T11:31:54.932170164Z
+modified_at: 2026-12-27T13:02:50.985290589Z
 req_type: Task
 comments:
 - id: 01a28d0f-039c-7591-98af-4d1600164e6c
@@ -48,6 +48,14 @@ comments:
   content: Additional source controls for the signed pre-release sketch at 5048ddcae781. confirm_snapshot resets evidence on transient. Two transient reads followed by one Known yields Pending with a generic reason. A transient followed by two matching Known reads can settle. Pin those sequences and specify when the config reason survives to the reported outcome. Also cover an earlier car with a confirmed refusal and a later car with sustained unreadability. The current loop collects the earlier refusal in memory and returns before publishing the rejection, retiring the train, releasing holds or merging. Confirm that the whole train remains journaled on transient and that a new attempt separately judges both cars. Source inspection only.
   created_at: 2026-12-19T11:31:54.932170164Z
   modified_at: 2026-12-19T11:31:54.932170164Z
+- id: 01a2b798-c2a5-7d53-918e-13f5076aec43
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:02): dropped.
+    Why: found by reading, no pull request was ever ejected for this reason as far as the notes show; it is landing code and needs a signed design. If it happens: a new bug with the train's log.
+  created_at: 2026-12-27T13:02:50.985290589Z
+  modified_at: 2026-12-27T13:02:50.985290589Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a261ea-5f8d-7ca3-a4cc-47d4b5445cce
   author: joe
