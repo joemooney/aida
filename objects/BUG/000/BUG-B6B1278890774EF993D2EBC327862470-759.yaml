@@ -12,12 +12,12 @@ description: |
   - Every answer stays the same: who may do what, how long a grant still runs, which one is revoked. A file that cannot be read counts exactly as it does today.
   - No grant file is deleted, moved or changed.
   - The pull request says which other commands use the same function, with their number of opened files before and after.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T22:14:01.602231318Z
-modified_at: 2026-12-27T13:12:52.156458570Z
+modified_at: 2026-12-27T14:12:13.924599122Z
 req_type: Bug
 comments:
 - id: 01a2b7a1-f0be-7850-82a2-9b596b621233
@@ -27,6 +27,15 @@ comments:
   modified_at: 2026-12-27T13:12:52.156458570Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2b7d8-45e4-7e91-9112-8a247a774961
+  author: joe
+  timestamp: 2026-12-27T14:12:13.924591597Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
