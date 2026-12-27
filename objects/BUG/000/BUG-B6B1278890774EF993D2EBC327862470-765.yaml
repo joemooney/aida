@@ -13,12 +13,12 @@ description: |
   - [ ] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
   - [ ] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
   - [ ] Tests start from argv, with a local bare repository, in the state after the interruption.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T01:26:02.149044620Z
+modified_at: 2026-12-27T02:25:09.654265067Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -185,6 +185,15 @@ history:
       - [ ] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
       - [ ] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
       - [ ] Tests start from argv, with a local bare repository, in the state after the interruption.
+- id: 01a2b550-ee16-7a80-a0d2-a3428a210f24
+  author: aida-session-start
+  timestamp: 2026-12-27T02:25:09.654260706Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
