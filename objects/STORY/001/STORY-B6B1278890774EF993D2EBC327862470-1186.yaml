@@ -16,8 +16,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:57:29.638919724Z
-modified_at: 2026-12-27T13:09:03.865607870Z
+modified_at: 2026-12-27T13:54:00.242359264Z
 req_type: Story
+comments:
+- id: 01a2b7c7-967e-70b0-878c-24d13c921ae9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 891a91659d369758a50b019d24994a3d1387b5e6 and the native working diff. The merge-base diff is empty. Two tracked files changed and there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. plan_intent.rs:1465,1488,1495,1637 share the sentence extractor and text renderer. why_code_tests.rs:266 checks the file trace, completed text and JSON against the same reason, including Unicode, a leading heading and 1,000 trailing sentences. Two landings and a later mention select the newer landing. The single landing is checked at line 296.
+    AC2: [evidence: behavioral-test] PASS. why_code_tests.rs:285 compares every byte of the blocked spec output. Lines 286–295 exercise rejection in text and JSON. The existing archived and live-drain returns precede the completed check. Superseded follows its existing path.
+    AC3: [evidence: behavioral-test] PASS. why_code_tests.rs:279 checks a whitespace and heading-only description, the explicit fallback and omission of a missing landing.
+
+    Both independent mutations failed the argv assertions as expected. Restored the code. Corrected the fixture's store attachment, tag insertion and direct use of the maintenance-safe Git helper. Checked the existing terminal helper and Python consumers. ID matching and aliases come from the existing lookup and show scan. The scan consumes its documented whitespace-delimited commit token, so changes to that format would require updating this reader. Missing local history can leave the landing absent. The work uses the existing data format and read path. No authority or contract changes. Full CI awaits host publication.
+  created_at: 2026-12-27T13:54:00.242359264Z
+  modified_at: 2026-12-27T13:54:00.242359264Z
+  session_id: 01a2b79dd492
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b79b-1e79-7101-94e4-1f7c5717f504
   author: joe
