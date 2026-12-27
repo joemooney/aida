@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T16:24:51.792092559Z
+modified_at: 2026-12-27T17:32:30.942583505Z
 req_type: Bug
 comments:
 - id: 01a2b7c4-895d-76a2-9dc9-b88ab6ab022e
@@ -31,6 +31,22 @@ comments:
   modified_at: 2026-12-27T13:50:40.172719468Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b88f-a3e0-7421-8f6a-4f8acbbcff6f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3c632984e95ae0a0bc381f69c7e16122c000cc7e with the native working diff. The base matches origin/main. No untracked additions.
+
+    AC1: [evidence: behavioral-test] history_cache.rs:1376 and task_1507_history_cache_tests.rs:4556 show the two local commits replaced plus 35 upstream changes, 37 inserts and zero on the next tick. The interrupted append and failed delete tests at 4649 and 4721 verify the committed base and transaction atomicity.
+    AC2: [evidence: behavioral-test] The rebase compares commits, touches and events by relative sequence and all semantic columns, then compares time, spec, path and status queries against the clean build and Git. Corrected the fixture ordering and path column normalization.
+    AC3: [evidence: behavioral-test] Tests at 4745–4878 cover absent base, same-size hash mismatch, anchors, interleaved merge, criss-cross and the 1000/1001 boundary. Existing format and root replacement tests passed.
+    AC4: [evidence: behavioral-test] The second tick and foreground refresh kept the insertion counter at 37. HeadBehind and live checkout behavior remain covered.
+
+    Checked hash spelling and ordering against full Git object names, the two-dot range against the excluded base, zero/one/many bases and the inclusive limit. Probed stale rows, a failed delete, and an interrupted append. Stale skew and merge-region hints at history_cache.rs:2020 and 2034 can only force Git fallback. Four new cache writer entries at scripts/store-writers.toml:1062 have the existing caller-owned classification. No authority or contract changes. All 15 isolated missing-operation probes failed, then the restored tree passed 51 fast gates and 10 final targeted tests. Residual risk is extra Git fallback on retained hints and the existing budgeted catch-up delay.
+  created_at: 2026-12-27T17:32:30.942583505Z
+  modified_at: 2026-12-27T17:32:30.942583505Z
+  session_id: 01a2b8511aa9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
