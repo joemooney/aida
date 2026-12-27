@@ -148,9 +148,16 @@ pub(crate) fn init(main: &std::path::Path) {
     }
 }
 
+/// Find the main checkout from files alone: a hanging git must never hold up
+/// a signal. A private seat clone logs into its verified main only.
 pub(crate) fn discover(root: &std::path::Path) {
+    use crate::seat_clone::MainFor;
     if LOG.get().is_none() {
-        init(&crate::main_worktree_root_from(root));
+        match crate::seat_clone::main_for(root) {
+            MainFor::Verified(main) => init(&main),
+            MainFor::Unverified(_) => {}
+            MainFor::NotAClone => init(&crate::now::primary_root(root)),
+        }
     }
 }
 
@@ -189,10 +196,11 @@ fn record(
         let line = format!(
             "{at} {sig} {target} {reason} {sender} ({from}) {reached} of {total} {to} {count} {sample:?}\n"
         );
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut options = std::fs::OpenOptions::new();
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-        if let Ok(mut file) = options.create(true).append(true).open(path) {
+        // One link, below the pinned .aida, no symlinks; a refusal never stops delivery.
+        let root = path.parent().and_then(std::path::Path::parent);
+        let flags = libc::O_WRONLY | libc::O_CREAT;
+        let opened = root.map(|r| crate::events::open_checked_event_log(r, c"signals.log", flags));
+        if let Some(Ok((_, mut file))) = opened {
             let _ = file.write(line.as_bytes());
         }
     }
@@ -571,6 +579,104 @@ pub(crate) mod tests {
             assert!(send(child.id() as i32, libc::SIGTERM, "no-path"));
             assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGTERM));
             assert!(!dir.path().join(".aida/signals.log").exists());
+        }
+
+        // trace:BUG-3054 | ai:claude
+        #[test]
+        fn linked_worktree_logs_into_its_main_checkout_only() {
+            if crate::test_env::run_path_isolated_test() {
+                return;
+            }
+            let dir = tempfile::tempdir().unwrap();
+            let (main, tree) = (dir.path().join("main"), dir.path().join("tree"));
+            std::fs::create_dir_all(main.join(".git/worktrees/tree")).unwrap();
+            for root in [&main, &tree] {
+                std::fs::create_dir_all(root.join(".aida")).unwrap();
+            }
+            let gitdir = format!("gitdir: {}\n", main.join(".git/worktrees/tree").display());
+            std::fs::write(tree.join(".git"), gitdir).unwrap();
+            let _ambient = crate::test_env::AmbientGuard::hermetic(&tree, None);
+            discover(&tree);
+            let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+            assert!(send(child.id() as i32, libc::SIGTERM, "test-stop"));
+            assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGTERM));
+            let log = std::fs::read_to_string(main.join(".aida/signals.log")).unwrap();
+            assert_eq!(log.lines().count(), 1, "{log}");
+            assert!(!tree.join(".aida/signals.log").exists());
+        }
+
+        #[test]
+        fn relative_gitdir_is_read_from_the_worktree_not_the_current_directory() {
+            if crate::test_env::run_path_isolated_test() {
+                return;
+            }
+            let dir = tempfile::tempdir().unwrap();
+            let (main, tree) = (dir.path().join("main"), dir.path().join("tree"));
+            std::fs::create_dir_all(main.join(".git/worktrees/tree")).unwrap();
+            for root in [&main, &tree] {
+                std::fs::create_dir_all(root.join(".aida")).unwrap();
+            }
+            std::fs::write(tree.join(".git"), "gitdir: ../main/.git/worktrees/tree\n").unwrap();
+            let _ambient = crate::test_env::AmbientGuard::hermetic(&tree, None);
+            assert_ne!(std::env::current_dir().unwrap(), tree);
+            let found = crate::now::primary_root(&tree);
+            assert_eq!(found.canonicalize().unwrap(), main.canonicalize().unwrap());
+            discover(&tree);
+            let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+            assert!(send(child.id() as i32, libc::SIGTERM, "test-stop"));
+            assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGTERM));
+            assert!(main.join(".aida/signals.log").exists());
+            assert!(!tree.join(".aida/signals.log").exists());
+        }
+
+        #[test]
+        fn fifo_in_place_of_git_does_not_hold_discovery() {
+            if crate::test_env::run_path_isolated_test() {
+                return;
+            }
+            let dir = tempfile::tempdir().unwrap();
+            let tree = dir.path().join("tree");
+            std::fs::create_dir_all(tree.join(".aida")).unwrap();
+            let fifo = std::ffi::CString::new(tree.join(".git").to_str().unwrap()).unwrap();
+            // SAFETY: a valid NUL-terminated path for mkfifo.
+            assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+            let (tx, rx) = std::sync::mpsc::channel();
+            let start = tree.clone();
+            std::thread::spawn(move || tx.send(crate::now::primary_root(&start)).unwrap());
+            rx.recv_timeout(Duration::from_secs(2))
+                .expect("primary_root hung on a FIFO .git");
+        }
+
+        #[test]
+        fn hard_linked_log_is_refused_and_the_signal_arrives() {
+            if crate::test_env::run_path_isolated_test() {
+                return;
+            }
+            let mut f = Fixture::new();
+            let other = f.dir.path().join("other");
+            std::fs::write(&other, b"keep me\n").unwrap();
+            std::fs::hard_link(&other, f.path()).unwrap();
+            assert!(send(f.child.id() as i32, libc::SIGTERM, "test-stop"));
+            f.ended();
+            assert_eq!(std::fs::read(&other).unwrap(), b"keep me\n");
+        }
+
+        #[test]
+        fn symlinked_aida_is_refused_and_the_signal_arrives() {
+            if crate::test_env::run_path_isolated_test() {
+                return;
+            }
+            let dir = tempfile::tempdir().unwrap();
+            let elsewhere = dir.path().join("elsewhere");
+            std::fs::create_dir(&elsewhere).unwrap();
+            std::os::unix::fs::symlink(&elsewhere, dir.path().join(".aida")).unwrap();
+            let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+            init(dir.path());
+            assert!(LOG.get().is_some());
+            let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+            assert!(send(child.id() as i32, libc::SIGTERM, "test-stop"));
+            assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGTERM));
+            assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
         }
 
         #[test]

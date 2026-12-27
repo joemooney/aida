@@ -123,6 +123,7 @@
   "aida-cli-lib/src/implementer_preflight.rs::timeout_reason_names_the_configured_budget_and_the_backstop": "Preflight decision/guard-shell behavior test over fixture config and commands; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/implementer_preflight.rs::worktree_binary_is_buildable_only_where_aida_cli_builds_aida": "Preflight decision/guard-shell behavior test over fixture config and commands; not a source scan. Not part of the reviewed ratchet selection; remains FULL.",
   "aida-cli-lib/src/launch/review_runner.rs::bug_3054_only_review_cleanup_is_logged": "Runtime fixture runs a fake sign-in probe and review and checks the signal log. Remains FULL.",
+  "aida-cli-lib/src/launch/review_runner.rs::bug_3054_review_without_a_checkout_ignores_a_hanging_git": "Runtime fixture runs a fake review with a hanging git first on PATH and checks the deadline. Remains FULL.",
   "aida-cli-lib/src/launch/review_runner.rs::story3966_preflight_starts_nothing_from_the_start_repository": "Reviewer runtime fixture checking a refusal before the review process starts; remains FULL.",
   "aida-cli-lib/src/launch/review_runner.rs::story3966_reviewer_deadline_includes_sign_in": "Reviewer runtime fixture measuring fake vendor subprocess deadlines; remains FULL.",
   "aida-cli-lib/src/launch/review_runner.rs::story3966_reviewer_forbidden_start_repository_starts_nothing": "Reviewer runtime fixture checking a refusal before the review process starts; remains FULL.",

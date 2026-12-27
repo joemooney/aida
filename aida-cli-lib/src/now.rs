@@ -474,20 +474,22 @@ pub(crate) fn write(root: &Path, snapshot: &Snapshot) -> Result<()> {
 
 /// The primary checkout of the project at `start`, found from files alone: a
 /// linked worktree's `.git` file names its primary's `.git/worktrees/<name>`.
-fn primary_root(start: &Path) -> PathBuf {
+pub(crate) fn primary_root(start: &Path) -> PathBuf {
     let mut dir = start;
     loop {
         let git = dir.join(".git");
         if git.is_dir() {
             return dir.to_path_buf();
         }
-        if let Ok(text) = std::fs::read_to_string(&git) {
+        // A FIFO in place of `.git` must not hang a signal; a relative
+        // `gitdir:` is relative to this directory. trace:BUG-3054 | ai:claude
+        if let Some(text) = aida_core::seat_clone_detect::read_regular_file(&git) {
             if let Some(primary) = text
                 .trim()
                 .strip_prefix("gitdir:")
                 .map(str::trim)
                 .and_then(|gitdir| gitdir.split_once("/.git/worktrees/"))
-                .map(|(primary, _)| PathBuf::from(primary))
+                .map(|(primary, _)| dir.join(primary))
             {
                 return primary;
             }

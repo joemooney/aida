@@ -352,7 +352,7 @@ pub(crate) fn handle_solo_command(
             find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
         crate::forwarded_signals::discover(&root);
         match solo_lock::probe_lock(&root) {
-            solo_lock::LockStatus::Running(l) | solo_lock::LockStatus::Stale(l) => {
+            solo_lock::LockStatus::Running(l) => {
                 // `probe_lock` is the lenient lock-holding probe; before a
                 // SIGTERM the recorded identity must POSITIVELY match, or a
                 // recycled / unverifiable pid could be signalled (TASK-1768).
@@ -386,7 +386,7 @@ pub(crate) fn handle_solo_command(
                     );
                 }
             }
-            solo_lock::LockStatus::None => {
+            solo_lock::LockStatus::Stale(_) | solo_lock::LockStatus::None => {
                 println!("solo mode {}", "off".bold());
             }
         }
@@ -499,16 +499,15 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn bug_3054_solo_stop_distinguishes_absence_from_unverified_identity() {
+    fn bug_3054_solo_stop_signals_a_live_loop_despite_a_hanging_git() {
         use clap::Parser;
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let stdout = String::from_utf8(out.stdout).unwrap();
-            assert_eq!(stdout.matches("already gone").count(), 1, "{stdout}");
-            assert_eq!(
-                stdout.matches("identity could not be confirmed").count(),
-                1,
-                "{stdout}"
-            );
+            // A stale lock reads as on main: the bare line, no signal (BUG-3054 round 2).
+            let bare = |l: &&str| l.contains("solo mode") && !l.contains('(') && !l.contains('—');
+            assert_eq!(stdout.lines().filter(bare).count(), 2, "{stdout}");
+            assert_eq!(stdout.matches("already gone").count(), 0, "{stdout}");
+            assert_eq!(stdout.matches("not signalled").count(), 0, "{stdout}");
             assert_eq!(
                 stdout.matches("signalled the running loop").count(),
                 1,
@@ -517,7 +516,12 @@ mod tests {
             return;
         }
         let dir = tempfile::tempdir().unwrap();
-        let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+        let gitbin = dir.path().join("bin");
+        std::fs::create_dir(&gitbin).unwrap();
+        crate::test_exec::write_executable(&gitbin.join("git"), "#!/bin/sh\nexec sleep 30\n");
+        let path = format!("{}:/usr/bin:/bin", gitbin.display());
+        let _ambient =
+            crate::test_env::AmbientGuard::hermetic_and(dir.path(), None, &[("PATH", Some(&path))]);
         std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
         let mut child = std::process::Command::new("sleep")
             .arg("60")
@@ -550,8 +554,10 @@ mod tests {
         };
         stop("linux-starttime:1".into());
         assert!(child.try_wait().unwrap().is_none());
-        stop(aida_core::liveness::process_start_identity(pid).unwrap());
+        assert!(!dir.path().join(".aida/signals.log").exists());
+        let identity = aida_core::liveness::process_start_identity(pid).unwrap();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        stop(identity);
         while child.try_wait().unwrap().is_none() {
             if std::time::Instant::now() > deadline {
                 child.kill().unwrap();

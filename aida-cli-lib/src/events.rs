@@ -1276,7 +1276,11 @@ pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
         return;
     }
     let append = || -> anyhow::Result<()> {
-        let (_, file) = open_checked_event_log(project_root, libc::O_WRONLY | libc::O_CREAT)?;
+        let (_, file) = open_checked_event_log(
+            project_root,
+            c"events.jsonl",
+            libc::O_WRONLY | libc::O_CREAT,
+        )?;
         append_event(
             file,
             &Event::new(None, "", EventKind::StoreGcSkippedLowMemory),
@@ -1292,8 +1296,9 @@ pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
 }
 
 // trace:TASK-4292 | ai:codex
-fn open_checked_event_log(
+pub(crate) fn open_checked_event_log(
     root: &Path,
+    name: &std::ffi::CStr,
     access: libc::c_int,
 ) -> std::io::Result<(std::fs::File, std::fs::File)> {
     use std::os::fd::{AsRawFd, FromRawFd};
@@ -1305,7 +1310,7 @@ fn open_checked_event_log(
         .open(root.join(".aida"))?;
     let flags = access | libc::O_APPEND | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK;
     // SAFETY: the directory handle and NUL-terminated name are live for openat.
-    let fd = unsafe { libc::openat(dir.as_raw_fd(), c"events.jsonl".as_ptr(), flags, 0o600) };
+    let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags, 0o600) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error());
     }
@@ -1322,7 +1327,8 @@ fn append_launch_audit(root: &Path, event: &Event) -> std::io::Result<()> {
     use std::io::Seek;
     use std::os::unix::fs::{FileExt, MetadataExt};
 
-    let (dir, mut file) = open_checked_event_log(root, libc::O_RDWR | libc::O_CREAT)?;
+    let (dir, mut file) =
+        open_checked_event_log(root, c"events.jsonl", libc::O_RDWR | libc::O_CREAT)?;
     // Include the boundary in the same append as the record, even with concurrent writers.
     let line = format!("\n{}\n", serde_json::to_string(event)?);
     let bad = || std::io::Error::other("launch audit could not be read back");
@@ -1340,7 +1346,8 @@ fn append_launch_audit(root: &Path, event: &Event) -> std::io::Result<()> {
     if recorded != line.as_bytes() {
         return Err(bad());
     }
-    let (current_dir, current_file) = open_checked_event_log(root, libc::O_RDONLY)?;
+    let (current_dir, current_file) =
+        open_checked_event_log(root, c"events.jsonl", libc::O_RDONLY)?;
     for (before, after) in [(dir, current_dir), (file, current_file)] {
         let (before, after) = (before.metadata()?, after.metadata()?);
         if (before.dev(), before.ino(), before.nlink()) != (after.dev(), after.ino(), after.nlink())

@@ -1818,6 +1818,37 @@ mod reviewer_preflight_tests {
         });
     }
 
+    // trace:BUG-3054 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bug_3054_review_without_a_checkout_ignores_a_hanging_git() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let gitbin = tempfile::tempdir().unwrap();
+        crate::test_exec::write_executable(
+            &gitbin.path().join("git"),
+            "#!/bin/sh\nexec sleep 30\n",
+        );
+        let path = format!("{}:/usr/bin:/bin", gitbin.path().display());
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+            gitbin.path(),
+            None,
+            &[("PATH", Some(&path))],
+        );
+        with_reviewer("exit 0", "", |runner, _, _| {
+            assert!(!runner.checkout.join(".git").exists());
+            let started = Instant::now();
+            let cutoff = started + Duration::from_secs(5);
+            assert_eq!(runner.run_until("hi", Some(cutoff)).unwrap(), "review\n");
+            assert!(
+                started.elapsed() < Duration::from_secs(10),
+                "{:?}",
+                started.elapsed()
+            );
+        });
+    }
+
     #[test]
     fn story3966_reviewer_reuses_preflight() {
         with_reviewer("exit 0", "", |mut runner, probe, started| {
