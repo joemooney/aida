@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T14:08:04.904547014Z
+modified_at: 2026-12-27T14:24:24.153409185Z
 req_type: Story
 tags:
 - architecture
@@ -1902,6 +1902,22 @@ comments:
   modified_at: 2026-12-27T14:05:12.924290219Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7e3-6ac1-7030-af7d-56d46d7a295a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 50f2de2b652d0a1c49da7b065dbb4752ef3d0e6b plus the 19 pending files on story-3962-web-pages-out. Inspected the origin/main merge-base diff, the native worktree diff and untracked status.
+
+    AC1: [evidence: configuration-validation] Retired both application stacks, the root image and the docker/ directory. Makefile:665–685,723 and .aida/docker-compose.dev.yml retain the db service and ./pgdata only. make -n dev-pg dev-stop printed the expected db commands. Removed the workspace-copy test whose only inputs were the retired images.
+    AC2: [evidence: behavioral-test] scripts/analyze_code_growth.py:91 and tests/test_analyze_code_growth.py:52–56 cover both web prefixes and shared types. Python tests passed. The historical tree at ae0f0ba84ad8 yielded 158 web_ui files, one doc and one artifact. A lookalike prefix stayed uncategorized. Test and lockfile precedence held. The 11 Tokei tests skipped because the binary is absent.
+    AC3: [evidence: documentation-inspection] docs/advanced/multi-user-setup.md:122–128,172–183,262–274, docs/advanced/storage-modes.md:166 and aida-cli/README.md:47 distinguish web hosting from API access. Verified callback configuration against aida-server/src/web_auth.rs:133–151 and the API route in rest.rs:61,95. External deployment and login were checked by inspection only.
+    AC4: [evidence: behavioral-test] ci/gdma/check-sources.py:35–70, ci/gdma/README.md:78 and tests/test_gdma_ci.py:575–597 agree on Cargo and Git. Probed an inline TOML comment, trailing slash, empty, one and repeated entries, and a foreign registry prefix. The checker accepted the configured sources without npm and rejected the foreign registry. bash -n .aida/setup.sh passed.
+
+    The reference sweep found PostgreSQL development, CI builder, repository inspection and analytics references. No new authority paths or contract clauses. Release and install work belongs to slice 1b. Full CI and independent review are pending.
+  created_at: 2026-12-27T14:24:24.153409185Z
+  modified_at: 2026-12-27T14:24:24.153409185Z
+  session_id: 01a2b7d42314
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
