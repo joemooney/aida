@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T07:51:07.532216112Z
+modified_at: 2026-12-27T13:15:15.476583703Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:27ef3f0b
@@ -315,6 +315,15 @@ comments:
   created_at: 2026-12-27T07:51:07.532216112Z
   modified_at: 2026-12-27T07:51:07.532216112Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b7a4-1d93-7b42-8e02-7ec9f4ff1d2d
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:16): the short look is not rebuilt; #6626 is closed.
+    Why: it is slow because of the number of old mails. STORY-4595 moves them into an archive. This spec is checked again after that.
+  created_at: 2026-12-27T13:15:15.476583703Z
+  modified_at: 2026-12-27T13:15:15.476583703Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
