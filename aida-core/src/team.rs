@@ -4,9 +4,9 @@
 //! (`registry/team.toml`, STORY-646), and the cross-clone coordination claims
 //! (`coordination/leases/*.toml` + `coordination/{drain,solo}.lock.toml`,
 //! EPIC-46) are all written by aida-cli today. The web dashboard
-//! (`aida-server`) is a second consumer of the SAME on-disk substrate, so this
+//! (`aida-web`) is a second consumer of the SAME on-disk substrate, so this
 //! module hosts the **pure read side** — the parsing + the DTOs — in aida-core
-//! (which both aida-cli and aida-server depend on) so the two surfaces can't
+//! (which both aida-cli and aida-web depend on) so the two surfaces can't
 //! drift (the recurring STORY-82 hazard).
 //!
 //! Everything here is best-effort and backward-compatible: an absent /

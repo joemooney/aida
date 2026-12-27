@@ -3624,7 +3624,7 @@ pub(crate) fn session_start_with_receipt(
 
     // Make AIDA state from the parent visible inside the new worktree.
     // .aida-store/ is gitignored so a whole-directory symlink works.
-    // .aida/ is partially tracked (config.toml, setup.sh, docker-compose,
+    // .aida/ is partially tracked (config.toml, setup.sh, review-rules.toml,
     // etc. live in main's tree), so a whole-dir symlink would skip when
     // git checks out those tracked files. Instead, ensure .aida/ exists
     // and symlink only the gitignored runtime subdirs into it.

@@ -721,7 +721,6 @@ aida-core/src/mailbox_identity.rs|normalize_agent_type|literal:codex	2
 aida-core/src/scaffolding/inventory.rs|PackKind|typed:Claude	1
 aida-core/src/scaffolding/inventory.rs|skill_enabled|typed:Claude	1
 aida-core/src/scaffolding/mod.rs|impl(Scaffolder:)::preview|typed:Claude	1
-aida-server/src/llm.rs|impl(LlmProvider:)::from_env|literal:codex	1
 aida-tui/src/app.rs|queue_work_argv|typed:Claude	1
 aida-tui/src/app.rs|queue_work_argv|typed:Codex	2
 aida-tui/src/config.rs|TabVendor|typed:Claude	1

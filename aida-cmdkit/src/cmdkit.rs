@@ -67,7 +67,7 @@ pub struct GlobalArgs {
     #[clap(long, short = 'p')]
     pub project: Option<String>,
 
-    /// Connect to a remote AIDA server (e.g., "localhost:50051" or "grpc://host:port")
+    /// Server address for external commands
     /// Can also be set via AIDA_SERVER environment variable
     #[clap(long, short = 's')]
     pub server: Option<String>,

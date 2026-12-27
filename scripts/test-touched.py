@@ -12,7 +12,7 @@ sources:
   run `make check-ci-compile` and rely on CI;
 - a package's `Cargo.toml` or build script, a file its build script reads
   (a path literal or `rerun-if-changed` in `build.rs`, e.g.
-  `aida-core/templates/**`, `proto/aida.proto`) and a non-Rust file pulled in
+  `aida-core/templates/**`) and a non-Rust file pulled in
   with `include_str!`/`include_bytes!`/`include_dir!` run that package's unit
   tests unfiltered (an input embedded only by a `tests`/`*_tests` module runs
   that module instead);

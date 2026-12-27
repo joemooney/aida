@@ -37,9 +37,9 @@ AIDA is not yet published to crates.io. To wire this up:
     cd aida-core   && cargo publish --features postgres,gitlab,github,jira
     cd ../aida-term && cargo publish
     cd ../aida-cmdkit && cargo publish
-    cd ../aida-cli-lib && cargo publish --features remote
+    cd ../aida-cli-lib && cargo publish
     cd ../aida-mcp && cargo publish
-    cd ../aida-cli && cargo publish --features remote
+    cd ../aida-cli && cargo publish
     cd ../aida-crate && cargo publish
 
 4. Update README.md install section to include:

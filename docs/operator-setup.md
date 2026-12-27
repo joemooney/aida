@@ -6,7 +6,7 @@ Operator setup connects AIDA to the coding agent and project policy. It is separ
 
 ## Install on a supported system
 
-AIDA is alpha software and supports Linux only. The release installer uses the Linux x86_64 tarball, which contains `aida` and `aida-server`. On arm64, build from source. Follow the [README installation route](../README.md#install), or inspect the [installer source](../scripts/install.sh) before running it. Pin a release with its documented `--version` option when reproducibility matters.
+AIDA is alpha software and supports Linux only. The release installer uses the Linux x86_64 tarball, which contains `aida`, `aida-porcelain` and the `aida-flow` link. On arm64, build from source. Follow the [README installation route](../README.md#install), or inspect the [installer source](../scripts/install.sh) before running it. Pin a release with its documented `--version` option when reproducibility matters.
 
 `aida upgrade` updates an installed release. Building AIDA itself follows the repository's developer workflow, which is separate from installing a release for a project. Do not use old Darwin release examples as current instructions.
 

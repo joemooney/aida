@@ -152,7 +152,6 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::maintenance_schedule::SCHEDULE,
     &crate::schema::SCHEMA,
     &crate::requirements_cli::SEARCH,
-    &crate::server_cmd::SERVER,
     &crate::agent_launch::SESSION,
     &crate::shift::SHIFT,
     &crate::pr_cmd::SHIP,

@@ -305,10 +305,8 @@ impl Allowlist {
         if let Some(home) = home {
             let live = home.join(".local/share/aida/live");
             never.push(live.canonicalize().unwrap_or(live));
-            for bin in ["aida", "aida-server"] {
-                if let Ok(real) = home.join(".local/bin").join(bin).canonicalize() {
-                    never.push(real);
-                }
+            if let Ok(real) = home.join(".local/bin/aida").canonicalize() {
+                never.push(real);
             }
         }
         for wt in worktrees {

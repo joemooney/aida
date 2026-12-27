@@ -1,25 +1,19 @@
 # AIDA - AI Design Assistant
 # Makefile for building, testing, and running the application
 
-.PHONY: help build build-release build-fast build-all restart-mcp-servers cli gui server \
-        cli-remote gui-remote run-cli run-gui run-server run-server-force \
+.PHONY: help build build-release build-fast build-all restart-mcp-servers cli gui \
+        run-cli run-gui \
         test test-unit test-integration clean install \
         db-info db-migrate-sqlite db-migrate-yaml db-export \
-        docs docs-build book book-glossary check-book-glossary book-serve proto fmt lint check \
+        docs docs-build book book-glossary check-book-glossary book-serve fmt lint check \
         sync-templates check-templates sync-agent-skills check-agent-skills \
         install-agent-skill-hooks ensure-agent-skill-hooks \
         check-ci check-ci-fast check-ci-source check-ratchets check-ci-compile check-ci-audit check-ci-list test-touched test-lane task-1800-replay task-1800-fixture-check \
-        dev dev-server dev-pg dev-stop \
+        dev dev-pg dev-stop \
         release-patch release-minor release-major release-version
 
 # Default database path
 DB ?= requirements.db
-SERVER_PORT ?= 50051
-REST_PORT ?= 8080
-# Set FORCE=1 to kill existing server processes before starting
-FORCE ?= 0
-FORCE_FLAG := $(if $(filter 1,$(FORCE)),--force,)
-
 # Colors for help output
 CYAN := \033[36m
 GREEN := \033[32m
@@ -37,7 +31,7 @@ help: ## Show this help message
 	@echo ""
 	@echo "$(CYAN)Build Targets:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; /^(build|cli|gui|server|install)/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; /^(build|cli|gui|install)/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Run Targets:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -53,7 +47,7 @@ help: ## Show this help message
 	@echo ""
 	@echo "$(CYAN)Documentation:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; /^(docs|proto)/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; /^docs/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Development:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -65,19 +59,14 @@ help: ## Show this help message
 	@echo ""
 	@echo "$(YELLOW)Variables:$(RESET)"
 	@echo "  DB=<path>           Database file (default: requirements.db)"
-	@echo "  SERVER_PORT=<port>  gRPC server port (default: 50051)"
-	@echo "  REST_PORT=<port>    REST API port (default: 8080)"
 	@echo ""
 	@echo "$(YELLOW)Environment Variables:$(RESET)"
-	@echo "  AIDA_DEV_MODE=1     Enable dev mode (admin rebuild/restart from browser)"
 	@echo "  ANTHROPIC_API_KEY   API key for AI chat features"
 	@echo ""
 	@echo "$(YELLOW)Examples:$(RESET)"
 	@echo "  make build                              # Build all packages (debug)"
 	@echo "  make build-release                      # Build all packages (release)"
 	@echo "  make run-gui                            # Run GUI application"
-	@echo "  make run-server DB=mydb.db              # Run server with custom database"
-	@echo "  AIDA_DEV_MODE=1 make run-server         # Run server with dev mode"
 	@echo "  make test                               # Run all tests"
 	@echo ""
 
@@ -115,7 +104,7 @@ build-fast: ensure-agent-skill-hooks ## Build target/agent only (incremental; ne
 	RUSTC_WRAPPER= CARGO_INCREMENTAL=1 cargo build --workspace --profile agent
 	@$(MAKE) --no-print-directory restart-mcp-servers
 
-build-all: build cli-remote ## Build everything including remote features
+build-all: build ## Build all packages
 
 # trace:TASK-505 | ai:claude
 # Kills only stale MCP servers (binary older than the freshly-built one) so
@@ -128,12 +117,6 @@ restart-mcp-servers: ## Kill stale aida mcp-serve processes so MCP clients respa
 
 cli: ## Build CLI only (aida binary)
 	cargo build -p aida-cli
-
-cli-remote: ## Build CLI with remote server support
-	cargo build -p aida-cli --features remote
-
-server: ## Build gRPC/REST server (aida-server binary)
-	cargo build -p aida-server
 
 # Resolve once and pass --root explicitly so Cargo configuration cannot send
 # binaries somewhere different from the companion link. trace:STORY-2704 | ai:codex
@@ -155,7 +138,6 @@ endef
 install: build-release ## Install in-repo dev build to ~/.cargo/bin (developer)
 	$(AIDA_PREFLIGHT_FLOW_ALIAS)
 	cargo install --path aida-cli --force --root "$(AIDA_INSTALL_ROOT)"
-	cargo install --path aida-server --force --root "$(AIDA_INSTALL_ROOT)"
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
@@ -166,9 +148,6 @@ install-cli: ## Install CLI and porcelain commands (developer, in-repo build)
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
-
-install-server: ## Install server only (developer, in-repo build)
-	cargo install --path aida-server --force --root "$(AIDA_INSTALL_ROOT)"
 
 # End-user install — fetches the latest released binary, no Rust needed.
 install-released: ## Install latest released binary to ~/.local/bin (end user)
@@ -204,30 +183,6 @@ release-version: ## Cut a release with explicit version (use VERSION=0.5.0; YES=
 
 run-cli: cli ## Run CLI (use ARGS="..." for arguments)
 	./target/debug/aida $(ARGS)
-
-run-server: server ## Run gRPC/REST server (use DB=path, FORCE=1 to kill existing)
-	./target/debug/aida-server --port $(SERVER_PORT) --rest-port $(REST_PORT) --database $(DB) $(FORCE_FLAG)
-
-run-server-force: server ## Run server, killing any existing process on ports
-	./target/debug/aida-server --port $(SERVER_PORT) --rest-port $(REST_PORT) --database $(DB) --force
-
-run-server-bg: server ## Run server in background (use FORCE=1 to kill existing)
-	@./target/debug/aida-server --port $(SERVER_PORT) --rest-port $(REST_PORT) --database $(DB) $(FORCE_FLAG) &
-	@sleep 2
-	@echo "Server started on gRPC:$(SERVER_PORT) REST:$(REST_PORT)"
-
-stop-server: ## Stop running AIDA server
-	@pkill -x "aida-server" 2>/dev/null && echo "Stopped aida-server" || echo "No aida-server running"
-
-stop-all: ## Stop all running AIDA processes (aida-server)
-	@echo "Stopping all AIDA processes..."
-	@pkill -x "aida-server" 2>/dev/null && echo "  Stopped aida-server" || echo "  No aida-server running"
-	@echo "Done."
-
-ps-servers: ## Show running AIDA processes
-	@echo "Running AIDA processes:"
-	@pgrep -x "aida-server" 2>/dev/null | while read pid; do echo "  aida-server (PID $$pid)"; done || true
-	@pgrep -x "aida-server" >/dev/null 2>&1 || echo "  (none)"
 
 #==============================================================================
 # DATABASE TARGETS
@@ -362,22 +317,6 @@ user-guide-dark: cli ## Open user guide in browser (dark mode)
 	./target/debug/aida user-guide --dark
 
 #==============================================================================
-# PROTOBUF TARGETS
-#==============================================================================
-
-proto: ## Regenerate protobuf code
-	@echo "Regenerating protobuf code..."
-	@cd aida-server && cargo build
-	@cd aida-cli && cargo build --features remote
-	@echo "Protobuf code regenerated"
-
-proto-check: ## Check the committed protobuf mirrors match what proto/ generates
-# Was `diff -q proto/aida.proto aida-server/src/generated/aida.rs`, which
-# compared a .proto against a .rs — a predicate that can never match, reported
-# only as a warning, and so could never fail. trace:TASK-1567 | ai:claude
-	@bash scripts/check-generated-proto.sh
-
-#==============================================================================
 # DEVELOPMENT HELPERS
 #==============================================================================
 
@@ -386,20 +325,6 @@ watch: ## Watch for changes and rebuild (requires cargo-watch)
 
 watch-test: ## Watch for changes and run tests (requires cargo-watch)
 	cargo watch -x test
-
-# Quick REST API tests
-test-rest-ping: ## Test REST API ping endpoint
-	@curl -s http://127.0.0.1:$(REST_PORT)/api/ping | jq .
-
-test-rest-status: ## Test REST API status endpoint
-	@curl -s http://127.0.0.1:$(REST_PORT)/api/status | jq .
-
-test-rest-list: ## Test REST API list requirements
-	@curl -s "http://127.0.0.1:$(REST_PORT)/api/requirements?limit=5" | jq '.requirements | length'
-	@echo "requirements returned"
-
-test-grpc-ping: cli-remote ## Test gRPC ping
-	./target/debug/aida --server 127.0.0.1:$(SERVER_PORT) server ping
 
 #==============================================================================
 # TEMPLATE SYNC TARGETS (AIDA Development Only)
@@ -659,17 +584,14 @@ check-templates: ## Check if .claude/ templates are properly linked
 	@echo "All templates OK!"
 
 #==============================================================================
-# DEVELOPMENT TARGETS (hot-reload)
+# DEVELOPMENT TARGETS
 #==============================================================================
 
 DEV_COMPOSE := .aida/docker-compose.dev.yml
 DEV_PG_URL ?= postgres://aida:aida@localhost:5432/aida_default
-DEV_PID_DIR := .aida/.dev-pids
 
-dev: dev-pg dev-server ## Start full dev environment (PostgreSQL + cargo-watch)
+dev: dev-pg ## Start the PostgreSQL dev container
 	@echo ""
-	@echo "$(GREEN)AIDA dev environment running:$(RESET)"
-	@echo "  $(CYAN)REST API$(RESET):       http://localhost:$(REST_PORT)"
 	@echo "  $(CYAN)PostgreSQL$(RESET):     $(DEV_PG_URL)"
 	@echo ""
 	@echo "  Stop with: $(YELLOW)make dev-stop$(RESET)"
@@ -688,53 +610,10 @@ dev-pg: ## Start PostgreSQL in Docker (dev)
 		echo "$(GREEN)PostgreSQL ready$(RESET)"; \
 	fi
 
-dev-server: ## Start Rust server with cargo-watch (hot-reload)
-	@if ! command -v cargo-watch >/dev/null 2>&1; then \
-		echo "$(YELLOW)cargo-watch not installed. Install with:$(RESET)"; \
-		echo "  cargo install cargo-watch"; \
-		echo ""; \
-		echo "Starting server without hot-reload..."; \
-	fi
-	@mkdir -p $(DEV_PID_DIR)
-	@if [ -f $(DEV_PID_DIR)/server.pid ] && kill -0 $$(cat $(DEV_PID_DIR)/server.pid) 2>/dev/null; then \
-		echo "$(GREEN)Server already running (PID $$(cat $(DEV_PID_DIR)/server.pid))$(RESET)"; \
-	else \
-		if command -v cargo-watch >/dev/null 2>&1; then \
-			echo "Starting cargo-watch (server)..."; \
-			cargo watch -w aida-core -w aida-server -x \
-				'run -p aida-server --features postgres -- --rest-port $(REST_PORT) --database $(DEV_PG_URL)' \
-				> .aida/.dev-server.log 2>&1 & \
-			echo $$! > $(DEV_PID_DIR)/server.pid; \
-		else \
-			cargo run -p aida-server --features postgres -- --rest-port $(REST_PORT) --database $(DEV_PG_URL) \
-				> .aida/.dev-server.log 2>&1 & \
-			echo $$! > $(DEV_PID_DIR)/server.pid; \
-		fi; \
-		echo "$(GREEN)Server starting (PID $$(cat $(DEV_PID_DIR)/server.pid)) — log: .aida/.dev-server.log$(RESET)"; \
-	fi
-
-dev-stop: ## Stop all dev services
-	@echo "Stopping dev services..."
-	@if [ -f $(DEV_PID_DIR)/server.pid ]; then \
-		kill $$(cat $(DEV_PID_DIR)/server.pid) 2>/dev/null || true; \
-		rm -f $(DEV_PID_DIR)/server.pid; \
-		echo "  Server stopped"; \
-	fi
+dev-stop: ## Stop the PostgreSQL dev container
+	@echo "Stopping PostgreSQL..."
 	@docker compose -f $(DEV_COMPOSE) down 2>/dev/null || true
 	@echo "$(GREEN)Dev environment stopped$(RESET)"
-
-dev-logs: ## Tail dev server logs
-	@tail -f .aida/.dev-server.log
-
-serve: ## Start aida-server for multi-user access (PostgreSQL backend)
-	@echo "Starting AIDA server with PostgreSQL backend..."
-	@echo "  Database: $(DEV_PG_URL)"
-	@echo "  REST API: http://0.0.0.0:$(REST_PORT)"
-	@echo ""
-	@echo "Other machines can connect with:"
-	@echo "  aida --file '$(DEV_PG_URL)' list"
-	@echo ""
-	./target/debug/aida-server --host 0.0.0.0 --port 50051 --rest-port $(REST_PORT) --database "$(DEV_PG_URL)"
 
 verify-slice-stack: ## Verify the pure-move slice stack
 	@python3 scripts/split-lib/verify_stack.py $(BASE) $(HEAD)

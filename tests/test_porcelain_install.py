@@ -22,7 +22,7 @@ class ReleaseInstall(unittest.TestCase):
         self.dest = self.root / 'installed'
         self.src.mkdir()
         self.dest.mkdir()
-        for name in ('aida', 'aida-server', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain'):
             path = self.src / name
             path.write_text('#!/bin/sh\necho new-' + name + '\n')
             path.chmod(0o755)
@@ -34,14 +34,14 @@ class ReleaseInstall(unittest.TestCase):
                               env=self.env if env is None else env, capture_output=True)
 
     def assert_bundle(self):
-        for name in ('aida', 'aida-server', 'aida-porcelain', 'aida-flow'):
+        for name in ('aida', 'aida-porcelain', 'aida-flow'):
             want = 'aida-porcelain' if name == 'aida-flow' else name
             self.assertEqual(subprocess.check_output([str(self.dest / name)], env=self.env),
                              ('new-' + want + '\n').encode())
         self.assertEqual(os.readlink(self.dest / 'aida-flow'), 'aida-porcelain')
 
-    def test_upgrade_replaces_running_pair_and_companion(self):
-        for name in ('aida', 'aida-server', 'aida-porcelain'):
+    def test_upgrade_replaces_running_cli_and_companion(self):
+        for name in ('aida', 'aida-porcelain'):
             (self.dest / name).write_text('old-' + name)
         (self.dest / 'aida-flow').symlink_to('aida-porcelain')
         # An open executable handle must keep the old inode, never truncation.
@@ -53,24 +53,24 @@ class ReleaseInstall(unittest.TestCase):
 
     def test_missing_member_refuses_before_replacement(self):
         (self.dest / 'aida').write_text('old-aida')
-        (self.src / 'aida-server').unlink()
+        (self.src / 'aida').unlink()
         self.assertNotEqual(self.run_upgrade().returncode, 0)
         self.assertEqual((self.dest / 'aida').read_text(), 'old-aida')
 
-    def test_historical_pair_remains_installable(self):
+    def test_historical_cli_remains_installable(self):
         (self.src / 'aida-flow').unlink()
         (self.src / 'aida-porcelain').unlink()
         result = self.run_upgrade()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(subprocess.check_output([str(self.dest / 'aida')], env=self.env), b'new-aida\n')
-        self.assertTrue((self.dest / 'aida-server').is_file())
+
 
     def test_replacement_failure_rolls_back(self):
         # Exercise every publication boundary, including the link replacement
-        # after all three binaries have moved. trace:STORY-2704 | ai:codex
-        for failed_member in ('aida', 'aida-server', 'aida-porcelain', 'aida-flow'):
+        # after both binaries have moved. trace:STORY-2704 | ai:codex
+        for failed_member in ('aida', 'aida-porcelain', 'aida-flow'):
             with self.subTest(failed_member=failed_member):
-                for name in ('aida', 'aida-server', 'aida-porcelain'):
+                for name in ('aida', 'aida-porcelain'):
                     (self.dest / name).write_text('old-' + name)
                 link = self.dest / 'aida-flow'
                 link.unlink(missing_ok=True)
@@ -84,7 +84,7 @@ class ReleaseInstall(unittest.TestCase):
                 stub.chmod(0o755)
                 env = dict(self.env, PATH=str(bin_dir) + ':' + self.env['PATH'])
                 self.assertNotEqual(self.run_upgrade(env).returncode, 0)
-                for name in ('aida', 'aida-server', 'aida-porcelain'):
+                for name in ('aida', 'aida-porcelain'):
                     self.assertEqual((self.dest / name).read_text(), 'old-' + name)
                 self.assertEqual(os.readlink(link), 'aida-porcelain')
                 self.assertEqual(list(self.dest.glob('.aida-upgrade-*')), [])
@@ -120,7 +120,7 @@ class ReleaseInstall(unittest.TestCase):
                     case.mkdir()
                     self.dest = case / 'bin'
                     self.dest.mkdir()
-                    for name in ('aida', 'aida-server', 'aida-porcelain'):
+                    for name in ('aida', 'aida-porcelain'):
                         (self.dest / name).write_text('old-' + name)
                     foreign = case / 'foreign'
                     foreign.write_text('unrelated')
@@ -168,12 +168,12 @@ class ReleaseInstall(unittest.TestCase):
             '${{ matrix.target }}', 'fixture-target')
         release = self.root / 'target/fixture-target/release'
         release.mkdir(parents=True)
-        for name in ('aida', 'aida-server', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain'):
             (release / name).write_bytes((self.src / name).read_bytes())
         subprocess.run(['bash', '-eu', '-c', script], cwd=self.root, env=self.env, check=True)
         with tarfile.open(self.root / 'fixture.tar.gz') as tar:
             self.assertEqual(set(tar.getnames()),
-                             {'aida', 'aida-server', 'aida-porcelain', 'aida-flow'})
+                             {'aida', 'aida-porcelain', 'aida-flow'})
             self.assertTrue(tar.getmember('aida-flow').issym())
             self.assertEqual(tar.getmember('aida-flow').linkname, 'aida-porcelain')
 

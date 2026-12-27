@@ -223,7 +223,7 @@ impl McpRespawnState {
 }
 
 fn strip_aida_program_prefix(output: &str) -> &str {
-    ["aida-cli ", "aida-server ", "aida "]
+    ["aida-cli ", "aida "]
         .iter()
         .find_map(|prefix| output.strip_prefix(*prefix))
         .unwrap_or(output)

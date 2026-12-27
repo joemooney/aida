@@ -1,6 +1,6 @@
 # Chapter 9 — Integrations & servers
 
-AIDA's defensible value isn't the CLI — it's the **requirement graph** sitting behind it. This chapter is about the surfaces that *project that graph outward*: to a coding agent (the **MCP server**, the highest-leverage surface of all), to an issue tracker you already live in (**GitHub / GitLab / Jira**), to a remote AIDA **server**, and to a rendered **docs tree** that turns the graph into something a human reads instead of queries. The unifying idea: the YAML store is the source of truth, and everything here is a *bridge* from it to a consumer — an agent, a teammate's Jira board, a docs site — without that consumer having to learn AIDA's storage model.
+AIDA's defensible value isn't the CLI — it's the **requirement graph** sitting behind it. This chapter is about the surfaces that *project that graph outward*: to a coding agent (the **MCP server**, the highest-leverage surface of all), to an issue tracker you already live in (**GitHub / GitLab / Jira**), and to a rendered **docs tree** that turns the graph into something a human reads instead of queries. The unifying idea: the YAML store is the source of truth, and everything here is a *bridge* from it to a consumer — an agent, a teammate's Jira board, a docs site — without that consumer having to learn AIDA's storage model.
 
 > Manual contract reminder: rationale, not flag tables. `aida <cmd> --help` is the source of truth for exact flags and defaults. We cover only the options whose *why* isn't obvious from the name.
 
@@ -26,23 +26,7 @@ AIDA's defensible value isn't the CLI — it's the **requirement graph** sitting
 
 ---
 
-### `aida server`
-
-**One line** — talk to a *remote* AIDA server instead of the local store.
-
-**Mental model.** Where everything else in AIDA reads the local git-canonical store, `aida server` is the thin client for a deployment that centralizes the graph behind `aida-server` (REST + gRPC). Its subcommands — `status`, `ping`, `list`, `get` — are deliberately read-only connectivity probes: "is the server up, and can I see requirements through it?" It's not an alternative storage backend for daily work; it's the verb for *checking on / reading from* a remote instance.
-
-**Reach for it when** — you run a shared `aida-server` and want to confirm it's reachable (`ping`/`status`) or read a spec through it (`list`/`get`) without a local store. Useful in a CI box or a thin client that has the server URL but no checkout.
-
-**Don't reach for it when** — you have a local AIDA project. The git-canonical store + cache is the fast, offline-capable path; routing through a server adds a network hop and buys you nothing locally. Use plain `aida list`/`show`.
-
-**Key options (rationale only).** The server target isn't a subcommand flag — it's the **top-level** `-s/--server <host:port>` (or `AIDA_SERVER` env). Every `server` subcommand *requires* one of those to be set; that's why the command's help reads "requires `--server` or `AIDA_SERVER`."
-
-**Gotchas.** It's the only command group keyed off the global `--server`/`AIDA_SERVER` rather than the local store, so a forgotten env var is the usual "why does this say no server configured?" The subcommands are read-only by design — there's no `server add`/`server edit`. Writes still go through the normal local-store path.
-
-**Chains with** — stands apart from the lifecycle; it's an out-of-band read/health surface for a remote deployment.
-
----
+The separate `aida-web` project provides the web pages and server.
 
 ## Issue-tracker bridges: `github` / `gitlab` / `jira`
 
@@ -247,7 +231,7 @@ With `--format json` or `--json`, `check` emits the version-1 layout below. `rea
 
 ## Where to go next
 
-You've now seen how the graph reaches *outward* — to agents, trackers, remote servers, and rendered docs. Related threads:
+You've now seen how the graph reaches *outward* — to agents, trackers, and rendered docs. Related threads:
 - **[Chapter 7 — Project setup](07-project-setup.md)**: `aida init` (MCP registration is opt-in with `--with-mcp`), plus `scaffold` and `memories` — the rest of the agent-integration furniture.
 - **[Chapter 4 — Git & lifecycle](04-git-lifecycle.md)**: the *git* side of GitHub/GitLab (PRs, merges) that the issue bridges here deliberately don't touch.
 - **[Chapter 2 — Specs](02-specs.md)**: the typed graph (`decision`/`principle`/`vision`/`term`) that the `docs` projection renders — get the types right there and the docs tree fills itself in.

@@ -547,7 +547,6 @@ const SCANNED_CRATES: &[&str] = &[
     "aida-cli",
     "aida-tui",
     "aida-mcp",
-    "aida-server",
 ];
 
 #[test]

@@ -84,7 +84,7 @@ Present the findings as a structured report:
 ## Warnings Analysis Report
 
 **Total warnings:** N across M crates
-**Breakdown by crate:** aida-core (X), aida-desktop (Y), aida-server (Z), ...
+**Breakdown by crate:** aida-core (X), aida-desktop (Y), ...
 
 ### Safe Auto-Fix (N warnings)
 These can be fixed automatically with `cargo fix` or `cargo clippy --fix`:

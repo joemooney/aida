@@ -602,7 +602,6 @@ I gave the operator a "collapse to one clean commit" recipe — `git reset --sof
 ```
 git -C <worktree> checkout --detach origin/main
 git -C <worktree> cherry-pick <feature-commit-sha>   # only the real feature; drop redundant arity/merge commits
-# resolve conflicts narrowly; for generated files (shared/types.ts) REGENERATE: cargo run -p aida-generate-types
 git -C <worktree> branch -f <branch> HEAD && git -C <worktree> checkout <branch>
 cargo build -p aida-cli                               # build-verify BEFORE pushing
 git -C <worktree> push --force-with-lease

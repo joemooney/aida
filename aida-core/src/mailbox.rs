@@ -1183,7 +1183,7 @@ where
 //
 // The hybrid mailbox's LOCAL layer is one JSON file per message under
 // `<project_root>/.aida/mailbox/`. The CLI (`aida-cli::mailbox_store`) and the
-// REST server (`aida-server`) are both writers of this layer — e.g. an
+// REST server (`aida-web`) are both writers of this layer — e.g. an
 // assignment notification fires from `aida assign` AND from
 // `PUT /api/v2/requirements/:id/assignee`. Hosting the file-write side here in
 // aida-core keeps the two surfaces from drifting (the recurring STORY-82

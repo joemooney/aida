@@ -707,7 +707,7 @@ impl BuildSteps for FakeBuild {
         }
         Ok(())
     }
-    fn smoke(&mut self, _repo: &Path, _aida: &Path, _server: &Path) -> Result<()> {
+    fn smoke(&mut self, _repo: &Path, _aida: &Path) -> Result<()> {
         Ok(())
     }
     fn version_sha(&mut self, _aida: &Path) -> Option<String> {
@@ -1612,8 +1612,8 @@ fn the_child_refuses_when_head_is_behind_but_not_the_chosen_commit() {
         fn build(&mut self, l: &DevLayout) -> Result<()> {
             self.0.build(l)
         }
-        fn smoke(&mut self, r: &Path, a: &Path, s: &Path) -> Result<()> {
-            self.0.smoke(r, a, s)
+        fn smoke(&mut self, r: &Path, a: &Path) -> Result<()> {
+            self.0.smoke(r, a)
         }
         fn version_sha(&mut self, a: &Path) -> Option<String> {
             self.0.version_sha(a)
@@ -1738,8 +1738,8 @@ impl BuildSteps for MovesTo {
         }
         self.inner.build(l)
     }
-    fn smoke(&mut self, r: &Path, a: &Path, s: &Path) -> Result<()> {
-        self.inner.smoke(r, a, s)
+    fn smoke(&mut self, r: &Path, a: &Path) -> Result<()> {
+        self.inner.smoke(r, a)
     }
     fn version_sha(&mut self, _a: &Path) -> Option<String> {
         self.built_at.as_deref().map(|h| h[..12].to_string())

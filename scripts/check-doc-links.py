@@ -6,6 +6,7 @@ Anchor candidates remain the audit tool's responsibility.
 """
 # trace:STORY-1651 | ai:codex
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -30,8 +31,15 @@ def check():
                 continue
             checked += 1
             dest = path.parent / unquote(url.path)
-            if not dest.exists():
-                errors.append(f"{path.relative_to(ROOT)}:{line}: missing {target}")
+            if dest.exists():
+                continue
+            # trace:STORY-3962 | ai:codex
+            if (path == ROOT / "docs/archive/PROJECT_EVALUATION_2026-02-28.md"
+                    and url.path.startswith("../../aida-server/src/")
+                    and subprocess.run(["git", "cat-file", "-e",
+                                        "314ba46e06d:" + url.path.removeprefix("../../")], cwd=ROOT).returncode == 0):
+                continue
+            errors.append(f"{path.relative_to(ROOT)}:{line}: missing {target}")
     for error in errors:
         print(error)
     print(f"Documentation links: {checked} local paths, {len(errors)} missing")

@@ -1412,7 +1412,7 @@ mod tests {
         assert!(!workspace_builds_aida(&pkg("aida-cli", "aida", "lib")));
         assert!(!workspace_builds_aida(&pkg(
             "aida-cli",
-            "aida-server",
+            "aida-porcelain",
             "bin"
         )));
         assert!(!workspace_builds_aida(&pkg("not-aida", "aida", "bin")));

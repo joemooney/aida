@@ -89,8 +89,6 @@ pub mod claim;
 mod claim_record;
 mod claude_agents;
 mod cli;
-#[cfg(feature = "remote")]
-mod client;
 // trace:TASK-3425 | ai:codex
 // Direct framework imports are also used by the MCP transport crate.
 // trace:TASK-3448 | ai:codex
@@ -824,7 +822,6 @@ mod rotation_settings;
 // trace:BUG-2585 | ai:claude
 mod relay_grant;
 mod seats;
-mod server_cmd;
 mod session;
 // trace:STORY-993 | ai:claude
 mod session_liveness;
