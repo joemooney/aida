@@ -1,0 +1,39 @@
+id: 01a2b8f6-b098-70d1-95fc-2d1098d6b442
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-785
+agreed_id: BUG-3062
+title: aida ship --from-seat opens the pull request without the lane's own description
+description: |
+  ORIGIN (agent, 2026-12-27 12:26): PR 6641 and others of the day were opened with a single line of text; the lane's report had to be put in by hand.
+
+  ## What happens
+  `aida ship --from-seat` opens the pull request with only "Published from seat ...". What the lane wrote about its change (callers, tests that turned red, open limits) stays in its log and in the commit message. The reviewer starts at once and does not see it, and somebody has to copy it by hand.
+
+  ## What is wanted
+  The pull request says what the lane says about its change, from the start.
+
+  ## Proposal
+  Above the line of today, the text of the published commits (their bodies, oldest first, with the subject as heading if there is more than one). The commits are what is published anyway, so nothing from the seat is read in addition. The usual limits for a pull request text apply: cut with a note if it is too long; no word in it may close an issue by accident ("fix #12").
+  A new push to an open pull request does not overwrite its text.
+
+  ## Acceptance
+  - A seat whose commit has a body: the pull request contains it, and the line of today at the end.
+  - A commit without a body: as today.
+  - Two commits: both, oldest first.
+  - A push to an existing pull request leaves its text alone.
+  - A body with "fixes #12" does not close issue 12.
+  - The brief template tells lanes to put callers, tests and limits into the commit body.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T19:25:04.536805065Z
+modified_at: 2026-12-27T19:25:04.536805065Z
+req_type: Bug
+filed_at:
+  code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 17b5e7b1f77
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
