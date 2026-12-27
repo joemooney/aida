@@ -6,9 +6,9 @@ description: |-
   `aida why <file>:<line>` prints the reason of the spec behind a line. `aida why <spec>` for a finished spec says only that it is completed and nothing keeps it open. The person who asks wants the reason.
 
   ## Acceptance Criteria
-  - [ ] For a completed spec, `aida why <spec>` prints the same reason as `aida why <file>:<line>` does for a line of that spec, and the change that landed it.
-  - [ ] For an open spec the output is unchanged.
-  - [ ] A spec without a recorded reason says so in one line.
+  - [x] For a completed spec, `aida why <spec>` prints the same reason as `aida why <file>:<line>` does for a line of that spec, and the change that landed it.
+  - [x] For an open spec the output is unchanged.
+  - [x] A spec without a recorded reason says so in one line.
 
   Text only, no model call. Small; fast rules.
 status: Done
@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:57:29.638919724Z
-modified_at: 2026-12-27T14:30:17.320189071Z
+modified_at: 2026-12-27T14:32:24.098576978Z
 req_type: Story
 relationships:
 - rel_type:
@@ -91,6 +91,30 @@ history:
   timestamp: 2026-12-27T14:28:09.934226407Z
   session_id: 01a2b79dd492
   changes: []
+- id: 01a2b7ea-bd21-7673-9297-6002d4c2d0d3
+  author: joe
+  timestamp: 2026-12-27T14:32:24.097887497Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      `aida why <file>:<line>` prints the reason of the spec behind a line. `aida why <spec>` for a finished spec says only that it is completed and nothing keeps it open. The person who asks wants the reason.
+
+      ## Acceptance Criteria
+      - [ ] For a completed spec, `aida why <spec>` prints the same reason as `aida why <file>:<line>` does for a line of that spec, and the change that landed it.
+      - [ ] For an open spec the output is unchanged.
+      - [ ] A spec without a recorded reason says so in one line.
+
+      Text only, no model call. Small; fast rules.
+    new_value: |-
+      `aida why <file>:<line>` prints the reason of the spec behind a line. `aida why <spec>` for a finished spec says only that it is completed and nothing keeps it open. The person who asks wants the reason.
+
+      ## Acceptance Criteria
+      - [x] For a completed spec, `aida why <spec>` prints the same reason as `aida why <file>:<line>` does for a line of that spec, and the change that landed it.
+      - [x] For an open spec the output is unchanged.
+      - [x] A spec without a recorded reason says so in one line.
+
+      Text only, no model call. Small; fast rules.
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
