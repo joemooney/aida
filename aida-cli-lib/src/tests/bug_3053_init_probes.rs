@@ -20,6 +20,7 @@ fn calls(root: &Path, name: &str) -> usize {
         .count()
 }
 
+#[cfg(unix)]
 fn child(root: &Path, exe: &Path, args: &[&str]) -> String {
     let output = Command::new("sh")
         .args(["-c", "export PATH=\"$PWD:$PATH\"; exec \"$@\"", "sh"])
