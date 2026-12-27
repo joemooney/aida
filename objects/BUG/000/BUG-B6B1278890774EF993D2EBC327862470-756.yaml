@@ -25,12 +25,12 @@ description: |
   - [ ] Mails that were not read are counted in the existing "mail view partial" line. The line says that only older mails are missing only if that is so.
   - [ ] A mail that was not read is never counted as read, and acknowledging from a partial view stays refused as today.
   - [ ] Explicit reads (`aida mailbox inbox`) and the wake watcher stay complete and give the same result as before.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T13:15:15.476583703Z
+modified_at: 2026-12-27T13:49:33.535868459Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:27ef3f0b
@@ -324,6 +324,11 @@ comments:
   modified_at: 2026-12-27T13:15:15.476583703Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7c3-83df-7800-a612-4bdc35cd02b1
+  author: lane-recovery
+  content: Reference merge `f4b4c666a96b35cdfa6b3c3f9a569a59e753728f` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-27T13:49:33.535855329Z
+  modified_at: 2026-12-27T13:49:33.535855329Z
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
@@ -433,6 +438,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b7c3-83df-7800-a612-4be37b8e638b
+  author: lane-recovery
+  timestamp: 2026-12-27T13:49:33.535868401Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
