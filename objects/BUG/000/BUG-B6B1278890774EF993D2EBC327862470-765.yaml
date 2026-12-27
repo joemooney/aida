@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T04:29:36.198337522Z
+modified_at: 2026-12-27T05:19:45.379991346Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -172,6 +172,12 @@ comments:
   created_at: 2026-12-27T04:29:36.198333516Z
   modified_at: 2026-12-27T04:29:36.198333516Z
   session_id: 01a2b5c14d1e
+- id: 01a2b5f0-c663-7b20-90e1-8e9f7ce2bf31
+  author: joe
+  content: 'Advisor ruling: PR 6619: apply the finished repair with plain git apply: say it, commit nothing'
+  created_at: 2026-12-27T05:19:45.251472770Z
+  modified_at: 2026-12-27T05:19:45.251472770Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4e4-af8c-7450-aa61-7b9810aff0c8
   author: aida-session-start
