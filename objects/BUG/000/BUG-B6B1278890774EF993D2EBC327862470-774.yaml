@@ -20,12 +20,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T21:00:02.375317478Z
+modified_at: 2026-12-27T21:04:48.834053061Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
 - deferred-comment:finding-hash:753cf0bf
 - deferred-comment:finding-hash:7bbb18e6
+- deferred-comment:finding-hash:7e99652c
+- deferred-comment:finding-hash:afa928da
 - deferred-comment:finding-hash:e6f580dd
 relationships:
 - rel_type:
@@ -444,6 +446,30 @@ comments:
   created_at: 2026-12-27T21:00:02.375317478Z
   modified_at: 2026-12-27T21:00:02.375317478Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b952-0010-7b12-8a57-2bc85ea1a7f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e99652c
+
+    from-review:BUG-3051
+    Reviewed sha: 3f88f8b71c7506db74fb5e78cd938202202922ab
+
+    BUG-3051 accc9b1d is on the supplied untraced list and has no test in this diff. Link the existing launcher heartbeat and two-server tests to the criterion in the coverage index. The supplied ac967021 and ac8bc136 entries have behavioral tests in this diff but lack criterion-specific links.
+  created_at: 2026-12-27T21:04:48.656668441Z
+  modified_at: 2026-12-27T21:04:48.656668441Z
+  session_id: 01a2b94f34a9
+- id: 01a2b952-00c2-7682-a186-5c6c0ef6d113
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afa928da
+
+    from-review:BUG-3051
+    Reviewed sha: 3f88f8b71c7506db74fb5e78cd938202202922ab
+
+    Correct the PR body's Remaining cases example. The suffix in claude-product-3 fails the exact equality check. generated_handle in agent_handle.rs:221 formats sequence 3 as 03, and agent_restore_proof.rs:1070–1086 tests refusal of the one-digit spelling.
+  created_at: 2026-12-27T21:04:48.834048932Z
+  modified_at: 2026-12-27T21:04:48.834048932Z
+  session_id: 01a2b94f34a9
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
