@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T19:29:30.607972470Z
+modified_at: 2026-12-27T19:29:35.190359605Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -305,6 +305,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-27T19:29:29.857506827Z
   modified_at: 2026-12-27T19:29:29.857506827Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b8fa-cbd1-7e93-9564-2e3b13d37f3f
+  author: joe
+  content: 'PR 6641: review: a typed handle looks generated; latest passes over a newer launch of the seat'
+  created_at: 2026-12-27T19:29:33.649038973Z
+  modified_at: 2026-12-27T19:29:33.649038973Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
