@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T12:20:23.559551232Z
+modified_at: 2026-12-27T12:57:19.489133063Z
 req_type: Story
 tags:
 - architecture
@@ -1794,6 +1794,25 @@ comments:
   created_at: 2026-12-27T12:20:23.559551232Z
   modified_at: 2026-12-27T12:20:23.559551232Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b793-b27f-74d2-a8b7-b684bb34daa5
+  author: joe
+  content: |-
+    Slice 1 (aida-server and aida-web-react out of core): the sketch is signed by the advisor (sketch sha 49c9430c57cc, .aida/tmp/sketch-3962-slice1-server-web.md).
+    - **Nothing moves:** the stand-alone project aida-web already carries both parts, so core deletes them.
+    - **Split:**
+      - 1a: the web pages; deletion only, codex lane, branch story-3962-web-pages-out.
+      - 1b: the server, the hidden `aida server` command and `remote`/proto if nothing else uses them, `aida dev build`, release, install and the lists; STRICT.
+    - **API check for 1a:** aida-web serves every endpoint and gRPC method that core's pages and `aida server` use. Login is tighter (PIN required, registration off by default, rate limits).
+    - **AC5 baseline,** main 891a916 on 2026-12-27:
+      - aida-cli-lib: 1,334,114 lines of Rust;
+      - aida-server: 14,876 lines in all files;
+      - aida-web-react: 23,645 lines in all files;
+      - top-level commands in `aida --help`: 59.
+    - **Open, Postgres:** the `postgres` feature of aida-core is not part of this slice. It is used by `aida db migrate`/`aida db info` (`db_cmd.rs:49-135,216`) and `scripts/publish.sh:37`. Question: is there any use or data besides `aida db migrate`? If not, it is a deletion slice of its own, together with the docker init-pg script.
+  created_at: 2026-12-27T12:57:19.489133063Z
+  modified_at: 2026-12-27T12:57:19.489133063Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
