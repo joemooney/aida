@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T05:24:31.451253876Z
+modified_at: 2026-12-27T05:24:34.775966377Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -239,6 +239,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for BUG-3045, round 2. I read the full 44,993-byte landing diff. Main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 is the merge base and the original head has tree 1f4ac175c5ac6f06dd25182dc3869e14f9db7b9b. CI pending at review time (fast gates and fast compile). Source review and author evidence only. The PR includes regression tests. The warmed collision fix works for populated flow, digest and events, but an empty progression names the wrong spec and cold MCP history can give two specs the same label. Both regressions are visible against pinned main. The completing title and subjects need Refs if the gaps remain. BUG-3045 is done, so the advisor should restore in-progress before a partial landing under BUG-2696.. Triage reason: PR 6622: two corners of the shared short number'
   created_at: 2026-12-27T05:24:31.451247334Z
   modified_at: 2026-12-27T05:24:31.451247334Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b5f5-3079-7133-bb70-82f698697707
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3045):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 85a0f3366401
+    Recorded: 2026-12-27T05:21:45.254599144+00:00
+    Findings:
+    1. BUG-3045.ac2a9c9d — “The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.” Reuse the warmed two-holder fixture in aida-cli/tests/story_1650_history_status_flow.rs:902. Run aida history BUG-2-081 --comments --format toon. The holder has creation history and zero comments. List relabels it BUG-2-081. Main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 prints that native ID in the progression heading and in the human no-match hint. At the PR head, history.rs:978–982 gets BUG-34 from the holder's YAML, then filtered.first() supplies no header to relabel. The TOON header at :1102 consequently identifies Holder as BUG-34, the owner's ID. The human hint at :1002 and JSON short_id at :1133 also use BUG-34. Relabel the displayed header even with zero matching events and cover this case in the collision fixture.
+    2. BUG-3045 — MCP history loses distinct event labels on a cold requirements cache. Use the two committed objects in the CLI collision fixture at story_1650_history_status_flow.rs:902, with both agreed_id values BUG-34 and native IDs BUG-34 and BUG-2-081. Start without the requirements cache and call McpServer::tool_history with {"template":"builtin:oneline"} and no selectors, as in the direct handler harness in mcp_tests.rs:6357. Main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 renders e.spec_id in format_oneline, so the two creation lines are distinct. The handler at aida-mcp/src/mcp.rs:2911–2917 calls render_template_alias directly. The PR assigns both current agreements in history.rs:1293–1301. cached_git_backend.rs:507–510 opens a stale snapshot, and cache.rs:1607–1626 substitutes an empty projection when the file is absent. No UUID is relabeled at history.rs:2221–2233, so format_oneline at :2889 prints BUG-34 twice. The default MCP JSON also gives both rows short_id BUG-34. Preserve distinct native labels when collision evidence is unavailable and test the cold handler path.
+    3. BUG-3045 still misses the compact-output criterion for an empty progression. The PR title and both implementation subjects cf1b55bd0fa and 85a0f336640 end with (BUG-3045). If the gaps remain, use (Refs BUG-3045) in the title and implementation subjects before landing. The branch name also carries the spec ID.
+    4. aida show BUG-3045 reports done. If this partial slice lands with Refs, the advisor should restore in-progress before landing because BUG-2696 in db_reconcile.rs can complete an already-done spec even with a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-27T05:24:34.553882915Z
+  modified_at: 2026-12-27T05:24:34.553882915Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
