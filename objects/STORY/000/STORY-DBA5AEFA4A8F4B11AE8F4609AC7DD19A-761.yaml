@@ -1,5 +1,6 @@
 id: 01a2b7d7-ea95-79b3-8ded-4a167c142ea5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-761
+agreed_id: STORY-4617
 title: 'Review PR-6632: [AI:codex] fix(drain): name the pull request base in recovery hints (BUG-3050)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b7a1`) for branch `bug-3050-drain-hint-base`.
@@ -23,6 +24,12 @@ feature: Uncategorized
 created_at: 2026-12-27T14:11:50.549927592Z
 modified_at: 2026-12-27T14:11:50.549927592Z
 req_type: Story
+history:
+- id: 01a2b7d9-50f5-7793-9720-c357d0b80436
+  author: joe
+  timestamp: 2026-12-27T14:13:22.293279111Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
