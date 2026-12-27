@@ -24,8 +24,17 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T17:20:53.453659554Z
-modified_at: 2026-12-27T17:21:06.636048780Z
+modified_at: 2026-12-27T21:40:05.654042595Z
 req_type: Bug
+comments:
+- id: 01a2b972-4e6f-76d1-a2df-4868202ff427
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 14:42): solved in PR 6638. The bundle carries a small placeholder aida-server; a test runs the script of v0.17.0 on the bundle as release.yml builds it.
+    Why: found by the review there, and a separate change would have left main with a release that nobody on 0.17.0 could install.
+  created_at: 2026-12-27T21:40:05.654042595Z
+  modified_at: 2026-12-27T21:40:05.654042595Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b885-324c-76d0-93c9-41663652341e
   author: joe
