@@ -147,6 +147,29 @@ fn conversation(row: &AgentRegistryEntry) -> Option<&str> {
         .find(|id| !id.is_empty())
 }
 
+/// A generated handle corroborates the seat after an MCP role overwrite.
+// trace:BUG-3051 | ai:codex
+fn restore_identity(row: &AgentRegistryEntry) -> (Option<&str>, Option<&str>) {
+    let recorded = (row.role.as_deref(), row.current_spec.as_deref());
+    let (Some(seat), Some(name)) = (row.seat.as_deref(), row.name.as_deref()) else {
+        return recorded;
+    };
+    if row.source != "agent-launcher"
+        || !is_repo_scoped_role(seat)
+        || recorded.0.map(mail_key) == Some(mail_key(seat))
+    {
+        return recorded;
+    }
+    let name = mail_key(name);
+    let suffix = name.rsplit('-').next().unwrap_or_default();
+    let seq = suffix.parse().unwrap_or(0);
+    let generated = crate::agent_handle::generated_handle(&row.agent_type, Some(seat), seq);
+    if seq > 0 && name == mail_key(&generated) {
+        return (Some(seat), None);
+    }
+    recorded
+}
+
 /// An exact ID takes precedence. A handle or `latest` (within `role` if given)
 /// must not silently skip a newer launch, even if that launch ended.
 // trace:BUG-3057 | ai:codex
@@ -158,7 +181,7 @@ pub(crate) fn find_restore_row<'a>(
 ) -> Result<&'a AgentRegistryEntry, String> {
     let key = |value: Option<&str>| value.map(mail_key);
     let wanted = |row: &&AgentRegistryEntry| match target {
-        "latest" => role.is_none_or(|role| key(row.role.as_deref()) == key(Some(role))),
+        "latest" => role.is_none_or(|role| key(restore_identity(row).0) == key(Some(role))),
         _ => key(row.name.as_deref()) == key(Some(target)),
     };
     let missing = || format!("no {vendor} session with a conversation matches `{target}`");
@@ -216,13 +239,14 @@ pub(crate) fn refuse_outside(
     let differs = |asked: Option<&str>, own: Option<&str>| {
         asked.is_some_and(|asked| Some(mail_key(asked)) != own.map(mail_key))
     };
+    let (role, spec) = restore_identity(row);
     let why = if crate::vendors::agy_rotation::is_agy(vendor) {
         format!("a {vendor} seat cannot be restored; `aida agent new {vendor} --rotate` starts a new one")
-    } else if row.current_spec.is_some() || !row.role.as_deref().is_some_and(is_repo_scoped_role) {
+    } else if spec.is_some() || !role.is_some_and(is_repo_scoped_role) {
         format!("{who} is not a repo-wide seat; {plain}")
     } else if ask.spec || ask.bg {
         format!("a restore takes neither `--spec` nor `--bg`; drop them to restore {who}")
-    } else if differs(ask.role, row.role.as_deref()) || differs(ask.seat, row.seat.as_deref()) {
+    } else if differs(ask.role, role) || differs(ask.seat, row.seat.as_deref()) {
         format!("the role and seat of {who} come from its row; drop `--role` and `--seat`")
     } else if differs(ask.name, row.name.as_deref())
         || ask.cwd.is_some_and(|c| c != row.worktree_path)
@@ -268,7 +292,7 @@ pub(crate) fn prove_restorable(
     let same = chosen.agent_type == launched.vendor
         && conversation(chosen) == launched.conversation
         && key(chosen.name.as_deref()) == key(Some(launched.handle))
-        && key(chosen.role.as_deref()) == key(launched.role);
+        && key(restore_identity(chosen).0) == key(launched.role);
     if !same {
         anyhow::bail!("the registry row {chosen_id} now belongs to another session");
     }
@@ -333,10 +357,8 @@ pub(crate) fn restore_row_role(cwd: Option<&Path>, vendor: &str, target: &str) -
         &crate::agent_registry_root::find_aida_project_root_from(&base).ok()?,
     );
     let rows = load_rows(&root).ok()?;
-    find_restore_row(&rows, vendor, target, None)
-        .ok()?
-        .role
-        .clone()
+    let row = find_restore_row(&rows, vendor, target, None).ok()?;
+    restore_identity(row).0.map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -378,18 +400,31 @@ fn resume_there(row: &AgentRegistryEntry) -> String {
 // trace:STORY-HOME-1158 | ai:claude
 #[rustfmt::skip]
 pub(crate) fn restore_checks(project_root: &Path, vendor: &str, target: &str, ask: &RestoreAsk<'_>) -> anyhow::Result<(AgentRegistryEntry, std::path::PathBuf)> {
+    restore_checks_with(project_root, vendor, target, ask,
+        crate::agent_launch::preflight_agent_new_delegation_with_rotate,
+        crate::gate::seat_authority::validate_launch_delegable_seats)
+}
+
+#[rustfmt::skip]
+fn restore_checks_with(
+    project_root: &Path, vendor: &str, target: &str, ask: &RestoreAsk<'_>,
+    grant: impl FnOnce(&Path, Option<&str>, bool) -> anyhow::Result<()>,
+    delegation: impl FnOnce(&Path, Option<&str>, &[String]) -> anyhow::Result<()>,
+) -> anyhow::Result<(AgentRegistryEntry, std::path::PathBuf)> {
     let rows = load_rows(project_root)?;
     let row = find_restore_row(&rows, vendor, target, ask.role).map_err(anyhow::Error::msg)?;
     refuse_outside(row, vendor, ask).map_err(anyhow::Error::msg)?;
     let Some(handle) = row.name.as_deref() else {
         anyhow::bail!("{} has no handle to restore; {}", row.id, resume_steps(row));
     };
-    let launched = Launched { vendor, conversation: conversation(row), handle, role: row.role.as_deref() };
-    let row = prove_restorable(project_root, &row.id, &launched)?;
+    let launched = Launched { vendor, conversation: conversation(row), handle, role: restore_identity(row).0 };
+    let mut row = prove_restorable(project_root, &row.id, &launched)?;
+    let (role, spec) = restore_identity(&row);
+    (row.role, row.current_spec) = (role.map(str::to_owned), spec.map(str::to_owned));
     let (role, dir) = (row.role.as_deref(), &row.worktree_path);
     crate::agent_launch::preflight_agent_launch_lease(project_root, role, None, Some(dir))?;
-    crate::agent_launch::preflight_agent_new_delegation_with_rotate(project_root, role, true)?;
-    crate::gate::seat_authority::validate_launch_delegable_seats(project_root, role, &row.delegate_seats)?;
+    grant(project_root, role, true)?;
+    delegation(project_root, role, &row.delegate_seats)?;
     let conversation = conversation(&row).unwrap_or_default();
     let dir = crate::agent_launch::verify_agent_native_session_available(project_root, vendor, dir, conversation)?;
     anyhow::ensure!(dir.is_dir(), "the directory {} of {} is gone, so it is not restored", dir.display(), row.id);
@@ -815,6 +850,257 @@ pub(crate) mod tests {
         assert!(
             text.contains("is the holder to restore and has no complete process identity")
                 && text.contains("older"),
+            "{text}"
+        );
+    }
+
+    fn damaged(id: &str, seq: u32) -> AgentRegistryEntry {
+        let mut entry = talking(id, seq, "claude-product-03", "implementer", seq.into());
+        entry.name = Some(crate::agent_handle::generated_handle(
+            &entry.agent_type,
+            Some("product"),
+            seq,
+        ));
+        entry.source = "agent-launcher".into();
+        entry.seat = Some("product".into());
+        entry.current_spec = Some("S".into());
+        entry
+    }
+
+    #[test]
+    fn bug_3051_restore_selects_the_newest_conversation() {
+        let find = |rows: &[AgentRegistryEntry], target: &str, role: &str| {
+            find_restore_row(rows, "claude", target, Some(role)).map(|entry| entry.id.clone())
+        };
+        let old = talking("old", 1, "old-product", "product", 1);
+        let mut new = damaged("new", 3);
+        new.name = Some("Claude-Product-03".into());
+        for target in ["latest", "claude-product-03"] {
+            let missing = format!("no claude session with a conversation matches `{target}`");
+            assert_eq!(find(&[], target, "product"), Err(missing));
+            for older in [old.clone(), damaged("older", 2)] {
+                assert_eq!(
+                    find(&[new.clone(), older], target, "PRODUCT"),
+                    Ok("new".into())
+                );
+            }
+        }
+        let mut history = (1..=1000)
+            .map(|seq| damaged(&format!("row-{seq}"), seq))
+            .collect::<Vec<_>>();
+        history.insert(0, damaged("newest", 1001));
+        assert_eq!(find(&history, "latest", "product"), Ok("newest".into()));
+        assert_eq!(
+            find(&[new], "latest", "implementer"),
+            Err("no claude session with a conversation matches `latest`".into())
+        );
+    }
+
+    #[test]
+    fn bug_3051_restore_gap_blocks_both_searches() {
+        let mut gap = damaged("gap", 4);
+        gap.native_session_id = None;
+        let old = talking("old", 3, "claude-product-04", "product", 3);
+        let rows = [old, gap];
+        for target in ["latest", "claude-product-04"] {
+            let error = find_restore_row(&rows, "claude", target, Some("product")).unwrap_err();
+            assert!(
+                error.contains("row gap started at")
+                    && error.contains("has no conversation recorded"),
+                "{error}"
+            );
+        }
+        assert!(find_restore_row(&rows, "claude", "old", Some("product")).is_ok());
+    }
+
+    #[test]
+    fn bug_3051_restore_requires_all_the_launcher_evidence() {
+        let base = damaged("r", 3);
+        let mut lane = base.clone();
+        lane.seat = None;
+        let mut mcp = base.clone();
+        mcp.source = "mcp".into();
+        let mut integration = base.clone();
+        integration.seat = Some("integration".into());
+        integration.name = Some("claude-integration-03".into());
+        let mut equal = base.clone();
+        equal.role = Some("PRODUCT".into());
+        for entry in [lane, mcp, integration, equal] {
+            let rows = std::slice::from_ref(&entry);
+            assert!(find_restore_row(rows, "claude", "latest", entry.role.as_deref()).is_ok());
+            let error = refuse_outside(&entry, "claude", &RestoreAsk::default()).unwrap_err();
+            assert!(error.contains("not a repo-wide seat"), "{error}");
+        }
+        for name in [
+            "claude-implementer-3",
+            "claude-implementer-03",
+            "custom",
+            "claude-product-00",
+            "claude-product-003",
+            "claude-product-3x",
+            "codex-product-03",
+            "claude-product-4294967296",
+        ] {
+            let mut entry = base.clone();
+            entry.name = Some(name.into());
+            let rows = std::slice::from_ref(&entry);
+            assert!(find_restore_row(rows, "claude", "latest", Some("implementer")).is_ok());
+            let error = refuse_outside(&entry, "claude", &RestoreAsk::default()).unwrap_err();
+            assert!(error.contains("not a repo-wide seat"), "{name}: {error}");
+        }
+        for role in ["implementer", "advisor"] {
+            let ask = RestoreAsk {
+                role: Some(role),
+                ..Default::default()
+            };
+            let error = refuse_outside(&base, "claude", &ask).unwrap_err();
+            assert!(error.contains("drop `--role` and `--seat`"), "{error}");
+        }
+    }
+
+    #[test]
+    fn bug_3051_restore_proves_original_holders_gone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let chosen = damaged("chosen", 3);
+        let mut by_seat = row("other", 4, "other", "implementer");
+        by_seat.seat = Some("product".into());
+        let mut overwritten = chosen.clone();
+        overwritten.role = Some("advisor".into());
+        let mut other_overwritten = damaged("other", 4);
+        other_overwritten.role = Some("advisor".into());
+        let mut advisor = row("chosen", 3, "advisor", "advisor");
+        advisor.native_session_id = chosen.native_session_id.clone();
+        for (selected, other, pid, reason) in [
+            (
+                chosen.clone(),
+                row("other", 4, "other", "product"),
+                3,
+                "is the holder to restore",
+            ),
+            (
+                chosen.clone(),
+                row("other", 4, "other", "product"),
+                4,
+                "holds the same seat",
+            ),
+            (chosen, by_seat, 4, "holds the same seat"),
+            (
+                overwritten,
+                row("other", 4, "other", "advisor"),
+                4,
+                "holds the same seat",
+            ),
+            (advisor, other_overwritten, 4, "holds the same seat"),
+        ] {
+            store(tmp.path(), &[selected.clone(), other], &[(pid, Alive)]);
+            let role = selected.seat.as_deref().or(selected.role.as_deref());
+            let ask = RestoreAsk {
+                role,
+                ..Default::default()
+            };
+            for target in ["latest", selected.name.as_deref().unwrap()] {
+                let error = restore_checks(tmp.path(), "claude", target, &ask)
+                    .unwrap_err()
+                    .to_string();
+                assert!(
+                    error.contains(reason) && error.contains("still running"),
+                    "{error}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3051_restore_returns_seat_and_checks_delegation() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+        let mut entry = damaged("chosen", 3);
+        entry.worktree_path = root.into();
+        entry.native_session_id = Some("018f0000-0000-7000-8000-000000000001".into());
+        let transcripts = crate::session::claude_project_dir(root).unwrap();
+        std::fs::create_dir_all(&transcripts).unwrap();
+        std::fs::write(
+            transcripts.join("018f0000-0000-7000-8000-000000000001.jsonl"),
+            "{}\n",
+        )
+        .unwrap();
+        entry.delegate_seats = vec!["reviewer".into()];
+        let ask = RestoreAsk {
+            role: Some("PRODUCT"),
+            ..Default::default()
+        };
+        for spec in [None, Some("S".into())] {
+            entry.current_spec = spec;
+            store(root, std::slice::from_ref(&entry), &[]);
+            for target in ["latest", "claude-product-03"] {
+                assert_eq!(
+                    restore_row_role(Some(root), "claude", target).as_deref(),
+                    Some("product")
+                );
+                let calls = std::cell::RefCell::new(Vec::new());
+                let (restored, dir) = restore_checks_with(
+                    root,
+                    "claude",
+                    target,
+                    &ask,
+                    |project, role, rotate| {
+                        assert_eq!((project, role, rotate), (root, Some("product"), true));
+                        calls.borrow_mut().push("grant");
+                        Ok(())
+                    },
+                    |project, role, seats| {
+                        assert_eq!(
+                            (project, role, seats),
+                            (root, Some("product"), entry.delegate_seats.as_slice())
+                        );
+                        calls.borrow_mut().push("delegation");
+                        Ok(())
+                    },
+                )
+                .unwrap();
+                assert_eq!(calls.into_inner(), ["grant", "delegation"]);
+                assert_eq!(restored.role.as_deref(), Some("product"));
+                assert_eq!(restored.current_spec, None);
+                let plan = restore_plan(root, restored, dir);
+                assert_eq!(plan.role.as_deref(), Some("product"));
+                assert_eq!(plan.current_spec, None);
+                let original = load_rows(root).unwrap().pop().unwrap();
+                assert_eq!(original.role, entry.role);
+                assert_eq!(original.current_spec, entry.current_spec);
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3051_restore_argv_stops_at_the_product_grant() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::copy("/bin/false", root.join("claude")).unwrap();
+        let mut entry = damaged("chosen", 3);
+        entry.worktree_path = root.into();
+        store(root, &[entry], &[]);
+        std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+        let result = std::process::Command::new(crate::test_exec::matching_aida_cli())
+            .current_dir(root)
+            .env_clear()
+            .env("HOME", root)
+            .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+            .args([
+                "agent", "new", "claude", "--rotate", "--resume", "latest", "--role", "product",
+            ])
+            .output()
+            .unwrap();
+        assert!(!result.status.success());
+        let text = String::from_utf8([result.stdout, result.stderr].concat()).unwrap();
+        assert!(
+            text.contains("cannot launch child seat `product`")
+                && text.contains("no valid parent seat grant")
+                && !text.contains("implementer"),
             "{text}"
         );
     }
