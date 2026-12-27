@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3045",
+  "publishes": [
+    {
+      "at": "2026-12-27T09:34:59.692684008Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T02:55:25.471013494Z",
+      "spec": "BUG-3045",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6622,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab"
+      }
+    },
+    {
+      "ts": "2026-12-27T02:55:59.623609887Z",
+      "spec": "BUG-3045",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL BUG-3045 (BUG-b6b1278890774ef993d2ebc327862470-768). Round 1 full sweep of the nine-file landed diff against pinned main 8e805cd15172af5f6ff823e420be93239bdaddfc. The merge base matches main and the landed tree matches the original head's content. CI pending at review time (fast gates and fast compile). Source review and author evidence only. BUG-3045 bug protocol — the PR touches at least one test file: met, including aida-cli/tests/story_1650_history_status_flow.rs and aida-cli-lib/src/tests/history_tests_inline_tests.rs.\nBUG-b6b1278890774ef993d2ebc327862470-768.ac2a9c9d — unverified. The new CLI fixture checks agreed and alias IDs in human and TOON. The BUG-34 collision loses distinct identities and single-spec progression still prints native IDs.\nBUG-b6b1278890774ef993d2ebc327862470-768.accfcc8c — verified by the flow and digest maximum displayed-ID widths and the new CLI header spacing assertion. The title starts earlier. Both views retain main's 70-character title cap.\nBUG-b6b1278890774ef993d2ebc327862470-768.ac25d572 — verified by the CLI fixture's unassigned BUG-HOME-2, deleted BUG-HOME-3 and empty author filter across human, TOON and JSON.\nBUG-b6b1278890774ef993d2ebc327862470-768.ac81cdb7 — unverified. The new CLI fixture checks native id and short_id for flow, digest and events. Progression repeats the native ID in short_id and omits the header display ID.\nBUG-b6b1278890774ef993d2ebc327862470-768.ac353754 — verified by the per-spec maps, digest aggregation, the 5,000-event assertion of 50 reads and the PR's installed/built wall seconds. At 20 rows the ranges were 1.561–1.604 / 1.891–1.989 seconds. At 5,000 they were 369.280–474.290 / 444.249–497.468 seconds. Concurrent live-store work limits performance comparisons.\nBUG-b6b1278890774ef993d2ebc327862470-768.ac1837fe — verified by tracing --opened to flow, --shipped to events and --digest to the digest renderer, plus the author’s --shipped check and digest fixture. The supplied untraced list still has a selector test gap.\nAuthor-reported focused runs were cargo test --profile agent -p aida-cli --test story_1650_history_status_flow -- history and cargo test --profile agent -p aida-cli-lib --lib -- history --test-threads=1. The PR title and sole subject claim completion. BUG-3045 is done. A partial publication requires Refs in both and advisor intervention before landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3045 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T05:21:58.660249809Z",
+      "spec": "BUG-3045",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6622,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "85a0f3366401630e4f7b498b02dd114e70528afe"
+      }
+    },
+    {
+      "ts": "2026-12-27T05:22:19.353348023Z",
+      "spec": "BUG-3045",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-3045, round 2. I read the full 44,993-byte landing diff. Main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 is the merge base and the original head has tree 1f4ac175c5ac6f06dd25182dc3869e14f9db7b9b. CI pending at review time (fast gates and fast compile). Source review and author evidence only. The PR includes regression tests. The warmed collision fix works for populated flow, digest and events, but an empty progression names the wrong spec and cold MCP history can give two specs the same label. Both regressions are visible against pinned main. The completing title and subjects need Refs if the gaps remain. BUG-3045 is done, so the advisor should restore in-progress before a partial landing under BUG-2696.\n\nAC1 FAIL. The shared relabel_to_native rule handles populated rows, including the prior BUG-34 fixture. The empty TOON progression bypasses it.\nAC2 PASS. Flow and digest size the ID cell from short_id. The CLI fixture checks the header spacing for the longest displayed ID.\nAC3 PASS. The CLI fixture covers an unassigned live spec, a deleted object and empty author results. Malformed YAML falls back to the native display.\nAC4 PASS. Native id and event spec_id survive in JSON. Flow, digest, event and progression records add short_id. The collision exceptions are detailed in the findings.\nAC5 PASS. The event map and flow title map read each distinct object once. The counters cover a single scan per populated query and 50 reads for 5,000 events. The PR reports installed and built seconds at both 20 and 5,000 rows with concurrent store activity.\nAC6 PASS. The CLI tests cover --opened, --shipped and --digest. The author also sampled the list subcommands.",
+        "recovery_hint": "address the review findings, move BUG-3045 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T05:24:32.115004644Z",
+      "spec": "BUG-3045",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-27T06:35:29.445372262Z",
+      "spec": "BUG-3045",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6622,
+        "verdict": "APPROVED",
+        "reviewed_sha": "208ea5de306fd88b2df2cad318e4b0340482895f"
+      }
+    },
+    {
+      "ts": "2026-12-27T08:48:19.011813801Z",
+      "spec": "BUG-3045",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6622,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "768d58868086a4528f76912fa7a2287c0506a3bf"
+      }
+    },
+    {
+      "ts": "2026-12-27T08:48:34.249879457Z",
+      "spec": "BUG-3045",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-3045, round 3. I reviewed the full 52,980-byte diff from main 9fb2f2f2b76de138b307fe890ec009d288414200 to landed tree 1ca314bb81e161e526d8763ee2dce63f773b469e, which matches the original head's tree. CI pending at review time. Source review and supplied test evidence only. The manual claim replaced the launcher's existing same-head claim.\n\nFAIL AC1. A readable cache predating a second BUG-34 claimant lets MCP history label both specs BUG-34. The deleted-owner case also produces duplicate labels after a rebuild. Main prints distinct native IDs in both cases. The current object lookup and snapshot collision scan use different sets of owners. The cold, invalid and warmed fixtures cover other cache states. The empty progression now checks its header even without events.\nPASS AC2. Flow and digest size the human ID column from displayed labels. PASS AC3. The CLI fixture covers unagreed, deleted and empty results. PASS AC4. Native id and spec_id remain intact and short_id is additive. The ambiguous display value is covered in AC1. PASS AC5. The author supplied 20 and 5,000 row timings. The 1,000-event fixture checks 50 current reads and one scan, with a reported 4.45-second run. PASS AC6. The CLI tests exercise --opened, --shipped and --digest.\n\nPrevious head 8f293c97ff5cc9e1d67dd9724c7e201425fd283a already failed both collision scenarios and carried the completing title and implementation subjects. Only the performance fixture changed since then. The new head subject also claims completion. If landing partially, use Refs and have the advisor restore BUG-3045 from done to in-progress under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3045 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T09:34:59.334505537Z",
+      "spec": "BUG-3045",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9fa0bbd48b2b22a68959ac2a0d40101f2b2577ae",
+        "pr": 6622,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
