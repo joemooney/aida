@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T04:03:38.787819744Z
+modified_at: 2026-12-27T05:08:18.761807768Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4f89a1bb
@@ -167,6 +167,30 @@ comments:
   modified_at: 2026-12-27T04:01:37.489715648Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b5e6-4d38-7f02-9382-38b0458de0b5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eafdb7e221f7355b20a5abb5bce0662656eddee9 and the pending native-seat changes against origin/main. The seat has read-only Git metadata. The host will assign the repair commit SHA.
+
+    AC1 [evidence: behavioral-test] The list collision scan and relabel_to_native drive the display pass in history.rs:2215 and history_flow.rs:126. The CLI fixture at story_1650_history_status_flow.rs:902 checks both IDs in the flow, digest and events. The progression test at line 983 verifies the header and both transitions. Removing display assignments reproduced duplicate and long IDs.
+
+    AC2 [evidence: behavioral-test] The width assertions at story_1650_history_status_flow.rs:856 exercise the flow and digest with a shared node label and an agreed ID. The width calculations use the displayed IDs.
+
+    AC3 [evidence: behavioral-test] The same fixture includes a live spec without an agreement, a deleted object and an empty author filter. history_tests_inline_tests.rs:1747 covers malformed YAML. No conversion of existing files is needed.
+
+    AC4 [evidence: behavioral-test] The CLI checks native id and short_id independently for the progression document and its events. mcp_tests.rs:6357 tests events false without selectors. Restoring the old guard yielded BUG-2-081 instead of BUG-3044.
+
+    AC5 [evidence: behavioral-test] history_tests_inline_tests.rs:1762 counts zero, one and one collision scans for empty, two-row and thousand-row requests. The 5,000-event test at line 1696 counts 50 current object reads. The initial PR body records the 20 and 5,000 row measurements. This round uses counts.
+
+    AC6 [evidence: behavioral-test] The CLI checks --digest at line 846, --opened at line 1037 and --shipped at line 1043. The two selector tests failed when the flow and event assignments were removed.
+
+    Checked native keys for grouping, filtering, ordering, edge targets and JSON, and short IDs for human and TOON. Reviewed uppercase native paths, padded IDs, canonical mode, empty results, duplicate agreements, malformed and missing objects, and the cache fallback. The pinned cache can lag behind live object changes. If the collision projection is unavailable, the current agreement remains visible as in list. No authority paths or contract clauses changed. The Python projection consumers retain the original id field. No untracked files were present.
+  created_at: 2026-12-27T05:08:18.761807768Z
+  modified_at: 2026-12-27T05:08:18.761807768Z
+  session_id: 01a2b5aad5ee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start

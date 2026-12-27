@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:34:14.121912677Z
+modified_at: 2026-12-27T05:10:21.403609360Z
 req_type: Bug
 comments:
 - id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
@@ -43,6 +43,21 @@ comments:
   created_at: 2026-12-27T04:31:28.406887810Z
   modified_at: 2026-12-27T04:31:28.406887810Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b5e8-2c43-7972-bfb1-34819c7cc93a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 plus the pending four-file native diff. The base and HEAD coincide. No untracked additions.
+
+    - Filename and namespace cases pass through criteria.rs:474 and the cases at 1397 and 1421. The CLI assertion at task_1290_criteria_gate.rs:188 failed with the truncated README text before the edit and passed afterward.
+    - Explicit labels retain both separators. The probes covered tabs, nonbreaking space, adjacent punctuation, a slash, empty bodies, blank lines and mixed checkboxes. The end-of-line case retains the existing empty-body fallback. The label guidance at docs/cli/08-reporting.md:551 matches.
+    - The 11,268-requirement baseline found 80 changed lines among 18,270. The repeated read-only scan found just the authorized presence.rs:1610 trace. The built CLI reported TASK-1059.ac492b46 traced to presence_config_parses_questions_knob at line 1612 in the isolated fixture.
+    - The two explicit_label callers share the boundary check. Independent line extractors in review_work_items.rs and graded_review.rs retain their own recognition rules. Zero, single and multiple items preserve order. No actionable defects found. Host publication and full CI remain pending.
+  created_at: 2026-12-27T05:10:21.403609360Z
+  modified_at: 2026-12-27T05:10:21.403609360Z
+  session_id: 01a2b5c6d0f5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
   author: aida-session-start
