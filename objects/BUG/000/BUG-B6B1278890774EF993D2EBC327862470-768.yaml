@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T02:57:37.621092926Z
+modified_at: 2026-12-27T04:01:26.273741863Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4f89a1bb
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-27T02:57:37.621083771Z
   modified_at: 2026-12-27T02:57:37.621083771Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b5a9-1268-7cb3-83c6-bf2e9cc1d94f
+  author: joe
+  content: 'Advisor ruling: PR 6622: advisor signed brief e1315045258d: collision rule of the list, one-spec view, JSON short_id'
+  created_at: 2026-12-27T04:01:26.120259292Z
+  modified_at: 2026-12-27T04:01:26.120259292Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
