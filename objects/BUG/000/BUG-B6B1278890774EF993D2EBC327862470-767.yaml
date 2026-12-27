@@ -14,12 +14,12 @@ description: |
   - [ ] The index question is asked once per store commit; the question for the tip stays once per spec, because it notices a moved tip. A test counts the index questions for zero, two and many specs.
   - [ ] A tip that moves during the call is still noticed as it is today.
   - [ ] Seconds before and after are measured in this repository, cold and warm.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T02:49:14.391206218Z
+modified_at: 2026-12-27T02:57:44.236575270Z
 req_type: Bug
 comments:
 - id: 01a2b566-fa00-7a60-bde7-7e796d96ca63
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-27T02:49:14.391206218Z
   session_id: 01a2b520fa9b
   harness_version: codex-cli 0.167.0
+- id: 01a2b56e-c12c-79e3-bdc0-2bbf955ce676
+  author: aida-publication-done
+  content: Implementer push 812f3ec2be02 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T02:57:44.236574762Z
+  modified_at: 2026-12-27T02:57:44.236574762Z
+  session_id: 01a2b520fa9b
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
   author: joe
@@ -90,6 +96,14 @@ history:
   session_id: 01a2b520fa9b
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b56e-c12c-79e3-bdc0-2baf8a36abcd
+  author: aida-publication-done
+  timestamp: 2026-12-27T02:57:44.236569989Z
+  session_id: 01a2b520fa9b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
