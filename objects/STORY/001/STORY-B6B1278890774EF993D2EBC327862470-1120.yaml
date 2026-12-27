@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T13:52:20.871572286Z
+modified_at: 2026-12-27T13:56:02.849825212Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -33,6 +33,14 @@ comments:
   modified_at: 2026-12-27T13:52:20.871572286Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7c9-758f-7ed2-a127-70999c44da97
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:57): one tick for all projects of a machine is wanted (person, reported by aida-extensions:advisor), but it comes after the cost of a single tick is repaired.
+    Why: measured, a small project costs 1 to 2 s for each tick, nine projects together less than one tick of this project (20 to 66 s, jobs included). First the slices on the cost, then count again; a shared tick also needs a decision about which configuration and which program version it runs.
+  created_at: 2026-12-27T13:56:02.849825212Z
+  modified_at: 2026-12-27T13:56:02.849825212Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
