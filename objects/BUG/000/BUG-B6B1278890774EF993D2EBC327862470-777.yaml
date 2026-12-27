@@ -22,12 +22,12 @@ description: |-
 
   ## Limit
   The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T16:28:29.117129957Z
+modified_at: 2026-12-27T16:29:31.226243375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -264,6 +264,14 @@ history:
   session_id: 01a2b7eb0980
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b855-f6da-7211-a852-9ba1f66eda44
+  author: joe
+  timestamp: 2026-12-27T16:29:31.226231352Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
