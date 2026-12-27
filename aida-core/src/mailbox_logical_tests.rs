@@ -1412,6 +1412,30 @@ fn task3851_inspection_expires_on_the_final_retained_probe() {
     assert_eq!((&*issues[0].id, issues[0].reason), ("last", "UNEXAMINED"));
 }
 
+// trace:BUG-3032 | ai:claude
+#[test]
+fn bug_3032_only_an_absent_ascii_name_is_ruled_out() {
+    let names = |names: &[&str]| lower_case_names(names.iter().map(|n| n.to_string()).collect());
+    let listed = names(&["G1", "g2"]);
+    for (id, needed) in [("g1", true), ("G2", true), ("g3", false), ("é", true)] {
+        assert_eq!(may_be_retained(listed.as_ref(), id), needed, "{id}");
+    }
+    for (file, stem) in [
+        ("G1.JSON", Some("G1")),
+        ("g1.json", Some("g1")),
+        ("g1", None),
+    ] {
+        assert_eq!(
+            record_stem(file.as_bytes()),
+            stem.map(str::as_bytes),
+            "{file}"
+        );
+    }
+    // The Kelvin sign is a `k` to a folder that ignores case.
+    assert!(may_be_retained(names(&["\u{212a}1"]).as_ref(), "k1"));
+    assert!(may_be_retained(None, "g3"), "no complete listing");
+}
+
 // trace:TASK-3851 | ai:codex
 #[test]
 fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
@@ -1448,6 +1472,13 @@ fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
     assert!(!snapshot.complete());
     assert_eq!(snapshot.inspection_unknown_ids, ["bad"]);
     assert_eq!(ids(&snapshot), ["good"]);
+    // A listing past its allowance leaves the note to the failed lookup.
+    // trace:BUG-3032 | ai:claude
+    let mut short = limits;
+    short.max_retained_entries = Some(2); // the folders `k` and `g`
+    let audience = relay_run_audience(label, &run).unwrap();
+    let partial = logical_snapshot(&ctx, &audience, &Query::Inbox, &short);
+    assert_eq!(partial.retained_limit, Some(ReadLimit::Bytes));
     assert!(snapshot.record_ack_complete(&snapshot.records[0]));
     let relay = relay_run_unread_deliveries(&ctx, label, &run, &limits);
     assert!(!relay.complete);
