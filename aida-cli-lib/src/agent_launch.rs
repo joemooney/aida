@@ -3431,7 +3431,7 @@ pub(crate) fn agent_new_with_config_wake(
     mut resume: AgentResumeOptions,
     flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
-    description: Option<String>,
+    mut description: Option<String>,
     explicit_permission: bool,
     no_mail_wake: bool,
     operator: Option<UncontainedConsent>,
@@ -3534,6 +3534,10 @@ pub(crate) fn agent_new_with_config_wake(
             return Ok(());
         }
         config.delegate_seats = row.delegate_seats.clone();
+        // BUG-3037: a restore keeps the crashed seat's description unless one is
+        // given; nothing asks for one. trace:BUG-3037 | ai:claude
+        description =
+            agent_registry::normalize_description(description).or(row.description.clone());
         restored = Some(restore::restore_plan(&project_root, row, dir));
     }
 
@@ -3725,7 +3729,7 @@ pub(crate) fn agent_new_with_config_wake(
         plan.native_session_id.as_deref(),
     ));
     enforce_agent_singleton(&project_root, &plan, resume.duplicate_check)?;
-    let description = resolve_agent_description(plan.role.as_deref(), description)?;
+    let description = agent_registry::normalize_description(description);
     // TASK-965: worktree-tangle spawn gate — refuse a fan-out into the primary
     // checkout. trace:TASK-965 | ai:claude
     assert_no_worktree_tangle(&plan, &project_root)?;
@@ -4134,7 +4138,7 @@ pub(crate) fn agent_new_bg_dispatch(
         plan.native_session_id.as_deref(),
     ));
     enforce_agent_singleton(&project_root, &plan, resume.duplicate_check)?;
-    let description = resolve_agent_description(plan.role.as_deref(), description)?;
+    let description = agent_registry::normalize_description(description);
     // TASK-965: worktree-tangle spawn gate — refuse a fan-out into the primary
     // checkout. trace:TASK-965 | ai:claude
     assert_no_worktree_tangle(&plan, &project_root)?;
@@ -5916,29 +5920,6 @@ pub(crate) fn choose_spec_for_scope_conflict(offer: &[SpecChoice]) -> Result<Opt
         .position(|l| *l == pick)
         .and_then(|i| offer.get(i))
         .map(|(id, _)| id.clone()))
-}
-
-// trace:STORY-791 | ai:codex
-pub(crate) fn resolve_agent_description(
-    role: Option<&str>,
-    description: Option<String>,
-) -> Result<Option<String>> {
-    let description = agent_registry::normalize_description(description);
-    if description.is_some() {
-        return Ok(description);
-    }
-    let needs_prompt = role
-        .map(|r| matches!(r.to_ascii_lowercase().as_str(), "advisor" | "product"))
-        .unwrap_or(false);
-    if !needs_prompt || !std::io::stdin().is_terminal() {
-        return Ok(None);
-    }
-    let answer = inquire::Text::new("Agent description (optional):")
-        .with_help_message(
-            "Optional — one line describing what this advisor/product agent is for; leave blank to skip",
-        )
-        .prompt()?;
-    Ok(agent_registry::normalize_description(Some(answer)))
 }
 
 // trace:STORY-436 | ai:codex
