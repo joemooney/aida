@@ -20,8 +20,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T13:08:21.809605683Z
+modified_at: 2026-12-27T13:20:51.519720910Z
 req_type: Bug
+comments:
+- id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:17): two slices. Slice 1: an MCP server never changes role or spec of a launcher's row. Slice 2 (brief f24eaf2e4d8a signed, starts after slice 1 has landed): a restore goes by the seat. Notes for the lanes. Slice 1: say in the PR body whether the SessionStart path (touch_session_start_agent_for) of a lane can also reach a seat's row; if so it belongs in slice 2. Slice 2: the refusal of latest is one readable line plus the command; if a start that never ran can be recognised from the row, say so and change nothing; put point 2 (the proof that the holder is gone keeps the original role and seat) at the top of the PR body; over 45 lines, point 3 becomes a slice of its own.
+    Why: rows that are already damaged matter more than the wording of latest.
+  created_at: 2026-12-27T13:20:51.519720910Z
+  modified_at: 2026-12-27T13:20:51.519720910Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
