@@ -1,0 +1,32 @@
+id: 01a2b84d-6d05-7891-a089-a54e0388cd21
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-765
+title: 'Review PR-6636: [AI:codex] fix(agent): refuse restores that skip a newer launch without a conversation (BUG-3057)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b7ff`) for branch `bug-3057-newer-row`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6636>
+  - Branch: `bug-3057-newer-row` → `main`
+
+  ## Covers
+
+  - BUG-3057
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6636` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T16:20:11.653319046Z
+modified_at: 2026-12-27T16:20:11.653319046Z
+req_type: Story
+filed_at:
+  code_sha: 314ba46e06d12ec3c600d939ccddc08f64360375
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 314ba46e06d
+  session: 01a2b7ff9699
