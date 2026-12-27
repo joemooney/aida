@@ -17,12 +17,12 @@ description: |
   - An origin whose host is recognized (github.com, GitLab hosts) behaves as before, whatever `[forge]` says, also when the two contradict each other. The configuration is not read in that case.
   - An unrecognized host without a configured provider, or with pure-git, is refused as before. A configuration that can not be read is refused with its reason, for an unrecognized host only.
   - Other places that guess from the address alone are listed in the pull request and not changed.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:44:44.706689883Z
+modified_at: 2026-12-27T22:44:52.773155137Z
 req_type: Story
 tags:
 - area:forge
@@ -216,6 +216,14 @@ history:
       - An origin whose host is recognized (github.com, GitLab hosts) behaves as before, whatever `[forge]` says, also when the two contradict each other. The configuration is not read in that case.
       - An unrecognized host without a configured provider, or with pure-git, is refused as before. A configuration that can not be read is refused with its reason, for an unrecognized host only.
       - Other places that guess from the address alone are listed in the pull request and not changed.
+- id: 01a2b9ad-9da5-7dc2-a48b-7f3b7dd95f3f
+  author: joe
+  timestamp: 2026-12-27T22:44:52.773145964Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
