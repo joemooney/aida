@@ -2844,7 +2844,8 @@ fn delivery_gates(
             Some(own) if owned.is_some() => {
                 DeliveryGate::Owned(own.clone(), Box::new(owned.expect("checked")))
             }
-            Some(_) if !unknown => {
+            // trace:BUG-3049 | ai:codex
+            Some(_) if !unknown && !deleted.contains(id) => {
                 pending.extend(
                     sidecar
                         .queued_ids()

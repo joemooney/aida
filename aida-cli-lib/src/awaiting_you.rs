@@ -971,7 +971,7 @@ pub(crate) struct MailChannel {
     pub role_unread: usize,
     /// Deliveries waiting for this session, including role and seat mail.
     // trace:BUG-3038 | ai:codex
-    pub role_queued: usize,
+    pub queued: usize,
     /// The role `role_unread` counts, e.g. `advisor`.
     pub role: Option<String>,
     /// How many of `urgent` are role mail.
@@ -992,7 +992,7 @@ const QUEUED_MAIL_CMD: &str = "aida mailbox inbox";
 
 impl MailChannel {
     fn queued_line(&self) -> Option<String> {
-        let n = self.role_queued;
+        let n = self.queued;
         (n > 0).then(|| {
             let count = pluralize(n, "mail waits", "mails wait");
             format!("{count} for you — `{QUEUED_MAIL_CMD}`")
@@ -1230,7 +1230,7 @@ pub(crate) fn split_mail_scopes_for_role(
         shared_scope: (!shared_mail.is_empty()).then(|| shared_ids.join(" + ")),
         partial: false,
         role_unread: role_mail.len(),
-        role_queued: 0,
+        queued: 0,
         role_urgent: role_mail.iter().filter(|m| m.urgent).count(),
         role: role.filter(|_| !role_mail.is_empty()).map(str::to_string),
         previews,
@@ -1950,7 +1950,7 @@ impl AwaitingReport {
             // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude —
             // role mail is the seat's direct mail; overdue requests are items.
             ("mail_role_unread", usize::from(self.mail.role_unread > 0)),
-            ("mail_role_queued", usize::from(self.mail.role_queued > 0)),
+            ("mail_queued", usize::from(self.mail.queued > 0)),
             ("mail_overdue_requests", self.mail.overdue_requests.len()),
             // trace:BUG-767 | ai:claude — the shared-inbox line is its own row.
             (
@@ -2051,9 +2051,9 @@ impl AwaitingReport {
         // trace:BUG-767 | ai:claude
         // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
         let _ = writeln!(out, "mail_role_unread: {}", self.mail.role_unread);
-        if self.mail.role_queued > 0 {
-            let _ = writeln!(out, "mail_role_queued: {}", self.mail.role_queued);
-            let _ = writeln!(out, "mail_role_queued_cmd: {QUEUED_MAIL_CMD}");
+        if self.mail.queued > 0 {
+            let _ = writeln!(out, "mail_queued: {}", self.mail.queued);
+            let _ = writeln!(out, "mail_queued_cmd: {QUEUED_MAIL_CMD}");
         }
         let _ = writeln!(
             out,
@@ -3425,9 +3425,9 @@ impl AwaitingReport {
                 "log": j.output,
             })).collect::<Vec<_>>(),
         });
-        if self.mail.role_queued > 0 {
-            report["mail"]["role_queued"] = self.mail.role_queued.into();
-            report["mail"]["role_queued_cmd"] = QUEUED_MAIL_CMD.into();
+        if self.mail.queued > 0 {
+            report["mail"]["queued"] = self.mail.queued.into();
+            report["mail"]["queued_cmd"] = QUEUED_MAIL_CMD.into();
         }
         report
     }

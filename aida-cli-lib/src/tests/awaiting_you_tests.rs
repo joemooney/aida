@@ -2265,7 +2265,7 @@ fn contribution_fixtures() -> Vec<ContributionFixture> {
         ("findings", |r| r.findings_total = 2),
         ("mail_unread", |r| r.mail.unread = 1),
         ("mail_role_unread", |r| r.mail.role_unread = 1),
-        ("mail_role_queued", |r| r.mail.role_queued = 1),
+        ("mail_queued", |r| r.mail.queued = 1),
         ("mail_overdue_requests", |r| {
             r.mail.overdue_requests.push(MailPreview {
                 from: "codex".into(),
@@ -2486,16 +2486,16 @@ fn bug_3038_queued_mail_is_one_row_at_any_positive_count() {
     assert!(!report.render(false, &mut human).unwrap());
     assert!(human.is_empty());
     assert!(report.compact_line().is_none());
-    assert!(!report.render_agent_view().contains("mail_role_queued"));
+    assert!(!report.render_agent_view().contains("mail_queued"));
     let quiet = report.to_json();
-    assert!(quiet["mail"].get("role_queued").is_none());
-    assert!(quiet["mail"].get("role_queued_cmd").is_none());
+    assert!(quiet["mail"].get("queued").is_none());
+    assert!(quiet["mail"].get("queued_cmd").is_none());
     for (count, words) in [
         (1, "1 mail waits"),
         (2, "2 mails wait"),
         (1000, "1000 mails wait"),
     ] {
-        report.mail.role_queued = count;
+        report.mail.queued = count;
         assert_eq!(report.total(), 1);
         human.clear();
         assert!(report.render(false, &mut human).unwrap());
@@ -2507,9 +2507,9 @@ fn bug_3038_queued_mail_is_one_row_at_any_positive_count() {
         );
         assert_eq!(report.compact_line().unwrap().matches(&line).count(), 1);
         assert!(report.render_agent_view().contains(&format!(
-            "mail_role_queued: {count}\nmail_role_queued_cmd: aida mailbox inbox\n"
+            "mail_queued: {count}\nmail_queued_cmd: aida mailbox inbox\n"
         )));
-        assert_eq!(report.to_json()["mail"]["role_queued"], count);
+        assert_eq!(report.to_json()["mail"]["queued"], count);
     }
 }
 
@@ -2525,7 +2525,7 @@ fn agent_view_prints_every_key_even_when_quiet() {
         // `reviewer_actionable` is a scalar summary; both are asserted by
         // their own tests rather than by key presence.
         // BUG-3038 omits the queued scalar at zero.
-        if key == "mail_role_queued" {
+        if key == "mail_queued" {
             assert!(!rendered.contains(key));
             continue;
         }

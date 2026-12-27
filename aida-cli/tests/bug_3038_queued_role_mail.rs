@@ -51,17 +51,14 @@ fn bug_3038_awaiting_leaves_role_mail_for_inbox() {
     let line = "1 mail waits for you — `aida mailbox inbox`";
     assert_eq!(human.matches(line).count(), 1, "{human}");
     assert_eq!(
-        toon.matches("mail_role_queued: 1\nmail_role_queued_cmd: aida mailbox inbox\n")
+        toon.matches("mail_queued: 1\nmail_queued_cmd: aida mailbox inbox\n")
             .count(),
         1,
         "{toon}"
     );
     let report: serde_json::Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(report["mail"]["role_queued"], 1, "{json}");
-    assert_eq!(
-        report["mail"]["role_queued_cmd"], "aida mailbox inbox",
-        "{json}"
-    );
+    assert_eq!(report["mail"]["queued"], 1, "{json}");
+    assert_eq!(report["mail"]["queued_cmd"], "aida mailbox inbox", "{json}");
     for key in ["unread", "role_unread", "shared_unread"] {
         assert_eq!(report["mail"][key], 0, "{json}");
     }
@@ -70,6 +67,6 @@ fn bug_3038_awaiting_leaves_role_mail_for_inbox() {
     assert!(!inbox.contains("private-body-product"), "{inbox}");
     let after = run(&["awaiting", "--no-ci", "--json"]);
     let report: serde_json::Value = serde_json::from_str(&after).unwrap();
-    assert!(report["mail"].get("role_queued").is_none(), "{after}");
-    assert!(report["mail"].get("role_queued_cmd").is_none(), "{after}");
+    assert!(report["mail"].get("queued").is_none(), "{after}");
+    assert!(report["mail"].get("queued_cmd").is_none(), "{after}");
 }
