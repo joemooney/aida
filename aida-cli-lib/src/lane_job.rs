@@ -1350,6 +1350,7 @@ impl Runner {
         startup: Option<crate::lane_admission::Release>,
     ) -> Self {
         let lease_id = lane.lease_id.clone();
+        crate::forwarded_signals::init(main_root);
         let mut runner = Self::start_with_admission(lane, startup);
         match publish(main_root, &lease_id) {
             Ok(record) => {
@@ -2321,9 +2322,13 @@ fn overlay_wrapped(
 #[test]
 fn bug_3054_job_group_logs_termination() {
     use std::os::unix::process::CommandExt;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
     std::fs::create_dir(dir.path().join(".aida")).unwrap();
+    crate::forwarded_signals::init(dir.path());
     let mut child = std::process::Command::new("sleep")
         .arg("94123")
         .process_group(0)
@@ -2333,6 +2338,23 @@ fn bug_3054_job_group_logs_termination() {
     kill_group(&mut child);
     let log = std::fs::read_to_string(dir.path().join(".aida/signals.log")).unwrap();
     assert!(log.contains(&format!("15 -{pid} lane-job")), "{log}");
+    // No group with this child's PID: both group signals miss, then the owned child is killed.
+    let mut child = std::process::Command::new("sleep")
+        .arg("60")
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    kill_group(&mut child);
+    let log = std::fs::read_to_string(dir.path().join(".aida/signals.log")).unwrap();
+    assert_eq!(
+        log.lines()
+            .filter(
+                |line| line.contains(&format!("9 {pid} lane-job")) && line.contains("1 of 1 sleep")
+            )
+            .count(),
+        1,
+        "{log}"
+    );
 }
 
 /// Stop the job's whole process group: SIGTERM, then SIGKILL.
@@ -2350,7 +2372,7 @@ fn kill_group(child: &mut std::process::Child) {
         }
         crate::forwarded_signals::send(-pgid, libc::SIGKILL, "lane-job");
     }
-    let _ = child.kill();
+    crate::forwarded_signals::kill_child(child, "lane-job");
     let _ = child.wait();
 }
 
@@ -2617,6 +2639,7 @@ pub(crate) fn run_fast_gate(
     if crate::session::bwrap_availability() != crate::session::BwrapAvailability::Ok {
         return Ok(None);
     }
+    crate::forwarded_signals::init(main);
     let mut lane = LaneJobs::for_lease(main, seat, lease);
     // The host gate requires its own sandbox even when the vendor's outer wrap is off.
     lane.sandbox = Sandbox::BwrapDefaultOn;
@@ -2662,6 +2685,7 @@ pub(crate) fn check_repair_tree(
             "the repair compile check needs a working bubblewrap sandbox; nothing committed or \
              published"
         );
+        crate::forwarded_signals::init(main);
         let mut lane = LaneJobs::for_lease(main, seat, lease);
         lane.sandbox = Sandbox::BwrapDefaultOn;
         check_repair_tree_on(&lane, &command, snapshot)

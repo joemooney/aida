@@ -319,7 +319,7 @@ pub(crate) fn terminate_tree(child: &mut Child) -> std::io::Result<()> {
             "headless-linger",
         );
     }
-    let _ = child.kill();
+    crate::forwarded_signals::kill_child(child, "headless-linger");
     child.wait().map(|_| ())
 }
 

@@ -350,15 +350,22 @@ pub(crate) fn handle_solo_command(
         presence::clear_solo()?;
         let root =
             find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
+        crate::forwarded_signals::discover(&root);
         match solo_lock::probe_lock(&root) {
-            solo_lock::LockStatus::Running(l) => {
+            solo_lock::LockStatus::Running(l) | solo_lock::LockStatus::Stale(l) => {
                 // `probe_lock` is the lenient lock-holding probe; before a
                 // SIGTERM the recorded identity must POSITIVELY match, or a
                 // recycled / unverifiable pid could be signalled (TASK-1768).
                 // The cleared flag still stops the loop at its next step.
                 // trace:TASK-1768 | ai:claude
                 let start = l.pid_start_time.as_deref().unwrap_or_default();
-                if !aida_core::proc_identity::signal_target_matches(l.pid, start) {
+                if aida_core::liveness::signal_target_gone(l.pid) {
+                    println!(
+                        "solo mode {} (loop pid {} already gone).",
+                        "off".bold(),
+                        l.pid
+                    );
+                } else if !aida_core::liveness::verified_signal_target(l.pid, start) {
                     println!(
                         "solo mode {} — loop pid {} not signalled (its identity could not be \
                          confirmed); it stops at its next step.",
@@ -373,13 +380,13 @@ pub(crate) fn handle_solo_command(
                     );
                 } else {
                     println!(
-                        "solo mode {} (loop pid {} already gone).",
+                        "solo mode {} — loop pid {} not signalled (signal refused).",
                         "off".bold(),
                         l.pid
                     );
                 }
             }
-            solo_lock::LockStatus::Stale(_) | solo_lock::LockStatus::None => {
+            solo_lock::LockStatus::None => {
                 println!("solo mode {}", "off".bold());
             }
         }
@@ -485,3 +492,77 @@ pub(crate) static SOLO: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     },
     run: crate::cmdkit::Handler::Early(run_solo),
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn bug_3054_solo_stop_distinguishes_absence_from_unverified_identity() {
+        use clap::Parser;
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            assert_eq!(stdout.matches("already gone").count(), 1, "{stdout}");
+            assert_eq!(
+                stdout.matches("identity could not be confirmed").count(),
+                1,
+                "{stdout}"
+            );
+            assert_eq!(
+                stdout.matches("signalled the running loop").count(),
+                1,
+                "{stdout}"
+            );
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+        std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
+        let mut child = std::process::Command::new("sleep")
+            .arg("60")
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let stop = |start: String| {
+            let lock = solo_lock::SoloLock {
+                pid,
+                pid_start_time: Some(start),
+                started_at_utc: chrono::Utc::now().to_rfc3339(),
+                host: "test".into(),
+            };
+            std::fs::write(
+                solo_lock::solo_lock_path(dir.path()),
+                serde_json::to_vec(&lock).unwrap(),
+            )
+            .unwrap();
+            let args = SoloArgs::try_parse_from(["solo", "stop"]).unwrap();
+            handle_solo_command(
+                args.action,
+                args.off,
+                args.status,
+                args.ttl.as_deref(),
+                args.watch,
+                args.dry_run,
+                args.interval,
+            )
+            .unwrap();
+        };
+        stop("linux-starttime:1".into());
+        assert!(child.try_wait().unwrap().is_none());
+        stop(aida_core::liveness::process_start_identity(pid).unwrap());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while child.try_wait().unwrap().is_none() {
+            if std::time::Instant::now() > deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("solo stop did not send TERM");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        stop("linux-starttime:1".into());
+        let log = std::fs::read_to_string(dir.path().join(".aida/signals.log")).unwrap();
+        assert_eq!(log.lines().count(), 1);
+        assert!(log.contains("solo-stop"));
+    }
+}

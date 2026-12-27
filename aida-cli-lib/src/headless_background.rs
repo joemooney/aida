@@ -244,9 +244,8 @@ pub(crate) fn terminate_background_work(live: impl Fn() -> Vec<MarkedProcess>) {
     #[cfg(unix)]
     {
         let signal_all = |sig: libc::c_int| {
-            for p in live() {
-                crate::forwarded_signals::send(p.pid as i32, sig, "background-timeout");
-            }
+            let pids: Vec<_> = live().iter().map(|p| p.pid).collect();
+            crate::forwarded_signals::send_batch(&pids, sig, "background-timeout");
         };
         signal_all(libc::SIGTERM);
         let started = Instant::now();

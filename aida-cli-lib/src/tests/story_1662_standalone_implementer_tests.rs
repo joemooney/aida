@@ -897,14 +897,14 @@ fn baseline_reason_distinguishes_no_grant_from_not_delegated() {
 // trace:STORY-1662.AC11 | ai:claude
 #[cfg(unix)]
 #[test]
-fn stub_vendor_that_punts_exits_32_as_a_live_implementer_lane_with_no_grant_leaked() {
+fn bug_3054_stub_vendor_that_punts_exits_32_as_a_live_implementer_lane_with_no_grant_leaked() {
     assert_fresh_publication_veto(false);
 }
 
 // trace:BUG-2648 | ai:codex
 #[cfg(unix)]
 #[test]
-fn stub_vendor_that_holds_exits_33_and_keeps_publication_vetoed() {
+fn bug_3054_stub_vendor_that_holds_exits_33_and_keeps_publication_vetoed() {
     assert_fresh_publication_veto(true);
 }
 
@@ -929,6 +929,16 @@ fn assert_fresh_publication_veto(held: bool) {
     };
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let expected = stdout
+            .lines()
+            .find_map(|line| line.split_once("expected: ").map(|(_, message)| message))
+            .unwrap();
+        assert_eq!(
+            stderr.lines().filter(|line| *line == expected).count(),
+            1,
+            "{stderr}"
+        );
         assert_eq!(
             stderr.lines().filter(|line| *line == skip_line).count(),
             1,
@@ -991,8 +1001,9 @@ fn assert_fresh_publication_veto(held: bool) {
     crate::test_exec::write_executable(
         &mock,
         format!(
-            "#!/bin/sh\nenv > \"{dump}\"\necho $$ > \"{started}\"\n\
+            "#!/bin/sh\nenv > \"{dump}\"\nprintf 'half'; echo $$ > \"{started}\"\n\
              i=0; while [ ! -f \"{release}\" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done\n\
+             printf ' line\\n'\n\
              printf 'recoverable draft\\n' > \"{draft}\"\n\
              printf '%s' '{signal}' > \"${signal_env}\"\nexit 0\n",
             dump = dump.display(),
@@ -1058,6 +1069,13 @@ fn assert_fresh_publication_veto(held: bool) {
     std::fs::create_dir_all(lease_file.parent().unwrap()).unwrap();
     std::fs::write(&lease_file, toml::to_string_pretty(&lease).unwrap()).unwrap();
 
+    let signals = project.join(".aida/signals.log");
+    std::fs::write(&signals, vec![b'x'; (1 << 20) + 1]).unwrap();
+    let lock = held.then(|| {
+        crate::main_watch::try_lock_file(&project.join(".aida"), "signals.lock")
+            .unwrap()
+            .unwrap()
+    });
     let result = std::thread::scope(|scope| {
         let launch = scope.spawn(|| {
             run_for_test(Launch {
@@ -1129,12 +1147,11 @@ fn assert_fresh_publication_veto(held: bool) {
             let log = project.join(
                 ".aida/headless-logs/claude/story-9-019e0000-0000-7000-8000-000000001662.jsonl",
             );
-            let lines = std::fs::read_to_string(log).unwrap();
+            assert_eq!(std::fs::read(&log).unwrap(), b"half");
+            assert_eq!(signals.with_extension("log.1").exists(), !held);
+            assert_eq!(signals.exists(), held);
             let group = unsafe { libc::getpgid(child_pid as i32) };
-            assert!(
-                lines.contains(&format!(r#"{{"agent_pid":{child_pid},"pgid":{group}}}"#)),
-                "{lines}"
-            );
+            println!("expected: agent process {child_pid}, group {group}");
             let (rows, _) = crate::gather_running_work(&project);
             let row = rows
                 .iter()
@@ -1162,6 +1179,10 @@ fn assert_fresh_publication_veto(held: bool) {
         }
         result
     });
+    drop(lock);
+    let log = project
+        .join(".aida/headless-logs/claude/story-9-019e0000-0000-7000-8000-000000001662.jsonl");
+    assert_eq!(std::fs::read(log).unwrap(), b"half line\n");
     let err = result.expect_err("a vetoed run is not an open PR");
     // Real child spawn and punt must agree with the durable terminal result.
     // trace:STORY-2690 | ai:codex

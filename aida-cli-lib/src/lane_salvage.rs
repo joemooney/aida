@@ -68,8 +68,6 @@ pub(crate) struct EndEvidence {
     pub(crate) operator_stop: Option<String>,
     /// The kernel log since the lane started; `None` when it is unreadable.
     pub(crate) kernel_log: Option<String>,
-    // trace:BUG-3054 | ai:codex
-    pub(crate) signals: Option<(i64, i32, String)>,
 }
 
 /// The kernel log reader: the log since a time, `None` when unreadable.
@@ -84,7 +82,7 @@ pub(crate) fn gather(
     main: &Path,
     lease: &str,
     since: std::time::SystemTime,
-    agent: Option<(u32, i32)>,
+    agent_pid: Option<u32>,
     kernel_log: KernelLog<'_>,
 ) -> EndEvidence {
     let since_utc: chrono::DateTime<chrono::Utc> = since.into();
@@ -92,19 +90,8 @@ pub(crate) fn gather(
     let job_timeouts = std::fs::read_to_string(jobs)
         .map(|log| job_timeouts(&log, since_utc))
         .unwrap_or_default();
-    let read = |name: &str| {
-        aida_core::seat_clone_detect::read_regular_file_result_with_limit(&main.join(name), 2 << 20)
-    };
     EndEvidence {
-        agent_pid: agent.map(|a| a.0),
-        signals: read(".aida/signals.log").ok().map(|log| {
-            let archive = read(".aida/signals.log.1").unwrap_or_default();
-            (
-                since_utc.timestamp_micros(),
-                agent.map_or(0, |a| a.1),
-                archive + &log,
-            )
-        }),
+        agent_pid,
         job_timeouts,
         operator_stop: operator_stop(project_root, lease, since_utc),
         kernel_log: kernel_log(since),
@@ -251,27 +238,10 @@ pub(crate) fn exit_cause(status: std::process::ExitStatus, evidence: &EndEvidenc
             }
         }
     }
-    let sender = evidence.signals.as_ref().and_then(|(since, group, log)| {
-        log.lines().rev().find_map(|line| {
-            let mut fields = line.split_whitespace();
-            let time = fields.next()?.parse::<i64>().ok()?;
-            let signal = fields.next()?.parse::<i32>().ok()?;
-            let target = fields.next()?.parse::<i32>().ok()?;
-            let pid_match = target > 0 && evidence.agent_pid == Some(target as u32);
-            let matches = pid_match || *group > 0 && target == -*group;
-            let reason = fields.next()?;
-            let pid = fields.next()?;
-            let name = fields.next()?;
-            (time >= *since && matches && sig == signal && fields.next()? == "sent")
-                .then(|| format!("sent by aida: {reason}, process {pid} {name}"))
-        })
-    });
-    let missing = if evidence.signals.is_none() {
-        "aida's signal log unreadable"
-    } else {
-        "no entry in aida's signal log on this host"
-    };
-    sources.push(sender.unwrap_or_else(|| missing.into()));
+    // trace:BUG-3054 | ai:codex
+    if let Some(path) = crate::forwarded_signals::LOG.get() {
+        sources.push(format!("aida's signal log: {}", path.display()));
+    }
     let name = match sig {
         1 => "SIGHUP",
         2 => "SIGINT",

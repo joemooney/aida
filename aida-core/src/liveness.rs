@@ -1309,6 +1309,40 @@ fn pid_is_alive_impl(pid: u32) -> bool {
     }
 }
 
+// trace:BUG-3054 | ai:codex
+/// An owned child can lack a readable start at launch. A recorded start
+/// must still match on every delivery, including after visibility changes.
+pub struct OwnedChildStart(Option<String>);
+
+impl OwnedChildStart {
+    pub fn read(pid: u32) -> Self {
+        Self(process_start_identity(pid))
+    }
+
+    pub fn as_deref(&self) -> Option<&str> {
+        self.0.as_deref()
+    }
+
+    pub fn allows(pid: u32, start: Option<&str>) -> bool {
+        pid > 1 && start.is_none_or(|s| verified_signal_target(pid, s))
+    }
+}
+
+/// Only a positive identity match can authorize a recorded target.
+/// Exclude the process-group and init numbers before a numeric signal.
+pub fn verified_signal_target(pid: u32, start: &str) -> bool {
+    (2..=i32::MAX as u32).contains(&pid) && process_identity_matches_strict(pid, start)
+}
+
+/// A negative process snapshot can mean hidden procfs. Only ESRCH proves
+/// the PID is absent in this namespace.
+#[cfg(unix)]
+pub fn signal_target_gone(pid: u32) -> bool {
+    (1..=i32::MAX as u32).contains(&pid)
+        && unsafe { libc::kill(pid as i32, 0) } != 0
+        && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+}
+
 /// Unix: `kill(pid, 0)` sends no signal but performs the existence + permission
 /// check. `0` → alive and signalable; `EPERM` → the pid exists but is owned by
 /// another user (still alive); `ESRCH` → no such process. Any other errno is

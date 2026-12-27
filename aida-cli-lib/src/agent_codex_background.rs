@@ -1422,6 +1422,7 @@ pub(crate) fn supervise_attempt(
         );
         anyhow::anyhow!(reason)
     };
+    crate::forwarded_signals::discover(&init.project_root);
     let me = ProcId::current().context("supervisor start identity unreadable")?;
     let dir = receipt::runtime_dir(&init.project_root)?;
     let (_, log) = private_log(&dir, attempt)?;
@@ -1448,7 +1449,7 @@ pub(crate) fn supervise_attempt(
     drop(theirs);
     let stop = |child: &mut std::process::Child| {
         crate::bounded_process::kill_owned_group(child.id(), "worker-start");
-        let _ = child.kill();
+        crate::forwarded_signals::kill_child(child, "worker-start");
         let _ = child.wait();
     };
     let Some(start) = aida_core::liveness::process_start_identity(child.id()) else {

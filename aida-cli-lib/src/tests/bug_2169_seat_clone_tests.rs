@@ -474,6 +474,29 @@ fn pin_names_are_valid_refs_or_none() {
 }
 
 #[test]
+fn bug_3054_signal_log_uses_verified_main_of_private_clone() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let clone = fx.root.join("seats").join("aida-seat-aida-z");
+    create(&fx.main, &clone, "feat", "origin/main").unwrap();
+    write_lease(&fx.main, &clone, "clone");
+    assert!(clone.join(".git").is_dir());
+    std::fs::create_dir_all(clone.join(".aida")).unwrap();
+    crate::forwarded_signals::discover(&clone);
+    assert!(!crate::forwarded_signals::send(
+        i32::MAX,
+        libc::SIGTERM,
+        "private-clone"
+    ));
+    assert!(std::fs::read_to_string(fx.main.join(".aida/signals.log"))
+        .unwrap()
+        .contains("private-clone"));
+    assert!(!clone.join(".aida/signals.log").exists());
+}
+
+#[test]
 fn the_main_resolver_needs_marker_alternates_and_lease_to_agree() {
     let fx = fixture();
     let clone = fx.root.join("seats").join("aida-seat-aida-z");

@@ -60,9 +60,13 @@ impl Kind {
 #[test]
 fn bug_3054_land_stops_log_only_lanes_and_reviews() {
     use std::os::unix::process::CommandExt;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
     std::fs::create_dir(dir.path().join(".aida")).unwrap();
+    crate::forwarded_signals::init(dir.path());
     let path = dir.path().join(".aida/signals.log");
     for kind in [Kind::Train, Kind::Review, Kind::Lane] {
         let mut child = std::process::Command::new("sleep")
@@ -1371,6 +1375,7 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
         None => crate::review_watch::forge::main_root(start)?,
     };
     crate::landing_preflight::require(&root)?;
+    crate::forwarded_signals::init(&root);
     // trace:STORY-2857 | ai:codex
     let _admission = if args.dry_run {
         None

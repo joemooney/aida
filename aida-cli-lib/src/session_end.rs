@@ -1144,6 +1144,7 @@ pub(crate) fn session_end_with_discard_unpushed(
         return Err(crate::seat_clone::unverified_refusal(&clone_root));
     }
     let project_root = resolve_session_end_root(&invocation_root);
+    crate::forwarded_signals::discover(&project_root);
     let leases = list_leases(&project_root);
     if leases.is_empty() {
         // BUG-779: a BARE `session end` with nothing to end is a benign no-op

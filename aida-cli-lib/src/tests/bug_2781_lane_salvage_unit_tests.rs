@@ -49,13 +49,44 @@ fn raw(code: i32) -> std::process::ExitStatus {
 
 #[cfg(unix)]
 #[test]
+fn bug_3054_signal_end_names_only_the_log_path() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let path = root.join(".aida/signals.log");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let evidence = EndEvidence::default();
+    assert!(!exit_cause(raw(15), &evidence).contains("signal log"));
+    crate::forwarded_signals::init(root);
+    std::fs::write(&path, "123 15 42 old-format 1 (aida) sent sleep 0 []\n").unwrap();
+    let evidence = gather(
+        root,
+        root,
+        "lease",
+        std::time::SystemTime::UNIX_EPOCH,
+        Some(42),
+        &|_| None,
+    );
+    let cause = exit_cause(raw(15), &evidence);
+    assert!(
+        cause.ends_with(&format!("aida's signal log: {}", path.display())),
+        "{cause}"
+    );
+    assert!(!cause.contains("old-format"));
+    assert_eq!(exit_cause(raw(1 << 8), &evidence), "exited with code 1");
+}
+
+#[cfg(unix)]
+#[test]
 fn bug_2781_exit_cause_names_the_signal_and_every_checked_source() {
     // An unreadable kernel log says so; it never claims "not recorded".
     let blind = EndEvidence::default();
     let term = exit_cause(raw(15), &blind);
     assert_eq!(
         term,
-        "ended by SIGTERM (15); source: OOM unknown (kernel log unreadable); aida's signal log unreadable"
+        "ended by SIGTERM (15); source: OOM unknown (kernel log unreadable)"
     );
     assert!(!term.contains("not recorded"), "{term}");
     // A wrapper's exit 143 is 128 + SIGTERM.
@@ -125,14 +156,13 @@ fn bug_2781_exit_cause_names_a_job_timeout_and_an_operator_stop() {
         operator_stop: Some("the lease was interrupted at T (drain-sigterm)".into()),
         kernel_log: None,
         agent_pid: None,
-        signals: None,
     };
     let cause = exit_cause(raw(15), &evidence);
     assert_eq!(
         cause,
         "ended by SIGTERM (15); source: operator stop: the lease was interrupted at T \
          (drain-sigterm); lane-job timeout: j1 hit the launcher's job deadline; OOM unknown \
-         (kernel log unreadable); aida's signal log unreadable"
+         (kernel log unreadable)"
     );
     let code = exit_cause(raw(1 << 8), &evidence);
     assert!(
@@ -177,7 +207,7 @@ fn bug_2781_gather_reads_the_lane_records_and_the_injected_kernel_log() {
     )
     .unwrap();
     let asked = std::cell::Cell::new(None);
-    let evidence = gather(root, root, "lease-1", since, Some((42, 42)), &|t| {
+    let evidence = gather(root, root, "lease-1", since, Some(42), &|t| {
         asked.set(Some(t));
         Some(String::new())
     });
@@ -251,48 +281,4 @@ fn bug_2781_gate_end_line_records_wall_time_and_overlay_state() {
         crate::lane_job::end_line("j1", "exited", 0, 5, None),
         "j1 exited rc=0 after 5s"
     );
-}
-
-#[cfg(unix)]
-#[test]
-fn bug_3054_exit_cause_requires_a_sent_signal_for_the_agent_during_the_lane() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    let path = root.join(".aida/signals.log");
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let since = std::time::SystemTime::now();
-    let at = chrono::DateTime::<chrono::Utc>::from(since).timestamp_micros();
-    let cause = || {
-        exit_cause(
-            raw(15),
-            &gather(root, root, "lease", since, Some((42, 17)), &|_| None),
-        )
-    };
-    assert!(cause().ends_with("aida's signal log unreadable"));
-    let absent = "no entry in aida's signal log on this host";
-    for (time, sig, target, result) in [
-        (at, 15, 420, "sent"),
-        (at, 15, -42, "sent"),
-        (at - 1, 15, 42, "sent"),
-        (at, 9, 42, "sent"),
-        (at, 15, 42, "refused"),
-    ] {
-        std::fs::write(
-            &path,
-            format!("{time} {sig} {target} cleanup 123 (aida) {result} sleep 0 []\n"),
-        )
-        .unwrap();
-        assert!(cause().ends_with(absent), "{}", cause());
-    }
-    for target in [42, -17] {
-        std::fs::write(
-            &path,
-            format!("{at} 15 {target} cleanup 123 (aida) sent sleep 0 []\n"),
-        )
-        .unwrap();
-        assert!(cause().ends_with("sent by aida: cleanup, process 123 (aida)"));
-    }
-    std::fs::rename(&path, path.with_extension("log.1")).unwrap();
-    std::fs::write(&path, "").unwrap();
-    assert!(cause().ends_with("sent by aida: cleanup, process 123 (aida)"));
 }

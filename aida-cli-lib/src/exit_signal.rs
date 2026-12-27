@@ -222,6 +222,9 @@ pub(crate) fn spawn_and_wait_watched(
     mut watchdog: Option<&mut dyn FnMut() -> Option<String>>,
     own_process_group: bool,
 ) -> std::io::Result<ExitOutcome> {
+    if let Some(root) = sentinel.ancestors().nth(3) {
+        crate::forwarded_signals::discover(root);
+    }
     // A stale sentinel from a crashed prior run would make us reap the new
     // child instantly — clear it before spawning.
     let _ = std::fs::remove_file(sentinel);
@@ -502,15 +505,9 @@ fn signal_process_tree(pids: &[u32], signal: libc::c_int) {
     let mut sys =
         System::new_with_specifics(RefreshKind::new().with_processes(ProcessRefreshKind::new()));
     sys.refresh_processes_specifics(ProcessRefreshKind::new());
-    let mut rc = -1;
-    for &pid in pids {
-        if sys.process(Pid::from_u32(pid)).is_some() {
-            rc &= unsafe { libc::kill(pid as i32, signal) };
-        }
-    }
-    if let Some(&pid) = pids.first() {
-        crate::forwarded_signals::record(pid as i32, pids, signal, "exit-tree", rc);
-    }
+    let mut live = pids.to_vec();
+    live.retain(|&pid| sys.process(Pid::from_u32(pid)).is_some());
+    crate::forwarded_signals::send_batch(&live, signal, "exit-tree");
 }
 
 #[cfg(test)]

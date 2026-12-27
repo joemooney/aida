@@ -1803,6 +1803,7 @@ fn run(
 ) -> Result<()> {
     let child_grant_guard = ChildGrantGuard(launch.child_grant);
     let main_root = crate::main_worktree_root_from(launch.project_root);
+    crate::forwarded_signals::start_lane(&main_root);
     // A refusal below the floor starts no agent: the pickup rolls back and
     // defers the spec (`lane_disk_deferral`). trace:BUG-2684 | ai:claude
     crate::machine_readiness::lane_disk_preflight(&main_root)?;
@@ -1890,13 +1891,10 @@ fn run(
     let lane_started = std::time::SystemTime::now();
     let agent_pid = std::cell::Cell::new(None);
     // trace:BUG-3054 | ai:codex
-    let on_spawn = |pid: u32, log: &Path| {
+    let on_spawn = |pid: u32| {
         let group = unsafe { libc::getpgid(pid as i32) };
-        agent_pid.set(Some((pid, group)));
-        if let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(log) {
-            use std::io::Write;
-            let _ = writeln!(file, r#"{{"agent_pid":{pid},"pgid":{group}}}"#);
-        }
+        eprintln!("agent process {pid}, group {group}");
+        agent_pid.set(Some(pid));
         attempt.started(pid); // trace:STORY-2690 | ai:codex
         if let Some(on_started) = on_started {
             on_started();
@@ -1974,7 +1972,7 @@ fn run(
             launch.child_grant,
             &crate::session::HeadlessChildHooks {
                 customize: Some(&customize),
-                on_spawn: Some(&|pid| on_spawn(pid, log)),
+                on_spawn: Some(&on_spawn),
                 on_delivery,
                 on_terminal_quote: Some(&capture_quote),
                 resume,

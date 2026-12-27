@@ -2732,9 +2732,8 @@ fn run_vendor_headless_child(
         std::fs::create_dir_all(dir)
             .with_context(|| format!("failed to create {}", dir.display()))?;
     }
-    // trace:BUG-3054 | ai:codex — preserve the spawn record alongside stdout.
-    let log = std::fs::File::options().append(true).create(true).open(log_path)?;
-    log.set_len(0)?;
+    let log = std::fs::File::create(log_path)
+        .with_context(|| format!("failed to create headless log {}", log_path.display()))?;
     let tee = crate::headless_tee::start_tee(log_path, tee_opts);
     // BUG-705: this exec path used to compose the claude argv directly and
     // never consulted the headless vendor, so a codex-routed drain's phase-1

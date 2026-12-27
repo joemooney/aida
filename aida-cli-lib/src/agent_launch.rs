@@ -8328,6 +8328,7 @@ pub(crate) fn run_agent_generation_with_io(
     on_spawn: impl FnOnce() -> Result<()>,
     mut background_control: Option<&mut std::os::unix::net::UnixStream>,
 ) -> Result<GenerationExit> {
+    crate::forwarded_signals::discover(&plan.project_root);
     let background = background_control.is_some();
     // trace:TASK-3219 | ai:codex
     let wrapper = config.agent_type == "claude"

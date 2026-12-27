@@ -359,6 +359,7 @@ impl SignalSource for HookSource {
 #[cfg(unix)]
 pub(crate) fn install(ctx: DrainTermContext) -> anyhow::Result<()> {
     use anyhow::Context as _;
+    crate::forwarded_signals::discover(&ctx.project_root);
     let signals = signal_hook::iterator::Signals::new([signal_hook::consts::SIGTERM])
         .context("installing the drain SIGTERM handler")?;
     std::thread::Builder::new()

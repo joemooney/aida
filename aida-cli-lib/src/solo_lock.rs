@@ -274,7 +274,7 @@ fn classify_lock(
 /// trace:STORY-627 | ai:claude
 pub(crate) fn signal_stop(pid: u32, start: &str) -> bool {
     // trace:BUG-3054 | ai:codex
-    aida_core::proc_identity::signal_target_matches(pid, start)
+    aida_core::liveness::verified_signal_target(pid, start)
         && crate::forwarded_signals::send(pid as i32, libc::SIGTERM, "solo-stop")
 }
 

@@ -2372,6 +2372,7 @@ pub(crate) fn run_review_verb(
     pr: u64,
     vendor: Option<DispatchVendor>,
 ) -> RunnerOutcome {
+    crate::forwarded_signals::init(main_worktree);
     if let Err(err) = cleanup_dead_reviewer_worktree(main_worktree, pr) {
         return RunnerOutcome::Refused {
             reason: format!("{err:#}"),

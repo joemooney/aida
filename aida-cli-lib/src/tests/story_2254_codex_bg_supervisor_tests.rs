@@ -464,6 +464,24 @@ fn story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up() {
 /// (dead) launcher's for explicit recovery.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
+fn bug_3054_worker_start_failure_logs_direct_kill() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let mut h = harness("TASK-2255");
+    let init = h.init(h.marker_worker());
+    let run = start(&mut h, init, |_, _| anyhow::bail!("failed at spawn"));
+    run.join().unwrap_err();
+    let log = std::fs::read_to_string(h.root().join(".aida/signals.log")).unwrap();
+    assert_eq!(log.lines().count(), 2, "{log}");
+    assert!(
+        log.lines().last().unwrap().contains("9 ")
+            && log.lines().last().unwrap().contains("worker-start"),
+        "{log}"
+    );
+}
+
+#[test]
 fn story_2254_bg_parent_exit_before_transfer_stops_worker_unrun() {
     if aida_testkit::test_env::run_pid_isolated_test() {
         return;

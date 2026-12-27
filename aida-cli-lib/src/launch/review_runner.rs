@@ -924,6 +924,7 @@ impl RunnerCall<'_> {
         cutoff: Option<Instant>,
         guard: &mut RunGuard<'_>,
     ) -> Result<String> {
+        crate::forwarded_signals::discover(self.checkout);
         let RunGuard {
             cancel,
             die_with_parent,
@@ -1186,7 +1187,7 @@ impl RunnerCall<'_> {
             group as u32,
             &escaping,
             libc::SIGKILL,
-            "review-cleanup",
+            if probe { "" } else { "review-cleanup" },
         );
         running.killed = true;
         let status = child.wait()?;
@@ -1799,6 +1800,24 @@ mod reviewer_preflight_tests {
     }
 
     // trace:STORY-3966 | ai:codex
+    #[test]
+    fn bug_3054_only_review_cleanup_is_logged() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        with_reviewer("exit 0", "", |mut runner, _, _| {
+            let dir = runner.checkout.join(".aida");
+            std::fs::create_dir(&dir).unwrap();
+            let log = dir.join("signals.log");
+            runner.sign_in_check(Duration::from_secs(5)).unwrap();
+            assert!(!log.exists());
+            assert_eq!(runner.run("hi").unwrap(), "review\n");
+            let line = std::fs::read_to_string(log).unwrap();
+            assert_eq!(line.lines().count(), 1);
+            assert!(line.contains("review-cleanup"), "{line}");
+        });
+    }
+
     #[test]
     fn story3966_reviewer_reuses_preflight() {
         with_reviewer("exit 0", "", |mut runner, probe, started| {

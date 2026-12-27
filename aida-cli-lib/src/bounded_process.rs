@@ -50,13 +50,7 @@ pub(crate) fn kill_process_group(pid: u32) {
 // trace:BUG-3054 | ai:codex
 #[cfg(unix)]
 pub(crate) fn kill_owned_group(pid: u32, reason: &str) {
-    // SAFETY: `pid` is this process's own child (see the doc comment above),
-    // and `libc::killpg` is a plain signal-delivery syscall — no pointers,
-    // no aliasing concerns.
-    unsafe {
-        let rc = libc::killpg(pid as libc::pid_t, libc::SIGKILL);
-        crate::forwarded_signals::record(-(pid as i32), &[], libc::SIGKILL, reason, rc);
-    }
+    crate::forwarded_signals::send(-(pid as i32), libc::SIGKILL, reason);
 }
 
 // trace:TASK-1535 | ai:codex
