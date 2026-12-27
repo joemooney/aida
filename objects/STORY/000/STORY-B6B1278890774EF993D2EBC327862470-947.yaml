@@ -10,12 +10,12 @@ description: |
   1. Auto-detect self-hosted GitLab hosts cleanly from configured `glab` hosts, Git remote URL patterns, or `[forge] provider/host` without breaking GitHub/pure-git defaults.
   2. Provide a first-class isolated external-repository review command/flag (e.g. `aida review prepare --repo <url-or-path> --mr <N>` / `--pr <N>`) that manages a confined temporary/workspace checkout and cleans up cleanly without touching the caller's repo.
   3. Enforce trusted default-branch exclusions and existing host/repo confinement invariants.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T13:03:58.166531904Z
+modified_at: 2026-12-27T13:04:00.750078984Z
 req_type: Story
 tags:
 - area:forge
@@ -83,6 +83,14 @@ history:
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2b799-d0ee-7bb1-99ed-9c331a8b6788
+  author: joe
+  timestamp: 2026-12-27T13:04:00.750072610Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
