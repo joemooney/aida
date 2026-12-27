@@ -296,6 +296,7 @@ pub(crate) fn ci_red_recovery_hint(
         })
         .collect::<Vec<_>>()
         .join("; ");
+    let branch = aida_core::work_binding::shell_quote(branch);
     let fallback = match forge {
         crate::forge::ForgeKind::GitHub => format!("`gh run list --branch {branch}`"),
         crate::forge::ForgeKind::GitLab => "`glab ci status`".to_string(),

@@ -84,7 +84,6 @@ pub(crate) use crate::role_cmd::role_cmd_args::{RoleCommand, RolePromptCommand, 
 pub(crate) use crate::rules_cmd::rules_cmd_args::RulesCommand;
 pub(crate) use crate::sandbox_cmd::sandbox_cmd_args::SandboxCommand;
 pub(crate) use crate::scaffold_cmd::scaffold_cmd_args::{ScaffoldCommand, ScaffoldUpgradeOnly};
-pub(crate) use crate::server_cmd::server_cmd_args::ServerCommand;
 pub(crate) use crate::shift::shift_args::ShiftCommand;
 pub(crate) use crate::solo_cmd::solo_cmd_args::SoloAction;
 pub(crate) use crate::statusline_cmd::statusline_cmd_args::StatuslineAction;

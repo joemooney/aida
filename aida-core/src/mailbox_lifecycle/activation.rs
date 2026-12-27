@@ -35,6 +35,7 @@ use std::path::{Path, PathBuf};
 
 /// Executable names that can write local mail: the CLI (which also serves
 /// MCP over stdio) and the REST server.
+// Older aida-server processes can still write mail. trace:STORY-3962 | ai:codex
 const WRITER_EXECUTABLES: &[&str] = &["aida", "aida-server"];
 
 /// Present in every binary that takes a mail write permit:

@@ -356,8 +356,8 @@ fn query_binary_version(path: &std::path::Path) -> Option<(String, String)> {
         return None;
     }
     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    // Strip the leading program name ("aida ", "aida-cli ", "aida-server ").
-    let banner = ["aida-cli ", "aida-server ", "aida "]
+    // Strip the leading program name ("aida ", "aida-cli ").
+    let banner = ["aida-cli ", "aida "]
         .iter()
         .find_map(|p| s.strip_prefix(*p))
         .map(String::from)
@@ -508,6 +508,14 @@ fn classify_install_path(path: &std::path::Path) -> InstallMethod {
     InstallMethod::Binary(path.to_path_buf())
 }
 
+// trace:STORY-3962 | ai:codex
+fn notice_old_server(bin: &std::path::Path) {
+    let old = bin.join("aida-server");
+    if old.symlink_metadata().is_ok() {
+        println!("aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web. The old file at {} was left in place.", old.display());
+    }
+}
+
 /// Re-run `cargo install --git ...` to refresh the binary. Pins to the
 /// requested tag so the install matches what the user asked for.
 // trace:STORY-2704 | ai:codex
@@ -615,6 +623,7 @@ fn install_cargo_bundle(
             std::os::unix::fs::symlink("aida-porcelain", &alias)?;
         }
     }
+    notice_old_server(bin);
     Ok(())
 }
 
@@ -779,6 +788,7 @@ fn upgrade_via_release_tarball(current_exe: &std::path::Path, tag: &str) -> Resu
         .context("Failed to install release bundle")?;
     anyhow::ensure!(status.success(), "release bundle installation failed");
 
+    notice_old_server(dest_dir);
     let _ = std::fs::remove_dir_all(&temp_dir);
     println!("\n{}: upgraded to {}.", "OK".green(), tag);
     Ok(())

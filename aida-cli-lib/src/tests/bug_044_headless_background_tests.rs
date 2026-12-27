@@ -55,7 +55,7 @@ fn build_work_is_compilers_and_target_binaries_not_servers_or_shells() {
         ("claude", "claude"),
         // Long-lived daemons that inherit the marker do not hold the lane.
         ("sccache", "/home/u/.cargo/bin/sccache"),
-        ("aida-server", "/repo/target/debug/aida-server"),
+        ("aida-web", "/repo/target/debug/aida-web"),
         ("aida", "/repo/target/agent/aida"),
     ] {
         assert!(!is_build_work(comm, exe), "{comm} {exe}");
@@ -74,7 +74,7 @@ fn a_lingering_marked_daemon_does_not_hold_the_lane() {
     };
     let daemons = vec![
         proc_(101, "sccache", "/home/u/.cargo/bin/sccache"),
-        proc_(102, "aida-server", "/repo/target/debug/aida-server"),
+        proc_(102, "aida-web", "/repo/target/debug/aida-web"),
     ];
     let live = build_work_among(daemons.clone());
     assert!(live.is_empty(), "the daemon held the lane: {live:?}");

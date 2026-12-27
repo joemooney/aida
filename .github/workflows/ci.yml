@@ -394,10 +394,6 @@ jobs:
             exit 1
           }
 
-      # protoc + libxcb/gtk deps for tonic-build (aida-server's gRPC build
-      # script — BUG-66) and the desktop crates. Installed directly via apt
-      # because arduino/setup-protoc still ships on Node.js 20 (deprecated)
-      # and has no Node 24 release. trace:TASK-290 | ai:claude
       # Restore only completed package files, leaving APT's lock and partial
       # directory under its control. Rotate the cache with the runner image.
       # trace:BUG-2668 | ai:codex
@@ -525,13 +521,6 @@ jobs:
       - name: TUI seam guard
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true') }}
         run: bash scripts/check-tui-seam.sh
-
-      # The committed protobuf mirrors are build-script OUTPUT that is checked
-      # in. When they drift, every worktree build leaves an unrelated dirty
-      # file. trace:TASK-1567 | ai:claude
-      - name: Generated protobuf mirror drift guard
-        if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true') }}
-        run: bash scripts/check-generated-proto.sh
 
       # The lib shard's BUG-1745/BUG-1749 unit tests spawn target/debug/aida,
       # which `cargo test -p aida-cli-lib --lib` does not build. Build only that
@@ -1654,11 +1643,7 @@ jobs:
             exit 1
           }
 
-      # protoc is required by tonic-build (aida-server's gRPC build script).
-      # See BUG-66. Installed via OS package managers instead of
-      # arduino/setup-protoc — that action still runs on Node.js 20
-      # (deprecated) and has no Node 24 release. trace:TASK-290 | ai:claude
-      - name: Install protoc (Linux)
+      - name: Install Linux dependencies
         # BUG-2526: an apt mirror/DNS outage must fail this step in minutes,
         # not at the 40-minute job timeout. trace:BUG-2526 | ai:claude
         timeout-minutes: 5

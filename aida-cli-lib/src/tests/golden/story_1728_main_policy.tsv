@@ -1641,13 +1641,6 @@ search --short TASK-1	Read	false	false	false
 search --status TASK-1 TASK-1	Read	false	false	false
 search --sync TASK-1	Read	false	false	false
 search TASK-1	Read	false	false	false
-server get TASK-1	Write	false	false	false
-server list	Write	false	false	false
-server list --feature TASK-1	Write	false	false	false
-server list --limit 1	Write	false	false	false
-server list --status TASK-1	Write	false	false	false
-server ping	Write	false	false	false
-server status	Write	false	false	false
 session conversations	Session	false	false	true
 session conversations --all	Session	false	false	true
 session conversations --limit 1	Session	false	false	true

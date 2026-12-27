@@ -24,6 +24,7 @@
 //!
 // trace:TASK-1507 | ai:claude
 
+use aida_core::work_binding::shell_quote;
 use anyhow::{Context, Result};
 use fs2::FileExt;
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
@@ -960,15 +961,16 @@ fn insert_commit(conn: &Connection, seq: i64, raw: &RawCommit, dec: &DecodedComm
     Ok(())
 }
 
-fn git_lines(store: &Path, args: &[&str]) -> Result<Vec<String>> {
+pub(super) fn git_lines(store: &Path, args: &[&str]) -> Result<Vec<String>> {
     let out = aida_core::git_ops::host_git_command(store)
         .args(args)
         .output()
         .context("failed to run git")?;
     if !out.status.success() {
+        let quoted: Vec<_> = args.iter().map(|arg| shell_quote(arg)).collect();
         anyhow::bail!(
             "git {} failed: {}",
-            args.join(" "),
+            quoted.join(" "),
             String::from_utf8_lossy(&out.stderr).trim()
         );
     }
@@ -1327,9 +1329,7 @@ impl HistoryCache {
             .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?)
     }
 
-    /// Refresh within budget, returning the rows retained across a rewrite.
-    fn ensure_fresh(&mut self, store: &Path, head: &str, budget: Budget) -> Result<i64> {
-        let mut retained = 0;
+    fn ensure_fresh(&mut self, store: &Path, head: &str, budget: Budget) -> Result<()> {
         #[cfg(test)]
         INDEX_PASSES.with(|c| c.set(c.get() + 1));
         self.ensure_schema()?;
@@ -1358,7 +1358,6 @@ impl HistoryCache {
                 )?,
                 TipRelation::Rewritten => {
                     if let Some(base) = self.rollback_rewrite(store, &tip, head)? {
-                        retained = self.count("commits")?;
                         self.catch_up_guarded(store, &base, head, budget)?;
                     } else {
                         self.reset(store, head, Some("store history was rewritten"))?;
@@ -1369,10 +1368,11 @@ impl HistoryCache {
         if self.meta("complete")?.as_deref() != Some("1") && !budget.expired() {
             self.backfill(store, budget)?;
         }
-        Ok(retained)
+        Ok(())
     }
 
     // trace:BUG-3052 | ai:codex
+    // trace:BUG-3060 | ai:codex
     fn rollback_rewrite(&mut self, store: &Path, tip: &str, head: &str) -> Result<Option<String>> {
         let bases = git_lines(store, &["merge-base", "--all", tip, head]).unwrap_or_default();
         let [base] = bases.as_slice() else {
@@ -1395,7 +1395,6 @@ impl HistoryCache {
         let Some((seq, ts)) = boundary else {
             return Ok(None);
         };
-        // A merge can interleave ancestors of the base with the discarded side.
         let mut stmt = tx.prepare("SELECT sha FROM commits WHERE seq > ?1 LIMIT 1001")?;
         let mut indexed = stmt
             .query_map([seq], |r| r.get::<_, String>(0))?
@@ -1410,13 +1409,24 @@ impl HistoryCache {
         if indexed.len() > 1000 || indexed != removed {
             return Ok(None);
         }
+        // Merge-region times have no owner, so removing a merge requires a reset.
+        let merges = git_lines(store, &["rev-list", "--merges", "--max-count=1", &range]);
+        if !matches!(merges, Ok(v) if v.is_empty()) {
+            return Ok(None);
+        }
         tx.execute("DELETE FROM events WHERE commit_seq > ?1", [seq])?;
         tx.execute("DELETE FROM touches WHERE commit_seq > ?1", [seq])?;
+        tx.execute(
+            "DELETE FROM skew WHERE child_sha IN (SELECT sha FROM commits WHERE seq > ?1)",
+            [seq],
+        )?;
         tx.execute("DELETE FROM commits WHERE seq > ?1", [seq])?;
-        // Stale skew and merge-region hints can only force a Git fallback.
+        tx.execute(
+            "DELETE FROM meta WHERE key IN (?1, ?2, 'last_event_at')",
+            [CATCH_UP_FAILURES_KEY, CATCH_UP_STALLED_AT_KEY],
+        )?;
         Self::set_meta(&tx, "tip_sha", base)?;
         Self::set_meta(&tx, "tip_commit_ts", &ts.to_string())?;
-        tx.execute("DELETE FROM meta WHERE key = 'last_event_at'", [])?;
         Self::record_last_event_at(&tx)?;
         tx.commit()?;
         Ok(Some(base.clone()))
@@ -2321,21 +2331,21 @@ pub(crate) fn catch_up_background_at(
     // A checkout behind the shared index, or diverged while the tip is live
     // elsewhere, is a skip (as in the foreground refresh), not a failure.
     if tip != head {
-        match cache.classify_tip(store, &tip, &head)? {
-            TipRelation::Ancestor => {}
+        // trace:BUG-3060 | ai:codex
+        let next = match cache.classify_tip(store, &tip, &head)? {
+            TipRelation::Ancestor => Some(tip),
             TipRelation::HeadBehind | TipRelation::LiveElsewhere => return Ok(None),
             // trace:BUG-2598 | ai:codex
-            TipRelation::RootReplaced | TipRelation::Rewritten => {
-                let retained = cache.ensure_fresh(store, &head, budget)?;
-                let appended = usize::try_from(cache.count("commits")? - retained)?;
-                let tip = cache
-                    .meta("tip_sha")?
-                    .context("history index lost its tip")?;
-                let lag = aida_core::git_ops::rev_list_count(store, &format!("{tip}..{head}"))?;
-                cache.bound_wal(db_path, WAL_TRUNCATE_BYTES);
-                return Ok(Some((appended, lag)));
-            }
-        }
+            TipRelation::RootReplaced => None,
+            TipRelation::Rewritten => cache.rollback_rewrite(store, &tip, &head)?,
+        };
+        let Some(base) = next else {
+            cache.ensure_fresh(store, &head, budget)?;
+            let appended = usize::try_from(cache.count("commits")?)?;
+            cache.bound_wal(db_path, WAL_TRUNCATE_BYTES);
+            return Ok(Some((appended, 0)));
+        };
+        tip = base;
     }
     let before = cache.count("commits")?;
     while tip != head && !budget.expired() {
@@ -2664,7 +2674,7 @@ pub(crate) mod test_support {
         let head = aida_core::git_ops::head_sha(store)?;
         let _lock = IndexLock::acquire_blocking(db_path)?;
         let mut cache = HistoryCache::open(db_path)?;
-        cache.ensure_fresh(store, &head, budget).map(|_| ())
+        cache.ensure_fresh(store, &head, budget)
     }
 
     /// Query only (no indexing), as a reader that lost the indexer lock.

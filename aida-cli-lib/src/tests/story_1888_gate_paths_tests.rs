@@ -333,7 +333,6 @@ const SCANNED_ROOTS: &[&str] = &[
     "aida-mcp/src",
     "aida-cli/src",
     "aida-core/src",
-    "aida-server/src",
     "aida-tui/src",
 ];
 

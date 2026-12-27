@@ -6,7 +6,7 @@
 #
 # What it does:
 # 1. Checks for Rust toolchain (required to build aida)
-# 2. Builds the aida CLI and server binaries
+# 2. Builds the aida CLI
 # 3. Sets up the aida-store worktree (distributed requirements database)
 # 4. Optionally installs aida to ~/.local/bin
 # 5. Verifies everything works
@@ -67,19 +67,19 @@ echo ""
 info "Building aida binaries..."
 
 # Check if already built
-if [ -f "$PROJECT_ROOT/target/debug/aida" ] && [ -f "$PROJECT_ROOT/target/debug/aida-server" ]; then
+if [ -f "$PROJECT_ROOT/target/debug/aida" ]; then
     # Check if source is newer than binary
-    NEWEST_SRC=$(find aida-core/src aida-cli/src aida-server/src -name "*.rs" -newer target/debug/aida 2>/dev/null | head -1)
+    NEWEST_SRC=$(find aida-core/src aida-cli/src -name "*.rs" -newer target/debug/aida 2>/dev/null | head -1)
     if [ -z "$NEWEST_SRC" ]; then
-        ok "Binaries up to date"
+        ok "Binary up to date"
     else
         info "Source changed — rebuilding..."
-        cargo build -p aida-cli -p aida-server 2>&1 | tail -1
-        ok "Built aida and aida-server"
+        cargo build -p aida-cli 2>&1 | tail -1
+        ok "Built aida"
     fi
 else
-    cargo build -p aida-cli -p aida-server 2>&1 | tail -1
-    ok "Built aida and aida-server"
+    cargo build -p aida-cli 2>&1 | tail -1
+    ok "Built aida"
 fi
 
 echo ""
@@ -139,7 +139,6 @@ echo ""
 
 INSTALL_DIR="$HOME/.local/bin"
 AIDA_BIN="$INSTALL_DIR/aida"
-AIDA_SERVER_BIN="$INSTALL_DIR/aida-server"
 
 if [ -f "$AIDA_BIN" ]; then
     INSTALLED_VERSION=$("$AIDA_BIN" --version 2>/dev/null || echo "unknown")
@@ -149,14 +148,12 @@ else
         info "Installing aida to $INSTALL_DIR..."
         mkdir -p "$INSTALL_DIR"
         cp "$PROJECT_ROOT/target/debug/aida" "$AIDA_BIN"
-        cp "$PROJECT_ROOT/target/debug/aida-server" "$AIDA_SERVER_BIN"
-        ok "Installed aida and aida-server to $INSTALL_DIR"
+        ok "Installed aida to $INSTALL_DIR"
     else
         warn "aida not in PATH"
         echo "    Option 1: Add to PATH:"
         echo "      mkdir -p $INSTALL_DIR"
         echo "      cp target/debug/aida $INSTALL_DIR/"
-        echo "      cp target/debug/aida-server $INSTALL_DIR/"
         echo "      export PATH=\"$INSTALL_DIR:\$PATH\"  # add to ~/.bashrc"
         echo ""
         echo "    Option 2: Use directly:"

@@ -727,7 +727,7 @@ If the mail cannot be retained safely, the worktree is kept. In that case the se
 
 A worktree whose mail cannot be fenced is always kept, even when its mailbox looks empty: a seat clone with no verified host binding to its main checkout, or a worktree outside any Git repository the host can verify.
 
-A worktree whose mailbox holds mail is kept until an operator records that every AIDA process on the machine that can write mail takes a write permit. Run `aida mailbox retention activate --dry-run` to see where that stands; add `--json` for the report. It lists each running `aida` and `aida-server` process and whether it runs this build. The report is incomplete, and nothing can be recorded, when it runs inside a container's pid namespace or cannot read a process's command line. When the report shows every writer taking a permit, run `aida mailbox retention activate` from an interactive terminal to record it. The command re-runs the scan and refuses for agents. A worktree with an empty mailbox is not affected.
+A worktree whose mailbox holds mail is kept until an operator records that every AIDA process on the machine that can write mail takes a write permit. Run `aida mailbox retention activate --dry-run` to see where that stands; add `--json` for the report. It lists each running `aida` process and any legacy server process that can still write mail and whether it runs this build. The report is incomplete, and nothing can be recorded, when it runs inside a container's pid namespace or cannot read a process's command line. When the report shows every writer taking a permit, run `aida mailbox retention activate` from an interactive terminal to record it. The command re-runs the scan and refuses for agents. A worktree with an empty mailbox is not affected.
 
 The human dry-run report also names an unverified writer's owning systemd service
 when `/proc/<pid>/cgroup` identifies one, and prints its restart command. After
@@ -738,7 +738,7 @@ retention activation. A failed service restart prints a command to retry; the
 binary swap has already completed. Build-only runs leave services alone.
 <!-- trace:BUG-2424 | ai:codex -->
 
-The record names the source build that made it: the version and git commit that `aida` and `aida-server` built from the same checkout share. Both honour it, and so does the same source built and promoted again. A build from a different commit (after an upgrade or `aida dev rollback`) does not: the report then says the activation was recorded by a different build, and the refusal names both builds. Run `aida mailbox retention activate` again with the new build.
+The record names the source build that made it: the version and git commit. A new build from the same source honours the record. A build from a different commit (after an upgrade or `aida dev rollback`) does not: the report then says the activation was recorded by a different build, and the refusal names both builds. Run `aida mailbox retention activate` again with the new build.
 
 The dry run also lists mailbox leftovers. Reusing a worktree moves its emptied mailbox aside to `.aida/.mailbox-tomb-<id>/` before removing it. If a message lands there in that window and cannot be put back, the directory is kept as stranded mail: the report names it, and AIDA never deletes it. Move its messages out by hand. `aida agent gc` removes empty tombs and staging directories left by a crashed mailbox creation once they are ten minutes old, and never sooner. It also removes per-worktree markers whose worktree has since been removed or recreated. A mailbox that lost its identity file is refused with the command that moves it aside, so the next write creates a new one.
 <!-- trace:TASK-b6b1278890774ef993d2ebc327862470-052 | ai:claude -->
@@ -755,7 +755,7 @@ The recipient-UUID mailbox layout replaces each legacy mailbox directory (`.aida
 
 Upgrade in this order:
 
-1. Upgrade `aida`, `aida-server` and the MCP and hook binaries on every clone and machine that sends or reads this project's mail, to a release whose supported layout includes the new one.
+1. Stop any legacy server processes. Upgrade `aida` and the MCP and hook binaries on every clone and machine that sends or reads this project's mail, to a release whose supported layout includes the new one.
 2. The operator runs `aida mailbox migrate --dry-run --json` and approves that exact report (its SHA). Group cohorts and divergent message IDs are decided in an explicit input file. The tool never picks them.
 3. The operator, never an agent, runs write mode. It reruns the dry run and refuses unless the report is byte-identical to the approved one. It takes a backup ref first, archives the legacy directories, installs the manifests, and is idempotent on rerun. *(Write mode has not shipped yet.)*
 4. Each clone passes its own admission check before UUID delivery starts there. A clone that has not been upgraded meets the manifest and refuses, rather than writing to the old layout.

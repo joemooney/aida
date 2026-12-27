@@ -6,21 +6,16 @@ set -eu
 src=$1
 dest=$2
 target=$3
-members='aida aida-server aida-porcelain aida-flow'
+members='aida aida-porcelain aida-flow'
 legacy=0
 if [ ! -f "$src/aida" ] && [ -f "$src/aida-$target" ]; then
     legacy=1
     members=aida
 else
     [ -f "$src/aida" ] || { echo "release bundle missing aida" >&2; exit 1; }
-    if [ -f "$src/aida-porcelain" ]; then
-        [ -f "$src/aida-server" ] || { echo "release bundle missing aida-server" >&2; exit 1; }
-    else
+    if [ ! -f "$src/aida-porcelain" ]; then
         # Older releases still carry built-in flow; preserve pinned upgrades.
         members=aida
-        if [ -f "$src/aida-server" ]; then
-            members='aida aida-server'
-        fi
     fi
 fi
 # Match Cargo bundle ownership: absence or our exact relative alias only.

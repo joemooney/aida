@@ -4375,7 +4375,7 @@ mod tests {
         assert_eq!(cached_status(&backend, late_id), "Draft");
     }
 
-    /// BUG-1612: the aida-server pattern: one store loaded once and saved
+    /// BUG-1612: the aida-web pattern: one store loaded once and saved
     /// after every mutation through a boxed backend. Every mutation lands on
     /// disk and in the cache.
     // trace:BUG-1612 | ai:claude
