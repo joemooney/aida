@@ -10,12 +10,12 @@ description: |
   1. Parse the active provider's declared `env_key` from the operator's trusted Codex config (`$CODEX_HOME/config.toml` or `~/.codex/config.toml`) under strict identifier validation (`^[A-Z][A-Z0-9_]{0,63}$`, denying control/path/AIDA-internal env vars).
   2. Forward that declared auth env var cleanly into the confined zero-tool reviewer sandbox (and honor custom CA bundles / `CODEX_HOME` safely) without leaking unrelated host env vars.
   3. Unit tests cover custom `env_key` forwarding, invalid/blocked key name rejection, and absence of unrelated host env leakage.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-08T07:14:49.096493042Z
-modified_at: 2026-12-27T13:04:03.221897132Z
+modified_at: 2026-12-27T13:04:06.618144250Z
 req_type: Story
 tags:
 - area:containment
@@ -54,6 +54,14 @@ history:
   session_id: 01a25519-350e-79b1-929e-17aa84e4f0cf
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a2b799-e7da-77e1-8ed3-9e3e0437e909
+  author: joe
+  timestamp: 2026-12-27T13:04:06.618136709Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
