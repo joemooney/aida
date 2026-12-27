@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:00:08.518964740Z
+modified_at: 2026-12-27T08:34:39.965962662Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -334,6 +334,24 @@ comments:
   created_at: 2026-12-27T07:57:14.495971094Z
   modified_at: 2026-12-27T07:57:14.495971094Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b6a3-3947-7cd0-acc1-bc7dd86a5b61
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8f293c97ff5cc9e1d67dd9724c7e201425fd283a and the pending native diff. Checked git diff origin/main...HEAD, git diff HEAD and untracked paths. The pending tree changes one test file.
+
+    AC1 [evidence: behavioral-test] story_1650_history_status_flow.rs:816 and :903 cover aliases, canonical output and colliding agreements. The progression cases at :1008 and :1074 check transitions and the empty hint. The MCP fixture at mcp_tests.rs:6412 checks absent, invalid and rebuilt snapshots.
+    AC2 [evidence: behavioral-test] story_1650_history_status_flow.rs:856 checks displayed ID column spacing in the flow and digest.
+    AC3 [evidence: behavioral-test] The case at :816 exercises deleted and unagreed objects and an empty filter. history_tests_inline_tests.rs:1764 covers malformed YAML.
+    AC4 [evidence: behavioral-test] The CLI cases at :816 and :1008 and MCP at :6412 compare native id and short_id. Templates retain native IDs.
+    AC5 [evidence: behavioral-test] history_tests_inline_tests.rs:1696–1750 checks 1,000 events with 50 reads and one scan. The isolated run took 4.45 seconds with one thread. The test at :1779 covers zero, one and repeated lookups. The PR retains the 20 and 5,000 row timings.
+    AC6 [evidence: behavioral-test] The CLI cases at :816, :1062 and :1068 cover digest, opened and shipped.
+
+    I checked native key matching, padded aliases, JSON and TOON output, missing and malformed objects, empty and repeated rows and cold or stale cache evidence. An older readable projection can miss a later collision. The last fixture round still assigns the current ID, and each historical row checks it. The template script first failed at tests/test_history_templates.py:233 and passed once retried without seat variables. The cause of that initial mismatch remains unconfirmed. The history suite passed 349 tests with two ignored. All 51 fast gates passed.
+  created_at: 2026-12-27T08:34:39.965962662Z
+  modified_at: 2026-12-27T08:34:39.965962662Z
+  session_id: 01a2b6832317
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start

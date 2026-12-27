@@ -14,8 +14,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T07:51:08.628788012Z
-modified_at: 2026-12-27T07:55:58.801581494Z
+modified_at: 2026-12-27T08:31:38.748163351Z
 req_type: Task
+comments:
+- id: 01a2b6a0-7567-7870-99be-7cd3d87b99d1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 9fb2f2f2b76de138b307fe890ec009d288414200 and the native diff in bug_2205_session_end_pushed_index.rs. AC1: [evidence: behavioral-test] Lines 229–317 exercise both checkouts, with and without the environment override. Exit 0, target lease deletion, peer retention, both store trees and the local message passed. AC2: [evidence: behavioral-test] Lines 321–325 prove both trees receive the same mail with autosync enabled. AC3: [evidence: behavioral-test] The production path showed no leak. Forcing the predicate true failed both disabled tests at the tree assertion, then I restored the predicate. The shared checkout fixture avoids retiring a peer’s worktree. Checked exact ID spelling, parsed linked TOML, preexisting mail and missing refs, and retained message content. The fresh fixture has one message and empty initial trees for that ID. Existing refusal tests remain intact. No production authority or contract changes. The lane sandbox blocked the existing staged-index removal and six Bash trap tests on retry. The final focused run passed all three new tests.
+  created_at: 2026-12-27T08:31:38.748163351Z
+  modified_at: 2026-12-27T08:31:38.748163351Z
+  session_id: 01a2b67f0f23
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b67d-5cea-7963-a1d9-76993401a530
   author: joe
