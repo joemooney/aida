@@ -12,12 +12,12 @@ description: |
   - A restored seat (`--rotate --resume`) keeps the description of the crashed seat's record; without one the field stays empty.
   - Help and docs that mention the question are corrected.
   - A test starts from argv or from the shared launch function and shows that the restore carries the description over.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:05.127419286Z
-modified_at: 2026-12-27T00:09:46.598205098Z
+modified_at: 2026-12-27T00:10:05.962470734Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:383e09a6
@@ -60,6 +60,12 @@ comments:
   created_at: 2026-12-27T00:09:46.598186638Z
   modified_at: 2026-12-27T00:09:46.598186638Z
   session_id: 01a2b4d2b842
+- id: 01a2b4d5-4a5b-7592-88b0-7cdf0f32cd01
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T00:10:06.811542909Z
+  modified_at: 2026-12-27T00:10:06.811542909Z
+  session_id: 01a2b4d2b842
 history:
 - id: 01a2b48e-4979-7631-ae03-9a6bf59e52e1
   author: aida-session-start
@@ -76,6 +82,14 @@ history:
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b4d5-4a5b-7592-88b0-7cc4c60dd19a
+  author: aida-orchestrator
+  timestamp: 2026-12-27T00:10:06.811539120Z
+  session_id: 01a2b4d2b842
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -84,3 +98,19 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3037 (BUG-b6b1278890774ef993d2ebc327862470-760) PARTIAL. Reviewed the full landed diff from main 56165b5554f5a8e3da645ce5a7f593f229b7b135 to c4f195f93d53438a610b17e4dec0417bfe6677a5. Head is one commit behind. The intervening commit changed init, queue and related tests and exclusions. No finding depends on that commit. CI pending at review time. Source review only.
+    Bug protocol — the PR touches at least one test file: met, aida-cli-lib/src/tests/story_1158_restore_command_tests.rs.
+    Supplied untraced criteria checked against the diff:
+    ac49e48e — verified by removal of the only role/TTY description question and direct normalize_description calls in agent_launch.rs:3732,4141 and agent_codex_background.rs:828. The argv override test covers explicit text. Terminal regression coverage remains missing.
+    acd09581 — verified by agent_launch.rs:3539–3541 and the new inheritance and override tests. With neither input nor stored text, the fallback stays None through normalization and the Driver restore plan to SpawnedRow at line 8739.
+    ac37d4a8 — unverified. CLI help describes an optional flag. The guide at docs/cli/06-roles-sessions.md:551 still advertises the deleted question. No documentation change or test in the diff.
+    acf06df7 — verified by source of cargo test -p aida-cli-lib bug_3037_a_restore_keeps_the_crashed_seats_description and cargo test -p aida-cli-lib bug_3037_a_typed_description_wins_over_the_rows. start_with builds --rotate --resume latest argv, dispatches the parsed command and checks the new row linked to r1. Tests were inspected only.
+    The completing title and subject require correction if the guide remains outstanding.
+  recovery_hint: address the review findings, move BUG-3037 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T00:10:05.962470734Z
