@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:59:52.022724980Z
+modified_at: 2026-12-27T19:29:07.965123077Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -282,6 +282,13 @@ comments:
   created_at: 2026-12-27T18:59:52.022718679Z
   modified_at: 2026-12-27T18:59:52.022718679Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b8fa-6535-7d90-b39a-1b5f975087d3
+  author: joe
+  content: 'Advisor ruling: PR 6641: Advisor ruling .aida/tmp/ruling-6641-r1.md (2026-12-27 12:02): one small round, points A and B, title stays (BUG-3051); the newer row is named without a command'
+  created_at: 2026-12-27T19:29:07.381561674Z
+  modified_at: 2026-12-27T19:29:07.381561674Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
