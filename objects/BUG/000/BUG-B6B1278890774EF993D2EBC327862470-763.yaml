@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:05:48.165703594Z
-modified_at: 2026-12-27T00:50:46.418980700Z
+modified_at: 2026-12-27T00:50:49.253715934Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52ccd75
@@ -42,6 +42,12 @@ comments:
   content: 'Advisor decision 2026-12-26, before the push of PR 6617 and now written into the criterion: ''newest first'' chooses WHICH 50 mails are shown. The order inside each view does not change. The finding read the old wording correctly; the wording was wrong, not the program. A fresh independent review of the same head decides.'
   created_at: 2026-12-26T23:54:06.182219552Z
   modified_at: 2026-12-26T23:54:06.182219552Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b4fa-9026-7821-befe-4b64c50032fb
+  author: joe
+  content: 'Criteria checked against 8f2443ef6be (#6617): limit and note in keep_newest_unread/print_left_out; the acknowledgement is planned from the same shortened list; order of each view kept; --no-limit prints all. aida-cli/tests/bug_3040_inbox_limit.rs covers 0, 2, 50, 51 and 1000 unread mails and the unread rest. All five ticked by the advisor.'
+  created_at: 2026-12-27T00:50:49.253715934Z
+  modified_at: 2026-12-27T00:50:49.253715934Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4a0-fa06-7a21-b11e-6b05133dfbf8
