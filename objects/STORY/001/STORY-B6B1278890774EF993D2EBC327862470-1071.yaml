@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-14T13:44:45.113115Z
-modified_at: 2026-12-14T23:58:46.683276257Z
+modified_at: 2026-12-27T13:00:39.043698219Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:00f7dac9
@@ -936,6 +936,14 @@ comments:
   modified_at: 2026-12-14T23:58:46.683261213Z
   session_id: 01a276bb-bdf0-7942-873d-0b222ecb6410
   harness_version: 2.1.347 (Claude Code)
+- id: 01a2b796-bea2-7e20-9a7f-57c2687b9765
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:00): finished.
+    Why: PR 6068 is on main, the option is on by default (review_prepare.rs, cross_batch_context), and the five criteria have tests that were red without the change. The deferred findings are rare corners and missing tests; they stay readable here and get their own spec only if one shows up in a real review.
+  created_at: 2026-12-27T13:00:39.043698219Z
+  modified_at: 2026-12-27T13:00:39.043698219Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a274cd-287c-7580-9c08-8748ec158add
   author: joe
