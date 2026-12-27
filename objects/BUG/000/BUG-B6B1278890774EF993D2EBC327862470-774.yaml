@@ -15,12 +15,12 @@ description: |-
   - [ ] `--resume latest` refuses and names the newer session when it would skip a newer one of the same seat.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T15:16:54.391437974Z
+modified_at: 2026-12-27T15:39:21.266890767Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -148,6 +148,14 @@ history:
   session_id: 01a2b7df0fa3
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b828-0932-7831-863b-a26f70353733
+  author: joe
+  timestamp: 2026-12-27T15:39:21.266884996Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
