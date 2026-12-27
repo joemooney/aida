@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T22:57:40.420098992Z
+modified_at: 2026-12-27T23:29:03.564774563Z
 req_type: Story
 tags:
 - architecture
@@ -58,10 +58,12 @@ tags:
 - deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:99060aa2
 - deferred-comment:finding-hash:a22a7917
+- deferred-comment:finding-hash:a32876c7
 - deferred-comment:finding-hash:a379628a
 - deferred-comment:finding-hash:aac13e2d
 - deferred-comment:finding-hash:b022a99d
 - deferred-comment:finding-hash:b104a3aa
+- deferred-comment:finding-hash:b4151efc
 - deferred-comment:finding-hash:b8879d50
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
@@ -2142,6 +2144,30 @@ comments:
   created_at: 2026-12-27T22:57:40.420098992Z
   modified_at: 2026-12-27T22:57:40.420098992Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b9d6-0f84-7f50-b18e-fa6cf6325eeb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b4151efc
+
+    from-review:PR-6647
+    Reviewed sha: a30fb7a4e0b3dcb0e0f4410672b462b79490ade9
+
+    docs/cli/06-roles-sessions.md:2020–2021 directs operators to aida config show for review freshness. With [review] freshness = "strict" or freshness_strict_paths = ["src/**"], neither key is printed. config_cmd.rs:662–675 contains test metadata only and the live rows at 3450–3488 omit both. Point to the trusted default-branch config and describe the strict fallback. Main c0115f481c60c3d05138672670be4d9af53ecee6 used the same registry for the menu and show, so the reporting gap is pre-existing.
+  created_at: 2026-12-27T23:29:03.364975982Z
+  modified_at: 2026-12-27T23:29:03.364975982Z
+  session_id: 01a2b9d25359
+- id: 01a2b9d6-104c-7e83-820d-d63f2b4fc138
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a32876c7
+
+    from-review:PR-6647
+    Reviewed sha: a30fb7a4e0b3dcb0e0f4410672b462b79490ade9
+
+    docs/configuration-guide.md:20 still says the interactive configuration menu needs a terminal. Main c0115f481c60c3d05138672670be4d9af53ecee6 offered the menu, while this PR deletes ConfigCommand::Menu in config_cmd_args.rs. Remove the obsolete sentence and regenerate docs/showcase/configuration.html:29 and docs/showcase/search-data.js:16.
+  created_at: 2026-12-27T23:29:03.564762820Z
+  modified_at: 2026-12-27T23:29:03.564762820Z
+  session_id: 01a2b9d25359
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
