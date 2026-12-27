@@ -1,5 +1,6 @@
 id: 01a2b5f0-0948-7800-ac18-cb0d274ad231
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-754
+agreed_id: STORY-4608
 title: 'Review PR-6625: [AI:codex] fix(criteria): preserve filenames and adjacent punctuation in acceptance text (BUG-3031)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b5c6`) for branch `bug-3031-label-r1`.
@@ -38,6 +39,11 @@ history:
 - id: 01a2b5f1-35c3-7ca1-bba3-987eabede017
   author: joe
   timestamp: 2026-12-27T05:20:13.763338695Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
+- id: 01a2b5f1-9825-74d0-90ed-ede6d0f40775
+  author: joe
+  timestamp: 2026-12-27T05:20:38.949333640Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
