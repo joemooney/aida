@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3046",
+  "publishes": [
+    {
+      "at": "2026-12-27T11:59:52.409514368Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T10:37:50.135735803Z",
+      "spec": "BUG-3046",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6628,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "76e9faaa2c4e5f42e4107fc03ab892e54036e7ac"
+      }
+    },
+    {
+      "ts": "2026-12-27T10:38:05.752175647Z",
+      "spec": "BUG-3046",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3046 round 1 partial. CI pending at review time. Reviewed the full 33,532-byte diff from 048a6dec143ff8d274ac5ef5fa7cece623fb927e to landed tree c901b0a93029b1bdbf7254af4e8fe0b8716f9ddb, identical to the head tree. The generated worksheet lists BUG-b6b1278890774ef993d2ebc327862470-769, the origin ID of BUG-3046.\nac16e6f5 — unverified. The GitLab CLI cases in task_1287_label_only_merge_hold.rs cover preflight, post-CI and failed fetch. Confirmed lag gives the required steps, but the fetch refusal stops at retrying.\nac92fe76 — verified by the exact GitHub message assertions in story_2401_ci_digest_tests.rs:53 and comparison with the pinned base, including the override suffix and fetch text.\nac90decf — verified by pr_cmd_args.rs:261 and :320 and the CLI help snapshot checked by story_1728_command_registry_tests.rs:78.\nac5d489f — verified by the GitHub and GitLab matrix in story_2401_ci_digest_tests.rs:53 and the gate diff. Current heads pass, unequal digests yield StaleDefinition, equal behind heads and unknown staleness yield BehindBase. Both override settings preserve the decision.\nBUG-3046 bug protocol — the PR touches at least one test file — met. All four supplied untraced criteria have test coverage in the diff. The fetch test asserts incomplete guidance. Source review and existing evidence only.\nThe completing title and commit require correction if the slice stays partial. BUG-3046 is Done, so a Refs landing could complete it under BUG-2696. Deferred follow-ups cover that status and the drain hint’s assumptions about main and fetch failures.",
+        "recovery_hint": "address the review findings, move BUG-3046 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T10:42:54.532897306Z",
+      "spec": "BUG-3046",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6628,
+        "verdict": "APPROVED",
+        "reviewed_sha": "76e9faaa2c4e5f42e4107fc03ab892e54036e7ac"
+      }
+    },
+    {
+      "ts": "2026-12-27T11:59:52.025560773Z",
+      "spec": "BUG-3046",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "e8a03cddce503c7a84b7bd6c7a5e9b3726364188",
+        "pr": 6628,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
