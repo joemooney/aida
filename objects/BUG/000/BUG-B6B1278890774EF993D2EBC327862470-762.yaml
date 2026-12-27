@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T02:23:14.622713367Z
+modified_at: 2026-12-27T02:23:40.127878310Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -29,6 +29,14 @@ relationships:
   target_id: 01a2b54e-d453-7612-a181-a45f099a088d
   created_at: 2026-12-27T02:23:14.380903683Z
   created_by: joe
+comments:
+- id: 01a2b54f-905f-7331-bca0-af73524e7a7b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3039-autosync-off-holds` at head `7a0c71abb138c841d95d21418dbe24c67b1667bd`.'
+  created_at: 2026-12-27T02:23:40.127873272Z
+  modified_at: 2026-12-27T02:23:40.127873272Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b516-a8c5-7170-8681-76ca099e036a
   author: aida-session-start
