@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T05:22:31.996055177Z
+modified_at: 2026-12-27T05:50:51.037535098Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -184,6 +184,23 @@ comments:
   created_at: 2026-12-27T05:19:57.961578163Z
   modified_at: 2026-12-27T05:19:57.961578163Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b60d-3f08-7d80-9d81-353e6489d124
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD dcec873a28b59404d3ce8c5eabf08fd1f1c3b23c and the pending native diff. The supplied patch removes the retry commit and directory scan from the earlier branch diff. Reviewed all four files in the effective diff and the two restored test call sites.
+
+    AC1: [evidence: behavioral-test] aida-cli/tests/bug_3042_init_uncommitted_scaffold.rs:56–71 checks zero exit, advice after the store push and suppressed readiness. The output comes from aida-cli-lib/src/init_bootstrap.rs:405.
+    AC2: [evidence: behavioral-test] The local case at line 110 checks one warning from init_cmd.rs:3493.
+    AC3: [evidence: behavioral-test] Lines 41–42 and 56–83 check both flag variants, unchanged local and remote HEAD, staged mine.txt and absence of private.md on the server.
+    AC4: [evidence: behavioral-test] Lines 88–106 check normal readiness, zero exit, no additional staging and absence of the user's notes on the server with both flag variants.
+    AC5: [evidence: behavioral-test] Lines 22–44 run the built binary twice in a temporary home with a bare Git remote. The first noninteractive run leaves the scaffold uncommitted. Final run passed all three cases.
+
+    Probe findings. The fixed path matches the generated config and the inventory counts 13 sites. Git handles ignore rules and the path follows the option delimiter. Empty output suppresses the warning and any nonempty successful result triggers it. Additional untracked files do not affect that decision. A staged or ignored config and a Git failure also suppress the warning. The probe observes the index and working tree at each call, so concurrent changes can affect the two messages. No new authority or contract clauses. The guard and fast suites passed.
+  created_at: 2026-12-27T05:50:51.037535098Z
+  modified_at: 2026-12-27T05:50:51.037535098Z
+  session_id: 01a2b5f30d9f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b4e4-af8c-7450-aa61-7b9810aff0c8
   author: aida-session-start
