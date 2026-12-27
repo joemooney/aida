@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T15:15:46.068281921Z
+modified_at: 2026-12-27T15:16:09.492730233Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -87,6 +87,15 @@ comments:
   content: 'Read in the code on 2026-12-27: a running seat corrects its role by itself at the next session start inside the same process (start, resume, clear, compaction), because the start hook writes AIDA_SESSION_ROLE into the row (agent_registry.rs, touch_session_start_agent). It lasts only with slice 1 installed. aida role enter does not correct it: it writes a row of its own. Four running product seats of other projects on this machine have the wrong role at 08:18. Mail to a role compares only the role (mailbox_resolver.rs, two places), mail to a seat uses the seat.'
   created_at: 2026-12-27T15:15:46.068281921Z
   modified_at: 2026-12-27T15:15:46.068281921Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b812-cddc-7e50-ae71-e9f4339f6334
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 08:20): no change to how mail to a role finds its reader.
+    Why: with slice 1 no new wrong rows appear, existing ones are expected to heal at the next compaction or clear, and mail to seat:product works meanwhile.
+  created_at: 2026-12-27T15:16:09.492730233Z
+  modified_at: 2026-12-27T15:16:09.492730233Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
