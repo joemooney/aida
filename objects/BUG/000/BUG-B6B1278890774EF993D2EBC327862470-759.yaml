@@ -12,12 +12,12 @@ description: |
   - Every answer stays the same: who may do what, how long a grant still runs, which one is revoked. A file that cannot be read counts exactly as it does today.
   - No grant file is deleted, moved or changed.
   - The pull request says which other commands use the same function, with their number of opened files before and after.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:14:01.602231318Z
-modified_at: 2026-12-27T17:09:39.024338209Z
+modified_at: 2026-12-27T17:09:43.788281663Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -81,6 +81,12 @@ comments:
     Measured on a populated host with the program from before (strace, read-only): 17,583 grant files, 67,646 opens. Expected after: one per file, plus one for the session's own grant. The count after the installation follows here.
   created_at: 2026-12-27T17:09:39.024338209Z
   modified_at: 2026-12-27T17:09:39.024338209Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b87a-c6ec-7891-99a4-18ea106e935e
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 | BUG-3035 FAIL. Reviewed the full 23,207-byte diff against main 3c632984e95ae0a0bc381f69c7e16122c000cc7e as landed in 1ace5dd9247826879e301089eb303471315a7729. The merge-base diff from 52363cb9f049 matches the three reviewed files. The two intervening commits do not affect the findings. BUG-3035 bug protocol, PR touches at least one test file — met by gate/tests/task_3816_grant_inventory_tests.rs.. No triage reason was given.'
+  created_at: 2026-12-27T17:09:43.788275295Z
+  modified_at: 2026-12-27T17:09:43.788275295Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-45e4-7e91-9112-8a247a774961
@@ -151,6 +157,14 @@ history:
       - Every answer stays the same: who may do what, how long a grant still runs, which one is revoked. A file that cannot be read counts exactly as it does today.
       - No grant file is deleted, moved or changed.
       - The pull request says which other commands use the same function, with their number of opened files before and after.
+- id: 01a2b87a-c6ec-7891-99a4-18d2e6fbcf24
+  author: joe
+  timestamp: 2026-12-27T17:09:43.788257464Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -159,19 +173,3 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 | BUG-3035 FAIL. Reviewed the full 23,207-byte diff against main 3c632984e95ae0a0bc381f69c7e16122c000cc7e as landed in 1ace5dd9247826879e301089eb303471315a7729. The merge-base diff from 52363cb9f049 matches the three reviewed files. The two intervening commits do not affect the findings. BUG-3035 bug protocol, PR touches at least one test file — met by gate/tests/task_3816_grant_inventory_tests.rs.
-
-    BUG-b6b1278890774ef993d2ebc327862470-759.ac62cf29 unverified — exported grant read twice across preflight and inventory. The PR reports zero opens before and after in an empty lane. The shared-parent, missing-parent, chain and cycle fixtures count inventory attempts only.
-    BUG-b6b1278890774ef993d2ebc327862470-759.acf2bc67 verified by the mixed_report text and JSON parity fixture, the existing chain rejection and ordering test, the fresh revocation test and inspection of unchanged checked decoding, lifetime, roster and delegation rules. The PR reports five passing BUG-3035 tests.
-    BUG-b6b1278890774ef993d2ebc327862470-759.accd65f4 verified by the before/after byte assertion in task_3816_inventory_chain_rejections_order_and_parity and inspection of the read-only inventory path. Only the in-memory map changes.
-    BUG-b6b1278890774ef993d2ebc327862470-759.acf10aea verified by the PR caller audit and source search. operator_status_report in mandate.rs:1570 is the sole production inventory caller. Other commands make zero inventory opens before and after. Renewal, ended_only and ordinary authority checks retain fresh readers.
-
-    CI pending at review time. Used source and existing PR evidence only. Both the title and the sole commit subject end in (BUG-3035). The spec is Done and needs reopening before landing a partial fix.
-  recovery_hint: address the review findings, move BUG-3035 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T17:07:46.160565418Z
