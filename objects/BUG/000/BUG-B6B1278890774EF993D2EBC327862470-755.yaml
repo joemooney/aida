@@ -16,8 +16,15 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:23:22.945824189Z
+modified_at: 2026-12-27T04:23:40.981018378Z
 req_type: Bug
+comments:
+- id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3031-label-file-name` at head `4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2`.'
+  created_at: 2026-12-27T04:23:40.981014358Z
+  modified_at: 2026-12-27T04:23:40.981014358Z
+  session_id: 01a2b5bb249c
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
   author: aida-session-start
