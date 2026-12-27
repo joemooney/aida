@@ -14,8 +14,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:35:52.498716232Z
-modified_at: 2026-12-26T23:35:52.498716232Z
+modified_at: 2026-12-27T11:07:33.776755744Z
 req_type: Bug
+comments:
+- id: 01a2b72f-34f7-7082-9d8d-1e2ab8fe714f
+  author: joe
+  content: 'Rejected on the advisor''s decision: only 2 of about 13,100 mails in this project are larger than 6 KB, so the case does not occur in practice.'
+  created_at: 2026-12-27T11:07:33.776755744Z
+  modified_at: 2026-12-27T11:07:33.776755744Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
