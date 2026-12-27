@@ -3098,7 +3098,7 @@ fn story_1690_drain_merge_refuses_a_head_behind_its_base() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    behind_base_drain(crate::forge::ForgeKind::GitHub);
+    behind_base_drain(crate::forge::ForgeKind::GitHub, "main");
 }
 
 // trace:BUG-3046 | ai:codex
@@ -3108,12 +3108,73 @@ fn bug_3046_gitlab_drain_refuses_without_train_advice() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    behind_base_drain(crate::forge::ForgeKind::GitLab);
+    behind_base_drain(crate::forge::ForgeKind::GitLab, "main");
+}
+
+// trace:BUG-3050 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3050_drain_hints_use_the_admitted_base() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    behind_base_drain(crate::forge::ForgeKind::GitHub, "integration/x");
+    behind_base_drain(crate::forge::ForgeKind::GitLab, "integration/x");
 }
 
 #[cfg(unix)]
-fn behind_base_drain(forge: crate::forge::ForgeKind) {
+#[test]
+fn bug_3050_reviewer_hint_uses_the_preflight_base() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, root, gh, _, head, _) = t1458_fixture();
+    std::fs::write(root.join(".base"), "integration/x").unwrap();
+    git(
+        &tmp.path().join("served.git"),
+        &["branch", "integration/x", "main"],
+    );
+    git(
+        &tmp.path().join("served.git"),
+        &["update-ref", "refs/pull/77/head", &head],
+    );
+    let mut store = RequirementsStore::default();
+    let mut req = Requirement::new("Review fixture".into(), String::new());
+    req.spec_id = Some("TASK-1458".into());
+    store.requirements.push(req);
+    crate::test_env::home_fixture_backend(&root.join(".aida-store"))
+        .unwrap()
+        .save(&store)
+        .unwrap();
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_TEST_GH_BINARY", gh.to_str().unwrap()),
+        ("AIDA_EXIT_POLL_MS", "1"),
+    ]);
+    let mut d = driver(&root, "TASK-1458");
+    d.pr_number = Some(77);
+    d.branch = Some("task-1458".into());
+    d.ci_terminal_sha = Some(head);
+    d.aida_exe = tmp.path().join("aida");
+    crate::test_exec::write_executable(&d.aida_exe, "#!/bin/sh\nexit 0\n");
+    let failure = d
+        .run_reviewer()
+        .expect_err("the fixture records no verdict");
+    assert_eq!(failure.kind, FailureKind::NoVerdict, "{failure:?}");
+    let hint = crate::auto_complete::recovery_hint(
+        Phase::Reviewer,
+        FailureKind::ReviewerWrote,
+        &d.hint_context(),
+    );
+    assert!(
+        hint.contains("git log origin/integration/x..origin/task-1458"),
+        "{hint}"
+    );
+}
+
+#[cfg(unix)]
+fn behind_base_drain(forge: crate::forge::ForgeKind, base: &str) {
     let (tmp, root, gh, calls, head, _) = t1458_fixture();
+    std::fs::write(root.join(".base"), base).unwrap();
     if forge == crate::forge::ForgeKind::GitLab {
         let config = root.join(".aida/config.toml");
         let old = std::fs::read_to_string(&config).unwrap();
@@ -3126,16 +3187,19 @@ case "$*" in
   --version) echo glab ;;
   *merge_requests/77*)
     printf 'HTTP/2.0 200 OK\n\n'
-    echo '{{"iid":77,"state":"opened","title":"fixture","source_branch":"task-1458","target_branch":"main","sha":"{head}"}}' ;;
+    echo '{{"iid":77,"state":"opened","title":"fixture","source_branch":"task-1458","target_branch":"{base}","sha":"{head}"}}' ;;
   *) exit 1 ;;
 esac
 "#
             ),
         );
     }
-    // origin: a local bare repo where main has moved past the PR head.
+    // origin: a local bare repo where the base has moved past the PR head.
     git(&root, &["branch", "task-1458", &head]);
-    write_commit(&root, "guard.txt", "a whole-repo guard", "main moves on");
+    write_commit(&root, "guard.txt", "a whole-repo guard", "base moves on");
+    if base != "main" {
+        git(&root, &["branch", base]);
+    }
     let origin = tmp.path().join("origin.git");
     git(
         &root,
@@ -3168,18 +3232,32 @@ esac
     assert_eq!(d.lifecycle_forge, forge);
     let failure = d.merge().expect_err("a behind head must not merge");
     assert_eq!(failure.kind, FailureKind::BehindBase, "{}", failure.reason);
-    assert!(failure.reason.contains("behind main"), "{}", failure.reason);
+    assert!(
+        failure.reason.contains(&format!("behind {base}")),
+        "{}",
+        failure.reason
+    );
+    let hint = crate::auto_complete::recovery_hint(Phase::Merge, failure.kind, &d.hint_context());
     if forge == crate::forge::ForgeKind::GitHub {
+        assert_eq!(
+            hint,
+            format!(
+                "PR-77 is approved and green, but its head is behind {base}, so the drain will \
+                     not merge it. Land it through the merge train, which tests it on the current \
+                     {base} first: `aida pr train 77`."
+            )
+        );
         assert!(
             failure.reason.contains("aida pr train 77"),
             "{}",
             failure.reason
         );
     } else {
+        assert_eq!(hint, format!("PR-77 is behind {base}. Merge {base} into the branch, wait for green, and ship again."));
         assert!(!failure.reason.contains("pr train"), "{}", failure.reason);
-        assert!(failure
-            .reason
-            .contains("Merge main into the branch, wait for green, and ship again."));
+        assert!(failure.reason.contains(&format!(
+            "Merge {base} into the branch, wait for green, and ship again."
+        )));
     }
     assert_eq!(t1458_merge_argv(&calls), None, "no merge attempted");
 }
