@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T19:32:33.773372343Z
+modified_at: 2026-12-27T20:43:25.414874761Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -314,6 +314,90 @@ comments:
   modified_at: 2026-12-27T19:29:33.649038973Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b93e-6bd8-70b3-907c-30d2509cb533
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b38acc46271a9972c27c349afbd6dd277747d920 and the pending native diff on bug-3051-restore-by-seat. The launcher merged main after the reviewed PR head 83259815d2fc. The pending change is confined to aida-cli-lib/src/agent_restore_proof.rs. I checked the merge-base diff, the worktree diff and untracked paths.
+
+    - accc9b1d [evidence: behavioral-test] Earlier slice at agent_registry.rs:843 guards role and spec writes. Existing heartbeat coverage in tests/agent_registry_inline_tests.rs:1865 and two-server coverage in aida-cli/tests/task_1487_store_polish.rs:213. Inspected those tests for this round.
+    - ac92181a [evidence: behavioral-test] agent_restore_proof.rs:152 and :1157. Generated handles with a non-repo-wide role still recover the seat. The advisor fixture checks the newer conversation, posture, grant, delegation and plan. The padded role test exercises the original equality guard. Custom handles continue to refuse for damaged rows.
+    - ac21a2e5 [evidence: behavioral-test] agent_restore_proof.rs:178 and :936–1046. The tests check both reasons in both orders, exact older ID, no older candidate, unrelated seat, MCP source, vendor, earlier and equal times, and 1,000 blockers.
+
+    Cross-checks covered mixed case, padded values, blank conversation IDs, numeric suffixes and shell quoting of an older ID. A single pass keeps the last row on a tie within each category and requires a strictly later blocker. The search reads no files. Fresh proof, role and seat holder checks, lease preflight, grant and delegation still precede launch. The live-holder tests exercise both role and seat. Missing evidence refuses. No contract clauses changed. The two remaining cases are in the Round 1 section.
+
+    ## Round 1
+
+    A repo-wide recorded role now takes precedence over a generated-looking handle. A person can type `--role advisor --seat product --name claude-product-03`. That session counts as advisor, including when the caller omits `--role`. The existing role/seat equality check stays because `mail_key` trims spaces and folds case, whereas `is_repo_scoped_role` only folds case. Old rows work as stored. They may lack both a new field and a separate launch record.
+
+    For `latest --role R`, the BUG-3057 scan now also considers a launcher whose seat matches R by `mail_key` and whose effective role differs. The newest blocker wins across missing conversations and role/seat mismatches. The latter names the newer row, time, recorded role and seat, even without a conversation or an older candidate. Only an older candidate gets a command. A matching gap retains the original text. Exact IDs take priority. The scan visits each row once in memory.
+
+    The extra comparison covers the seat alone. A repo-wide recorded role already matches itself. A different recorded role such as implementer fails the repo-wide check when it counts as itself.
+
+    - `find_restore_row` receives the typed role from `restore_checks_with`. Only role-filtered latest adds the seat check. `restore_row_role` passes no role, so its search stays the same. Its result for the ambiguous handle now supplies advisor to posture.
+    - `restore_identity` supplies the effective role for latest, the role and spec for `refuse_outside`, and the role for `prove_restorable` on reread. `restore_checks_with` uses that role for the launch identity and the returned copy, lease preflight, grant, delegation and plan.
+    - `proves_original_holders_gone` now asks for advisor on the advisor/product row with no spec. It checks an advisor holder by role and an integrator holder by product seat. The original implementer cases still run. The two-advisor fixture verifies the newer conversation and both checks with advisor for latest and the handle with and without a typed role.
+
+    ### Remaining cases
+
+    - A person typing `--role implementer --seat product --name claude-product-3` produces the same values as a damaged row. The restore asks for product's grant and delegation.
+    - A damaged row with a custom name such as `roadmap` still refuses by handle and ID. Role-filtered latest now explains the refusal.
+
+    ### Validation
+
+    The production diff adds 40 lines and removes 21, a net increase of 19. The single pass replaces the previous searches. The tests use dead process fixtures and injected grant and delegation checks. The CLI grant test reaches the real missing-grant refusal.
+
+    The mutation job `j20261227T200451792-2-0-db8cbd6ab887` ran the nine controls and five temporary variants. All controls passed. Each variant failed independently. The combined result was `test result: FAILED. 38 passed; 12 failed; 0 ignored; 0 measured; 17126 filtered out` (expected exit 101). Tests below use the prefix `bug_3051_restore_`.
+
+    | Mutation | Red test |
+    |---|---|
+    | Remove the repo-wide role guard | `returns_seat_and_checks_delegation`, `proves_original_holders_gone` |
+    | Also exclude implementer | `selects_the_newest_conversation`, `returns_seat_and_checks_delegation` |
+    | Remove seat comparison | `only_later_launches_of_the_requested_seat_block` |
+    | Remove strict later-start comparison | `only_later_launches_of_the_requested_seat_block` |
+    | Remove source comparison | `only_later_launches_of_the_requested_seat_block` |
+
+    Earlier mutation runs also caught omissions of the role filter, latest restriction, normalization, tie selection, no-candidate branch, reason and individual diagnostic fields. The control failures led to correcting the test project config, no-role gap expectation and live holder timestamps before the five-variant rerun. All copies were removed.
+
+    ```text
+    cargo fmt --all -- --check                                     exit 0
+    python3 scripts/check-ratchets.py --only-set                  exit 0
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    python3 -m unittest tests/test_ci_structural_guards.py         Ran 11 tests, OK
+    bash scripts/check-portability.sh                             exit 0
+    python3 -m unittest tests.test_exec_context_ratchet           Ran 21 tests, OK
+    git diff --check                                              exit 0
+    cargo check --profile agent -p aida-cli-lib
+        Finished `agent` profile [optimized] target(s) in 2m 03s
+    cargo build --profile agent -p aida-cli
+        Finished `agent` profile [optimized] target(s) in 1m 07s
+    cargo test --profile agent -p aida-ci-guards --lib
+        Finished `agent` profile [optimized] target(s) in 4.75s
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.83s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests
+        Finished `agent` profile [optimized] target(s) in 9m 02s
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 17053 filtered out; finished in 5.95s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1158 bug_3057
+        Finished `agent` profile [optimized] target(s) in 3m 32s
+    test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 17106 filtered out; finished in 0.72s
+    make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_3051_restore
+    Finished `agent` profile [optimized] target(s) in 2m 38s
+    test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 17127 filtered out; finished in 0.03s
+    ```
+
+    The native seat hands the pending commit to the host. Output of `git log --format=%s origin/main..HEAD` before the host commit
+
+    ```text
+    Merge commit '17b5e7b1f775c43969bcbff0b590ffe059d928e3' into bug-3051-restore-by-seat
+    [AI:codex] fix(agent): restore damaged launcher rows by seat (BUG-3051)
+    ```
+  created_at: 2026-12-27T20:43:25.414874761Z
+  modified_at: 2026-12-27T20:43:25.414874761Z
+  session_id: 01a2b8fd4155
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
