@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:05.127419286Z
-modified_at: 2026-12-27T00:05:50.290928873Z
+modified_at: 2026-12-27T00:06:36.357262408Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -25,6 +25,14 @@ relationships:
   target_id: 01a2b4d0-7333-79a3-a778-30885d152bad
   created_at: 2026-12-27T00:05:49.898764484Z
   created_by: joe
+comments:
+- id: 01a2b4d2-1445-7871-ba11-b79ed6daf49e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3037-no-description-question` at head `3840e33ff1a02762a05824ba8f7bf4f2dd020e4b`.'
+  created_at: 2026-12-27T00:06:36.357256358Z
+  modified_at: 2026-12-27T00:06:36.357256358Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b48e-4979-7631-ae03-9a6bf59e52e1
   author: aida-session-start
