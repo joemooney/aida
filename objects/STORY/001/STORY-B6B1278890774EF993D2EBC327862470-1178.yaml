@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T13:14:32.253005691Z
+modified_at: 2026-12-27T13:15:16.595475026Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -58,6 +58,15 @@ comments:
     DECISIONS for the advisor: name `prune`; the library for gzip; whether unanswered old requests go (proposed) or stay.
   created_at: 2026-12-27T13:14:32.253005691Z
   modified_at: 2026-12-27T13:14:32.253005691Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7a4-21f0-7372-8c18-f3b4c098b2c3
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:15): the sketch is signed with changes. Two PRs, both strict: (1) aida mailbox prune with the selection for one age, --archive, --list and --restore, no deletion; (2) --delete and finishing an interrupted run. No separate report slice. flate2 with the pure Rust backend. Old unanswered requests between seats go and are counted apart; a question to a person without an answer never goes. Default 30 days. PR 2 also tests a full disk, a retract between rename and comparison, and a second run beside an unfinished one. PR 1 answers whether old mail can come back from preserved copies; if so, PR 2 waits.
+    Why: the report by age exists already in the extension, and deletion has to rest on an archive that was proven first.
+  created_at: 2026-12-27T13:15:16.595475026Z
+  modified_at: 2026-12-27T13:15:16.595475026Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
