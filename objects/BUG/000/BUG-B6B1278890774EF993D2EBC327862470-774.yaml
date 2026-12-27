@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:03:49.348349502Z
+modified_at: 2026-12-27T18:44:05.166994312Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -119,6 +119,75 @@ comments:
   modified_at: 2026-12-27T18:03:49.348349502Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b8d1-2a37-7a83-97af-739c4269bdbd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: b298c35b548d26e40d9b9ad8e534eef5029ccf35 and the native worktree diff in agent_restore_proof.rs. The merge-base diff is empty and there are no untracked changes.
+
+    AC1: [evidence: behavioral-test] The landed first slice in 3c632984e95 guards both MCP assignments in agent_registry.rs:843. Its bug_3051_launcher_keeps_its_role_and_spec_on_mcp_heartbeat test and task_1487_store_polish regression passed in PR 6634. The companion standalone MCP test covers the other branch.
+
+    AC2: [evidence: behavioral-test] agent_restore_proof.rs:152,242,295,360,420–427. Six bug_3051_restore tests passed. The returned row and plan carry product without a spec, including the no-spec historical case. Recording preflights see product and the same delegation list. The CLI test reaches the real missing-grant refusal with no grant or terminal. The original stored values survive.
+
+    AC3: [evidence: behavioral-test] agent_restore_proof.rs:184–211. bug_3051_restore_gap_blocks_both_searches names the newer damaged row and preserves explicit ID selection. The same search picks the newest across 1,001 rows.
+
+    The adversarial sweep checked case and role equality, the generated suffix format and overflow, empty and repeated history, custom handles and non-launcher sources, and live holders on both sides of the comparison. The holder tests at line 962 reject a live chosen row and live holders by role or seat, including a second repo role on an overwritten row. No existing test was weakened. All 18 independent temporary mutations failed, including the seven requested mutations. The scratch modules were removed and the original source matched byte for byte.
+
+    The launcher builds the name from the launch role through agent_registry::generate_or_validate_name and agent_handle::generated_handle. Restore checks the exact generated spelling with mail_key and a positive u32 sequence. This covers vendor aliases, case and suffixes above 99. It leaves custom --name handles, role-based implementer handles, integration, non-launcher rows and rows with no seat on the original path. A role equal to the seat still carries its spec. The row files need no migration.
+
+    Callers in agent_restore_proof.rs
+
+    - find_restore_row is called by restore_row_role and restore_checks_with. The same latest predicate selects conversations and checks newer gaps. Exact IDs and handle matching keep their precedence.
+    - restore_row_role supplies agent_new_role_and_posture in agent_launch.rs:1309 with the counted role when --role is omitted.
+    - refuse_outside is called by restore_checks_with. It checks the counted scope and requested role, keeping the recorded seat, name and directory for their own comparisons.
+    - restore_checks is called by agent_new_with_config_wake at agent_launch.rs:3531. It supplies the production preflights to restore_checks_with. The counted role goes to Launched, lease, grant and delegation checks. The returned copy supplies the preview and launch plan.
+    - prove_restorable is called by restore_checks_with and run_rotating_agent at agent_launch.rs:7974. Both compare the counted role on a fresh read. Both prove holder absence using the original role and seat.
+    - load_rows is called by restore_row_role, restore_checks_with and prove_restorable. Each gets the original rows and fails on read errors.
+
+    Plain resume can skip the same damaged conversation. matching_ended_resume_views_from calls same_agent_role_view in role.rs:1112, which compares stored roles. The SessionStart hook can also update a matching process row from lease or session context in agent_registry.rs:1062–1067. Lane launches clear inherited rotation seat state and use only the rotation or explicit seat at agent_launch.rs:8432–8444. These paths are outside this slice.
+
+    ## Publication evidence
+
+    The native seat ran `git log --format=%s origin/main..HEAD` and got no subjects. The requested single host commit and PR title are `[AI:codex] fix(agent): restore damaged launcher rows by seat (BUG-3051)`.
+
+    All positive commands exited 0. The deliberate mutation run returned 101 with 18 failed. The final test job was j20261227T184100966-2-0-8aa1dd5c5a36.
+
+    ```
+    python3 -m unittest tests/test_ci_structural_guards.py
+    Ran 11 tests in 5.622s
+    OK
+    bash scripts/check-portability.sh
+    exit 0
+    python3 -m unittest tests.test_exec_context_ratchet
+    Ran 21 tests in 26.019s
+    OK
+    python3 scripts/check-ratchets.py --only-set
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    cargo fmt --all -- --check
+    exit 0
+    make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    cargo test --profile agent -p aida-ci-guards --lib
+        Finished `agent` profile [optimized] target(s) in 2.63s
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests
+        Finished `agent` profile [optimized] target(s) in 7m 08s
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 17038 filtered out; finished in 5.15s
+    cargo check --profile agent -p aida-cli-lib
+        Finished `agent` profile [optimized] target(s) in 2m 25s
+    cargo build --profile agent -p aida-cli
+        Finished `agent` profile [optimized] target(s) in 3m 11s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1158
+        Finished `agent` profile [optimized] target(s) in 3m 09s
+    test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 17095 filtered out; finished in 0.76s
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_3051_restore
+        Finished `agent` profile [optimized] target(s) in 2m 36s
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 17115 filtered out; finished in 3.88s
+    ```
+  created_at: 2026-12-27T18:44:05.166994312Z
+  modified_at: 2026-12-27T18:44:05.166994312Z
+  session_id: 01a2b89dd3c8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start

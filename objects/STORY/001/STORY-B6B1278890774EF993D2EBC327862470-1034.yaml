@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T17:31:42.590562314Z
+modified_at: 2026-12-27T18:38:51.526557507Z
 req_type: Story
 tags:
 - architecture
@@ -2016,6 +2016,25 @@ comments:
   created_at: 2026-12-27T17:27:56.040485144Z
   modified_at: 2026-12-27T17:27:56.040485144Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b8cc-d641-75a0-b3d7-2e81dd4956cb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 323f395c92d5fd5f30b196c304cc92ff63c15b94 with the pending native edits. Checked the merge-base diff, pending diff and untracked paths. Slice 1b, round 1 only.
+
+    AC1: [evidence: behavioral-test] scripts/check-doc-links.py:20,55. The 14 exact URL strings include anchor case and line number. The clean copy passed without Git. A new anchor on an allowed file failed.
+    AC2: [evidence: behavioral-test] disk_emergency.rs:309 and story_1916_disk_emergency_tests.rs:211. Both installed symlink targets protect their caches. Each omitted name let the corresponding deletion through.
+    AC3: [evidence: behavioral-test] dev_build.rs:1750,1805,2022 and dev_build_tests.rs:1189,1204,1265. Checked inventory and pre-inventory generations, a mixed inventory, legacy round trips and incomplete prev. Dropping the companion check failed the restored assertion. Legacy-only snapshots preserve the companion for a second rollback.
+    AC4: [evidence: documentation-inspection] docs/cli/11-dev.md:19 gives source builders the recovery invocation and the old program's missing-file diagnostic.
+    AC5: [evidence: behavioral-test] cmdkit.rs:70, cli_help_snapshot.txt:455 and environment-variables.md:254. The requested text matches. The CLI still reads AIDA_SERVER at cli_entry.rs:644 and forwards --server at external_cmd.rs:252. The requested wording overstates the retirement of the option.
+    AC6: [evidence: documentation-inspection] aida-core/README.md:23, team.rs:7 and mailbox.rs:1186 describe the separate copy and shared file formats. The broader crate header in lib.rs:23 still describes the web project as a consumer, outside the round's file list.
+
+    Probes: compared exact links, field spelling and flag wiring, checked anchor and JSON member handling, empty and mixed generations, independent symlinks and repeated rollbacks. The PR's existing gate changes remove retired server paths. The round adds no authority path. No contract changes in the round. The published upgrade path remains BUG-3058. CI on the host commit is pending.
+    All 51 fast gates, 58 CI guard tests, 83 CLI guard tests, 189 dev-build and disk tests, one integration test and five final story tests passed. The generator could not write a read-only snapshot, so I used its rendered diff and explicitly preserved the final period in Clap. Full comparison passed.
+  created_at: 2026-12-27T18:38:51.526557507Z
+  modified_at: 2026-12-27T18:38:51.526557507Z
+  session_id: 01a2b88e438b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
