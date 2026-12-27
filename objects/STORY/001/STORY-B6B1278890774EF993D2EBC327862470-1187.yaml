@@ -1,0 +1,42 @@
+id: 01a2b7e0-d65d-71c3-b631-dfc48b0d790e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1187
+title: 'Full CI on our own GitLab: result of the trial and the way to a shadow run'
+description: |-
+  ORIGIN (person, 2026-12-27 05:16): a trial of running the full CI on our own GitLab was agreed. This spec holds its result and the next steps. The switch itself is a decision of a person and is not part of it.
+
+  ## Result of the trial (main at ae0f0ba84ad, builder image aida-ci:1.92-2, lane host, 10 processors, 12 test threads, while three to four lanes ran)
+  | Step | Time | Result |
+  |---|---|---|
+  | Build, empty cache | 8 min 37 s | ok |
+  | Build, warm cache | 3 min 3 s | ok |
+  | All tests, runner settings as today | 16 min 41 s | 20,882 pass, 228 fail |
+  | All tests, `unmask=ALL` and `AIDA_TRUST_PID_NAMESPACE=1` | 20 min 28 s | 21,009 pass, 101 fail |
+
+  - The container needs `--init` and no process limit; with podman's default limit about 10,000 tests cannot start.
+  - `unmask=ALL` lets bubblewrap mount /proc inside the container.
+  - Most of the 101 deal with session end, worktree holders, the script deputy and seat clones. They ask whether a process still lives, and aida does not trust that answer in a separate process namespace. 13 of the 101 passed when run in a small group with the same settings; the cause of that is open.
+  - The smaller desktop host is no choice: 237 of 21,105 tests in about 20 minutes, and its disk was blocked for everything else.
+  - Not tried: the about 50 other gates of the GitHub workflow.
+
+  ## Next steps
+  - [ ] The 101 tests are sorted into: needs the real process view (runs in a small virtual machine or under a user of its own, never beside the lanes with the host's processes visible), wrong assumption in the test (repair the test), real fault of aida in a container (own bug).
+  - [ ] The 13 that fail only in the full run have an explanation.
+  - [ ] A list of the other gates says for each whether it runs on GitLab unchanged.
+  - [ ] A shadow run for one week: GitLab tests each change beside GitHub and decides nothing; a table of differences.
+  - [ ] The runner takes no job from outside the organisation: only the private GitLab project, never pull requests from the public mirror.
+  - [ ] A page with cost, time and open risks for the person who decides about the switch.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T14:21:35.197304561Z
+modified_at: 2026-12-27T14:21:35.197304561Z
+req_type: Story
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae0f0ba84ad
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
