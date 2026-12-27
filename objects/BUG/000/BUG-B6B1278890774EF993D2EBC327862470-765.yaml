@@ -13,12 +13,12 @@ description: |
   - [ ] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
   - [ ] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
   - [ ] Tests start from argv, with a local bare repository, in the state after the interruption.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T04:28:12.612153174Z
+modified_at: 2026-12-27T04:28:45.484377967Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -250,6 +250,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b5c2-16b1-7b01-85b6-f66bfa45e1ef
+  author: dirtlab
+  timestamp: 2026-12-27T04:28:45.617153590Z
+  session_id: 01a2b5c14d1e
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
@@ -258,3 +267,8 @@ filed_at:
   aida_build_sha: e93f6eab5d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+attention_reason:
+  category: blocked-dependency
+  detail: 'Round 1 stopped at step 1. git apply --index /home/dirtlab/ai/aida/.aida/tmp/patch-BUG-3042-r1.patch exited 128 at e726e0ed508. Git could not create .git/index.lock: Read-only file system. The brief requires an indexed apply and a stop on failure. The host needs to apply the supplied patch in a writable checkout or provide a writable index. Review findings remain pending.'
+  raised_by: implementer
+  raised_at: 2026-12-27T04:28:45.484377967Z
