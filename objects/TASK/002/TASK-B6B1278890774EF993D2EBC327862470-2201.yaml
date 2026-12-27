@@ -9,12 +9,12 @@ description: |
   - [ ] A test runs `aida session end` through the built program to a successful end, in a throwaway project with a local bare origin, one local mail and autosync = false in the main checkout, once from the main checkout and once from a linked worktree: neither the store branch nor its origin holds the mail.
   - [ ] The control with autosync on shows the mail in the store branch, so the test can see a leak.
   - [ ] If the test finds a leak, it is repaired in the same change.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T07:51:08.628788012Z
-modified_at: 2026-12-27T07:51:08.628788012Z
+modified_at: 2026-12-27T07:55:26.579942806Z
 req_type: Task
 history:
 - id: 01a2b67d-5cea-7963-a1d9-76993401a530
@@ -22,6 +22,13 @@ history:
   timestamp: 2026-12-27T07:53:18.826781710Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
+- id: 01a2b67f-4ff3-73c2-9bfb-534ff3768e34
+  author: aida-session-start
+  timestamp: 2026-12-27T07:55:26.579941967Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
