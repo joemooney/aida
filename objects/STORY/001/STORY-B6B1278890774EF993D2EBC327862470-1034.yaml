@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T22:48:31.948464485Z
+modified_at: 2026-12-27T22:56:18.193159256Z
 req_type: Story
 tags:
 - architecture
@@ -43,8 +43,10 @@ tags:
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
 - deferred-comment:finding-hash:4d7fd49c
+- deferred-comment:finding-hash:4e6f4aea
 - deferred-comment:finding-hash:52fb3367
 - deferred-comment:finding-hash:5615ce06
+- deferred-comment:finding-hash:5a35b175
 - deferred-comment:finding-hash:6ca40dfb
 - deferred-comment:finding-hash:6cacfcd6
 - deferred-comment:finding-hash:745be0fd
@@ -2107,6 +2109,30 @@ comments:
   created_at: 2026-12-27T22:48:31.948460989Z
   modified_at: 2026-12-27T22:48:31.948460989Z
   session_id: 01a2b9753be7
+- id: 01a2b9b8-121a-7f92-a89e-7a77d00d5168
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a35b175
+
+    from-review:PR-6647
+    Reviewed sha: 6d67b7b66a3ee0f3bf218e70f7d00e46ffac527e
+
+    docs/cli/06-roles-sessions.md:2021–2022 directs operators to aida config show to check review freshness. With [review] freshness = "strict" or freshness_strict_paths = ["src/**"], neither key appears. aida-cli-lib/src/config_cmd.rs:662–675 declares them in test metadata only. The review rows at 3450–3488 omit them. Point readers to the trusted default-branch config and explain the strict fallback. Main 9f24762cc711e81c3886d84593977d99b07207f0 had the same missing rows and its menu used the same registry.
+  created_at: 2026-12-27T22:56:17.946660352Z
+  modified_at: 2026-12-27T22:56:17.946660352Z
+  session_id: 01a2b9b4ad57
+- id: 01a2b9b8-1311-79e3-b8cb-8620b1fae8ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e6f4aea
+
+    from-review:PR-6647
+    Reviewed sha: 6d67b7b66a3ee0f3bf218e70f7d00e46ffac527e
+
+    docs/configuration-guide.md:20 still states that the interactive configuration menu needs a terminal. After removal of ConfigCommand::Menu, even a terminal cannot run it. Remove the obsolete sentence and regenerate docs/showcase/configuration.html:29 and docs/showcase/search-data.js:16. The same text was accurate on main 9f24762cc711e81c3886d84593977d99b07207f0 when the menu existed.
+  created_at: 2026-12-27T22:56:18.193155308Z
+  modified_at: 2026-12-27T22:56:18.193155308Z
+  session_id: 01a2b9b4ad57
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
