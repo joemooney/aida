@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:12:32.832594007Z
-modified_at: 2026-12-27T00:57:37.209436310Z
+modified_at: 2026-12-27T00:57:40.805989308Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0a68e4a9
@@ -646,6 +646,12 @@ comments:
     Not shown: codex (automated tests only), a later rotation of a restored seat, contained seats. They are in the follow-up task.
   created_at: 2026-12-26T22:29:17.558813474Z
   modified_at: 2026-12-26T22:29:17.558813474Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b500-d814-7e83-ae62-dfc9e6148cff
+  author: joe
+  content: 'Closing note. Landed: resume with rotation, grant, role, handle and directory; living or unclear seats are refused; the last point, no question at seat start (BUG-3037), landed as #6618 (3b95317d6d2). Shown live on 2026-12-26 with Claude and rotation: living seat refused, a refusal writes nothing, same conversation, role and directory. NOT shown live, only by tests: codex, a watched later rotation, contained Claude. These and two help texts stay open in TASK-HOME-2199.'
+  created_at: 2026-12-27T00:57:40.805989308Z
+  modified_at: 2026-12-27T00:57:40.805989308Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ad5a-3c9c-7992-bb58-832e16841be7
