@@ -26,12 +26,12 @@ description: |
   - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
   - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
   - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T22:21:15.371793801Z
+modified_at: 2026-12-27T22:52:26.633248251Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -157,6 +157,13 @@ history:
       - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
       - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
       - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
+- id: 01a2b9b4-8a89-74f0-83ae-01a7ce7af0d9
+  author: aida-session-start
+  timestamp: 2026-12-27T22:52:26.633246249Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
