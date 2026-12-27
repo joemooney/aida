@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T15:56:38.844395276Z
-modified_at: 2026-12-10T19:50:19.579362520Z
+modified_at: 2026-12-27T13:00:29.993369914Z
 req_type: Bug
 comments:
 - id: 01a1e515-0c70-7ba3-aded-c75d7b0dbffc
@@ -221,6 +221,12 @@ comments:
   modified_at: 2026-12-10T19:50:19.579362520Z
   session_id: 01a2617b-71a9-7941-8eb5-32a4f3d4bde2
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b796-9ae0-7900-aded-1294528e88a8
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 05:59): kept, small. Only slice A, option B of the ruling of 2026-12-10: refuse a new shared launch while a holder is live, and name the holder and how to free it. Strict; sketch update first. Nothing else of this spec is planned.'
+  created_at: 2026-12-27T13:00:29.993369914Z
+  modified_at: 2026-12-27T13:00:29.993369914Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1e515-4235-7d53-afb4-824bca318dc2
   author: joe
