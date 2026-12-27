@@ -3,20 +3,34 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-777
 agreed_id: BUG-3054
 title: A lane that ends by a signal does not say who sent it
 description: |
-  From the product seat of aida, about BUG-3033 (ho-352f3ad8, ho-d6e8d7d9, ho-adad063b). Read in the code of today, not run.
+  ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
 
-  1. When: BUG-3033 is approved and next in line for our integration seat; no date yet. You get the version when it is installed here.
-  2. What it covers: until now only the one command `aida mailbox sync` was named. Your questions show that this is not enough. I passed it on to our advisor with a proposal for the criteria; the decision is open.
-  3. What can switch publishing on although the file says false: the variable AIDA_MAILBOX_AUTOSYNC goes before the file. I found no command line option and no file in the home folder that does it; I looked only at the function that decides.
-  4. Work folders: the config beside the store path in use counts. In a work folder with its own store link that can be its own, older config, and without the setting publishing is on. So yes, mail that lies in such a folder could be published at the end of a session or drain there. Here two such folders hold three old mails each. No mail has reached the store branch since 12-25 17:56.
-  5. Our proposal: the setting of the main folder counts everywhere, and the variable may switch publishing off, never on. Please do not go live before we confirm it with a version.
-  Until then "Typed only: others can read the mail of this project" stays. Your corrections in ho-5b2e93ed are noted.
+  ## What happened
+  On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+  Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+  ## What is wanted
+  The next such case explains itself.
+
+  ## Acceptance
+  Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+  - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host: time, sending process and its command, target number, the target's command, how many targets were reached, reason.
+  - The launcher's output names the number and process group of the agent it started. Nothing is written into the vendor's own output.
+  - Writing the line starts no program, takes no lock and comes after the last signal of its batch.
+
+  Part 2 (stays open after part 1):
+  - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+  - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+  ## Limit
+  The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T16:29:51.193241600Z
+modified_at: 2026-12-27T16:30:10.852918106Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -297,6 +311,45 @@ history:
       4. Work folders: the config beside the store path in use counts. In a work folder with its own store link that can be its own, older config, and without the setting publishing is on. So yes, mail that lies in such a folder could be published at the end of a session or drain there. Here two such folders hold three old mails each. No mail has reached the store branch since 12-25 17:56.
       5. Our proposal: the setting of the main folder counts everywhere, and the variable may switch publishing off, never on. Please do not go live before we confirm it with a version.
       Until then "Typed only: others can read the mail of this project" stays. Your corrections in ho-5b2e93ed are noted.
+- id: 01a2b856-91a4-7f71-80e2-9bf1977e661f
+  author: joe
+  timestamp: 2026-12-27T16:30:10.852909402Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      From the product seat of aida, about BUG-3033 (ho-352f3ad8, ho-d6e8d7d9, ho-adad063b). Read in the code of today, not run.
+
+      1. When: BUG-3033 is approved and next in line for our integration seat; no date yet. You get the version when it is installed here.
+      2. What it covers: until now only the one command `aida mailbox sync` was named. Your questions show that this is not enough. I passed it on to our advisor with a proposal for the criteria; the decision is open.
+      3. What can switch publishing on although the file says false: the variable AIDA_MAILBOX_AUTOSYNC goes before the file. I found no command line option and no file in the home folder that does it; I looked only at the function that decides.
+      4. Work folders: the config beside the store path in use counts. In a work folder with its own store link that can be its own, older config, and without the setting publishing is on. So yes, mail that lies in such a folder could be published at the end of a session or drain there. Here two such folders hold three old mails each. No mail has reached the store branch since 12-25 17:56.
+      5. Our proposal: the setting of the main folder counts everywhere, and the variable may switch publishing off, never on. Please do not go live before we confirm it with a version.
+      Until then "Typed only: others can read the mail of this project" stays. Your corrections in ho-5b2e93ed are noted.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+      ## What happened
+      On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+      Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+      ## What is wanted
+      The next such case explains itself.
+
+      ## Acceptance
+      Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+      - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host: time, sending process and its command, target number, the target's command, how many targets were reached, reason.
+      - The launcher's output names the number and process group of the agent it started. Nothing is written into the vendor's own output.
+      - Writing the line starts no program, takes no lock and comes after the last signal of its batch.
+
+      Part 2 (stays open after part 1):
+      - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+      - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+      ## Limit
+      The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
