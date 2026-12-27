@@ -25,6 +25,7 @@ fn event(spec_id: &str, ts: &str, kind: EventKind) -> Event {
         timestamp: ts.to_string(),
         author: "tester".to_string(),
         spec_id: spec_id.to_string(),
+        short_id: spec_id.to_string(),
         req_type: "Task".to_string(),
         kind,
     }

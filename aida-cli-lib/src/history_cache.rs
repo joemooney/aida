@@ -1917,6 +1917,7 @@ impl HistoryCache {
                     timestamp: history::human_timestamp(&author_iso),
                     author: row.get(2)?,
                     spec_id: row.get(3)?,
+                    short_id: row.get(3)?,
                     req_type: row.get(4)?,
                     kind: serde_json::from_str(&kind_json)
                         .context("undecodable stored history event")?,

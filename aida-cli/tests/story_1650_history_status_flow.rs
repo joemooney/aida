@@ -810,3 +810,89 @@ fn single_spec_and_events_views_are_unchanged_by_the_new_default() {
     );
     assert!(events.starts_with("view: history-events"), "{events}");
 }
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_shows_current_short_ids_and_preserves_json_identity() {
+    let fx = init_fixture();
+    let store = fx.store();
+    let node = "ABCDEF0123456789ABCDEF0123456789";
+    let ids = [1, 2, 3].map(|n| format!("BUG-{node}-{n}"));
+    let shown = ["BUG-3044", "BUG-HOME-2", "BUG-HOME-3"];
+    let registry = store.join("registry/node_aliases.toml");
+    std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
+    std::fs::write(
+        &registry,
+        format!("[[binding]]\nlabel = \"HOME\"\nnode = \"{node}\"\n"),
+    )
+    .unwrap();
+    let date = "2025-03-06T10:00:00Z";
+    for (id, uuid) in ids.iter().zip([BUG_UUID, TASK_UUID, STORY_UUID]) {
+        let path = store.join(format!("objects/BUG/000/{id}.yaml"));
+        std::fs::write(path, format!("id: {uuid}\nspec_id: {id}\ntitle: History bug\nreq_type: Bug\nstatus: Draft\npriority: Medium\ncreated_at: {date}\nmodified_at: {date}\n")).unwrap();
+    }
+    commit_at(&store, "file bugs", date);
+    append_yaml(&store, "BUG", &ids[0], "agreed_id: BUG-3044\n");
+    std::fs::remove_file(store.join(format!("objects/BUG/000/{}.yaml", ids[2]))).unwrap();
+    commit_at(&store, "assign and delete", "2025-03-07T10:00:00Z");
+    warm(&fx);
+
+    let run = |mode: &[&str], format: &str, extra: &[&str]| {
+        let mut args = vec!["history", "--since", "2025-03-06", "--format", format];
+        args.extend_from_slice(mode);
+        args.extend_from_slice(extra);
+        ok(&format!("{args:?}"), &aida(&fx, &args, &[]))
+    };
+    for (mode, key) in [
+        (&[][..], "transitions"),
+        (&["--digest"][..], "history"),
+        (&["events"][..], "events"),
+        (&["events", "--oneline"][..], "events"),
+    ] {
+        for format in ["human", "toon"] {
+            let out = run(mode, format, &[]);
+            assert!(!out.contains(node), "{out}");
+            for id in shown {
+                assert!(out.contains(id), "{out}");
+            }
+            if format == "human" && key != "events" {
+                let header = out.lines().find(|line| line.contains("ID")).unwrap();
+                let column = header.split_once("ID").unwrap().1;
+                assert_eq!(column.len() - column.trim_start().len(), 10, "{out}");
+            }
+            let canonical = run(mode, format, &["--canonical-ids"]);
+            for id in &ids {
+                assert!(canonical.contains(id), "{canonical}");
+            }
+        }
+        let doc: serde_json::Value = serde_json::from_str(&run(mode, "json", &[])).unwrap();
+        let rows = doc[key].as_array().unwrap();
+        for (id, short) in ids.iter().zip(shown) {
+            let matching: Vec<_> = rows.iter().filter(|row| row["id"] == *id).collect();
+            assert!(!matching.is_empty(), "{doc}");
+            for row in matching {
+                assert_eq!(row["short_id"], short, "{row}");
+                if key == "events" {
+                    assert_eq!(row["spec_id"], *id);
+                }
+            }
+        }
+        for format in ["human", "toon"] {
+            let out = run(mode, format, &["--author", "nobody"]);
+            assert!(
+                !out.contains(node) && !shown.iter().any(|id| out.contains(id)),
+                "{out}"
+            );
+        }
+        let empty: serde_json::Value =
+            serde_json::from_str(&run(mode, "json", &["--author", "nobody"])).unwrap();
+        assert_eq!(empty["count"], 0, "{empty}");
+        assert_eq!(empty[key], serde_json::json!([]));
+    }
+    let fields = run(&["events"], "json", &["--fields", "id"]);
+    let layout = run(&[], "human", &["--template", "{id}"]);
+    for id in &ids {
+        assert!(fields.contains(id), "{fields}");
+        assert!(layout.contains(id), "{layout}");
+    }
+}
