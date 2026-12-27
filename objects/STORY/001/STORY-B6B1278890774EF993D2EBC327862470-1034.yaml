@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T18:50:33.136168514Z
+modified_at: 2026-12-27T19:22:25.530396680Z
 req_type: Story
 tags:
 - architecture
@@ -42,6 +42,7 @@ tags:
 - deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
+- deferred-comment:finding-hash:4d7fd49c
 - deferred-comment:finding-hash:52fb3367
 - deferred-comment:finding-hash:5615ce06
 - deferred-comment:finding-hash:6ca40dfb
@@ -2041,6 +2042,18 @@ comments:
   created_at: 2026-12-27T18:50:33.136165187Z
   modified_at: 2026-12-27T18:50:33.136165187Z
   session_id: 01a2b88e438b
+- id: 01a2b8f4-437a-7390-ad75-8fc5418b0d93
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d7fd49c
+
+    from-review:PR-6638
+    Reviewed sha: 7642d4ed04910ff7c413f5c1dbeb5d8f7863e4ad
+
+    STORY-3962 follow-up. aida-cmdkit/src/cmdkit.rs:70 and the help snapshot say --server is accepted so old scripts do not fail. The unchanged nested dispatch at aida-cli-lib/src/external_cmd.rs:252 explicitly rejects aida --server HOST review summary, as tested in aida-cli/tests/story_1641_external_subcommands.rs:704–744. Clarify the distinction between a global selector and arguments passed after the extension name.
+  created_at: 2026-12-27T19:22:25.530393023Z
+  modified_at: 2026-12-27T19:22:25.530393023Z
+  session_id: 01a2b8f0b28d
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
