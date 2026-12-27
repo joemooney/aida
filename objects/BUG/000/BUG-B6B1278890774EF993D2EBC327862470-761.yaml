@@ -20,8 +20,35 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T11:10:00.263734462Z
+modified_at: 2026-12-27T12:07:48.011677475Z
 req_type: Bug
+comments:
+- id: 01a2b766-5a8f-7f91-9bb9-25c8d03c7ae5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e8a03cddce503c7a84b7bd6c7a5e9b3726364188 and native worktree diff including the untracked CLI test. No commits in origin/main..HEAD before host publication.
+
+    AC1: [evidence: behavioral-test] aida-cli/tests/bug_3038_queued_role_mail.rs:6 queues advisor and product mail before registration, checks human, TOON and JSON, verifies private content stays hidden and unread counts remain zero. aida-cli-lib/src/tests/awaiting_you_tests.rs:2483 covers 0, 1, 2 and 1000. The report reserves one slot within the existing cap.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1089 verifies one pending delivery after passive status, then one preview and zero pending after the notice. The CLI test runs the printed inbox command and sees only the advisor mail.
+    AC3: [evidence: behavioral-test] Quiet and populated reports omit the queued prompt at zero, with numeric zero in JSON. Three independent mutations failed as required, dropping the count at line 1107, binding the status read at line 1108 and printing at zero at line 1125. The last probe exposed a verb-specific assertion, strengthened to match the role prompt.
+
+    The existing audience and binding view supply the count at status_awaiting.rs:700. No extra reads or changes to the stored format. Checked the additive JSON contract, shared singular/plural formatting, zero and positive totals, privacy, capped output and other callers. No authority changes or remaining defects found. Existing partial-view reporting still applies. Full CI pending host publication.
+
+    Final gate outputs
+    cargo fmt --all -- --check and bash scripts/check-portability.sh exited 0.
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    Structural guards ran 11 tests OK. Execution context ran 21 tests OK.
+    cargo check --profile agent -p aida-cli-lib -p aida-cli and cargo build --profile agent -p aida-cli exited 0.
+    CI guards test result: ok. 58 passed; 0 failed; 0 ignored.
+    Library guards and contribution tests test result: ok. 87 passed; 0 failed; 0 ignored.
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    Final bug_3038 CLI test result: ok. 1 passed; 0 failed; 0 ignored.
+    Final bug_3038 library test result: ok. 2 passed; 0 failed; 0 ignored.
+  created_at: 2026-12-27T12:07:48.011677475Z
+  modified_at: 2026-12-27T12:07:48.011677475Z
+  session_id: 01a2b7309bb6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
