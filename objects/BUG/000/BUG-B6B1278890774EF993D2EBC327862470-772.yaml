@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:47:55.524959273Z
-modified_at: 2026-12-27T17:55:06.306635164Z
+modified_at: 2026-12-27T17:56:23.268802337Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -50,6 +50,12 @@ comments:
   content: Implementer push e70b88390278 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T17:54:02.935296245Z
   modified_at: 2026-12-27T17:54:02.935296245Z
+  session_id: 01a2b8529cea
+- id: 01a2b8a5-7e64-7441-814f-533e46f74e7d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3049-deleted-queued-mail` at head `e70b883902782bad8c00be8678d3c31872887f0f`.'
+  created_at: 2026-12-27T17:56:23.268796179Z
+  modified_at: 2026-12-27T17:56:23.268796179Z
   session_id: 01a2b8529cea
 history:
 - id: 01a2b799-65c4-7922-b7f3-29683052c785
