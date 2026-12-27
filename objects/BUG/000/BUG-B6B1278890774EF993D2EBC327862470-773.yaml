@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [x] The hint names the base branch of the pull request.
   - [x] For a pull request to `main` the text stays as it is.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T14:53:06.467284839Z
+modified_at: 2026-12-27T14:53:10.381487501Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:da1b37dd
@@ -190,6 +190,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b7fd-c16d-7921-8e59-6f61aba01967
+  author: joe
+  timestamp: 2026-12-27T14:53:10.381469329Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
