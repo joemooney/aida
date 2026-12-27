@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-26T23:21:51.325041887Z
+last_run: 2026-12-27T01:26:58.193144734Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [handoff] from peer:aida-desk:advisor, 40m old: [handoff from aida-desk:advisor] From aida-desk''s advisor. The person has decide…'
-due_since: 2026-12-27T01:26:01.330560623Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-27T01:26:01Z
-  job: mail-backlog
-  error: 'advisor: unread [handoff] from peer:aida-desk:advisor, 40m old: [handoff from aida-desk:advisor] From aida-desk''s advisor. The person has decide…'
