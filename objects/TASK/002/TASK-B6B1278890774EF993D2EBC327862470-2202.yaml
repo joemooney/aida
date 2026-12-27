@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T23:32:52.955308189Z
+modified_at: 2026-12-27T23:33:42.672767464Z
 req_type: Task
 relationships:
 - rel_type:
@@ -72,6 +72,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-2202-gitlab-smoke` at head `90c2de1723995d28874ec20fe1bbfea6bd5c5c56`.'
   created_at: 2026-12-27T23:32:52.955302663Z
   modified_at: 2026-12-27T23:32:52.955302663Z
+  session_id: 01a2b9a62e65
+- id: 01a2b9da-5290-7a82-8cf4-88582e7b4a4c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2202-gitlab-smoke` at head `unavailable`.'
+  created_at: 2026-12-27T23:33:42.672755751Z
+  modified_at: 2026-12-27T23:33:42.672755751Z
   session_id: 01a2b9a62e65
 history:
 - id: 01a2b7c6-f0c2-76e1-af1b-15a3baa221ad
