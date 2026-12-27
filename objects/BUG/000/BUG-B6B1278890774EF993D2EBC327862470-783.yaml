@@ -28,8 +28,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:49:46.920721896Z
-modified_at: 2026-12-27T19:00:29.988193886Z
+modified_at: 2026-12-27T20:33:14.862944494Z
 req_type: Bug
+comments:
+- id: 01a2b935-1c5e-7c63-81d2-d634347f2048
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17b5e7b1f775c43969bcbff0b590ffe059d928e3 and the native working diff. The merge-base diff was empty, with only the two history files modified and no untracked additions.
+    AC1: [evidence: behavioral-test] PASS. history_cache.rs:1413–1431 and task_1507_history_cache_tests.rs:4558,4775,4797,4816 compare all five tables, query answers and status flow. Removing skew cleanup, deleting all skew, or bypassing the merge check each failed separately.
+    AC2: [evidence: behavioral-test] PASS. history_cache.rs:2334 and task_1507_history_cache_tests.rs:4867,4902 prove one append after a stall and zero-budget lag followed by resumption.
+    AC3: [evidence: behavioral-test] PASS. task_1507_history_cache_tests.rs:4867,4886 distinguish background failure from the new foreground count. Routing the tick via the guard or retaining the stall state failed independently.
+    AC4: [evidence: manual-inspection] PASS. The PR body explains the net increase for the merge probe, transactional cleanup and diagnostics. The diff adds 30 program lines plus three comments and a closing brace.
+    Probes in order. The suffix check matches exact SHA sets and uses the same sequence boundary for all deletes. The Git range is a single argument and the diagnostic quotes punctuation at history_cache.rs:970, tested at task_1507_history_cache_tests.rs:4917. Tests cover one, multiple, 1,000 and 1,001 commits, an exhausted budget, a tied merge timestamp, and a partial index with a valid unindexed skew child. The partial case counts the replacement plus two backfilled rows. Existing delete-failure coverage protects transaction atomicity. No authority paths or contract clauses changed. Older orphan hints can still cause fallback until rebuild.
+    The non-test check, CLI build, 58 CI guard tests, 83 additional guards, Python and portability checks, 441-test ratchet selection and all 51 FAST gates passed. The first parallel run hit cache_retention.rs:145 after dropping a lock. The permitted serial retry passed 101 tests with zero failures and one existing nightly sweep ignored. Full CI awaits host publication.
+  created_at: 2026-12-27T20:33:14.862944494Z
+  modified_at: 2026-12-27T20:33:14.862944494Z
+  session_id: 01a2b8df88bf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b8a0-03ae-7010-933a-95844c9b50eb
   author: joe
