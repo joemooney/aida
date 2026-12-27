@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T17:54:51.353376Z
-modified_at: 2026-12-10T19:49:26.184338948Z
+modified_at: 2026-12-27T13:01:15.039755540Z
 req_type: Task
 tags:
 - area:containment
@@ -915,6 +915,12 @@ comments:
   modified_at: 2026-12-10T19:49:26.184338948Z
   session_id: 01a26174-b66b-7d33-8f39-59101a7c7142
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b797-4b28-7cd0-aab2-d1f3ac9b3ef5
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:00): back to the drafts, together with STORY-2460. The measured state (writes confined, network route and lifecycle checks open) is in the comments of 2026-11-29 and 2026-12-10.'
+  created_at: 2026-12-27T13:01:15.039755540Z
+  modified_at: 2026-12-27T13:01:15.039755540Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1a7b3-3699-7713-8ae7-69568c287956
   author: joe
