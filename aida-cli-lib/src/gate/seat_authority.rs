@@ -989,7 +989,14 @@ fn check_roster_membership(project_root: &Path, grant: &SeatGrant) -> Result<(),
     }
 }
 
-fn read_grant_checked(id: &str) -> Result<SeatGrant, GrantRejection> {
+#[cfg(test)]
+thread_local! {
+    static GRANT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn read_grant_checked(id: &str) -> GrantRead {
+    #[cfg(test)]
+    GRANT_READS.set(GRANT_READS.get() + 1);
     if Uuid::parse_str(id).is_err() {
         return Err(GrantRejection::BadHandle);
     }
@@ -1421,6 +1428,7 @@ pub(crate) fn ended_only(
         Utc::now(),
         false,
         Lifetime::Ignored,
+        read_grant_checked,
     ) {
         GrantCheck::Valid(_) => Ok(()),
         GrantCheck::Rejected { reason, .. } => Err(reason),
@@ -1436,7 +1444,15 @@ fn grant_check_identity_at(
     now: DateTime<Utc>,
     principal: bool,
 ) -> GrantCheck {
-    grant_chain_at(project_root, id, caller, now, principal, Lifetime::Checked)
+    grant_chain_at(
+        project_root,
+        id,
+        caller,
+        now,
+        principal,
+        Lifetime::Checked,
+        read_grant_checked,
+    )
 }
 
 /// Only [`ended_only`] may ignore the lifetime.
@@ -1444,6 +1460,8 @@ enum Lifetime {
     Checked,
     Ignored,
 }
+
+type GrantRead = Result<SeatGrant, GrantRejection>;
 
 /// The one traversal behind every grant verdict.
 fn grant_chain_at(
@@ -1453,6 +1471,7 @@ fn grant_chain_at(
     now: DateTime<Utc>,
     principal: bool,
     lifetime: Lifetime,
+    mut read: impl FnMut(&str) -> GrantRead,
 ) -> GrantCheck {
     let check_lifetime = |grant: &SeatGrant| match lifetime {
         Lifetime::Checked => check_lifetime(grant, now),
@@ -1463,7 +1482,7 @@ fn grant_chain_at(
         seat,
         reason,
     };
-    let grant = match read_grant_checked(id) {
+    let grant = match read(id) {
         Ok(grant) => grant,
         Err(reason) => return rejected(None, reason),
     };
@@ -1500,7 +1519,7 @@ fn grant_chain_at(
                 GrantRejection::Parent(Box::new(GrantRejection::Unreadable)),
             );
         }
-        let parent = read_grant_checked(parent_id)
+        let parent = read(parent_id)
             .and_then(|parent| check_lifetime(&parent).map(|()| parent))
             .map_err(|reason| GrantRejection::Parent(Box::new(reason)))
             .and_then(|parent| {
@@ -4428,15 +4447,15 @@ pub(crate) fn operator_grant_inventory(
     policy_root: &Path,
     now: DateTime<Utc>,
 ) -> GrantInventory {
-    grant_inventory(root, policy_root, &inventory_principal(), now)
+    grant_inventory(root, policy_root, None, now)
 }
 
 /// The principal whose grants the operator inventory and renewal cover.
 // trace:TASK-3816 | ai:codex
 // trace:TASK-3820 | ai:claude — shared by the S2b renewal.
-fn inventory_principal() -> String {
+fn inventory_principal(mut read: impl FnMut(&str) -> GrantRead) -> String {
     current_grant_id()
-        .and_then(|id| read_grant_checked(&id).ok())
+        .and_then(|id| read(&id).ok())
         .map(|g| g.principal)
         .unwrap_or_else(|| crate::gate::kernel_deps::current_user_id(None))
 }
@@ -4467,7 +4486,7 @@ fn scan_grant_ids() -> Result<Vec<String>> {
 /// Stops at the first parent that cannot be read; `complete` says whether the
 /// walk reached a root.
 // trace:TASK-3820 | ai:claude
-fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
+fn ancestors(g: &SeatGrant, mut read: impl FnMut(&str) -> GrantRead) -> (Vec<SeatGrant>, bool) {
     let mut chain = Vec::new();
     let mut at = g.clone();
     let mut seen = std::collections::HashSet::from([g.id.clone()]);
@@ -4475,7 +4494,7 @@ fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
         if seen.len() >= 64 || !seen.insert(parent.clone()) {
             return (chain, false);
         }
-        match read_grant_checked(&parent) {
+        match read(&parent) {
             Ok(p) => {
                 chain.push(p.clone());
                 at = p;
@@ -4490,16 +4509,25 @@ fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
 /// operator's role-enter coverage.
 // trace:TASK-3816 | ai:codex
 fn inline_rooted(g: &SeatGrant) -> bool {
-    let (chain, complete) = ancestors(g);
+    let (chain, complete) = ancestors(g, read_grant_checked);
     complete && chain.last().unwrap_or(g).origin.as_deref() == Some(INLINE_ORIGIN)
 }
 
 fn grant_inventory(
     root: &Path,
     policy_root: &Path,
-    principal: &str,
+    principal: Option<&str>,
     now: DateTime<Utc>,
 ) -> GrantInventory {
+    // trace:BUG-3035 | ai:codex — one report uses the first read, including failures.
+    let mut reads = std::collections::HashMap::new();
+    let mut read = |id: &str| {
+        reads
+            .entry(id.to_owned())
+            .or_insert_with(|| read_grant_checked(id))
+            .clone()
+    };
+    let principal = principal.map_or_else(|| inventory_principal(&mut read), str::to_owned);
     let mut report = GrantInventory {
         grants: Vec::new(),
         diagnostics: Vec::new(),
@@ -4516,7 +4544,7 @@ fn grant_inventory(
     // trace:TASK-3816 | ai:claude — the cap role enter enforces here.
     let cap = resolve_hour_cap(Some(policy_root), MAX_GRANT_KEY, DEFAULT_MAX_GRANT_HOURS);
     for id in ids {
-        let g = match read_grant_checked(&id) {
+        let g = match read(&id) {
             Ok(g) => g,
             Err(e) => {
                 report.diagnostics.push(format!("grant {id}: {e}"));
@@ -4528,7 +4556,15 @@ fn grant_inventory(
         }
         // Use the shared chain/roster verdict without requiring this reader to
         // possess another terminal's grant. Broken chains remain visible.
-        let mut rejection = match grant_check_identity_at(root, &id, principal, now, true) {
+        let mut rejection = match grant_chain_at(
+            root,
+            &id,
+            &principal,
+            now,
+            true,
+            Lifetime::Checked,
+            &mut read,
+        ) {
             GrantCheck::Valid(_) => None,
             GrantCheck::Rejected { reason, .. } => Some(reason.to_string()),
             GrantCheck::Absent => Some("grant absent".into()),
@@ -4539,7 +4575,7 @@ fn grant_inventory(
         };
         let own_retired = retired(&g);
         // Inline agent-new parents are outside the operator role-enter scope.
-        let (chain, complete) = ancestors(&g);
+        let (chain, complete) = ancestors(&g, &mut read);
         if complete && chain.last().unwrap_or(&g).origin.as_deref() == Some(INLINE_ORIGIN) {
             continue;
         }
@@ -4708,7 +4744,7 @@ pub(crate) fn extend_operator_grants_as_human(
     extend_grants(
         root,
         policy_root,
-        &inventory_principal(),
+        &inventory_principal(read_grant_checked),
         target,
         Utc::now(),
     )
@@ -4777,7 +4813,7 @@ fn extend_grants(
         if inline_rooted(&g) {
             continue;
         }
-        let (chain, complete) = ancestors(&g);
+        let (chain, complete) = ancestors(&g, read_grant_checked);
         candidates.push((chain.len(), g, chain, complete));
     }
     candidates.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.id.cmp(&b.1.id)));
