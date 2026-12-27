@@ -26,15 +26,17 @@ pub(crate) fn ship_stale_definition_warning(
 /// green that predates a CI-definition change. STORY-1690: a head missing
 /// ANY commit on the base refuses, and no flag overrides it — two PRs each
 /// green on its own base can break main together (#2599/#2597), so a behind
-/// head lands through `aida pr train N`, which tests it on the current base.
+/// head needs testing on the current base.
 // trace:TASK-1606 | ai:codex
 // trace:STORY-1690 | ai:claude
 // trace:STORY-2401 | ai:codex
+// trace:BUG-3046 | ai:codex
 pub(crate) fn stale_gate_decision(
     pr_number: u64,
     base_branch: &str,
     warning: Option<&StaleCheckWarning>,
     override_stale_check: bool,
+    suggest_train: bool,
 ) -> std::result::Result<(), String> {
     let Some(warning) = warning else {
         return Ok(());
@@ -52,11 +54,18 @@ pub(crate) fn stale_gate_decision(
     } else {
         ""
     };
+    let advice = if suggest_train {
+        format!(
+            "Land it with `aida pr train {pr_number}` (it tests the PR on top of the \
+                 current {base_branch} before merging), or merge"
+        )
+    } else {
+        "Merge".into()
+    };
     Err(format!(
         "PR-{pr_number}'s head is {} commit(s) behind {base_branch}, so its green was never \
          tested together with them; two PRs each green on its own base can still turn \
-         {base_branch} red together.{definition} Land it with `aida pr train {pr_number}` \
-         (it tests the PR on top of the current {base_branch} before merging), or merge \
+         {base_branch} red together.{definition} {advice} \
          {base_branch} into the branch, wait for green, and ship again.{flag}",
         warning.behind_commits,
     ))
@@ -72,16 +81,22 @@ pub(crate) fn behind_base_refusal(
     pr_number: u64,
     base_branch: &str,
     staleness: std::result::Result<Option<StaleCheckWarning>, String>,
-    override_stale_check: bool,
+    flag: bool,
+    train: bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
     use crate::gate::ship::ShipRefusal;
     let warning = staleness.map_err(|e| {
+        let advice = if train {
+            format!("or land it with `aida pr train {pr_number}`")
+        } else {
+            "then ship again".into()
+        };
         (
             ShipRefusal::BehindBase,
             format!(
                 "PR-{pr_number}: whether its head is behind {base_branch} could not be \
                  computed ({e}), so its green may be stale; refusing rather than shipping it. \
-                 Fix the fetch, or land it with `aida pr train {pr_number}`."
+                 Fix the fetch, {advice}."
             ),
         )
     })?;
@@ -93,13 +108,8 @@ pub(crate) fn behind_base_refusal(
     } else {
         ShipRefusal::BehindBase
     };
-    stale_gate_decision(
-        pr_number,
-        base_branch,
-        warning.as_ref(),
-        override_stale_check,
-    )
-    .map_err(|refusal| (kind, refusal))
+    stale_gate_decision(pr_number, base_branch, warning.as_ref(), flag, train)
+        .map_err(|refusal| (kind, refusal))
 }
 
 /// The behind-base gate, live: fetch the base and the head, then refuse a
@@ -112,12 +122,13 @@ pub(crate) fn behind_base_gate_on(
     ship_branch: &str,
     pr_number: u64,
     base_branch: &str,
-    override_stale_check: bool,
+    flag: bool,
+    train: bool,
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
     let staleness = fetch_ship_refs(project_root, base_branch, ship_branch).and_then(|()| {
         crate::pr_stale_check(project_root, ship_branch, &format!("origin/{base_branch}"))
     });
-    behind_base_refusal(pr_number, base_branch, staleness, override_stale_check)
+    behind_base_refusal(pr_number, base_branch, staleness, flag, train)
 }
 
 /// Fetch `base_branch` and `ship_branch` from `origin` into their remote

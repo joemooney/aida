@@ -433,6 +433,7 @@ pub(crate) fn behind_base_gate(
     pr_number: u64,
     base: &str,
     override_stale_check: bool,
+    suggest_train: bool,
 ) -> Result<(), (ShipRefusal, String)> {
     let policy = crate::landing_policy::load(project_root);
     if policy.mode != crate::landing_policy::LandingMode::ReviewGated {
@@ -442,6 +443,7 @@ pub(crate) fn behind_base_gate(
             pr_number,
             base,
             override_stale_check,
+            suggest_train,
         );
     }
     review_gated_behind_base(project_root, ship_branch, pr_number, base)

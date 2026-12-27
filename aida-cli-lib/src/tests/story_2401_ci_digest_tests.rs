@@ -48,6 +48,71 @@ fn definition(forge: ForgeKind) -> &'static str {
     }
 }
 
+// trace:BUG-3046 | ai:codex
+#[test]
+fn bug_3046_ship_refusals_preserve_kinds_and_only_offer_supported_advice() {
+    let github = "PR-7's head is 2 commit(s) behind release, so its green was never \
+        tested together with them; two PRs each green on its own base can still turn \
+        release red together. Land it with `aida pr train 7` \
+        (it tests the PR on top of the current release before merging), or merge \
+        release into the branch, wait for green, and ship again.";
+    let github_fetch = "PR-7: whether its head is behind release could not be \
+        computed (offline), so its green may be stale; refusing rather than shipping it. \
+        Fix the fetch, or land it with `aida pr train 7`.";
+    for forge in [ForgeKind::GitHub, ForgeKind::GitLab, ForgeKind::None] {
+        let tmp = fixture(forge);
+        let suggest = crate::pr_train::suggest_train(tmp.path(), forge);
+        for flag in [false, true] {
+            let check = |result| behind_base_refusal(7, "release", result, flag, suggest);
+            let mut warning = crate::StaleCheckWarning {
+                behind_commits: 2,
+                head_digest: "same".into(),
+                base_digest: "same".into(),
+                definition_files: vec![],
+                test_files: vec![],
+            };
+            let (kind, behind) = check(Ok(Some(warning.clone()))).unwrap_err();
+            assert_eq!(kind, ShipRefusal::BehindBase);
+            let (kind, fetch) = check(Err("offline".into())).unwrap_err();
+            assert_eq!(kind, ShipRefusal::BehindBase);
+            warning.base_digest = "new".into();
+            let (kind, stale) = check(Ok(Some(warning))).unwrap_err();
+            assert_eq!(kind, ShipRefusal::StaleDefinition);
+            assert_eq!(check(Ok(None)), Ok(()));
+            if forge == ForgeKind::GitHub {
+                let suffix = if flag {
+                    " `--override-stale-check` does not ship a head that is behind its base."
+                } else {
+                    ""
+                };
+                assert_eq!(behind, format!("{github}{suffix}"));
+                assert_eq!(fetch, github_fetch);
+                assert!(stale.contains("aida pr train 7"));
+            } else {
+                for message in [&behind, &stale] {
+                    assert!(message.contains(
+                        "Merge release into the branch, wait for green, and ship again."
+                    ));
+                    assert!(!message.contains("pr train"), "{message}");
+                }
+                assert!(fetch.contains("Fix the fetch, then ship again."));
+                assert!(!fetch.contains("pr train"), "{fetch}");
+            }
+        }
+    }
+}
+
+#[test]
+fn bug_3046_indeterminate_forge_keeps_the_original_advice() {
+    let tmp = fixture(ForgeKind::None);
+    std::fs::write(tmp.path().join(".aida/config.toml"), "[forge").unwrap();
+    let suggest = crate::pr_train::suggest_train(tmp.path(), ForgeKind::None);
+    let (kind, message) =
+        behind_base_refusal(7, "main", Err("offline".into()), false, suggest).unwrap_err();
+    assert_eq!(kind, ShipRefusal::BehindBase);
+    assert!(message.ends_with("Fix the fetch, or land it with `aida pr train 7`."));
+}
+
 #[test]
 fn touch_then_revert_keeps_digest_and_avoids_stale_definition_refusal() {
     for forge in [ForgeKind::GitHub, ForgeKind::GitLab] {
@@ -61,7 +126,14 @@ fn touch_then_revert_keeps_digest_and_avoids_stale_definition_refusal() {
         let warning = crate::pr_stale_check_warning(repo, "pr", "main").unwrap();
         assert_eq!(warning.head_digest, warning.base_digest);
         assert!(warning.definition_files.is_empty());
-        let refusal = behind_base_refusal(7, "main", Ok(Some(warning)), false).unwrap_err();
+        let refusal = behind_base_refusal(
+            7,
+            "main",
+            Ok(Some(warning)),
+            false,
+            crate::pr_train::suggest_train(repo, forge),
+        )
+        .unwrap_err();
         assert_eq!(refusal.0, ShipRefusal::BehindBase);
         assert!(!refusal.1.contains("OLDER definition"));
     }
@@ -79,9 +151,15 @@ fn real_workflow_edit_refuses_as_stale_definition() {
         let warning = crate::pr_stale_check(repo, "pr", "main").unwrap().unwrap();
         assert_ne!(warning.head_digest, warning.base_digest);
         assert_eq!(
-            behind_base_refusal(7, "main", Ok(Some(warning)), false)
-                .unwrap_err()
-                .0,
+            behind_base_refusal(
+                7,
+                "main",
+                Ok(Some(warning)),
+                false,
+                crate::pr_train::suggest_train(repo, forge)
+            )
+            .unwrap_err()
+            .0,
             ShipRefusal::StaleDefinition
         );
     }
@@ -197,7 +275,7 @@ fn stale_definition_classification_uses_digests_even_without_path_hints() {
         test_files: vec![],
     };
     assert_eq!(
-        behind_base_refusal(7, "main", Ok(Some(warning("a", "b", vec![]))), false)
+        behind_base_refusal(7, "main", Ok(Some(warning("a", "b", vec![]))), false, true)
             .unwrap_err()
             .0,
         ShipRefusal::StaleDefinition
@@ -207,7 +285,8 @@ fn stale_definition_classification_uses_digests_even_without_path_hints() {
             7,
             "main",
             Ok(Some(warning("a", "a", vec!["historical-path".into()]))),
-            false
+            false,
+            true
         )
         .unwrap_err()
         .0,

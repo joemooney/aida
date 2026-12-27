@@ -3098,7 +3098,41 @@ fn story_1690_drain_merge_refuses_a_head_behind_its_base() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    behind_base_drain(crate::forge::ForgeKind::GitHub);
+}
+
+// trace:BUG-3046 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3046_gitlab_drain_refuses_without_train_advice() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    behind_base_drain(crate::forge::ForgeKind::GitLab);
+}
+
+#[cfg(unix)]
+fn behind_base_drain(forge: crate::forge::ForgeKind) {
     let (tmp, root, gh, calls, head, _) = t1458_fixture();
+    if forge == crate::forge::ForgeKind::GitLab {
+        let config = root.join(".aida/config.toml");
+        let old = std::fs::read_to_string(&config).unwrap();
+        std::fs::write(config, old.replace("github", forge.config_token())).unwrap();
+        crate::test_exec::write_executable(
+            &gh.with_file_name("glab"),
+            format!(
+                r#"#!/bin/sh
+case "$*" in
+  --version) echo glab ;;
+  *merge_requests/77*)
+    printf 'HTTP/2.0 200 OK\n\n'
+    echo '{{"iid":77,"state":"opened","title":"fixture","source_branch":"task-1458","target_branch":"main","sha":"{head}"}}' ;;
+  *) exit 1 ;;
+esac
+"#
+            ),
+        );
+    }
     // origin: a local bare repo where main has moved past the PR head.
     git(&root, &["branch", "task-1458", &head]);
     write_commit(&root, "guard.txt", "a whole-repo guard", "main moves on");
@@ -3111,10 +3145,10 @@ fn story_1690_drain_merge_refuses_a_head_behind_its_base() {
         &root,
         &["remote", "set-url", "origin", &origin.to_string_lossy()],
     );
-    let inherited = std::env::var_os("PATH").unwrap_or_default();
+    let env = aida_core::exec_context::Environment::capture();
     let path = std::env::join_paths(
         std::iter::once(gh.parent().unwrap().to_path_buf())
-            .chain(std::env::split_paths(&inherited)),
+            .chain(std::env::split_paths(env.get("PATH").unwrap_or_default())),
     )
     .unwrap();
     let path = path.to_string_lossy().into_owned();
@@ -3131,13 +3165,22 @@ fn story_1690_drain_merge_refuses_a_head_behind_its_base() {
     let mut d = driver(&root, "TASK-1458");
     d.pr_number = Some(77);
     d.branch = Some("task-1458".into());
+    assert_eq!(d.lifecycle_forge, forge);
     let failure = d.merge().expect_err("a behind head must not merge");
-    assert_eq!(failure.kind, FailureKind::BehindBase);
-    assert!(
-        failure.reason.contains("behind main") && failure.reason.contains("aida pr train 77"),
-        "{}",
-        failure.reason
-    );
+    assert_eq!(failure.kind, FailureKind::BehindBase, "{}", failure.reason);
+    assert!(failure.reason.contains("behind main"), "{}", failure.reason);
+    if forge == crate::forge::ForgeKind::GitHub {
+        assert!(
+            failure.reason.contains("aida pr train 77"),
+            "{}",
+            failure.reason
+        );
+    } else {
+        assert!(!failure.reason.contains("pr train"), "{}", failure.reason);
+        assert!(failure
+            .reason
+            .contains("Merge main into the branch, wait for green, and ship again."));
+    }
     assert_eq!(t1458_merge_argv(&calls), None, "no merge attempted");
 }
 
