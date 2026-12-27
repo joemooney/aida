@@ -15,12 +15,12 @@ description: |-
   - [ ] `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T20:43:25.414874761Z
+modified_at: 2026-12-27T20:52:32.298640485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -398,6 +398,12 @@ comments:
   modified_at: 2026-12-27T20:43:25.414874761Z
   session_id: 01a2b8fd4155
   harness_version: codex-cli 0.167.0
+- id: 01a2b946-c3aa-7372-8634-abde191d2b26
+  author: aida-publication-done
+  content: Implementer push 3f88f8b71c75 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T20:52:32.298640009Z
+  modified_at: 2026-12-27T20:52:32.298640009Z
+  session_id: 01a2b8fd4155
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
@@ -530,6 +536,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b946-c3aa-7372-8634-abc6fdf2bd45
+  author: aida-publication-done
+  timestamp: 2026-12-27T20:52:32.298638111Z
+  session_id: 01a2b8fd4155
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
