@@ -105,6 +105,12 @@ comments:
   created_at: 2026-12-27T10:38:04.864370512Z
   modified_at: 2026-12-27T10:38:04.864370512Z
   session_id: 01a2b711d88e
+- id: 01a2b714-e5cf-79d3-91b0-f51dba557a61
+  author: joe
+  content: 'Advisor ruling on the review of 76e9faaa: the criterion was wider than the signed brief and is corrected openly. After a failed fetch nobody knows whether the head is behind, so ''fix the fetch, then ship again'' is the whole honest advice. Follow-up, not in this change: the drain hint in auto_complete.rs names main even when the base is another branch, and asserts ''behind'' after a failed fetch.'
+  created_at: 2026-12-27T10:38:49.576987650Z
+  modified_at: 2026-12-27T10:38:49.576987650Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b6c9-e6e0-7bf2-9365-5e3640eaac7d
   author: aida-session-start
