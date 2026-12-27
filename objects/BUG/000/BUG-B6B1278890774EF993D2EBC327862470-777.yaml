@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T19:27:09.919605735Z
+modified_at: 2026-12-27T19:36:26.237453007Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -295,6 +295,12 @@ comments:
   modified_at: 2026-12-27T19:27:09.919605735Z
   session_id: 01a2b879c82c
   harness_version: codex-cli 0.167.0
+- id: 01a2b901-177d-7252-8f21-5aacfb43e04e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3054-signals` at head `be3bd624f39c20de2c886f3063e7671a3111d14d`.'
+  created_at: 2026-12-27T19:36:26.237449166Z
+  modified_at: 2026-12-27T19:36:26.237449166Z
+  session_id: 01a2b879c82c
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
