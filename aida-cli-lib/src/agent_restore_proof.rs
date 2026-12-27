@@ -156,6 +156,7 @@ fn restore_identity(row: &AgentRegistryEntry) -> (Option<&str>, Option<&str>) {
     };
     if row.source != "agent-launcher"
         || !is_repo_scoped_role(seat)
+        || recorded.0.is_some_and(is_repo_scoped_role)
         || recorded.0.map(mail_key) == Some(mail_key(seat))
     {
         return recorded;
@@ -173,6 +174,7 @@ fn restore_identity(row: &AgentRegistryEntry) -> (Option<&str>, Option<&str>) {
 /// An exact ID takes precedence. A handle or `latest` (within `role` if given)
 /// must not silently skip a newer launch, even if that launch ended.
 // trace:BUG-3057 | ai:codex
+// trace:BUG-3051 | ai:codex
 pub(crate) fn find_restore_row<'a>(
     rows: &'a [AgentRegistryEntry],
     vendor: &str,
@@ -180,37 +182,54 @@ pub(crate) fn find_restore_row<'a>(
     role: Option<&str>,
 ) -> Result<&'a AgentRegistryEntry, String> {
     let key = |value: Option<&str>| value.map(mail_key);
-    let wanted = |row: &&AgentRegistryEntry| match target {
+    let wanted = |row: &AgentRegistryEntry| match target {
         "latest" => role.is_none_or(|role| key(restore_identity(row).0) == key(Some(role))),
         _ => key(row.name.as_deref()) == key(Some(target)),
     };
     let missing = || format!("no {vendor} session with a conversation matches `{target}`");
-    let mut rows = rows.iter().filter(|row| row.agent_type == vendor);
-    if let Some(exact) = rows.clone().find(|row| row.id == target) {
-        return conversation(exact).map(|_| exact).ok_or_else(missing);
+    let later = |row: &AgentRegistryEntry, old: Option<&AgentRegistryEntry>| {
+        old.is_none_or(|old| row.started_at >= old.started_at)
+    };
+    let (mut chosen, mut blocker) = (None, None);
+    for row in rows.iter().filter(|row| row.agent_type == vendor) {
+        if row.id == target {
+            return conversation(row).map(|_| row).ok_or_else(missing);
+        }
+        let matches = wanted(row);
+        if matches && conversation(row).is_some() {
+            if later(row, chosen) {
+                chosen = Some(row);
+            }
+        } else if row.source == "agent-launcher"
+            && (matches
+                || target == "latest" && role.is_some() && key(row.seat.as_deref()) == key(role))
+            && later(row, blocker)
+        {
+            blocker = Some(row);
+        }
     }
-    let matches = rows.filter(wanted);
-    let chosen = matches
-        .clone()
-        .filter(|row| conversation(row).is_some())
-        .max_by_key(|row| row.started_at)
-        .ok_or_else(missing)?;
-    if let Some(newer) = matches
-        .filter(|row| {
-            row.source == "agent-launcher"
-                && row.started_at > chosen.started_at
-                && conversation(row).is_none()
-        })
-        .max_by_key(|row| row.started_at)
+    if let Some(newer) =
+        blocker.filter(|row| chosen.is_none_or(|old| row.started_at > old.started_at))
     {
         use aida_core::work_binding::shell_quote;
+        let gap = wanted(newer);
+        let reason = if gap {
+            "has no conversation recorded".into()
+        } else {
+            format!("has recorded role {:?} and seat {:?}; its role and seat differ, so it is not taken",
+                newer.role.as_deref().unwrap_or(""), newer.seat.as_deref().unwrap_or(""))
+        };
+        let started = newer.started_at.to_rfc3339();
+        let text = format!("row {} started at {started} {reason}", newer.id);
+        let Some(chosen) = chosen else {
+            return Err(if gap { missing() } else { text });
+        };
         return Err(format!(
-            "row {} started at {} has no conversation recorded; to restore older row {} started at {}, run `aida agent new {} --rotate --resume {}`",
-            newer.id, newer.started_at.to_rfc3339(), chosen.id, chosen.started_at.to_rfc3339(),
-            shell_quote(vendor), shell_quote(&chosen.id)
+            "{text}; to restore older row {} started at {}, run `aida agent new {} --rotate --resume {}`",
+            chosen.id, chosen.started_at.to_rfc3339(), shell_quote(vendor), shell_quote(&chosen.id)
         ));
     }
-    Ok(chosen)
+    chosen.ok_or_else(missing)
 }
 
 /// What a restore asks besides its target; each differing value refuses.
@@ -914,6 +933,119 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn bug_3051_restore_refuses_newer_seat_launches() {
+        let old = talking("old", 1, "prod-1", "product", 1);
+        for role in ["implementer", "advisor"] {
+            let mut newer = damaged("new", 3);
+            newer.name = Some("roadmap".into());
+            newer.role = Some(role.into());
+            newer.current_spec = (role == "implementer").then(|| "S".into());
+            let reason = format!("row new started at 2026-12-25T00:00:03+00:00 has recorded role \"{role}\" and seat \"product\"; its role and seat differ, so it is not taken");
+            let full = format!("{reason}; to restore older row old started at 2026-12-25T00:00:01+00:00, run `aida agent new claude --rotate --resume old`");
+            for conversation in [true, false] {
+                if !conversation {
+                    newer.native_session_id = None;
+                }
+                for (rows, expected) in [
+                    (vec![newer.clone(), old.clone()], &full),
+                    (vec![newer.clone()], &reason),
+                ] {
+                    let tmp = tempfile::tempdir().unwrap();
+                    store(tmp.path(), &rows, &[]);
+                    std::fs::write(tmp.path().join(".aida/config.toml"), "").unwrap();
+                    let ask = RestoreAsk {
+                        role: Some("PRODUCT"),
+                        ..Default::default()
+                    };
+                    let error = restore_checks(tmp.path(), "claude", "latest", &ask)
+                        .unwrap_err()
+                        .to_string();
+                    assert_eq!(&error, expected);
+                    assert!(!error.contains("--resume new"));
+                    if rows.len() == 2 {
+                        let chosen = find_restore_row(&rows, "claude", "old", ask.role).unwrap();
+                        assert_eq!(chosen, &old);
+                        refuse_outside(chosen, "claude", &ask).unwrap();
+                        assert_eq!(
+                            restore_row_role(Some(tmp.path()), "claude", "latest").as_deref(),
+                            conversation.then_some(role)
+                        );
+                    }
+                    if conversation {
+                        for target in ["roadmap", "new"] {
+                            let error = restore_checks(tmp.path(), "claude", target, &ask)
+                                .unwrap_err()
+                                .to_string();
+                            assert!(
+                                error.contains(if role == "advisor" {
+                                    "drop `--role`"
+                                } else {
+                                    "not a repo-wide seat"
+                                }),
+                                "{error}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3051_restore_only_later_launches_of_the_requested_seat_block() {
+        let old = talking("old", 1, "prod-1", "product", 2);
+        let mut other = damaged("other", 3);
+        other.name = Some("roadmap".into());
+        other.seat = Some("advisor".into());
+        let mut mcp = other.clone();
+        mcp.source = "mcp".into();
+        mcp.seat = Some("product".into());
+        let mut earlier = mcp.clone();
+        earlier.source = "agent-launcher".into();
+        earlier.started_at = old.started_at - chrono::Duration::seconds(1);
+        let mut equal = earlier.clone();
+        equal.started_at = old.started_at;
+        let mut vendor = other.clone();
+        vendor.agent_type = "codex".into();
+        vendor.seat = Some("product".into());
+        for ignored in [other, mcp, earlier, equal, vendor] {
+            let rows = [ignored, old.clone()];
+            assert_eq!(
+                find_restore_row(&rows, "claude", "latest", Some("product")),
+                Ok(&old)
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3051_restore_names_the_newest_blocker_with_its_reason() {
+        let old = talking("old", 1, "prod-1", "product", 1);
+        let mut gap = damaged("gap", 2);
+        gap.native_session_id = None;
+        let mut mismatch = damaged("new", 3);
+        mismatch.name = Some("roadmap".into());
+        mismatch.seat = Some(" Product ".into());
+        let mut rows = vec![mismatch, old, gap];
+        let refusal = |rows: &[AgentRegistryEntry]| {
+            find_restore_row(rows, "claude", "latest", Some("PRODUCT")).unwrap_err()
+        };
+        let text = refusal(&rows);
+        assert!(
+            text.starts_with("row new started at") && text.contains("role and seat differ"),
+            "{text}"
+        );
+        rows[2].started_at += chrono::Duration::seconds(2);
+        assert_eq!(refusal(&rows), "row gap started at 2026-12-25T00:00:04+00:00 has no conversation recorded; to restore older row old started at 2026-12-25T00:00:01+00:00, run `aida agent new claude --rotate --resume old`");
+        for n in (1..=1000).rev() {
+            let mut row = rows[0].clone();
+            row.id = format!("row-{n}");
+            row.started_at += chrono::Duration::seconds(n);
+            rows.push(row);
+        }
+        assert!(refusal(&rows).starts_with("row row-1000 started at"));
+    }
+
+    #[test]
     fn bug_3051_restore_requires_all_the_launcher_evidence() {
         let base = damaged("r", 3);
         let mut lane = base.clone();
@@ -925,7 +1057,9 @@ pub(crate) mod tests {
         integration.name = Some("claude-integration-03".into());
         let mut equal = base.clone();
         equal.role = Some("PRODUCT".into());
-        for entry in [lane, mcp, integration, equal] {
+        let mut padded = base.clone();
+        padded.role = Some(" Product ".into());
+        for entry in [lane, mcp, integration, equal, padded] {
             let rows = std::slice::from_ref(&entry);
             assert!(find_restore_row(rows, "claude", "latest", entry.role.as_deref()).is_ok());
             let error = refuse_outside(&entry, "claude", &RestoreAsk::default()).unwrap_err();
@@ -966,10 +1100,14 @@ pub(crate) mod tests {
         by_seat.seat = Some("product".into());
         let mut overwritten = chosen.clone();
         overwritten.role = Some("advisor".into());
+        overwritten.current_spec = None;
+        let mut seat_holder = by_seat.clone();
+        seat_holder.role = Some("integrator".into());
         let mut other_overwritten = damaged("other", 4);
         other_overwritten.role = Some("advisor".into());
         let mut advisor = row("chosen", 3, "advisor", "advisor");
         advisor.native_session_id = chosen.native_session_id.clone();
+        other_overwritten.started_at = advisor.started_at - chrono::Duration::seconds(1);
         for (selected, other, pid, reason) in [
             (
                 chosen.clone(),
@@ -984,6 +1122,7 @@ pub(crate) mod tests {
                 "holds the same seat",
             ),
             (chosen, by_seat, 4, "holds the same seat"),
+            (overwritten.clone(), seat_holder, 4, "holds the same seat"),
             (
                 overwritten,
                 row("other", 4, "other", "advisor"),
@@ -993,7 +1132,11 @@ pub(crate) mod tests {
             (advisor, other_overwritten, 4, "holds the same seat"),
         ] {
             store(tmp.path(), &[selected.clone(), other], &[(pid, Alive)]);
-            let role = selected.seat.as_deref().or(selected.role.as_deref());
+            let role = if selected.role.as_deref() == Some("advisor") {
+                Some("advisor")
+            } else {
+                selected.seat.as_deref().or(selected.role.as_deref())
+            };
             let ask = RestoreAsk {
                 role,
                 ..Default::default()
@@ -1030,17 +1173,50 @@ pub(crate) mod tests {
         )
         .unwrap();
         entry.delegate_seats = vec!["reviewer".into()];
-        let ask = RestoreAsk {
-            role: Some("PRODUCT"),
-            ..Default::default()
-        };
-        for spec in [None, Some("S".into())] {
+        let mut older = talking("older", 1, "adv-1", "advisor", 1);
+        older.source = "agent-launcher".into();
+        older.worktree_path = root.into();
+        older.seat = Some("product".into());
+        older.native_session_id = Some("018f0000-0000-7000-8000-000000000002".into());
+        std::fs::write(
+            transcripts.join("018f0000-0000-7000-8000-000000000002.jsonl"),
+            "{}\n",
+        )
+        .unwrap();
+        for (expected, spec) in [
+            ("product", None),
+            ("product", Some("S".into())),
+            ("advisor", None),
+        ] {
             entry.current_spec = spec;
+            entry.role = Some(
+                if expected == "advisor" {
+                    "advisor"
+                } else {
+                    "implementer"
+                }
+                .into(),
+            );
             store(root, std::slice::from_ref(&entry), &[]);
-            for target in ["latest", "claude-product-03"] {
+            let typed = if expected == "product" {
+                "PRODUCT"
+            } else {
+                "advisor"
+            };
+            let mut cases = vec![("latest", Some(typed)), ("claude-product-03", Some(typed))];
+            if expected == "advisor" {
+                store(root, std::slice::from_ref(&older), &[]);
+                cases.push(("claude-product-03", None));
+            }
+            for (target, role) in cases {
+                let ask = RestoreAsk {
+                    role,
+                    seat: (expected == "advisor").then_some("product"),
+                    ..Default::default()
+                };
                 assert_eq!(
                     restore_row_role(Some(root), "claude", target).as_deref(),
-                    Some("product")
+                    Some(expected)
                 );
                 let calls = std::cell::RefCell::new(Vec::new());
                 let (restored, dir) = restore_checks_with(
@@ -1049,14 +1225,14 @@ pub(crate) mod tests {
                     target,
                     &ask,
                     |project, role, rotate| {
-                        assert_eq!((project, role, rotate), (root, Some("product"), true));
+                        assert_eq!((project, role, rotate), (root, Some(expected), true));
                         calls.borrow_mut().push("grant");
                         Ok(())
                     },
                     |project, role, seats| {
                         assert_eq!(
                             (project, role, seats),
-                            (root, Some("product"), entry.delegate_seats.as_slice())
+                            (root, Some(expected), entry.delegate_seats.as_slice())
                         );
                         calls.borrow_mut().push("delegation");
                         Ok(())
@@ -1064,18 +1240,25 @@ pub(crate) mod tests {
                 )
                 .unwrap();
                 assert_eq!(calls.into_inner(), ["grant", "delegation"]);
-                assert_eq!(restored.role.as_deref(), Some("product"));
+                assert_eq!(restored.id, entry.id);
+                assert_eq!(restored.native_session_id, entry.native_session_id);
+                assert_eq!(restored.role.as_deref(), Some(expected));
                 assert_eq!(restored.current_spec, None);
                 let plan = restore_plan(root, restored, dir);
-                assert_eq!(plan.role.as_deref(), Some("product"));
+                assert_eq!(plan.role.as_deref(), Some(expected));
                 assert_eq!(plan.current_spec, None);
-                let original = load_rows(root).unwrap().pop().unwrap();
+                let original = load_rows(root)
+                    .unwrap()
+                    .into_iter()
+                    .find(|row| row.id == entry.id)
+                    .unwrap();
                 assert_eq!(original.role, entry.role);
                 assert_eq!(original.current_spec, entry.current_spec);
             }
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn bug_3051_restore_argv_stops_at_the_product_grant() {
         let tmp = tempfile::tempdir().unwrap();
