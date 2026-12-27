@@ -20,13 +20,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T12:59:54.261654098Z
+modified_at: 2026-12-27T13:07:17.594741025Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0cbd729b
 - deferred-comment:finding-hash:619e1970
 - deferred-comment:finding-hash:63a72de5
 - deferred-comment:finding-hash:894ef0d9
 - deferred-comment:finding-hash:a5ffce08
+- deferred-comment:finding-hash:a6b197ba
 - deferred-comment:finding-hash:eff0854c
 relationships:
 - rel_type:
@@ -199,6 +201,30 @@ comments:
   created_at: 2026-12-27T12:59:54.261650529Z
   modified_at: 2026-12-27T12:59:54.261650529Z
   session_id: 01a2b77611b3
+- id: 01a2b79c-d14a-7f92-80ec-4b2c9708a941
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6b197ba
+
+    from-review:PR-6630
+    Reviewed sha: 502ba3730887f8213bf78cd71981b844cf29e898
+
+    BUG-3038 follow-up. Queue advisor mail, delete it as the sender before registration, then run awaiting as the advisor. The delete marker preserves the sidecar (mailbox_cmd.rs:1168, mailbox_store.rs:347, mailbox.rs:1364). mailbox_logical.rs:2699–2708 and 2847–2857 still count the unbound delivery, while line 3482 suppresses the deleted message. status_awaiting.rs:700 therefore reports one waiting even though inbox displays none. Filter the passive count to displayable pending mail and cover the deleted-only case.
+  created_at: 2026-12-27T13:07:17.450858363Z
+  modified_at: 2026-12-27T13:07:17.450858363Z
+  session_id: 01a2b7960958
+- id: 01a2b79c-d1da-7130-b336-11e4c5fa00f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0cbd729b
+
+    from-review:PR-6630
+    Reviewed sha: 502ba3730887f8213bf78cd71981b844cf29e898
+
+    BUG-3038 follow-up. The seat-only fixture at story_1843_mailbox_view_tests.rs:1561 shows a seat:integration delivery. status_awaiting.rs:700 aggregates it into role_queued, which awaiting_you.rs:2055 and 3429 expose as mail_role_queued and mail.role_queued. A client reading these as role-only counts would report a role delivery for a seat-only queue. Use a name that describes the combined count and cover mixed role and seat mail.
+  created_at: 2026-12-27T13:07:17.594726931Z
+  modified_at: 2026-12-27T13:07:17.594726931Z
+  session_id: 01a2b7960958
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
