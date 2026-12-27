@@ -360,7 +360,9 @@ fn story_4482_the_reset_prompt_shows_reset_alone_and_no_keeps_the_store() {
     let init = "init --force --no-skills --no-hooks --no-agent-config --no-roles";
     let init: Vec<&str> = init.split(' ').collect();
     let to = "To confirm the destructive reset (anything else cancels), type exactly:";
-    let want = format!("{to}\n\n    reset\n\n> Cancelled. Store untouched.\n");
+    let note =
+        "  Note: see your settings with `aida config show`; change them in .aida/config.toml.\n";
+    let want = format!("{to}\n\n    reset\n\n> Cancelled. Store untouched.\n{note}");
     assert_eq!(from_prompt(&run(&init, "no\n")), want);
     assert!(String::from_utf8_lossy(&run(&["list"], "").stdout).contains("Kept"));
 }
