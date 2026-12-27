@@ -2384,6 +2384,7 @@ fn bug_2839_ac2a_r1_session_owner_across_replicas() {
         peek: true,
         unread: false,
         recent_read_tail: 0,
+        no_limit: false,
     };
     let id = || "r1-conflict".to_string();
     let read = MailboxCommand::Read {

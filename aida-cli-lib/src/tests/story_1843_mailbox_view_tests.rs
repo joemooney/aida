@@ -859,6 +859,7 @@ fn inbox_cmd() -> crate::cli::MailboxCommand {
         peek: false,
         unread: false,
         recent_read_tail: 5,
+        no_limit: false,
     }
 }
 

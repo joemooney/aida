@@ -690,6 +690,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             peek,
             unread,
             recent_read_tail,
+            no_limit,
         } => {
             // trace:BUG-2892 | ai:codex
             let finish = |incomplete| {
@@ -759,6 +760,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                             *archived,
                             *unread,
                             *recent_read_tail,
+                            *no_limit,
                             project_root,
                         )
                     }
@@ -776,7 +778,16 @@ pub(crate) fn handle_mailbox_command<'a>(
             if let Some(note) = view.missing_sidecar_note() {
                 eprintln!("{note}");
             }
-            let inbox = select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
+            let mut inbox =
+                select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
+            // Rows left out here are neither printed nor marked seen below.
+            // trace:BUG-3040 | ai:claude
+            let left_out = keep_newest_unread(
+                &mut inbox,
+                *archived || *no_limit,
+                |r| crate::mailbox_view::ReadState::of(r) == crate::mailbox_view::ReadState::Unread,
+                |r| r.message.timestamp,
+            );
             // Display separately from the rows used to plan and finish the read.
             // trace:BUG-2892 | ai:codex
             let unchecked = if !archived && matches!(caller, MailboxCaller::Cli) {
@@ -888,6 +899,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 };
                 print_mailbox_line_tagged(&record.message, tag);
             }
+            print_left_out(left_out);
             print_unchecked();
             if *peek {
                 println!(
@@ -2111,6 +2123,7 @@ fn inspect_inbox(
     archived: bool,
     unread: bool,
     recent_read_tail: usize,
+    no_limit: bool,
     project_root: &std::path::Path,
 ) -> Result<()> {
     use aida_core::mailbox::{default_inbox_view_read_by, inbox_for, Message};
@@ -2136,6 +2149,12 @@ fn inspect_inbox(
     if archived {
         rows.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.id.cmp(&b.id)));
     }
+    let left_out = keep_newest_unread(
+        &mut rows,
+        archived || no_limit,
+        |m| !evidence.read_by(who, m),
+        |m| m.timestamp,
+    );
     warn_partial_evidence(&evidence);
     println!(
         "{} {}",
@@ -2149,7 +2168,39 @@ fn inspect_inbox(
     for m in rows {
         print_mailbox_line(m);
     }
+    print_left_out(left_out);
     Ok(())
+}
+
+/// How many unread messages one inbox call shows: a session keeps only part
+/// of a long output, and what it did not see must not count as read.
+// trace:BUG-3040 | ai:claude
+const UNREAD_PER_CALL: usize = 50;
+
+/// Drop all but the newest [`UNREAD_PER_CALL`] unread rows, keeping the order
+/// of the view and its read rows. Returns how many were dropped.
+// trace:BUG-3040 | ai:claude
+fn keep_newest_unread<T>(
+    rows: &mut Vec<T>,
+    no_limit: bool,
+    unread: impl Fn(&T) -> bool,
+    sent_at: impl Fn(&T) -> i64,
+) -> usize {
+    if no_limit {
+        return 0;
+    }
+    let mut new: Vec<usize> = (0..rows.len()).filter(|&i| unread(&rows[i])).collect();
+    new.sort_by_key(|&i| std::cmp::Reverse(sent_at(&rows[i])));
+    let dropped: std::collections::HashSet<_> = new.into_iter().skip(UNREAD_PER_CALL).collect();
+    let mut index = 0..;
+    rows.retain(|_| !dropped.contains(&index.next().unwrap()));
+    dropped.len()
+}
+
+fn print_left_out(count: usize) {
+    if count > 0 {
+        println!("  {count} older unread not shown; `--no-limit` shows all");
+    }
 }
 
 /// The recipient a reply without `--to` goes to. A parent sent from a named
@@ -2523,6 +2574,7 @@ mod tests {
             peek: false,
             unread: true,
             recent_read_tail: 0,
+            no_limit: false,
         };
         const BODY: &str = "You were mentioned on a private fixture";
         const ID: &str = "private-message";
@@ -3246,6 +3298,7 @@ mod tests {
                     peek: false,
                     unread: false,
                     recent_read_tail: 5,
+                    no_limit: false,
                 },
                 &store,
             );
@@ -3627,6 +3680,7 @@ mod tests {
                 peek: false,
                 unread: false,
                 recent_read_tail: 5,
+                no_limit: false,
             },
             &store,
         )
