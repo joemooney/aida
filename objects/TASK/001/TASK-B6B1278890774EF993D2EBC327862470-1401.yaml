@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-18T23:38:34.124639044Z
+modified_at: 2026-12-27T12:59:54.370259492Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -590,6 +590,14 @@ comments:
   modified_at: 2026-12-18T23:38:34.124639044Z
   session_id: 01a28b65-00ed-7ae0-8286-a105b0c3b289
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2b796-0f6d-7510-9a53-a6752336fded
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 05:59): dropped, the manual step it should remove no longer occurs.
+    Why: 0 repair reservations; the journal was last written on 2026-12-06. Evidence: 1,156 lane logs of 2026-12-11 to 12-27 on the lane host, searched for the failure text. It was meant as an interim fix and is permission code, so it should not be added without need. The commits stay in the branch archive.
+  created_at: 2026-12-27T12:59:54.370259492Z
+  modified_at: 2026-12-27T12:59:54.370259492Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
