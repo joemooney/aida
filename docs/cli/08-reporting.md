@@ -548,7 +548,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 **Key options (rationale only).**
 - JSON output — emit the same AC-to-test map and gap lists for scripts or gates when that surface is available.
 
-**Gotchas.** Explicit labels in `## Acceptance` are the most stable IDs (`A1.`, `AC3:`, etc.). Unlabeled criteria get content-hash IDs, which are stable across reorder but change when the criterion text changes; label important criteria when tests will trace them for a long time.
+**Gotchas.** In `## Acceptance`, follow an explicit label with `.` or `:`, whitespace and nonempty text, as in `A1. Save the file` or `AC3: Show the result`. Unlabeled criteria such as `README.md exists` get content-hash IDs that survive reordering and change when the normalized text changes.
 
 **Chains with** — `aida show <ID>` for the contract, then test edits adding criterion-qualified trace comments, then `aida criteria <ID> --json` for a scriptable gap check.
 
