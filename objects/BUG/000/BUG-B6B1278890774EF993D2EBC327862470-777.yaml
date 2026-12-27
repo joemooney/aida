@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T21:42:49.647209760Z
+modified_at: 2026-12-27T21:42:52.198789894Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -373,6 +373,15 @@ comments:
   created_at: 2026-12-27T21:41:27.018332452Z
   modified_at: 2026-12-27T21:41:27.018332452Z
   session_id: 01a2b96f88d4
+- id: 01a2b974-d90a-7c61-8014-c1287fa3f3e5
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 14:55): part 1 only writes lines; the new identity checks before sending and the search for the main checkout are taken out again. The agent's number goes into the log instead of the launcher's output.
+    Why: every blocking finding of the last three reviews was about these additions, none about the log line itself. A log must not change whether a signal is sent.
+    Source: review of PR 6635 at 620a2cd8.
+  created_at: 2026-12-27T21:42:52.198789894Z
+  modified_at: 2026-12-27T21:42:52.198789894Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
