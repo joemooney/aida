@@ -6,14 +6,14 @@ description: |
   When the drain cannot merge a pull request because its head is behind, the hint in `aida-cli-lib/src/auto_complete.rs` (`FailureKind::BehindBase`) says "behind main" and "tests it on the current main". A pull request to another base branch gets the same text. Found by the review of #6628; not new.
 
   ## Acceptance Criteria
-  - [ ] The hint names the base branch of the pull request.
-  - [ ] For a pull request to `main` the text stays as it is.
+  - [x] The hint names the base branch of the pull request.
+  - [x] For a pull request to `main` the text stays as it is.
 status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T14:17:59.231965866Z
+modified_at: 2026-12-27T14:32:28.578553422Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:da1b37dd
@@ -158,6 +158,24 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b7ea-cea2-7ff0-95a7-cbacf7f58e2b
+  author: joe
+  timestamp: 2026-12-27T14:32:28.578119834Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      When the drain cannot merge a pull request because its head is behind, the hint in `aida-cli-lib/src/auto_complete.rs` (`FailureKind::BehindBase`) says "behind main" and "tests it on the current main". A pull request to another base branch gets the same text. Found by the review of #6628; not new.
+
+      ## Acceptance Criteria
+      - [ ] The hint names the base branch of the pull request.
+      - [ ] For a pull request to `main` the text stays as it is.
+    new_value: |
+      When the drain cannot merge a pull request because its head is behind, the hint in `aida-cli-lib/src/auto_complete.rs` (`FailureKind::BehindBase`) says "behind main" and "tests it on the current main". A pull request to another base branch gets the same text. Found by the review of #6628; not new.
+
+      ## Acceptance Criteria
+      - [x] The hint names the base branch of the pull request.
+      - [x] For a pull request to `main` the text stays as it is.
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
