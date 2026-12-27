@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
-modified_at: 2026-12-19T11:55:13.810598888Z
+modified_at: 2026-12-27T13:03:53.400386504Z
 req_type: Story
 comments:
 - id: 01a2620c-cdcb-7261-9fba-1aca26fffd18
@@ -65,6 +65,12 @@ comments:
   content: 'Product read-only control at current main. The current presenter remained valid with an identical observed expiry across two checks. role expiry --refuse-within 1s returned 0 silently, while the same grant with --refuse-within 100h returned 3 and a refusal diagnostic. Current validity and remaining launch budget are separate facts: a valid presenter may still have too little time for the selected launch window. Add a fixed-clock fixture with a valid child and parent, and assert both sides of the threshold without conflating it with expired or unverified authority. The first read-only slice preserves existing refusal behavior. No grant or mandate operation ran.'
   created_at: 2026-12-19T11:55:13.810598888Z
   modified_at: 2026-12-19T11:55:13.810598888Z
+- id: 01a2b799-b5d8-7720-a0b1-367f73c8a7bc
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:02): kept. Strict; sketch and signature before code. Renewal stays an act of a person at a terminal.'
+  created_at: 2026-12-27T13:03:53.400386504Z
+  modified_at: 2026-12-27T13:03:53.400386504Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a24661-59f4-7dd2-8726-7e125d71ba07
   author: joe
