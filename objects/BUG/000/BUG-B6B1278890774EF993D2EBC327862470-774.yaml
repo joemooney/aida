@@ -15,12 +15,12 @@ description: |-
   - [ ] `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:59:48.204254311Z
+modified_at: 2026-12-27T18:59:52.022724980Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -276,6 +276,12 @@ comments:
   created_at: 2026-12-27T18:59:48.204254311Z
   modified_at: 2026-12-27T18:59:48.204254311Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b8df-9c56-79c1-b98a-f09763b1333f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 | BUG-3051 | FAIL. A valid explicit handle can cause a rotating restore to select the wrong conversation and role. The completing title and sole commit both end in (BUG-3051). The spec is Done. If the PR remains partial, the advisor must return it to In Progress before landing because BUG-2696 can complete a Done spec on a Refs landing.. No triage reason was given.'
+  created_at: 2026-12-27T18:59:52.022718679Z
+  modified_at: 2026-12-27T18:59:52.022718679Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
@@ -393,6 +399,14 @@ history:
       - [ ] `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it.
 
       Strict (launch and restore). Reported in handoff ho-d1a1650f.
+- id: 01a2b8df-9c56-79c1-b98a-f0818efe41fc
+  author: joe
+  timestamp: 2026-12-27T18:59:52.022708842Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
@@ -401,19 +415,3 @@ filed_at:
   aida_build_sha: 891a91659d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 | BUG-3051 | FAIL. A valid explicit handle can cause a rotating restore to select the wrong conversation and role. The completing title and sole commit both end in (BUG-3051). The spec is Done. If the PR remains partial, the advisor must return it to In Progress before landing because BUG-2696 can complete a Done spec on a Refs landing.
-
-    Worksheet and supplied untraced criteria
-    BUG-b6b1278890774ef993d2ebc327862470-774.accc9b1d verified by pinned main's agent_registry.rs:843 guard and the landed launcher heartbeat and two-server tests in PR 6634, plus the operator's live check in BUG-3051 comment 11. The current diff has no MCP test.
-    BUG-b6b1278890774ef993d2ebc327862470-774.ac92181a unverified. The six new restore tests cover generated product handles, including no spec, a stale spec, original holder checks and grant refusal. Explicit names can both defeat recovery and falsely trigger it.
-    BUG-b6b1278890774ef993d2ebc327862470-774.ac21a2e5 unverified. The new gap test names the newer generated row without a conversation. Role-filtered latest can still silently skip a newer session with a conversation.
-
-    BUG-3051 bug protocol, the PR touches at least one test file — met by six inline tests in agent_restore_proof.rs. The implementer reported six passing restore tests, 26 passing STORY-HOME-1158 tests and 18 failed mutations. CI pending at review time. Source review only. Reviewed all 17,444 bytes against main 17b5e7b1f775c43969bcbff0b590ffe059d928e3 and checked attribution against merge base b298c35b548d26e40d9b9ad8e534eef5029ccf35. Neither intervening commit changed the relevant launch, handle or restore code.
-  recovery_hint: address the review findings, move BUG-3051 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T18:58:33.182410644Z
