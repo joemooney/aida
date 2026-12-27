@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T17:26:59.861618786Z
+modified_at: 2026-12-27T17:27:56.040485144Z
 req_type: Story
 tags:
 - architecture
@@ -1999,6 +1999,23 @@ comments:
   created_at: 2026-12-27T17:26:59.861615158Z
   modified_at: 2026-12-27T17:26:59.861615158Z
   session_id: 01a2b884cdfa
+- id: 01a2b88b-7306-7292-ad98-8f637fa6f8d4
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 10:30): one repair round for PR 6638, exactly these points. Everything else in the PR stays as it is.
+    Why: the review found two things that work on main and would break (rollback of an incomplete generation, protection of an installed server link), and some texts that are not true.
+
+    1. scripts/check-doc-links.py: the exception for the archived page works without Git history: a fixed list of the exact targets in the script or beside it, no `git cat-file` on an old commit. Test it in a folder without history.
+    2. disk_emergency.rs: the installed `aida-server` link stays on the never-delete list, as on main, and `aida-porcelain` is added. Test: an installed link into an old build folder; the folder is not deleted. Must fail without the entry.
+    3. dev_build.rs, rollback: an incomplete prev/ is refused before anything changes, as on main. Complete is: `aida` and `aida-porcelain`; or, for generations from before the porcelain, `aida` and `aida-server`. Check BEFORE the retired name is filtered out. The refusal test that was removed (a prev/ with only `aida`) comes back, beside the new success case.
+    4. The first promotion after the landing: no program change. Only the machines that build AIDA from source are concerned; the old builder needs `target/agent/aida-server` once. Add two sentences to docs/cli/11-dev.md: what the error looks like ("build finished but .../aida-server is missing") and the way out (`target/agent/aida dev build`). The two machines are looked after by the seats. This is accepted, not open.
+    5. `--server` / AIDA_SERVER: nothing in AIDA reads it any more. The help text, docs/environment-variables.md and the comment in cmdkit.rs say so: "No longer used by AIDA; accepted so that old scripts do not fail." Its removal is a later part. Help golden with it.
+    6. aida-core/README.md, team.rs, mailbox.rs: aida-web has its OWN copy of the crate; shared are only the file formats on disk. A change here does not reach aida-web by itself.
+
+    Upgrade from the published 0.17.0 is BUG-3058 and not part of this PR.
+  created_at: 2026-12-27T17:27:56.040485144Z
+  modified_at: 2026-12-27T17:27:56.040485144Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
