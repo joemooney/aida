@@ -12,12 +12,12 @@ description: |
   - [ ] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
   - [ ] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
   - [ ] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T06:37:22.787907370Z
+modified_at: 2026-12-27T06:37:30.675293450Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -381,6 +381,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b637-f7de-7d01-b3b4-b4dfba6a7b1f
+  author: joe
+  timestamp: 2026-12-27T06:37:30.974959894Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
@@ -389,3 +397,6 @@ filed_at:
   aida_build_sha: 56165b5554f
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  reopened_at_sha: 1c5ff623abfd612f2ae60c9bef79d50265d8017b
