@@ -1,5 +1,6 @@
 id: 01a2b8a3-c2b9-7ad1-b86f-e15b6770eae7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-769
+agreed_id: STORY-4626
 title: 'Review PR-6640: [AI:codex] fix(mailbox): exclude deleted mail from queued deliveries (BUG-3049)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b852`) for branch `bug-3049-deleted-queued-mail`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T17:55:02.954363458Z
   session_id: 01a2b8529cea
+  changes: []
+- id: 01a2b8a7-43da-7de3-9f56-a6946ea61a7b
+  author: joe
+  timestamp: 2026-12-27T17:58:19.354178607Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
