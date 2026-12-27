@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T17:42:17.832215459Z
+modified_at: 2026-12-27T17:43:36.876941035Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -58,6 +58,12 @@ comments:
   content: Implementer push 04b762788551 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T17:41:14.824083935Z
   modified_at: 2026-12-27T17:41:14.824083935Z
+  session_id: 01a2b8511aa9
+- id: 01a2b899-ccac-7312-9bb3-345e361d5827
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3052-index-rollback` at head `04b762788551f7ccd1035d7803cb09d69959f899`.'
+  created_at: 2026-12-27T17:43:36.876937555Z
+  modified_at: 2026-12-27T17:43:36.876937555Z
   session_id: 01a2b8511aa9
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
