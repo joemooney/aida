@@ -10,12 +10,12 @@ description: |
   - AC2: Autoland launches no rework lane for a PR whose branch has a push or a live seat lease newer than the red run, and logs why it skipped.
   - AC3: Autoland honours the fleet-wide one-spec-at-a-time order when it's in force (a setting, default unchanged), and logs the skip.
   - AC4: Tests for AC1 (a general advisor comment present, no rework ruling: the brief has only the CI failure) and AC2.
-status: InProgress
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:34:44.122792027Z
-modified_at: 2026-12-27T13:05:43.420579552Z
+modified_at: 2026-12-27T13:06:09.852805076Z
 req_type: Bug
 comments:
 - id: 01a2a414-79ea-7c90-92ec-bdabd671989c
@@ -66,6 +66,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b79b-c93c-7471-9bd2-983b190fd0a5
+  author: joe
+  timestamp: 2026-12-27T13:06:09.852797494Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main
@@ -75,3 +83,6 @@ filed_at:
   vendor: claude
   session: 01a29f27-99db-7392-a5c9-05076cebbb94
   harness_version: 2.1.356 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T13:06:09.694925063Z
