@@ -1342,7 +1342,7 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let mut budget = Budget::new(&limits);
     assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
     assert_eq!(budget.retained_entries_left, Some(0));
-    assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    assert!(read_source(&r.store, &["mailbox"], Some(&mut budget)).is_ok());
     // Without its own count the retained listing stops where the shared one
     // ends, so receipts are still checked.
     put(&r.main, &message("direct", "t", "me", 3));
@@ -1553,6 +1553,71 @@ fn bug_3032_limits(count: usize) -> ReadLimits {
     let mut limits = ReadLimits::passive(Duration::from_secs(60));
     limits.passive.as_mut().unwrap().files_left = count;
     limits
+}
+
+// trace:BUG-3032 | ai:codex
+#[test]
+fn bug_3032_late_retained_discovery_uses_full_deadline() {
+    let r = repo();
+    bug_3032_put(&r.main, 1, 1_700_000_000);
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let mut limits = bug_3032_limits(1);
+    // Simulate 410 ms into the 500 ms window, then its exact endpoint.
+    let passive = limits.passive.as_mut().unwrap();
+    passive.cutoff = limits.deadline - Duration::from_millis(200);
+    passive.retained_now = Some(limits.deadline - Duration::from_millis(90));
+    let late = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(late.unread_ids(), ["m1"]);
+    limits.passive.as_mut().unwrap().retained_now = Some(limits.deadline);
+    let expired = logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    assert_eq!(expired.inspection_unknown_ids, ["m1"]);
+    assert_eq!(expired.omission_note().as_deref(), Some("1 not checked"));
+    assert!(expired.records.is_empty() && expired.unread_ids().is_empty());
+    assert!(!expired.ack_eligible());
+}
+
+#[test]
+fn bug_3032_salvage_unrelated_corruption() {
+    let r = repo();
+    bug_3032_put(&r.main, 1, 1_700_000_000);
+    let dir = r.sib_a.join(".aida/mailbox");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("unrelated.json"), "bad").unwrap();
+    let ctx = MailboxContext::resolve(&r.main, None).unwrap();
+    let read = || logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(2));
+    assert_eq!(read().unread_ids(), ["m1"]);
+    assert!(!read().complete());
+    std::fs::create_dir(dir.join(".deliveries")).unwrap();
+    std::fs::write(dir.join(".deliveries/m1.json"), "bad").unwrap();
+    assert!(read().unread_ids().is_empty());
+}
+
+#[test]
+fn bug_3032_skipped_replica_state() {
+    let r = repo();
+    let mut mail = message("m", "t", "advisor", 10);
+    mail["subject"] = "original".into();
+    put(&r.main, &mail);
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let read = || logical_snapshot(&ctx, &advisor(), &Query::Inbox, &bug_3032_limits(1));
+    mail["retracted"] = true.into();
+    put(&r.sib_a, &mail);
+    let redacted = read();
+    assert_eq!(
+        redacted.records,
+        snap(&r.main, Some(&r.store), Query::Inbox).records
+    );
+    let visible = &redacted.records[0].message;
+    assert!(visible.retracted && visible.body.is_empty() && visible.subject.is_none());
+    assert_eq!(redacted.not_read, 0);
+    mail["deleted"] = true.into();
+    put_canonical(&r.store, &mail);
+    assert!(read().records.is_empty());
+    std::fs::write(r.sib_a.join(".aida/mailbox/m.json"), "bad").unwrap();
+    std::fs::remove_file(r.store.join("mailbox/m.json")).unwrap();
+    let failed = read();
+    assert!(failed.records.is_empty());
+    assert_eq!(failed.omission_note().as_deref(), Some("1 not read"));
 }
 
 #[test]

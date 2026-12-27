@@ -1800,6 +1800,36 @@ fn bug_3032_role_mail_without_a_record_is_shown_past_the_probe_limit() {
     }
 }
 
+// trace:BUG-3032 | ai:codex
+#[test]
+fn bug_3032_exhausted_role_mail_is_display_only() {
+    let r = mail_repo();
+    for (id, time) in [("first", 1), ("second", 2)] {
+        put_canonical(&r.store, &mail(id, "advisor", time, false));
+    }
+    std::fs::create_dir_all(
+        r.main
+            .join(".git/aida/mail-lifecycle/retained/k/g/data/.deliveries"),
+    )
+    .unwrap();
+    for mut limits in [
+        explicit_limits(),
+        ReadLimits::passive(std::time::Duration::from_secs(60)),
+    ] {
+        limits.max_retained_entries = Some(0);
+        limits.max_retained_probes = 0;
+        let view = read_own_mail(&r.main, &r.store, &operator(), &limits);
+        assert!(view.is_partial());
+        assert!(view.unread().is_empty() && view.records().is_empty());
+        let rows = view.unchecked_receipt_mail();
+        assert_eq!(rows.len(), 2, "{:?}", view.partial_note());
+        assert_eq!(rows[0].id, "second");
+        assert_eq!(rows[1].id, "first");
+        assert!(view.partial_note().unwrap().contains("2 not checked"));
+        assert!(view.inbox_partial_note().unwrap().contains("2 not checked"));
+    }
+}
+
 // Only a complete listing filters the retained probes.
 // trace:BUG-2986 | ai:claude
 #[test]

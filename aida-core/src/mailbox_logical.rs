@@ -87,6 +87,15 @@ pub enum SourceErrorCode {
     CorruptReceipt,
 }
 
+impl SourceErrorCode {
+    fn gone(self) -> bool {
+        matches!(
+            self,
+            Self::WorktreeMissing | Self::WorktreePrunable | Self::CommonGitMismatch
+        )
+    }
+}
+
 /// The checkout the caller is reading from. Never replaced by main or the
 /// store's parent: a pooled checkout without a `.aida-store` alias still
 /// reads its own local mailbox.
@@ -487,8 +496,10 @@ impl<'a> PolicySubject<'a> {
     fn matching_keys(&self, m: &Message) -> Vec<&'a str> {
         self.keys().filter(|k| m.addressed_to(k)).collect()
     }
-    fn sent_by_own(&self, m: &Message) -> bool {
-        self.private.contains(&m.from)
+    fn reaches(&self, m: &Message, own_sent: bool, owned: bool) -> bool {
+        permits_session_mail(m, self.own_session)
+            && ((owned && !self.matching_keys(m).is_empty())
+                || (own_sent && self.private.contains(&m.from)))
     }
     fn role_keys(&self) -> &[String] {
         self.roles
@@ -673,6 +684,8 @@ pub struct ReadLimits {
 struct Passive {
     cutoff: Instant,
     files_left: usize,
+    #[cfg(test)]
+    retained_now: Option<Instant>,
 }
 
 impl ReadLimits {
@@ -683,6 +696,8 @@ impl ReadLimits {
         limits.passive = Some(Passive {
             cutoff: start + allowance * 3 / 5,
             files_left: usize::MAX,
+            #[cfg(test)]
+            retained_now: None,
         });
         limits.max_retained_entries = Some(limits.max_entries);
         limits
@@ -980,6 +995,8 @@ pub struct LogicalSnapshot {
     /// Listed message files skipped by a passive look, across all sources.
     pub not_read: usize,
     pub only_older: bool,
+    /// Display only, never part of the readable or acknowledgeable records.
+    pub unchecked_roles: Vec<Message>,
     /// Visible, reconciled records, oldest first.
     pub records: Vec<SnapshotRecord>,
     /// IDs of visible messages whose replicas disagree; never projected.
@@ -1023,7 +1040,13 @@ pub struct LogicalSnapshot {
 impl LogicalSnapshot {
     pub fn omission_note(&self) -> Option<String> {
         let older = if self.only_older { " older" } else { "" };
-        (self.not_read > 0).then(|| format!("{}{older} not read", self.not_read))
+        let skipped = (self.not_read > 0).then(|| format!("{}{older} not read", self.not_read));
+        let unchecked = (!self.unchecked_roles.is_empty())
+            .then(|| format!("{} not checked", self.unchecked_roles.len()));
+        match (skipped, unchecked) {
+            (Some(a), Some(b)) => Some(format!("{a}, {b}")),
+            (a, b) => a.or(b),
+        }
     }
 
     /// Every inventoried source and receipt was observed, and all selected
@@ -1136,12 +1159,7 @@ impl LogicalSnapshot {
             .is_none_or(|code| code == SourceErrorCode::NotAGitCheckout)
             && self.conflicts.is_empty()
             && self.sources.iter().all(|s| match (&s.kind, &s.status) {
-                (SourceKind::Local(_), SourceStatus::Error(code)) => matches!(
-                    code,
-                    SourceErrorCode::WorktreeMissing
-                        | SourceErrorCode::WorktreePrunable
-                        | SourceErrorCode::CommonGitMismatch
-                ),
+                (SourceKind::Local(_), SourceStatus::Error(code)) => code.gone(),
                 _ => true,
             })
     }
@@ -1196,20 +1214,13 @@ fn snapshot_for_policy(
         let mut limit = None;
         let (path, result) = match root {
             Err((path, code)) => {
-                unsighted |= !matches!(
-                    code,
-                    SourceErrorCode::WorktreeMissing
-                        | SourceErrorCode::WorktreePrunable
-                        | SourceErrorCode::CommonGitMismatch
-                );
+                unsighted |= !code.gone();
                 (path, Err(code))
             }
             Ok(path) => {
-                let result = read_source(&path, &[".aida", "mailbox"], &mut budget);
+                let result = read_source(&path, &[".aida", "mailbox"], Some(&mut budget));
                 limit = budget.limit.take();
-                if result.is_err() && limits.passive.is_some() {
-                    unsighted = true;
-                } else if result.is_err() {
+                if result.is_err() {
                     match read_source_deliveries(&path, &[".aida", "mailbox"], &mut budget) {
                         Ok(sidecars) => salvaged.extend(sidecars),
                         Err(_) => unsighted = true,
@@ -1233,7 +1244,7 @@ fn snapshot_for_policy(
     // carry a `.aida-store` alias to it.
     if let CanonicalCoverage::Store(store) = &ctx.canonical {
         let (status, identity, obs) =
-            observation(read_source(store.path(), &["mailbox"], &mut budget));
+            observation(read_source(store.path(), &["mailbox"], Some(&mut budget)));
         sources.push(SourceReport {
             kind: SourceKind::Canonical(store.path().to_path_buf()),
             limit: budget.limit.take(),
@@ -1242,16 +1253,60 @@ fn snapshot_for_policy(
         });
         observed.push(obs);
     }
-    settle_unstamped_timestamps(&mut observed, local_count);
-    // A sidecar can live in a different checkout from its message.
+    let in_query = |id: &str, thread: &str| match query {
+        Query::Inbox | Query::Addressable => true,
+        Query::ExactId(want) => id == want,
+        Query::Thread(want) => thread == want,
+    };
+    // trace:BUG-3032 | ai:codex
     if limits.passive.is_some() {
         let ids: HashSet<_> = observed
             .iter()
             .flatten()
-            .flat_map(|s| s.messages.iter().map(|m| m.message.id.as_bytes().to_vec()))
+            .flat_map(|s| &s.messages)
+            .filter(|m| in_query(&m.message.id, &m.message.thread_id))
+            .filter(|m| audience.reaches(&m.message, query.includes_own_sent(), true))
+            .map(|m| m.message.id.as_bytes().to_vec())
             .collect();
+        budget.skipped.retain(|id| !ids.contains(id));
+        for (source, report) in observed.iter_mut().zip(&sources) {
+            if !matches!(report.status, SourceStatus::Error(code) if !code.gone()) {
+                continue;
+            }
+            if source.is_none() {
+                let (path, components): (&Path, &[&str]) = match &report.kind {
+                    SourceKind::Local(path) => (path, &[".aida", "mailbox"]),
+                    SourceKind::Canonical(path) => (path, &["mailbox"]),
+                };
+                *source = read_source(path, components, None).ok().flatten();
+            }
+            let Some(source) = source else {
+                budget.skipped.extend(ids.iter().cloned());
+                budget.newest_skipped = i128::MAX;
+                break;
+            };
+            let mut missing = ids.clone();
+            for m in &source.messages {
+                missing.remove(m.message.id.as_bytes());
+            }
+            for id in missing {
+                match read_message(source, &[&id[..], b".json"].concat(), &mut budget) {
+                    Ok(None) => (),
+                    Ok(Some(copy)) if copy.message.id.as_bytes() == id => {
+                        source.messages.push(copy)
+                    }
+                    _ => {
+                        budget.skipped.insert(id);
+                        budget.newest_skipped = i128::MAX;
+                    }
+                }
+            }
+        }
         for (source, report) in observed.iter_mut().zip(&mut sources) {
             let Some(source) = source else { continue };
+            source
+                .messages
+                .retain(|m| !budget.skipped.contains(m.message.id.as_bytes()));
             if let Err(code) = read_deliveries(source, Some(&ids), &mut budget) {
                 report.status = SourceStatus::Error(code);
                 report.limit = budget.limit.take();
@@ -1260,11 +1315,7 @@ fn snapshot_for_policy(
         }
     }
 
-    let in_query = |id: &str, thread: &str| match query {
-        Query::Inbox | Query::Addressable => true,
-        Query::ExactId(want) => id == want,
-        Query::Thread(want) => thread == want,
-    };
+    settle_unstamped_timestamps(&mut observed, local_count);
     let mut anchor = AnchorEvidence::new(
         ctx.repository.as_ref().map(|r| r.path()),
         limits.receipt_reserve_bytes,
@@ -1319,6 +1370,7 @@ fn snapshot_for_policy(
     }
     let mut receipts = ReceiptCache::default();
     let mut out_records = Vec::with_capacity(records.len());
+    let mut unchecked_roles = Vec::new();
     for (mut message, provenance) in records {
         let delivered_to = match delivered.get(&message.id) {
             Some(DeliveryGate::Owned(uuid, _)) if !audience.matching_keys(&message).is_empty() => {
@@ -1361,6 +1413,12 @@ fn snapshot_for_policy(
             message.body.clear();
             message.subject = None;
         }
+        if delivered.get(&message.id) == Some(&DeliveryGate::Unchecked) {
+            if !message.archived && read == ReadEvidence::Unread && matches!(query, Query::Inbox) {
+                unchecked_roles.push(message);
+            }
+            continue;
+        }
         out_records.push(SnapshotRecord {
             message,
             provenance,
@@ -1374,8 +1432,8 @@ fn snapshot_for_policy(
         out_records.reverse();
     }
     let mut snapshot = LogicalSnapshot {
-        not_read: budget.not_read,
-        only_older: budget.not_read > 0
+        not_read: budget.skipped.len(),
+        only_older: !budget.skipped.is_empty()
             && observed
                 .iter()
                 .flatten()
@@ -1383,6 +1441,7 @@ fn snapshot_for_policy(
                 .map(|m| i128::from(m.message.timestamp) * 1_000_000)
                 .min()
                 .is_some_and(|oldest| budget.newest_skipped <= oldest),
+        unchecked_roles,
         records: out_records,
         history_truncated: false,
         non_archived_history_truncated: false,
@@ -1696,7 +1755,7 @@ fn observation(
 
 struct Budget {
     passive: Option<Passive>,
-    not_read: usize,
+    skipped: HashSet<Vec<u8>>,
     newest_skipped: i128,
     limit: Option<ReadLimit>,
     deadline: Instant,
@@ -1714,7 +1773,7 @@ impl Budget {
     fn new(limits: &ReadLimits) -> Self {
         Self {
             passive: limits.passive,
-            not_read: 0,
+            skipped: HashSet::new(),
             newest_skipped: i128::MIN,
             limit: None,
             deadline: limits.deadline,
@@ -1757,6 +1816,14 @@ impl Budget {
             } else {
                 *left -= 1;
             }
+        }
+        #[cfg(test)]
+        if self
+            .passive
+            .and_then(|p| p.retained_now)
+            .is_some_and(|now| now >= self.deadline)
+        {
+            return Err(SourceErrorCode::OverBudget);
         }
         if self.expired() {
             Err(SourceErrorCode::OverBudget)
@@ -2273,6 +2340,7 @@ struct ObservedMessage {
 
 struct ObservedSource {
     skipped: bool,
+    mailbox_path: PathBuf,
     mailbox: PinnedDir,
     identity: SourceIdentity,
     messages: Vec<ObservedMessage>,
@@ -2415,14 +2483,13 @@ fn read_source_deliveries(
     components: &[&str],
     budget: &mut Budget,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
-    let mut dir = PinnedDir::open_root(root)?;
-    for component in components.iter().copied().chain([DELIVERIES_DIR]) {
-        match dir.child_dir(component)? {
-            Some(child) => dir = child,
-            None => return Ok(Vec::new()),
-        }
+    let Some(source) = read_source(root, components, None)? else {
+        return Ok(Vec::new());
+    };
+    match source.mailbox.child_dir(DELIVERIES_DIR)? {
+        Some(dir) => read_sidecars(&dir, None, budget),
+        None => Ok(Vec::new()),
     }
-    read_sidecars(&dir, None, budget)
 }
 
 // The per-file and entry caps bound the extra physical input to one stamp per entry.
@@ -2455,12 +2522,11 @@ fn message_files(
     files
 }
 
-/// Read every top-level `*.json` message under `root/<components…>`.
-/// `Ok(None)` when the mailbox directory (or an ancestor) does not exist.
+/// Pin the mailbox, scanning all messages when a budget is supplied.
 fn read_source(
     root: &Path,
     components: &[&str],
-    budget: &mut Budget,
+    budget: Option<&mut Budget>,
 ) -> Result<Option<ObservedSource>, SourceErrorCode> {
     let mut dir = PinnedDir::open_root(root)?;
     for component in components {
@@ -2475,73 +2541,81 @@ fn read_source(
         ino: meta.ino(),
         mtime_ns: i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec()),
     };
-    let mut messages = Vec::new();
-    let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    let files = message_files(&dir, budget.names(&dir)?, budget.passive.is_some());
-    let mut skipped = false;
-    let mut files = files.into_iter();
-    while let Some((Reverse(time), name)) = files.next() {
-        if budget.stop_messages() {
-            skipped = true;
-            budget.limit = Some(ReadLimit::Time);
-            budget.not_read += 1 + files.len();
-            budget.newest_skipped = budget.newest_skipped.max(time);
-            break;
-        }
-        if budget.expired() {
-            return Err(SourceErrorCode::OverBudget);
-        }
-        let Some((bytes, meta)) =
-            budget.file(dir.read_file_meta(OsStr::from_bytes(&name), budget.max_message_bytes))?
-        else {
-            // Listed but gone: the source changed under the read.
-            return Err(SourceErrorCode::SourceChanged);
-        };
-        // Invalid JSON becomes null and fails envelope decoding below, after charging.
-        let mut value = serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_or_default();
-        let recorded = Recorded::of(&value);
-        // An unstamped or seconds-scale time is normalized like every other
-        // reader's, the unstamped one dated by this replica's mtime until
-        // reconciliation settles it across replicas.
-        // trace:BUG-B6B1278890774EF993D2EBC327862470-032 | ai:claude
-        let stamped = written_timestamp(&value).is_some_and(|ts| ts > 0);
-        normalize_message_value(&mut value, || mtime_millis(&meta));
-        let decoded = serde_json::from_value::<Message>(value)
-            .ok()
-            .filter(|m| safe_id(&m.id));
-        let stamp = decoded.as_ref().is_some_and(|m| m.from_session.is_some());
-        budget.take(bytes.len() - usize::from(stamp) * SESSION_STAMP_BYTES)?;
-        let message = decoded.ok_or(SourceErrorCode::CorruptMessage)?;
-        messages.push(ObservedMessage {
-            source: mailbox_path.join(OsStr::from_bytes(&name)),
-            fingerprint: fingerprint(&bytes),
-            message,
-            recorded,
-            stamped,
-        });
-    }
     let mut source = ObservedSource {
-        skipped,
+        skipped: false,
+        mailbox_path: root.join(components.iter().collect::<PathBuf>()),
         mailbox: dir,
         identity,
-        messages,
+        messages: Vec::new(),
         deliveries: Vec::new(),
         handovers: Vec::new(),
     };
+    let Some(budget) = budget else {
+        return Ok(Some(source));
+    };
+    let dir = &source.mailbox;
+    let files = message_files(dir, budget.names(dir)?, budget.passive.is_some());
+    for (index, (Reverse(time), name)) in files.iter().enumerate() {
+        if budget.stop_messages() {
+            source.skipped = true;
+            budget.limit = Some(ReadLimit::Time);
+            budget.newest_skipped = budget.newest_skipped.max(*time);
+            for (_, name) in &files[index..] {
+                budget.skipped.insert(name[..name.len() - 5].to_vec());
+            }
+            break;
+        }
+        source
+            .messages
+            .push(read_message(&source, name, budget)?.ok_or(SourceErrorCode::SourceChanged)?);
+    }
     if budget.passive.is_none() {
         read_deliveries(&mut source, None, budget)?;
     }
     // Recheck that the path still names the directory that was read.
-    let mut again = PinnedDir::open_root(root)?;
-    for component in components {
-        again = again
-            .child_dir(component)?
-            .ok_or(SourceErrorCode::SourceChanged)?;
-    }
-    if again.metadata().map(|m| (m.dev(), m.ino()))? != (identity.dev, identity.ino) {
+    let again = read_source(root, components, None)?.ok_or(SourceErrorCode::SourceChanged)?;
+    if (again.identity.dev, again.identity.ino) != (source.identity.dev, source.identity.ino) {
         return Err(SourceErrorCode::SourceChanged);
     }
     Ok(Some(source))
+}
+
+fn read_message(
+    source: &ObservedSource,
+    name: &[u8],
+    budget: &mut Budget,
+) -> Result<Option<ObservedMessage>, SourceErrorCode> {
+    if budget.expired() {
+        return Err(SourceErrorCode::OverBudget);
+    }
+    let dir = &source.mailbox;
+    let Some((bytes, meta)) =
+        budget.file(dir.read_file_meta(OsStr::from_bytes(name), budget.max_message_bytes))?
+    else {
+        return Ok(None);
+    };
+    // Invalid JSON becomes null and fails envelope decoding below, after charging.
+    let mut value = serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_or_default();
+    let recorded = Recorded::of(&value);
+    // An unstamped or seconds-scale time is normalized like every other
+    // reader's, the unstamped one dated by this replica's mtime until
+    // reconciliation settles it across replicas.
+    // trace:BUG-B6B1278890774EF993D2EBC327862470-032 | ai:claude
+    let stamped = written_timestamp(&value).is_some_and(|ts| ts > 0);
+    normalize_message_value(&mut value, || mtime_millis(&meta));
+    let decoded = serde_json::from_value::<Message>(value)
+        .ok()
+        .filter(|m| safe_id(&m.id));
+    let stamp = decoded.as_ref().is_some_and(|m| m.from_session.is_some());
+    budget.take(bytes.len() - usize::from(stamp) * SESSION_STAMP_BYTES)?;
+    let message = decoded.ok_or(SourceErrorCode::CorruptMessage)?;
+    Ok(Some(ObservedMessage {
+        source: source.mailbox_path.join(OsStr::from_bytes(name)),
+        fingerprint: fingerprint(&bytes),
+        message,
+        recorded,
+        stamped,
+    }))
 }
 
 fn read_deliveries(
@@ -2761,6 +2835,7 @@ enum DeliveryGate {
     /// Not owned here: a cohort this reader is not in, a queued delivery
     /// bound to someone else, or one this reader may still bind.
     NotOwned,
+    Unchecked,
 }
 
 /// Sidecars by message ID, the gate for every message the audience is
@@ -2877,10 +2952,6 @@ fn delivery_gates(
     let mut retained_open_error = None;
     let mut unexamined = HashSet::new();
     if let (false, Some(common)) = (wanted.is_empty(), &ctx.repository) {
-        let deadline = budget.deadline;
-        if let Some(passive) = budget.passive {
-            budget.deadline -= deadline.saturating_duration_since(passive.cutoff) / 2;
-        }
         match RetainedDeliveries::open(common.path(), budget) {
             Ok(retained) => {
                 // Only a complete listing, read in time, can rule out a retained record.
@@ -2927,7 +2998,6 @@ fn delivery_gates(
                 }
             }
         }
-        budget.deadline = deadline;
     }
     let retained_limit = budget.limit.take();
     let mut missing_seat_sidecars = Vec::new();
@@ -2951,6 +3021,9 @@ fn delivery_gates(
             }
             unknown_ids.insert(id.to_string());
             gates.insert(id.to_string(), DeliveryGate::NotOwned);
+        }
+        if unexamined.contains(id) && !seat_addressed.contains_key(id) {
+            gates.insert(id.to_string(), DeliveryGate::Unchecked);
         }
     }
     let mut pending = Vec::new();
@@ -3310,7 +3383,7 @@ fn read_binding(
 pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<(), String> {
     let check = || -> Result<(), SourceErrorCode> {
         let mut budget = Budget::new(&ReadLimits::explicit_read());
-        let Some(local) = read_source(mailbox, &[], &mut budget)? else {
+        let Some(local) = read_source(mailbox, &[], Some(&mut budget))? else {
             return Ok(());
         };
         let ctx = MailboxContext {
@@ -3357,7 +3430,7 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
         if stores.len() != 1 || common_git_of(&stores[0].path)? != common {
             return Err(SourceErrorCode::WorktreeMissing);
         }
-        let canonical = read_source(&stores[0].path, &["mailbox"], &mut budget)?
+        let canonical = read_source(&stores[0].path, &["mailbox"], Some(&mut budget))?
             .ok_or(SourceErrorCode::WorktreeMissing)?;
         let mut canonical_by_id = HashMap::new();
         for observed in &canonical.messages {
@@ -3564,13 +3637,9 @@ fn reconcile(
     let owned = |m: &Message| {
         delivered
             .get(&m.id)
-            .is_none_or(|gate| matches!(gate, DeliveryGate::Owned(..)))
+            .is_none_or(|gate| matches!(gate, DeliveryGate::Owned(..) | DeliveryGate::Unchecked))
     };
-    let reaches = |m: &Message| {
-        permits_session_mail(m, audience.own_session)
-            && ((!audience.matching_keys(m).is_empty() && owned(m))
-                || (include_own_sent && audience.sent_by_own(m)))
-    };
+    let reaches = |m: &Message| audience.reaches(m, include_own_sent, owned(m));
     let mut by_id: BTreeMap<&str, Vec<(usize, &ObservedMessage)>> = BTreeMap::new();
     for (index, source) in observed.iter().enumerate() {
         for m in source.iter().flat_map(|s| &s.messages) {
@@ -3742,15 +3811,11 @@ fn read_evidence(
         // not imply that this source's receipts are unreadable.
         // trace:BUG-2449 | ai:codex
         if source.is_none()
-            && matches!(
-                sources[index].status,
-                SourceStatus::Absent
-                    | SourceStatus::Error(
-                        SourceErrorCode::WorktreeMissing
-                            | SourceErrorCode::WorktreePrunable
-                            | SourceErrorCode::CommonGitMismatch
-                    )
-            )
+            && match sources[index].status {
+                SourceStatus::Absent => true,
+                SourceStatus::Error(code) => code.gone(),
+                _ => false,
+            }
         {
             continue;
         }

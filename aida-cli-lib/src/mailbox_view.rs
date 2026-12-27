@@ -136,6 +136,7 @@ impl OwnMail {
                     && unknown.contains(&r.message.id)
             })
             .map(|r| &r.message)
+            .chain(&snapshot.unchecked_roles)
             .collect();
         messages.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.id.cmp(&b.id)));
         messages
