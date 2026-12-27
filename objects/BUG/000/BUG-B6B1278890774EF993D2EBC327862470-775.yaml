@@ -14,12 +14,12 @@ description: |-
   - [ ] After such a repair the index gives the same answers as one built from nothing.
   - [ ] A replaced root commit, a changed format, or a common ancestor that the index does not hold still leads to a full reset.
   - [ ] A second refresh without new store commits, on a complete index, appends nothing.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T13:50:40.172719468Z
+modified_at: 2026-12-27T16:24:29.432441544Z
 req_type: Bug
 comments:
 - id: 01a2b7c4-895d-76a2-9dc9-b88ab6ab022e
@@ -40,6 +40,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b851-5bf8-7ef2-8225-552404a91e3f
+  author: aida-session-start
+  timestamp: 2026-12-27T16:24:29.432440578Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
