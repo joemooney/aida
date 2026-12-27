@@ -15,12 +15,12 @@ description: |
   Not part of this spec any more (DECISION of 2026-12-27): restoring rows that were damaged before PR 6634.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T21:06:20.859595845Z
+modified_at: 2026-12-27T21:06:23.952347634Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -727,6 +727,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2b953-7450-7a80-843b-1ad4f5434c84
+  author: joe
+  timestamp: 2026-12-27T21:06:23.952342061Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
@@ -735,3 +743,6 @@ filed_at:
   aida_build_sha: 891a91659d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T21:06:23.799750327Z
