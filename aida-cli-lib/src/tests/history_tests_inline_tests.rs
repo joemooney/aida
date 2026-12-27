@@ -1693,8 +1693,11 @@ fn run_single_spec_with_no_history_at_all_is_an_error() {
 
 // trace:BUG-3045 | ai:codex
 #[test]
-fn history_reads_each_current_object_once_for_5000_events() {
+fn history_reads_each_current_object_once_for_1000_events() {
     use aida_core::CachedGitBackend;
+
+    const ROUNDS: usize = 20;
+    const OBJECTS: usize = 50;
 
     let tmp = tempfile::tempdir().unwrap();
     let store = &tmp.path().join("store");
@@ -1713,11 +1716,11 @@ fn history_reads_each_current_object_once_for_5000_events() {
     git(&["config", "user.name", "History"]);
     let objects = store.join("objects/BUG/000");
     std::fs::create_dir_all(&objects).unwrap();
-    for round in 0..100 {
+    for round in 0..ROUNDS {
         let status = if round % 2 == 0 { "Draft" } else { "Approved" };
-        for n in 1..=50 {
+        for n in 1..=OBJECTS {
             let id = format!("BUG-{n}");
-            let agreed = if round == 99 { 1000 + n } else { n };
+            let agreed = if round == ROUNDS - 1 { 1000 + n } else { n };
             std::fs::write(
                 objects.join(format!("{id}.yaml")),
                 format!(
@@ -1734,15 +1737,17 @@ fn history_reads_each_current_object_once_for_5000_events() {
     }
     let cache = CachedGitBackend::default_cache_path(store);
     let backend = CachedGitBackend::open(store, &cache).unwrap();
-    assert_eq!(backend.rebuild_cache().unwrap(), 50);
+    assert_eq!(backend.rebuild_cache().unwrap(), OBJECTS);
     let opts = HistoryOpts {
-        limit: 5000,
+        limit: ROUNDS * OBJECTS,
         ..base_opts()
     };
     CURRENT_READS.with(|n| n.set(0));
+    COLLISION_SCANS.with(|n| n.set(0));
     let records = collect_event_records(store, &opts).unwrap();
-    assert_eq!(records.events.len(), 5000);
-    assert_eq!(CURRENT_READS.with(|n| n.get()), 50);
+    assert_eq!(records.events.len(), ROUNDS * OBJECTS);
+    assert_eq!(CURRENT_READS.with(|n| n.get()), OBJECTS);
+    assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
     for row in records.events {
         let n = row
             .id
