@@ -18,8 +18,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T01:19:27.543230558Z
+modified_at: 2026-12-27T01:24:54.800607264Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:02661f50
+- deferred-comment:finding-hash:11e3cb81
+- deferred-comment:finding-hash:4d114ec9
+- deferred-comment:finding-hash:5489fc16
+- deferred-comment:finding-hash:80dd8313
+- deferred-comment:finding-hash:99f8dcb9
 relationships:
 - rel_type:
     custom: implemented-by
@@ -34,6 +41,78 @@ comments:
   modified_at: 2026-12-27T01:19:27.543224823Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b519-c0e7-7791-bbb3-180e6153210f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11e3cb81
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    ac14b727 “A second run that finds files of the scaffold which were never committed says so before the push” and ace79554 “Project ready” must not be printed while those files are missing. After interruption, stage all generated files without committing, or let the retry's git add succeed and its commit fail. init_cmd.rs:1631–1633 reads the index via ls-files, so every staged addition disappears from the result. The retry skips the prompt in the first case and both cases pass an empty list at 5917 to init_bootstrap.rs:405–411. The remote receives the old HEAD and the CLI reports ready with no recovery command. Main 8e805cd15172 already reported ready on the interrupted path. Check committed tree membership and recheck the actual pushed tree after a failed commit. Test both cases.
+  created_at: 2026-12-27T01:24:53.607800663Z
+  modified_at: 2026-12-27T01:24:53.607800663Z
+  session_id: 01a2b5167daa
+- id: 01a2b519-c1ad-73e2-93db-5635f5f5d66b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80dd8313
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    ac14b727 “with the number of files” and ace79554 “the output names the one command that commits and pushes them.” After an interrupted --agent claude init, commit just .claude/settings.json. The other generated .claude files, including .claude/AIDA.md, are still absent from HEAD. init_cmd.rs:1632 drops the whole directory because one entry is indexed. The count and recovery command omit the rest, and --commit can then announce ready with the remaining files missing. Main 8e805cd15172 already missed this state. Compare generated leaves individually with HEAD and cover a partially committed directory.
+  created_at: 2026-12-27T01:24:53.805872233Z
+  modified_at: 2026-12-27T01:24:53.805872233Z
+  session_id: 01a2b5167daa
+- id: 01a2b519-c28b-7d11-9e08-a70f99378b1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:99f8dcb9
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    ac14b727 “with the number of files.” On a fresh --agent claude --with-mcp init interrupted at the question, .claude/settings.local.json is generated and deliberately ignored (aida-core/src/scaffolding/mod.rs:2765 and gitignore_entries.rs:130). The new init_cmd.rs:1627–1633 checks the directory only, then counts every descendant at 477–497. It includes the ignored local file in the number of files supposedly missing from the server even though the offered git add skips it. Count only publishable scaffold leaves and assert the exact number.
+  created_at: 2026-12-27T01:24:54.027391776Z
+  modified_at: 2026-12-27T01:24:54.027391776Z
+  session_id: 01a2b5167daa
+- id: 01a2b519-c364-7363-9012-60a17bba2639
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5489fc16
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    The new init_cmd.rs:1632 filter silently equates a failed ls-files probe with a tracked path. If the probe fails for all paths, finish_remote prints ready on an uncommitted tree. Propagate an unknown result and suppress readiness until verified. Main 8e805cd15172 already printed ready unconditionally.
+  created_at: 2026-12-27T01:24:54.244719186Z
+  modified_at: 2026-12-27T01:24:54.244719186Z
+  session_id: 01a2b5167daa
+- id: 01a2b519-c43e-7701-96d3-423369482a41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:02661f50
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    ac670fff has no committed-scaffold rerun in the diff. Both new tests start uncommitted. Add an argv case with a committed first run, check no retry prompt or extra scaffold commit and verify the pushed tree. The two edited unit tests only rename the helper.
+  created_at: 2026-12-27T01:24:54.462981188Z
+  modified_at: 2026-12-27T01:24:54.462981188Z
+  session_id: 01a2b5167daa
+- id: 01a2b519-c590-7212-9c72-f218004fde5e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d114ec9
+
+    from-review:BUG-3042
+    Reviewed sha: 1ac9b23cdb8a725581f14e7416517d769062539c
+
+    The supplied untraced list is only partially covered for ac14b727, ace79554 and ac1739f9. The argv assertions check a phrase, an && git push suffix, config presence and a root-level untracked file. Check the exact count and ordering before the push, the TTY question and decline, the non-TTY hint, and the resulting tree after executing the advertised command, including staged and nested user files. Assert successful exit in the --commit case too.
+  created_at: 2026-12-27T01:24:54.800602119Z
+  modified_at: 2026-12-27T01:24:54.800602119Z
+  session_id: 01a2b5167daa
 history:
 - id: 01a2b4e4-af8c-7450-aa61-7b9810aff0c8
   author: aida-session-start
