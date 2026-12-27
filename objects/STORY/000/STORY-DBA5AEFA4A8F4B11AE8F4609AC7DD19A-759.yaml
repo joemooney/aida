@@ -1,5 +1,6 @@
 id: 01a2b76e-3f50-76d2-86f2-83c21d3588c4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-759
+agreed_id: STORY-4613
 title: 'Review PR-6630: [AI:codex] fix(awaiting): show queued role mail and the inbox command (BUG-3038)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b730`) for branch `bug-3038-queued-role-mail`.
@@ -34,6 +35,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T12:16:36.405297011Z
   session_id: 01a2b7309bb6
+  changes: []
+- id: 01a2b774-cbc7-7d50-aa07-a0baa78de5bd
+  author: joe
+  timestamp: 2026-12-27T12:23:34.599913796Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
