@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T22:56:18.193159256Z
+modified_at: 2026-12-27T22:57:40.420098992Z
 req_type: Story
 tags:
 - architecture
@@ -2133,6 +2133,15 @@ comments:
   created_at: 2026-12-27T22:56:18.193155308Z
   modified_at: 2026-12-27T22:56:18.193155308Z
   session_id: 01a2b9b4ad57
+- id: 01a2b9b9-5633-7ca1-a1f1-21f109786c71
+  author: joe
+  content: |-
+    FOLLOW-UP from the review of PR 6647 (documentation only, goes into the next pull request of this story):
+    1. docs/configuration-guide.md:20 still says that the interactive configuration menu needs a terminal. Remove the sentence and regenerate the showcase pages.
+    2. docs/cli/06-roles-sessions.md:2021 sends the reader to aida config show for the review freshness keys, which it does not list. Point to the configuration on the trusted default branch instead and name the strict fallback.
+  created_at: 2026-12-27T22:57:40.420098992Z
+  modified_at: 2026-12-27T22:57:40.420098992Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
