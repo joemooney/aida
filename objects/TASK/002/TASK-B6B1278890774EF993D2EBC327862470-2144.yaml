@@ -17,11 +17,11 @@ description: |
 
   About 200 changed lines, at most 300, tests included. Base: integration.
 status: NeedsAttention
-priority: High
+priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-27T13:01:00.257653697Z
+modified_at: 2026-12-27T13:01:23.040105761Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -1220,6 +1220,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b797-68e0-7861-9487-900edb106954
+  author: joe
+  timestamp: 2026-12-27T13:01:23.040104957Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: priority
+    old_value: High
+    new_value: Low
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
