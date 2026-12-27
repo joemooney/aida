@@ -11,12 +11,12 @@ description: |
   - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
   - `AC1. text` and `AC1: text` keep their label.
   - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T05:22:54.235063060Z
+modified_at: 2026-12-27T06:31:57.842971895Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b8f3ea5c
@@ -147,6 +147,20 @@ history:
   timestamp: 2026-12-27T05:19:31.529483351Z
   session_id: 01a2b5c6d0f5
   changes: []
+- id: 01a2b632-e245-7b81-a8c0-a74350b41f2a
+  author: aida-auto-bump
+  timestamp: 2026-12-27T06:31:57.765266999Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b632-e292-7c22-b927-81e4ee0c36b6
+  timestamp: 2026-12-27T06:31:57.842966226Z
+  agent: aida
+  commit_sha: 1c5ff623abfd612f2ae60c9bef79d50265d8017b
+  summary: 'PASS BUG-3031 (BUG-b6b1278890774ef993d2ebc327862470-755). Round 1 full diff against main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2. The PR head tree matches 5bdca52cefb6f49300cfe4a1d22cd5a457f29ac9. CI pending at review time. BUG-3031 bug protocol — the PR touches at least one test file: met by aida-cli/tests/task_1290_criteria_gate.rs. The supplied untraced list covers all three rows. The new test markers name BUG-3031 at spec level. ac10ac41 verified by criteria.rs:1397–1434 and task_1290_criteria_gate.rs:174–191. README.md and server::headless retain full text and hash IDs. The PR reports the CLI assertion failed on main with truncated text and passed after the change. acfdf46a verified by criteria.rs:1415–1417. Both AC1 separators retain the label and body. The PR reports 101 passing library criteria tests and 3 passing CLI criteria tests. ac033566 verified by BUG-3031 comments 2–4 and the pre-push commit audit. Of 18,270 lines across 11,268 requirements, 80 labels change. The advisor authorized migration of the sole affected trace. The other 79 had no matches. I checked the old TASK-1059.Presence reference on main and its absence in the landed tree. presence.rs:1610 now uses TASK-1059.ac492b46, confirmed by the reported isolated CLI trace result. The diff lacks an automated audit check, deferred below. The shared parser preserves empty-body fallback and checkbox state. The documentation matches the whitespace rule. The title and sole commit both complete BUG-3031.'
+  review_verdict: approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -155,3 +169,7 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T06:31:57.765258285Z
+  completion_sha: 1c5ff623abfd612f2ae60c9bef79d50265d8017b
