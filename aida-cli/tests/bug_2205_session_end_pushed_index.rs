@@ -225,6 +225,106 @@ fn session_end(repo: &Path, home: &Path, id: &str) -> Output {
         .expect("run session end")
 }
 
+// trace:TASK-b6b1278890774ef993d2ebc327862470-2201 | ai:codex
+fn check_session_end_mail(linked: bool, autosync: bool, env_override: bool) {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path().canonicalize().unwrap();
+    let (repo, home) = project(&base);
+    let config = repo.join(".aida/config.toml");
+    let body = std::fs::read_to_string(&config).unwrap();
+    let body = body.replace("auto_push = \"manual\"", "auto_push = \"session-end\"");
+    assert!(body.contains("auto_push = \"session-end\""));
+    std::fs::write(
+        &config,
+        format!("{body}\n[mailbox]\nautosync = {autosync}\n"),
+    )
+    .unwrap();
+
+    let lease = start_session(&repo, &home, &add_spec(&repo, &home, "session mail"));
+    // As in BUG-1952, a peer keeps the shared tree alive. This isolates
+    // session-end publication from the host process scan for tree removal.
+    let target = repo.join(format!(".aida/sessions/{}.toml", lease.id));
+    let peer = repo.join(".aida/sessions/feedfacecafe.toml");
+    let mut record: toml::Value = std::fs::read_to_string(&target).unwrap().parse().unwrap();
+    record["id"] = toml::Value::String("feedfacecafe".into());
+    std::fs::write(&peer, toml::to_string(&record).unwrap()).unwrap();
+    let cwd = if linked {
+        let local = lease.worktree.join(".aida/config.toml");
+        if !local.exists() {
+            std::fs::write(&local, "[worktree_pool]\nenabled = false\n").unwrap();
+        }
+        let settings: toml::Value = std::fs::read_to_string(local).unwrap().parse().unwrap();
+        assert!(settings
+            .get("mailbox")
+            .and_then(|m| m.get("autosync"))
+            .is_none());
+        &lease.worktree
+    } else {
+        &repo
+    };
+
+    // A direct role inbox record has no pending delivery to block retirement.
+    let id = "m-session-end-advisor";
+    let mail = repo.join(format!(".aida/mailbox/{id}.json"));
+    std::fs::create_dir_all(mail.parent().unwrap()).unwrap();
+    let message = serde_json::json!({
+        "id": id, "thread_id": id, "from": "alice",
+        "to": {"kind": "agent", "agent": "advisor"},
+        "timestamp": 1_700_000_000_000i64, "body": "local session mail"
+    });
+    std::fs::write(&mail, message.to_string()).unwrap();
+
+    let origin = base.join("remote.git");
+    let tree = |dir: &Path| git_out(dir, &home, &["ls-tree", "-r", "refs/heads/aida-store"]);
+    git_out(&repo, &home, &["push", "-q", "origin", "aida-store"]);
+    for dir in [&repo, &origin] {
+        assert!(
+            !tree(dir).contains(id),
+            "mail already present before session end"
+        );
+    }
+    let mut end = aida(cwd, &home);
+    if env_override {
+        end.env("AIDA_MAILBOX_AUTOSYNC", "1");
+    } else {
+        end.env_remove("AIDA_MAILBOX_AUTOSYNC");
+    }
+    let out = end
+        .args(["session", "end", &lease.id, "--yes", "--skip-ci"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", show(&out));
+    assert!(!target.exists() && peer.is_file());
+    for dir in [&repo, &origin] {
+        assert_eq!(
+            tree(dir).contains(id), autosync,
+            "unexpected mail presence in {} after session end (linked={linked}, env={env_override}): {}",
+            dir.display(), show(&out)
+        );
+    }
+    let local: serde_json::Value = serde_json::from_slice(&std::fs::read(mail).unwrap()).unwrap();
+    assert_eq!(local["id"], id);
+    assert_eq!(local["body"], message["body"]);
+}
+
+#[test]
+fn session_end_respects_disabled_mailbox_autosync() {
+    check_session_end_mail(false, false, false);
+    check_session_end_mail(true, false, false);
+}
+
+#[test]
+fn session_end_environment_cannot_enable_disabled_mailbox_autosync() {
+    check_session_end_mail(false, false, true);
+    check_session_end_mail(true, false, true);
+}
+
+#[test]
+fn session_end_publishes_mail_with_autosync_enabled() {
+    check_session_end_mail(false, true, false);
+    check_session_end_mail(true, true, false);
+}
+
 #[test]
 fn session_end_treats_a_staged_index_equal_to_a_pushed_commit_as_clean() {
     let base = tempfile::tempdir().expect("tempdir");
