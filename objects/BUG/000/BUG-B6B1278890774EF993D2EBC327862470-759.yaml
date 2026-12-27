@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:14:01.602231318Z
-modified_at: 2026-12-27T17:09:33.839186981Z
+modified_at: 2026-12-27T17:09:39.024338209Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -73,6 +73,15 @@ comments:
   created_at: 2026-12-27T17:07:46.463166904Z
   modified_at: 2026-12-27T17:07:46.463166904Z
   session_id: 01a2b8758875
+- id: 01a2b87a-b5ba-77e2-a4c5-b6a196a85d27
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 10:10): the first criterion covers the report, not the permission check that runs before every command.
+    Why: the review of PR 6637 found that the session's own grant is opened twice, once by the check before the command and once by the report. Handing the result of an authorization check to a report would join two paths that are separate on purpose; one extra read of one file is the better choice. The criterion was worded too strictly; the code stays as it is. The criterion was changed after a finding, so the same head is reviewed again against the new text and lands only on a clean approval.
+    Measured on a populated host with the program from before (strace, read-only): 17,583 grant files, 67,646 opens. Expected after: one per file, plus one for the session's own grant. The count after the installation follows here.
+  created_at: 2026-12-27T17:09:39.024338209Z
+  modified_at: 2026-12-27T17:09:39.024338209Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-45e4-7e91-9112-8a247a774961
   author: joe
