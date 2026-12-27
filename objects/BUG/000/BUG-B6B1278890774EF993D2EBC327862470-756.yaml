@@ -25,7 +25,7 @@ description: |
   - [ ] Mails that were not read are counted in the existing "mail view partial" line. The line says that only older mails are missing only if that is so.
   - [ ] A mail that was not read is never counted as read, and acknowledging from a partial view stays refused as today.
   - [ ] Explicit reads (`aida mailbox inbox`) and the wake watcher stay complete and give the same result as before.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -183,6 +183,12 @@ comments:
   created_at: 2026-12-27T06:22:10.607462367Z
   modified_at: 2026-12-27T06:22:10.607462367Z
   session_id: 01a2b626bfc0
+- id: 01a2b62a-3c6e-7d22-9279-09d3efc7134b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T06:22:31.022354008Z
+  modified_at: 2026-12-27T06:22:31.022354008Z
+  session_id: 01a2b626bfc0
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
@@ -269,6 +275,14 @@ history:
   timestamp: 2026-12-27T06:17:31.630956494Z
   session_id: 01a2b5f5bb54
   changes: []
+- id: 01a2b62a-3c6e-7d22-9279-09cb49ab3833
+  author: aida-orchestrator
+  timestamp: 2026-12-27T06:22:31.022346801Z
+  session_id: 01a2b626bfc0
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -278,3 +292,27 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1. BUG-3032 (BUG-b6b1278890774ef993d2ebc327862470-756) FAIL. Reviewed the full landing diff against main 1c5ff623abfd612f2ae60c9bef79d50265d8017b and tree fa0b29da642b91676414e910e51c42f17b695abd. The one intervening base commit changes criteria reporting and presence, with no dependency for these findings. CI pending at review time. Source review and implementer evidence only. No local build or tests run.
+
+    BUG-3032 bug protocol, the PR touches at least one test file — met by aida-core/src/mailbox_logical_tests.rs and aida-cli/tests/journey.rs.
+
+    Worksheet in order, including all five supplied untraced IDs.
+    1. ac774625 Unchecked unread role mail shown and marked — unverified. Exhausted lookup still removes the row. No diff test for that case.
+    2. acc4f8f5 Lookup growth for absent delivery records — verified by retained.ids and may_be_retained, plus cargo test -p aida-cli-lib --lib bug_3032_role_mail_without_a_record_is_shown_past_the_probe_limit. The earlier #6614 test uses three retained copies and ten probes. Incomplete listings still fall back to per-copy probes.
+    3. ac9ad6ee Warning gives affected count — unverified. No role count or diff test for retained exhaustion.
+    4. ac881217 Read-only inspection — verified by the before and after tree listing in cargo test -p aida-core --lib bug_3032_cutoff_keeps_newest_and_refuses_ack and inspection of the new stat, listing and read paths.
+    5. aca98853 All 0, 2 and 1000 unread role messages without records — verified by cargo test -p aida-core --lib bug_3032_passive_matches_explicit_with_room and the #6614 ten-probe fixture.
+    6. Passive timeout shows newest readable mail — unverified. The early cutoff, source ordering and retained deadline can hide the newest or only message.
+    7. Count omitted mail and qualify older only when justified — unverified. The count is per file and the equal-time fixture demonstrates a false age claim.
+    8. Skipped mail never counted as read and partial ACK refused — verified by cargo test -p aida-core --lib bug_3032_cutoff_keeps_newest_and_refuses_ack, the skipped-source error, unknown caught-up state and AckPlan::prepare refusal.
+    9. Explicit inbox and wake retain complete-read behavior — verified by passive=None on both constructors, the unchanged explicit discovery path, mailbox_wake.rs:108 and cargo test -p aida-cli-lib --lib bug2892_wake_reads_keep_the_lower_limits. The full snapshot in the cutoff test recovers all ten messages.
+
+    The author reported passing focused tests and three complete 13,000-message runs. Those runs did not reach the cutoff. The PR title and sole subject claim completion. BUG-3032 is Done, so a Refs landing also needs the advisor to reopen it under BUG-2696.
+  recovery_hint: address the review findings, move BUG-3032 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T06:22:30.650608339Z
