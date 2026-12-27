@@ -21,13 +21,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:48:57.313492080Z
-modified_at: 2026-12-27T03:12:50.502093076Z
+modified_at: 2026-12-27T03:16:42.778382609Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0c2cf0f0
 - deferred-comment:finding-hash:1124d82b
+- deferred-comment:finding-hash:1b21ed5a
+- deferred-comment:finding-hash:3ce14db1
 - deferred-comment:finding-hash:539de567
 - deferred-comment:finding-hash:587019ca
+- deferred-comment:finding-hash:9d3aa186
 - deferred-comment:finding-hash:d982abd5
+- deferred-comment:finding-hash:df507644
 relationships:
 - rel_type:
     custom: implemented-by
@@ -109,6 +114,66 @@ comments:
   modified_at: 2026-12-27T03:12:50.502087941Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b580-1db0-75b3-b12e-5c44b40cfcdf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d3aa186
+
+    from-review:BUG-3039
+    Reviewed sha: 34e6bfd4375c6c5c656844f6caadf0efc319748b
+
+    BUG-3039.ac8653a5 “One test per copying place, started from a worktree whose own configuration lacks the setting.” With main=false and the linked key absent, mailbox_digest_autotrigger_tests.rs:205–217 runs one helper test. It never runs the drain-end paths, push, pull, db sync --push or session-end callers. Removing the drain-end guard or bypassing mailbox_publish_snapshot in db_cmd.rs would leave it green. Add separate linked-worktree cases for each automatic copying place, checking the canonical store remains empty. Exercise the claimed typed refusal through mailbox sync as well.
+  created_at: 2026-12-27T03:16:42.032076383Z
+  modified_at: 2026-12-27T03:16:42.032076383Z
+  session_id: 01a2b57e19a1
+- id: 01a2b580-1e5f-7ac2-9a14-36ced5aa456f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c2cf0f0
+
+    from-review:BUG-3039
+    Reviewed sha: 34e6bfd4375c6c5c656844f6caadf0efc319748b
+
+    BUG-3039.ac9d396f and acf72ff1 follow-up. The new linked fixture omits the local key throughout. Add main=false/local=true, main=true/local=false and main absent/local=false with env unset to distinguish main precedence from local fallback. The new report test already covers both absent.
+  created_at: 2026-12-27T03:16:42.207239514Z
+  modified_at: 2026-12-27T03:16:42.207239514Z
+  session_id: 01a2b57e19a1
+- id: 01a2b580-1f1e-7482-906c-97c0b30bda9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b21ed5a
+
+    from-review:BUG-3039
+    Reviewed sha: 34e6bfd4375c6c5c656844f6caadf0efc319748b
+
+    config_cmd.rs:3318–3323 attributes an enabled decision to the local key alone. With main autosync=true and a linked checkout missing the key, the new resolver explicitly selects main=true but config show reports true Default. With main=true and local=false it reports true ProjectConfig even though the local file says false. Return the effective source from the decision alongside its value and test the inherited true row.
+  created_at: 2026-12-27T03:16:42.398120281Z
+  modified_at: 2026-12-27T03:16:42.398120281Z
+  session_id: 01a2b57e19a1
+- id: 01a2b580-1fe3-75f1-b268-30598a795211
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ce14db1
+
+    from-review:BUG-3039
+    Reviewed sha: 34e6bfd4375c6c5c656844f6caadf0efc319748b
+
+    BUG-3039.ac9d396f follow-up for the existing sibling-store layout. With store_path=../aida-store under a non-Git workspace, a message in the workspace mailbox and main=false, store_push_pull.rs:881 and :952 still pass the workspace to the resolver. It can default to on and copy that message. The pinned base 8e805cd15172af5f6ff823e420be93239bdaddfc also reads the workspace. Pass the invoking checkout separately for policy resolution and cover external stores.
+  created_at: 2026-12-27T03:16:42.595436608Z
+  modified_at: 2026-12-27T03:16:42.595436608Z
+  session_id: 01a2b57e19a1
+- id: 01a2b580-209a-7600-b047-51757ac158c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df507644
+
+    from-review:BUG-3039
+    Reviewed sha: 34e6bfd4375c6c5c656844f6caadf0efc319748b
+
+    BUG-3039.ac9d396f follow-up for failed discovery. When git worktree list fails in a linked checkout lacking the key and main=false, worktree_gc.rs:1076–1118 falls back to the starting checkout. The new reader then defaults to on. The pinned base 8e805cd15172af5f6ff823e420be93239bdaddfc also enabled copying here. Distinguish discovery failure from an absent main setting and test the refusal path.
+  created_at: 2026-12-27T03:16:42.778378716Z
+  modified_at: 2026-12-27T03:16:42.778378716Z
+  session_id: 01a2b57e19a1
 history:
 - id: 01a2b516-a8c5-7170-8681-76ca099e036a
   author: aida-session-start
