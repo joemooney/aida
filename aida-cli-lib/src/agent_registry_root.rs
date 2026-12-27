@@ -500,6 +500,7 @@ fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: boo
     for agent in views {
         let lease = agent.source == "lease";
         rows.push(serde_json::json!({
+            "id": (!lease).then_some(&agent.id), // trace:BUG-3057 | ai:codex
             "handle": agent.name.as_deref().map(str::trim).filter(|name| !name.is_empty()),
             "seat": agent.seat,
             "role": agent.role,

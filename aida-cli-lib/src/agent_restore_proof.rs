@@ -147,9 +147,9 @@ fn conversation(row: &AgentRegistryEntry) -> Option<&str> {
         .find(|id| !id.is_empty())
 }
 
-/// The row a restore takes: rows of `vendor` with a conversation, ended or
-/// not. `target` is a row ID, a handle, or `latest` (within `role` if given);
-/// the newest by `started_at` wins, a living one included.
+/// An exact ID takes precedence. A handle or `latest` (within `role` if given)
+/// must not silently skip a newer launch, even if that launch ended.
+// trace:BUG-3057 | ai:codex
 pub(crate) fn find_restore_row<'a>(
     rows: &'a [AgentRegistryEntry],
     vendor: &str,
@@ -159,14 +159,35 @@ pub(crate) fn find_restore_row<'a>(
     let key = |value: Option<&str>| value.map(mail_key);
     let wanted = |row: &&AgentRegistryEntry| match target {
         "latest" => role.is_none_or(|role| key(row.role.as_deref()) == key(Some(role))),
-        _ => row.id == target || key(row.name.as_deref()) == key(Some(target)),
+        _ => key(row.name.as_deref()) == key(Some(target)),
     };
-    let rows = rows
-        .iter()
-        .filter(|row| row.agent_type == vendor && conversation(row).is_some());
-    rows.filter(wanted)
+    let missing = || format!("no {vendor} session with a conversation matches `{target}`");
+    let mut rows = rows.iter().filter(|row| row.agent_type == vendor);
+    if let Some(exact) = rows.clone().find(|row| row.id == target) {
+        return conversation(exact).map(|_| exact).ok_or_else(missing);
+    }
+    let matches = rows.filter(wanted);
+    let chosen = matches
+        .clone()
+        .filter(|row| conversation(row).is_some())
         .max_by_key(|row| row.started_at)
-        .ok_or_else(|| format!("no {vendor} session with a conversation matches `{target}`"))
+        .ok_or_else(missing)?;
+    if let Some(newer) = matches
+        .filter(|row| {
+            row.source == "agent-launcher"
+                && row.started_at > chosen.started_at
+                && conversation(row).is_none()
+        })
+        .max_by_key(|row| row.started_at)
+    {
+        use aida_core::work_binding::shell_quote;
+        return Err(format!(
+            "row {} started at {} has no conversation recorded; to restore older row {} started at {}, run `aida agent new {} --rotate --resume {}`",
+            newer.id, newer.started_at.to_rfc3339(), chosen.id, chosen.started_at.to_rfc3339(),
+            shell_quote(vendor), shell_quote(&chosen.id)
+        ));
+    }
+    Ok(chosen)
 }
 
 /// What a restore asks besides its target; each differing value refuses.
@@ -619,6 +640,186 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn bug_3057_newest_gap_blocks_both_searches_but_not_an_exact_id() {
+        let old = talking("release(v2)", 1, "Adv-1", "advisor", 1);
+        let mut gap = row("new", 2, "adv-1", "advisor");
+        gap.source = "agent-launcher".into();
+        gap.started_at = old.started_at + chrono::Duration::seconds(2);
+        let mut middle = gap.clone();
+        middle.id = "middle".into();
+        middle.started_at -= chrono::Duration::seconds(1);
+        middle.native_session_id = Some("  ".into());
+        let expected = "row new started at 2026-12-25T00:00:03+00:00 has no conversation recorded; to restore older row release(v2) started at 2026-12-25T00:00:01+00:00, run `aida agent new claude --rotate --resume 'release(v2)'`";
+        for ended in [None, Some(gap.started_at)] {
+            gap.ended_at = ended;
+            let rows = [gap.clone(), old.clone(), middle.clone()];
+            for target in ["ADV-1", "adv-1", "latest"] {
+                assert_eq!(
+                    find_restore_row(&rows, "claude", target, Some("Advisor")),
+                    Err(expected.into())
+                );
+            }
+            assert_eq!(find_restore_row(&rows, "claude", &old.id, None), Ok(&old));
+        }
+        let missing = "no claude session with a conversation matches `adv-1`";
+        for rows in [&[][..], &[gap, middle][..]] {
+            assert_eq!(
+                find_restore_row(rows, "claude", "adv-1", None),
+                Err(missing.into())
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3057_only_later_matching_launches_count() {
+        let old = talking("r1", 1, "adv-1", "advisor", 1);
+        let mut newest = talking("r2", 2, "ADV-1", "advisor", 2);
+        let mut gap = row("r3", 3, "adv-1", "advisor");
+        gap.source = "agent-launcher".into();
+        gap.started_at = newest.started_at + chrono::Duration::seconds(1);
+        let mut other_vendor = gap.clone();
+        other_vendor.agent_type = "codex".into();
+        let mut other_handle = gap.clone();
+        other_handle.name = Some("adv-2".into());
+        let mut other_role = gap.clone();
+        other_role.role = Some("product".into());
+        let mut mcp = gap.clone();
+        mcp.source = "mcp".into();
+        let mut equal = gap.clone();
+        equal.started_at = newest.started_at;
+        for (target, ignored) in [("adv-1", other_handle), ("latest", other_role)] {
+            let rows = [
+                newest.clone(),
+                old.clone(),
+                other_vendor.clone(),
+                mcp.clone(),
+                equal.clone(),
+                ignored,
+            ];
+            assert_eq!(
+                find_restore_row(&rows, "claude", target, Some("advisor"))
+                    .unwrap()
+                    .id,
+                "r2"
+            );
+        }
+        newest.name = Some("r1".into());
+        gap.name = Some("r1".into());
+        let mut collision = newest.clone();
+        collision.name = Some("r3".into());
+        collision.id = "r4".into();
+        let rows = [newest, gap, old, collision];
+        assert_eq!(find_restore_row(&rows, "claude", "r1", None), Ok(&rows[2]));
+        assert_eq!(
+            find_restore_row(&rows, "claude", "r3", None),
+            Err("no claude session with a conversation matches `r3`".into())
+        );
+    }
+
+    #[test]
+    fn bug_3057_latest_checks_the_entire_history() {
+        let old = talking("old", 1, "adv-1", "advisor", 0);
+        let mut rows = vec![old];
+        for n in (1..=1000).rev() {
+            let mut gap = row(&format!("row-{n}"), n, "adv-2", "advisor");
+            gap.source = "agent-launcher".into();
+            gap.started_at += chrono::Duration::seconds(n.into());
+            rows.push(gap);
+        }
+        let text = find_restore_row(&rows, "claude", "latest", Some("advisor")).unwrap_err();
+        assert!(text.starts_with("row row-1000 started at"), "{text}");
+        assert_eq!(
+            find_restore_row(&rows, "claude", "adv-1", None),
+            Ok(&rows[0])
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bug_3057_cli_refusal_and_json_id_round_trip() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        // The launcher checks PATH before restore selection. Nothing should run.
+        std::fs::copy("/bin/false", root.join("claude")).unwrap();
+        let mut old = talking("older", 1, "adv-1", "advisor", 1);
+        old.worktree_path = root.into();
+        old.pid_start = None;
+        old.source = "agent-launcher".into();
+        let mut gap = old.clone();
+        gap.id = "newer".into();
+        gap.native_session_id = None;
+        gap.started_at += chrono::Duration::seconds(1);
+        let mut other = gap.clone();
+        other.id = "other".into();
+        other.role = Some("product".into());
+        other.name = Some("prod-1".into());
+        other.started_at += chrono::Duration::seconds(1);
+        store(root, &[gap.clone(), other], &[]);
+        std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+        crate::agent_registry::write_entry(root, &old).unwrap();
+        let path = crate::agent_registry::registry_path(root, &old.id);
+        assert!(std::fs::read_to_string(path)
+            .unwrap()
+            .contains("proc-identity-v1:older"));
+        assert_eq!(restore_row_role(Some(root), "claude", "adv-1"), None);
+        assert_eq!(
+            restore_row_role(Some(root), "claude", "older").as_deref(),
+            Some("advisor")
+        );
+        let run = |args: &[&str]| {
+            std::process::Command::new(crate::test_exec::matching_aida_cli())
+                .current_dir(root)
+                .env_clear()
+                .env("HOME", root)
+                .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+                .args(["agent"])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        let refusal = |args: &[&str]| {
+            let result = run(args);
+            assert!(!result.status.success(), "{result:?}");
+            String::from_utf8([result.stdout, result.stderr].concat()).unwrap()
+        };
+        let expected = find_restore_row(&[old.clone(), gap], "claude", "adv-1", None).unwrap_err();
+        for args in [
+            &["new", "claude", "--rotate", "--resume", "adv-1"][..],
+            &[
+                "new", "claude", "--rotate", "--resume", "latest", "--role", "advisor",
+            ][..],
+        ] {
+            let text = refusal(args);
+            assert!(text.contains(&expected), "{text}");
+        }
+        let text = refusal(&["new", "claude", "--rotate", "--resume", "latest"]);
+        assert!(text.contains("row other started at"), "{text}");
+        let lease = crate::leases::lease_path(root, "fixture");
+        std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+        std::fs::write(lease, "id='fixture'\nscope='fixture'\nslug='fixture'\nowner='test'\nworktree_path=''\nbranch=''\nhostname='local'\nstarted_at='2026-12-25T00:00:00Z'\n").unwrap();
+        let listed = run(&["list", "--format", "json", "--all"]);
+        assert!(listed.status.success(), "{listed:?}");
+        let json: serde_json::Value = serde_json::from_slice(&listed.stdout).unwrap();
+        let agents = json["agents"].as_array().unwrap();
+        assert!(
+            agents
+                .iter()
+                .any(|row| row["spec"] == "fixture"
+                    && row.get("id") == Some(&serde_json::Value::Null)),
+            "{json}"
+        );
+        let id = agents.iter().find(|row| row["id"] == "older").unwrap()["id"]
+            .as_str()
+            .unwrap();
+        let text = refusal(&["new", "claude", "--rotate", "--resume", id]);
+        assert!(
+            text.contains("is the holder to restore and has no complete process identity")
+                && text.contains("older"),
+            "{text}"
+        );
+    }
+
+    #[test]
     #[rustfmt::skip]
     fn story_1158_the_search_takes_crashed_rows_and_the_newest() {
         let mut rows = vec![
@@ -629,6 +830,7 @@ pub(crate) mod tests {
         rows[0].ended_at = Some(rows[0].started_at);
         rows[3].agent_type = "codex".into();
         rows[4].native_session_id = None;
+        rows[4].source = "agent-launcher".into();
         // `latest` does not jump over a living newest row: the proof refuses it.
         let refused = refusal(&rows, &[(3, Alive)], "r3");
         assert!(refused.contains("prod-1 (pid 3) is the holder to restore and is still running"), "{refused}");
@@ -636,8 +838,11 @@ pub(crate) mod tests {
         let none = find("nobody", None).unwrap_err();
         assert!(none.contains("no claude session") && none.contains("`nobody`"), "{none}");
         let got = [find("r1", None), find("ADV-1", None), find("latest", None), find("latest", Some("Advisor"))];
-        // Two dead advisors under different handles: `latest` takes the newer one.
-        assert_eq!(got, [Ok("r1"), Ok("r2"), Ok("r6"), Ok("r6")]);
+        assert_eq!(got[0], Ok("r1"));
+        for (result, older) in got[1..].iter().zip(["r2", "r6", "r6"]) {
+            let text = result.as_ref().unwrap_err();
+            assert!(text.contains("row r5") && text.ends_with(&format!("--resume {older}`")), "{text}");
+        }
     }
 
     #[test]
