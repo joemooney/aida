@@ -51,6 +51,8 @@ class ClassifyTest(unittest.TestCase):
             "aida-gui/src/app.rs": "desktop_gui",
             "aida-web-react/src/App.tsx": "web_ui",
             "aida-web-react/index.html": "web_ui",
+            "aida-web/src/App.tsx": "web_ui",
+            "aida-web/index.html": "web_ui",
             "shared/types.ts": "web_ui",
             "aida-generate-types/src/main.rs": "developer_tooling",
             "proto/aida.proto": "core",
@@ -61,8 +63,8 @@ class ClassifyTest(unittest.TestCase):
         self.check({
             "aida-tui/tests/snap.rs": "tests_automation",
             "aida-cli-lib/src/tests/fixtures/a.json": "tests_automation",
-            "aida-web-react/src/__tests__/a.tsx": "tests_automation",
-            "aida-web-react/src/a.test.tsx": "tests_automation",
+            "aida-web/src/__tests__/a.tsx": "tests_automation",
+            "aida-web/src/a.test.tsx": "tests_automation",
             "aida-core/src/test_helpers.rs": "tests_automation",
             "aida-core/src/store_tests.rs": "tests_automation",
             "scripts/check.py": "tests_automation",
@@ -74,7 +76,7 @@ class ClassifyTest(unittest.TestCase):
     def test_precedence_artifacts_beat_everything(self):
         self.check({
             "Cargo.lock": "artifacts",
-            "aida-web-react/package-lock.json": "artifacts",
+            "aida-web/package-lock.json": "artifacts",
             "aida-server/src/generated/api.rs": "artifacts",
             "docs/internal/presentation/vendor/lib.js": "artifacts",
             "aida-store/objects/FR/000/FR-1.yaml": "artifacts",

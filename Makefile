@@ -6,12 +6,10 @@
         test test-unit test-integration clean install \
         db-info db-migrate-sqlite db-migrate-yaml db-export \
         docs docs-build book book-glossary check-book-glossary book-serve proto fmt lint check \
-        web-build web-build-release web-serve web-serve-force web-clean web-deps \
         sync-templates check-templates sync-agent-skills check-agent-skills \
         install-agent-skill-hooks ensure-agent-skill-hooks \
         check-ci check-ci-fast check-ci-source check-ratchets check-ci-compile check-ci-audit check-ci-list test-touched test-lane task-1800-replay task-1800-fixture-check \
-        docker-build docker-up docker-up-d docker-down docker-shell \
-        dev dev-server dev-web dev-pg dev-stop \
+        dev dev-server dev-pg dev-stop \
         release-patch release-minor release-major release-version
 
 # Default database path
@@ -57,17 +55,9 @@ help: ## Show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; /^(docs|proto)/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
-	@echo "$(CYAN)Web/WASM:$(RESET)"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; /^web/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
-	@echo ""
 	@echo "$(CYAN)Development:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; /^dev/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
-	@echo ""
-	@echo "$(CYAN)Docker:$(RESET)"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; /^docker/ {printf "  $(GREEN)%-20s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Release:$(RESET)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -77,7 +67,6 @@ help: ## Show this help message
 	@echo "  DB=<path>           Database file (default: requirements.db)"
 	@echo "  SERVER_PORT=<port>  gRPC server port (default: 50051)"
 	@echo "  REST_PORT=<port>    REST API port (default: 8080)"
-	@echo "  WEB_PORT=<port>     Web client port (default: 8088)"
 	@echo ""
 	@echo "$(YELLOW)Environment Variables:$(RESET)"
 	@echo "  AIDA_DEV_MODE=1     Enable dev mode (admin rebuild/restart from browser)"
@@ -230,17 +219,15 @@ run-server-bg: server ## Run server in background (use FORCE=1 to kill existing)
 stop-server: ## Stop running AIDA server
 	@pkill -x "aida-server" 2>/dev/null && echo "Stopped aida-server" || echo "No aida-server running"
 
-stop-all: ## Stop all running AIDA processes (aida-server, vite dev server)
+stop-all: ## Stop all running AIDA processes (aida-server)
 	@echo "Stopping all AIDA processes..."
 	@pkill -x "aida-server" 2>/dev/null && echo "  Stopped aida-server" || echo "  No aida-server running"
-	@pkill -f "vite.*aida-web-react" 2>/dev/null && echo "  Stopped vite dev server" || echo "  No vite running"
 	@echo "Done."
 
 ps-servers: ## Show running AIDA processes
 	@echo "Running AIDA processes:"
 	@pgrep -x "aida-server" 2>/dev/null | while read pid; do echo "  aida-server (PID $$pid)"; done || true
-	@pgrep -f "vite.*aida-web-react" 2>/dev/null | while read pid; do echo "  vite dev server (PID $$pid)"; done || true
-	@pgrep -x "aida-server" >/dev/null 2>&1 || pgrep -f "vite.*aida-web-react" >/dev/null 2>&1 || echo "  (none)"
+	@pgrep -x "aida-server" >/dev/null 2>&1 || echo "  (none)"
 
 #==============================================================================
 # DATABASE TARGETS
@@ -413,21 +400,6 @@ test-rest-list: ## Test REST API list requirements
 
 test-grpc-ping: cli-remote ## Test gRPC ping
 	./target/debug/aida --server 127.0.0.1:$(SERVER_PORT) server ping
-
-#==============================================================================
-# REACT WEB DASHBOARD (aida-web-react/)
-#==============================================================================
-
-REACT_PORT ?= 5173
-
-web-dev: ## Run React dashboard dev server (port 5173) — needs aida-server too
-	cd aida-web-react && npm run dev -- --port $(REACT_PORT)
-
-web-build: ## Build React dashboard for production (output: aida-web-react/dist)
-	cd aida-web-react && npm run build
-
-web-install: ## Install React dashboard npm dependencies
-	cd aida-web-react && npm install
 
 #==============================================================================
 # TEMPLATE SYNC TARGETS (AIDA Development Only)
@@ -687,27 +659,6 @@ check-templates: ## Check if .claude/ templates are properly linked
 	@echo "All templates OK!"
 
 #==============================================================================
-# DOCKER TARGETS
-#==============================================================================
-
-COMPOSE_FILE := .aida/docker-compose.yml
-
-docker-build: ## Build Docker image (API + React dashboard)
-	docker compose -f $(COMPOSE_FILE) build
-
-docker-up: ## Start AIDA in Docker (foreground)
-	docker compose -f $(COMPOSE_FILE) up
-
-docker-up-d: ## Start AIDA in Docker (background)
-	docker compose -f $(COMPOSE_FILE) up -d
-
-docker-down: ## Stop AIDA Docker containers
-	docker compose -f $(COMPOSE_FILE) down
-
-docker-shell: ## Open a shell in the running AIDA container
-	docker compose -f $(COMPOSE_FILE) exec aida bash
-
-#==============================================================================
 # DEVELOPMENT TARGETS (hot-reload)
 #==============================================================================
 
@@ -715,10 +666,9 @@ DEV_COMPOSE := .aida/docker-compose.dev.yml
 DEV_PG_URL ?= postgres://aida:aida@localhost:5432/aida_default
 DEV_PID_DIR := .aida/.dev-pids
 
-dev: dev-pg dev-server dev-web ## Start full dev environment (PostgreSQL + cargo-watch + Vite)
+dev: dev-pg dev-server ## Start full dev environment (PostgreSQL + cargo-watch)
 	@echo ""
 	@echo "$(GREEN)AIDA dev environment running:$(RESET)"
-	@echo "  $(CYAN)Web dashboard$(RESET):  http://localhost:5173"
 	@echo "  $(CYAN)REST API$(RESET):       http://localhost:$(REST_PORT)"
 	@echo "  $(CYAN)PostgreSQL$(RESET):     $(DEV_PG_URL)"
 	@echo ""
@@ -763,28 +713,12 @@ dev-server: ## Start Rust server with cargo-watch (hot-reload)
 		echo "$(GREEN)Server starting (PID $$(cat $(DEV_PID_DIR)/server.pid)) — log: .aida/.dev-server.log$(RESET)"; \
 	fi
 
-dev-web: ## Start Vite dev server (hot-reload)
-	@mkdir -p $(DEV_PID_DIR)
-	@if [ -f $(DEV_PID_DIR)/web.pid ] && kill -0 $$(cat $(DEV_PID_DIR)/web.pid) 2>/dev/null; then \
-		echo "$(GREEN)Vite already running (PID $$(cat $(DEV_PID_DIR)/web.pid))$(RESET)"; \
-	else \
-		echo "Starting Vite dev server..."; \
-		cd aida-web-react && npm run dev > ../.aida/.dev-web.log 2>&1 & \
-		echo $$! > $(DEV_PID_DIR)/web.pid; \
-		echo "$(GREEN)Vite starting (PID $$(cat $(DEV_PID_DIR)/web.pid)) — log: .aida/.dev-web.log$(RESET)"; \
-	fi
-
 dev-stop: ## Stop all dev services
 	@echo "Stopping dev services..."
 	@if [ -f $(DEV_PID_DIR)/server.pid ]; then \
 		kill $$(cat $(DEV_PID_DIR)/server.pid) 2>/dev/null || true; \
 		rm -f $(DEV_PID_DIR)/server.pid; \
 		echo "  Server stopped"; \
-	fi
-	@if [ -f $(DEV_PID_DIR)/web.pid ]; then \
-		kill $$(cat $(DEV_PID_DIR)/web.pid) 2>/dev/null || true; \
-		rm -f $(DEV_PID_DIR)/web.pid; \
-		echo "  Vite stopped"; \
 	fi
 	@docker compose -f $(DEV_COMPOSE) down 2>/dev/null || true
 	@echo "$(GREEN)Dev environment stopped$(RESET)"
