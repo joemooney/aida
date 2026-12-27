@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T14:03:19.047561267Z
+modified_at: 2026-12-27T14:03:36.867072012Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -37,6 +37,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3051-launcher-row` at head `ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0`.'
   created_at: 2026-12-27T14:03:19.047557160Z
   modified_at: 2026-12-27T14:03:19.047557160Z
+  session_id: 01a2b7c8ff41
+- id: 01a2b7d0-6223-7803-9716-c201444610b1
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3051-launcher-row` at head `ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0`.'
+  created_at: 2026-12-27T14:03:36.867068412Z
+  modified_at: 2026-12-27T14:03:36.867068412Z
   session_id: 01a2b7c8ff41
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
