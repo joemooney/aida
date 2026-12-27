@@ -157,6 +157,24 @@ comments:
   created_at: 2026-12-27T12:23:08.091350237Z
   modified_at: 2026-12-27T12:23:08.091350237Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b774-7072-7d61-af1c-514bd0c23891
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3038):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 31383d7192ad
+    Recorded: 2026-12-27T12:20:46.004144751+00:00
+    Findings:
+    1. BUG-3038 BUG-b6b1278890774ef993d2ebc327862470-761.acaf10f8 “With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.” Use the registered advisor fixture in aida-cli/tests/bug_3038_queued_role_mail.rs and pipe bare aida awaiting with no format override. aida-term/src/output_format.rs:12–21 selects TOON for non-TTY stdout. The new aida-cli-lib/src/awaiting_you.rs:2051–2053 prints only mail_role_queued: 1. The new JSON member at line 3298 likewise supplies only a number. Both need to identify aida mailbox inbox as the human line does. Add a positive-only command field and assert the command in the piped and JSON cases. Main e8a03cddce50 omitted the queue entirely.
+    2. BUG-3038 BUG-b6b1278890774ef993d2ebc327862470-761.ac8d5963 “With no queued mail nothing is added to the output.” Run aida awaiting --json after the fixture's inbox read or with a quiet report. Main e8a03cddce50 has no role_queued member. The unconditional addition at aida-cli-lib/src/awaiting_you.rs:3298 emits mail.role_queued = 0. Omit the member at zero and change the zero assertions in aida-cli-lib/src/tests/awaiting_you_tests.rs:2490 and aida-cli/tests/bug_3038_queued_role_mail.rs:68 to check absence.
+    3. BUG-3038 completion metadata. The current PR title and the subject of 31383d7192ad both claim completion with (BUG-3038) despite the two output gaps. Fix the criteria or change both trailers to (Refs BUG-3038) before landing. The branch name also carries the ID.
+    4. BUG-3038 is currently done according to aida show BUG-3038. If this lands as a partial Refs slice, the advisor should return it to in-progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can otherwise complete it.
+    5. The new aida-cli-lib/src/status_awaiting.rs:700 assigns all pending deliveries to role_queued. In the existing story2745_notice_mail_channel_takes_seat_mail_queued_before_launch fixture at aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1525, the reviewer has only seat:integration mail. The passive snapshot has one pending delivery, so the new line at awaiting_you.rs:994 says one waits for the role and JSON reports one role delivery. Main e8a03cddce50 had no prompt. Distinguish the seat and role addresses or use an accurately named aggregate, and cover the seat-only and mixed cases.
+    6. A deleted queued message can produce a false inbox prompt. Queue advisor mail, have the sender delete it before registration, then run awaiting as the advisor. mailbox_cmd.rs:1168–1189 and mailbox_store.rs:347 retain the delivery sidecar. aida-core/src/mailbox_logical.rs:2699–2708 matches the undeleted envelope and lines 2847–2857 count its unbound delivery. The new status_awaiting.rs:700 reports it as waiting even though reconciliation at mailbox_logical.rs:3482 suppresses the deleted message in inbox. Main e8a03cddce50 showed no prompt. Count only displayable pending mail in the passive report and add a deleted-message regression case.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-27T12:23:11.218699088Z
+  modified_at: 2026-12-27T12:23:11.218699088Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
