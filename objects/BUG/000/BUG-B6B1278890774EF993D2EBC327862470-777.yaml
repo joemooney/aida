@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T21:42:52.198789894Z
+modified_at: 2026-12-27T21:43:10.402870078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -381,6 +381,14 @@ comments:
     Source: review of PR 6635 at 620a2cd8.
   created_at: 2026-12-27T21:42:52.198789894Z
   modified_at: 2026-12-27T21:42:52.198789894Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b975-2021-7653-8a35-23102d8360a2
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 15:00): PR 6635 is closed; part 1 starts again as a small slice under the criteria as they stand now (lines only, no change to any delivery).
+    Why: the case occurred once in 1,084 lane logs, the PR had grown to 33 files, and its blocking findings came from delivery changes. The check against recycled process numbers would be a spec of its own.
+  created_at: 2026-12-27T21:43:10.402870078Z
+  modified_at: 2026-12-27T21:43:10.402870078Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
