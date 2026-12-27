@@ -16,12 +16,12 @@ description: |
   Not part of this: any write to the requirement store or the queue, a re-run of CI, and a change to the queue order. Those belong to slice 2.
 
   About 200 changed lines, at most 300, tests included. Base: integration.
-status: Approved
+status: Draft
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-27T13:04:35.279927491Z
+modified_at: 2026-12-27T13:04:38.114304331Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03ae450d
@@ -1242,6 +1242,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2b79a-62e2-7061-b492-18e58f68e144
+  author: joe
+  timestamp: 2026-12-27T13:04:38.114296730Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Draft
 execution_mode: drive
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
