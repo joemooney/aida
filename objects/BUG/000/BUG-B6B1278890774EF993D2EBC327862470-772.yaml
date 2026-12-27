@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:47:55.524959273Z
-modified_at: 2026-12-27T16:26:40.336290577Z
+modified_at: 2026-12-27T17:44:34.785019941Z
 req_type: Bug
 comments:
 - id: 01a2b799-56f7-79b3-906f-185ee422300b
@@ -22,6 +22,23 @@ comments:
   created_at: 2026-12-27T13:03:29.156689099Z
   modified_at: 2026-12-27T13:03:29.156689099Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b89a-af4e-7ca1-8317-f2707712440a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3c632984e95ae0a0bc381f69c7e16122c000cc7e and native working tree. The origin/main merge-base diff was empty. I reviewed all seven modified files against HEAD and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] mailbox_logical.rs:2847 filters deleted IDs at the unbound arm. story_1843_mailbox_view_tests.rs:1089 covers sender and main-only deletion with a live sibling copy for roles and seats. The status count, wake IDs, inbox and binding file checks cover both paths. Removing the guard failed both tests.
+
+    AC2: [evidence: behavioral-test] story_1843_mailbox_view_tests.rs:1156 checks empty, mixed, retracted and torn-binding cases. The retraction mutation failed at the wake count. The live and retracted deliveries bind, with the latter redacted.
+
+    The existing ID comparison matches reconciliation's highest rank on any copy. I checked repeated replicas, zero and positive counts, malformed binding evidence and the lack of duplicate JSON keys. The existing owned and unknown paths still precede the pending decision. The requested JSON rename breaks the old key contract. The search found only updated test consumers. Existing assertions preserve the wording and cover 1, 2 and 1000 deliveries. No authority or transport changes. The snapshot reflects deletion markers visible at read time.
+
+    The first binding fixture used default directory permissions. I corrected it to match the private anchor and reran the gates. Both BUG-3049 tests passed in the final run with zero failures. The CLI build, both non-test checks, 51 fast gates, 58 CI guards, 83 CLI guards and eight regression tests passed.
+  created_at: 2026-12-27T17:44:34.785019941Z
+  modified_at: 2026-12-27T17:44:34.785019941Z
+  session_id: 01a2b8529cea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b799-65c4-7922-b7f3-29683052c785
   author: joe
