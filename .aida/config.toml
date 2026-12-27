@@ -250,6 +250,14 @@ on = ["CronJobFailed:red-main-watch"]
 prompt = "The red-main-watch job failed. Inspect the routed trip diagnostic for the failed land watch step and consult .aida/schedule.log for its command output."
 enabled = true
 
+# trace:TASK-4413 | ai:codex
+[[schedule.jobs]]
+name = "weekly-linux-result"
+seats = ["advisor"]
+every = "7d"
+prompt = "Look at the last run of the workflow Weekly Linux checks (gh run list --workflow weekly-linux.yml). If it is red, file or fix the cause."
+enabled = true
+
 # trace:STORY-3095 | ai:codex
 [[schedule.jobs]]
 name = "stalled-reviews"
