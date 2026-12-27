@@ -24,8 +24,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T22:21:08.689680975Z
+modified_at: 2026-12-27T22:21:12.551927379Z
 req_type: Task
+comments:
+- id: 01a2b997-f34c-7873-9c42-33181fe5c3e6
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 15:20): the limits that the brief sets on purpose now stand in the description, under the criteria.
+    Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
+  created_at: 2026-12-27T22:21:12.551927379Z
+  modified_at: 2026-12-27T22:21:12.551927379Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7c6-f0c2-76e1-af1b-15a3baa221ad
   author: joe
