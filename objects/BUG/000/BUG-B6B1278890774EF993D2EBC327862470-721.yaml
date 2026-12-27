@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:34:44.122792027Z
-modified_at: 2026-12-23T18:05:34.579932114Z
+modified_at: 2026-12-27T13:03:21.798826079Z
 req_type: Bug
 comments:
 - id: 01a2a414-79ea-7c90-92ec-bdabd671989c
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-23T18:05:34.579932114Z
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
+- id: 01a2b799-39e3-7660-ac96-a85502e2c117
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:02): kept. Two real incidents. The script is a helper outside this repository, so no pull request here: the advisor repairs it (brief from the failing check; no lane while another writer has the branch).'
+  created_at: 2026-12-27T13:03:21.798826079Z
+  modified_at: 2026-12-27T13:03:21.798826079Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main
