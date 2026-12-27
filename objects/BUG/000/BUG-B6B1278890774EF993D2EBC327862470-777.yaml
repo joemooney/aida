@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T14:13:41.911884686Z
+modified_at: 2026-12-27T14:17:22.535183578Z
 req_type: Bug
 comments:
 - id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
@@ -36,6 +36,13 @@ comments:
   created_at: 2026-12-27T14:12:30.391591962Z
   modified_at: 2026-12-27T14:12:30.391591962Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b7dc-fcc1-7d33-b602-4ce32f3457ae
+  author: joe
+  content: 'Two earlier cases on the same host, both 2026-12-14: the lanes of STORY-4170 (about 11:44) and STORY-4089 (about 12:06) also ended by SIGTERM, no memory kill in the kernel log. The first had no final answer in the agent''s log; the second was waiting for a test job. Neither lane log names an operator stop. Whether someone stopped them by hand cannot be settled any more. Unlike 2026-12-27 both ran a Claude agent, so the cause does not belong to one vendor. Checked and cleared for 2026-12-27: the 58 tests of aida-ci-guards that ran at that moment; none sends a signal.'
+  created_at: 2026-12-27T14:17:22.535183578Z
+  modified_at: 2026-12-27T14:17:22.535183578Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
