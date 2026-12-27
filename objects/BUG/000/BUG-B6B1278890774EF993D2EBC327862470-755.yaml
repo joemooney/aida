@@ -11,12 +11,12 @@ description: |
   - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
   - `AC1. text` and `AC1: text` keep their label.
   - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:21:26.868966094Z
+modified_at: 2026-12-27T04:23:22.945824189Z
 req_type: Bug
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
@@ -26,6 +26,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b5bb-e6f7-7df2-b735-cddbbcc1ee31
+  author: dirtlab
+  timestamp: 2026-12-27T04:22:00.183912180Z
+  session_id: 01a2b5bb249c
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2b5bd-2abb-7661-9080-e2924386d08c
+  author: dirtlab
+  timestamp: 2026-12-27T04:23:23.067322976Z
+  session_id: 01a2b5bb249c
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -34,3 +49,8 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+attention_reason:
+  category: blocked-dependency
+  detail: Binding pickup brief requires a stop on an old-label trace. Read-only audit of 11,268 requirements with the production acceptance parser found 18,270 acceptance lines, 80 changed labels and one traced old label. TASK-1059.presence -> TASK-1059.ac492b46 for “presence.questions parses under [presence] with quiet-when-away default; bad/missing value falls back to default (mirror the away_drain parse tests).” aida-cli-lib/src/presence.rs:1610 has // trace:TASK-1059.Presence | ai:codex. Matching is case-insensitive in criteria_report_from_parts. The existing test would lose its link. The brief limits edits to criteria.rs, its tests and one docs line. A coordinated trace migration needs authorization.
+  raised_by: implementer
+  raised_at: 2026-12-27T04:23:22.945824189Z
