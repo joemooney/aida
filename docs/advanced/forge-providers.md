@@ -128,8 +128,15 @@ Run this check by hand on a machine that can reach the GitLab server. Replace
 for that host, which must allow project creation.
 
 ```sh
-AIDA_GITLAB_LIVE_HOST=<host> cargo test -p aida-cli-lib gitlab_live_mr_round_trip -- --ignored --nocapture
+host=<host>
+GIT_CONFIG_COUNT=1 \
+GIT_CONFIG_KEY_0="credential.https://$host.helper" \
+GIT_CONFIG_VALUE_0='!glab auth git-credential' \
+AIDA_GITLAB_LIVE_HOST="$host" \
+cargo test -p aida-cli-lib gitlab_live_mr_round_trip -- --ignored --nocapture
 ```
+
+The three GIT_CONFIG lines let git use the same glab login for this host and are not saved anywhere.
 
 The test creates a throwaway project, opens and merges a change, and deletes
 the project even if the test fails. <!-- trace:TASK-4413 | ai:codex -->
