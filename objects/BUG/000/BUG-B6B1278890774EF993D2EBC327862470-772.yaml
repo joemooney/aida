@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [x] A queued mail that its sender deleted is not counted as pending.
   - [x] A queued mail that is not deleted is counted as before.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:47:55.524959273Z
-modified_at: 2026-12-27T17:59:45.408421073Z
+modified_at: 2026-12-27T18:52:14.765616568Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -116,6 +116,21 @@ history:
       ## Acceptance Criteria
       - [x] A queued mail that its sender deleted is not counted as pending.
       - [x] A queued mail that is not deleted is counted as before.
+- id: 01a2b8d8-a210-7ff0-8fbf-7523884762fd
+  author: aida-auto-bump
+  timestamp: 2026-12-27T18:52:14.736786256Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b8d8-a22d-7532-8774-0b6975fe49e0
+  timestamp: 2026-12-27T18:52:14.765611211Z
+  agent: aida
+  commit_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
+  summary: PASS BUG-3049 (BUG-b6b1278890774ef993d2ebc327862470-772). CI pending at review time. Both criteria on the supplied untraced list have direct assertions in the diff. The PR reports two passes for cargo test --profile agent -p aida-cli-lib --lib -- bug_3049. I inspected source and existing evidence. BUG-b6b1278890774ef993d2ebc327862470-772.acc47665 A queued mail that its sender deleted is not counted as pending. verified by cargo test -p aida-cli-lib --lib bug_3049_deleted_role_and_seat_mail_never_binds. The role and seat fixtures cover local deletion and a surviving live replica. Status and wake report zero, the inbox is empty and no binding exists. The mixed queue test also checks that only the live delivery counts. BUG-b6b1278890774ef993d2ebc327862470-772.ac973d2d A queued mail that is not deleted is counted as before. verified by cargo test -p aida-cli-lib --lib bug_3049_only_live_and_retracted_mail_wait. The live message counts once, then wake reports exactly live and withdrawn. The torn binding stays unknown. Both eligible messages bind and the retracted body remains empty. The updated cargo test -p aida-cli --test bug_3038_queued_role_mail checks the count and inbox command before binding and omission afterward. BUG-3049 (bug protocol) met. The PR touches three test files, including aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs. Compared the merge-base diff and landed tree b029d16aed1f97963493635464eb44cc5273cf4c against protected main b298c35b548d26e40d9b9ad8e534eef5029ccf35. Main added an unbound delivery even when an observed copy marked it deleted. The guard in mailbox_logical.rs excludes that ID from the shared pending list used for status, wake and binding. The intentional JSON and TOON key rename reflects the combined seat and role count requested in the BUG-3038 follow-up. The two intervening base commits affect the structural exclusions file among the touched paths. Both new FULL test entries are present in the landed diff. The PR title and sole commit subject both claim BUG-3049 completion.
+  review_verdict: approved
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
@@ -125,3 +140,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T18:52:14.736778605Z
+  completion_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
