@@ -1227,10 +1227,30 @@ fn bug2892_mailbox_read_profiles() {
     let explicit = ReadLimits::explicit_read();
     assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
     for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
-        assert_eq!(limits.max_entries, 16_384);
+        assert_eq!(limits.max_entries, 65_536);
         assert_eq!(limits.max_retained_entries, None);
         assert_eq!(limits.max_roots, 512);
         assert_eq!(limits.receipt_reserve_bytes, 0);
+    }
+}
+
+/// A short read once stopped at 16,384 entries and then showed no mail of the
+/// folder. The entries here are no mails, so only their number counts.
+// trace:BUG-3047 | ai:claude
+#[test]
+fn bug_3047_short_read_shows_mail_among_more_than_16384_entries() {
+    let r = repo();
+    let mailbox = r.main.join(".aida/mailbox");
+    put(&r.main, &message("new", "t", "advisor", 1));
+    let mut made = 0;
+    for count in [0, 2, 16_400] {
+        while made < count {
+            std::fs::File::create(mailbox.join(format!("{made}.tmp"))).unwrap();
+            made += 1;
+        }
+        let snapshot = snap(&r.main, Some(&r.store), Query::Inbox);
+        assert_eq!(snapshot.unread_ids(), ["new"], "with {count} more entries");
+        assert!(snapshot.complete(), "with {count} more entries");
     }
 }
 
