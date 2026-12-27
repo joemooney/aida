@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T06:32:26.459258876Z
+modified_at: 2026-12-27T06:37:22.787907370Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -286,6 +286,12 @@ comments:
   created_at: 2026-12-27T06:32:26.459255673Z
   modified_at: 2026-12-27T06:32:26.459255673Z
   session_id: 01a2b5f7580c
+- id: 01a2b637-d75b-7360-804b-c28ce531de57
+  author: joe
+  content: 'Advisor ruling: PR 6622: find the cause of the difference and repair it; the assertion stays'
+  created_at: 2026-12-27T06:37:22.651487212Z
+  modified_at: 2026-12-27T06:37:22.651487212Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
