@@ -1,5 +1,6 @@
 id: 01a2b513-3ab1-7872-9cfc-600586b6b89a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1183
+agreed_id: STORY-4603
 title: 'Review PR-6619: [AI:claude] fix(init): a second init names the files that never reached the server (BUG-3042)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3042-init-uncommitted-scaffold`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-27T01:18:21.694115004Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b514-3dea-7fc1-a939-cba723502061
+  author: joe
+  timestamp: 2026-12-27T01:18:52.394391621Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
