@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2b7d7-38b8-78d3-828b-ae943945e584
+  position: -2624000
+  added_by: role:implementer
+  note: 'PR 6635: review found lines in the vendor output, a git call between two signals and a refused forwarding on hosts with hidepid'
+  added_at: 2026-12-27T17:06:13.095077961Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a263df-eacd-7c40-bf19-9f226272aa77
   position: -2623000
   added_by: role:implementer
