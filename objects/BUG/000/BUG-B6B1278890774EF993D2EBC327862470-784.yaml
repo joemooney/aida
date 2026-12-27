@@ -1,0 +1,37 @@
+id: 01a2b8ab-64be-7c81-998f-ccb7d47b0c23
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-784
+agreed_id: BUG-3061
+title: aida pr ship hides why the mandate does not cover a supervised change
+description: |
+  ORIGIN (agent, 2026-12-27 11:03): reported by two other projects on one day (ho-46bedf51, ho-0da607ac); confirmed by reading the code.
+
+  ## What happens
+  `aida pr ship` holds a supervised change and prints "is marked drive - auto-merge refused; merge requires human/advisor review", also when an advisor with an active mandate runs it. The mandate was asked and refused, with a reason (a binary file in the change; an approval that is not recorded for the spec), but at this place the reason is not printed (`pr_cmd/mod.rs`, the BUG-727 gate). The two other places that refuse do print it with `mandate_refusal_note`. Both callers had to read the source or pay for another review.
+  The same text recommends `gh pr merge` also in a GitLab project.
+
+  ## What is wanted
+  The refusal says why the mandate does not cover the change.
+
+  ## Acceptance
+  - With an active mandate that does not cover the change, the refusal at this gate contains the same note as the other two places. Without a mandate the output is as today.
+  - In a GitLab project the recommended command is the one of GitLab.
+  - A test starts from the command line, with a mandate and a change that adds a binary file: the output names the file; the change stays open.
+  - What is allowed and what is refused stays exactly the same.
+
+  ## Not part of it
+  Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T18:02:49.918302804Z
+modified_at: 2026-12-27T18:02:49.918302804Z
+req_type: Bug
+filed_at:
+  code_sha: 8e89eee9aa7b3126d8370ab5397ba2bf93756156
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
