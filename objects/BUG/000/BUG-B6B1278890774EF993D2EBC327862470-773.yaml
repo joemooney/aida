@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [ ] The hint names the base branch of the pull request.
   - [ ] For a pull request to `main` the text stays as it is.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T14:17:41.300472892Z
+modified_at: 2026-12-27T14:17:59.231965866Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:da1b37dd
@@ -109,6 +109,12 @@ comments:
   created_at: 2026-12-27T14:17:41.300468799Z
   modified_at: 2026-12-27T14:17:41.300468799Z
   session_id: 01a2b7da5dfd
+- id: 01a2b7dd-8bd9-7b51-9f69-4d20d20a35be
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T14:17:59.513856388Z
+  modified_at: 2026-12-27T14:17:59.513856388Z
+  session_id: 01a2b7da5dfd
 history:
 - id: 01a2b799-8ed0-7e20-b457-38bb017cbc1c
   author: joe
@@ -144,6 +150,14 @@ history:
   timestamp: 2026-12-27T14:12:54.631503040Z
   session_id: 01a2b7a1d7e0
   changes: []
+- id: 01a2b7dd-8bd9-7b51-9f69-4d10165664f8
+  author: aida-orchestrator
+  timestamp: 2026-12-27T14:17:59.513854916Z
+  session_id: 01a2b7da5dfd
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
@@ -153,3 +167,18 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, PR 6632. BUG-3050 acceptance PASS by source inspection. Request changes for a separate regression in the reviewer recovery command. CI pending at review time. The head is one commit behind main. I reviewed the full landed diff against ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 and checked the merge-base diff. The intervening mailbox changes affect neither finding. The PR title and sole commit subject both end in (BUG-3050).
+
+    BUG-b6b1278890774ef993d2ebc327862470-773.ac2d82a7 The hint names the base branch of the pull request — verified by source inspection of phase_driver_trait.rs:2836 and auto_complete.rs:2338–2345. The new bug_3050_drain_hints_use_the_admitted_base test supplies integration/x through GitHub and GitLab metadata, requires BehindBase and compares the full hint on each forge.
+    BUG-b6b1278890774ef993d2ebc327862470-773.ac2a62b2 For a pull request to main the text stays as it is — verified by comparison with the pinned format strings and the exact GitHub and GitLab assertions in bug_3050_behind_base_hint_preserves_main_and_unknown_text. Both criteria listed as untraced have new coverage under the local alias BUG-3050.
+    BUG-3050 bug protocol, the PR touches at least one test file — met. The diff changes auto_complete_tests.rs and real_phase_driver_wiring_tests.rs. Tests reviewed in source only.
+
+    Blocking regression in ReviewerWrote with shell-sensitive base names. Separate deferred follow-up for pre-existing train advice on non-default targets.
+  recovery_hint: address the review findings, move BUG-3050 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T14:17:59.231965866Z
