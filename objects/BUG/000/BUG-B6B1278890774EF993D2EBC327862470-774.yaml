@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T14:20:36.643487314Z
+modified_at: 2026-12-27T15:00:00.264043305Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -51,6 +51,23 @@ comments:
   modified_at: 2026-12-27T14:09:08.775664858Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b804-02f2-7170-b15d-070509ffb659
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 and native working diff. The merge-base diff and untracked file list were empty.
+
+    AC1 [evidence: behavioral-test] agent_registry.rs:842 guards both assignments. agent_registry_inline_tests.rs:1865,1902 exercise product, empty, scoped and standalone rows. The independent rollback probes failed at lines 1891 and 1892 respectively. task_1487_store_polish.rs:213 exercises two MCP children and repeated pings. The launch plan supplies both fields at agent_launch.rs:8731.
+
+    AC2 and AC3 are deferred to the restore slice. Previously damaged records retain their existing values.
+
+    The source comparison uses the original exact spelling. The TOML fixture uses a versioned ID and omits optional keys. Absent fields, a populated spec and distinct child scopes exercise the identity boundary. The existing scope parser, heartbeat and persistence path remain in place. The diff changes no authority checks or existing tests. I corrected the placement of the CLI test to preserve its neighbor's documentation and reset the timestamp for each child. The existing read/write race with a concurrent launcher rewrite remains outside this slice.
+
+    All 51 fast gates, 58 CI guard tests, 83 focused guard tests, production check, CLI build and all three BUG-3051 tests passed. The reader audit and validation output accompany the partial publication declaration.
+  created_at: 2026-12-27T15:00:00.264043305Z
+  modified_at: 2026-12-27T15:00:00.264043305Z
+  session_id: 01a2b7df0fa3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
