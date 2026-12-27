@@ -1,0 +1,31 @@
+id: 01a2b7e1-aa01-7453-8d10-ccb9fdc6ce42
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-780
+agreed_id: BUG-3057
+title: Restoring a seat by its handle silently takes an older conversation
+description: |-
+  ORIGIN (agent, 2026-12-27): reported by the aida-extensions project, confirmed in the code.
+
+  ## Problem
+  `aida agent new <vendor> --rotate --resume <handle>` takes the newest row of that handle that HAS a conversation, and says nothing about a newer one without (`find_restore_row` in agent_restore_proof.rs drops these rows first). A handle stays the same across rotations, and a new Codex generation has no conversation ID for a moment. If the machine dies in that moment, the restore silently continues the generation before. `--resume latest` does the same.
+
+  ## Acceptance
+  - If a newer row of the same handle, or for `latest` of the same role, has no conversation, the restore refuses. It names both rows with row ID and start time, and the command that takes the older one by its row ID.
+  - Naming a row ID stays exact, as today.
+  - Two rows with conversations: the newest, as today.
+  - `aida agent list --format json` shows the row ID.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T14:22:29.377365681Z
+modified_at: 2026-12-27T14:22:29.377365681Z
+req_type: Bug
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae0f0ba84ad
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
