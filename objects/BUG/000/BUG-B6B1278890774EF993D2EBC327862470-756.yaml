@@ -195,6 +195,12 @@ comments:
   created_at: 2026-12-27T06:24:07.410809670Z
   modified_at: 2026-12-27T06:24:07.410809670Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b62b-e21c-79e0-8c6f-ea3b064365e1
+  author: joe
+  content: 'Advisor ruling: PR 6626: repair exactly the three blocking findings; fewer mails is fine, a different state never'
+  created_at: 2026-12-27T06:24:18.972921958Z
+  modified_at: 2026-12-27T06:24:18.972921958Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
