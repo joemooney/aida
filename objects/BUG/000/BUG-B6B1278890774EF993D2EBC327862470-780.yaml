@@ -18,8 +18,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:22:29.377365681Z
-modified_at: 2026-12-27T14:55:53.236277132Z
+modified_at: 2026-12-27T16:04:54.551795759Z
 req_type: Bug
+comments:
+- id: 01a2b83f-6f00-7c02-9bca-822af0b008cd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD b32b97585f7a2c767115674ac2e323f5c72e19b1 and the pending two-file diff against origin/main.
+
+    AC1: [evidence: behavioral-test] agent_restore_proof.rs:153,643,674,720,739. A later matching launch without a conversation refuses by handle and latest. The newest gap supplies the ID and time. The argv test covers explicit role filtering and the unscoped search.
+    AC2: [evidence: behavioral-test] agent_restore_proof.rs:165,674,739. Exact IDs take precedence over same-spelled handles, including a row with no conversation. The listed ID reaches the existing holder proof.
+    AC3: [evidence: behavioral-test] agent_restore_proof.rs:170,674,824. Two conversations choose the newest. The r5 fixture now represents an agent-launcher row and expects a refusal for each indirect search.
+    AC4: [evidence: behavioral-test] agent_registry_root.rs:503 and agent_restore_proof.rs:739. The CLI round trip reads a version-prefixed registry file, returns the public ID and reports null for a lease.
+
+    Cross-reference and format checks covered mixed case, whitespace-only conversation IDs, exact IDs, shell quoting and wire decoding. Multiplicity covered zero, ties, two gaps and 1,000 rows. The selector uses one shared vendor and target scope for both passes. The listing uses the decoded view ID and the existing lease discriminator. Both files passed the adversarial sweep. Existing restore proofs still run for the explicit ID. The CLI fixture stopped at the missing holder identity as intended. I corrected the fixture to capture both output streams and supply a PATH entry before selection. All 13 single-change mutations produced the expected failures. No outstanding defects found.
+  created_at: 2026-12-27T16:04:54.551795759Z
+  modified_at: 2026-12-27T16:04:54.551795759Z
+  session_id: 01a2b7ff9699
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7e2-461b-7cd3-917a-611fa98ef625
   author: joe

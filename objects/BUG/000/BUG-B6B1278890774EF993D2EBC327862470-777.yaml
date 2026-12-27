@@ -50,6 +50,13 @@ comments:
   modified_at: 2026-12-27T15:54:30.061154284Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b83d-0fe4-7d43-92c5-df66d8975f8b
+  author: dirtlab
+  content: "## Implementer self-review\nReviewed HEAD ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 and native working diff. No commits above origin/main. The host will supply the single Refs commit.\nAC1 [evidence: behavioral-test] forwarded_signals.rs:143 and bounded_process.rs:52. BUG-3054 child and group tests exercise real SIGTERM and SIGKILL, directory failure, concurrent writes, rotation, bounded samples, and the review/forge distinction. The sender derives names from comm and sanitizes whitespace. \nAC2 [evidence: behavioral-test] standalone_implementer.rs:1893. The standalone stub checks the child PID and live PGID in the vendor log. The stdout descriptor now appends to avoid overwriting a concurrent spawn entry.\nAC3 [evidence: behavioral-test] lane_salvage.rs:201. The salvage tests cover time, signal, result, exact signed target, rotated evidence, and an unreadable log. The existing kernel and operator texts are retained. \nAC4 [evidence: behavioral-test] proc_identity.rs:203, solo_lock.rs:275 and agent_registry_root.rs:1225. Wrong start identities leave the test child running. The solo caller's existing check is retained and the forwarder captures its identity before entering the signal loop.\nProbes covered stale and adjacent numbers, missing proc entries, command arguments, failed writes, concurrent append, empty and large trees and missing legacy evidence. Twelve isolated mutations produced twelve assertion failures. The temporary probes were removed. \nResidual limits include best-effort filesystem writes, aggregate tree results, and command names that can be unavailable after a process exits. An external sender remains unknown. The server port-owner snapshot and unbounded kill retry need identity checks in a later slice. The writer inventory now lists the new log sinks and removes stale entries. The CLI library regression run retained seven sandbox failures after its one rerun. Five supplied errno 30, the shell HUP fixture survived, and the SIGINT fixture received no forwarded signal. The host reported a stale target overlay. The fast gate passed all 51 checks."
+  created_at: 2026-12-27T16:02:18.785314379Z
+  modified_at: 2026-12-27T16:02:18.785314379Z
+  session_id: 01a2b7eb0980
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
