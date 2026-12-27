@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T15:11:24.946076886Z
+modified_at: 2026-12-27T15:11:48.869943816Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -73,6 +73,13 @@ comments:
   content: 'Second report, from the project aida-library (2026-12-27, build ae0f0ba84ad): same fault, record of the seat has seat product and role implementer after lanes were started. New effect: mail to the role product is refused, because no live product seat is found; mail to the handle works. Slice 1 stops new damage, slice 2 covers the restore. Open: a record that is already wrong keeps refusing mail until the seat is restarted.'
   created_at: 2026-12-27T15:11:24.946076886Z
   modified_at: 2026-12-27T15:11:24.946076886Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b80e-d3cc-70e3-b53a-51a2899a29b3
+  author: joe
+  content: 'Way round for wrong records, read in the code (mailbox_resolver.rs), not tried: mail to seat:product goes by the seat field and is not affected; only the plain role name is.'
+  created_at: 2026-12-27T15:11:48.869943816Z
+  modified_at: 2026-12-27T15:11:48.869943816Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
