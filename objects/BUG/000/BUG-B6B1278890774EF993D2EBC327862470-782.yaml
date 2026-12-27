@@ -23,9 +23,9 @@ description: |
   - Only the JSON answer of `--all` changes. The text list with `--all` already shows such rows; `--stale` and `--ended` stay as they are, with and without JSON.
   - "Not live" holds where the process can be observed. A process that can not be observed from this shell is shown as today.
   - A `--limit`, and rows of the launcher in another folder than the registry's own, are handled as today.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
 modified_at: 2026-12-27T22:19:20.201880259Z
@@ -49,6 +49,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b994-de14-7600-b545-8817c1549fa6
+  author: aida-session-start
+  timestamp: 2026-12-27T22:17:50.868004855Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 - id: 01a2b996-2c32-76f0-a913-991478e7dbe2
   author: joe
   timestamp: 2026-12-27T22:19:16.402450328Z
