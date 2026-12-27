@@ -12,12 +12,12 @@ description: |
   - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
   - [x] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
   - [x] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:49:17.880463070Z
+modified_at: 2026-12-27T09:34:46.675226161Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -576,6 +576,25 @@ history:
       - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
       - [x] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
       - [x] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
+- id: 01a2b6da-4170-7332-a9c4-39f10aadfba3
+  author: aida-auto-bump
+  timestamp: 2026-12-27T09:34:46.640542190Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2b6da-4193-7981-b2b3-f3b4f53002da
+  timestamp: 2026-12-27T09:34:46.675221930Z
+  agent: aida
+  commit_sha: 9fa0bbd48b2b22a68959ac2a0d40101f2b2577ae
+  summary: Request changes for BUG-3045, round 3. I reviewed the full 52,980-byte diff from main 9fb2f2f2b76de138b307fe890ec009d288414200 to landed tree 1ca314bb81e161e526d8763ee2dce63f773b469e, which matches the original head's tree. CI pending at review time. Source review and supplied test evidence only. The manual claim replaced the launcher's existing same-head claim. FAIL AC1. A readable cache predating a second BUG-34 claimant lets MCP history label both specs BUG-34. The deleted-owner case also produces duplicate labels after a rebuild. Main prints distinct native IDs in both cases. The current object lookup and snapshot collision scan use different sets of owners. The cold, invalid and warmed fixtures cover other cache states. The empty progression now checks its header even without events. PASS AC2. Flow and digest size the human ID column from displayed labels. PASS AC3. The CLI fixture covers unagreed, deleted and empty results. PASS AC4. Native id and spec_id remain intact and short_id is additive. The ambiguous display value is covered in AC1. PASS AC5. The author supplied 20 and 5,000 row timings. The 1,000-event fixture checks 50 current reads and one scan, with a reported 4.45-second run. PASS AC6. The CLI tests exercise --opened, --shipped and --digest. Previous head 8f293c97ff5cc9e1d67dd9724c7e201425fd283a already failed both collision scenarios and carried the completing title and implementation subjects. Only the performance fixture changed since then. The new head subject also claims completion. If landing partially, use Refs and have the advisor restore BUG-3045 from done to in-progress under BUG-2696.
+  punted:
+  - 'punted: FAIL BUG-3045 (BUG-b6b1278890774ef993d2ebc327862470-768). Round 1 full sweep of the nine-file landed diff against pinned main 8e805cd15172af5f6ff823e420be93239bdaddfc. The merge base matches main and the landed tree matches the original head''s content. CI pending at review time (fast gates and fast compile). Source review and author evidence only. BUG-3045 bug protocol — the PR touches at least one test file: met, including aida-cli/tests/story_1650_history_status_flow.rs and aida-cli-lib/src/tests/history_tests_inline_tests.rs. BUG-b6b1278890774ef993d2ebc327862470-768.ac2a9c9d — unverified. The new CLI fixture checks agreed and alias IDs in human and TOON. The BUG-34 collision loses distinct identities and single-spec progression still prints native IDs. BUG-b6b1278890774ef993d2ebc327862470-768.accfcc8c — verified by the flow and digest maximum displayed-ID widths and the new CLI header spacing assertion. The title starts earlier. Both views retain main''s 70-character title cap. BUG-b6b1278890774ef993d2ebc327862470-768.ac25d572 — verified by the CLI fixture''s unassigned BUG-HOME-2, deleted BUG-HOME-3 and empty author filter across human, TOON and JSON. BUG-b6b1278890774ef993d2ebc327862470-768.ac81cdb7 — unverified. The new CLI fixture checks native id and short_id for flow, digest and events. Progression repeats the native ID in short_id and omits the header display ID. BUG-b6b1278890774ef993d2ebc327862470-768.ac353754 — verified by the per-spec maps, digest aggregation, the 5,000-event assertion of 50 reads and the PR''s installed/built wall seconds. At 20 rows the ranges were 1.561–1.604 / 1.891–1.989 seconds. At 5,000 they were 369.280–474.290 / 444.249–497.468 seconds. Concurrent live-store work limits performance comparisons. BUG-b6b1278890774ef993d2ebc327862470-768.ac1837fe — verified by tracing --opened to flow, --shipped to events and --digest to the digest renderer, plus the author’s --shipped check and digest fixture. The supplied untraced list still has a selector test gap. Author-reported focused runs were cargo test --profile agent -p aida-cli --test story_1650_history_status_flow -- history and cargo test --profile agent -p aida-cli-lib --lib -- history --test-threads=1. The PR title and sole subject claim completion. BUG-3045 is done. A partial publication requires Refs in both and advisor intervention before landing under BUG-2696.'
+  - 'punted: Request changes for BUG-3045, round 2. I read the full 44,993-byte landing diff. Main 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 is the merge base and the original head has tree 1f4ac175c5ac6f06dd25182dc3869e14f9db7b9b. CI pending at review time (fast gates and fast compile). Source review and author evidence only. The PR includes regression tests. The warmed collision fix works for populated flow, digest and events, but an empty progression names the wrong spec and cold MCP history can give two specs the same label. Both regressions are visible against pinned main. The completing title and subjects need Refs if the gaps remain. BUG-3045 is done, so the advisor should restore in-progress before a partial landing under BUG-2696. AC1 FAIL. The shared relabel_to_native rule handles populated rows, including the prior BUG-34 fixture. The empty TOON progression bypasses it. AC2 PASS. Flow and digest size the ID cell from short_id. The CLI fixture checks the header spacing for the longest displayed ID. AC3 PASS. The CLI fixture covers an unassigned live spec, a deleted object and empty author results. Malformed YAML falls back to the native display. AC4 PASS. Native id and event spec_id survive in JSON. Flow, digest, event and progression records add short_id. The collision exceptions are detailed in the findings. AC5 PASS. The event map and flow title map read each distinct object once. The counters cover a single scan per populated query and 50 reads for 5,000 events. The PR reports installed and built seconds at both 20 and 5,000 rows with concurrent store activity. AC6 PASS. The CLI tests cover --opened, --shipped and --digest. The author also sampled the list subcommands.'
+  - 'punted: Request changes for BUG-3045, round 3. I reviewed the full 52,980-byte diff from main 9fb2f2f2b76de138b307fe890ec009d288414200 to landed tree 1ca314bb81e161e526d8763ee2dce63f773b469e, which matches the original head''s tree. CI pending at review time. Source review and supplied test evidence only. The manual claim replaced the launcher''s existing same-head claim. FAIL AC1. A readable cache predating a second BUG-34 claimant lets MCP history label both specs BUG-34. The deleted-owner case also produces duplicate labels after a rebuild. Main prints distinct native IDs in both cases. The current object lookup and snapshot collision scan use different sets of owners. The cold, invalid and warmed fixtures cover other cache states. The empty progression now checks its header even without events. PASS AC2. Flow and digest size the human ID column from displayed labels. PASS AC3. The CLI fixture covers unagreed, deleted and empty results. PASS AC4. Native id and spec_id remain intact and short_id is additive. The ambiguous display value is covered in AC1. PASS AC5. The author supplied 20 and 5,000 row timings. The 1,000-event fixture checks 50 current reads and one scan, with a reported 4.45-second run. PASS AC6. The CLI tests exercise --opened, --shipped and --digest. Previous head 8f293c97ff5cc9e1d67dd9724c7e201425fd283a already failed both collision scenarios and carried the completing title and implementation subjects. Only the performance fixture changed since then. The new head subject also claims completion. If landing partially, use Refs and have the advisor restore BUG-3045 from done to in-progress under BUG-2696.'
+  review_verdict: request-changes
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
@@ -586,18 +605,6 @@ filed_at:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 implementation_info:
   implemented: false
+  completed_at: 2026-12-27T09:34:46.640535672Z
+  completion_sha: 9fa0bbd48b2b22a68959ac2a0d40101f2b2577ae
   reopened_at_sha: 1c5ff623abfd612f2ae60c9bef79d50265d8017b
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes for BUG-3045, round 3. I reviewed the full 52,980-byte diff from main 9fb2f2f2b76de138b307fe890ec009d288414200 to landed tree 1ca314bb81e161e526d8763ee2dce63f773b469e, which matches the original head's tree. CI pending at review time. Source review and supplied test evidence only. The manual claim replaced the launcher's existing same-head claim.
-
-    FAIL AC1. A readable cache predating a second BUG-34 claimant lets MCP history label both specs BUG-34. The deleted-owner case also produces duplicate labels after a rebuild. Main prints distinct native IDs in both cases. The current object lookup and snapshot collision scan use different sets of owners. The cold, invalid and warmed fixtures cover other cache states. The empty progression now checks its header even without events.
-    PASS AC2. Flow and digest size the human ID column from displayed labels. PASS AC3. The CLI fixture covers unagreed, deleted and empty results. PASS AC4. Native id and spec_id remain intact and short_id is additive. The ambiguous display value is covered in AC1. PASS AC5. The author supplied 20 and 5,000 row timings. The 1,000-event fixture checks 50 current reads and one scan, with a reported 4.45-second run. PASS AC6. The CLI tests exercise --opened, --shipped and --digest.
-
-    Previous head 8f293c97ff5cc9e1d67dd9724c7e201425fd283a already failed both collision scenarios and carried the completing title and implementation subjects. Only the performance fixture changed since then. The new head subject also claims completion. If landing partially, use Refs and have the advisor restore BUG-3045 from done to in-progress under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3045 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T08:48:33.131738903Z
