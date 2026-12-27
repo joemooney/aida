@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T12:17:40.284325678Z
+modified_at: 2026-12-27T12:18:06.415168984Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3038-queued-role-mail` at head `31383d7192ad4616b20f25636bdaa7120d9abf68`.'
   created_at: 2026-12-27T12:17:40.284322244Z
   modified_at: 2026-12-27T12:17:40.284322244Z
+  session_id: 01a2b7309bb6
+- id: 01a2b76f-c9cf-7151-8674-16b75bd653bb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3038-queued-role-mail` at head `unavailable`.'
+  created_at: 2026-12-27T12:18:06.415165081Z
+  modified_at: 2026-12-27T12:18:06.415165081Z
   session_id: 01a2b7309bb6
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
