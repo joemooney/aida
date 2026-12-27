@@ -1,5 +1,6 @@
 id: 01a2b84d-6d05-7891-a089-a54e0388cd21
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-765
+agreed_id: STORY-4621
 title: 'Review PR-6636: [AI:codex] fix(agent): refuse restores that skip a newer launch without a conversation (BUG-3057)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b7ff`) for branch `bug-3057-newer-row`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T16:20:23.353315635Z
   session_id: 01a2b7ff9699
+  changes: []
+- id: 01a2b84e-88ab-7542-854c-47a7a5604c3c
+  author: joe
+  timestamp: 2026-12-27T16:21:24.267737665Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 314ba46e06d12ec3c600d939ccddc08f64360375
