@@ -1607,6 +1607,14 @@ pub(crate) fn write_enabled_agent_selection(
     )
 }
 
+/// `.aida/config.toml` is untracked and not ignored (a failing git says no).
+// trace:BUG-3042 | ai:codex
+pub(crate) fn aida_files_never_committed(root: &std::path::Path) -> bool {
+    let mut git = aida_core::git_ops::host_git_command(root);
+    git.args("ls-files -o --exclude-standard -- .aida/config.toml".split(' '));
+    matches!(git.output(), Ok(o) if o.status.success() && !o.stdout.is_empty())
+}
+
 fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
@@ -3482,6 +3490,13 @@ pub(crate) fn handle_init_distributed_worktree(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
         );
+        // BUG-3042: a second run says so and commits nothing. trace:BUG-3042 | ai:claude
+        if aida_files_never_committed(&cwd) {
+            eprintln!("  AIDA's files were never committed; see git status.");
+            if commit_scaffold {
+                eprintln!("  --commit does not apply to a second run.");
+            }
+        }
         eprintln!("  Use {} to reinitialize.", "--force".bold());
         eprintln!("  To refresh just the scaffolding (CLAUDE.md, .claude/skills/, hooks),");
         eprintln!("  use `aida scaffold apply --force` instead — preserves your store.");

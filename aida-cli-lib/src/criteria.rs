@@ -470,6 +470,7 @@ fn criterion_from_text(spec: &str, text: &str) -> Criterion {
     }
 }
 
+// trace:BUG-3031 | ai:codex
 fn explicit_label(text: &str) -> Option<(String, &str)> {
     let trimmed = text.trim_start();
     let mut chars = trimmed.char_indices();
@@ -484,8 +485,12 @@ fn explicit_label(text: &str) -> Option<(String, &str)> {
             continue;
         }
         if matches!(ch, '.' | ':') && end > 0 {
+            let suffix = &trimmed[idx + ch.len_utf8()..];
+            if !suffix.starts_with(char::is_whitespace) {
+                return None;
+            }
             let label = trimmed[..end].to_string();
-            let body = trimmed[idx + ch.len_utf8()..].trim_start();
+            let body = suffix.trim_start();
             return (!body.is_empty()).then_some((label, body));
         }
         return None;
@@ -1387,6 +1392,46 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn criteria_keep_full_text_without_a_label_boundary() {
+        // trace:BUG-3031 | ai:codex
+        for (text, label) in [
+            ("README.md has the sentence: Hello.", "ac662ca6"),
+            ("server::headless starts", "acca6fa5"),
+            ("config.toml", "ac28043f"),
+            // The slash ends the candidate before the colon can act as a separator.
+            ("docs/a.md: text", "acdfb2f1"),
+            ("AC1:text", "ac4c5e5d"),
+            ("AC1.text", "ac148c9b"),
+            ("AC1.", "acb665b3"), // A label still needs a nonempty body.
+        ] {
+            let criterion = criterion_from_text("TASK-1", text);
+            assert_eq!(criterion.label, label, "{text}");
+            assert_eq!(criterion.text, text);
+        }
+        assert_eq!(explicit_label(""), None);
+        assert_eq!(explicit_label("AC1:  "), None);
+        for text in ["AC1. text", "AC1: text", "AC1.\ttext", "AC1:\u{a0}text"] {
+            assert_eq!(explicit_label(text), Some(("AC1".into(), "text")));
+        }
+    }
+
+    #[test]
+    fn criteria_preserve_checkbox_state_and_skip_empty_lines() {
+        let description = "## Acceptance\n\n- [x] server::headless starts\n\n- [ ] README.md has the sentence: Hello.\n";
+        let items: Vec<_> = acceptance_items(description).collect();
+        assert_eq!(
+            items,
+            [
+                ("server::headless starts".into(), false),
+                ("README.md has the sentence: Hello.".into(), true),
+            ]
+        );
+        let criteria = parse_acceptance_criteria("TASK-1", description);
+        assert_eq!(criteria[0].id, "TASK-1.acca6fa5");
+        assert_eq!(criteria[1].id, "TASK-1.ac662ca6");
+    }
 
     #[test]
     fn labeled_and_unlabeled_criteria_get_stable_ids() {
