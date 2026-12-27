@@ -1,5 +1,6 @@
 id: 01a2b67b-6054-7f43-8fc7-01c21347e18e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2201
+agreed_id: TASK-4412
 title: Prove that a session end copies no mail while mailbox autosync is off
 description: |
   With `[mailbox] autosync = false` no mail may reach the store branch. Tests cover a typed sync, pull, push and linked worktrees; a trial in a throwaway project confirmed them. Not covered: `aida session end` that runs to its end, which pushes the store as well. Until a test shows it, that path is unproven.
@@ -15,6 +16,12 @@ feature: Uncategorized
 created_at: 2026-12-27T07:51:08.628788012Z
 modified_at: 2026-12-27T07:51:08.628788012Z
 req_type: Task
+history:
+- id: 01a2b67d-5cea-7963-a1d9-76993401a530
+  author: joe
+  timestamp: 2026-12-27T07:53:18.826781710Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
