@@ -2327,6 +2327,10 @@ pub(crate) fn recovery_hint(phase: Phase, kind: FailureKind, ctx: &HintContext) 
              `aida review claim --pr {pr} --release` and retry."
         ),
         // STORY-1690: the drain-to-train handoff. trace:STORY-1690 | ai:claude
+        // trace:BUG-3046 | ai:codex
+        (Phase::Merge, FailureKind::BehindBase) if crate::pr_train::forge_refusal(ctx.forge).is_some() => {
+            format!("PR-{pr} is behind main. Merge main into the branch, wait for green, and ship again.")
+        }
         (Phase::Merge, FailureKind::BehindBase) => format!(
             "PR-{pr} is approved and green, but its head is behind main, so the drain will \
              not merge it. Land it through the merge train, which tests it on the current \

@@ -295,6 +295,10 @@ case "$*" in
   "ci status "*) exit 1 ;;
   *"pipelines/1/jobs"*)
     test ! -f "$state/jobs-unavailable" || exit 1
+    if [ -f "$state/advance-base" ]; then
+      git -c maintenance.auto=false -c gc.auto=0 -C "$state/../repo" push -q "$state/../origin.git" main
+      rm "$state/advance-base"
+    fi
     printf '%s\n' '[{"name":"Build","status":"success"},{"name":"Optional","status":"failed"}]' ;;
   *"projects/:id/pipelines"*)
     printf '%s\n' '[{"id":1,"status":"failed","name":"gitlab-ci","sha":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12"}]' ;;
@@ -564,6 +568,80 @@ fn ship_still_rejects_required_informational_and_unlisted_failures() {
         let calls = std::fs::read_to_string(fixture.state.join("calls")).unwrap();
         assert!(!calls.contains("pr merge"), "{calls}");
     }
+}
+
+// trace:BUG-3046 | ai:codex
+#[test]
+fn bug_3046_gitlab_ship_refuses_behind_base_with_and_without_override() {
+    let fixture = Fixture::new(false);
+    fixture.use_gitlab("");
+    git(&fixture.repo, &["checkout", "-q", "main"]);
+    git(
+        &fixture.repo,
+        &["commit", "--allow-empty", "-qm", "base moved"],
+    );
+    git(&fixture.repo, &["push", "-q", "origin", "main"]);
+    git(&fixture.repo, &["checkout", "-q", "task-1287-fixture"]);
+    for flag in [false, true] {
+        let mut command = fixture.ship_command();
+        if flag {
+            command.arg("--override-stale-check");
+        }
+        let output = command.output().unwrap();
+        let text = output_text(&output);
+        assert_eq!(output.status.code(), Some(26), "{text}");
+        assert!(text.contains("1 commit(s) behind main"), "{text}");
+        assert!(
+            text.contains("Merge main into the branch, wait for green, and ship again."),
+            "{text}"
+        );
+        assert!(!text.contains("pr train"), "{text}");
+        assert_eq!(
+            text.contains("`--override-stale-check` does not ship"),
+            flag,
+            "{text}"
+        );
+        assert!(!fixture.state.join("events").exists());
+    }
+}
+
+#[test]
+fn bug_3046_gitlab_ship_rechecks_advice_after_ci() {
+    let fixture = Fixture::new(false);
+    fixture.use_gitlab("informational_checks = [\"Optional\"]");
+    git(&fixture.repo, &["checkout", "-q", "main"]);
+    git(
+        &fixture.repo,
+        &["commit", "--allow-empty", "-qm", "base moved"],
+    );
+    git(&fixture.repo, &["checkout", "-q", "task-1287-fixture"]);
+    std::fs::write(fixture.state.join("advance-base"), "").unwrap();
+    let output = fixture.ship();
+    let text = output_text(&output);
+    assert!(!fixture.state.join("advance-base").exists(), "{text}");
+    assert_eq!(output.status.code(), Some(26), "{text}");
+    assert!(
+        text.contains("Merge main into the branch, wait for green, and ship again."),
+        "{text}"
+    );
+    assert!(!text.contains("pr train"), "{text}");
+    assert!(!fixture.state.join("events").exists());
+}
+
+#[test]
+fn bug_3046_gitlab_ship_reports_a_failed_fetch() {
+    let fixture = Fixture::new(false);
+    fixture.use_gitlab("");
+    git(
+        &fixture.repo,
+        &["push", "-q", "origin", "--delete", "task-1287-fixture"],
+    );
+    let output = fixture.ship();
+    let text = output_text(&output);
+    assert_eq!(output.status.code(), Some(26), "{text}");
+    assert!(text.contains("could not be computed"), "{text}");
+    assert!(text.contains("Fix the fetch, then ship again."), "{text}");
+    assert!(!text.contains("pr train"), "{text}");
 }
 
 // trace:BUG-2709 | ai:codex

@@ -6369,6 +6369,15 @@ fn shell_check(cmd: &str) -> impl FnMut(&Path) -> std::result::Result<(), String
     }
 }
 
+// trace:BUG-3046 | ai:codex
+pub(crate) fn suggest_train(root: &Path, kind: crate::forge::ForgeKind) -> bool {
+    // Best-effort discovery also returns None on error. Keep the old advice then.
+    let known = (kind != crate::forge::ForgeKind::None)
+        .then_some(kind)
+        .or_else(|| crate::forge::checked_forge_kind(root).ok());
+    known.is_none_or(|k| forge_refusal(k).is_none())
+}
+
 /// Why `aida pr train` refuses forge `kind`, if it does. GitLab's merge-hold
 /// gate template has no train mode, so a train MR's server-side gate would
 /// check only its own labels, never its members'.

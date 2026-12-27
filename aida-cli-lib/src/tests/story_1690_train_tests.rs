@@ -1293,14 +1293,16 @@ fn ship_refuses_a_head_behind_its_base_and_points_at_the_train() {
     let w = warning.as_ref().expect("the head is behind origin/main");
     // Only a test file moved on main: before STORY-1690 this only warned.
     assert!(w.definition_files.is_empty(), "{w:?}");
-    let why = crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), false)
-        .expect_err("a head behind its base must not ship");
+    let why =
+        crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), false, true)
+            .expect_err("a head behind its base must not ship");
     assert!(why.contains("aida pr train 7"), "{why}");
     assert!(why.contains("1 commit(s) behind main"), "{why}");
     // No override: the flag that once shipped a stale definition does not
     // ship a behind head.
-    let why = crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), true)
-        .expect_err("--override-stale-check must not ship a behind head");
+    let why =
+        crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), true, true)
+            .expect_err("--override-stale-check must not ship a behind head");
     assert!(why.contains("aida pr train 7"), "{why}");
 }
 
@@ -1315,7 +1317,7 @@ fn ship_still_ships_a_head_that_contains_its_base() {
     let warning = crate::pr_stale_check_warning(r, "pr", "origin/main");
     assert!(warning.is_none(), "{warning:?}");
     assert_eq!(
-        crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), false),
+        crate::gate::ci_freshness::stale_gate_decision(7, "main", warning.as_ref(), false, true),
         Ok(())
     );
 }
@@ -1356,7 +1358,7 @@ fn the_behind_base_gate_fetches_so_a_main_moved_elsewhere_still_refuses() {
     let (tmp, _dir, origin, clone) = origin_and_clone();
     // The clone's origin/main is current: the gate passes.
     assert_eq!(
-        crate::gate::ci_freshness::behind_base_gate_on(&clone, "pr", 7, "main", false),
+        crate::gate::ci_freshness::behind_base_gate_on(&clone, "pr", 7, "main", false, true),
         Ok(())
     );
     // Another machine moves main on origin; the clone's ref is now stale.
@@ -1368,7 +1370,7 @@ fn the_behind_base_gate_fetches_so_a_main_moved_elsewhere_still_refuses() {
         &["push", "--quiet", &origin.to_string_lossy(), "main"],
     );
     let (kind, why) =
-        crate::gate::ci_freshness::behind_base_gate_on(&clone, "pr", 7, "main", false)
+        crate::gate::ci_freshness::behind_base_gate_on(&clone, "pr", 7, "main", false, true)
             .expect_err("the gate must fetch and see main moved");
     assert_eq!(kind, crate::gate::ship::ShipRefusal::BehindBase);
     assert!(why.contains("1 commit(s) behind main"), "{why}");
@@ -1390,16 +1392,21 @@ fn the_behind_base_gate_fails_closed_when_staleness_cannot_be_computed() {
             &r.join("missing.git").to_string_lossy(),
         ],
     );
-    let (kind, why) = crate::gate::ci_freshness::behind_base_gate_on(r, "pr", 7, "main", false)
-        .expect_err("an unknown staleness must refuse");
+    let (kind, why) =
+        crate::gate::ci_freshness::behind_base_gate_on(r, "pr", 7, "main", false, true)
+            .expect_err("an unknown staleness must refuse");
     assert_eq!(kind, crate::gate::ship::ShipRefusal::BehindBase);
     assert!(why.contains("could not be computed"), "{why}");
     // A missing ref (the head branch never existed) refuses too.
     assert!(crate::pr_stale_check(r, "no-such-branch", "origin/main").is_err());
-    assert!(
-        crate::gate::ci_freshness::behind_base_refusal(7, "main", Err("boom".into()), true)
-            .is_err()
-    );
+    assert!(crate::gate::ci_freshness::behind_base_refusal(
+        7,
+        "main",
+        Err("boom".into()),
+        true,
+        true
+    )
+    .is_err());
 }
 
 // trace:STORY-1690 | ai:claude
@@ -1420,7 +1427,7 @@ fn a_behind_head_with_no_definition_change_refuses_as_behind_base() {
         }))
     };
     let (kind, _) =
-        crate::gate::ci_freshness::behind_base_refusal(7, "main", warning(vec![]), false)
+        crate::gate::ci_freshness::behind_base_refusal(7, "main", warning(vec![]), false, true)
             .unwrap_err();
     assert_eq!(kind, crate::gate::ship::ShipRefusal::BehindBase);
     let (kind, why) = crate::gate::ci_freshness::behind_base_refusal(
@@ -1428,12 +1435,13 @@ fn a_behind_head_with_no_definition_change_refuses_as_behind_base() {
         "main",
         warning(vec![".github/workflows/ci.yml".into()]),
         false,
+        true,
     )
     .unwrap_err();
     assert_eq!(kind, crate::gate::ship::ShipRefusal::StaleDefinition);
     assert!(why.contains("OLDER definition"), "{why}");
     assert_eq!(
-        crate::gate::ci_freshness::behind_base_refusal(7, "main", Ok(None), false),
+        crate::gate::ci_freshness::behind_base_refusal(7, "main", Ok(None), false, true),
         Ok(())
     );
 }

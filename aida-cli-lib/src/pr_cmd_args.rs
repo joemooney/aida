@@ -258,8 +258,8 @@ pub enum PrCommand {
 
         /// Retired: ship now refuses any PR whose head is behind its base
         /// branch, CI-definition change or not, and this flag does not
-        /// override that. Land a behind PR with `aida pr train N`, or merge
-        /// the base into the branch and wait for green.
+        /// override that. On GitHub, use `aida pr train N`. Otherwise merge
+        /// the base into the branch, wait for green, and ship again.
         // trace:BUG-1468 trace:STORY-1690 | ai:claude — plain `//` keeps the marker out of `--help`.
         #[clap(long)]
         override_stale_check: bool,
@@ -317,7 +317,7 @@ pub enum PrCommand {
     /// supervision merges only for a human at a terminal who named that PR,
     /// or under an active mandate (always for one found by --all-ready).
     /// Drafts are refused with a reason, since CI does not run Build on
-    /// them. GitHub only for now.
+    /// them. The merge train supports GitHub only.
     ///
     /// The train is main plus one squash commit per PR, each written with
     /// the subject `aida pr ship` would use and checked to carry exactly the

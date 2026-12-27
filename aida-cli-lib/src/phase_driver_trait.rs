@@ -2834,9 +2834,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         })?;
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
-        // commit on its base was never tested with them, so it lands through
-        // `aida pr train`, never straight onto the base. Staleness that cannot
-        // be computed refuses too. trace:BUG-1468 | ai:claude
+        // commit on its base was never tested with them. trace:BUG-1468 | ai:claude
         // trace:STORY-1690 | ai:claude
         if let Some(branch) = self.branch.clone() {
             // trace:STORY-2903 | ai:claude
@@ -2846,6 +2844,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 pr as u64,
                 &lease_target,
                 false,
+                crate::pr_train::suggest_train(&self.project_root, self.lifecycle_forge),
             )
             .map_err(|(_, refusal)| {
                 auto_complete::PhaseFailure::of(auto_complete::FailureKind::BehindBase, refusal)

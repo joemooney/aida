@@ -4281,6 +4281,26 @@ fn ctx() -> HintContext {
     }
 }
 
+// trace:BUG-3046 | ai:codex
+#[test]
+fn bug_3046_drain_hint_uses_the_project_forge() {
+    use crate::forge::ForgeKind;
+    let mut context = ctx();
+    let hint = |ctx: &HintContext| recovery_hint(Phase::Merge, FailureKind::BehindBase, ctx);
+    assert_eq!(
+        hint(&context),
+        "PR-46 is approved and green, but its head is behind main, so the drain will \
+        not merge it. Land it through the merge train, which tests it on the current \
+        main first: `aida pr train 46`."
+    );
+    for forge in [ForgeKind::GitLab, ForgeKind::None] {
+        context.forge = forge;
+        let message = hint(&context);
+        assert!(message.contains("Merge main into the branch, wait for green, and ship again."));
+        assert!(!message.contains("pr train"), "{message}");
+    }
+}
+
 // The phase-default (`Failed`) hints — the pre-BUG-218 behaviour, now
 // gated behind `FailureKind::Failed` so a spawn ENOENT no longer borrows
 // them.

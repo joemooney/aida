@@ -297,6 +297,7 @@ fn ship_preflight_gates(
         change.id,
         &change.base,
         override_stale_check,
+        crate::pr_train::suggest_train(project_root, forge.kind()),
     )
     .map_err(|(kind, refusal)| kind.error(refusal))
 }

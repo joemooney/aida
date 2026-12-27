@@ -17216,8 +17216,8 @@ Options:
 
       --override-stale-check
           Retired: ship now refuses any PR whose head is behind its base branch, CI-definition
-          change or not, and this flag does not override that. Land a behind PR with `aida pr train
-          N`, or merge the base into the branch and wait for green
+          change or not, and this flag does not override that. On GitHub, use `aida pr train N`.
+          Otherwise merge the base into the branch, wait for green, and ship again
 
       --override-stale-approval
           Ship even when the PR's newest recorded approval does not cover its current head — the
@@ -17265,7 +17265,7 @@ default branch, no merge hold, an approval recorded at its head (or carried over
 main), a clear verdict corpus, no live drive owning it, and no spec tagged `review:draft-only`. A
 spec whose execution mode needs supervision merges only for a human at a terminal who named that PR,
 or under an active mandate (always for one found by --all-ready). Drafts are refused with a reason,
-since CI does not run Build on them. GitHub only for now.
+since CI does not run Build on them. The merge train supports GitHub only.
 
 The train is main plus one squash commit per PR, each written with the subject `aida pr ship` would
 use and checked to carry exactly the PR's approved diff (by patch-id). A PR that conflicts, or whose
@@ -51420,7 +51420,7 @@ Working on aida itself
       {
         "name": "override-stale-check",
         "takes_value": false,
-        "help": "Retired: ship now refuses any PR whose head is behind its base branch, CI-definition change or not, and this flag does not override that. Land a behind PR with `aida pr train N`, or merge the base into the branch and wait for green"
+        "help": "Retired: ship now refuses any PR whose head is behind its base branch, CI-definition change or not, and this flag does not override that. On GitHub, use `aida pr train N`. Otherwise merge the base into the branch, wait for green, and ship again"
       },
       {
         "name": "rebase",
