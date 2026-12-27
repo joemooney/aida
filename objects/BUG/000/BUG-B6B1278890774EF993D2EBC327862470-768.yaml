@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T07:57:11.144113689Z
+modified_at: 2026-12-27T07:57:14.705262991Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -327,6 +327,12 @@ comments:
   content: 'Advisor ruling: PR 6622: 1,000 events instead of 5,000, tests only'
   created_at: 2026-12-27T07:57:03.192365026Z
   modified_at: 2026-12-27T07:57:03.192365026Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b680-f57f-77d1-9b40-7473e53c2273
+  author: joe
+  content: 'PR 6622: one new test is over the time limit'
+  created_at: 2026-12-27T07:57:14.495971094Z
+  modified_at: 2026-12-27T07:57:14.495971094Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
