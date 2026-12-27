@@ -1,0 +1,38 @@
+id: 01a2b8ff-e838-7621-898a-776cbc713144
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-786
+agreed_id: BUG-3063
+title: A cache rebuild that skips an unreadable spec file is marked as current, so the spec stays missing
+description: |
+  ORIGIN (agent, 2026-12-27 12:38): findings of the review of PR 6642 (STORY-4489, slice 1), put into a follow-up by a ruling.
+
+  ## What happens
+  Since slice 1 the reconcile report of `aida schedule tick` takes the specs in progress from the cache. In four cases it answers differently than the full read did:
+  1. A spec with status in progress AND a custom status label is missing: the cache stores the label as status, so the filter does not find it.
+  2. A spec whose file was changed by hand and not committed is missing (the same holds for `aida list`).
+  3. A spec with a lower-case ID ("story-1") stops the report with "missing in-progress objects".
+  4. After a file was unreadable during a rebuild of the cache and was then restored, the report keeps saying "incomplete store cache": the rebuild skips the file and still marks the cache as current. This is a fault of the cache, not only of the report: `aida list` then misses that spec in silence until the next rebuild.
+  Counted on 2026-12-27 in about 60 stores on one machine: no custom status and no lower-case ID at all.
+
+  ## What is wanted
+  Case 4 first: a cache that skipped a file is not marked as current, or says which file is missing, and recovers by itself when the file is readable again. Cases 1 and 3: the report finds such specs. Case 2: documented as not supported; a file changed by hand counts after the commit.
+
+  ## Acceptance
+  - An unreadable file during a rebuild, then restored without a new commit: the next read by `aida list` and by the report contains the spec.
+  - While the file is unreadable, `aida list` says that one spec is missing.
+  - A spec in progress with a custom status, and one with a lower-case ID, are in the report.
+  - A store of 10,000 specs without such cases: no additional file is opened on a warm cache.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T19:35:08.600594874Z
+modified_at: 2026-12-27T19:35:08.600594874Z
+req_type: Bug
+filed_at:
+  code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 17b5e7b1f77
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
