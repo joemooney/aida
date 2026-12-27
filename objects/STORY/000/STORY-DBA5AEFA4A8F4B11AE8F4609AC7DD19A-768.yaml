@@ -1,0 +1,32 @@
+id: 01a2b898-0ff4-7340-9b8c-ef8db30b12f8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-768
+title: 'Review PR-6639: [AI:codex] fix(history): roll back only the rewritten store suffix (BUG-3052)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b851`) for branch `bug-3052-index-rollback`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6639>
+  - Branch: `bug-3052-index-rollback` → `main`
+
+  ## Covers
+
+  - BUG-3052
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6639` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T17:41:43.028607890Z
+modified_at: 2026-12-27T17:41:43.028607890Z
+req_type: Story
+filed_at:
+  code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  session: 01a2b8511aa9
