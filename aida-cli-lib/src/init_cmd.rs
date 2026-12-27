@@ -32,6 +32,7 @@ use crate::{
     GitInitDecision, InitPushPlan, RefreshSeedTarget,
 };
 
+use crate::bounded_process::{probe_version_silent, VersionProbe, VERSION_PROBE_TIMEOUT};
 use crate::process_retry::RetryEtxtbsy;
 use anyhow::Result;
 use colored::Colorize;
@@ -785,9 +786,18 @@ pub(crate) fn parse_agent_selection(agent: &str) -> Result<AgentSelection> {
     Ok(sel)
 }
 
-// trace:TASK-3965 | ai:claude
-pub(crate) fn agent_cli_detected(program: &str) -> bool {
-    crate::version_probe_available(program)
+// trace:BUG-3053 | ai:codex
+// None means both attempts timed out. A failed exit or spawn is final.
+pub(crate) fn agent_cli_detected(program: &str, timeout: std::time::Duration) -> Option<bool> {
+    retry_version_probe(|| probe_version_silent(program.as_ref(), timeout))
+}
+
+fn retry_version_probe(mut probe: impl FnMut() -> VersionProbe) -> Option<bool> {
+    let result = match probe() {
+        VersionProbe::TimedOut => probe(),
+        other => other,
+    };
+    (!matches!(result, VersionProbe::TimedOut)).then(|| result.banner().is_some())
 }
 
 pub(crate) const ANTIGRAVITY_AIDA_MCP_JSON: &str =
@@ -879,7 +889,7 @@ pub(crate) fn antigravity_binary_detected() -> bool {
         Ok(v) => return matches!(v.as_str(), "1" | "true" | "yes" | "on"),
         Err(_) => {}
     }
-    agent_cli_detected("antigravity")
+    agent_cli_detected("antigravity", VERSION_PROBE_TIMEOUT) == Some(true)
 }
 
 fn antigravity_mcp_prompt_tty() -> bool {
@@ -957,41 +967,62 @@ fn maybe_offer_antigravity_mcp_registration() -> Result<()> {
 }
 
 fn detected_agent_selection() -> AgentSelection {
-    // trace:STORY-807 | ai:codex
-    let claude = agent_cli_detected("claude");
-    let codex = agent_cli_detected("codex");
-    let antigravity = agent_cli_detected("agy") || agent_cli_detected("antigravity");
-    let detected = AgentSelection {
-        claude,
-        codex,
-        antigravity,
-    };
-    if detected.names().is_empty() {
-        AgentSelection::all()
-    } else {
-        detected
-    }
+    detect_agents(VERSION_PROBE_TIMEOUT).0
 }
 
-fn parse_agent_selection_list(input: &str) -> Result<AgentSelection> {
-    parse_agent_selection(input)
+fn detect_agents(
+    timeout: std::time::Duration,
+) -> (AgentSelection, Vec<(&'static str, &'static str)>) {
+    // trace:STORY-807 | ai:codex
+    let mut timed_out = Vec::new();
+    let mut names = Vec::new();
+    for profile in &aida_core::vendors::PROFILES {
+        let mut expired = None;
+        let found = profile.aliases.iter().any(|alias| {
+            let result = agent_cli_detected(alias, timeout);
+            if result.is_none() {
+                expired = Some(*alias);
+            }
+            result == Some(true)
+        });
+        if found {
+            names.push(profile.launch_name);
+        } else if let Some(program) = expired {
+            timed_out.push((program, profile.launch_name));
+        }
+    }
+    if names.is_empty() {
+        return (AgentSelection::all(), timed_out);
+    }
+    let selection = parse_agent_selection(&names.join(",")).expect("registered agent names");
+    (selection, timed_out)
 }
 
 fn resolve_init_agent_selection_for_root(
     project_root: &std::path::Path,
     agent: Option<&str>,
+    timeout: std::time::Duration,
 ) -> Result<AgentSelection> {
     if let Some(agent) = agent {
         return parse_agent_selection(agent);
     }
 
-    let mut detected = detected_agent_selection();
+    let (mut detected, timed_out) = detect_agents(timeout);
     // trace:BUG-1117 | ai:codex
     // A codex-vendor project must get the discoverable `.agents/skills/`
     // surface even when binary auto-detection would otherwise omit Codex.
     // trace:BUG-1639 | ai:claude
     if aida_core::agents_config::resolve_default_vendor(project_root).as_deref() == Some("codex") {
         detected.codex = true;
+    }
+    for (program, vendor) in timed_out {
+        let mut names = detected.names();
+        if names.contains(&vendor) {
+            continue;
+        }
+        names.push(vendor);
+        let list = crate::cast_recording::shell_quote(&names.join(","));
+        eprintln!("Note: {program} did not answer --version twice within {}s, so {vendor} is left out of the suggested agents. To include it on first setup, run `aida init --agent {list}`. After init, add \"{vendor}\" to [agents] enabled in .aida/config.toml or the overriding .aida/agents.toml.", timeout.as_secs());
     }
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Ok(detected);
@@ -1019,7 +1050,7 @@ fn prompt_init_agent_selection(
     if trimmed.is_empty() {
         Ok(detected)
     } else {
-        parse_agent_selection_list(trimmed)
+        parse_agent_selection(trimmed)
     }
 }
 
@@ -2000,7 +2031,7 @@ fn complete_init_scaffolding(
     // get. Selection is now parsed to a profile set and every agent-facing
     // flag is DERIVED from membership, so an unselected agent cannot leak by
     // omission when the next surface is added.
-    let selection = resolve_init_agent_selection_for_root(root, agent)?;
+    let selection = resolve_init_agent_selection_for_root(root, agent, VERSION_PROBE_TIMEOUT)?;
     write_enabled_agent_selection(root, selection)?;
     let mut config = ScaffoldConfig::default();
     selection.apply_to_scaffold_config(&mut config, with_mcp);
@@ -2242,16 +2273,18 @@ fn complete_init_scaffolding(
     // selected for this project. trace:STORY-807 | ai:codex
     // Global MCP registration requires the same explicit opt-in as project MCP files.
     // trace:BUG-2611 | ai:codex
-    if with_mcp
-        && codex_profile_selected
-        // trace:TASK-3965 | ai:claude
-        && crate::version_probe_available("codex")
-    {
-        if register_codex_mcp(
-            std::process::Command::new("codex"),
-            std::process::Command::new("codex"),
-            crate::bounded_process::VERSION_PROBE_TIMEOUT,
-        ) {
+    if with_mcp && codex_profile_selected {
+        let available = agent_cli_detected("codex", VERSION_PROBE_TIMEOUT);
+        if available.is_none() {
+            eprintln!("Note: Codex did not answer --version twice within 5s. The Codex MCP server was not registered.");
+        }
+        if available == Some(true)
+            && register_codex_mcp(
+                std::process::Command::new("codex"),
+                std::process::Command::new("codex"),
+                crate::bounded_process::VERSION_PROBE_TIMEOUT,
+            )
+        {
             println!(
                 "{} Codex CLI MCP server configured",
                 crate::glyph(crate::glyphs::Glyph::Check).green()
@@ -5609,6 +5642,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         Some(resolve_init_agent_selection_for_root(
             &init_root,
             agent.as_deref(),
+            VERSION_PROBE_TIMEOUT,
         )?)
     } else {
         None
@@ -5986,3 +6020,7 @@ mod bug_2513_run_init_tests;
 #[cfg(test)]
 #[path = "tests/init_cmd_bug_2611_mcp_opt_in_tests.rs"]
 mod bug_2611_mcp_opt_in_tests;
+
+#[cfg(all(test, unix))]
+#[path = "tests/bug_3053_init_probes.rs"]
+mod bug_3053_init_probes;

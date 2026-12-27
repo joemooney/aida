@@ -317,10 +317,6 @@ aida-cli-lib/src/init_cmd.rs|agent_selection_from_file|literal:claude	1
 aida-cli-lib/src/init_cmd.rs|agent_selection_from_file|literal:codex	1
 aida-cli-lib/src/init_cmd.rs|antigravity_binary_detected|literal:antigravity	1
 aida-cli-lib/src/init_cmd.rs|complete_init_scaffolding|literal:codex	3
-aida-cli-lib/src/init_cmd.rs|detected_agent_selection|literal:agy	1
-aida-cli-lib/src/init_cmd.rs|detected_agent_selection|literal:antigravity	1
-aida-cli-lib/src/init_cmd.rs|detected_agent_selection|literal:claude	1
-aida-cli-lib/src/init_cmd.rs|detected_agent_selection|literal:codex	1
 aida-cli-lib/src/init_cmd.rs|impl(AgentSelection:)::names|literal:antigravity	1
 aida-cli-lib/src/init_cmd.rs|impl(AgentSelection:)::names|literal:claude	1
 aida-cli-lib/src/init_cmd.rs|impl(AgentSelection:)::names|literal:codex	1

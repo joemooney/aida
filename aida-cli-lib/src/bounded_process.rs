@@ -131,17 +131,24 @@ pub(crate) fn probe_version_within(
     timeout: std::time::Duration,
 ) -> VersionProbe {
     let program = program.as_ref();
+    let probe = probe_version_silent(program, timeout);
+    if matches!(probe, VersionProbe::TimedOut) {
+        let message = version_probe_timeout_message(&program.to_string_lossy(), timeout);
+        eprintln!("Note: {message}");
+    }
+    probe
+}
+
+// trace:BUG-3053 | ai:codex
+pub(crate) fn probe_version_silent(
+    program: &std::ffi::OsStr,
+    timeout: std::time::Duration,
+) -> VersionProbe {
     let mut cmd = std::process::Command::new(program);
     cmd.arg("--version").stdin(std::process::Stdio::null());
     match command_output_with_timeout_io(cmd, timeout) {
         Ok(BoundedCommandOutput::Completed(out)) => VersionProbe::Answered(out),
-        Ok(BoundedCommandOutput::TimedOut) => {
-            eprintln!(
-                "Note: {}",
-                version_probe_timeout_message(&program.to_string_lossy(), timeout)
-            );
-            VersionProbe::TimedOut
-        }
+        Ok(BoundedCommandOutput::TimedOut) => VersionProbe::TimedOut,
         Ok(BoundedCommandOutput::SpawnFailed) | Err(_) => VersionProbe::Missing,
     }
 }
