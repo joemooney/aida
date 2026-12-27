@@ -6,7 +6,7 @@ description: |-
   A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
 
   ## Acceptance Criteria
-  - [ ] A job may name an installed extension command only if the configuration of the person on this machine allows that name; a file in the repository alone never can.
+  - [ ] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
   - [ ] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
   - [ ] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
   - [ ] Existing jobs are unchanged.
@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-27T13:18:49.664680370Z
+modified_at: 2026-12-27T13:18:54.837892981Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -85,6 +85,33 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b7a7-7575-7312-b49c-ea0f0b9df6b8
+  author: joe
+  timestamp: 2026-12-27T13:18:54.837891982Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
+
+      ## Acceptance Criteria
+      - [ ] A job may name an installed extension command only if the configuration of the person on this machine allows that name; a file in the repository alone never can.
+      - [ ] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
+      - [ ] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
+      - [ ] Existing jobs are unchanged.
+
+      Sketch and advisor signature before code; strict.
+    new_value: |-
+      A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
+
+      ## Acceptance Criteria
+      - [ ] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
+      - [ ] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
+      - [ ] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
+      - [ ] Existing jobs are unchanged.
+
+      Sketch and advisor signature before code; strict.
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
