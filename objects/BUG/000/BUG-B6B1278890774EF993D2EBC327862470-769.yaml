@@ -8,10 +8,10 @@ description: |
   Place: `stale_gate_decision` and `behind_base_refusal` in `aida-cli-lib/src/gate/ci_freshness.rs`, and the help text of `pr ship` in `pr_cmd_args.rs`. Gate code: only the text changes, never the decision.
 
   ## Acceptance Criteria
-  - [ ] Where the train is not supported, both refusals name only the way that works: merge the base into the branch, wait for green, ship again.
-  - [ ] On GitHub both texts stay as they are.
-  - [ ] The help says that the train is for GitHub.
-  - [ ] A test covers both forges; the decision itself is unchanged.
+  - [x] Where the train is not supported, neither refusal names the train. A head known to be behind: merge the base into the branch, wait for green, ship again. When it could not be computed (failed fetch): fix the fetch, then ship again; whether the head is behind is not known yet, and the next ship says so. (Wording corrected by the advisor on 2026-12-27; the signed brief said this from the start.)
+  - [x] On GitHub both texts stay as they are.
+  - [x] The help says that the train is for GitHub.
+  - [x] A test covers both forges; the decision itself is unchanged.
 status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
@@ -140,6 +140,32 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b714-da53-76c3-8ee8-a77b36df4665
+  author: joe
+  timestamp: 2026-12-27T10:38:46.867806111Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      On a project whose forge is GitLab, `aida pr ship N` refuses a head that is behind its base and advises "Land it with `aida pr train N`". `aida pr train N` then answers that it supports GitHub only. Reported by aida-extensions with 0.17.0.
+
+      Place: `stale_gate_decision` and `behind_base_refusal` in `aida-cli-lib/src/gate/ci_freshness.rs`, and the help text of `pr ship` in `pr_cmd_args.rs`. Gate code: only the text changes, never the decision.
+
+      ## Acceptance Criteria
+      - [ ] Where the train is not supported, both refusals name only the way that works: merge the base into the branch, wait for green, ship again.
+      - [ ] On GitHub both texts stay as they are.
+      - [ ] The help says that the train is for GitHub.
+      - [ ] A test covers both forges; the decision itself is unchanged.
+    new_value: |
+      On a project whose forge is GitLab, `aida pr ship N` refuses a head that is behind its base and advises "Land it with `aida pr train N`". `aida pr train N` then answers that it supports GitHub only. Reported by aida-extensions with 0.17.0.
+
+      Place: `stale_gate_decision` and `behind_base_refusal` in `aida-cli-lib/src/gate/ci_freshness.rs`, and the help text of `pr ship` in `pr_cmd_args.rs`. Gate code: only the text changes, never the decision.
+
+      ## Acceptance Criteria
+      - [x] Where the train is not supported, neither refusal names the train. A head known to be behind: merge the base into the branch, wait for green, ship again. When it could not be computed (failed fetch): fix the fetch, then ship again; whether the head is behind is not known yet, and the next ship says so. (Wording corrected by the advisor on 2026-12-27; the signed brief said this from the start.)
+      - [x] On GitHub both texts stay as they are.
+      - [x] The help says that the train is for GitHub.
+      - [x] A test covers both forges; the decision itself is unchanged.
 filed_at:
   code_sha: 8e805cd15172af5f6ff823e420be93239bdaddfc
   branch: main
