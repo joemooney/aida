@@ -1,0 +1,31 @@
+id: 01a2b7c9-2b25-78f3-afc8-35999aff77c4
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-776
+agreed_id: BUG-3053
+title: 'aida init: two messages that puzzle a person in a new project (agy probe, Codex sandbox question)'
+description: |-
+  ORIGIN (person, reported by aida-extensions:advisor, 2026-12-27 06:55): found in the first real run of `aida init` for a new project.
+
+  1. "agy did not answer --version within 5s; treating it as unavailable" reads like a fault. The first call takes 2.2 s and more on a busy machine, the second 0.2 s. The vendor is listed as enabled all the same, so the note has no visible consequence.
+  2. The question about Codex's native sandbox offers no, even where the person's own configuration on this machine already says yes, and does not say what happens with no.
+
+  ## Acceptance Criteria
+  - [ ] The probe is tried a second time before a vendor counts as unavailable; the total wait is bounded.
+  - [ ] The note says what follows from it for this project; if nothing follows, there is no note.
+  - [ ] If the person's own configuration on this machine already allows the native sandbox, init asks nothing and says in one line what applies and where it is set. Otherwise the default stays no.
+  - [ ] The question says in one sentence what happens with no.
+  - [ ] Without a terminal nothing changes: no question, and the weaker setting is never written.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T13:55:44.037187947Z
+modified_at: 2026-12-27T13:55:44.037187947Z
+req_type: Bug
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 891a91659d3
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
