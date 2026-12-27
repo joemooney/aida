@@ -23,8 +23,43 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-26T21:49:24.870593586Z
+modified_at: 2026-12-27T13:14:32.253005691Z
 req_type: Story
+comments:
+- id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-27), before any code.
+
+    NUMBERS, read only, today: 13,147 mails. Older than 30 days: 4,810; of these 14 stay (13 urgent and unread, 1 unread from a person), 4,796 go, 3,613 of them were never read (mostly automatic notices). A look at the mail then reads 8,351 files instead of 13,147, about 0.25 s instead of 0.4 s. With 14 days about 10,100 are old enough and about 3,000 remain, about 0.1 s. So 30 days helps a little, 14 days solves the slow look. The age stays a parameter; the report prints this comparison for 14, 30 and 60 days, so that the person can choose.
+
+    COMMAND: `aida mailbox prune`. Without an option: the report, writes nothing. `--delete`: archive, then delete. `--list` and `--restore <ID>`: from the archives. In core, because it has to use the same file rules as the readers (no links, owner, modes); an extension would have to copy them.
+
+    ARCHIVE: one file per run in `~/.local/share/aida/mail-archive/<project id>/<time>.jsonl.gz`, folder 0700, file 0600, never inside the repository. One line per file: relative path, mode, file time, SHA-256, content. So restoring needs only aida, and in an emergency gzip and any JSON reader. It is written under a temporary name, flushed, renamed, then read back completely; every line is compared with the file on disk. One difference or one missing file: nothing is deleted, the archive stays, the reason is printed.
+
+    ORDER OF DELETION, per mail: 1. rename `ID.json` into `.pruning/<run>/` in the mailbox (atomic, readers ignore names with a dot). 2. Hash the moved file and compare it with the archive. 3. Different: put it back without replacing anything; the mail stays. Equal: delete it. 4. Only then its delivery record and its receipts. This order matters: if receipts went first and the run stopped, a read mail would become unread again.
+
+    LOCK: a new lock file for this command only, one run at a time. No lock and no fence on the mailbox, because a fence would refuse every sender during the run. Not needed either: a mail is never appended to; retract, delete and archive write the whole file anew. If such a writer comes between steps 1 and 3, a new `ID.json` stands there: the mail stays, the moved copy is dropped only if it equals the archive. The lifecycle lock is not held, so no lock order changes.
+
+    RUNNING SEATS: a reader that has listed a file which is gone a moment later reports the folder as changed and shows nothing that one time; it marks nothing. The renames are done in one go (measure: goal under 1 s for 5,000), so at most one look per seat is affected. The wake watcher repeats by itself.
+
+    RECEIPTS: the receipt files of the deleted mails go into the archive and are deleted last. The shared receipt books (`receipts/*.json`, 0.3 MB) stay untouched; entries for mails that are gone do no harm. The 20,164 preserved files of ended work folders are NOT touched: they are another matter and no reader lists them all.
+
+    WAITING SENDERS: a request without an answer that is old enough goes, and the report counts such requests apart. `aida mailbox read <ID>` and `thread` say "archived on <day>, see `aida mailbox prune --list`" instead of "not found".
+
+    INTERRUPTED RUN: before the archive is complete: a temporary file remains, the next run removes it; no mail was touched. During deletion: `.pruning/<run>/` remains. Every later call of the command names it; `--delete` finishes it first (compare, delete or put back). Nothing is lost at any point, because the compared archive exists before the first rename.
+
+    REFUSALS: mail in the store branch as well; not a person at a terminal (the check that `mandate` uses, not a new one); a mailbox that is not completely readable; less free space than twice the size. A seat can never delete, not even with a grant.
+
+    SLICES, each its own PR: 1. report only (fast rules, about 120 lines). 2. archive, read back, list, restore into an empty place, no deletion (STRICT, about 200). 3. deletion and the finishing of an interrupted run (STRICT, about 200). Each slice is useful alone: 1 gives the numbers, 2 a backup.
+
+    TO CHECK in slice 2, not known yet: whether anything brings an old mail back from the preserved copies of ended work folders; a test has to show that a deleted mail does not come back.
+
+    DECISIONS for the advisor: name `prune`; the library for gzip; whether unanswered old requests go (proposed) or stay.
+  created_at: 2026-12-27T13:14:32.253005691Z
+  modified_at: 2026-12-27T13:14:32.253005691Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
