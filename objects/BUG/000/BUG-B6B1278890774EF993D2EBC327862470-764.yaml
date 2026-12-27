@@ -9,12 +9,12 @@ description: |
 
   ## Acceptance Criteria
   - [ ] `aida mailbox list` rules out a retained record only by an ASCII name that is absent in any case.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T23:33:45.235048393Z
-modified_at: 2026-12-27T13:03:01.967988906Z
+modified_at: 2026-12-27T13:03:05.569128529Z
 req_type: Bug
 comments:
 - id: 01a2b798-ec61-7a72-b888-104ccafd4483
@@ -25,6 +25,15 @@ comments:
   created_at: 2026-12-27T13:03:01.967988906Z
   modified_at: 2026-12-27T13:03:01.967988906Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+history:
+- id: 01a2b798-f961-7cc0-ba5f-8d96da4abe27
+  author: joe
+  timestamp: 2026-12-27T13:03:05.569120745Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
