@@ -11,12 +11,12 @@ description: |
   - A line whose first word is directly followed by "." or ":" and then another character, not a space, has no label of its own and gets the hash label. Examples: `README.md has ...`, `server::headless ...`.
   - `AC1. text` and `AC1: text` keep their label.
   - Before the change is pushed: a count over the real requirements of this project shows how many existing labels change, and that no `trace:` comment in the code names one of them.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:40:02.161558400Z
-modified_at: 2026-12-27T04:29:22.260407297Z
+modified_at: 2026-12-27T04:31:28.406899239Z
 req_type: Bug
 comments:
 - id: 01a2b5bd-70b5-72e0-a9bd-e223ec1bf280
@@ -36,6 +36,12 @@ comments:
   content: 'Advisor ruling: the lane stopped rightly. The one trace comment with an old label (presence.rs:1610, TASK-1059.Presence) is changed in the same PR to TASK-1059.ac492b46; the other 79 changed labels are named by no trace comment.'
   created_at: 2026-12-27T04:29:22.260407297Z
   modified_at: 2026-12-27T04:29:22.260407297Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b5c4-9296-79d2-9b97-2ba0d562aa87
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Binding pickup brief requires a stop on an old-label trace. Read-only audit of 11,268 requirements with the production acceptance parser found 18,270 acceptance lines, 80 changed labels and one traced old label. TASK-1059.presence -> TASK-1059.ac492b46 for “presence.questions parses under [presence] with quiet-when-away default; bad/missing value falls back to default (mirror the away_drain parse tests).” aida-cli-lib/src/presence.rs:1610 has // trace:TASK-1059.Presence | ai:codex. Matching is case-insensitive in criteria_report_from_parts. The existing test would lose its link. The brief limits edits to criteria.rs, its tests and one docs line. A coordinated trace migration needs authorization.. No triage reason was given.'
+  created_at: 2026-12-27T04:31:28.406887810Z
+  modified_at: 2026-12-27T04:31:28.406887810Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b5bb-64d4-79f2-86ab-5197f5103af9
@@ -60,6 +66,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b5c4-9296-79d2-9b97-2b9a0a893be7
+  author: joe
+  timestamp: 2026-12-27T04:31:28.406866459Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -68,8 +82,3 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-attention_reason:
-  category: blocked-dependency
-  detail: Binding pickup brief requires a stop on an old-label trace. Read-only audit of 11,268 requirements with the production acceptance parser found 18,270 acceptance lines, 80 changed labels and one traced old label. TASK-1059.presence -> TASK-1059.ac492b46 for “presence.questions parses under [presence] with quiet-when-away default; bad/missing value falls back to default (mirror the away_drain parse tests).” aida-cli-lib/src/presence.rs:1610 has // trace:TASK-1059.Presence | ai:codex. Matching is case-insensitive in criteria_report_from_parts. The existing test would lose its link. The brief limits edits to criteria.rs, its tests and one docs line. A coordinated trace migration needs authorization.
-  raised_by: implementer
-  raised_at: 2026-12-27T04:23:22.945824189Z
