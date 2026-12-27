@@ -34,7 +34,7 @@ fn repo(case: &str) -> tempfile::TempDir {
 
 fn commit(root: &std::path::Path) -> bool {
     let _env = crate::test_env::EnvVarGuard::set("AIDA_INIT_COMMIT_SCAFFOLD", "1");
-    commit_init_scaffolding(root, crate::cli::InitFootprint::Full, false, false).unwrap()
+    scaffold_commit_for(root, crate::cli::InitFootprint::Full, false, false).unwrap()
 }
 
 #[test]
