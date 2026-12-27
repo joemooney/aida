@@ -23,12 +23,12 @@ description: |
   - With catching up paused, one background tick after a rebase removes the old end and appends the new one.
   - A failed append in the background does not change the foreground's counter.
   - The pull request deletes more program lines than it adds, or says why not.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:49:46.920721896Z
-modified_at: 2026-12-27T20:50:29.147276412Z
+modified_at: 2026-12-27T20:50:46.491049666Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:45128ca3
@@ -84,6 +84,12 @@ comments:
   created_at: 2026-12-27T20:50:29.147265289Z
   modified_at: 2026-12-27T20:50:29.147265289Z
   session_id: 01a2b942b6d1
+- id: 01a2b945-2775-7331-b2bf-bde541bcf43b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T20:50:46.773874620Z
+  modified_at: 2026-12-27T20:50:46.773874620Z
+  session_id: 01a2b942b6d1
 history:
 - id: 01a2b8a0-03ae-7010-933a-95844c9b50eb
   author: joe
@@ -119,6 +125,14 @@ history:
   timestamp: 2026-12-27T20:45:27.198407157Z
   session_id: 01a2b8df88bf
   changes: []
+- id: 01a2b945-2775-7331-b2bf-bdde4b0c308a
+  author: aida-orchestrator
+  timestamp: 2026-12-27T20:50:46.773871759Z
+  session_id: 01a2b942b6d1
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
@@ -127,3 +141,21 @@ filed_at:
   aida_build_sha: 3c632984e95
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3060 ❌ FAIL. Round 1 full sweep of the landed tree 9602913ed2885db89889ba9f5c159c462692808d against protected main 17b5e7b1f775c43969bcbff0b590ffe059d928e3, also the merge base. The original head has the same tree. CI pending at review time. Source review and author-reported serial history results (101 passed, 1 ignored) support the ordinary paths. The author reported a parallel retention test failure followed by a successful serial retry.
+
+    Worksheet BUG-b6b1278890774ef993d2ebc327862470-783, supplied untraced list checked against the diff.
+    ac31fd4b verified by the new discarded-skew and removed-merge cases in aida-cli-lib/src/tests/task_1507_history_cache_tests.rs. compare_answers compares all five tables, query results and served status transitions against a fresh database. The partial-backfill case preserves the unindexed child's edge.
+    acbb511a verified by the stalled rewrite success case checking one appended row, zero lag and clean-build parity, plus the existing real rebase test counting 37 inserts. The zero-budget case checks the base and subsequent resume.
+    ac568a61 unverified — the injected failure test covers a successful first rollback. A transient refusal followed by a successful retry still counts a background failure as foreground work. See the blocking finding.
+    ace941db verified by the PR body's explanation of the added merge probe, transaction cleanup and diagnostic quoting. The program file has 34 additions and 24 deletions.
+    BUG-3060 bug protocol — the PR touches at least one test file — met by task_1507_history_cache_tests.rs. Author-reported focused command: cargo test --profile agent -p aida-cli-lib --lib -- bug_3060 bug_3052 task_1507_history_cache_tests story_1661_history_indexer_tests bug2598 --test-threads=1.
+
+    The PR title and sole commit subject both end in (BUG-3060). AIDA reports done. If this remains partial, use (Refs BUG-3060) and have the advisor restore in-progress before landing so BUG-2696 cannot complete it.
+  recovery_hint: address the review findings, move BUG-3060 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T20:50:46.491049666Z
