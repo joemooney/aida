@@ -30,9 +30,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T19:45:57.600668505Z
+modified_at: 2026-12-27T21:41:27.018336448Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1ff55cd4
 - deferred-comment:finding-hash:2beeb08e
 - deferred-comment:finding-hash:3c98939d
 - deferred-comment:finding-hash:3d1d43cd
@@ -359,6 +360,18 @@ comments:
   created_at: 2026-12-27T19:45:57.600668505Z
   modified_at: 2026-12-27T19:45:57.600668505Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b973-8b6a-7942-a6c0-6d1bd1de8442
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ff55cd4
+
+    from-review:PR-6635
+    Reviewed sha: 620a2cd81bf6c8dc33586f696682cc4e097c1d8c
+
+    Deferred follow-up. BUG-3054 round two claims “No main checkout or no .aida there means no log, as before.” Use the new launch/review_runner.rs:1804–1818 fixture with its temporary checkout and .aida but no .git in the directory or its ancestors. The expected result is no log. The test instead requires a review-cleanup line. now.rs:498–501 returns the starting directory on exhaustion, and forwarded_signals.rs:145–160 treats that fallback as a main. The same issue lets a gitdir pointer name an unrelated .aida without a matching worktree. Main f79a622242aa had no signal log. Previous head be3bd624f39c20de2c886f3063e7671a3111d14d also logged to the fallback through main_worktree_root_from. Distinguish a verified checkout from an unresolved path and test both outcomes.
+  created_at: 2026-12-27T21:41:27.018332452Z
+  modified_at: 2026-12-27T21:41:27.018332452Z
+  session_id: 01a2b96f88d4
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
