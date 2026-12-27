@@ -15,12 +15,12 @@ description: |-
   - [ ] `--resume latest` refuses and names the newer session when it would skip a newer one of the same seat.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:44:05.166994312Z
+modified_at: 2026-12-27T18:53:40.510314730Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -188,6 +188,12 @@ comments:
   modified_at: 2026-12-27T18:44:05.166994312Z
   session_id: 01a2b89dd3c8
   harness_version: codex-cli 0.167.0
+- id: 01a2b8d9-f11e-75f0-ac23-a11e2291b183
+  author: aida-publication-done
+  content: Implementer push 83259815d2fc declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T18:53:40.510313688Z
+  modified_at: 2026-12-27T18:53:40.510313688Z
+  session_id: 01a2b89dd3c8
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
@@ -252,6 +258,14 @@ history:
   session_id: 01a2b89dd3c8
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b8d9-f11e-75f0-ac23-a10ecb3bc34d
+  author: aida-publication-done
+  timestamp: 2026-12-27T18:53:40.510311121Z
+  session_id: 01a2b89dd3c8
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
