@@ -15,12 +15,12 @@ description: |
   - AC2: If any process lives in the seat, or the holder isn't provably dead, admission refuses exactly as today and names the evidence.
   - AC3: A stale seat pin whose clone is already gone and which is an ancestor of origin/<branch> is removed at admission (the TASK-3133/-027 and BUG-2688/-452 shapes).
   - AC4: Regression tests: a punted predecessor with an in-progress merge and unmerged paths (the -433/-473 shape) is auto-salvaged and the new lane starts; a live process in the seat refuses.
-status: NeedsAttention
+status: Rejected
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-27T12:59:49.082399265Z
+modified_at: 2026-12-27T12:59:52.385682866Z
 req_type: Bug
 tags:
 - admission
@@ -191,6 +191,12 @@ comments:
   created_at: 2026-12-27T12:59:49.082399265Z
   modified_at: 2026-12-27T12:59:49.082399265Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b796-06c1-7523-8f38-717ed44865f1
+  author: joe
+  content: 'Returned from NeedsAttention to Rejected via `aida edit --status`. It was punted on: design-fork: Strict-tier data retention: after salvage moves the clone and ends its lease, release_orphan_pin (seat_clone.rs:6348) can delete the very uncovered pin AC1(d) requires keeping. The existing lifecycle regression explicitly requires release for gone, unleased clones. Legacy orphan pins encode only directory basename and OID, not predecessor branch or why they were kept. An admission-only implementation of the reference script cannot distinguish them during reap.. No triage reason was given.'
+  created_at: 2026-12-27T12:59:52.385676486Z
+  modified_at: 2026-12-27T12:59:52.385676486Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
   author: aida-session-start
@@ -214,6 +220,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b796-06c1-7523-8f38-716226835047
+  author: joe
+  timestamp: 2026-12-27T12:59:52.385660311Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Rejected
 filed_at:
   code_sha: 215313b8d3a8089240cc87b0210136d9d5831fb1
   branch: main
@@ -221,9 +235,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 215313b8d3a
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: 'Strict-tier data retention: after salvage moves the clone and ends its lease, release_orphan_pin (seat_clone.rs:6348) can delete the very uncovered pin AC1(d) requires keeping. The existing lifecycle regression explicitly requires release for gone, unleased clones. Legacy orphan pins encode only directory basename and OID, not predecessor branch or why they were kept. An admission-only implementation of the reference script cannot distinguish them during reap.'
-  lean: Persist a host-owned retention record keyed by pin and OID before moving the clone, honor it in reap and clone-name allocation, and coordinate admission and reap through the transition. Keep legacy orphan-reap semantics outside those recorded salvages.
-  raised_by: implementer
-  raised_at: 2026-11-23T03:37:05.709680047Z
