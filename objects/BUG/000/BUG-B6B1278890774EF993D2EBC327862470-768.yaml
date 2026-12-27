@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T04:01:26.273741863Z
+modified_at: 2026-12-27T04:01:36.615308646Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4f89a1bb
@@ -139,6 +139,25 @@ comments:
   content: 'Advisor ruling: PR 6622: advisor signed brief e1315045258d: collision rule of the list, one-spec view, JSON short_id'
   created_at: 2026-12-27T04:01:26.120259292Z
   modified_at: 2026-12-27T04:01:26.120259292Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b5a9-3a8f-7a32-9227-431cb65793d0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3045):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cf1b55bd0fa3
+    Recorded: 2026-12-27T02:54:53.183399324+00:00
+    Findings:
+    1. BUG-3045.ac2a9c9d — “The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.” Use the existing native_vs_agreed_collision_is_detected_with_both_objects fixture in aida-core/src/id_collisions.rs:326. Give BUG-34 and BUG-2-081 separate activity, both with agreed_id BUG-34. With a successful collision scan, aida list retains BUG-34 and relabels the agreed-only holder BUG-2-081 (requirements_cli.rs:5171, git_backend_cmd.rs:241). Pinned main 8e805cd15172af5f6ff823e420be93239bdaddfc uses distinct native IDs in the flow and events, and display_spec_id(native) in the digest. The new history.rs:2215–2219 accepts both agreements without checking ownership. The changed human and TOON flow, digest and event renderers therefore label both specs BUG-34. Apply the list collision rule once per query and test distinct display IDs for those two rows in both formats.
+    2. BUG-3045.ac2a9c9d — “The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.” Add a Draft → Approved transition to BUG-ABCDEF0123456789ABCDEF0123456789-1 with agreed_id BUG-3044 from the new CLI fixture. For aida history BUG-3044 --format toon, expect BUG-3044 in the header and transition row. The CLI resolves the native ID, events_mode is false, the new lookup at history.rs:1280 skips the event, and current_snapshot at :1185 discards the fourth return value. render_progression_toon at :1082–1093 prints the long native ID in both places. The human heading at :1045 also uses the native ID. Carry the snapshot's display ID into progression text and test both formats. Main already printed the native ID here.
+    3. BUG-3045.ac81cdb7 — “JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.” For the same transitioned fixture, aida history BUG-3044 --format json should preserve the native id and supply short_id BUG-3044. The new events_mode guard at history.rs:1280 leaves the native initializer from :2401 or history_cache.rs:1920 in place. event_record at :2870 serializes the long ID again as short_id, and progression_json at :1111–1134 adds a top-level id without a corresponding short_id. Reuse the current snapshot for the progression header and rows. The same guard affects MCP history with {"events":false} and no selectors, which still returns records through aida-mcp/src/mcp.rs:2857–2943. Test both paths with distinct native and agreed IDs.
+    4. BUG-3045.ac1837fe — The supplied untraced list requires diff coverage for --opened, --shipped and --digest. The new mode loop at story_1650_history_status_flow.rs:846 exercises --digest, but omits the two selectors. The PR reports a manual --shipped check and names the opened subcommand. The existing --opened test at :614 only checks creation rows. Add short-ID assertions for --opened and --shipped with a real transition to Completed, covering the separate flow and event routes.
+    5. BUG-3045 has unmet claimed criteria. Both the PR title and the sole commit subject at cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab end in (BUG-3045). If the remaining cases are deferred, change both to (Refs BUG-3045) before landing so this slice does not claim completion.
+    6. aida show BUG-3045 reports done. If this lands as a partial slice, the advisor should return BUG-3045 to in-progress before landing. The BUG-2696 reconciliation rule in db_reconcile.rs can complete an already-done spec even with a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-27T04:01:36.399547458Z
+  modified_at: 2026-12-27T04:01:36.399547458Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
