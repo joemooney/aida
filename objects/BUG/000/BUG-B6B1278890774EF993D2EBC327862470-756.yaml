@@ -32,6 +32,12 @@ feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
 modified_at: 2026-12-27T06:19:00.279356629Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:27ef3f0b
+- deferred-comment:finding-hash:37b5352c
+- deferred-comment:finding-hash:5e6dfe50
+- deferred-comment:finding-hash:c1ddef89
+- deferred-comment:finding-hash:ea1bd41d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -117,6 +123,66 @@ comments:
   created_at: 2026-12-27T06:19:00.279353312Z
   modified_at: 2026-12-27T06:19:00.279353312Z
   session_id: 01a2b5f5bb54
+- id: 01a2b629-ea57-7620-a949-8d5192684655
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37b5352c
+
+    from-review:BUG-3032
+    Reviewed sha: 9d30eec54c73d2e06f4d9bc46965ae7fb22bbc9d
+
+    BUG-3032 AC7. “Mails that were not read are counted in the existing "mail view partial" line.” mailbox_logical.rs:2484 increments not_read per skipped filename before reconciliation. With the same unread ID in the requested checkout and store, a cutoff after the local copy reports one not read even though the message is displayed. Two skipped replicas of one ID report two. Other recipients’ files also contribute. A failed listing or a failed source after the cutoff can omit additional files without adding them to the count. The new awaiting, notice and status wording presents this as mail. Count distinct omitted mail where known and distinguish an observed file count or incomplete inventory from a mail total.
+  created_at: 2026-12-27T06:22:10.007692935Z
+  modified_at: 2026-12-27T06:22:10.007692935Z
+  session_id: 01a2b626bfc0
+- id: 01a2b629-eaec-73e1-8487-d476df49360d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:27ef3f0b
+
+    from-review:BUG-3032
+    Reviewed sha: 9d30eec54c73d2e06f4d9bc46965ae7fb22bbc9d
+
+    BUG-3032 AC1 ac774625 and AC3 ac9ad6ee. “Unread mail that could not be checked because an allowance ran out is shown, marked as not checked; it is never left out.” “The warning says how many mails are affected.” For two unread advisor messages with no delivery records, exhaust the retained entry allowance before listing completes and set max_retained_probes to zero. The changed delivery_gates path at mailbox_logical.rs:2880–2927 falls back to lookup, records both IDs as unknown and installs NotOwned. Reconcile removes them, so mailbox_view.rs:124 cannot show them in the unchecked section. snapshot_view and format_partial_note report a source error, not two affected mails. The new omission counter only tracks unread files. The explicit case already fails at 1c5ff623abfd612f2ae60c9bef79d50265d8017b. Add the agreed display-only list and count for unchecked role mail without granting ownership, wake or ACK credit.
+  created_at: 2026-12-27T06:22:10.156631829Z
+  modified_at: 2026-12-27T06:22:10.156631829Z
+  session_id: 01a2b626bfc0
+- id: 01a2b629-eb81-7090-bd53-b9fe73053a20
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1ddef89
+
+    from-review:BUG-3032
+    Reviewed sha: 9d30eec54c73d2e06f4d9bc46965ae7fb22bbc9d
+
+    BUG-3032 ac774625 and ac9ad6ee are untested in the diff. The 0/2/1000 test has room for discovery and the receipt test checks unknown receipt evidence, not exhausted delivery lookups. Exercise an exhausted retained allowance with role mail and assert the displayed unchecked rows, affected count and absence of ACKs in the inbox and passive warnings.
+  created_at: 2026-12-27T06:22:10.305363584Z
+  modified_at: 2026-12-27T06:22:10.305363584Z
+  session_id: 01a2b626bfc0
+- id: 01a2b629-ec18-7d90-92ea-aaa2ac3e043d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ea1bd41d
+
+    from-review:BUG-3032
+    Reviewed sha: 9d30eec54c73d2e06f4d9bc46965ae7fb22bbc9d
+
+    BUG-3032 AC6–7. The new journey test only checks a complete one-message JSON report. The core cutoff tests use a 60-second deadline and a synthetic file count. Add deterministic clock and multi-source cases and assert the actual partial output for the turn notice, awaiting and status warning, including duplicate IDs and a newer envelope with an older file time.
+  created_at: 2026-12-27T06:22:10.456058024Z
+  modified_at: 2026-12-27T06:22:10.456058024Z
+  session_id: 01a2b626bfc0
+- id: 01a2b629-ecaf-7dc2-a659-b59cd8ba844b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e6dfe50
+
+    from-review:BUG-3032
+    Reviewed sha: 9d30eec54c73d2e06f4d9bc46965ae7fb22bbc9d
+
+    Advisor follow-up for BUG-3032. aida show reports Done after publication. Set the spec back to in-progress before landing a partial revision because BUG-2696 in db_reconcile.rs allows a Refs landing to complete a Done spec.
+  created_at: 2026-12-27T06:22:10.607462367Z
+  modified_at: 2026-12-27T06:22:10.607462367Z
+  session_id: 01a2b626bfc0
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
