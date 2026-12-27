@@ -17,8 +17,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T01:22:52.615695887Z
+modified_at: 2026-12-27T02:39:42.235220173Z
 req_type: Bug
+comments:
+- id: 01a2b55e-406d-7c11-b5aa-9d06bbed056d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8e805cd15172af5f6ff823e420be93239bdaddfc and the native pending diff. The branch starts at origin/main.
+
+    AC1 and AC2 [evidence: behavioral-test] The warmed CLI fixture at aida-cli/tests/story_1650_history_status_flow.rs:816 checks the short IDs, canonical override and column width for all four modes. The flow uses the current object title and ID at history_flow.rs:103. The digest uses the same object read at history.rs:2047. The five-row live command used the digest fallback because the history index was behind.
+
+    AC3 and AC4 [evidence: behavioral-test] The CLI fixture covers an unassigned ID, deleted object, empty result and preservation of the original JSON fields. The malformed-object test is at history_tests_inline_tests.rs:1747. The five independent mutations each failed at the expected assertion and were restored.
+
+    AC5 [evidence: behavioral-test] The 5,000-event fixture at history_tests_inline_tests.rs:1696 counted 50 reads for 50 distinct specs. The event lookup at history.rs:1281 uses the original key. Measurements on the live store are in the publication body.
+
+    AC6 [evidence: manual-inspection] I ran opened, completed, rejected, approved, closed and --shipped. All sampled IDs were short. Rejected returned zero rows. The relationship edge summaries at history.rs:2997 retain canonical source and target labels.
+
+    The diff review checked raw IDs in grouping, mixed-case canonical paths, current YAML fallback, zero and repeated rows, and the text/JSON projections. The index decoder initializes a transient field from the existing column. The stored schema and projection templates retain their formats. No untracked additions. The first parallel library run showed three index-state failures. The serial retry passed with 346 tests and two ignored. The CLI tests and all required guards passed. The live timing runs include changing store contents and concurrent build activity.
+  created_at: 2026-12-27T02:39:42.235220173Z
+  modified_at: 2026-12-27T02:39:42.235220173Z
+  session_id: 01a2b51717ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
