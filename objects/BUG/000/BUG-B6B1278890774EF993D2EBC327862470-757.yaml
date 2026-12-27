@@ -10,12 +10,12 @@ description: |
   - One explicit option copies all the same, for one call.
   - Without the setting, or with `true`, nothing changes.
   - `aida mailbox list`, `inbox`, `send` and `wake-snapshot` do not change.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-27T00:28:04.955879906Z
+modified_at: 2026-12-27T01:30:37.143969364Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c72dd18
@@ -171,6 +171,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b51e-fece-7d43-82aa-266728ee7c60
+  author: aida-auto-bump
+  timestamp: 2026-12-27T01:30:37.134661121Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b51e-fed7-7981-ab7f-dc0e588173f1
+  timestamp: 2026-12-27T01:30:37.143967968Z
+  agent: aida
+  commit_sha: 361a57bda830188ed7ce52610df2325ee5e27536
+  summary: Completed via merge 361a57bd
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
@@ -179,3 +192,7 @@ filed_at:
   aida_build_sha: 923e55048e8
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T01:30:37.134656418Z
+  completion_sha: 361a57bda830188ed7ce52610df2325ee5e27536
