@@ -1108,7 +1108,7 @@ mod tests {
         let short = (ReadEvidence::load_short(dir.path()).unwrap().limits)();
         let unattended = (ReadEvidence::load_fail_closed(dir.path()).limits)();
         assert_eq!(explicit.max_entries, 65_536);
-        assert_eq!(short.max_entries, 16_384);
+        assert_eq!(short.max_entries, 65_536);
         assert_eq!(unattended.max_roots, 512);
         assert_eq!(receipt_root_limit(Some(1_048_575)), 512);
         assert_eq!(receipt_root_limit(Some(1_048_576)), 2_048);

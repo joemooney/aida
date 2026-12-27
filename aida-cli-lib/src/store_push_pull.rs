@@ -805,27 +805,39 @@ pub(crate) fn digest_mailbox_to_canonical(
 /// STORY-643: project-wide opt-out for the auto mailbox sync wired into the
 /// `aida pull` / `aida push` store legs. Defaults to on; disable with
 /// `AIDA_MAILBOX_AUTOSYNC=0` (or `false` / `no` / `off`) or
-/// `[mailbox] autosync = false` in `.aida/config.toml`. The env knob wins over
-/// the config file (matching the rest of the AIDA_* surface). trace:STORY-643
+/// `[mailbox] autosync = false` in the main checkout's `.aida/config.toml`,
+/// which holds for its worktrees. The variable can only switch it off.
+// trace:STORY-643
 pub(crate) fn mailbox_autosync_enabled(project_root: &std::path::Path) -> bool {
-    // Env first — an explicit AIDA_MAILBOX_AUTOSYNC overrides the config file.
+    mailbox_autosync_opt_out(project_root).is_none()
+}
+
+/// Return the setting that disabled copying from the same read that decided it.
+// trace:BUG-3033 | ai:codex
+/// The opt-out text when the variable switched copying off.
+pub(crate) const AUTOSYNC_OFF_BY_ENV: &str = "AIDA_MAILBOX_AUTOSYNC in the environment";
+
+pub(crate) fn mailbox_autosync_opt_out(project_root: &std::path::Path) -> Option<&'static str> {
+    // BUG-3039: the variable may switch copying off, never on against a file.
+    // trace:BUG-3039 | ai:claude
     if let Ok(v) = std::env::var("AIDA_MAILBOX_AUTOSYNC") {
-        return !matches!(
+        if matches!(
             v.trim().to_ascii_lowercase().as_str(),
             "false" | "0" | "no" | "off"
-        );
-    }
-    // Then the project config; absent / unparseable / unset → default on.
-    if let Ok(body) = std::fs::read_to_string(project_root.join(".aida").join("config.toml")) {
-        if let Ok(value) = body.parse::<toml::Value>() {
-            if let Some(b) =
-                config_lookup(Some(&value), "mailbox", "autosync").and_then(|v| v.as_bool())
-            {
-                return b;
-            }
+        ) {
+            return Some(AUTOSYNC_OFF_BY_ENV);
         }
     }
-    true
+    // The main checkout's file decides for every worktree; without the
+    // setting there, this checkout's own file does, as before. Unset → on.
+    let setting = |root: &std::path::Path| {
+        let body = std::fs::read_to_string(root.join(".aida").join("config.toml")).ok()?;
+        let value = body.parse::<toml::Value>().ok()?;
+        config_lookup(Some(&value), "mailbox", "autosync").and_then(|v| v.as_bool())
+    };
+    let main = crate::worktree_gc::main_worktree_root_from(project_root);
+    let off = setting(&main).or_else(|| setting(project_root)) == Some(false);
+    off.then_some("`[mailbox] autosync = false` in the project configuration")
 }
 
 /// STORY-643: best-effort PUBLISH leg for the auto mailbox sync. Digests the
@@ -938,8 +950,8 @@ pub(crate) fn maybe_digest_mailbox_best_effort(store_path: &std::path::Path, rea
     let Some(project_root) = store_path.parent() else {
         return;
     };
-    // The opt-out also holds at session end and drain end; a hand-run
-    // `aida mailbox sync` still digests. trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
+    // The opt-out also holds at session end and drain end.
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
     if !mailbox_autosync_enabled(project_root) {
         return;
     }

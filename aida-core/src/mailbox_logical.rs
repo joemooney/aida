@@ -680,10 +680,10 @@ impl ReadLimits {
             expire_at_retained_checkpoint: None,
             deadline,
             max_roots: 512,
-            // A larger listing could exhaust a short deadline in the store and
-            // hide messages whose receipts could not be checked.
-            // trace:BUG-2892 | ai:codex
-            max_entries: 16_384,
+            // The deadline bounds a short read. A folder with more entries than
+            // this counts as not read at all, so none of its mail is shown.
+            // trace:BUG-2892 BUG-3047 | ai:claude
+            max_entries: 65_536,
             max_retained_entries: None,
             max_retained_probes: 16_384,
             max_message_bytes: MAX_MESSAGE_BYTES,
@@ -2260,8 +2260,11 @@ pub fn seat_list_reads(
         });
     // Only a complete listing can rule out a retained record.
     // trace:BUG-2986 STORY-4555 | ai:codex
-    let named =
-        (retained.as_ref()).and_then(|r| r.ids(&mut budget).inspect_err(|_| partial = true).ok());
+    let named = (retained.as_ref()).and_then(|r| {
+        r.ids(exact_stem, &mut budget)
+            .inspect_err(|_| partial = true)
+            .ok()
+    });
     // trace:BUG-2986 | ai:codex
     let ordered = [true, false].into_iter().flat_map(|explicit| {
         seats
@@ -2735,7 +2738,22 @@ fn delivery_gates(
     if let (false, Some(common)) = (wanted.is_empty(), &ctx.repository) {
         match RetainedDeliveries::open(common.path(), budget) {
             Ok(retained) => {
-                for &id in &wanted {
+                // Only a complete listing, read in time, can rule out a retained record.
+                // When it fails, the lookups below report their own limit.
+                // trace:BUG-3032 | ai:claude
+                let limit = budget.limit;
+                let named = retained
+                    .ids(record_stem, budget)
+                    .and_then(|named| budget.check_retained_deadline().map(|()| named))
+                    .map(lower_case_names)
+                    .unwrap_or_else(|_| {
+                        budget.limit = limit;
+                        None
+                    });
+                for id in wanted.iter().copied() {
+                    if !may_be_retained(named.as_ref(), id) {
+                        continue;
+                    }
                     match retained.lookup(id, budget) {
                         Ok(found) if !found.is_empty() => {
                             sidecars.insert(id.to_string(), found);
@@ -2910,8 +2928,13 @@ impl RetainedDeliveries {
     }
 
     /// The message IDs with a retained sidecar: each folder listed once.
-    // trace:BUG-2986 | ai:claude
-    fn ids(&self, budget: &mut Budget) -> Result<HashSet<String>, SourceErrorCode> {
+    /// `stem` decides which file names count.
+    // trace:BUG-2986 BUG-3032 | ai:claude
+    fn ids(
+        &self,
+        stem: fn(&[u8]) -> Option<&[u8]>,
+        budget: &mut Budget,
+    ) -> Result<HashSet<String>, SourceErrorCode> {
         #[cfg(test)]
         if FAIL_RETAINED_LISTING.get() {
             return Err(SourceErrorCode::Unreadable);
@@ -2919,7 +2942,7 @@ impl RetainedDeliveries {
         let mut ids = HashSet::new();
         for dir in &self.dirs {
             let names = budget.retained_names(dir)?;
-            let stems = names.iter().filter_map(|name| name.strip_suffix(b".json"));
+            let stems = names.iter().filter_map(|name| stem(name));
             ids.extend(stems.map(|stem| String::from_utf8_lossy(stem).into_owned()));
         }
         Ok(ids)
@@ -2999,6 +3022,35 @@ fn read_sidecars(
         );
     }
     Ok(out)
+}
+
+/// The message ID of a file ending in exactly `.json`: a further name could
+/// use up the last lookup of `aida mailbox list`.
+// trace:BUG-3032 | ai:claude
+fn exact_stem(name: &[u8]) -> Option<&[u8]> {
+    name.strip_suffix(b".json")
+}
+
+/// The message ID a record file is named after. The ending counts in any
+/// case, as a folder that ignores case would find it.
+// trace:BUG-3032 | ai:claude
+fn record_stem(name: &[u8]) -> Option<&[u8]> {
+    let (stem, ending) = name.split_at_checked(name.len().checked_sub(5)?)?;
+    ending.eq_ignore_ascii_case(b".json").then_some(stem)
+}
+
+/// The listed names in lower case, or `None` when they cannot rule anything
+/// out: a folder that ignores case may match a non-ASCII name in other ways.
+// trace:BUG-3032 | ai:claude
+fn lower_case_names(names: HashSet<String>) -> Option<HashSet<String>> {
+    let ascii = names.iter().all(|name| name.is_ascii());
+    ascii.then(|| names.iter().map(|n| n.to_ascii_lowercase()).collect())
+}
+
+/// Whether message `id` still needs a lookup after the listing.
+// trace:BUG-3032 | ai:claude
+fn may_be_retained(names: Option<&HashSet<String>>, id: &str) -> bool {
+    names.is_none_or(|names| !id.is_ascii() || names.contains(&id.to_ascii_lowercase()))
 }
 
 /// The handovers of `sidecar`'s message whose chain reaches one of its
