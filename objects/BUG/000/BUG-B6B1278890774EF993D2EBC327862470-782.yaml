@@ -1,0 +1,35 @@
+id: 01a2b890-6c70-76f1-bd59-e852a058a401
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-782
+agreed_id: BUG-3059
+title: aida agent list --all leaves out a dead launch without a conversation and still says complete
+description: |
+  ORIGIN (agent, 2026-12-27 10:33): reported by another project (ho-70bc1c24); confirmed by reading the code, not reproduced.
+
+  ## What happens
+  `aida agent list --all --format json` leaves out a dead launch that has neither a conversation ID nor an end time, and still says `complete: true` (`agent_views_for_list` in aida-cli-lib/src/agent_registry.rs, the `prune_dead` filter). A Codex start that dies before it knows its conversation is therefore in no list, and a caller takes the older session for the newest one. Claude is not affected: its ID is known at launch.
+  The restore of aida itself is not affected: it reads the rows directly (`load_rows`) and refuses since BUG-3057.
+
+  ## What is wanted
+  With `--all`, a caller sees that a newer start existed.
+
+  ## Acceptance
+  - `aida agent list --all` shows a dead row of the launcher (`source` agent-launcher) also without a conversation ID and end time, as text and as JSON, with its row ID, and without calling it live.
+  - Without `--all`, and for rows that do not come from the launcher, the list is as today.
+  - A test starts from the command line: an older row with a conversation, a newer dead one without; both are in the JSON.
+  - The pull request names all callers of `agent_views_for_list` and says for each that its result stays the same or why it changes.
+  - No row file is deleted or changed by listing.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T17:33:22.416095160Z
+modified_at: 2026-12-27T17:33:22.416095160Z
+req_type: Bug
+filed_at:
+  code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
