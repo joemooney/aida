@@ -13,12 +13,12 @@ description: |
   - [x] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
   - [x] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
   - [x] Tests start from argv, with a local bare repository, in the state after the interruption.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T06:06:41.619089283Z
+modified_at: 2026-12-27T07:37:07.360758015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -363,6 +363,22 @@ history:
       - [x] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
       - [x] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
       - [x] Tests start from argv, with a local bare repository, in the state after the interruption.
+- id: 01a2b66e-89f1-7f13-9a91-11eed2e2a6d2
+  author: aida-auto-bump
+  timestamp: 2026-12-27T07:37:07.313792419Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b66e-8a20-7b71-937d-fb635b905c5f
+  timestamp: 2026-12-27T07:37:07.360754684Z
+  agent: aida
+  commit_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
+  summary: BUG-3042 passes all five revised criteria. Reviewed the full four-file diff from pinned main 1c5ff623abfd612f2ae60c9bef79d50265d8017b to landed tree 8c36a605296a8895185a049da754c8d33dd97716. The one intervening base commit leaves the init paths unchanged. The PR title and commit subjects match the completing spec. CI pending at review time. Source review and implementer-reported test results. PASS 1. init_cmd.rs:1612 checks the exact config path with git ls-files -o --exclude-standard. After successful publication, init_bootstrap.rs:405 replaces readiness with the missing-files warning and git status, commit and push advice. The argv test checks zero exit and ordering after the store push. PASS 2. init_cmd.rs:3493 prints one local warning on the already-initialized path. The local test counts that line once. PASS 3. An existing HEAD skips the initial add and commit. The ordinary retry returns before scaffold commit even with --commit. Both flag variants check unchanged local and remote HEAD, staged mine.txt and absence of private.md and mine.txt on the remote. PASS 4. A tracked config produces no untracked match. The committed fixture checks readiness and keeps docs/plans/notes.md out of the index and remote for both flag variants. PASS 5. The integration tests invoke the CLI in a temporary home. The first noninteractive run leaves the scaffold uncommitted, reproducing the relevant state for the retry against a bare Git remote.
+  punted:
+  - 'punted: PR 6619 round 1 — request changes for BUG-3042. Reviewed the full five-file diff on main 8e805cd15172af5f6ff823e420be93239bdaddfc, landed tree 9ccddb5638c93ad2dd2cb4004302929ee0ba9133, attesting 1ac9b23cdb8a725581f14e7416517d769062539c. Four commits behind. The relevant init, Git and scaffold code is identical at the reviewed head and landed tree. CI pending at review time. Source review and author-reported results only. BUG-3042 bug protocol “the PR touches at least one test file” — met. New argv integration test and two updated unit test callers. The supplied untraced criteria for BUG-b6b1278890774ef993d2ebc327862470-765 are covered as follows. Focused evidence: cargo test -p aida-cli --test bug_3042_init_uncommitted_scaffold. ac14b727 — unverified. The shared prompt and non-TTY decision are wired before publication, but index and directory checks miss or miscount files. ace79554 — unverified. The no-commit test checks the warning and push suffix. Staged additions and partial directories still yield false readiness. ac1739f9 — unverified. The test preserves untracked mine.txt beside the scaffold. Staged and nested user files can be committed. ac670fff — unverified. No committed rerun test. A user-only docs/plans directory changes behavior. ac164d09 — verified by second_run in the new argv test. It invokes the binary with null stdin, leaves the scaffold uncommitted, and retries against a local bare repository. The blocking regressions are publication of user files and changed behavior on a committed project. The completing title and subject also need correction for partial delivery. The remaining acceptance and test gaps are follow-ups under the configured tiers.'
+  review_verdict: approved
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
@@ -371,3 +387,7 @@ filed_at:
   aida_build_sha: e93f6eab5d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T07:37:07.313785703Z
+  completion_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
