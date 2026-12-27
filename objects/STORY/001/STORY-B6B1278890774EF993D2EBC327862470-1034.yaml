@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T19:22:25.530396680Z
+modified_at: 2026-12-27T19:23:27.662590155Z
 req_type: Story
 tags:
 - architecture
@@ -2054,6 +2054,23 @@ comments:
   created_at: 2026-12-27T19:22:25.530393023Z
   modified_at: 2026-12-27T19:22:25.530393023Z
   session_id: 01a2b8f0b28d
+- id: 01a2b8f5-377d-7201-8c74-e5bc01c0365c
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 12:27): second repair round for PR 6638, by hand, two points.
+    Why: the review showed that an interrupted rollback between two old generations loses the parked server program, and that a full clean no longer refuses while an installed server link points into the build folder. Both worked before.
+    # ORDER STORY-3962 slice 1b, round 2 for PR 6638 (advisor, 2026-12-27 12:27, SIGNED, STRICT). By hand by the integration seat, one commit on 7642d4ed04910ff7c413f5c1dbeb5d8f7863e4ad, subject "[AI:claude] fix(dev): recover and protect a retired server binary (Refs STORY-3962)"
+    Only aida-cli-lib/src/dev_build.rs and tests/dev_build_tests.rs (plus the exclusions manifest if a gate asks for it). At most 15 added program lines. LIVE_BINARIES stays as it is: it is the set that is BUILT and PROMOTED; aida-server must not come back there.
+    1. `recover_live_dir`, the loop over LIVE_BINARIES that moves parked files from .rollback/ to prev/ (about line 1695): it also covers "aida-server". The existing condition (parked file exists, prev/ lacks it) is enough; nothing happens for new generations.
+       Test: two generations from before the inventory with only aida and aida-server in both; interrupt the rollback at EVERY step (use the existing step callback; count the steps in a first run, do not write a number), then recover; after that aida AND aida-server exist in live/ and in prev/, none is lost, each pair is complete, and one more rollback succeeds. Must fail: "aida-server" removed from the loop.
+    2. The check before `--clean=full` (about line 920): the installed link aida-server is a candidate again, but only when `opts.clean == Some(DevCleanMode::Full)`: a plain build no longer replaces that file, so the warning would be untrue there.
+       The refusal text says for this link what helps, because `--install-links` does not touch it: that AIDA no longer builds aida-server, and that the link can be removed if nothing uses it any more. Quote the path with shell_quote if a command is printed. For aida and aida-porcelain the text stays word for word; if only the server link is affected, the advice about --install-links is left out.
+       Tests: aida and aida-porcelain outside target, aida-server linked into target: --clean=full refuses, names the link, `clean_full` was not called, the file still exists; the same with a plain build: no warning, build runs; both affected: both texts. Must fail: the candidate removed; the condition on Full removed.
+    Not in this round: finding 3 (--server after an extension name): follow-up with the later removal of the flag.
+    Before the push: dev_build_tests, story_3962, story_1689 on dell1, rc=0; cargo fmt; make check-ci-fast; `gh pr ready 6638 --undo` before, `gh pr ready 6638` after the push. PR body: section "Round 2" with the two points and the must-fail results.
+  created_at: 2026-12-27T19:23:27.662590155Z
+  modified_at: 2026-12-27T19:23:27.662590155Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
