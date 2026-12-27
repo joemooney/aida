@@ -12,7 +12,7 @@ description: |-
   ## Acceptance Criteria
   - [ ] An MCP server never changes the role or the current spec of a row that a launcher created.
   - [ ] A restore goes by the seat of an already damaged row, if the row proves it: written by the launcher, seat repo-wide, recorded role not repo-wide, and the generated handle carries the seat. A damaged row with a name of its own stays refused by handle.
-  - [ ] `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it.
+  - [ ] For a repo-wide seat R, `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it. For R that is not repo-wide (implementer) every restore is refused, as before; which row that refusal names is not part of this spec.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
 status: NeedsAttention
@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T20:58:53.785053650Z
+modified_at: 2026-12-27T20:59:56.437838050Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -577,6 +577,38 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b94d-8a95-7872-b02e-3be11f940233
+  author: joe
+  timestamp: 2026-12-27T20:59:56.437829409Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |-
+      Reproduced by aida-extensions with a stand-in agent at e8a03cddce5; two real rows of other projects are damaged (seat product, role implementer).
+
+      `touch_mcp_agent` (aida-cli-lib/src/agent_registry.rs) finds the launcher's row above an `aida mcp-serve` and sets its role from AIDA_SESSION_ROLE of the server, and its current spec from AIDA_SESSION_SCOPE.
+
+      Effect: `aida agent new claude --rotate --resume latest --role R --seat R` silently takes an older conversation of that seat; `--resume <handle>` refuses a real seat.
+
+      ## Acceptance Criteria
+      - [ ] An MCP server never changes the role or the current spec of a row that a launcher created.
+      - [ ] A restore goes by the seat of an already damaged row, if the row proves it: written by the launcher, seat repo-wide, recorded role not repo-wide, and the generated handle carries the seat. A damaged row with a name of its own stays refused by handle.
+      - [ ] `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it.
+
+      Strict (launch and restore). Reported in handoff ho-d1a1650f.
+    new_value: |-
+      Reproduced by aida-extensions with a stand-in agent at e8a03cddce5; two real rows of other projects are damaged (seat product, role implementer).
+
+      `touch_mcp_agent` (aida-cli-lib/src/agent_registry.rs) finds the launcher's row above an `aida mcp-serve` and sets its role from AIDA_SESSION_ROLE of the server, and its current spec from AIDA_SESSION_SCOPE.
+
+      Effect: `aida agent new claude --rotate --resume latest --role R --seat R` silently takes an older conversation of that seat; `--resume <handle>` refuses a real seat.
+
+      ## Acceptance Criteria
+      - [ ] An MCP server never changes the role or the current spec of a row that a launcher created.
+      - [ ] A restore goes by the seat of an already damaged row, if the row proves it: written by the launcher, seat repo-wide, recorded role not repo-wide, and the generated handle carries the seat. A damaged row with a name of its own stays refused by handle.
+      - [ ] For a repo-wide seat R, `--resume latest --role R` never silently skips a newer launch whose seat or recorded role is R: it takes it, or refuses and names it. For R that is not repo-wide (implementer) every restore is refused, as before; which row that refusal names is not part of this spec.
+
+      Strict (launch and restore). Reported in handoff ho-d1a1650f.
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
