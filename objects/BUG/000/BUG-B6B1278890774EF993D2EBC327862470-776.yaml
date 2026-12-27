@@ -14,13 +14,21 @@ description: |-
   - [ ] If the person's own configuration on this machine already allows the native sandbox, init asks nothing and says in one line what applies and where it is set. Otherwise the default stays no.
   - [ ] The question says in one sentence what happens with no.
   - [ ] Without a terminal nothing changes: no question, and the weaker setting is never written.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-27T13:55:44.037187947Z
+modified_at: 2026-12-27T20:57:52.263611068Z
 req_type: Bug
+history:
+- id: 01a2b94b-a587-76a0-a942-6693095651dd
+  author: aida-session-start
+  timestamp: 2026-12-27T20:57:52.263610317Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
