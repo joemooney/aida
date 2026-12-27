@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-27T13:18:46.149646556Z
+modified_at: 2026-12-27T13:18:49.664680370Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -67,6 +67,15 @@ comments:
     Why: a failure has to reach somebody; a job that deletes must not fail unseen.
   created_at: 2026-12-27T13:18:46.149646556Z
   modified_at: 2026-12-27T13:18:46.149646556Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7a7-6277-7950-8285-9b5186c7bed0
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:18): the sketch is signed. Entry only in ~/.aida/schedule.toml, absolute path, project required, no second list. Conditions: (1) read before any code whether a contained lane can write that file or ~/.aida/extensions; if so, the story waits; (2) owner and mode are checked for the resolved target and every folder above it up to the home folder, immediately before each start; (3) the status shows resolved path and arguments; (4) limit 120 s stays; (5) the test that a repository file never starts anything goes through the real tick, both files present, equal names.
+    Why: the entry in the person's own file is the permission; a second list would add nothing. Starts after BUG-3051 and the mail archive.
+  created_at: 2026-12-27T13:18:49.664680370Z
+  modified_at: 2026-12-27T13:18:49.664680370Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
