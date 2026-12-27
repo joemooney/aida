@@ -1,5 +1,6 @@
 id: 01a2b88e-2e8f-7c30-84a1-54b293b2346a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2203
+agreed_id: TASK-4414
 title: aida ship says when --partial-slice takes the completion away from an open pull request
 description: |
   ORIGIN (agent, 2026-12-27 10:30): a wish of another project (ho-0da607ac), from a real case there.
@@ -33,6 +34,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b89b-b861-7930-a70e-01f01dc526a4
+  author: joe
+  timestamp: 2026-12-27T17:45:42.753053724Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main

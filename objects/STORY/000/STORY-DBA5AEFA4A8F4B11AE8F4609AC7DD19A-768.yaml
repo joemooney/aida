@@ -1,5 +1,6 @@
 id: 01a2b898-0ff4-7340-9b8c-ef8db30b12f8
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-768
+agreed_id: STORY-4625
 title: 'Review PR-6639: [AI:codex] fix(history): roll back only the rewritten store suffix (BUG-3052)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b851`) for branch `bug-3052-index-rollback`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T17:42:14.951478014Z
   session_id: 01a2b8511aa9
+  changes: []
+- id: 01a2b89b-b2f7-7491-a9ca-b5b5d6e74742
+  author: joe
+  timestamp: 2026-12-27T17:45:41.367393135Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
