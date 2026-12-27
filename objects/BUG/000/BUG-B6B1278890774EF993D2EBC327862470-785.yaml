@@ -27,8 +27,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T19:25:04.536805065Z
-modified_at: 2026-12-27T19:25:43.633058597Z
+modified_at: 2026-12-27T19:26:00.025957077Z
 req_type: Bug
+comments:
+- id: 01a2b8f7-8bfb-7650-9dbb-a643f1367251
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 12:29): rejected, filed by mistake.
+    Why: seat_pr_body in ship_from_seat.rs already puts the commit body above the line of today (PR 6640 shows it). In PR 6641 the lane had committed a subject only. The remedy is a line in the briefs: the PR text goes into the commit body.
+  created_at: 2026-12-27T19:26:00.025957077Z
+  modified_at: 2026-12-27T19:26:00.025957077Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b8f7-4951-7442-bed0-502366912a00
   author: joe
