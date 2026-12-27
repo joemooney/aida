@@ -8,17 +8,17 @@ description: |
   Changed 2026-12-26 18:28 after the review of the first version: that version asked again and committed. It could publish files of the user (files already staged, and private files inside AIDA's folders). A second run therefore says what is missing and commits nothing.
 
   ## Acceptance Criteria
-  - [ ] A second run with a remote, while `.aida/config.toml` is untracked and not ignored, says after the push that AIDA's files were never committed and are not on the server, and what to do; it does not print "project ready". Exit code 0.
-  - [ ] A second run without a remote says the same in one line.
-  - [ ] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
-  - [ ] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
-  - [ ] Tests start from argv, with a local bare repository, in the state after the interruption.
+  - [x] A second run with a remote, while `.aida/config.toml` is untracked and not ignored, says after the push that AIDA's files were never committed and are not on the server, and what to do; it does not print "project ready". Exit code 0.
+  - [x] A second run without a remote says the same in one line.
+  - [x] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
+  - [x] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
+  - [x] Tests start from argv, with a local bare repository, in the state after the interruption.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T06:02:02.225347398Z
+modified_at: 2026-12-27T06:06:41.619089283Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -335,6 +335,34 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b61b-bfd3-7ec3-b445-a1f7428c5567
+  author: joe
+  timestamp: 2026-12-27T06:06:41.619079290Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      Reported by aida-extensions, reproduced there with 0.17.0 (a936d3d) in a throwaway home with a local bare repository: `aida init <dir> --remote <url>` is stopped with Ctrl-C at the question whether to commit its files. The same command again does not ask and does not commit; it attaches the remote, pushes and ends with "project ready". On the server the default branch then holds only the empty first commit and the store; the scaffold and `.aida/config.toml` (247 files) are missing there, and nothing says so. Whoever clones the project gets one without its AIDA files.
+
+      Changed 2026-12-26 18:28 after the review of the first version: that version asked again and committed. It could publish files of the user (files already staged, and private files inside AIDA's folders). A second run therefore says what is missing and commits nothing.
+
+      ## Acceptance Criteria
+      - [ ] A second run with a remote, while `.aida/config.toml` is untracked and not ignored, says after the push that AIDA's files were never committed and are not on the server, and what to do; it does not print "project ready". Exit code 0.
+      - [ ] A second run without a remote says the same in one line.
+      - [ ] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
+      - [ ] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
+      - [ ] Tests start from argv, with a local bare repository, in the state after the interruption.
+    new_value: |
+      Reported by aida-extensions, reproduced there with 0.17.0 (a936d3d) in a throwaway home with a local bare repository: `aida init <dir> --remote <url>` is stopped with Ctrl-C at the question whether to commit its files. The same command again does not ask and does not commit; it attaches the remote, pushes and ends with "project ready". On the server the default branch then holds only the empty first commit and the store; the scaffold and `.aida/config.toml` (247 files) are missing there, and nothing says so. Whoever clones the project gets one without its AIDA files.
+
+      Changed 2026-12-26 18:28 after the review of the first version: that version asked again and committed. It could publish files of the user (files already staged, and private files inside AIDA's folders). A second run therefore says what is missing and commits nothing.
+
+      ## Acceptance Criteria
+      - [x] A second run with a remote, while `.aida/config.toml` is untracked and not ignored, says after the push that AIDA's files were never committed and are not on the server, and what to do; it does not print "project ready". Exit code 0.
+      - [x] A second run without a remote says the same in one line.
+      - [x] A second run commits and stages nothing, also with `--commit`; files of the user, staged or untracked, stay as they are and do not reach the server.
+      - [x] A project whose scaffold is committed behaves as today, also with new untracked files of the user inside AIDA's folders.
+      - [x] Tests start from argv, with a local bare repository, in the state after the interruption.
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main
