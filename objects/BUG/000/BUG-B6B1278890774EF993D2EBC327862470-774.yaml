@@ -15,12 +15,12 @@ description: |
   Not part of this spec any more (DECISION of 2026-12-27): restoring rows that were damaged before PR 6634.
 
   Strict (launch and restore). Reported in handoff ho-d1a1650f.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T21:06:09.717927928Z
+modified_at: 2026-12-27T21:06:20.859595845Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -485,6 +485,12 @@ comments:
   created_at: 2026-12-27T21:06:09.717927928Z
   modified_at: 2026-12-27T21:06:09.717927928Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b953-683b-72d0-bf79-0d4c86b8d825
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 3 | BUG-3051 | FAIL. Reviewed the complete landing diff 17b5e7b1f775c43969bcbff0b590ffe059d928e3 to 899aabb6a6555053303e4e9958d6240cfa276cf6 for head 3f88f8b71c7506db74fb5e78cd938202202922ab. CI pending at review time. Source and existing test evidence only.. No triage reason was given.'
+  created_at: 2026-12-27T21:06:20.859589931Z
+  modified_at: 2026-12-27T21:06:20.859589931Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
@@ -713,6 +719,14 @@ history:
       Not part of this spec any more (DECISION of 2026-12-27): restoring rows that were damaged before PR 6634.
 
       Strict (launch and restore). Reported in handoff ho-d1a1650f.
+- id: 01a2b953-683b-72d0-bf79-0d3bb0fe0d16
+  author: joe
+  timestamp: 2026-12-27T21:06:20.859580230Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
@@ -721,16 +735,3 @@ filed_at:
   aida_build_sha: 891a91659d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 3 | BUG-3051 | FAIL. Reviewed the complete landing diff 17b5e7b1f775c43969bcbff0b590ffe059d928e3 to 899aabb6a6555053303e4e9958d6240cfa276cf6 for head 3f88f8b71c7506db74fb5e78cd938202202922ab. CI pending at review time. Source and existing test evidence only.
-    BUG-b6b1278890774ef993d2ebc327862470-774.accc9b1d verified by the source guard in agent_registry.rs:843 and the existing launcher heartbeat and two-server fixtures from #6634 (cargo test -p aida-cli-lib -p aida-cli --lib --test task_1487_store_polish -- bug_3051). The supplied trace gap remains.
-    BUG-b6b1278890774ef993d2ebc327862470-774.ac967021 unverified. Generated product handles recover product through both holder proofs, grant checks and the launch plan. The custom-name case fails when the explicit name equals a generated spelling. Main refuses it. Previous head 83259815d2fcb92468fb750e5d9980afb2cbeade also failed this case.
-    BUG-b6b1278890774ef993d2ebc327862470-774.ac8bc136 verified by find_restore_row and the selection, gap, mismatch and delegation fixtures (cargo test -p aida-cli-lib --lib -- bug_3051_restore). A recorded repo-wide role counts directly. A strictly later seat mismatch or conversation gap blocks an older candidate. A typed implementer role still refuses. The corrected criterion excludes which implementer row is named.
-    The title and both fix subjects claim completion. The same premature completion was present at 83259815d2fcb92468fb750e5d9980afb2cbeade. BUG-3051 is In Progress. The PR body uses a one-digit suffix for the explicit-name collision. The actual collision uses 03.
-  recovery_hint: address the review findings, move BUG-3051 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T21:05:11.303858385Z
