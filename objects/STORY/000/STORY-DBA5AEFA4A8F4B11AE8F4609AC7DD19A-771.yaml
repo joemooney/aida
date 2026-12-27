@@ -1,5 +1,6 @@
 id: 01a2b8f8-4dea-7c62-879a-dc79c580c14a
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-771
+agreed_id: STORY-4628
 title: 'Review PR-6642: [AI:codex] perf(schedule): read only in-progress specs for tick reconciliation (Refs STORY-4489)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b8a9`) for branch `story-4489-reconcile-read`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-27T19:27:16.586746937Z
   session_id: 01a2b8a97289
+  changes: []
+- id: 01a2b8fb-d826-7f01-a9ed-25f4b2ef7d4a
+  author: joe
+  timestamp: 2026-12-27T19:30:42.346438903Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
