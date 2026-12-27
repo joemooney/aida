@@ -23,12 +23,12 @@ description: |
   - With catching up paused, one background tick after a rebase removes the old end and appends the new one.
   - A failed append in the background does not change the foreground's counter. Accepted exception: git itself failed once just before (see DECISION).
   - The pull request deletes more program lines than it adds, or says why not.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:49:46.920721896Z
-modified_at: 2026-12-27T20:52:10.275477444Z
+modified_at: 2026-12-27T22:12:57.655050940Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:45128ca3
@@ -105,6 +105,11 @@ comments:
   created_at: 2026-12-27T20:52:10.275477444Z
   modified_at: 2026-12-27T20:52:10.275477444Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b990-6497-7b53-8f3a-45a2e780e36d
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-3060 was In Progress when merge 5d5e0c96d67159ce5b602c2333abc281c03d0d60 completed it; verify that no active round remains.'
+  created_at: 2026-12-27T22:12:57.623233714Z
+  modified_at: 2026-12-27T22:12:57.623233714Z
 history:
 - id: 01a2b8a0-03ae-7010-933a-95844c9b50eb
   author: joe
@@ -204,6 +209,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2b990-6497-7b53-8f3a-45bf5b82728c
+  author: aida-auto-bump
+  timestamp: 2026-12-27T22:12:57.623240264Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2b990-64b7-7580-899e-c3bc5d2c5a77
+  timestamp: 2026-12-27T22:12:57.655046330Z
+  agent: aida
+  commit_sha: 5d5e0c96d67159ce5b602c2333abc281c03d0d60
+  summary: 'BUG-3060 ❌ FAIL. Round 1 full sweep of the landed tree 9602913ed2885db89889ba9f5c159c462692808d against protected main 17b5e7b1f775c43969bcbff0b590ffe059d928e3, also the merge base. The original head has the same tree. CI pending at review time. Source review and author-reported serial history results (101 passed, 1 ignored) support the ordinary paths. The author reported a parallel retention test failure followed by a successful serial retry. Worksheet BUG-b6b1278890774ef993d2ebc327862470-783, supplied untraced list checked against the diff. ac31fd4b verified by the new discarded-skew and removed-merge cases in aida-cli-lib/src/tests/task_1507_history_cache_tests.rs. compare_answers compares all five tables, query results and served status transitions against a fresh database. The partial-backfill case preserves the unindexed child''s edge. acbb511a verified by the stalled rewrite success case checking one appended row, zero lag and clean-build parity, plus the existing real rebase test counting 37 inserts. The zero-budget case checks the base and subsequent resume. ac568a61 unverified — the injected failure test covers a successful first rollback. A transient refusal followed by a successful retry still counts a background failure as foreground work. See the blocking finding. ace941db verified by the PR body''s explanation of the added merge probe, transaction cleanup and diagnostic quoting. The program file has 34 additions and 24 deletions. BUG-3060 bug protocol — the PR touches at least one test file — met by task_1507_history_cache_tests.rs. Author-reported focused command: cargo test --profile agent -p aida-cli-lib --lib -- bug_3060 bug_3052 task_1507_history_cache_tests story_1661_history_indexer_tests bug2598 --test-threads=1. The PR title and sole commit subject both end in (BUG-3060). AIDA reports done. If this remains partial, use (Refs BUG-3060) and have the advisor restore in-progress before landing so BUG-2696 cannot complete it.'
+  punted:
+  - 'punted: BUG-3060 ❌ FAIL. Round 1 full sweep of the landed tree 9602913ed2885db89889ba9f5c159c462692808d against protected main 17b5e7b1f775c43969bcbff0b590ffe059d928e3, also the merge base. The original head has the same tree. CI pending at review time. Source review and author-reported serial history results (101 passed, 1 ignored) support the ordinary paths. The author reported a parallel retention test failure followed by a successful serial retry. Worksheet BUG-b6b1278890774ef993d2ebc327862470-783, supplied untraced list checked against the diff. ac31fd4b verified by the new discarded-skew and removed-merge cases in aida-cli-lib/src/tests/task_1507_history_cache_tests.rs. compare_answers compares all five tables, query results and served status transitions against a fresh database. The partial-backfill case preserves the unindexed child''s edge. acbb511a verified by the stalled rewrite success case checking one appended row, zero lag and clean-build parity, plus the existing real rebase test counting 37 inserts. The zero-budget case checks the base and subsequent resume. ac568a61 unverified — the injected failure test covers a successful first rollback. A transient refusal followed by a successful retry still counts a background failure as foreground work. See the blocking finding. ace941db verified by the PR body''s explanation of the added merge probe, transaction cleanup and diagnostic quoting. The program file has 34 additions and 24 deletions. BUG-3060 bug protocol — the PR touches at least one test file — met by task_1507_history_cache_tests.rs. Author-reported focused command: cargo test --profile agent -p aida-cli-lib --lib -- bug_3060 bug_3052 task_1507_history_cache_tests story_1661_history_indexer_tests bug2598 --test-threads=1. The PR title and sole commit subject both end in (BUG-3060). AIDA reports done. If this remains partial, use (Refs BUG-3060) and have the advisor restore in-progress before landing so BUG-2696 cannot complete it.'
+  review_verdict: request-changes
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
@@ -212,3 +233,7 @@ filed_at:
   aida_build_sha: 3c632984e95
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T22:12:57.623213782Z
+  completion_sha: 5d5e0c96d67159ce5b602c2333abc281c03d0d60
