@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T15:39:15.141070572Z
-modified_at: 2026-12-24T19:26:13.496096246Z
+modified_at: 2026-12-27T13:01:09.708845440Z
 req_type: Story
 tags:
 - area:containment
@@ -244,6 +244,12 @@ comments:
   modified_at: 2026-12-24T19:26:13.496096246Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b797-35ea-7c82-9d83-4834c2bcef98
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:00): back to the drafts. Implementation runs on codex and needs no third vendor now; reviews with this vendor are not affected. Picked up when codex lanes are not enough, or when a person asks for it.'
+  created_at: 2026-12-27T13:01:09.708845440Z
+  modified_at: 2026-12-27T13:01:09.708845440Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a1a739-849a-7023-b534-bbe543e4ef1f
   author: joe
