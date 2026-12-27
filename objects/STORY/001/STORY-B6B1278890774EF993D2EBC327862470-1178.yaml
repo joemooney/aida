@@ -2,131 +2,169 @@ id: 01a2b454-7a06-7252-b10a-aca5518b309b
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1178
 agreed_id: STORY-4595
 title: Delete old mail for good, with a compressed archive on disk first
-description: |
-  Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+description: 'Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
 
   Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
 
+
   ## Acceptance criteria
+
   - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+
   - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+
   - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+
   - A mail changed between archive and deletion stays.
+
   - Listing and restoring from the archive work without other tools.
+
   - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+
   - It never runs by itself.
 
+
   ## Before any code
+
   A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
 
+
   ## Limits of part 1 (report and archive), chosen on purpose
+
   - Part 1 deletes nothing and offers no option for it: the criteria about deleting, about a person at a terminal and about a mail that changes between archive and deletion belong to part 2, which has its own pull request.
-  - The command is `aida mailbox purge`, for the main folder's local mailbox only. In a linked work folder, a seat's clone, or with mail in the store branch it refuses with the reason.
+
+  - The command is `aida mailbox purge`, for the main folder''s local mailbox only. In a linked work folder, a seat''s clone, or with mail in the store branch it refuses with the reason.
+
   - Old is decided by the time inside the mail. Old requests between seats without an answer count as old and are listed apart; a question to a person without an answer always stays.
-  - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
+
+  - The archive holds the mail with its receipts and delivery records, not the readers'' watermarks and handshakes.
+
   - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
+
   - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
+
   - Part 1 has no restore. It comes before anything can be deleted, at the latest in the same pull request.
+
+  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T23:52:20.549932181Z
+created_at: 2026-12-26 21:49:24.870593+00:00
+modified_at: 2026-12-27 23:52:20.549932+00:00
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
   author: joe
-  content: |
-    SKETCH (product, 2026-12-27), before any code.
+  content: 'SKETCH (product, 2026-12-27), before any code.
+
 
     NUMBERS, read only, today: 13,147 mails. Older than 30 days: 4,810; of these 14 stay (13 urgent and unread, 1 unread from a person), 4,796 go, 3,613 of them were never read (mostly automatic notices). A look at the mail then reads 8,351 files instead of 13,147, about 0.25 s instead of 0.4 s. With 14 days about 10,100 are old enough and about 3,000 remain, about 0.1 s. So 30 days helps a little, 14 days solves the slow look. The age stays a parameter; the report prints this comparison for 14, 30 and 60 days, so that the person can choose.
 
+
     COMMAND: `aida mailbox prune`. Without an option: the report, writes nothing. `--delete`: archive, then delete. `--list` and `--restore <ID>`: from the archives. In core, because it has to use the same file rules as the readers (no links, owner, modes); an extension would have to copy them.
+
 
     ARCHIVE: one file per run in `~/.local/share/aida/mail-archive/<project id>/<time>.jsonl.gz`, folder 0700, file 0600, never inside the repository. One line per file: relative path, mode, file time, SHA-256, content. So restoring needs only aida, and in an emergency gzip and any JSON reader. It is written under a temporary name, flushed, renamed, then read back completely; every line is compared with the file on disk. One difference or one missing file: nothing is deleted, the archive stays, the reason is printed.
 
+
     ORDER OF DELETION, per mail: 1. rename `ID.json` into `.pruning/<run>/` in the mailbox (atomic, readers ignore names with a dot). 2. Hash the moved file and compare it with the archive. 3. Different: put it back without replacing anything; the mail stays. Equal: delete it. 4. Only then its delivery record and its receipts. This order matters: if receipts went first and the run stopped, a read mail would become unread again.
+
 
     LOCK: a new lock file for this command only, one run at a time. No lock and no fence on the mailbox, because a fence would refuse every sender during the run. Not needed either: a mail is never appended to; retract, delete and archive write the whole file anew. If such a writer comes between steps 1 and 3, a new `ID.json` stands there: the mail stays, the moved copy is dropped only if it equals the archive. The lifecycle lock is not held, so no lock order changes.
 
+
     RUNNING SEATS: a reader that has listed a file which is gone a moment later reports the folder as changed and shows nothing that one time; it marks nothing. The renames are done in one go (measure: goal under 1 s for 5,000), so at most one look per seat is affected. The wake watcher repeats by itself.
+
 
     RECEIPTS: the receipt files of the deleted mails go into the archive and are deleted last. The shared receipt books (`receipts/*.json`, 0.3 MB) stay untouched; entries for mails that are gone do no harm. The 20,164 preserved files of ended work folders are NOT touched: they are another matter and no reader lists them all.
 
+
     WAITING SENDERS: a request without an answer that is old enough goes, and the report counts such requests apart. `aida mailbox read <ID>` and `thread` say "archived on <day>, see `aida mailbox prune --list`" instead of "not found".
+
 
     INTERRUPTED RUN: before the archive is complete: a temporary file remains, the next run removes it; no mail was touched. During deletion: `.pruning/<run>/` remains. Every later call of the command names it; `--delete` finishes it first (compare, delete or put back). Nothing is lost at any point, because the compared archive exists before the first rename.
 
+
     REFUSALS: mail in the store branch as well; not a person at a terminal (the check that `mandate` uses, not a new one); a mailbox that is not completely readable; less free space than twice the size. A seat can never delete, not even with a grant.
+
 
     SLICES, each its own PR: 1. report only (fast rules, about 120 lines). 2. archive, read back, list, restore into an empty place, no deletion (STRICT, about 200). 3. deletion and the finishing of an interrupted run (STRICT, about 200). Each slice is useful alone: 1 gives the numbers, 2 a backup.
 
+
     TO CHECK in slice 2, not known yet: whether anything brings an old mail back from the preserved copies of ended work folders; a test has to show that a deleted mail does not come back.
 
+
     DECISIONS for the advisor: name `prune`; the library for gzip; whether unanswered old requests go (proposed) or stay.
-  created_at: 2026-12-27T13:14:32.253005691Z
-  modified_at: 2026-12-27T13:14:32.253005691Z
+
+    '
+  created_at: 2026-12-27 13:14:32.253005+00:00
+  modified_at: 2026-12-27 13:14:32.253005+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2b7a4-21f0-7372-8c18-f3b4c098b2c3
   author: joe
-  content: |-
-    DECISION (agent, 2026-12-27 06:15): the sketch is signed with changes. Two PRs, both strict: (1) aida mailbox prune with the selection for one age, --archive, --list and --restore, no deletion; (2) --delete and finishing an interrupted run. No separate report slice. flate2 with the pure Rust backend. Old unanswered requests between seats go and are counted apart; a question to a person without an answer never goes. Default 30 days. PR 2 also tests a full disk, a retract between rename and comparison, and a second run beside an unfinished one. PR 1 answers whether old mail can come back from preserved copies; if so, PR 2 waits.
-    Why: the report by age exists already in the extension, and deletion has to rest on an archive that was proven first.
-  created_at: 2026-12-27T13:15:16.595475026Z
-  modified_at: 2026-12-27T13:15:16.595475026Z
+  content: 'DECISION (agent, 2026-12-27 06:15): the sketch is signed with changes. Two PRs, both strict: (1) aida mailbox prune with the selection for one age, --archive, --list and --restore, no deletion; (2) --delete and finishing an interrupted run. No separate report slice. flate2 with the pure Rust backend. Old unanswered requests between seats go and are counted apart; a question to a person without an answer never goes. Default 30 days. PR 2 also tests a full disk, a retract between rename and comparison, and a second run beside an unfinished one. PR 1 answers whether old mail can come back from preserved copies; if so, PR 2 waits.
+
+    Why: the report by age exists already in the extension, and deletion has to rest on an archive that was proven first.'
+  created_at: 2026-12-27 13:15:16.595475+00:00
+  modified_at: 2026-12-27 13:15:16.595475+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2b7a9-31ba-7a31-84fa-38b776530a7e
   author: joe
-  content: |-
-    DECISION (agent, 2026-12-27 06:20): brief for PR 1 signed (22db77bb0533); the command is named aida mailbox purge. Two notes for the lane of PR 1: (1) a single mail that changes during the run, for example because somebody reads an old one, must not spoil the whole run: read it again and write the new state once more into the same archive before it is closed; only a second change counts as a difference. If that does not fit the line cap, leave it and name it for PR 2. (2) The report also says how many files stay in total.
-    Why: aida mailbox retention prune exists already and does something else; on a busy project some mail always changes during a run.
-  created_at: 2026-12-27T13:20:48.323137936Z
-  modified_at: 2026-12-27T13:20:48.323137936Z
+  content: 'DECISION (agent, 2026-12-27 06:20): brief for PR 1 signed (22db77bb0533); the command is named aida mailbox purge. Two notes for the lane of PR 1: (1) a single mail that changes during the run, for example because somebody reads an old one, must not spoil the whole run: read it again and write the new state once more into the same archive before it is closed; only a second change counts as a difference. If that does not fit the line cap, leave it and name it for PR 2. (2) The report also says how many files stay in total.
+
+    Why: aida mailbox retention prune exists already and does something else; on a busy project some mail always changes during a run.'
+  created_at: 2026-12-27 13:20:48.323137+00:00
+  modified_at: 2026-12-27 13:20:48.323137+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2b997-fe2f-7101-ae4d-91582ef37496
   author: joe
-  content: |
-    DECISION (agent, 2026-12-27 15:20): the limits that the brief sets on purpose now stand in the description, under the criteria.
+  content: 'DECISION (agent, 2026-12-27 15:20): the limits that the brief sets on purpose now stand in the description, under the criteria.
+
     Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
-  created_at: 2026-12-27T22:21:15.371793801Z
-  modified_at: 2026-12-27T22:21:15.371793801Z
+
+    '
+  created_at: 2026-12-27 22:21:15.371793+00:00
+  modified_at: 2026-12-27 22:21:15.371793+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2b9e4-7b45-7b70-9158-afbbe7acf2c3
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4595-mail-archive` at head `9f24762cc711e81c3886d84593977d99b07207f0`.'
-  created_at: 2026-12-27T23:44:48.453530724Z
-  modified_at: 2026-12-27T23:44:48.453530724Z
+  created_at: 2026-12-27 23:44:48.453530+00:00
+  modified_at: 2026-12-27 23:44:48.453530+00:00
   session_id: 01a2b9b447a9
 - id: 01a2b9e4-b793-78c3-ba78-9814b647c06c
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4595-mail-archive` at head `9f24762cc711e81c3886d84593977d99b07207f0`.'
-  created_at: 2026-12-27T23:45:03.891017342Z
-  modified_at: 2026-12-27T23:45:03.891017342Z
+  created_at: 2026-12-27 23:45:03.891017+00:00
+  modified_at: 2026-12-27 23:45:03.891017+00:00
   session_id: 01a2b9b447a9
 - id: 01a2b9eb-6371-7642-af53-30d81cdd1209
   author: joe
-  content: |
-    DECISION (agent, 2026-12-27 16:52): part 1 of the mail archive has no restore; restoring comes before anything can be deleted, at the latest in the same pull request.
+  content: 'DECISION (agent, 2026-12-27 16:52): part 1 of the mail archive has no restore; restoring comes before anything can be deleted, at the latest in the same pull request.
+
     Why: the line limit of part 1; and a deletion must never exist without the way back.
-  created_at: 2026-12-27T23:52:20.549932181Z
-  modified_at: 2026-12-27T23:52:20.549932181Z
+
+    '
+  created_at: 2026-12-27 23:52:20.549932+00:00
+  modified_at: 2026-12-27 23:52:20.549932+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
-  timestamp: 2026-12-26T21:53:51.903460762Z
+  timestamp: 2026-12-26 21:53:51.903460+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2b7d8-50d7-7931-b0ad-d72204d9ecca
   author: joe
-  timestamp: 2026-12-27T14:12:16.727648169Z
+  timestamp: 2026-12-27 14:12:16.727648+00:00
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes:
   - field_name: status
@@ -134,123 +172,200 @@ history:
     new_value: Approved
 - id: 01a2b997-f890-7440-a8fd-83dbe06c6d75
   author: joe
-  timestamp: 2026-12-27T22:21:14.256985893Z
+  timestamp: 2026-12-27 22:21:14.256985+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+    old_value: 'Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
 
       Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
 
+
       ## Acceptance criteria
+
       - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+
       - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+
       - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+
       - A mail changed between archive and deletion stays.
+
       - Listing and restoring from the archive work without other tools.
+
       - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+
       - It never runs by itself.
 
+
       ## Before any code
+
       A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
-    new_value: |
-      Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
+      '
+    new_value: 'Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
 
       Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
 
+
       ## Acceptance criteria
+
       - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+
       - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+
       - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+
       - A mail changed between archive and deletion stays.
+
       - Listing and restoring from the archive work without other tools.
+
       - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+
       - It never runs by itself.
 
+
       ## Before any code
+
       A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
+
 
       ## Limits of part 1 (report and archive), chosen on purpose
+
       - Part 1 deletes nothing and offers no option for it: the criteria about deleting, about a person at a terminal and about a mail that changes between archive and deletion belong to part 2, which has its own pull request.
-      - The command is `aida mailbox purge`, for the main folder's local mailbox only. In a linked work folder, a seat's clone, or with mail in the store branch it refuses with the reason.
+
+      - The command is `aida mailbox purge`, for the main folder''s local mailbox only. In a linked work folder, a seat''s clone, or with mail in the store branch it refuses with the reason.
+
       - Old is decided by the time inside the mail. Old requests between seats without an answer count as old and are listed apart; a question to a person without an answer always stays.
-      - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
+
+      - The archive holds the mail with its receipts and delivery records, not the readers'' watermarks and handshakes.
+
       - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
+
       - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
+
+      '
 - id: 01a2b9b4-8a89-74f0-83ae-01a7ce7af0d9
   author: aida-session-start
-  timestamp: 2026-12-27T22:52:26.633246249Z
+  timestamp: 2026-12-27 22:52:26.633246+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2b9b4-f545-7891-be4f-c09dd66974bd
   author: dirtlab
-  timestamp: 2026-12-27T22:52:53.957699976Z
+  timestamp: 2026-12-27 22:52:53.957699+00:00
   session_id: 01a2b9b447a9
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b9ea-f623-71f0-857a-fd8c6707c06b
+  author: lane-recovery
+  timestamp: 2026-12-27 23:51:53.123671+00:00
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a2b9eb-59c5-7333-b75d-a130f5e688f2
   author: joe
-  timestamp: 2026-12-27T23:52:18.629696288Z
+  timestamp: 2026-12-27 23:52:18.629696+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+    old_value: 'Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
 
       Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
 
+
       ## Acceptance criteria
+
       - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+
       - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+
       - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+
       - A mail changed between archive and deletion stays.
+
       - Listing and restoring from the archive work without other tools.
+
       - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+
       - It never runs by itself.
 
+
       ## Before any code
+
       A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
 
+
       ## Limits of part 1 (report and archive), chosen on purpose
+
       - Part 1 deletes nothing and offers no option for it: the criteria about deleting, about a person at a terminal and about a mail that changes between archive and deletion belong to part 2, which has its own pull request.
-      - The command is `aida mailbox purge`, for the main folder's local mailbox only. In a linked work folder, a seat's clone, or with mail in the store branch it refuses with the reason.
+
+      - The command is `aida mailbox purge`, for the main folder''s local mailbox only. In a linked work folder, a seat''s clone, or with mail in the store branch it refuses with the reason.
+
       - Old is decided by the time inside the mail. Old requests between seats without an answer count as old and are listed apart; a question to a person without an answer always stays.
-      - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
+
+      - The archive holds the mail with its receipts and delivery records, not the readers'' watermarks and handshakes.
+
       - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
+
       - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
-    new_value: |
-      Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
+      '
+    new_value: 'Old mail can only be hidden today (`aida mailbox archive`); its files stay for ever. This project holds 13,042 of them, about 115 more a day, and the readers stop at 16,384 entries. The operator wants old mail to be deleted for good, with a compressed archive on disk first.
+
 
       Since 2026-12-26 the store branch holds no mail here and the automatic copying is off, so only the local mailbox is concerned.
 
+
       ## Acceptance criteria
+
       - Without an option the command only reports: number, age, sender, unread, and what would go. It writes nothing.
+
       - Deleting needs an explicit option and a person at a terminal. The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.
+
       - The age is a parameter, 30 days by default. Never taken: urgent mail that is unread, unread mail from a person, a question to a person without an answer, a thread with a newer mail.
+
       - A mail changed between archive and deletion stays.
+
       - Listing and restoring from the archive work without other tools.
+
       - With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.
+
       - It never runs by itself.
 
+
       ## Before any code
+
       A sketch on this story: which lock covers the deletion, what happens with receipts, waiting senders and running seats, and what an interrupted run leaves behind.
 
+
       ## Limits of part 1 (report and archive), chosen on purpose
+
       - Part 1 deletes nothing and offers no option for it: the criteria about deleting, about a person at a terminal and about a mail that changes between archive and deletion belong to part 2, which has its own pull request.
-      - The command is `aida mailbox purge`, for the main folder's local mailbox only. In a linked work folder, a seat's clone, or with mail in the store branch it refuses with the reason.
+
+      - The command is `aida mailbox purge`, for the main folder''s local mailbox only. In a linked work folder, a seat''s clone, or with mail in the store branch it refuses with the reason.
+
       - Old is decided by the time inside the mail. Old requests between seats without an answer count as old and are listed apart; a question to a person without an answer always stays.
-      - The archive holds the mail with its receipts and delivery records, not the readers' watermarks and handshakes.
+
+      - The archive holds the mail with its receipts and delivery records, not the readers'' watermarks and handshakes.
+
       - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
+
       - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
+
       - Part 1 has no restore. It comes before anything can be deleted, at the latest in the same pull request.
+
+      '
 - id: 01a2b9eb-5b19-7be1-9889-043c8600997a
   author: joe
-  timestamp: 2026-12-27T23:52:18.969465773Z
+  timestamp: 2026-12-27 23:52:18.969465+00:00
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes:
   - field_name: status
