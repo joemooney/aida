@@ -19,12 +19,12 @@ description: |
   - Criterion 4 is met by a weekly reminder to the advisor seat to look at the last run (one seat job in this repository's own configuration). Nothing reports a red weekly run by itself, the red-main watch is not changed, and `aida init` does not write the job elsewhere.
   - The check started by hand is the existing ignored test, unchanged. It is not run in this pull request, because it needs the private server.
   - Dated records (audits, archive, old plans, the decision record) keep the old names. `AIDA_GITLAB_LIVE_HOST` stays, other places use it.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T22:21:12.551927379Z
+modified_at: 2026-12-27T22:37:05.885821196Z
 req_type: Task
 comments:
 - id: 01a2b997-f34c-7873-9c42-33181fe5c3e6
@@ -79,6 +79,13 @@ history:
       - Criterion 4 is met by a weekly reminder to the advisor seat to look at the last run (one seat job in this repository's own configuration). Nothing reports a red weekly run by itself, the red-main watch is not changed, and `aida init` does not write the job elsewhere.
       - The check started by hand is the existing ignored test, unchanged. It is not run in this pull request, because it needs the private server.
       - Dated records (audits, archive, old plans, the decision record) keep the old names. `AIDA_GITLAB_LIVE_HOST` stays, other places use it.
+- id: 01a2b9a6-7ddd-7c22-8e55-be970804559a
+  author: aida-session-start
+  timestamp: 2026-12-27T22:37:05.885820110Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
