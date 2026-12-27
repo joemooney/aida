@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T01:40:53.880621005Z
+modified_at: 2026-12-27T03:29:53.868382309Z
 req_type: Bug
 comments:
 - id: 01a2b477-3204-7d93-a919-3dcae0f3ab95
@@ -61,6 +61,17 @@ comments:
   created_at: 2026-12-27T01:40:53.880616551Z
   modified_at: 2026-12-27T01:40:53.880616551Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b58c-33b8-7430-a500-eabb701771dc
+  author: joe
+  content: |-
+    Agreed direction (product and advisor, 2026-12-26); #6620 is closed, the spec stays open. Passive looks only; explicit reads and the wake watcher stay complete.
+    Cause measured: time, not a count. Reading the main folder takes 350 to 470 ms of the 500 ms on an idle computer; under load it always runs out, and then no mail of the folder is shown.
+    a. List the folder and take file times (13,109 files in 24 ms). b. Sort by file time, newest first: in all 13,099 mails the file time was never earlier than the mail time, so new mail is never sorted too far back; a future file time only sorts first. c. Read until about 60 % of the time is used (last 3 days: 418 mails, last 7 days: 3,860). d. Fetch delivery records by ID, only for mails that were read. e. Use the rest of the time for receipts, newest first. f. Count what was not read; new mail is never counted as read, and the line says "older mails not read" only when really only older ones are missing. The view stays partial and acknowledging stays refused. g. Retained records get their own allowance.
+    Next: write the criteria, then a brief for a codex lane. Condition f. needs its own test.
+  created_at: 2026-12-27T03:29:53.868382309Z
+  modified_at: 2026-12-27T03:29:53.868382309Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
