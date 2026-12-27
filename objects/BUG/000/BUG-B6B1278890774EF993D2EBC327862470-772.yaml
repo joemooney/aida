@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [ ] A queued mail that its sender deleted is not counted as pending.
   - [ ] A queued mail that is not deleted is counted as before.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:47:55.524959273Z
-modified_at: 2026-12-27T17:44:34.785019941Z
+modified_at: 2026-12-27T17:54:02.935296850Z
 req_type: Bug
 comments:
 - id: 01a2b799-56f7-79b3-906f-185ee422300b
@@ -39,6 +39,12 @@ comments:
   modified_at: 2026-12-27T17:44:34.785019941Z
   session_id: 01a2b8529cea
   harness_version: codex-cli 0.167.0
+- id: 01a2b8a3-5a37-7cd0-8b92-4623227d427b
+  author: aida-publication-done
+  content: Implementer push e70b88390278 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T17:54:02.935296245Z
+  modified_at: 2026-12-27T17:54:02.935296245Z
+  session_id: 01a2b8529cea
 history:
 - id: 01a2b799-65c4-7922-b7f3-29683052c785
   author: joe
@@ -61,6 +67,14 @@ history:
   session_id: 01a2b8529cea
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b8a3-5a37-7cd0-8b92-4614e8d6aaff
+  author: aida-publication-done
+  timestamp: 2026-12-27T17:54:02.935294451Z
+  session_id: 01a2b8529cea
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
