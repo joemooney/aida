@@ -19,8 +19,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T14:16:17.530743019Z
-modified_at: 2026-12-27T14:16:17.530743019Z
+modified_at: 2026-12-27T21:40:22.224716877Z
 req_type: Bug
+comments:
+- id: 01a2b972-8f29-7012-8195-8e20a78032cb
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 14:42): rejected here, the program left this project with PR 6638. The server and its --force belong to the project aida-web, which gets this finding.
+    Why: nothing to repair in the core any more.
+  created_at: 2026-12-27T21:40:22.224716877Z
+  modified_at: 2026-12-27T21:40:22.224716877Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
