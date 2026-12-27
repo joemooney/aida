@@ -6,7 +6,7 @@ description: |
   `aida history` prints the long internal ID (`BUG-b6b1278890774ef993d2ebc327862470-767`) although the spec has a short one (`BUG-3044`) that `aida list` and `aida show` print. The ID column takes 44 characters, and titles are cut off for it. Measured 2026-12-26 on e93f6eab5d3 or later: 40 of 40 rows long.
 
   ## Acceptance Criteria
-  - [x] The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.
+  - [x] The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one. Known exception (advisor, 2026-12-27): two specs with one agreed ID can share a label while the requirements cache is older than the newer one; follow-up filed.
   - [x] The ID column is only as wide as its longest shown ID; the space goes to the title.
   - [x] A row whose spec has no agreed ID yet, or is no longer in the store, still prints; a test covers both and an empty result.
   - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:48:33.131738903Z
+modified_at: 2026-12-27T08:49:15.425877146Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -544,6 +544,32 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2b6b0-94a1-76d3-9892-fbf7f7056de8
+  author: joe
+  timestamp: 2026-12-27T08:49:15.425872549Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      `aida history` prints the long internal ID (`BUG-b6b1278890774ef993d2ebc327862470-767`) although the spec has a short one (`BUG-3044`) that `aida list` and `aida show` print. The ID column takes 44 characters, and titles are cut off for it. Measured 2026-12-26 on e93f6eab5d3 or later: 40 of 40 rows long.
+
+      ## Acceptance Criteria
+      - [x] The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.
+      - [x] The ID column is only as wide as its longest shown ID; the space goes to the title.
+      - [x] A row whose spec has no agreed ID yet, or is no longer in the store, still prints; a test covers both and an empty result.
+      - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
+      - [x] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
+      - [x] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
+    new_value: |
+      `aida history` prints the long internal ID (`BUG-b6b1278890774ef993d2ebc327862470-767`) although the spec has a short one (`BUG-3044`) that `aida list` and `aida show` print. The ID column takes 44 characters, and titles are cut off for it. Measured 2026-12-26 on e93f6eab5d3 or later: 40 of 40 rows long.
+
+      ## Acceptance Criteria
+      - [x] The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one. Known exception (advisor, 2026-12-27): two specs with one agreed ID can share a label while the requirements cache is older than the newer one; follow-up filed.
+      - [x] The ID column is only as wide as its longest shown ID; the space goes to the title.
+      - [x] A row whose spec has no agreed ID yet, or is no longer in the store, still prints; a test covers both and an empty result.
+      - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
+      - [x] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
+      - [x] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
