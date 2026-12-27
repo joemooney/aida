@@ -12,15 +12,15 @@ description: |
   Not checked: whether the wrong type changes more than the display, and which names other vendors use for settings.
 
   ## Acceptance Criteria
-  - [ ] A Claude Code setting alone, without a running session, gives "other".
-  - [ ] A running Claude session is still recognised by the variables that the session itself sets.
-  - [ ] The explicit `AIDA_AGENT_TYPE` still wins.
+  - [x] A Claude Code setting alone, without a running session, gives "other".
+  - [x] A running Claude session is still recognised by the variables that the session itself sets.
+  - [x] The explicit `AIDA_AGENT_TYPE` still wins.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:55:21.672756272Z
-modified_at: 2026-12-27T12:00:24.865349707Z
+modified_at: 2026-12-27T12:03:18.255136846Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -161,6 +161,38 @@ history:
   timestamp: 2026-12-27T11:59:04.755544449Z
   session_id: 01a2b72ef114
   changes: []
+- id: 01a2b762-3c6f-76f0-bc47-67f05d54c2e9
+  author: joe
+  timestamp: 2026-12-27T12:03:18.255128788Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      `aida whoami --format json` reports agent type "claude" in a person's plain terminal when a Claude Code setting is exported in the shell profile, for example `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`. No Claude process is above that shell. Without the variable the answer is "other". Reported by a peer project on 2026-12-26 with aida 0.17.0 (0d67545218c).
+
+      Cause, read in `detect_agent_type_from_env` (`aida-cli-lib/src/agent_registry.rs`): every variable whose name starts with `CLAUDE_CODE_` counts as a sign of a running session, except names ending in `_KEY` or `_TOKEN`. Settings are not excluded.
+
+      To repeat: `env -i HOME=$HOME USER=$USER PATH=$PATH CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1 aida whoami --format json`
+
+      Not checked: whether the wrong type changes more than the display, and which names other vendors use for settings.
+
+      ## Acceptance Criteria
+      - [ ] A Claude Code setting alone, without a running session, gives "other".
+      - [ ] A running Claude session is still recognised by the variables that the session itself sets.
+      - [ ] The explicit `AIDA_AGENT_TYPE` still wins.
+    new_value: |
+      `aida whoami --format json` reports agent type "claude" in a person's plain terminal when a Claude Code setting is exported in the shell profile, for example `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1`. No Claude process is above that shell. Without the variable the answer is "other". Reported by a peer project on 2026-12-26 with aida 0.17.0 (0d67545218c).
+
+      Cause, read in `detect_agent_type_from_env` (`aida-cli-lib/src/agent_registry.rs`): every variable whose name starts with `CLAUDE_CODE_` counts as a sign of a running session, except names ending in `_KEY` or `_TOKEN`. Settings are not excluded.
+
+      To repeat: `env -i HOME=$HOME USER=$USER PATH=$PATH CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1 aida whoami --format json`
+
+      Not checked: whether the wrong type changes more than the display, and which names other vendors use for settings.
+
+      ## Acceptance Criteria
+      - [x] A Claude Code setting alone, without a running session, gives "other".
+      - [x] A running Claude session is still recognised by the variables that the session itself sets.
+      - [x] The explicit `AIDA_AGENT_TYPE` still wins.
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
