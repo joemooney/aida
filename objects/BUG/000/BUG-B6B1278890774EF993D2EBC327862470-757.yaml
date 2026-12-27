@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:51:09.130487724Z
-modified_at: 2026-12-26T23:59:39.019616332Z
+modified_at: 2026-12-27T00:17:38.923548418Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c72dd18
@@ -83,6 +83,23 @@ comments:
   created_at: 2026-12-26T23:53:04.157558860Z
   modified_at: 2026-12-26T23:53:04.157558860Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b4dc-3149-71a1-8238-ab3797cfdcc4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3d8dfdac49642404a3cb013e383c9be38cc3e2b0 plus pending native edits. Checked git diff origin/main...HEAD, git diff HEAD and untracked files (none).
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/mailbox_cmd.rs:1294 refuses before digest. aida-cli/tests/task_1717_store_writer_lock.rs:1455 checks nonzero exit, effective source, absent copy and unchanged store HEAD for file, environment and both.
+    AC2: [evidence: behavioral-test] PASS. mailbox_cmd_args.rs:379 and cli_help_snapshot.txt:6184 expose --all-local-mail. The test at task_1717_store_writer_lock.rs:1489 checks two copies, a fresh refusal and an environment override.
+    AC3: [evidence: behavioral-test] PASS. task_1717_store_writer_lock.rs:1497 checks the committed object with explicit true and the default with the file restored. The fixture clears inherited variables.
+    AC4: [evidence: behavioral-test] PASS. bug_3033_local_mail_works_while_autosync_is_off at task_1717_store_writer_lock.rs:1515 checks local send, list unread ID, wake snapshot, inbox body, acknowledgment and unchanged canonical store.
+
+    Deep pass. The handler, automatic paths and docs/advanced/mailbox.md:84 now agree on environment precedence. Fixed the second config read and the wrong source when both opt out. Checked the flag spelling in clap, help and diagnostic. The shared resolver at store_push_pull.rs:816 retains trimmed case-insensitive environment tokens and TOML boolean parsing. Empty, single and multiple mail paths retain the idempotent digest. The one-call flag reaches the existing store transaction only through Sync. Automatic paths retain their opt-out. No grant or lock changes. The refusal test covers the disabled paths. The execution-input ledger at scripts/exec-context-legacy.json:586 relocates one existing read. No contract changes.
+    Fixed a self-addressed test fixture and a diagnostic filename counted by the trust guard. Reruns passed 6 mailbox integration tests, 13 config trust tests, the execution-input check with zero additions, formatting, diff checks and all 51 fast gates. Residual limits are the existing default-on behavior for unreadable or malformed config and publication of previously copied mail. Hosted CI awaits the host commit.
+  created_at: 2026-12-27T00:17:38.923548418Z
+  modified_at: 2026-12-27T00:17:38.923548418Z
+  session_id: 01a2b4ca7b6c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b46f-5c77-7240-b039-4c1085db883e
   author: aida-session-start
