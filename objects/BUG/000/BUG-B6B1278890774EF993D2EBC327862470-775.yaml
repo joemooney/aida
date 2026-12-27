@@ -19,8 +19,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T17:44:22.291817333Z
+modified_at: 2026-12-27T17:48:50.496553573Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3afb7e53
+- deferred-comment:finding-hash:55560db6
+- deferred-comment:finding-hash:7d8c9a65
 relationships:
 - rel_type:
     custom: implemented-by
@@ -71,6 +75,42 @@ comments:
   created_at: 2026-12-27T17:44:22.291811179Z
   modified_at: 2026-12-27T17:44:22.291811179Z
   session_id: 01a2b8511aa9
+- id: 01a2b89e-9496-71d3-a91b-b470e116ebea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3afb7e53
+
+    from-review:BUG-3052
+    Reviewed sha: 04b762788551f7ccd1035d7803cb09d69959f899
+
+    BUG-3052.acfefa84 “If the indexed tip is no longer an ancestor of HEAD but both share a common ancestor that the index holds, only the commits after that ancestor are removed and the new ones appended.” A complete linear index with a unique retained base and exactly 1,001 discarded commits plus one replacement should retain the prefix. history_cache.rs:1409–1411 rejects the exact suffix and ensure_fresh resets all rows. rollback_limit_is_inclusive at task_1507_history_cache_tests.rs:4847 explicitly expects this reset. The PR documents the limit but the criterion has no such bound. Support larger exact suffixes or narrow the approved scope before claiming completion.
+  created_at: 2026-12-27T17:48:50.198636395Z
+  modified_at: 2026-12-27T17:48:50.198636395Z
+  session_id: 01a2b89bb5ca
+- id: 01a2b89e-952a-7421-a7a7-f4f7450a197b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7d8c9a65
+
+    from-review:BUG-3052
+    Reviewed sha: 04b762788551f7ccd1035d7803cb09d69959f899
+
+    BUG-3052 is Done according to aida show. Ask the advisor to return it to in-progress before a partial PR lands because BUG-2696 can complete a Done spec even with a Refs commit.
+  created_at: 2026-12-27T17:48:50.346833304Z
+  modified_at: 2026-12-27T17:48:50.346833304Z
+  session_id: 01a2b89bb5ca
+- id: 01a2b89e-95c0-7182-9951-152fbe1e9d2b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55560db6
+
+    from-review:BUG-3052
+    Reviewed sha: 04b762788551f7ccd1035d7803cb09d69959f899
+
+    The BUG-3052 decision comment requests before and after processor seconds for a rebased cache refresh --history --if-behind in a throwaway store. Add those measurements to the PR body. The reported 2.18 seconds measures the entire focused test suite.
+  created_at: 2026-12-27T17:48:50.496549848Z
+  modified_at: 2026-12-27T17:48:50.496549848Z
+  session_id: 01a2b89bb5ca
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
