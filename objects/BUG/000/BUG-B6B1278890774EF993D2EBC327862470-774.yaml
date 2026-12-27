@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T14:08:23.794835279Z
+modified_at: 2026-12-27T14:09:08.775664858Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -44,6 +44,13 @@ comments:
   created_at: 2026-12-27T14:03:36.867068412Z
   modified_at: 2026-12-27T14:03:36.867068412Z
   session_id: 01a2b7c8ff41
+- id: 01a2b7d5-73d3-70b1-be3b-73ac176b5677
+  author: joe
+  content: The first lane of slice 1 was ended from outside at 07:02 on 2026-12-27 (SIGTERM, no error of its own; sender not known). Its unfinished draft is kept on the lane host in the salvage folder of this spec. The next lane starts again from the same signed brief.
+  created_at: 2026-12-27T14:09:08.775664858Z
+  modified_at: 2026-12-27T14:09:08.775664858Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
