@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-27T20:37:37.086893087Z
+last_run: 2026-12-27T23:05:16.132111837Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 85m old: Scheduled check failed: session-hygiene; advisor: unread [handoff] from peer:aida-web:advisor, 81m old: [handoff from aida-web:advisor] Both handled.'
-due_since: 2026-12-27T23:04:19.512200057Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-27T23:04:19Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 85m old: Scheduled check failed: session-hygiene; advisor: unread [handoff] from peer:aida-web:advisor, 81m old: [handoff from aida-web:advisor] Both handled.'
