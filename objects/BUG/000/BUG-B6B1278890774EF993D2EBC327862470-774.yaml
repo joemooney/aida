@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T15:00:00.264043305Z
+modified_at: 2026-12-27T15:10:42.373392634Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -68,6 +68,12 @@ comments:
   modified_at: 2026-12-27T15:00:00.264043305Z
   session_id: 01a2b7df0fa3
   harness_version: codex-cli 0.167.0
+- id: 01a2b80d-cec5-7641-bd44-991954356505
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3051-launcher-row` at head `0da87f2ed13640cb8c3f79bd5b69cdeb5a15c008`.'
+  created_at: 2026-12-27T15:10:42.373387381Z
+  modified_at: 2026-12-27T15:10:42.373387381Z
+  session_id: 01a2b7df0fa3
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
