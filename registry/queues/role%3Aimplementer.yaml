@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a25481-105e-7100-aef2-f3ce38008236
+  position: -2627000
+  added_by: role:implementer
+  note: 'PR 6645: review found three blocking faults: a second git call outside the pinned origin, no time limit on it, and the budget line lost on a contradiction'
+  added_at: 2026-12-27T22:53:08.333608865Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2a180-e497-7c52-ad69-57bff4792daf
   position: -2626000
   added_by: role:implementer
