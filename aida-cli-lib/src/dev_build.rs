@@ -1,6 +1,6 @@
 //! `aida dev build` and `aida dev rollback`: the single dev-binary pipeline.
 //!
-//! Build -> smoke test -> promote. The promoted pair (`aida`, `aida-server`)
+//! Build -> smoke test -> promote. The promoted pair (`aida`, `aida-porcelain`)
 //! lives in a directory OUTSIDE `target/` (default
 //! `~/.local/share/aida/live/`), so `cargo clean`, a raw `cargo build` or
 //! `make build-fast` can never change or remove the binary every session runs.
@@ -23,7 +23,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// The binaries that make up one live build, promoted and rolled back as a pair.
-pub(crate) const LIVE_BINARIES: [&str; 3] = ["aida", "aida-server", "aida-porcelain"];
+pub(crate) const LIVE_BINARIES: [&str; 2] = ["aida", "aida-porcelain"];
 
 /// Cargo profile `aida dev build` compiles (same as `make build-fast`).
 const PROFILE: &str = "agent";
@@ -41,7 +41,7 @@ pub(crate) struct DevLayout {
     pub target_dir: PathBuf,
     /// The live directory the PATH links point at.
     pub live_dir: PathBuf,
-    /// Where `--install-links` puts the `aida` / `aida-server` links.
+    /// Where `--install-links` puts the `aida` / `aida-porcelain` links.
     pub link_dir: PathBuf,
 }
 
@@ -775,9 +775,9 @@ pub(crate) trait BuildSteps {
     fn clean_full(&mut self, layout: &DevLayout) -> Result<()>;
     /// Incremental `--profile agent` workspace build.
     fn build(&mut self, layout: &DevLayout) -> Result<()>;
-    /// Run `aida` / `server` (in `repo`); `Err` names what failed. When
+    /// Run `aida` (in `repo`); `Err` names what failed. When
     /// promoting these are the staged copies that will be renamed live.
-    fn smoke(&mut self, repo: &Path, aida: &Path, server: &Path) -> Result<()>;
+    fn smoke(&mut self, repo: &Path, aida: &Path) -> Result<()>;
     fn smoke_porcelain(&mut self, _binary: &Path) -> Result<()> {
         Ok(())
     }
@@ -920,6 +920,22 @@ pub(crate) fn run_dev_build_with(
     let mut candidates: Vec<PathBuf> = LIVE_BINARIES.iter().map(|n| layout.link(n)).collect();
     candidates.extend(steps.path_aida());
     let exposed = live_binaries_in_target(layout, &candidates);
+    // A full clean also deletes the retired aida-server an old link names; a
+    // plain build no longer writes that file. trace:STORY-3962 | ai:claude
+    let server_note = live_binaries_in_target(layout, &[layout.link("aida-server")])
+        .first()
+        .filter(|_| opts.clean == Some(DevCleanMode::Full))
+        .map(|(link, real)| {
+            format!(
+                "\n  {} -> {}\nAIDA no longer builds aida-server, and `--install-links` leaves \
+                 this link alone; remove the link if nothing uses it any more.",
+                link.display(),
+                real.display()
+            )
+        });
+    if let (true, Some(note)) = (exposed.is_empty(), &server_note) {
+        bail!("refusing --clean=full: `cargo clean` would delete this link's file:{note} Nothing was changed.");
+    }
     if !exposed.is_empty() {
         let list = exposed
             .iter()
@@ -932,7 +948,8 @@ pub(crate) fn run_dev_build_with(
                  and `cargo clean` would delete it for every session until the build finishes \
                  (or for good if the build fails):\n{list}\n\
                  Run `aida dev build --install-links` first (from a clean `main` in the primary \
-                 checkout) so the PATH points at the live directory, then retry. Nothing was changed."
+                 checkout) so the PATH points at the live directory, then retry. Nothing was changed.{}",
+                server_note.unwrap_or_default()
             );
         }
         writeln!(
@@ -1003,11 +1020,7 @@ pub(crate) fn run_dev_build_with(
     let outcome = match plan {
         PromotionPlan::BuildOnly(reason) => {
             steps
-                .smoke(
-                    &layout.repo,
-                    &layout.built("aida"),
-                    &layout.built("aida-server"),
-                )
+                .smoke(&layout.repo, &layout.built("aida"))
                 .map_err(smoke_failed)?;
             steps
                 .smoke_porcelain(&layout.built("aida-porcelain"))
@@ -1065,11 +1078,7 @@ pub(crate) fn run_dev_build_with(
             }
             let incoming = stage_incoming(layout)?;
             let smoked = steps
-                .smoke(
-                    &layout.repo,
-                    &incoming.join("aida"),
-                    &incoming.join("aida-server"),
-                )
+                .smoke(&layout.repo, &incoming.join("aida"))
                 .and_then(|_| steps.smoke_porcelain(&incoming.join("aida-porcelain")));
             if let Err(e) = smoked {
                 let _ = std::fs::remove_dir_all(&incoming);
@@ -1627,7 +1636,7 @@ fn acquire_live_lock(layout: &DevLayout, wait: Duration) -> Result<(Option<std::
 /// the new `prev/` in (the old `prev/` is restored); a rollback that died
 /// mid-swap (the parked live binary is moved into `prev/`); leftover staging
 /// dirs. Not repairable here: a crash between the two per-binary renames
-/// leaves a mixed live pair (new `aida`, old `aida-server` or the reverse);
+/// leaves a mixed live pair (new `aida`, old `aida-porcelain` or the reverse);
 /// re-run `aida dev build` to fix that. A rollback that crashes between its
 /// two binary swaps leaves a mixed pair the same way, and its `.promoted`
 /// records follow `aida`. Running `aida dev rollback` again only swaps that
@@ -1700,7 +1709,9 @@ pub(crate) fn recover_live_dir_with_steps(
         let marked = swap.join(ROLLBACK_MARKER).exists();
         let swapped = !layout.prev("aida").exists() || (marked && !swap.join("aida").is_file());
         settle_records(layout, &swap, swapped, &mut |_| Ok(()))?;
-        for name in LIVE_BINARIES {
+        // A legacy pair parks its retired aida-server too; never lose it.
+        // trace:STORY-3962 | ai:claude
+        for name in LIVE_BINARIES.into_iter().chain(["aida-server"]) {
             let parked = swap.join(name);
             if parked.is_file() && !layout.prev(name).exists() {
                 std::fs::create_dir_all(layout.prev_dir())?;
@@ -1753,14 +1764,21 @@ pub(crate) fn stage_incoming(layout: &DevLayout) -> Result<PathBuf> {
 
 // trace:STORY-2704 | ai:codex
 const INVENTORY: &str = ".inventory.json";
-const GENERATION_NAMES: &[&str] = &["aida", "aida-server", "aida-porcelain", "aida-flow"];
+const GENERATION_NAMES: &[&str] = &["aida", "aida-porcelain", "aida-flow"];
 
 fn generation_inventory(dir: &Path) -> Result<Vec<String>> {
     let path = dir.join(INVENTORY);
     if path.exists() {
-        let names: Vec<String> = serde_json::from_slice(&std::fs::read(path)?)?;
+        let mut names: Vec<String> = serde_json::from_slice(&std::fs::read(path)?)?;
+        // Keep the legacy companion for rollback and recovery of pre-porcelain pairs.
+        // trace:STORY-3962 | ai:codex
+        if names.iter().any(|n| n == "aida-porcelain") {
+            names.retain(|name| name != "aida-server");
+        }
         anyhow::ensure!(
-            names.iter().all(|n| GENERATION_NAMES.contains(&n.as_str())),
+            names
+                .iter()
+                .all(|n| n == "aida-server" || GENERATION_NAMES.contains(&n.as_str())),
             "invalid generation inventory"
         );
         anyhow::ensure!(
@@ -1771,8 +1789,10 @@ fn generation_inventory(dir: &Path) -> Result<Vec<String>> {
     }
     // Legacy generations predate the inventory. Capture their actual members,
     // including lexical aliases, rather than borrowing the current binary set.
+    let legacy = (!dir.join("aida-porcelain").exists()).then_some(&"aida-server");
     Ok(GENERATION_NAMES
         .iter()
+        .chain(legacy)
         .filter(|n| dir.join(n).symlink_metadata().is_ok())
         .map(|n| (*n).to_string())
         .collect())
@@ -1801,9 +1821,14 @@ fn finish_generation_swap(layout: &DevLayout) -> Result<()> {
         ] {
             std::fs::create_dir_all(&destination)?;
             let names = generation_inventory(&source)?;
+            let legacy = names
+                .iter()
+                .any(|n| n == "aida-server")
+                .then_some("aida-server");
             for name in GENERATION_NAMES
                 .iter()
                 .copied()
+                .chain(legacy)
                 .chain([PROMOTED_FILE, INVENTORY])
             {
                 let to = destination.join(name);
@@ -2012,12 +2037,15 @@ pub(crate) fn rollback_with_steps(
     let notes = recover_live_dir(layout)?;
     let live_names = generation_inventory(&layout.live_dir)?;
     let prev_names = generation_inventory(&layout.prev_dir())?;
-    for required in ["aida", "aida-server"] {
-        anyhow::ensure!(
-            live_names.iter().any(|n| n == required) && prev_names.iter().any(|n| n == required),
-            "no previous build or complete live build; nothing was changed"
-        );
-    }
+    anyhow::ensure!(
+        [&live_names, &prev_names].iter().all(|names| {
+            names.iter().any(|n| n == "aida")
+                && names
+                    .iter()
+                    .any(|n| n == "aida-porcelain" || n == "aida-server")
+        }),
+        "no previous build or complete live build; nothing was changed"
+    );
     let rolled_away = read_promotion_meta(&layout.live_dir).map(|m| m.sha);
     // Retain the existing interruption fixtures for identical legacy pairs.
     // Membership changes and all inventoried generations use complete snapshots.
@@ -2165,7 +2193,7 @@ pub(crate) fn backup_path(link: &Path) -> PathBuf {
     }
 }
 
-/// Point `<link_dir>/{aida,aida-server}` at the live pair. Anything already
+/// Point `<link_dir>/{aida,aida-porcelain}` at the live pair. Anything already
 /// there is listed first and replaced only with `yes` or a confirmation;
 /// regular files are kept as `<name>.pre-live`.
 pub(crate) fn install_links(
@@ -2493,7 +2521,7 @@ impl BuildSteps for RealSteps {
         )
     }
 
-    fn smoke(&mut self, repo: &Path, aida: &Path, server: &Path) -> Result<()> {
+    fn smoke(&mut self, repo: &Path, aida: &Path) -> Result<()> {
         let cmd = smoke_command;
         smoke_check(
             "aida --version",
@@ -2506,12 +2534,6 @@ impl BuildSteps for RealSteps {
             cmd(aida).args(["list", "--limit", "1"]).current_dir(repo),
             Duration::from_secs(300),
             |_| true,
-        )?;
-        smoke_check(
-            "aida-server --version",
-            cmd(server).arg("--version"),
-            Duration::from_secs(60),
-            |o| o.starts_with("aida-server"),
         )
     }
 

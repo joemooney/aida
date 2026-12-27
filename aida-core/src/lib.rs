@@ -20,7 +20,7 @@
 //! incidentally-`pub` internals.
 //!
 //! **Who consumes this crate as a Rust library:** `aida-cli` (the `aida` binary,
-//! which also hosts the MCP server in `aida-cli/src/mcp.rs`) and `aida-server`
+//! which hosts the MCP server) and the separate `aida-web` project
 //! (the REST/gRPC service). Note that `aida-tui` — the PTY-hosting terminal
 //! shell (EPIC-26) — does **not** link against `aida-core`; it talks to the
 //! `aida` CLI subprocess + status files instead. The API contract therefore

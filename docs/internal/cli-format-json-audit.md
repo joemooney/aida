@@ -604,11 +604,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida export` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida import` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida user-guide` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server get` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server ping` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace add` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

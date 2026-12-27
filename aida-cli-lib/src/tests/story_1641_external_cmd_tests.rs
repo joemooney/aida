@@ -40,7 +40,7 @@ fn discover_in_first_on_path_wins_and_hides_shadowed_and_non_executable() {
     crate::test_exec::write_executable(&d1.join("aida-list"), script);
     crate::test_exec::write_executable(&d2.join("aida-hello"), script);
     crate::test_exec::write_executable(&d2.join("aida-zed"), script);
-    crate::test_exec::write_executable(&d2.join("aida-server"), script);
+    crate::test_exec::write_executable(&d2.join("aida-generate-types"), script);
     std::fs::write(d1.join("aida-plain"), script).unwrap();
     std::fs::write(d1.join("unrelated"), script).unwrap();
 

@@ -165,8 +165,7 @@ aida init --centralized
 
 ## Comparison Matrix
 
-The standalone `aida-web` project serves the dashboard and connects to the REST
-API provided by `aida-server`.
+The separate `aida-web` project provides the dashboard and server.
 
 | Feature | Git Worktree | Git Sibling | PostgreSQL | Legacy SQLite | Legacy YAML |
 |---------|------|--------|------------|-------------|-------------|

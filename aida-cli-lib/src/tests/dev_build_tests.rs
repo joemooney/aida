@@ -203,7 +203,7 @@ impl BuildSteps for FakeSteps {
         }
         Ok(())
     }
-    fn smoke(&mut self, _repo: &Path, aida: &Path, _server: &Path) -> Result<()> {
+    fn smoke(&mut self, _repo: &Path, aida: &Path) -> Result<()> {
         self.calls.push("smoke".into());
         self.smoked.push((
             aida.to_path_buf(),
@@ -670,7 +670,6 @@ fn successful_build_promotes_keeps_prev_and_restarts_mcp() {
             "aida",
             "aida-flow",
             "aida-porcelain",
-            "aida-server",
             "prev"
         ]
     );
@@ -1050,7 +1049,7 @@ fn clean_full_runs_cargo_clean_then_the_normal_pipeline() {
     assert!(pos("clean_full") < pos("build") && pos("build") < pos("smoke"));
 }
 
-// A real Cargo build exercises the shared CLI/server stamp helper and its
+// A real Cargo build exercises the CLI stamp helper and its
 // cached output, rather than merely checking command arguments.
 // trace:BUG-2499 | ai:codex
 #[test]
@@ -1185,6 +1184,58 @@ fn full_clean_removes_exactly_the_agent_profile_dir() {
 
 // --- rollback -----------------------------------------------------------------------
 
+// trace:STORY-3962 | ai:codex
+#[test]
+fn story_3962_rollback_legacy_pair_and_roll_forward() {
+    let f = fixture();
+    let l = &f.layout;
+    put_live(l, "LIVE");
+    write(&l.prev("aida"), "OLD-aida");
+    write(&l.prev("aida-server"), "OLD-server");
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "OLD-aida");
+    assert_eq!(read(&l.live("aida-server")), "OLD-server");
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "LIVE-aida");
+}
+
+// trace:STORY-3962 | ai:codex
+#[test]
+fn story_3962_promote_and_rollback_ignore_retired_server() {
+    let f = fixture();
+    let l = &f.layout;
+    pairs_a_b(&f, false, false);
+    for dir in [&l.live_dir, &l.prev_dir()] {
+        write(&dir.join("aida-server"), "old");
+        write(
+            &dir.join(INVENTORY),
+            r#"["aida","aida-server","aida-porcelain"]"#,
+        );
+    }
+    let mut steps = FakeSteps::new(clean_main());
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "B-aida");
+    assert_eq!(read(&l.prev("aida")), "A-aida");
+    write(&l.link("aida-server"), "old link");
+    install_links(l, false, &mut steps, &mut Vec::new()).unwrap();
+    assert_eq!(read(&l.link("aida-server")), "old link");
+    run(&f, &DevBuildOptions::default(), &mut steps).0.unwrap();
+    assert!(!l.prev("aida-server").exists());
+    assert_eq!(read(&l.live("aida-server")), "old");
+    assert_eq!(
+        fs::read_link(l.live("aida-flow")).unwrap(),
+        PathBuf::from("aida-porcelain")
+    );
+    for name in ["aida", "aida-porcelain"] {
+        assert_eq!(read(&l.live(name)), format!("NEW-{name}"));
+    }
+    rollback(l).unwrap();
+    assert_eq!(read(&l.live("aida")), "B-aida");
+    assert_eq!(read(&l.live("aida-porcelain")), "B-aida-porcelain");
+    assert!(l.live("aida-flow").symlink_metadata().is_err());
+    assert!(!l.prev("aida-server").exists());
+}
+
 #[test]
 fn rollback_swaps_prev_back_and_again_rolls_forward() {
     let f = fixture();
@@ -1244,7 +1295,7 @@ fn install_links_shows_and_confirms_before_replacing() {
     put_live(&f.layout, "LIVE");
     fs::create_dir_all(&f.layout.link_dir).unwrap();
     std::os::unix::fs::symlink("/old/target/agent/aida", f.layout.link("aida")).unwrap();
-    write(&f.layout.link("aida-server"), "REAL-FILE");
+    write(&f.layout.link("aida-porcelain"), "REAL-FILE");
 
     // Declined: nothing changes.
     let mut steps = FakeSteps::new(clean_main());
@@ -1261,7 +1312,7 @@ fn install_links_shows_and_confirms_before_replacing() {
         fs::read_link(f.layout.link("aida")).unwrap(),
         PathBuf::from("/old/target/agent/aida")
     );
-    assert_eq!(read(&f.layout.link("aida-server")), "REAL-FILE");
+    assert_eq!(read(&f.layout.link("aida-porcelain")), "REAL-FILE");
 
     // Confirmed: replaced, and the real file is kept as a backup.
     steps.confirm_answer = true;
@@ -1270,7 +1321,7 @@ fn install_links_shows_and_confirms_before_replacing() {
         assert_eq!(fs::read_link(f.layout.link(n)).unwrap(), f.layout.live(n));
     }
     assert_eq!(
-        read(&f.layout.link_dir.join("aida-server.pre-live")),
+        read(&f.layout.link_dir.join("aida-porcelain.pre-live")),
         "REAL-FILE"
     );
 }
@@ -1289,8 +1340,8 @@ fn install_links_yes_skips_the_prompt_and_directories_are_never_replaced() {
         f.layout.live("aida")
     );
 
-    fs::remove_file(f.layout.link("aida-server")).unwrap();
-    fs::create_dir_all(f.layout.link("aida-server")).unwrap();
+    fs::remove_file(f.layout.link("aida-porcelain")).unwrap();
+    fs::create_dir_all(f.layout.link("aida-porcelain")).unwrap();
     let err = install_links(&f.layout, true, &mut steps, &mut Vec::new()).unwrap_err();
     assert!(format!("{err:#}").contains("directory"));
 }
@@ -1332,7 +1383,7 @@ fn banner_sha_token_keeps_dirty_suffix() {
         banner_sha_token("aida 0.15.0 (built x, sha 36c906f453)").as_deref(),
         Some("36c906f453")
     );
-    assert_eq!(banner_sha_token("aida-server 0.15.0"), None);
+    assert_eq!(banner_sha_token("aida-porcelain 0.15.0"), None);
 }
 
 #[test]
@@ -1557,16 +1608,19 @@ fn recovery_finishes_a_rollback_interrupted_mid_swap() {
     // Rollback parked LIVE in .rollback, moved prev/aida live, then died
     // before moving the parked aida into prev/.
     write(&f.layout.live("aida"), "PREV-aida");
-    write(&f.layout.live("aida-server"), "LIVE-aida-server");
-    write(&f.layout.prev("aida-server"), "PREV-aida-server");
+    write(&f.layout.live("aida-porcelain"), "LIVE-aida-porcelain");
+    write(&f.layout.prev("aida-porcelain"), "PREV-aida-porcelain");
     let swap = f.layout.live_dir.join(".rollback");
     write(&swap.join("aida"), "LIVE-aida");
-    write(&swap.join("aida-server"), "LIVE-aida-server");
+    write(&swap.join("aida-porcelain"), "LIVE-aida-porcelain");
     let _lock = lock_live_dir(&f.layout).unwrap();
     let notes = recover_live_dir(&f.layout).unwrap();
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert_eq!(read(&f.layout.prev("aida")), "LIVE-aida");
-    assert_eq!(read(&f.layout.prev("aida-server")), "PREV-aida-server");
+    assert_eq!(
+        read(&f.layout.prev("aida-porcelain")),
+        "PREV-aida-porcelain"
+    );
     assert!(!swap.exists());
 }
 
@@ -2064,7 +2118,7 @@ fn a_partly_deleted_rollback_dir_with_the_marker_moves_no_record() {
     let f = fixture();
     let (a, b) = pairs_a_b(&f, false, true);
     let swap = swap_dir(&f);
-    write(&swap.join("aida-server"), "A-aida-server");
+    write(&swap.join("aida-porcelain"), "A-aida-porcelain");
     write(&swap.join(ROLLBACK_MARKER), "");
     recover(&f);
     assert_eq!(read(&f.layout.live("aida")), "A-aida");
@@ -2111,7 +2165,7 @@ fn recovery_after_parking_but_before_any_swap_restores_both_records() {
 
 #[test]
 fn recovery_between_the_two_binary_swaps_moves_the_records_with_aida() {
-    // `aida` fully swapped (A parked into prev/), `aida-server` not started.
+    // `aida` fully swapped (A parked into prev/), `aida-porcelain` not started.
     let f = fixture();
     let (a, b) = pairs_a_b(&f, true, true);
     let swap = parked_state(&f, &a, &b);
@@ -2119,7 +2173,7 @@ fn recovery_between_the_two_binary_swaps_moves_the_records_with_aida() {
     fs::rename(swap.join("aida"), f.layout.prev("aida")).unwrap();
     recover(&f);
     assert_eq!(read(&f.layout.live("aida")), "B-aida");
-    assert_eq!(read(&f.layout.live("aida-server")), "A-aida-server");
+    assert_eq!(read(&f.layout.live("aida-porcelain")), "A-aida-porcelain");
     assert_eq!(read_promotion_meta(&f.layout.live_dir), b.clone());
     assert_eq!(read_promotion_meta(&f.layout.prev_dir()), a.clone());
     assert_consistent(&f, &a, &b, "between binary swaps");
@@ -2285,7 +2339,7 @@ fn apply_old_rollback_steps(f: &Fixture, k: usize) {
             fs::copy(l.live("aida"), swap.join("aida")).unwrap();
         }),
         Box::new(|| {
-            fs::copy(l.live("aida-server"), swap.join("aida-server")).unwrap();
+            fs::copy(l.live("aida-porcelain"), swap.join("aida-porcelain")).unwrap();
         }),
         Box::new(|| {
             let m = l.live_dir.join(PROMOTED_FILE);
@@ -2300,10 +2354,10 @@ fn apply_old_rollback_steps(f: &Fixture, k: usize) {
             fs::rename(swap.join("aida"), l.prev("aida")).unwrap();
         }),
         Box::new(|| {
-            fs::rename(l.prev("aida-server"), l.live("aida-server")).unwrap();
+            fs::rename(l.prev("aida-porcelain"), l.live("aida-porcelain")).unwrap();
         }),
         Box::new(|| {
-            fs::rename(swap.join("aida-server"), l.prev("aida-server")).unwrap();
+            fs::rename(swap.join("aida-porcelain"), l.prev("aida-porcelain")).unwrap();
         }),
         Box::new(|| {
             let (lm, pm) = (
@@ -2376,7 +2430,7 @@ fn recovery_with_old_format_crash_during_normalization_preserves_records() {
 #[test]
 fn recovery_with_old_format_crash_between_binary_swaps() {
     // Old binary crashed between the two binary swaps: aida has been swapped
-    // (B moved live, A moved to prev/), aida-server not yet started.
+    // (B moved live, A moved to prev/), aida-porcelain not yet started.
     let f = fixture();
     let (a, b) = pairs_a_b(&f, true, true);
     let swap = swap_dir(&f);
@@ -2394,7 +2448,7 @@ fn recovery_with_old_format_crash_between_binary_swaps() {
 
     recover(&f);
     assert_eq!(read(&f.layout.live("aida")), "B-aida");
-    assert_eq!(read(&f.layout.live("aida-server")), "A-aida-server");
+    assert_eq!(read(&f.layout.live("aida-porcelain")), "A-aida-porcelain");
     assert_eq!(read_promotion_meta(&f.layout.live_dir), b.clone());
     assert_eq!(read_promotion_meta(&f.layout.prev_dir()), a.clone());
     assert_consistent(&f, &a, &b, "old format between binary swaps");
@@ -2634,9 +2688,8 @@ fn rustc_wrapper_for_prefers_the_child_override() {
 fn rollback_first_porcelain_adoption_restores_generation_membership() {
     let f = fixture();
     put_live(&f.layout, "LIVE");
-    for name in ["aida", "aida-server"] {
-        write(&f.layout.prev(name), &format!("PREV-{name}"));
-    }
+    write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     std::os::unix::fs::symlink("aida-porcelain", f.layout.live("aida-flow")).unwrap();
     rollback(&f.layout).unwrap();
     assert_eq!(read(&f.layout.live("aida")), "PREV-aida");
@@ -2655,9 +2708,8 @@ fn rollback_first_porcelain_adoption_restores_generation_membership() {
 fn rollback_generation_inventory_recovers_ready_snapshot() {
     let f = fixture();
     put_live(&f.layout, "LIVE");
-    for name in ["aida", "aida-server"] {
-        write(&f.layout.prev(name), &format!("PREV-{name}"));
-    }
+    write(&f.layout.prev("aida"), "PREV-aida");
+    write(&f.layout.prev("aida-server"), "PREV-aida-server");
     std::os::unix::fs::symlink("aida-porcelain", f.layout.live("aida-flow")).unwrap();
     assert!(rollback_with_steps(&f.layout, &mut |step| {
         if step == "generation-ready" {
@@ -3371,4 +3423,117 @@ fn task_2161_absent_and_malformed_config_keep_clean_main() {
     for repo in [&absent.layout.repo, repo] {
         assert_eq!(RealSteps.promote_from(repo).unwrap(), CleanMain);
     }
+}
+
+// --- STORY-3962: the retired aida-server ------------------------------------------
+// trace:STORY-3962 | ai:claude
+
+/// Two generations from before the inventory: only `aida` and `aida-server`.
+fn legacy_server_pairs(f: &Fixture) {
+    for (dir, tag) in [(f.layout.live_dir.clone(), "A"), (f.layout.prev_dir(), "B")] {
+        for n in ["aida", "aida-server"] {
+            write(&dir.join(n), &format!("{tag}-{n}"));
+        }
+    }
+}
+
+#[test]
+fn story_3962_interrupted_legacy_rollback_keeps_the_retired_server() {
+    let f = fixture();
+    legacy_server_pairs(&f);
+    let mut total = 0;
+    rollback_with_steps(&f.layout, &mut |_| {
+        total += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert!(total > 0);
+    for crash_at in 1..=total {
+        let f = fixture();
+        legacy_server_pairs(&f);
+        let mut seen = 0;
+        let r = rollback_with_steps(&f.layout, &mut |_| {
+            seen += 1;
+            if seen == crash_at {
+                bail!("simulated crash")
+            }
+            Ok(())
+        });
+        assert!(r.is_err(), "crash after step {crash_at}");
+        recover(&f);
+        for n in ["aida", "aida-server"] {
+            let mut both = [read(&f.layout.live(n)), read(&f.layout.prev(n))];
+            both.sort();
+            let ctx = format!("crash after step {crash_at} of {total}: {n}");
+            assert_eq!(both, [format!("A-{n}"), format!("B-{n}")], "{ctx}");
+        }
+        rollback(&f.layout).unwrap();
+    }
+}
+
+/// The old installed `aida-server` link points at a file in target/agent.
+fn server_link_into_target(layout: &DevLayout) {
+    write(&layout.built("aida-server"), "OLD-aida-server");
+    fs::create_dir_all(&layout.link_dir).unwrap();
+    std::os::unix::fs::symlink(layout.built("aida-server"), layout.link("aida-server")).unwrap();
+}
+
+fn full_clean() -> DevBuildOptions {
+    DevBuildOptions {
+        clean: Some(DevCleanMode::Full),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn story_3962_clean_full_refuses_for_the_old_server_link_alone() {
+    let f = fixture();
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let err = format!("{:#}", run(&f, &full_clean(), &mut steps).0.unwrap_err());
+    let link = f.layout.link("aida-server").display().to_string();
+    assert!(
+        err.contains("refusing --clean=full") && err.contains(&link),
+        "{err}"
+    );
+    assert!(err.contains("AIDA no longer builds aida-server"), "{err}");
+    assert!(
+        !err.contains("Run `aida dev build --install-links` first"),
+        "{err}"
+    );
+    assert!(!steps.called("clean_full") && !steps.called("build"));
+    assert_eq!(read(&f.layout.built("aida-server")), "OLD-aida-server");
+}
+
+#[test]
+fn story_3962_plain_build_does_not_warn_about_the_old_server_link() {
+    let f = fixture();
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let (r, out) = run(&f, &DevBuildOptions::default(), &mut steps);
+    r.unwrap();
+    assert!(steps.called("build"));
+    assert!(
+        !out.contains("lives in this build's target dir") && !out.contains("aida-server"),
+        "{out}"
+    );
+}
+
+#[test]
+fn story_3962_clean_full_names_both_when_both_links_are_in_target() {
+    let f = fixture();
+    link_into_target(&f.layout);
+    server_link_into_target(&f.layout);
+    let mut steps = FakeSteps::new(clean_main());
+    let err = format!("{:#}", run(&f, &full_clean(), &mut steps).0.unwrap_err());
+    assert!(
+        err.contains("Run `aida dev build --install-links` first"),
+        "{err}"
+    );
+    assert!(err.contains("AIDA no longer builds aida-server"), "{err}");
+    assert!(
+        err.contains(&f.layout.link("aida-server").display().to_string()),
+        "{err}"
+    );
+    assert!(!steps.called("clean_full"));
 }

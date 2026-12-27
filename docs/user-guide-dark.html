@@ -119,10 +119,8 @@ href="getting-started.md">Getting Started guide</a>.</p>
 <p>Build the project from source:</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cargo</span> build <span class="at">--workspace</span> <span class="at">--release</span></span></code></pre></div>
-<p>This creates three binaries in <code>target/release/</code>: -
-<code>aida</code> — Command-line interface - <code>aida-server</code> —
-REST API + gRPC server - <code>aida-desktop</code> — Native desktop
-app</p>
+<p>The build places <code>aida</code> and <code>aida-porcelain</code> in
+<code>target/release/</code>.</p>
 <h3 id="quick-start">Quick Start</h3>
 <ol type="1">
 <li><p><strong>Initialize your project:</strong></p>
@@ -276,7 +274,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href=
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="ex">aida</span> user-guide <span class="at">--dark</span></span></code></pre></div>
 <hr />
 <h2 id="web-dashboard">Web Dashboard</h2>
-<p>The web pages are a separate project, aida-web, installed through aida-extensions.</p>
+<p>The separate <code>aida-web</code> project provides the web pages and server.</p>
 <hr />
 <h2 id="desktop-app-aida-desktop">Desktop App (aida-desktop)</h2>
 <p>The native desktop app is an egui-based application that also builds

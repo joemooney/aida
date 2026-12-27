@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // `aida dev` — developer-only commands: pyenv-style activate of an in-repo
-// build, foreground supervisor for aida-server + vite, shell-init helpers.
+// build and shell-init helpers.
 // trace:EPIC-1-001 | ai:claude
 // ----------------------------------------------------------------------------
 

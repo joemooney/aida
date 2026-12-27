@@ -19,7 +19,7 @@ If you are already inside Claude Code, Codex CLI, or Antigravity, paste this pro
 
 ### Option B: Install the prebuilt binary from a release location
 
-For end users and CI runners on Linux x86_64 (no Rust toolchain required), the [release installer](../scripts/install.sh) downloads `aida-linux-x86_64.tar.gz` and installs `aida`, `aida-server`, `aida-porcelain`, and the `aida-flow` symlink into `~/.local/bin/`:
+For end users and CI runners on Linux x86_64 (no Rust toolchain required), the [release installer](../scripts/install.sh) downloads `aida-linux-x86_64.tar.gz` and installs `aida`, `aida-porcelain`, and the `aida-flow` symlink into `~/.local/bin/`:
 
 ```bash
 # Download the installer, then install the latest release into ~/.local/bin
@@ -47,7 +47,7 @@ aida upgrade
 
 ### Option C: Build and install from source code
 
-If you have a stable Rust toolchain and want to build directly from source (no external `protoc` binary is needed — protobuf definitions compile with the pure-Rust `protox` crate):
+If you have a stable Rust toolchain and want to build directly from source:
 
 ```bash
 git clone https://github.com/joemooney/aida.git
@@ -55,7 +55,6 @@ cd aida
 
 # Build and install aida + aida-porcelain + aida-flow into ~/.cargo/bin
 make install-cli
-# (or run `make install` to also build and install aida-server)
 ```
 
 You can also run the underlying Cargo commands directly:

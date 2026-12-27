@@ -877,11 +877,9 @@ fn raw_home_lookup_offenders(workspace: &Path) -> Vec<String> {
         "aida-testkit",
         // trace:TASK-3429 | ai:codex
         "aida-mcp",
-        "aida-server",
         "aida-tui",
         "aida-cli",
         "aida-crate",
-        "aida-generate-types",
     ] {
         let base = workspace.join(member);
         for rel in ["src", "tests"] {

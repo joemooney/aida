@@ -2,7 +2,7 @@
 
 **Last updated**: 2026-12-27
 
-> **Most multi-user teams want the default git-canonical store, not this guide.** A plain `aida init` gives you a shared multi-user requirement store (the orphan `aida-store` branch on your remote, with a local read cache per clone) that already gives you offline capability and git-native conflict resolution — no server to run, no database to administer. Reach for the **PostgreSQL** path documented here only when you specifically want an always-online server-of-record with SQL-level access patterns plus a REST API. PostgreSQL is an advanced, opt-in deployment — not the getting-started flow.
+> **Most multi-user teams want the default git-canonical store, not this guide.** A plain `aida init` gives you a shared multi-user requirement store (the orphan `aida-store` branch on your remote, with a local read cache per clone) that already gives you offline capability and git-native conflict resolution — no server to run, no database to administer. Reach for the **PostgreSQL** path documented here only when you specifically want an always-online server-of-record with SQL-level access patterns. PostgreSQL is an advanced, opt-in deployment — not the getting-started flow.
 
 This guide covers setting up AIDA for multi-user access via **PostgreSQL** — a server-backed shared projection where all users connect to a single PostgreSQL database.
 
@@ -13,7 +13,7 @@ This guide covers setting up AIDA for multi-user access via **PostgreSQL** — a
 ## Prerequisites
 
 - PostgreSQL 15+ running (via Docker or native)
-- `aida` and `aida-server` binaries built with PostgreSQL support: `cargo build --features postgres` (add `,gitlab,github,jira` if you also want those integrations — all opt-in)
+- The `aida` CLI
 - Network access between machines (same LAN or VPN)
 
 ## Quick Start
@@ -37,7 +37,7 @@ This starts PostgreSQL on port 5432 with:
 
 A fresh PostgreSQL database starts empty. You have two ways to populate it:
 
-- **Start fresh** — just point the server (next step) at the new database and add requirements directly via the CLI or REST API. This is the common case.
+- **Start fresh** — use the CLI to add requirements to the new database. This is the common case.
 - **Import from a legacy store** — only if you have an existing *pre-git-canonical* store (a standalone `requirements.db` SQLite file or a `requirements.yaml`, i.e. a project created with `aida init --centralized`). The one-shot `aida db migrate` helper is kept around for exactly this:
 
   ```bash
@@ -54,27 +54,11 @@ A fresh PostgreSQL database starts empty. You have two ways to populate it:
 aida --file "postgres://aida:aida@localhost:5432/aida_default" list
 ```
 
-### 4. Start the Server
-
-```bash
-# Using make (recommended)
-make serve
-
-# Or manually
-aida-server \
-  --host 0.0.0.0 \
-  --rest-port 8080 \
-  --database "postgres://aida:aida@localhost:5432/aida_default"
-```
-
-The server binds to `0.0.0.0` so it's accessible from other machines. `make serve` starts
-`aida-server` with REST on port 8080 and gRPC on port 50051.
-
 ---
 
 ## Connecting from Other Machines
 
-Find the server's IP address:
+Find the PostgreSQL host's IP address:
 
 ```bash
 hostname -I | awk '{print $1}'
@@ -94,40 +78,7 @@ aida --file "postgres://aida:aida@192.168.179.180:5432/aida_default" show FR-004
 
 > The `postgres://` connection string is passed only via the `--file` flag — there is no `AIDA_FILE` environment variable. To avoid retyping it, define a shell alias, e.g. `alias aida-pg='aida --file "postgres://aida:aida@192.168.179.180:5432/aida_default"'`.
 
-### Option B: REST API
-
-No `aida` binary needed — any HTTP client works:
-
-```bash
-# List all requirements
-curl http://192.168.179.180:8080/api/v2/requirements | python3 -m json.tool
-
-# Get a single requirement
-curl http://192.168.179.180:8080/api/v2/requirements/FR-0042
-
-# Create a requirement
-curl -X POST http://192.168.179.180:8080/api/v2/requirements \
-  -H "Content-Type: application/json" \
-  -d '{"title": "New from API", "description": "Created remotely", "req_type": "functional"}'
-
-# Update a requirement
-curl -X PUT http://192.168.179.180:8080/api/v2/requirements/FR-0042 \
-  -H "Content-Type: application/json" \
-  -d '{"status": "approved", "owner": "alice"}'
-
-# Search
-curl "http://192.168.179.180:8080/api/v2/search?q=authentication"
-```
-
-### Option C: Web dashboard
-
-AIDA no longer ships a container setup; the web project aida-web has one.
-
-Follow the standalone `aida-web` project's setup instructions and configure it
-to reach the REST API. Open the dashboard at the web project's URL. In the
-example above, `http://192.168.179.180:8080` is the API origin.
-
-### Option D: MCP Integration (Claude Code)
+### Option B: MCP Integration (Claude Code)
 
 On any machine with Claude Code, add to `.mcp.json`:
 
@@ -162,24 +113,6 @@ User A saves changes → succeeds (version becomes 6)
 User B saves changes → error: "Version conflict for FR-0042: expected 5, current 6"
 User B reloads, merges changes, saves → succeeds (version 7)
 ```
-
-The REST API returns HTTP 409 (Conflict) with the conflict details.
-
----
-
-## Production Deployment
-
-Run `aida-server` against your production PostgreSQL instance. For public
-access, configure your TLS reverse proxy to forward `/api/v2/` to the server's
-REST port. If you use a shared origin, route the web pages to `aida-web`.
-
-### Authentication
-
-For OIDC, set `AIDA_WEB_AUTH_MODE=oidc` and configure `AIDA_OIDC_CLIENT_ID` and
-`AIDA_OIDC_ISSUER_URL` on the server. Set `AIDA_OIDC_REDIRECT_URL` to the
-browser callback served by your web deployment and register that exact URL
-with the identity provider. The client exchanges the code through the server's
-`/api/v2/auth/oidc/callback` endpoint.
 
 ---
 
@@ -257,18 +190,4 @@ psql -h localhost -U aida -d aida_default \
 
 ---
 
-## Architecture
-
-```
-CLI clients ──────────────► PostgreSQL
-                                ▲
-                                │
-REST and gRPC clients ────► aida-server
-                                ▲
-                                │ REST API
-Browser ──────────────────► aida-web
-```
-
-CLI clients can connect directly to PostgreSQL. The optional `aida-server`
-provides REST and gRPC access to the same database. The standalone
-`aida-web` project serves the dashboard and uses the REST API.
+The separate `aida-web` project provides the web pages and server.

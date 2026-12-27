@@ -33,9 +33,7 @@ pub(crate) fn register_filing_identity() {
 }
 
 /// Name this build's source for the mail-retention activation record: the
-/// version and git SHA that `aida-server` built from the same checkout also
-/// names, so a record either one makes is honoured by both, and by a
-/// re-promoted build of the same source.
+/// version and git SHA shared with a re-promoted build of the same source.
 // trace:STORY-1843 | ai:claude
 pub(crate) fn register_source_build() {
     aida_core::mailbox_lifecycle::set_source_build(

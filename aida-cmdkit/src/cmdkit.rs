@@ -67,9 +67,12 @@ pub struct GlobalArgs {
     #[clap(long, short = 'p')]
     pub project: Option<String>,
 
-    /// Connect to a remote AIDA server (e.g., "localhost:50051" or "grpc://host:port")
-    /// Can also be set via AIDA_SERVER environment variable
-    #[clap(long, short = 's')]
+    /// No longer used by AIDA; accepted so that old scripts do not fail.
+    #[clap(
+        long,
+        short = 's',
+        help = "No longer used by AIDA; accepted so that old scripts do not fail."
+    )]
     pub server: Option<String>,
 
     /// Record this invocation with asciinema when running in a terminal

@@ -184,6 +184,34 @@ fn story_1916_allowlist_refuses_overlap_with_sources_and_live_binary() {
     assert!(err.to_string().contains("protected path"), "{err}");
 }
 
+// trace:STORY-3962 | ai:codex
+#[test]
+fn story_3962_installed_links_protect_old_builds() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (main, root) = layout(tmp.path());
+    let bin = tmp.path().join(".local/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    for name in ["aida-server", "aida-porcelain"] {
+        let old = cache(&root, name, 10, 9 * HOUR);
+        let target = old.join("debug").join(name);
+        std::fs::write(&target, b"installed").unwrap();
+        age_tree(&old, SystemTime::now() - 9 * HOUR);
+        std::os::unix::fs::symlink(target, bin.join(name)).unwrap();
+        let allow = Allowlist::for_main(&main, root.clone(), Some(tmp.path()), &[]);
+        apply(
+            &allow,
+            &[candidate(&old, Reason::WorktreeGone, 9 * HOUR)],
+            &cfg(),
+            SystemTime::now(),
+            || Some(97),
+            |p| Ok(std::fs::remove_dir_all(p)?),
+            |_| {},
+            |_| {},
+        );
+        assert!(old.exists(), "deleted the build for {name}");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Idle test and planning
 // ---------------------------------------------------------------------------

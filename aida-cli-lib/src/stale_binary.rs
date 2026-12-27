@@ -37,7 +37,6 @@ pub(crate) fn warnings(live: &Path) -> Vec<String> {
 fn scan(proc: &Path, live: &Path) -> std::io::Result<Vec<String>> {
     let identity = |path: &Path| std::fs::metadata(path).ok().map(|m| (m.dev(), m.ino()));
     let live_id = identity(live);
-    let server_id = identity(&live.with_file_name("aida-server"));
     let mut rows = Vec::new();
     for entry in std::fs::read_dir(proc)? {
         let entry = entry?;
@@ -55,10 +54,7 @@ fn scan(proc: &Path, live: &Path) -> std::io::Result<Vec<String>> {
         let text = target.to_string_lossy();
         let deleted = text.ends_with(" (deleted)");
         let path = Path::new(text.trim_end_matches(" (deleted)"));
-        if !matches!(
-            path.file_name().and_then(|n| n.to_str()),
-            Some("aida" | "aida-server")
-        ) {
+        if path.file_name().and_then(|n| n.to_str()) != Some("aida") {
             continue;
         }
         let Ok(meta) = std::fs::metadata(&exe) else {
@@ -66,12 +62,7 @@ fn scan(proc: &Path, live: &Path) -> std::io::Result<Vec<String>> {
         };
         let id = (meta.dev(), meta.ino());
         let replaced = std::fs::metadata(path).is_ok_and(|m| (m.dev(), m.ino()) != id);
-        let expected = if path.file_name().is_some_and(|n| n == "aida-server") {
-            server_id
-        } else {
-            live_id
-        };
-        let old_live = path.starts_with(live.parent().unwrap_or(live)) && Some(id) != expected;
+        let old_live = path.starts_with(live.parent().unwrap_or(live)) && Some(id) != live_id;
         if deleted || replaced || old_live {
             rows.push(format!("stale AIDA process pid {pid}: {}; restart deputy runners after active jobs finish and rotate relays; older writers can fail with ENOENT at the format-2 gate-ledger fence; do not create its target directory", target.display()));
         }
@@ -113,18 +104,12 @@ mod tests {
         let previous = dir.path().join("live/prev/aida");
         std::fs::create_dir(previous.parent().unwrap()).unwrap();
         std::fs::write(&previous, "old").unwrap();
-        let server = live.with_file_name("aida-server");
-        let old_server = previous.with_file_name("aida-server");
-        std::fs::write(&server, "new").unwrap();
-        std::fs::write(&old_server, "old").unwrap();
         let proc = dir.path().join("proc");
         for (pid, target) in [
             (1, live.clone()),
             (2, previous),
             (3, dir.path().join("aida (deleted)")),
             (4, dir.path().join("other")),
-            (5, server),
-            (6, old_server),
         ] {
             let entry = proc.join(pid.to_string());
             std::fs::create_dir_all(&entry).unwrap();
@@ -134,9 +119,8 @@ mod tests {
             std::os::unix::fs::symlink(target, entry.join("exe")).unwrap();
         }
         let rows = scan(&proc, &live).unwrap();
-        assert_eq!(rows.len(), 3, "{rows:?}");
+        assert_eq!(rows.len(), 2, "{rows:?}");
         assert!(rows.iter().any(|r| r.contains("pid 2:")));
         assert!(rows.iter().any(|r| r.contains("pid 3:")));
-        assert!(rows.iter().any(|r| r.contains("pid 6:")));
     }
 }

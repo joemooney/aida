@@ -184,9 +184,7 @@ fi
 # Historical single-binary and two-binary releases retain built-in flow.
 # trace:STORY-2704 | ai:codex
 if [ -f "$tmpdir/aida-porcelain" ]; then
-    for member in aida aida-server; do
-        [ -f "$tmpdir/$member" ] || { echo "error: release bundle missing $member" >&2; exit 1; }
-    done
+    [ -f "$tmpdir/aida" ] || { echo "error: release bundle missing aida" >&2; exit 1; }
 fi
 
 # Only the relative alias shipped by AIDA is owned. Check before any bundle
@@ -214,7 +212,7 @@ fi
 
 # The release tarball has shipped two layouts at different times:
 #   v0.4.0 era: a single file named `aida-${target}` (renamed binary).
-#   future:     two files `aida` and `aida-server` at top level.
+#   current:    `aida` and its companions at top level.
 # Handle both, fail loudly if neither matches (was: silent no-op).
 installed_any=0
 
@@ -226,11 +224,6 @@ fi
 if [ -f "$tmpdir/aida" ]; then
     "${install_cmd[@]}" "$tmpdir/aida" "$PREFIX/aida"
     echo "  installed $PREFIX/aida"
-    installed_any=1
-fi
-if [ -f "$tmpdir/aida-server" ]; then
-    "${install_cmd[@]}" "$tmpdir/aida-server" "$PREFIX/aida-server"
-    echo "  installed $PREFIX/aida-server"
     installed_any=1
 fi
 # trace:STORY-2704 | ai:codex
@@ -248,11 +241,6 @@ if [ -f "$tmpdir/aida.exe" ]; then
     echo "  installed $PREFIX/aida.exe"
     installed_any=1
 fi
-if [ -f "$tmpdir/aida-server.exe" ]; then
-    "${install_cmd[@]}" "$tmpdir/aida-server.exe" "$PREFIX/aida-server.exe"
-    echo "  installed $PREFIX/aida-server.exe"
-    installed_any=1
-fi
 
 if [ "$installed_any" = "0" ]; then
     echo "error: extracted tarball at $tmpdir contains no aida binary I recognize." >&2
@@ -260,6 +248,11 @@ if [ "$installed_any" = "0" ]; then
     echo "       tarball contents:" >&2
     ls -la "$tmpdir" >&2
     exit 1
+fi
+
+# trace:STORY-3962 | ai:codex
+if [ -f "$PREFIX/aida-server" ] || [ -L "$PREFIX/aida-server" ]; then
+    printf '%s\n' "aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web. The old file at $PREFIX/aida-server was left in place."
 fi
 
 # ---- Post-install --------------------------------------------------------

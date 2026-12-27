@@ -29,11 +29,11 @@ needed.
 
 ## Develop AIDA itself
 
-There is ONE live dev binary: `~/.local/bin/{aida,aida-server}` link into
+There is ONE live dev binary: `~/.local/bin/aida` links into
 `~/.local/share/aida/live/`, outside `target/`, so `cargo clean` or a raw build
 never touches it. `aida dev build` is the only build command: incremental
 `--profile agent` build, smoke test, then (primary checkout, clean `main` ==
-`origin/main` only) atomic promote with the old pair kept in `live/prev/`. In a
+`origin/main` only) atomic promote with the old build kept in `live/prev/`. In a
 worktree it builds and smoke-tests only; try that build with
 `aida dev activate auto`. `--clean` (or `--clean=full`) fixes a corrupt
 incremental cache, `aida dev rollback` restores the previous pair, `aida dev
