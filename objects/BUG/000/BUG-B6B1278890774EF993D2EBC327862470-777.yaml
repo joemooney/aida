@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T16:27:14.576147814Z
+modified_at: 2026-12-27T16:28:29.117129957Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -213,6 +213,26 @@ comments:
   created_at: 2026-12-27T16:27:14.576133214Z
   modified_at: 2026-12-27T16:27:14.576133214Z
   session_id: 01a2b84e7bf4
+- id: 01a2b855-0574-7852-81f9-610f8c7f8547
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 09:30): the first part becomes smaller: only the log and the agent's numbers. Matching the log to a lane's end moves to a later part.
+    Why: the review of PR 6635 found that the change can break what works today: a line written into the vendor's output can hide a usage limit or the final result, and a git call before the signal can delay the cleanup. Half of the other findings concern the matching.
+
+    What part 1 does now (replaces the earlier order where they differ):
+    1. Nothing is written into the vendor's output file; session/headless.rs is as on main. The launcher prints the agent's number and process group on its own error output instead.
+    2. No matching in exit_cause and no reading of the log in lane_salvage. The end line of a lane ended by a signal only names the path of aida's signal log.
+    3. The path of the log is found ONCE, when a lane, lane job or review starts, before any signal can be sent, from the verified main folder (a private seat clone also has a .git directory). No path known: no line. In the path that sends signals: no program started, no lock, no wait; the line is written after the last signal of its batch and before the grace time ends. One plain append to a local file is accepted there; a stalled local disk is not a case for this part.
+    4. No rotation in the sender. The launcher rotates when a lane starts, under a lock it only tries once.
+    5. proc_identity.rs: no capture() in front of the comparison; process_identity_matches_strict alone decides. If the start time of the launcher's OWN child cannot be read, signals are passed on as on main.
+    6. The line says how many targets of the batch were reached (n of m), not "sent" for the whole batch. Names are read before the signal where they are at hand, otherwise "unknown".
+    7. The direct child.kill() fallbacks in headless_linger, lane_job and agent_codex_background write a line too. The login probe in review_runner writes none.
+    8. `aida solo stop`: "already gone" only if the process is gone; otherwise say that it was not signalled.
+
+    Acceptance, new wording: "Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line ..."; "The launcher's output names the number and process group of the agent"; "Writing the line starts no program, takes no lock and comes after the last signal of its batch". The points about naming the entry in the end line and about the sender of a signal aida receives stay open for part 2.
+  created_at: 2026-12-27T16:28:29.117129957Z
+  modified_at: 2026-12-27T16:28:29.117129957Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
