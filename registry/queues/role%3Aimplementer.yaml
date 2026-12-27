@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a263df-eacd-7c40-bf19-9f226272aa77
+  position: -2623000
+  added_by: role:implementer
+  note: 'PR 6631: CHANGES REQUESTED at 06:55; fix round per the advisor''s ruling'
+  added_at: 2026-12-27T14:05:16.834628845Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b476-8e52-71e0-829c-703e8e54671d
   position: -2622000
   added_by: role:implementer
@@ -105,12 +112,6 @@
   position: -2589000
   added_by: role:implementer
   added_at: 2026-12-20T21:36:10.177229820Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a263df-eacd-7c40-bf19-9f226272aa77
-  position: -2585000
-  added_by: role:implementer
-  added_at: 2026-12-20T17:03:41.739874015Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1e6d2-9f92-7222-8fce-e7212ca4b537
