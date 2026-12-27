@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T13:13:39.867802791Z
+modified_at: 2026-12-27T14:00:59.987883412Z
 req_type: Bug
 comments:
 - id: 01a2b799-7648-7440-8857-c6c1f93ec213
@@ -22,6 +22,55 @@ comments:
   created_at: 2026-12-27T13:03:37.236169771Z
   modified_at: 2026-12-27T13:03:37.236169771Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b7cd-fe0c-7310-bdcb-b817050e5e4f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 891a91659d369758a50b019d24994a3d1387b5e6 and native working tree. The origin/main...HEAD diff was empty. I reviewed git diff HEAD and checked for untracked additions.
+
+    AC1 [evidence: behavioral-test] Both BehindBase messages use the admitted base at auto_complete.rs:2339 and :2342. RealPhaseDriver captures it at phase_driver_trait.rs:2836 and forwards it at :3195. real_phase_driver_wiring_tests.rs:3117 verifies the full integration/x hints on GitHub and GitLab after a real refusal. The reviewer log range at auto_complete.rs:2310 uses preflight metadata from pr_cmd/rebase.rs:877, exercised at real_phase_driver_wiring_tests.rs:3127.
+
+    AC2 [evidence: behavioral-test] auto_complete_tests.rs:4288 compares both original messages byte for byte on main, missing and empty base inputs. The fallback at auto_complete.rs:2042 also handles whitespace-only input.
+
+    Probes covered caller consistency, exact ref spelling and slash preservation, missing metadata and repeated reads, and independent mutations. A temporary Rust harness extracted the formatting arms, base assignments and assertions. Reverting either arm or dropping a handoff failed the applicable checks. The initial reviewer fixture lacked the spec store and PR head ref. Adding those let the reviewer reach the missing-verdict path. The reviewer log uses the preflight snapshot, so a later retarget can make that range stale. The merge hint uses the newer admitted base. Changes are confined to hint data and rendering, with no new authority path or persisted data. Full CI remains pending host publication.
+
+    Drain recovery hints now use the PR base already read at merge admission and reviewer preflight. GitHub names it in both train references. GitLab names it in both manual merge references. ReviewerWrote uses it in the git log range. Missing or blank bases retain the original main wording. No new forge requests or persisted fields.
+
+    HintContext callers
+
+    - phase_driver_trait.rs — RealPhaseDriver::hint_context forwards the observed base.
+    - tests/auto_complete_tests.rs — MockPhaseDriver::hint_context, ctx(), and ScenarioDriver::hint_context start with an unknown base. reviewer_wrote_is_shelvable_typed_and_not_transient and merge_lease_conflict_hint_names_merge_lock_and_pr_ship use Default.
+    - gate/tests/task_1448_drain_merge_approval_gate_tests.rs — the stale-approval fixture uses Default.
+    - upgrade_release.rs — DrainHarness, tests/bug_044_headless_background_tests.rs — ResumeDriver, and tests/bug_1629_phase1_recovery_tests.rs — ThroughCi delegate to the real driver.
+
+    The tests compare complete messages for main, missing and empty bases. Local GitHub and GitLab fixtures exercise real drain merge refusals on integration/x. Reviewer preflight supplies the base even when the reviewer returns no verdict. An isolated Rust harness used the production formatting arms, metadata assignments, and regression assertions with fixture inputs. Each fixed word and each omitted base handoff independently failed the expected assertions.
+
+    Pre-publication git log --format=%s origin/main..HEAD returned no subjects. The host creates the single completing commit from the native declaration.
+
+    Validation (exit 0 for every gate)
+
+    cargo check --profile agent -p aida-cli-lib
+        Finished `agent` profile [optimized] target(s) in 2m 20s
+    cargo test --profile agent -p aida-ci-guards --lib
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.90s
+    cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests test_env_base::tests
+    test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 17018 filtered out; finished in 7.51s
+    bash scripts/check-portability.sh — exit 0
+    python3 -m unittest tests.test_exec_context_ratchet — Ran 21 tests, OK
+    python3 -m unittest tests/test_ci_structural_guards.py — Ran 11 tests, OK
+    python3 scripts/check-ratchets.py --only-set
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    cargo fmt --all -- --check — ok    Check formatting  (16.8s)
+    make check-ci-fast
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    cargo build --profile agent -p aida-cli
+        Finished `agent` profile [optimized] target(s) in 6m 56s
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_3050
+    test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17098 filtered out; finished in 0.22s
+  created_at: 2026-12-27T14:00:59.987883412Z
+  modified_at: 2026-12-27T14:00:59.987883412Z
+  session_id: 01a2b7a1d7e0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b799-8ed0-7e20-b457-38bb017cbc1c
   author: joe
