@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T00:11:17.953867325Z
+modified_at: 2026-12-27T00:50:05.640863500Z
 req_type: Bug
 comments:
 - id: 01a2b477-3204-7d93-a919-3dcae0f3ab95
@@ -41,6 +41,16 @@ comments:
     THE LIMIT OF 16,384: neither step moves it. For awaiting and the status line it is already exceeded here. The inbox itself reads up to 65,536.
   created_at: 2026-12-26T22:27:19.828445289Z
   modified_at: 2026-12-26T22:27:19.828445289Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b4f9-e5be-7133-b3fe-d9cd9d4f4fc2
+  author: joe
+  content: |-
+    STEP 2, agreed with the advisor on 2026-12-26 before the push; it differs from the sketch above in the first point.
+    1. Role mail that could not be checked because an allowance ran out goes into a list of its own that is only shown ("May already be read"), not into the normal view: it is never unread and never acknowledged, the actions by ID and the wake feed do not change. Reason: in the normal view an unreadable receipt or contradicting copies of such a mail would block acknowledging all other mail.
+    2. The turn notice, `aida awaiting` and the status warning print no new line: the number stands in the existing line, "mail view partial (N not checked)", only if N > 0. "At most one notice for the same state" was meant against new waking; none is added, and the notice gets no memory.
+  created_at: 2026-12-27T00:50:05.640863500Z
+  modified_at: 2026-12-27T00:50:05.640863500Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
