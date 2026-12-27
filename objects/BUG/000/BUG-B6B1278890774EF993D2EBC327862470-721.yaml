@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T13:34:44.122792027Z
-modified_at: 2026-12-27T13:03:25.406134447Z
+modified_at: 2026-12-27T13:05:26.176466296Z
 req_type: Bug
 comments:
 - id: 01a2a414-79ea-7c90-92ec-bdabd671989c
@@ -40,6 +40,14 @@ comments:
   content: 'DECISION (agent, 2026-12-27 06:02): kept. Two real incidents. The script is a helper outside this repository, so no pull request here: the advisor repairs it (brief from the failing check; no lane while another writer has the branch).'
   created_at: 2026-12-27T13:03:21.798826079Z
   modified_at: 2026-12-27T13:03:21.798826079Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b79b-1fbd-7391-b88a-77dc4edeb24b
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:05): the helper no longer starts repair lanes. It reports the spec to the advisor by mail, at most once in six hours, and a seat writes the brief.
+    Why: a brief built from the newest comment was wrong twice; a better guess would still be a guess. Tested with stand-ins: report sent once, a failed report is repeated, no lane started.
+  created_at: 2026-12-27T13:05:26.176466296Z
+  modified_at: 2026-12-27T13:05:26.176466296Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b799-46de-7773-9cfd-847ec8add97b
