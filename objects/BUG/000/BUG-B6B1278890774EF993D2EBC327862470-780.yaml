@@ -13,12 +13,12 @@ description: |-
   - Naming a row ID stays exact, as today.
   - Two rows with conversations: the newest, as today.
   - `aida agent list --format json` shows the row ID.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:22:29.377365681Z
-modified_at: 2026-12-27T16:22:10.609286116Z
+modified_at: 2026-12-27T18:13:33.661122817Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -96,6 +96,21 @@ history:
   timestamp: 2026-12-27T16:20:32.527960350Z
   session_id: 01a2b7ff9699
   changes: []
+- id: 01a2b8b5-3740-7fb0-a3bb-8803d796d083
+  author: aida-auto-bump
+  timestamp: 2026-12-27T18:13:33.632065446Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2b8b5-375d-7940-b026-1d4cb95419da
+  timestamp: 2026-12-27T18:13:33.661118363Z
+  agent: aida
+  commit_sha: b298c35b548d26e40d9b9ad8e534eef5029ccf35
+  summary: PASS BUG-3057 (BUG-b6b1278890774ef993d2ebc327862470-780). Round 1 full sweep of landed tree 233cecc686c0f013c75e0cc624a0f9ce3682fb02 against main 3c632984e95ae0a0bc381f69c7e16122c000cc7e. The PR title and both commit subjects claim completion. All four criteria flagged as untraced have behavioral coverage in the diff. BUG-b6b1278890774ef993d2ebc327862470-780.ac706148 verified by agent_restore_proof.rs:643–803. Handle and role-scoped latest reject a newer matching launcher without a conversation, including ended rows. The test checks both IDs, both timestamps and the shell-quoted older-ID command. The CLI fixture also checks unscoped latest. BUG-b6b1278890774ef993d2ebc327862470-780.ac4bf09e verified by agent_restore_proof.rs:165–168, 662, 706–716 and 803–818. Exact IDs win over colliding handles. A missing conversation refuses and the listed older ID reaches holder verification. BUG-b6b1278890774ef993d2ebc327862470-780.ac70f038 verified by agent_restore_proof.rs:674–705. Both searches select r2 over r1 by start time, excluding unrelated vendors, handles and roles, equal timestamps and MCP-only gaps. BUG-b6b1278890774ef993d2ebc327862470-780.ac557856 verified by agent_registry_root.rs:503, the CLI round trip in agent_restore_proof.rs:739–818 and bug_2212_agent_ls_namespace_tests.rs:112. JSON shows the public registry ID and null for a lease. The implementer reported four passing tests on the pending implementation using cargo test --profile agent -p aida-cli-lib --lib -- bug_3057. The final commit adds the list assertion. CI pending at review time with nine jobs running. The head is three commits behind main. BUG-3051 on main preserves launcher role and spec on MCP updates. The selector uses the stored role on both trees. No actionable defects found.
+  review_verdict: approved
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
@@ -105,3 +120,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T18:13:33.632059172Z
+  completion_sha: b298c35b548d26e40d9b9ad8e534eef5029ccf35
