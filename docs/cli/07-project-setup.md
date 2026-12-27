@@ -131,12 +131,11 @@ comment. Disabled projects retain their existing result output.
 - `migrate` — rewrites existing IDs to a new format. The escape hatch for "I picked the wrong scheme," not a routine command — it touches every spec.
 - `hints` — toggles the state-transition hints printed inline (queue drained → open PR, etc.). `false` quiets them project-wide; the `AIDA_HINTS=false` env var overrides per-shell without writing config.
 - `user` — writes `~/.aida/preferences.toml` (preferred node id, fallback email). Machine-global, not per-project — it seeds defaults for future `init`s.
-- `menu` — a read-only TUI for the policy registry shared with `config show`. Each row shows the knob’s name, current value, built-in default, source, and a short explanation. Use the arrow keys or j/k to scroll, PgUp/PgDn or g/G to jump, and q/Esc to exit. Without a TTY the command prints a pointer to `config show`. Use `config show` for the additional headless report with vendor tiers and per-seat model and effort. Edit settings with the matching `config` subcommand or in `config.toml`.
 
 <!-- trace:STORY-2821 | ai:claude -->
 **Reviewer stale-base policy.** `[review] stale_base` in `.aida/config.toml`
 decides which stale change heads a reviewer launch refuses. It is listed by
-`aida config show` and `aida config menu`, and has three values:
+`aida config show`. Edit `.aida/config.toml` to select one of three values:
 
 ```toml
 [review]
@@ -163,7 +162,7 @@ default where review is the last gate before merge; `refuse-on-conflict` or
 `warn` suit a project whose landing path rebuilds and retests each change on
 the current base.
 
-**Gotchas.** `config user` is *machine-global* (`~/.aida/`), while `config show`/`format`/`menu`/etc. are *project-local*. Same command noun, two scopes — don't expect `config user` to behave per-project.
+**Gotchas.** `config user` is *machine-global* (`~/.aida/`), while `config show`/`format`/etc. are *project-local*. Same command noun, two scopes — don't expect `config user` to behave per-project.
 
 **Chains with** — set once near `init`; `migrate` is the rare follow-up. Pairs with `type` / `feature` to define the ID *taxonomy*.
 
@@ -1058,7 +1057,7 @@ Trusted default-branch `[contained] codex_min_grant_secs = 1800` sets the minimu
 usable launch lifetime when the token shortens the grant (positive integer seconds,
 default 30 minutes). Only a token-capped lifetime below this floor refuses with
 token expiry and host `codex login` guidance; an already shorter grant with an ample
-token remains valid. `aida config show/menu` displays this trusted, read-only key.
+token remains valid. `aida config show` displays this trusted, read-only key.
 `aida doctor` reports remaining token life or “expired” without refreshing or exposing
 tokens, both unfiltered and under `--category permission-posture`.
 

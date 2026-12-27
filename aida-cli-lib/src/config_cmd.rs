@@ -1,10 +1,7 @@
 //! `aida config` command cluster (SPIKE-78).
 //!
 //! The `aida config` surface: ID-format configuration + the effective-policy
-//! renderer behind `config show`, the `tui`-gated `config menu` editor, the
-//! `config glyph` theme commands, and `config user` / `config hints`. The
-//! `CONFIG_KNOBS` registry is the single source of truth the show/menu/edit
-//! surfaces derive from. Extracted verbatim from `main.rs`; no behavior change.
+//! renderer behind `config show`, `config glyph`, `config user` and `config hints`.
 
 use anyhow::Result;
 use colored::Colorize;
@@ -15,17 +12,16 @@ pub(crate) mod config_cmd_args;
 pub(crate) use config_cmd_args::*;
 
 use crate::cli::{ConfigPermissionTier, ConfigPermissionsCommand};
+use crate::ConfigCommand;
 use crate::{
     aida_home_dir, config_lookup, config_path_for_project, confirm, find_project_root, findings,
     glyph, intake, load_agents_contained, main_worktree_root_from, output_format_is_json,
     parse_agents_toml, permissions, prompts, read_agents_bool_from_file,
     read_agents_bypass_from_file, read_project_config_value, read_store_sync_config,
-    read_ultraplan_config, resolve_aida_exe, seats, store_sync_config_project_root,
-    strip_ansi_color, team, vendors, warn_if_periodic_auto_push, workflow_hints, DoctorFinding,
-    GlyphCommand, IdFormat, NumberingStrategy, ScaffoldConfig, Storage, StoreAutoPushMode,
-    UltraplanMode,
+    read_ultraplan_config, resolve_aida_exe, seats, store_sync_config_project_root, team, vendors,
+    warn_if_periodic_auto_push, workflow_hints, DoctorFinding, GlyphCommand, IdFormat,
+    NumberingStrategy, Storage, StoreAutoPushMode, UltraplanMode,
 };
-use crate::{config_cmd, ConfigCommand};
 use anyhow::Context;
 use std::io::IsTerminal;
 use toml_edit::{value, Array, DocumentMut, Item, Table};
@@ -236,12 +232,6 @@ pub(crate) fn handle_config_command(cmd: &ConfigCommand, storage: &Storage) -> R
             // trace:STORY-1127 | ai:codex
             handle_config_permissions_command(cmd)?;
         }
-        // STORY-661: `aida config menu` is intercepted before storage init in
-        // the early-dispatch block, so it never reaches this generic handler.
-        // trace:STORY-661 | ai:claude
-        ConfigCommand::Menu => {
-            unreachable!("`aida config menu` is dispatched before handle_config_command")
-        }
     }
 
     Ok(())
@@ -294,8 +284,7 @@ impl PolicySource {
         }
     }
 
-    /// Color-free scope label for the `aida config menu` TUI, which does its
-    /// own styling.
+    /// Color-free source label for the permission posture report.
     // trace:STORY-661 | ai:claude
     fn plain_label(&self) -> String {
         match self {
@@ -398,43 +387,22 @@ impl PolicySection {
     }
 }
 
-/// How a config knob may be edited from `aida config menu`, declared once per
-/// knob in [`CONFIG_KNOBS`] (STORY-671 — the single source the editor, the
-/// menu's `EditKind`, and the doc default all derive from). The value-type
-/// carries the parse target the editor needs; [`EditSafety::ReadOnly`] knobs
-/// (`id_format.*`, `deployment.*`, `agents.bypass`, `contained.*`, …) declare
-/// *why* they are not live-editable so the menu can explain it.
-///
-/// This collapses the former hand-maintained `config_knob_meta` /
-/// `config_knob_edit_kind` tables into the registry: an editable knob's type +
-/// allowed set + range live with its doc + default in one declaration.
+/// Configuration metadata for the policy registry coverage tests.
 // trace:STORY-671 | ai:claude
+#[cfg(test)]
 #[derive(Clone, Copy)]
 enum EditSafety {
-    /// A boolean knob — the menu toggles it. Carries the built-in default.
     Bool { default: bool },
-    /// An enum knob over a fixed allowed set — the menu cycles it. The first
-    /// value is the built-in default.
     Enum { allowed: &'static [&'static str] },
-    /// An integer knob over an inclusive `[min, max]` range — the menu prompts.
     Integer { min: i64, max: i64 },
-    /// A duration (`2h`, `90m`) within `[min_secs, max_secs]`; a dotted key
-    /// (`red_main.fix_window`) is written to its nested table.
     // trace:STORY-2897 | ai:claude
     Duration { min_secs: u64, max_secs: u64 },
-    /// Not live-editable from the menu. `reason` is the short why shown on Enter
-    /// (env-shadowed knobs are detected at resolve time and override this).
     ReadOnly { reason: &'static str },
 }
 
-/// One config knob, declared once. This is the **single source of truth**
-/// STORY-671 consolidates to: `aida config show`'s rows, `aida config menu`'s
-/// `EditKind`, the menu's per-knob default + explanation, `aida config edit`'s
-/// validation, AND the anti-drift test all derive from this table. Adding a
-/// knob is one entry here (plus its resolution branch in [`policy_registry`],
-/// which renders the live value) — no separate `config_knob_doc` /
-/// `config_knob_meta` / `KNOWN_CONFIG_SECTIONS` edits to forget.
+/// One declaration per knob rendered by `config show`.
 // trace:STORY-671 | ai:claude
+#[cfg(test)]
 struct KnobSpec {
     /// The bare `[section]` name (no brackets).
     section: &'static str,
@@ -446,29 +414,17 @@ struct KnobSpec {
     key: &'static str,
     /// One-line explanation (the framing `docs/environment-variables.md` uses).
     doc: &'static str,
-    /// The built-in default shown in the menu (what you get with no config + no
-    /// env override). String form so it renders uniformly across types.
     default: &'static str,
-    /// Value-type + edit-safety: the one declaration the menu's `EditKind`, the
-    /// editor's validation, and the read-only reason all derive from.
     edit: EditSafety,
 }
 
-/// The central config-knob registry — STORY-671's single source of truth. Each
-/// knob declares its section/key, doc, default, and value-type + edit-safety
-/// once. Every config surface derives from this table:
-/// - `config show` rows are rendered by [`policy_registry`], whose section set
-///   the anti-drift test asserts equals this table's sections;
-/// - `config menu` rows take their default + explanation + `EditKind` from here
-///   ([`config_knob_doc`], [`config_knob_edit_kind`]);
-/// - `config edit` validation derives from the same [`EditSafety`]
-///   ([`config_knob_meta`]).
+/// The anti-drift tests compare these declarations with `policy_registry`.
 ///
 /// A `key: "*"` entry is a section wildcard: its doc + edit-safety cover every
 /// key the resolver emits under that section whose `(section, key)` is not
 /// otherwise declared (used where the key set is data-driven). A concrete
 /// `(section, key)` entry always takes precedence.
-// trace:STORY-671 | ai:claude
+#[cfg(test)]
 const CONFIG_KNOBS: &[KnobSpec] = &[
     // --- [agents] — agent permission posture (read-only: security-relevant). ---
     KnobSpec {
@@ -566,8 +522,6 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             reason: "egress deny — edit .aida/config.toml deliberately",
         },
     },
-    // --- [permissions] — computed per-agent launch posture, menu-editable via
-    // `config permissions set` (STORY-1131). ---
     // trace:STORY-1127 trace:STORY-1131 | ai:codex
     KnobSpec {
         section: "permissions",
@@ -1133,6 +1087,7 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
 /// match wins; failing that, the `(section, "*")` section-wildcard entry covers
 /// data-driven key sets. `None` when the section is undeclared entirely.
 // trace:STORY-671 | ai:claude
+#[cfg(test)]
 fn config_knob_spec(section: &str, key: &str) -> Option<&'static KnobSpec> {
     CONFIG_KNOBS
         .iter()
@@ -3243,10 +3198,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
         }
     });
 
-    // --- Computed permission posture (STORY-1127). Compact rows for `aida
-    // config show` / `aida config menu`; the menu can cycle the tier through
-    // the same writer as `aida config permissions set` (STORY-1131). The
-    // detailed table and JSON live at `aida config permissions show`.
+    // `aida config permissions show` provides the detailed table and JSON.
     // trace:STORY-1127 trace:STORY-1131 | ai:codex
     sections.push({
         let report = permission_posture_report(project_root);
@@ -4334,10 +4286,8 @@ pub(crate) fn handle_config_hints(arg: Option<&str>, storage: &Storage) -> Resul
 
 /// A one-line explanation + built-in default for a config knob, keyed by
 /// `(section, key)` — DERIVED from the central [`CONFIG_KNOBS`] registry
-/// (STORY-671). The framing matches `docs/environment-variables.md` and the
-/// `aida config show` rationale so the TUI carries the same human story the docs
-/// do. Knobs with no declaration fall back to a generic placeholder.
 // trace:STORY-671 trace:STORY-661 | ai:claude
+#[cfg(test)]
 fn config_knob_doc(section: &str, key: &str) -> (&'static str, &'static str) {
     match config_knob_spec(section, key) {
         Some(spec) => (spec.doc, spec.default),
@@ -4345,7 +4295,7 @@ fn config_knob_doc(section: &str, key: &str) -> (&'static str, &'static str) {
     }
 }
 
-// trace:STORY-4485 | ai:claude — a list of seats as `config show` and the menu print it.
+// trace:STORY-4485 | ai:claude
 fn seat_list_text(seats: &[String]) -> String {
     seats
         .is_empty()
@@ -4353,84 +4303,8 @@ fn seat_list_text(seats: &[String]) -> String {
         .unwrap_or_else(|| seats.join(", "))
 }
 
-/// `aida config menu` — assemble the configurable-item rows from the live
-/// policy registry (the same source `aida config show` walks) and launch the
-/// navigable TUI. Read + navigate only for this slice; inline editing is a
-/// follow-up. The registry resolves every knob's value + source directly from
-/// `.aida/config.toml`, the global files, and the `AIDA_*` env knobs, so this
-/// is a view over the real readers — never a parallel re-derivation.
-///
-/// No-TTY degrades gracefully: prints a pointer to `aida config show` and
-/// exits 0, mirroring how `aida tui` / `aida --asciinema` handle a missing
-/// terminal.
-// trace:STORY-661 | ai:claude
-#[cfg(feature = "tui")]
-pub(crate) fn handle_config_menu_command() -> Result<()> {
-    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        println!("config menu needs a TTY; use `aida config show` to view config from here.");
-        return Ok(());
-    }
-
-    let project_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-    let items = build_config_menu_items(&project_root);
-    // STORY-669: the edit callback lives cli-side (the tui crate stays free of
-    // an aida-cli dependency) — it writes through `config_edit::set_kv` and
-    // re-resolves the row from the live registry.
-    aida_tui::run_config_menu(items, |item, requested| {
-        cli_edit_config_knob(&project_root, item, requested)
-    })
-}
-
-/// Stub for binaries built without the `tui` feature — `aida config menu`
-/// points the user at `aida config show` rather than half-running.
-// trace:STORY-661 | ai:claude
-#[cfg(not(feature = "tui"))]
-pub(crate) fn handle_config_menu_command() -> Result<()> {
-    println!("config menu requires a build with the TUI enabled; use `aida config show`.");
-    Ok(())
-}
-
-/// Project the policy registry into plain-text [`aida_tui::ConfigMenuItem`]
-/// rows: strip ANSI from the resolved value, flatten the source to a plain
-/// scope label, and attach the per-knob default + explanation.
-// trace:STORY-661
-#[cfg(feature = "tui")]
-fn build_config_menu_items(project_root: &std::path::Path) -> Vec<aida_tui::ConfigMenuItem> {
-    use crate::gate::seat_authority::builtin_default_delegations;
-    let mut items = Vec::new();
-    for section in policy_registry(project_root) {
-        for row in &section.rows {
-            let (explanation, default) = config_knob_doc(section.section, row.key);
-            let default = match section.section {
-                "seat.default_delegations" => seat_list_text(&builtin_default_delegations(row.key)),
-                _ => default.to_string(), // trace:STORY-4485 | ai:claude — a seat's own default
-            };
-            let edit = config_knob_edit_kind(section.section, row.key);
-            let read_only_reason = config_knob_readonly_reason(section.section, row.key);
-            items.push(aida_tui::ConfigMenuItem {
-                section: section.section.to_string(),
-                name: row.key.to_string(),
-                value: menu_row_value(section.section, row.key, &row.value),
-                default: default.to_string(),
-                scope: row.source.plain_label(),
-                explanation: explanation.to_string(),
-                edit,
-                read_only_reason,
-            });
-        }
-    }
-    items
-}
-
-/// The edit metadata the menu's write-back path needs for a config knob, keyed
-/// by `(section, key)` — DERIVED from the central [`CONFIG_KNOBS`] registry
-/// (STORY-671). Returns the editable [`EditSafety`] variants (`Bool` / `Enum` /
-/// `Integer`) only; a `ReadOnly` declaration or an undeclared knob yields `None`
-/// so the editor refuses it. This replaces the former hand-maintained
-/// `config_knob_meta` table — the SAFE set is now whatever the registry declares
-/// editable.
 // trace:STORY-671 trace:STORY-669 trace:STORY-677 | ai:claude
-#[cfg(feature = "tui")]
+#[cfg(test)]
 fn config_knob_meta(section: &str, key: &str) -> Option<EditSafety> {
     match config_knob_spec(section, key)?.edit {
         edit @ (EditSafety::Bool { .. }
@@ -4441,27 +4315,8 @@ fn config_knob_meta(section: &str, key: &str) -> Option<EditSafety> {
     }
 }
 
-/// Project a knob's registry edit-safety into the TUI [`aida_tui::EditKind`].
-/// A `ReadOnly` declaration or an undeclared knob → `ReadOnly`.
-// trace:STORY-671 trace:STORY-677 | ai:claude
-#[cfg(feature = "tui")]
-pub(crate) fn config_knob_edit_kind(section: &str, key: &str) -> aida_tui::EditKind {
-    match config_knob_spec(section, key).map(|s| s.edit) {
-        Some(EditSafety::Bool { .. }) => aida_tui::EditKind::Bool,
-        Some(EditSafety::Enum { allowed }) => {
-            aida_tui::EditKind::Enum(allowed.iter().map(|s| s.to_string()).collect())
-        }
-        Some(EditSafety::Integer { min, max }) => aida_tui::EditKind::Integer { min, max },
-        Some(EditSafety::Duration { .. }) => aida_tui::EditKind::Duration,
-        Some(EditSafety::ReadOnly { .. }) | None => aida_tui::EditKind::ReadOnly,
-    }
-}
-
-/// The registry-declared reason a knob is `ReadOnly`, for the `?` help
-/// overlay's operational-consequence line (STORY-1470). `None` for an
-/// editable knob or an undeclared one — the overlay simply omits the line.
 // trace:STORY-1470 | ai:claude
-#[cfg(feature = "tui")]
+#[cfg(test)]
 fn config_knob_readonly_reason(section: &str, key: &str) -> Option<String> {
     match config_knob_spec(section, key)?.edit {
         EditSafety::ReadOnly { reason } => Some(reason.to_string()),
@@ -4469,264 +4324,6 @@ fn config_knob_readonly_reason(section: &str, key: &str) -> Option<String> {
         | EditSafety::Enum { .. }
         | EditSafety::Integer { .. }
         | EditSafety::Duration { .. } => None,
-    }
-}
-
-/// Re-resolve one knob's (value, scope) strings from the live registry, exactly
-/// as `build_config_menu_items` does — so a freshly-written value shows live in
-/// the menu.
-// trace:STORY-669 | ai:claude
-#[cfg(feature = "tui")]
-fn resolve_config_menu_row(
-    project_root: &std::path::Path,
-    section: &str,
-    key: &str,
-) -> Option<(String, String)> {
-    for s in policy_registry(project_root) {
-        if s.section != section {
-            continue;
-        }
-        for row in &s.rows {
-            if row.key == key {
-                return Some((
-                    menu_row_value(section, key, &row.value),
-                    row.source.plain_label(),
-                ));
-            }
-        }
-    }
-    None
-}
-
-/// The cli-side edit callback the config menu invokes on Enter/Space over an
-/// editable row (STORY-669, extended STORY-677). `requested` is `None` for a
-/// `Bool` toggle (this fn flips the stored value) and `Some(value)` for the
-/// enum value cycled to or the integer typed in — the TUI derives those; this
-/// fn just writes the TOML value through the section-preserving writer to the
-/// file the value currently lives in, then re-resolves the row. Env-shadowed
-/// knobs are refused (the var still wins).
-// trace:STORY-669 trace:STORY-677
-#[cfg(feature = "tui")]
-pub(crate) fn cli_edit_config_knob(
-    project_root: &std::path::Path,
-    item: &aida_tui::ConfigMenuItem,
-    requested: Option<&str>,
-) -> aida_tui::EditOutcome {
-    use aida_tui::EditOutcome;
-
-    // Env-shadowed: writing config.toml wouldn't change the effective value.
-    if item.scope.contains("(env)") {
-        let var = item
-            .scope
-            .split_whitespace()
-            .next()
-            .unwrap_or("the env var");
-        return EditOutcome::Blocked(format!("overridden by {var} — unset it to edit"));
-    }
-    if item.section == "agents" && matches!(item.name.as_str(), "claude" | "codex" | "antigravity")
-    {
-        return cli_edit_agent_profile(project_root, item);
-    }
-    if item.section == "permissions"
-        && matches!(item.name.as_str(), "claude" | "codex" | "antigravity")
-    {
-        return cli_edit_permission_posture(project_root, item, requested);
-    }
-    if item.section == "mcp" && item.name == "aida_registered" {
-        return cli_toggle_local_aida_mcp_registration(project_root);
-    }
-    let Some(meta) = config_knob_meta(&item.section, &item.name) else {
-        return EditOutcome::Blocked(format!("{} is not editable here", item.name));
-    };
-    if let EditSafety::Duration { min_secs, max_secs } = meta {
-        return cli_edit_duration_knob(project_root, item, requested, min_secs, max_secs);
-    }
-
-    // Write to the file the value currently lives in: user-scoped → the global
-    // config; project or unset → the project config.
-    let scope = if item.scope.starts_with("~/.aida") {
-        crate::glyph_config::Scope::User
-    } else {
-        crate::glyph_config::Scope::Project
-    };
-    let path = match capture_glyph_exec(scope)
-        .and_then(|exec| crate::glyph_config::config_path_for(scope, &exec))
-    {
-        Ok(p) => p,
-        Err(e) => return EditOutcome::Blocked(format!("cannot resolve config path: {e}")),
-    };
-
-    // Derive the toml value to write per edit kind. Bool toggles the current
-    // stored value (read back from disk, not the rendered row, so a failed
-    // write surfaces honestly); enum/integer write the TUI-supplied value.
-    let new_value: toml_edit::Value = match meta {
-        EditSafety::Bool { default } => {
-            let current = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|s| toml::from_str::<toml::Value>(&s).ok())
-                .and_then(|cfg| {
-                    config_lookup(Some(&cfg), &item.section, &item.name).and_then(|v| v.as_bool())
-                })
-                .unwrap_or(default);
-            toml_edit::Value::from(!current)
-        }
-        EditSafety::Enum { allowed } => {
-            let Some(v) = requested else {
-                return EditOutcome::Blocked(format!("no value supplied for {}", item.name));
-            };
-            if !allowed.contains(&v) {
-                return EditOutcome::Blocked(format!(
-                    "{v:?} is not an allowed value for {}",
-                    item.name
-                ));
-            }
-            toml_edit::Value::from(v)
-        }
-        EditSafety::Integer { min, max } => {
-            let Some(v) = requested else {
-                return EditOutcome::Blocked(format!("no value supplied for {}", item.name));
-            };
-            let Ok(n) = v.parse::<i64>() else {
-                return EditOutcome::Blocked(format!("{v:?} is not an integer"));
-            };
-            if n < min || n > max {
-                return EditOutcome::Blocked(format!("{n} is out of range [{min}, {max}]"));
-            }
-            toml_edit::Value::from(n)
-        }
-        EditSafety::Duration { .. } => {
-            return EditOutcome::Blocked(format!("{} is a duration knob", item.name));
-        }
-        // `config_knob_meta` filters ReadOnly out above, so this is unreachable —
-        // but matched explicitly so a new EditSafety variant trips the compiler.
-        EditSafety::ReadOnly { reason } => {
-            return EditOutcome::Blocked(format!("{} is read-only: {reason}", item.name));
-        }
-    };
-
-    if let Err(e) = crate::config_edit::set_kv(&path, &item.section, &item.name, new_value.clone())
-    {
-        return EditOutcome::Blocked(format!("write failed: {e}"));
-    }
-
-    match resolve_config_menu_row(project_root, &item.section, &item.name) {
-        Some((value, scope)) => EditOutcome::Updated { value, scope },
-        None => EditOutcome::Updated {
-            value: rendered_toml_value(&new_value),
-            scope: path.display().to_string(),
-        },
-    }
-}
-
-/// Write a validated duration knob to the project config. A dotted key
-/// (`red_main.fix_window`) goes to its nested table (`[landing.red_main]`).
-/// Landing policy is read from the default branch, so the new value takes
-/// effect once the edit lands there.
-// trace:STORY-2897 | ai:claude
-#[cfg(feature = "tui")]
-fn cli_edit_duration_knob(
-    project_root: &std::path::Path,
-    item: &aida_tui::ConfigMenuItem,
-    requested: Option<&str>,
-    min_secs: u64,
-    max_secs: u64,
-) -> aida_tui::EditOutcome {
-    use aida_tui::EditOutcome;
-    let Some(value) = requested.map(str::trim).filter(|v| !v.is_empty()) else {
-        return EditOutcome::Blocked(format!("no value supplied for {}", item.name));
-    };
-    let Some(secs) = crate::presence::parse_duration_secs(value) else {
-        return EditOutcome::Blocked(format!(
-            "{value:?} is not a duration such as 2h or 90m — {} unchanged",
-            item.name
-        ));
-    };
-    if !(min_secs..=max_secs).contains(&secs) {
-        return EditOutcome::Blocked(format!(
-            "{value} is outside {}m..{}m — {} unchanged",
-            min_secs / 60,
-            max_secs / 60,
-            item.name
-        ));
-    }
-    let parts: Vec<&str> = item.name.split('.').collect();
-    let Some((key, nested)) = parts.split_last() else {
-        return EditOutcome::Blocked(format!("{} has no key", item.name));
-    };
-    let mut tables = vec![item.section.as_str()];
-    tables.extend(nested.iter().copied());
-    let path = crate::config_init::config_path_for_project(project_root);
-    if let Err(e) =
-        crate::config_edit::set_nested(&path, &tables, key, toml_edit::Value::from(value))
-    {
-        return EditOutcome::Blocked(format!("write failed: {e}"));
-    }
-    EditOutcome::Updated {
-        value: format!("{value} (in effect once it is on the default branch)"),
-        scope: path.display().to_string(),
-    }
-}
-
-#[cfg(feature = "tui")]
-fn menu_row_value(section: &str, key: &str, raw: &str) -> String {
-    let plain = strip_ansi_color(raw);
-    if section == "permissions" && matches!(key, "claude" | "codex" | "antigravity") {
-        plain
-            .split_whitespace()
-            .next()
-            .unwrap_or(plain.as_str())
-            .to_string()
-    } else if section == "mcp" && key == "aida_registered" {
-        plain
-            .split_whitespace()
-            .next()
-            .unwrap_or(plain.as_str())
-            .to_string()
-    } else {
-        plain
-    }
-}
-
-#[cfg(feature = "tui")]
-fn cli_edit_permission_posture(
-    project_root: &std::path::Path,
-    item: &aida_tui::ConfigMenuItem,
-    requested: Option<&str>,
-) -> aida_tui::EditOutcome {
-    use aida_tui::EditOutcome;
-
-    let Some(requested) = requested else {
-        return EditOutcome::Blocked(format!("no tier supplied for {}", item.name));
-    };
-    let tier = match requested {
-        "contained" => ConfigPermissionTier::Contained,
-        "native" => ConfigPermissionTier::Native,
-        // The menu runs in raw mode and cannot take a typed [y/N], so it never
-        // writes bypass itself: it hands the person to the gated command.
-        // trace:BUG-1667 | ai:claude
-        "bypass" => {
-            return EditOutcome::Blocked(
-                "bypass needs a typed confirmation: quit the menu and run \
-                 `aida config permissions set bypass` in a terminal"
-                    .to_string(),
-            )
-        }
-        other => return EditOutcome::Blocked(format!("{other:?} is not an allowed tier")),
-    };
-    let scope = if item.scope.starts_with("~/.") {
-        PermissionPostureScope::User
-    } else {
-        PermissionPostureScope::Local
-    };
-    if let Err(e) = apply_permission_posture(project_root, tier, scope) {
-        return EditOutcome::Blocked(format!("write failed: {e}"));
-    }
-    match resolve_config_menu_row(project_root, &item.section, &item.name) {
-        Some((value, scope)) => EditOutcome::Updated { value, scope },
-        None => EditOutcome::Updated {
-            value: requested.to_string(),
-            scope: scope.label().to_string(),
-        },
     }
 }
 
@@ -4741,31 +4338,6 @@ fn local_aida_mcp_registered(project_root: &std::path::Path) -> bool {
                 .cloned()
         })
         .is_some()
-}
-
-#[cfg(feature = "tui")]
-fn cli_toggle_local_aida_mcp_registration(project_root: &std::path::Path) -> aida_tui::EditOutcome {
-    use aida_tui::EditOutcome;
-
-    let result = if local_aida_mcp_registered(project_root) {
-        remove_local_aida_mcp_registration(project_root)
-    } else {
-        add_local_aida_mcp_registration(project_root)
-    };
-    if let Err(e) = result {
-        return EditOutcome::Blocked(format!("MCP registration toggle failed: {e}"));
-    }
-    match resolve_config_menu_row(project_root, "mcp", "aida_registered") {
-        Some((value, scope)) => EditOutcome::Updated { value, scope },
-        None => EditOutcome::Updated {
-            value: if local_aida_mcp_registered(project_root) {
-                "yes".to_string()
-            } else {
-                "no".to_string()
-            },
-            scope: ".mcp.json".to_string(),
-        },
-    }
 }
 
 // trace:STORY-1131 | ai:codex
@@ -4832,53 +4404,7 @@ fn write_local_mcp_json(project_root: &std::path::Path, root: &serde_json::Value
         .with_context(|| format!("writing {}", path.display()))
 }
 
-#[cfg(feature = "tui")]
-fn cli_edit_agent_profile(
-    project_root: &std::path::Path,
-    item: &aida_tui::ConfigMenuItem,
-) -> aida_tui::EditOutcome {
-    use aida_tui::EditOutcome;
-
-    let mut selection = crate::init_cmd::read_enabled_agent_selection(project_root).unwrap_or(
-        crate::init_cmd::AgentSelection {
-            claude: true,
-            codex: true,
-            antigravity: true,
-        },
-    );
-    let currently_enabled = match item.name.as_str() {
-        "claude" => selection.claude,
-        "codex" => selection.codex,
-        "antigravity" => selection.antigravity,
-        _ => return EditOutcome::Blocked(format!("unknown agent profile {}", item.name)),
-    };
-    let enabling = !currently_enabled;
-    match item.name.as_str() {
-        "claude" => selection.claude = enabling,
-        "codex" => selection.codex = enabling,
-        "antigravity" => selection.antigravity = enabling,
-        _ => {}
-    }
-
-    if let Err(e) = crate::init_cmd::write_enabled_agent_selection(project_root, selection) {
-        return EditOutcome::Blocked(format!("write failed: {e}"));
-    }
-    if enabling {
-        if let Err(e) = scaffold_enabled_agent_profile(project_root, &item.name) {
-            return EditOutcome::Blocked(format!("enabled, but scaffold failed: {e}"));
-        }
-    }
-
-    match resolve_config_menu_row(project_root, &item.section, &item.name) {
-        Some((value, scope)) => EditOutcome::Updated { value, scope },
-        None => EditOutcome::Updated {
-            value: if enabling { "enabled" } else { "disabled" }.to_string(),
-            scope: ".aida/config.toml".to_string(),
-        },
-    }
-}
-
-#[cfg(feature = "tui")]
+#[cfg(all(test, feature = "tui"))]
 pub(crate) fn scaffold_enabled_agent_profile(
     project_root: &std::path::Path,
     profile: &str,
@@ -4894,7 +4420,7 @@ pub(crate) fn scaffold_enabled_agent_profile(
         "antigravity" => selection.antigravity = true,
         _ => return Ok(()),
     }
-    let mut config = ScaffoldConfig::default();
+    let mut config = crate::ScaffoldConfig::default();
     selection.apply_to_scaffold_config(&mut config, false);
     let db_path = aida_core::db::project_cache_path(project_root);
     let mut scaffolder = aida_core::scaffolding::Scaffolder::with_database(
@@ -4937,7 +4463,7 @@ pub(crate) fn scaffold_enabled_agent_profile(
 /// Write the files of one newly enabled agent profile that do not exist
 /// yet, noting each skill pack that received a skill.
 // trace:BUG-1639 | ai:claude
-#[cfg(feature = "tui")]
+#[cfg(all(test, feature = "tui"))]
 fn write_enabled_agent_profile_files(
     project_root: &std::path::Path,
     profile: &str,
@@ -4983,19 +4509,6 @@ fn write_enabled_agent_profile_files(
         }
     }
     Ok(())
-}
-
-/// Render a freshly-written toml value as the plain fallback display string
-/// (used only when the live re-resolve can't find the row).
-// trace:STORY-677
-#[cfg(feature = "tui")]
-fn rendered_toml_value(v: &toml_edit::Value) -> String {
-    match v {
-        toml_edit::Value::String(s) => s.value().to_string(),
-        toml_edit::Value::Integer(i) => i.value().to_string(),
-        toml_edit::Value::Boolean(b) => b.value().to_string(),
-        other => other.to_string().trim().to_string(),
-    }
 }
 
 // Capture at the config command boundary; the path resolver has no ambient inputs.
@@ -5342,6 +4855,7 @@ pub(crate) fn handle_config_user(
 #[cfg(test)]
 mod bug_533_config_show_tests {
     use super::*;
+    use crate::strip_ansi_color;
 
     // trace:TASK-HOME-2140 | ai:codex
     #[test]
@@ -5468,10 +4982,7 @@ mod bug_533_config_show_tests {
             .contains("AIDA_TELEMETRY"));
     }
 
-    // STORY-671 / TASK-793 anti-drift tests: `CONFIG_KNOBS` is the single source
-    // of truth. `config show` (via policy_registry), `config menu` (default +
-    // explanation + EditKind), and `config edit` validation all derive from it.
-    // These assert the live-rendered registry stays in lockstep with the
+    // These tests keep the live-rendered registry in lockstep with the
     // declared knob table, so a knob added in code without a declaration — or a
     // declaration with no resolver — fails CI instead of silently vanishing (the
     // exact failure that produced BUG-533). trace:STORY-671 trace:TASK-793
@@ -5601,33 +5112,6 @@ mod bug_533_config_show_tests {
         assert_eq!(rows(), want);
     }
 
-    #[cfg(feature = "tui")]
-    #[test]
-    fn story_4485_the_menu_shows_each_seats_own_built_in_default() {
-        // trace:STORY-4485 | ai:claude
-        let (dir, home) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let _home_guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
-        let items = || build_config_menu_items(dir.path()).into_iter();
-        let rows = || {
-            let rows = items().filter(|i| i.section == "seat.default_delegations");
-            rows.map(|i| format!("{}: {} / {} ({})", i.name, i.value, i.default, i.scope))
-                .collect::<Vec<_>>()
-        };
-        let own = |seat: &str| format!("{seat}: {seat} / {seat} (default)");
-        let four = "advisor, implementer, integrator, reviewer";
-        let mut want = vec![format!("advisor: {four} / {four} (default)")];
-        want.extend(["product", "implementer", "integrator", "reviewer"].map(own));
-        assert_eq!(rows(), want);
-        std::fs::create_dir_all(home.path().join(".aida")).unwrap();
-        let body = "[seat.default_delegations]\nproduct = []\n";
-        std::fs::write(home.path().join(".aida/config.toml"), body).unwrap();
-        want[1] = "product: (none) / product (~/.aida/config.toml)".into();
-        assert_eq!(rows(), want);
-        let inline = items().find(|i| i.name == "inline_grant_max_hours");
-        let registry = config_knob_spec("seat", "inline_grant_max_hours").unwrap();
-        assert_eq!(inline.unwrap().default, registry.default);
-    }
-
     #[test]
     fn policy_registry_emits_only_known_sections() {
         let dir = tempfile::tempdir().unwrap();
@@ -5670,9 +5154,7 @@ mod bug_533_config_show_tests {
 
     /// Per-knob anti-drift (STORY-671): every concrete row `policy_registry`
     /// renders must resolve to a `KnobSpec` declaration — directly or via the
-    /// section wildcard. A knob rendered in `config show` (and therefore offered
-    /// in `config menu`) with no declaration would carry no doc/default/edit
-    /// metadata, which is exactly the per-knob drift STORY-671 closes.
+    /// section wildcard.
     #[test]
     fn every_rendered_knob_has_a_declaration() {
         let dir = tempfile::tempdir().unwrap();
@@ -6518,77 +6000,10 @@ mod bug_533_config_show_tests {
     }
 }
 
-/// STORY-671: the menu/edit surfaces derive their editability from `CONFIG_KNOBS`
-/// too — these guards live in a `tui`-gated module so they compile only with the
-/// editor present.
-#[cfg(all(test, feature = "tui"))]
+#[cfg(test)]
 mod story_671_edit_kind_tests {
     use super::*;
 
-    /// `config_knob_edit_kind` must derive from the registry: every editable
-    /// `EditSafety` variant maps to the matching `EditKind`, and read-only /
-    /// undeclared knobs map to `ReadOnly`.
-    // trace:STORY-671
-    #[test]
-    fn edit_kind_derives_from_registry() {
-        // Bool.
-        assert_eq!(
-            config_knob_edit_kind("telemetry", "enabled"),
-            aida_tui::EditKind::Bool
-        );
-        // The formerly-drifted field_study knob is editable as a bool now.
-        assert_eq!(
-            config_knob_edit_kind("field_study", "enabled"),
-            aida_tui::EditKind::Bool
-        );
-        // Enum carries its allowed set.
-        assert_eq!(
-            config_knob_edit_kind("ultraplan", "mode"),
-            aida_tui::EditKind::Enum(vec![
-                "never".to_string(),
-                "on-demand".to_string(),
-                "suggested".to_string(),
-            ])
-        );
-        // Integer carries its range.
-        assert_eq!(
-            config_knob_edit_kind("archive", "auto_after_days"),
-            aida_tui::EditKind::Integer { min: 7, max: 365 }
-        );
-        assert_eq!(
-            config_knob_edit_kind("agents", "codex"),
-            aida_tui::EditKind::Bool
-        );
-        assert_eq!(
-            config_knob_edit_kind("permissions", "codex"),
-            aida_tui::EditKind::Enum(vec![
-                "native".to_string(),
-                "contained".to_string(),
-                "bypass".to_string(),
-            ])
-        );
-        assert_eq!(
-            config_knob_edit_kind("mcp", "aida_registered"),
-            aida_tui::EditKind::Bool
-        );
-        // Read-only declarations and undeclared knobs are not editable.
-        assert_eq!(
-            config_knob_edit_kind("agents", "bypass"),
-            aida_tui::EditKind::ReadOnly
-        );
-        assert_eq!(
-            config_knob_edit_kind("contained", "enable"),
-            aida_tui::EditKind::ReadOnly
-        );
-        assert_eq!(
-            config_knob_edit_kind("no_such", "knob"),
-            aida_tui::EditKind::ReadOnly
-        );
-    }
-
-    /// `config_knob_meta` (the editor's write-back gate) returns the editable
-    /// variants only — a read-only declaration yields `None` so the editor
-    /// refuses it, preserving the STORY-669/677 read-only set.
     // trace:STORY-671
     #[test]
     fn config_knob_meta_filters_read_only() {
@@ -6607,9 +6022,6 @@ mod story_671_edit_kind_tests {
         assert!(config_knob_meta("seats", "anything").is_none());
     }
 
-    /// STORY-1470: the `?` help overlay's operational-consequence line comes
-    /// straight from the registry's `ReadOnly { reason }` — no separate
-    /// hand-maintained table. An editable knob has no reason to surface.
     #[test]
     fn readonly_reason_derives_from_registry() {
         assert_eq!(
@@ -6620,63 +6032,13 @@ mod story_671_edit_kind_tests {
         // Editable knobs carry no read-only reason.
         assert!(config_knob_readonly_reason("telemetry", "enabled").is_none());
         assert!(config_knob_readonly_reason("archive", "auto_after_days").is_none());
-        // Undeclared knob: no reason either (falls back to a generic message
-        // in the menu, not a fabricated one here).
         assert!(config_knob_readonly_reason("no_such", "knob").is_none());
-    }
-
-    // trace:STORY-1131 | ai:codex
-    #[test]
-    fn menu_permission_posture_edit_uses_posture_writer() {
-        let dir = tempfile::tempdir().unwrap();
-        let item = aida_tui::ConfigMenuItem {
-            section: "permissions".to_string(),
-            name: "codex".to_string(),
-            value: "native".to_string(),
-            default: "native".to_string(),
-            scope: "default".to_string(),
-            explanation: "".to_string(),
-            edit: config_knob_edit_kind("permissions", "codex"),
-            read_only_reason: None,
-        };
-
-        let outcome = cli_edit_permission_posture(dir.path(), &item, Some("contained"));
-        match outcome {
-            aida_tui::EditOutcome::Updated { value, .. } => assert_eq!(value, "contained"),
-            aida_tui::EditOutcome::Blocked(reason) => panic!("{reason}"),
-        }
-        let codex = std::fs::read_to_string(dir.path().join(".codex/config.toml")).unwrap();
-        assert!(
-            codex.contains("sandbox_mode = \"workspace-write\""),
-            "{codex}"
-        );
-        assert!(dir.path().join(".aida/agents.toml.bak").exists());
-    }
-
-    // trace:STORY-1131 | ai:codex
-    #[test]
-    fn menu_mcp_toggle_adds_then_removes_local_registration() {
-        let dir = tempfile::tempdir().unwrap();
-
-        let added = cli_toggle_local_aida_mcp_registration(dir.path());
-        match added {
-            aida_tui::EditOutcome::Updated { value, .. } => assert_eq!(value, "yes"),
-            aida_tui::EditOutcome::Blocked(reason) => panic!("{reason}"),
-        }
-        assert!(local_aida_mcp_registered(dir.path()));
-
-        let removed = cli_toggle_local_aida_mcp_registration(dir.path());
-        match removed {
-            aida_tui::EditOutcome::Updated { value, .. } => assert_eq!(value, "no"),
-            aida_tui::EditOutcome::Blocked(reason) => panic!("{reason}"),
-        }
-        assert!(!local_aida_mcp_registered(dir.path()));
     }
 }
 
 /// The human gate on `config permissions set bypass`: no terminal means no
-/// write, a terminal needs an explicit yes, native/contained are ungated, the
-/// menu never writes bypass, and no MCP tool reaches the posture writer.
+/// write, a terminal needs an explicit yes, native/contained are ungated,
+/// and no MCP tool reaches the posture writer.
 // trace:BUG-1667 | ai:claude
 #[cfg(test)]
 mod bug_1667_bypass_gate_tests {
@@ -7096,48 +6458,6 @@ mod bug_1667_bypass_gate_tests {
         }
     }
 
-    /// The config menu's permission rows cannot write bypass (it cannot take a
-    /// typed confirmation); they point at the gated command instead.
-    #[cfg(feature = "tui")]
-    #[test]
-    fn bug_1667_config_menu_bypass_is_blocked_and_writes_nothing() {
-        let dir = tempfile::tempdir().unwrap();
-        let home = tempfile::tempdir().unwrap();
-        seed(dir.path());
-        seed(home.path());
-        let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
-        for agent in ["claude", "codex", "antigravity"] {
-            for scope in ["default", "~/.aida/agents.toml", ".aida/agents.toml"] {
-                let item = aida_tui::ConfigMenuItem {
-                    section: "permissions".to_string(),
-                    name: agent.to_string(),
-                    value: "native".to_string(),
-                    default: "native".to_string(),
-                    scope: scope.to_string(),
-                    explanation: String::new(),
-                    edit: config_knob_edit_kind("permissions", agent),
-                    read_only_reason: None,
-                };
-                // Through the menu's top-level edit callback, as the TUI calls it.
-                match cli_edit_config_knob(dir.path(), &item, Some("bypass")) {
-                    aida_tui::EditOutcome::Blocked(reason) => {
-                        assert!(
-                            reason.contains("aida config permissions set bypass"),
-                            "{reason}"
-                        );
-                    }
-                    aida_tui::EditOutcome::Updated { .. } => {
-                        panic!("menu wrote bypass for {agent} ({scope})")
-                    }
-                }
-            }
-        }
-        // The raw `[agents] bypass` knob stays read-only in the editor too.
-        assert!(config_knob_meta("agents", "bypass").is_none());
-        assert_untouched(dir.path());
-        assert_untouched(home.path());
-    }
-
     /// Audit guard: no MCP tool reaches the permission-posture writer. The MCP
     /// server does not shell out to `aida config`, so a source reference is the
     /// only route; fail if one appears.
@@ -7396,12 +6716,13 @@ mod bug_1667_bypass_gate_tests {
     }
 }
 
-// Enabling Codex or Antigravity from the config menu installs the portable
+// Enabling Codex or Antigravity installs the portable
 // `.agents/skills` pack, and never leaves a delivered-skills manifest in a
 // pack that received no skill. trace:BUG-1639 | ai:claude
 #[cfg(all(test, feature = "tui"))]
 mod bug_1639_config_profile_tests {
     use super::*;
+    use crate::ScaffoldConfig;
     use aida_core::scaffolding::refresh::{read_skill_manifest, DELIVERED_MANIFEST};
 
     fn aida_skill_dirs(pack: &std::path::Path) -> Vec<String> {
@@ -7534,20 +6855,7 @@ fn run_config(
         crate::cmdkit::refuse_global_format(ctx, "config format")?;
     }
     match &ctx.store {
-        None => {
-            // `aida config menu` is a navigable TUI view over the resolved config
-            // surface (STORY-661). Like `aida tui` it holds no storage handle — the
-            // policy registry it renders resolves from `.aida/config.toml` + the
-            // global files + env directly — so it dispatches before storage init.
-            // trace:STORY-661 | ai:claude
-            if let ConfigArgs {
-                inner: ConfigCommand::Menu,
-            } = &args
-            {
-                return crate::cmdkit::returned(config_cmd::handle_config_menu_command());
-            }
-            Ok(crate::cmdkit::Flow::Continue)
-        }
+        None => Ok(crate::cmdkit::Flow::Continue),
         Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
         Some(crate::cmdkit::StoreCtx::Git {
             store_path,

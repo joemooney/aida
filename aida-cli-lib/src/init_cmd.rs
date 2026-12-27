@@ -5912,12 +5912,7 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             ),
         }
     }
-    // TASK-859: surface a small curated set of high-value config knobs that
-    // are otherwise silent defaults (telemetry opt-out today) and offer to
-    // open `aida config menu` for the full surface. TTY-gated + idempotent,
-    // mirroring the agent-posture prompt above — non-interactive init writes
-    // nothing and keeps every default. Non-fatal: a hiccup here must not
-    // abort an otherwise-successful init. trace:TASK-859 | ai:claude
+    // trace:TASK-859 | ai:claude
     if init_footprint == cli::InitFootprint::Full {
         if let Err(e) = maybe_prompt_init_config(&statusline_project_root()) {
             eprintln!("  {} config prompts skipped: {}", "Note:".dimmed(), e);

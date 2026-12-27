@@ -29,7 +29,7 @@ use clap::Command;
 /// One entry in the command surface: a runnable `aida` (sub)command.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandEntry {
-    /// Space-joined subcommand path, e.g. `"queue work"` or `"config menu"`.
+    /// Space-joined subcommand path, e.g. `"queue work"` or `"config show"`.
     /// This is the canonical match target and the string the palette echoes.
     pub path: String,
     /// clap's `about` text for the leaf command (empty string if none).
@@ -59,7 +59,7 @@ pub const COMMON_ACTIONS: &[&str] = &[
     "list",
     "status",
     "findings list",
-    "config menu",
+    "config show",
     "show",
 ];
 
@@ -308,7 +308,7 @@ mod tests {
             mk("status", "project snapshot"),
             mk("show", "show a requirement"),
             mk("findings list", "list findings"),
-            mk("config menu", "interactive config editor"),
+            mk("config show", "show effective settings"),
             mk("search", "search requirements and code"),
         ]
     }
@@ -368,7 +368,7 @@ mod tests {
     #[test]
     fn prefix_beats_scattered_match() {
         // "lis" is a clean prefix of "list" but a scattered subsequence of
-        // "findings list" (... l-i-s near the end) and "config menu" (no
+        // "findings list" (... l-i-s near the end) and "config show" (no
         // match). The prefix match must rank first.
         let res = rank(&fixture(), "lis");
         let p = paths(&res);
@@ -385,10 +385,10 @@ mod tests {
 
     #[test]
     fn word_boundary_boost_lifts_boundary_match() {
-        // "cm" matches "config menu" at two word boundaries (Config, Menu).
+        // "cs" matches "config show" at two word boundaries (Config, Show).
         // It should score well and rank first among any matches.
-        let res = rank(&fixture(), "cm");
-        assert_eq!(paths(&res).first(), Some(&"config menu"));
+        let res = rank(&fixture(), "cs");
+        assert_eq!(paths(&res).first(), Some(&"config show"));
     }
 
     #[test]
@@ -418,7 +418,7 @@ mod tests {
                 "list",
                 "status",
                 "findings list",
-                "config menu",
+                "config show",
                 "show",
             ]
         );

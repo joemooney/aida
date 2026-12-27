@@ -1008,29 +1008,21 @@ fn fix_window_parses_and_falls_back_to_two_hours() {
     }
 }
 
-/// The fix window is set through the config editor as a validated duration;
-/// an inline `landing` table is never replaced (its keys would be lost).
-#[cfg(feature = "tui")]
 #[test]
 fn the_fix_window_is_settable_and_inline_tables_are_refused() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
     let config = dir.path().join(".aida/config.toml");
-    let item = aida_tui::ConfigMenuItem {
-        section: "landing".into(),
-        name: "red_main.fix_window".into(),
-        value: "2h".into(),
-        default: "2h".into(),
-        scope: ".aida/config.toml".into(),
-        explanation: String::new(),
-        edit: crate::config_cmd::config_knob_edit_kind("landing", "red_main.fix_window"),
-        read_only_reason: None,
+    let set = |value: &str| {
+        crate::config_edit::set_nested(
+            &config,
+            &["landing", "red_main"],
+            "fix_window",
+            value.into(),
+        )
     };
-    assert_eq!(item.edit, aida_tui::EditKind::Duration);
-    let set = |value| crate::config_cmd::cli_edit_config_knob(dir.path(), &item, Some(value));
     std::fs::write(&config, "[landing]\nmode = \"ci-gated\"\n").unwrap();
-    assert!(matches!(set("soon"), aida_tui::EditOutcome::Blocked(_)));
-    assert!(matches!(set("90m"), aida_tui::EditOutcome::Updated { .. }));
+    set("90m").unwrap();
     let body = std::fs::read_to_string(&config).unwrap();
     assert_eq!(
         crate::landing_policy::from_body(Some(&body)).red_main_fix_window,
@@ -1042,10 +1034,7 @@ fn the_fix_window_is_settable_and_inline_tables_are_refused() {
         "[landing]\nmode = \"ci-gated\"\nred_main = { fix_window = \"2h\" }\n",
     ] {
         std::fs::write(&config, inline).unwrap();
-        assert!(
-            matches!(set("90m"), aida_tui::EditOutcome::Blocked(_)),
-            "{inline}"
-        );
+        assert!(set("90m").is_err(), "{inline}");
         assert_eq!(
             std::fs::read_to_string(&config).unwrap(),
             inline,
