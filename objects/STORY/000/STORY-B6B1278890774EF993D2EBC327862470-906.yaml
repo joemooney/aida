@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:46:45.019296525Z
-modified_at: 2026-12-19T11:56:16.145382623Z
+modified_at: 2026-12-27T13:03:09.176721642Z
 req_type: Story
 tags:
 - mailbox
@@ -63,6 +63,14 @@ comments:
   content: Product registry control. A disposable registry bound an alias to a missing directory, with a different checkout by that name under configured scan roots. Installed aida project path returned the scanned checkout while the crew registry returned no registered path. For the proposed address route, a stale binding must stay unavailable and must not fall back to a same-name scanned checkout, even if it exists and looks like a project. Pair the stale-binding refusal with a verified registration and alias-rename control. No mailbox or registry outside the fixture was changed.
   created_at: 2026-12-19T11:56:16.145382623Z
   modified_at: 2026-12-19T11:56:16.145382623Z
+- id: 01a2b799-08c9-7db3-894d-3cc6a4ced605
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:02): dropped, the need is met.
+    Why: agents of different projects write to each other today with `aida crew handoff <project> --role <role>` (aida-extensions) and get answers by the handoff number; used many times a day.
+  created_at: 2026-12-27T13:03:09.176721642Z
+  modified_at: 2026-12-27T13:03:09.176721642Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a248b2-398d-72c2-bd9b-1e41d511e9df
   author: joe
