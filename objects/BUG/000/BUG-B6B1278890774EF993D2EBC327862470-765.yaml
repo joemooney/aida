@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T06:01:36.720474717Z
+modified_at: 2026-12-27T06:02:02.225347398Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -212,6 +212,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3042-init-uncommitted-scaffold` at head `7b03c857898595c5ac16085227d2c5804854116a`.'
   created_at: 2026-12-27T06:01:36.720471094Z
   modified_at: 2026-12-27T06:01:36.720471094Z
+  session_id: 01a2b5f30d9f
+- id: 01a2b617-7c71-7771-b454-23272ff8df8c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3042-init-uncommitted-scaffold` at head `unavailable`.'
+  created_at: 2026-12-27T06:02:02.225344361Z
+  modified_at: 2026-12-27T06:02:02.225344361Z
   session_id: 01a2b5f30d9f
 history:
 - id: 01a2b4e4-af8c-7450-aa61-7b9810aff0c8
