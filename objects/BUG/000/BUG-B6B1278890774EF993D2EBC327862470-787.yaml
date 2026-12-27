@@ -24,8 +24,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-27T23:37:56.190714979Z
+modified_at: 2026-12-27T23:38:00.247547576Z
 req_type: Bug
+comments:
+- id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 16:42): the command is removed, not repaired.
+    Why: no user of it in this project, never released, and the program that needs it has its own copy. The core should get smaller, not carry a second copy.
+    Source: product's count, checked against the tags and the sibling projects.
+  created_at: 2026-12-27T23:38:00.247547576Z
+  modified_at: 2026-12-27T23:38:00.247547576Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
