@@ -1,0 +1,32 @@
+id: 01a2b7db-fd7a-72b0-bd6b-1d0810a0e891
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-778
+agreed_id: BUG-3055
+title: aida-server --force also ends programs that are only connected to the port
+description: |-
+  ORIGIN (agent, 2026-12-27 07:25): found while reading every place in aida that ends a process (BUG-3054).
+
+  ## Problem
+  `aida-server --force` ends what holds its port before it starts. It finds the processes with `lsof -t -i :PORT` (`kill_process_on_port` in aida-server/src/main.rs). That list also contains CLIENTS that are only connected to the port, for example a browser with the page open, or any program whose outgoing connection happens to use the number. Each one gets SIGTERM. Checked with a small test: a process with nothing but an open connection to the port is in the list.
+  The fallback with `ss -tlnp` is right: it lists listeners only.
+
+  ## Acceptance
+  - With `--force` only the process that LISTENS on the port is ended (for lsof: `-iTCP:PORT -sTCP:LISTEN`).
+  - A client connected to the port stays alive; a test with a listener and a client that the test starts itself shows it.
+  - Nobody on the port, two listeners (IPv4 and IPv6), no lsof installed: as today.
+  - Without `--force` nothing changes.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T14:16:17.530743019Z
+modified_at: 2026-12-27T14:16:17.530743019Z
+req_type: Bug
+filed_at:
+  code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae0f0ba84ad
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
