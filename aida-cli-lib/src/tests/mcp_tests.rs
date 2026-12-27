@@ -6450,4 +6450,12 @@ fn story_1650_history_status_flow_mcp_collision_evidence() {
     let backend = CachedGitBackend::open(&store, &cache).unwrap();
     assert_eq!(backend.rebuild_cache().unwrap(), 2);
     check("warm");
+
+    let args = json!({"template": "builtin:oneline"});
+    let text = server.tool_history(&args).unwrap();
+    let result = server
+        .handle_tools_call(&json!(1), &json!({"name": "history", "arguments": args}))
+        .result
+        .unwrap();
+    assert_eq!(result["content"], json!([{"type": "text", "text": text}]));
 }

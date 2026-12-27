@@ -507,12 +507,19 @@ impl CachedGitBackend {
         Ok(pick.and_then(|uuid| found.into_iter().find(|r| r.id == uuid)))
     }
 
-    /// Read the same collision projection as list without migrating or refreshing the cache.
+    /// History reads its rows from Git and current objects. The auxiliary ID
+    /// projection must not label the entire answer as a cached list response.
     // trace:BUG-3045 | ai:codex
     pub fn snapshot_id_collisions(root: &Path) -> Result<Vec<crate::id_collisions::IdCollision>> {
         let path =
             Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
-        Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)?.id_collisions()
+        let snapshot = Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)?;
+        Self::collision_projection(&snapshot.cache)
+    }
+
+    fn collision_projection(cache: &Cache) -> Result<Vec<crate::id_collisions::IdCollision>> {
+        let rows = cache.id_rows_all()?;
+        Ok(crate::id_collisions::find_id_collisions(rows.iter()))
     }
 
     /// Every ambiguous id in the store, from the cache (one full-table read,
@@ -520,10 +527,7 @@ impl CachedGitBackend {
     // trace:BUG-1535 | ai:claude
     pub fn id_collisions(&self) -> Result<Vec<crate::id_collisions::IdCollision>> {
         self.with_cache_schema_retry("scan id collisions", || {
-            self.tolerant_read(|cache| {
-                let rows = cache.id_rows_all()?;
-                Ok(crate::id_collisions::find_id_collisions(rows.iter()))
-            })
+            self.tolerant_read(Self::collision_projection)
         })
     }
 
