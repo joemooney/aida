@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T17:09:01.538993651Z
+modified_at: 2026-12-27T19:27:09.919605735Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -278,6 +278,23 @@ comments:
   modified_at: 2026-12-27T17:06:09.752254164Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b8f8-9acc-7a21-967e-3920c88f9cf5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD f16e1a7799ead968e9603e23981dbc7d344adccb and the pending native-seat diff against origin/main.
+
+    AC1 [evidence: behavioral-test] forwarded_signals.rs:167 and :239 capture names before delivery and append after the batch. The private-clone, absent-path, directory, concurrent-writer, thousand-target and partial-count fixtures cover startup and delivery. Direct fallback tests and the review probe exercise the affected callers. Raw pidfd and other unreasoned sends remain separate gaps.
+    AC2 [evidence: behavioral-test] standalone_implementer.rs:1896 prints the child and group on stderr. Both split-output fixtures passed. session/headless.rs and proc_identity.rs match main.
+    AC3 [evidence: behavioral-test] lane_salvage.rs:243 names only the cached path. Attribution, lifetime windows, incoming signals and per-target matches are deferred.
+    AC4 [evidence: behavioral-test] forwarded_signals.rs:157 rotates under a try-lock at startup. The seven mutations failed individually, including the stalled Git lookup and early append. A stalled local append can still delay the next cleanup step.
+    AC5 [evidence: behavioral-test] liveness.rs:1333 and :1340 cover strict matching and ESRCH. The numeric mismatch, unreadable child start and solo argv tests passed. No gate or grant code changed.
+
+    The final targeted run passed 21 tests, the CI guard sets passed 58 and 83, and the fast gate passed 51 checks. The initial timeout was corrected. The wider rerun passed 865 with 11 failures and 2 ignored. Eight failures were read-only fixture paths, two were signal disposition tests and one was a contained-config ENOTDIR. The production delta exceeds the 70-line target. The handoff records the sender gaps and remaining deletion tests.
+  created_at: 2026-12-27T19:27:09.919605735Z
+  modified_at: 2026-12-27T19:27:09.919605735Z
+  session_id: 01a2b879c82c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
