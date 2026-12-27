@@ -1,0 +1,34 @@
+id: 01a2b88e-2e8f-7c30-84a1-54b293b2346a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2203
+title: aida ship says when --partial-slice takes the completion away from an open pull request
+description: |
+  ORIGIN (agent, 2026-12-27 10:30): a wish of another project (ho-0da607ac), from a real case there.
+
+  ## What happened
+  In a repair round of an open pull request a lane used `aida ship --partial-slice`, because its brief covered one point only. It meant the round; aida means the spec. The title of the pull request changed without a word from "(STORY-n)" to "(Refs STORY-n)". The approval was then recorded for the pull request only, the spec kept its old "changes requested", and `aida pr ship` refused with "marked drive ... awaiting human/advisor review", which does not name the cause. It cost one more review.
+
+  ## What is wanted
+  `aida ship` says so when a push takes the completion away from an open pull request.
+
+  ## Acceptance
+  - `aida ship --partial-slice` on a branch whose open pull request completes the spec prints one line: the pull request completed <spec> until now and no longer does; in a repair round leave the option out.
+  - The help of `--partial-slice` says that it means the spec, not the round.
+  - Without an open pull request, or when that one does not complete the spec, the output is as today.
+  - One test starts from the command line.
+
+  Not part of it: the text of the refusal in `aida pr ship`.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T17:30:55.503636115Z
+modified_at: 2026-12-27T17:30:55.503636115Z
+req_type: Task
+filed_at:
+  code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
