@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T17:50:53.096972844Z
+modified_at: 2026-12-27T17:50:57.854472451Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3afb7e53
@@ -117,6 +117,14 @@ comments:
   created_at: 2026-12-27T17:49:09.701666641Z
   modified_at: 2026-12-27T17:49:09.701666641Z
   session_id: 01a2b89bb5ca
+- id: 01a2b8a0-8882-7a50-8a0f-ccf00dcd6fb9
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 10:55): PR 6639 lands on a ruling, not on an approval; two criteria are corrected and the rest goes to BUG-3060.
+    Why: the review found that hints of removed commits stay and can refuse a cache answer, that a paused catch-up delays the new commits by one tick, and that more than 1,000 removed commits still lead to a full reset (intended). None of it gives a wrong answer; without the change every such pull throws the whole index away. Full text on the pull request.
+  created_at: 2026-12-27T17:50:57.854472451Z
+  modified_at: 2026-12-27T17:50:57.854472451Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
