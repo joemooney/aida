@@ -680,10 +680,10 @@ impl ReadLimits {
             expire_at_retained_checkpoint: None,
             deadline,
             max_roots: 512,
-            // A larger listing could exhaust a short deadline in the store and
-            // hide messages whose receipts could not be checked.
-            // trace:BUG-2892 | ai:codex
-            max_entries: 16_384,
+            // The deadline bounds a short read. A folder with more entries than
+            // this counts as not read at all, so none of its mail is shown.
+            // trace:BUG-2892 BUG-3047 | ai:claude
+            max_entries: 65_536,
             max_retained_entries: None,
             max_retained_probes: 16_384,
             max_message_bytes: MAX_MESSAGE_BYTES,

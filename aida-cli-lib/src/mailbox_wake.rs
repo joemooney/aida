@@ -200,7 +200,7 @@ mod tests {
         let explicit = check_deadline(explicit_limits, 15);
         assert_eq!(
             (wake.max_entries, wake.max_retained_entries),
-            (16_384, None)
+            (65_536, None)
         );
         assert_eq!(
             (explicit.max_entries, explicit.max_retained_entries),
