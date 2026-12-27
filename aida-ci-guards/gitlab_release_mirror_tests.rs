@@ -32,8 +32,8 @@ curl() {
     case "$url" in
         https://github.com/*)
             printf '%s\n' '0.16.0:4b3dcc1:1' "$BUILD_ID" > aida
-            touch aida-flow aida-porcelain
-            tar -czf "$asset" aida aida-flow aida-porcelain ;;
+            touch aida-flow aida-porcelain aida-server
+            tar -czf "$asset" aida aida-flow aida-porcelain aida-server ;;
         https://api.github.com/*)
             fixture_digest=$(sha256sum "$asset")
             printf '{"tag_name":"%s","assets":[{"name":"%s","state":"uploaded","digest":"sha256:%s"}]}\n' \

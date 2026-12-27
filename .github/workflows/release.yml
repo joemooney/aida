@@ -46,7 +46,10 @@ jobs:
           cp target/${{ matrix.target }}/release/aida-porcelain stage/${{ matrix.name }}/aida-porcelain
           ln -s aida-porcelain stage/${{ matrix.name }}/aida-flow
           chmod +x stage/${{ matrix.name }}/aida stage/${{ matrix.name }}/aida-porcelain
-          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-porcelain aida-flow
+          # Placeholder only because the 0.17.0 upgrader demands the name. trace:BUG-3058 | ai:claude
+          printf '%s\n' '#!/bin/sh' 'echo "aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web." >&2' 'exit 1' > stage/${{ matrix.name }}/aida-server
+          chmod 755 stage/${{ matrix.name }}/aida-server
+          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-porcelain aida-flow aida-server
 
       - name: Upload Unix artifact
         uses: actions/upload-artifact@v5

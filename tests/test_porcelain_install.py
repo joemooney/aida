@@ -159,7 +159,8 @@ class ReleaseInstall(unittest.TestCase):
                         self.assertIn(b'refusing to replace unrelated', result.stderr)
                         self.assertEqual(snapshot(case), before)
 
-    def test_release_archive_contains_multicall_link(self):
+    def build_release_archive(self):
+        """The bundle as the real packaging step of release.yml builds it."""
         workflow = (ROOT / '.github/workflows/release.yml').read_text()
         step = workflow.split('- name: Package Unix release tarball', 1)[1]
         script = step.split('run: |\n', 1)[1].split('\n      - name:', 1)[0]
@@ -171,9 +172,58 @@ class ReleaseInstall(unittest.TestCase):
         for name in ('aida', 'aida-porcelain'):
             (release / name).write_bytes((self.src / name).read_bytes())
         subprocess.run(['bash', '-eu', '-c', script], cwd=self.root, env=self.env, check=True)
-        with tarfile.open(self.root / 'fixture.tar.gz') as tar:
+        return self.root / 'fixture.tar.gz'
+
+    def unpack_release(self, archive=None):
+        unpacked = self.root / 'unpacked'
+        with tarfile.open(archive or self.build_release_archive()) as tar:
+            tar.extractall(unpacked, filter='tar')
+        return unpacked
+
+    # trace:BUG-3058 | ai:claude
+    def test_published_017_upgrader_accepts_the_release_bundle(self):
+        script = ROOT / 'tests/fixtures/upgrade-release-bundle-v0.17.0.sh'
+        result = subprocess.run(['sh', str(script), str(self.unpack_release()), str(self.dest),
+                                 'linux-x86_64'], env=self.env, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_bundle()
+
+    def test_current_installers_leave_the_server_placeholder_out(self):
+        archive = self.build_release_archive()
+        self.src = self.unpack_release(archive)
+        for runner in ('upgrade', 'install.sh'):
+            for old_server in (False, True):
+                with self.subTest(runner=runner, old_server=old_server):
+                    self.dest = self.root / f'{runner}-{old_server}'
+                    self.dest.mkdir()
+                    if old_server:
+                        (self.dest / 'aida-server').write_bytes(b'old server\n')
+                    if runner == 'upgrade':
+                        result = self.run_upgrade()
+                    else:
+                        result = subprocess.run(
+                            ['bash', str(ROOT / 'scripts/install.sh'), '--archive', str(archive),
+                             '--prefix', str(self.dest)], env=self.env, capture_output=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assert_bundle()
+                    server = self.dest / 'aida-server'
+                    if old_server:
+                        self.assertEqual(server.read_bytes(), b'old server\n')
+                    else:
+                        self.assertFalse(server.exists() or server.is_symlink())
+
+    def test_release_members_match_the_gitlab_mirror(self):
+        ci = (ROOT / '.gitlab-ci.yml').read_text()
+        line = next(l for l in ci.splitlines() if l.strip().endswith('> expected-members'))
+        expected = line.split("printf '%s\\n'", 1)[1].split('>', 1)[0].split()
+        self.assertEqual(expected, sorted(expected))
+        with tarfile.open(self.build_release_archive()) as tar:
+            self.assertEqual(sorted(tar.getnames()), expected)
+
+    def test_release_archive_contains_multicall_link(self):
+        with tarfile.open(self.build_release_archive()) as tar:
             self.assertEqual(set(tar.getnames()),
-                             {'aida', 'aida-porcelain', 'aida-flow'})
+                             {'aida', 'aida-porcelain', 'aida-flow', 'aida-server'})
             self.assertTrue(tar.getmember('aida-flow').issym())
             self.assertEqual(tar.getmember('aida-flow').linkname, 'aida-porcelain')
 
