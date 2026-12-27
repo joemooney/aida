@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T00:57:39.175224638Z
-modified_at: 2026-12-27T02:59:38.193703411Z
+modified_at: 2026-12-27T02:59:58.220322236Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -54,6 +54,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3044-review-index-once` at head `812f3ec2be02d757403e518f7eaecc9caf45e5e5`.'
   created_at: 2026-12-27T02:59:38.193699775Z
   modified_at: 2026-12-27T02:59:38.193699775Z
+  session_id: 01a2b520fa9b
+- id: 01a2b570-cc8c-7fb0-9f98-7d6ac276417c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3044-review-index-once` at head `unavailable`.'
+  created_at: 2026-12-27T02:59:58.220319170Z
+  modified_at: 2026-12-27T02:59:58.220319170Z
   session_id: 01a2b520fa9b
 history:
 - id: 01a2b512-845a-7330-ba16-5c9b32b22beb
