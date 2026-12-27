@@ -185,6 +185,7 @@ pub(crate) struct RealPhaseDriver {
     pub(crate) contained: bool,
     pub(crate) json: bool,
     pub(crate) branch: Option<String>,
+    pub(crate) base_branch: Option<String>,
     pub(crate) implementer_lease: Option<String>,
     pub(crate) pr_number: Option<u32>,
     /// BUG-1244: PR proven by phase 1 (or explicitly seeded resume) for this
@@ -705,6 +706,7 @@ impl RealPhaseDriver {
             branch: None,
             implementer_lease: None,
             pr_number: None,
+            base_branch: None,
             phase_done_pr: None,
             phase_done_head: None,
             merge_request_possible: false,

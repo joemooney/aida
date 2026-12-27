@@ -1130,6 +1130,7 @@ impl PhaseDriver for MockPhaseDriver {
         HintContext {
             spec: "TASK-247".to_string(),
             branch: Some("task-247".to_string()),
+            base_branch: None,
             pr_number: self.pr_number,
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),
@@ -4274,10 +4275,33 @@ fn ctx() -> HintContext {
     HintContext {
         spec: "TASK-247".to_string(),
         branch: Some("task-247".to_string()),
+        base_branch: None,
         pr_number: Some(46),
         implementer_session: Some("019e2f423e7c".to_string()),
         ci_run_id: Some("9988776655".to_string()),
         forge: crate::forge::ForgeKind::GitHub,
+    }
+}
+
+// trace:BUG-3050 | ai:codex
+#[test]
+fn bug_3050_behind_base_hint_preserves_main_and_unknown_text() {
+    use crate::forge::ForgeKind;
+    let mut context = ctx();
+    for base in [Some("main"), None, Some("")] {
+        context.base_branch = base.map(String::from);
+        context.forge = ForgeKind::GitHub;
+        assert_eq!(
+            recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+            "PR-46 is approved and green, but its head is behind main, so the drain will \
+             not merge it. Land it through the merge train, which tests it on the current \
+             main first: `aida pr train 46`."
+        );
+        context.forge = ForgeKind::GitLab;
+        assert_eq!(
+            recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+            "PR-46 is behind main. Merge main into the branch, wait for green, and ship again."
+        );
     }
 }
 
@@ -7877,6 +7901,7 @@ impl PhaseDriver for ScenarioDriver {
         HintContext {
             spec: "TASK-247".to_string(),
             branch: Some("task-247".to_string()),
+            base_branch: None,
             pr_number: Some(46),
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),
