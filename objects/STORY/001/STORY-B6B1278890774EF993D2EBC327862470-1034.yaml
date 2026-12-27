@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T22:15:02.648355336Z
+modified_at: 2026-12-27T22:37:52.646851195Z
 req_type: Story
 tags:
 - architecture
@@ -2079,6 +2079,22 @@ comments:
   created_at: 2026-12-27T22:15:02.648334751Z
   modified_at: 2026-12-27T22:15:02.648334751Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b9a7-3501-7033-87ca-a4ed52657cf5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cc9692af56cd827a15d063c40996dff7b3c541d4 and the native pending diff against that base. No untracked files. Refs slice 2a-1 only.
+
+    - AC1 [evidence: behavioral-test] config_cmd_args.rs:97 and config_cmd.rs:6858 remove the clap variant and dispatch. Registry help comparison passed with only the three menu blocks gone. The remaining config commands use the existing dispatch. config_cmd.rs:289 retains plain_label for the permission report.
+    - AC2 [evidence: behavioral-test] scaffold_init.rs:790 prints the note before testing for a terminal. task_3952_init_no_auto_commit.rs:145 uses a fresh repository and null stdin. Restoring the question before the terminal check failed at line 151. The restored code passed the final run.
+    - AC3 [evidence: configuration-validation] The config-trust guard counted 22 config_cmd sites. The registry and vendor inventory use test-only declarations for the retained metadata. The 441 ratchet selections matched.
+    - AC4 [evidence: documentation-inspection] The settings guide and CLI chapters point to config show and .aida/config.toml, including the default-branch constraint. The generated showcase check passed.
+
+    Reviewed exact spellings and whitespace across the palette, help, policy fixture and docs. Checked zero and duplicate note handling, valid durations, invalid strings, both inline-table positions and preservation of sibling settings. The deleted callback removes a write path. The explicit bypass confirmation and adoption checks remain in the shared writers. No changes to authority paths or contract clauses. The first compile identified a shared source-label helper and I restored it. The lane source mount prevented a snapshot write, so I removed the three blocks and verified the generated output against the result. No outstanding defects found in this slice. Full CI and host publication remain pending.
+  created_at: 2026-12-27T22:37:52.646851195Z
+  modified_at: 2026-12-27T22:37:52.646851195Z
+  session_id: 01a2b9753be7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
