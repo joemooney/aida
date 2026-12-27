@@ -189,6 +189,12 @@ comments:
   created_at: 2026-12-27T06:22:31.022354008Z
   modified_at: 2026-12-27T06:22:31.022354008Z
   session_id: 01a2b626bfc0
+- id: 01a2b62b-b5ef-7542-865f-c651f73de8b2
+  author: joe
+  content: 'Advisor ruling for fix round 1 of #6626: the three blocking findings are right and are repaired. A passive look may show fewer mails, never a different state of a mail. After the message phase the whole rest of the allowance is for ownership and receipts; this replaces point g of the sketch. Before a mail is shown, its copies are looked up by file name in every source not fully read.'
+  created_at: 2026-12-27T06:24:07.410809670Z
+  modified_at: 2026-12-27T06:24:07.410809670Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
