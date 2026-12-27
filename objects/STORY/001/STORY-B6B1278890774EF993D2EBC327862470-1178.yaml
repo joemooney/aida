@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T13:15:16.595475026Z
+modified_at: 2026-12-27T13:20:48.323137936Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -67,6 +67,15 @@ comments:
     Why: the report by age exists already in the extension, and deletion has to rest on an archive that was proven first.
   created_at: 2026-12-27T13:15:16.595475026Z
   modified_at: 2026-12-27T13:15:16.595475026Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7a9-31ba-7a31-84fa-38b776530a7e
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:20): brief for PR 1 signed (22db77bb0533); the command is named aida mailbox purge. Two notes for the lane of PR 1: (1) a single mail that changes during the run, for example because somebody reads an old one, must not spoil the whole run: read it again and write the new state once more into the same archive before it is closed; only a second change counts as a difference. If that does not fit the line cap, leave it and name it for PR 2. (2) The report also says how many files stay in total.
+    Why: aida mailbox retention prune exists already and does something else; on a busy project some mail always changes during a run.
+  created_at: 2026-12-27T13:20:48.323137936Z
+  modified_at: 2026-12-27T13:20:48.323137936Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
