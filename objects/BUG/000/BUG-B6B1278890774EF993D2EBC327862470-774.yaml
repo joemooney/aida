@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T17:48:54.079641361Z
+modified_at: 2026-12-27T18:03:49.348349502Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -112,6 +112,13 @@ comments:
     A reference merge (commit 3c632984e95a, `(Refs BUG-3051)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-27T17:02:54.747618251Z
   modified_at: 2026-12-27T17:02:54.747618251Z
+- id: 01a2b8ac-4eb4-7403-91eb-96c43b5a19f0
+  author: joe
+  content: 'Slice 1 tried live on 2026-12-27 in a throwaway project with a home of its own. A seat''s row (source agent-launcher, role product), then an MCP server started inside the same agent process with role implementer and a spec, as a lane does it. Program before the repair (314ba46e06d): the row becomes role implementer with that spec. Installed program with the repair (3c632984e95): the row is touched (last_active_at moves), role stays product, no spec. Together with the earlier trial: a wrong row heals at the next compaction or clear and then stays right. Servers that were started before the installation keep the old program until they end.'
+  created_at: 2026-12-27T18:03:49.348349502Z
+  modified_at: 2026-12-27T18:03:49.348349502Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
