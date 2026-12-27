@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T17:22:11.333369728Z
+modified_at: 2026-12-27T17:26:59.861618786Z
 req_type: Story
 tags:
 - architecture
@@ -43,6 +43,8 @@ tags:
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
 - deferred-comment:finding-hash:52fb3367
+- deferred-comment:finding-hash:5615ce06
+- deferred-comment:finding-hash:6ca40dfb
 - deferred-comment:finding-hash:6cacfcd6
 - deferred-comment:finding-hash:745be0fd
 - deferred-comment:finding-hash:7476d7f5
@@ -1973,6 +1975,30 @@ comments:
   created_at: 2026-12-27T17:22:11.333365728Z
   modified_at: 2026-12-27T17:22:11.333365728Z
   session_id: 01a2b81c46dd
+- id: 01a2b88a-9577-72a2-b7fb-d12613e59a8c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ca40dfb
+
+    from-review:PR-6638
+    Reviewed sha: 165dee4aeb88151d136db7473a93a76b92d59ffd
+
+    STORY-3962 aida-cmdkit/src/cmdkit.rs:70–73, docs/environment-variables.md:254 and the help snapshot advertise a global server address for external commands. The removed server_cmd.rs was the consumer of cli.globals.server. In the surviving code aida --server HOST hello skips top-level dispatch because argv[1] is a flag, nested dispatch rejects the selector, and cli_entry.rs:642–644 only populates the unused field. aida hello --server HOST passes literal arguments and AIDA_SERVER can be inherited. Describe those actual extension inputs or implement and test global forwarding.
+  created_at: 2026-12-27T17:26:59.703362200Z
+  modified_at: 2026-12-27T17:26:59.703362200Z
+  session_id: 01a2b884cdfa
+- id: 01a2b88a-9615-7501-8065-b98a19f0a290
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5615ce06
+
+    from-review:PR-6638
+    Reviewed sha: 165dee4aeb88151d136db7473a93a76b92d59ffd
+
+    STORY-3962 aida-core/README.md:23, aida-core/src/team.rs:6–10 and mailbox.rs:1185–1190 now tell maintainers that aida-web shares this crate and cannot drift. The signed sketch and the separate aida-web/aida-server/Cargo.toml path ../aida-core show that it uses its own fork. Describe the shared on-disk formats and independent copies so changes to this crate are not mistaken for updates to the other project.
+  created_at: 2026-12-27T17:26:59.861615158Z
+  modified_at: 2026-12-27T17:26:59.861615158Z
+  session_id: 01a2b884cdfa
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
