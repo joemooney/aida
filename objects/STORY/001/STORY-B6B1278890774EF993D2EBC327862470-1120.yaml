@@ -8,8 +8,15 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-23T06:05:08.631029361Z
+modified_at: 2026-12-27T13:03:45.783100628Z
 req_type: Story
+comments:
+- id: 01a2b799-979a-7d10-b841-012be6bf4a77
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:02): kept, next in line. Measured again today: 57 to 106 s of processor time for each run, every 10 minutes, against 1 to 2 s in three other projects. First slice: measure each job and print it, then remove or slow the dearest. No new daemon.'
+  created_at: 2026-12-27T13:03:45.783100628Z
+  modified_at: 2026-12-27T13:03:45.783100628Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
