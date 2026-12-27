@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:23.973602186Z
-modified_at: 2026-12-24T23:58:54.543092373Z
+modified_at: 2026-12-27T13:04:08.220041670Z
 req_type: Story
 tags:
 - agent
@@ -61,6 +61,12 @@ comments:
     Decision: STORY-4417 and STORY-4420 rejected. STORY-4418 stays Draft with one narrow purpose: Antigravity has no git or advisor guard on its tool calls today; feed its calls to the EXISTING guard scripts, refuse when the guard fails, at most 300 lines. The branch and its worktree are kept, nothing was deleted.
   created_at: 2026-12-24T23:58:54.543092373Z
   modified_at: 2026-12-24T23:58:54.543092373Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b799-ef44-7d72-9be1-55b2ed1e9154
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:02): stays a draft. No implementation lanes run with this vendor now. If only diagnostics are wanted, `aida hooks list` and `doctor` belong in an extension.'
+  created_at: 2026-12-27T13:04:08.220041670Z
+  modified_at: 2026-12-27T13:04:08.220041670Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a29001-a31d-7b11-876b-b87385d7db53
