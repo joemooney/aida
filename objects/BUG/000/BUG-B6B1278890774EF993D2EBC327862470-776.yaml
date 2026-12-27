@@ -19,8 +19,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-27T20:58:15.997006897Z
+modified_at: 2026-12-27T21:50:07.520769810Z
 req_type: Bug
+comments:
+- id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17b5e7b1f775c43969bcbff0b590ffe059d928e3 and the native working diff including the new test file. The merge-base diff is empty before host commit.
+    AC1: [evidence: behavioral-test] bounded_process.rs:143 and init_cmd.rs:795 share the bounded spawn. bug_3053_init_probes.rs:45 and :129 count attempts after timeout, missing and nonzero exits. The temporary one-change variants caught all nine regressions. The preserved legacy stderr is exercised at :144.
+    AC2: [evidence: behavioral-test] init_cmd.rs:973 and :1018 use the registered aliases and the final suggestions. Tests at :45 and :174 cover zero, one and multiple failures, mixed-case default vendor, alias recovery and one non-TTY note. The built CLI retained the saved list on re-init. Editing enabled in the project configuration added the vendor. The test at :230 covered both outcomes at the opt-in MCP gate in init_cmd.rs:2277.
+    The quoted list parses as one argument. The outer caller passes the list explicitly to the inner caller. The report and doctor paths consume silent probes. Each program has two bounded attempts per check, with a separate check for opted-in MCP. The initial fixture needed quoted parentheses in its log filename. The baseline binary reproduced the old warning. The rebuilt CLI passed the regression.
+    AC3–5 remain for part 2. The diff has no authority or contract changes. The existing registration opt-in still gates both MCP calls.
+  created_at: 2026-12-27T21:50:07.520769810Z
+  modified_at: 2026-12-27T21:50:07.520769810Z
+  session_id: 01a2b94b6668
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b94b-a587-76a0-a942-6693095651dd
   author: aida-session-start
