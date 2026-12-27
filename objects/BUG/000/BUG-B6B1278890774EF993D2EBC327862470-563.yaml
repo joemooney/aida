@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-10T21:49:43.646027111Z
+modified_at: 2026-12-27T12:59:36.249006577Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -372,6 +372,15 @@ comments:
   modified_at: 2026-12-10T21:49:43.646027111Z
   session_id: 01a261e7-b650-70b3-abab-bde51b020411
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b795-c8b1-7ad2-ae9a-2ad3c0886bd6
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 05:59): dropped, the failure no longer happens.
+    Why: 0 occurrences of 'cannot bind fast gate'; the last one was on 2026-12-05. Evidence: 1,156 lane logs of 2026-12-11 to 12-27 on the lane host, searched for the failure text.
+    If it returns: a new bug with the log; first slice only reports why the clone probe failed.
+  created_at: 2026-12-27T12:59:36.249006577Z
+  modified_at: 2026-12-27T12:59:36.249006577Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
