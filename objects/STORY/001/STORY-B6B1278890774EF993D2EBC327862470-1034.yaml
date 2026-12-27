@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T16:20:20.045077494Z
+modified_at: 2026-12-27T17:09:56.746621221Z
 req_type: Story
 tags:
 - architecture
@@ -1944,6 +1944,23 @@ comments:
     A reference merge (commit 314ba46e06d1, `(Refs STORY-3962)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-27T16:20:20.045056Z
   modified_at: 2026-12-27T16:20:20.045056Z
+- id: 01a2b87a-f9f7-7890-b5be-28bbb60e712f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 314ba46e06d12ec3c600d939ccddc08f64360375 and the native working diff against HEAD. The merge-base diff and untracked list were empty. Slice 1b covers the server extraction. Other slices remain open.
+
+    AC1 [evidence: configuration-validation] Cargo.toml and Cargo.lock omit the retired packages. Both production checks and CLI build passed. The searches found only retired code, unrelated clients, inventory, and historical references. The release mirror and CI guards passed.
+    AC2 [evidence: behavioral-test] dev_build_tests.rs:1189 exercises old inventories, linking, promotion and rollback. The separate copy and refusal probes failed at lines 1208 and 1201. I checked that unexpected inventory members still refuse and that the old server never enters a new snapshot.
+    AC3 [evidence: behavioral-test] story_1641_external_subcommands.rs:455 checks success, one notice and original bytes. Removal and refusal failed lines 508 and 506 independently. The offline installer test checks a dangling link. Both upgrade paths inspect the directory entry without following it.
+    AC4 [evidence: documentation-inspection] The October record matches 891a916 plus the dated note. The showcase generator passed. The archive checker verifies retired paths against the pinned base, preserving the old evaluation. The CLI keeps the external command address option and reserves retired companion names.
+    AC5 [evidence: manual-inspection] 118 files changed, 349 insertions, 21251 deletions. CLI library Rust lines fell from 1334514 to 1332484. The 51 fast gates passed. The 58 CI guards, 63 gate tests, 83 registry and environment tests, and final integration and library tests passed.
+
+    Probes covered names, legacy JSON, old and current bundle layouts, missing companions, links and rollback. The only gate changes drop two retired paths. The writer scan still recognizes old processes. I fixed stale smoke test callers, the CI tier table, the archived link check and help wrapping. Full CI remains pending. The native declaration holds search excerpts because the raw output exceeds its 16 KiB limit. Full output is in /tmp/story3962-searches.md.
+  created_at: 2026-12-27T17:09:56.746621221Z
+  modified_at: 2026-12-27T17:09:56.746621221Z
+  session_id: 01a2b81c46dd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
