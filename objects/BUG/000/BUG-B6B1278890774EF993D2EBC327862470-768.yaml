@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T05:23:10.526475505Z
+modified_at: 2026-12-27T05:24:22.922688883Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -227,6 +227,12 @@ comments:
   content: 'Advisor ruling for fix round 2: both blocking findings of the review of 85a0f336 are repaired, nothing else. Without collision evidence (cache absent or unreadable) every row keeps its native ID; this replaces ''do then what aida list does'' from round 1.'
   created_at: 2026-12-27T05:23:10.526475505Z
   modified_at: 2026-12-27T05:23:10.526475505Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b5f5-0284-7883-9df7-000f3e02caf7
+  author: joe
+  content: 'Advisor ruling: PR 6622: repair exactly the two blocking findings; without evidence show native IDs'
+  created_at: 2026-12-27T05:24:22.788066529Z
+  modified_at: 2026-12-27T05:24:22.788066529Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
