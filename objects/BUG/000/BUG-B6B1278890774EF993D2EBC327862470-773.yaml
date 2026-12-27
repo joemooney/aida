@@ -8,12 +8,12 @@ description: |
   ## Acceptance Criteria
   - [ ] The hint names the base branch of the pull request.
   - [ ] For a pull request to `main` the text stays as it is.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:48:16.498274980Z
-modified_at: 2026-12-27T13:03:37.236169771Z
+modified_at: 2026-12-27T13:03:43.824886194Z
 req_type: Bug
 comments:
 - id: 01a2b799-7648-7440-8857-c6c1f93ec213
@@ -22,6 +22,15 @@ comments:
   created_at: 2026-12-27T13:03:37.236169771Z
   modified_at: 2026-12-27T13:03:37.236169771Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+history:
+- id: 01a2b799-8ed0-7e20-b457-38bb017cbc1c
+  author: joe
+  timestamp: 2026-12-27T13:03:43.824879390Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
