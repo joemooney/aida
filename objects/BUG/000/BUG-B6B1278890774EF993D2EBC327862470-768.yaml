@@ -12,12 +12,12 @@ description: |
   - [x] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
   - [x] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
   - [x] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:48:15.757283088Z
+modified_at: 2026-12-27T08:48:33.131738903Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -377,6 +377,12 @@ comments:
   created_at: 2026-12-27T08:48:15.757279042Z
   modified_at: 2026-12-27T08:48:15.757279042Z
   session_id: 01a2b6ad19ae
+- id: 01a2b6af-f070-70c2-8f7d-0242d5afecb9
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-27T08:48:33.392594468Z
+  modified_at: 2026-12-27T08:48:33.392594468Z
+  session_id: 01a2b6ad19ae
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
@@ -530,6 +536,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2b6af-f070-70c2-8f7d-0231a28dc967
+  author: aida-orchestrator
+  timestamp: 2026-12-27T08:48:33.392591249Z
+  session_id: 01a2b6ad19ae
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
@@ -541,3 +555,17 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 1c5ff623abfd612f2ae60c9bef79d50265d8017b
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for BUG-3045, round 3. I reviewed the full 52,980-byte diff from main 9fb2f2f2b76de138b307fe890ec009d288414200 to landed tree 1ca314bb81e161e526d8763ee2dce63f773b469e, which matches the original head's tree. CI pending at review time. Source review and supplied test evidence only. The manual claim replaced the launcher's existing same-head claim.
+
+    FAIL AC1. A readable cache predating a second BUG-34 claimant lets MCP history label both specs BUG-34. The deleted-owner case also produces duplicate labels after a rebuild. Main prints distinct native IDs in both cases. The current object lookup and snapshot collision scan use different sets of owners. The cold, invalid and warmed fixtures cover other cache states. The empty progression now checks its header even without events.
+    PASS AC2. Flow and digest size the human ID column from displayed labels. PASS AC3. The CLI fixture covers unagreed, deleted and empty results. PASS AC4. Native id and spec_id remain intact and short_id is additive. The ambiguous display value is covered in AC1. PASS AC5. The author supplied 20 and 5,000 row timings. The 1,000-event fixture checks 50 current reads and one scan, with a reported 4.45-second run. PASS AC6. The CLI tests exercise --opened, --shipped and --digest.
+
+    Previous head 8f293c97ff5cc9e1d67dd9724c7e201425fd283a already failed both collision scenarios and carried the completing title and implementation subjects. Only the performance fixture changed since then. The new head subject also claims completion. If landing partially, use Refs and have the advisor restore BUG-3045 from done to in-progress under BUG-2696.
+  recovery_hint: address the review findings, move BUG-3045 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-27T08:48:33.131738903Z
