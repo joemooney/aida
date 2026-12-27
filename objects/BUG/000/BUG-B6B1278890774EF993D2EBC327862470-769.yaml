@@ -17,8 +17,24 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:50:58.966555624Z
-modified_at: 2026-12-27T09:17:29.264454855Z
+modified_at: 2026-12-27T10:25:00.709073811Z
 req_type: Bug
+comments:
+- id: 01a2b708-3f8b-7f63-87fd-a7e8e36851bf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 048a6dec143ff8d274ac5ef5fa7cece623fb927e and the native working tree. The origin/main range was empty before host publication. No untracked additions.
+    AC1: [evidence: behavioral-test] ci_freshness.rs:57 and :89 render both remedies. task_1287_label_only_merge_hold.rs:575, :609 and :632 exercised GitLab before CI, after CI and on a failed fetch. All three returned 26. real_phase_driver_wiring_tests.rs:3107 and auto_complete_tests.rs:4286 cover the drain.
+    AC2: [evidence: behavioral-test] story_2401_ci_digest_tests.rs:53 compares both complete GitHub messages including the override suffix. The indeterminate configuration at :106 retained the old fetch text. Always and never suggesting the train independently failed the matrix.
+    AC3: [evidence: behavioral-test] pr_cmd_args.rs:261 and :320 passed the full rendered help comparison. The lane mounted the generated path read-only, so I updated the three snapshot entries directly.
+    AC4: [evidence: behavioral-test] The matrix covers each forge, equal and unequal digests, missing evidence, current heads and both override settings. The train module runs as pr_train::tests.
+    Probes: pr_train.rs:6373 uses the train command’s existing forge_refusal. Checked resolution distinguishes a missing forge from malformed configuration. The same display flag reaches both preflights and the drain. ci_gate.rs:236 returns early for non-GitHub projects. The display flag feeds neither the refusal kind nor any authority decision. No new gate imports, fields, stored formats, loops or authority paths. The CLI test uses a local bare remote and fake glab. No live forge was contacted. The guard caught a relocated PATH read and a fixture push without maintenance flags. I migrated the read to Environment::capture, pruned the exact entry and added the flags.
+    Validation: 51 fast gates including cargo fmt passed. Ratchets matched 441 tests. Portability, 11 structural and 21 execution-context tests passed. Production check and CLI build passed. CI guards 58 passed, gate paths plus registry and environment 83 passed, digest plus drain 11 passed, train 229 passed, CLI 3 passed. Final bug_3046 library job j20261227T102221092-2-0-8049c3e6367b ran 4 tests, all passed. All final runs exited 0.
+  created_at: 2026-12-27T10:25:00.709073811Z
+  modified_at: 2026-12-27T10:25:00.709073811Z
+  session_id: 01a2b6c9a85e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b6c9-e6e0-7bf2-9365-5e3640eaac7d
   author: aida-session-start
