@@ -835,6 +835,7 @@ fn history_shows_current_short_ids_and_preserves_json_identity() {
     append_yaml(&store, "BUG", &ids[0], "agreed_id: BUG-3044\n");
     std::fs::remove_file(store.join(format!("objects/BUG/000/{}.yaml", ids[2]))).unwrap();
     commit_at(&store, "assign and delete", "2025-03-07T10:00:00Z");
+    ok("cache rebuild", &aida(&fx, &["cache", "rebuild"], &[]));
     warm(&fx);
 
     let run = |mode: &[&str], format: &str, extra: &[&str]| {
@@ -944,6 +945,29 @@ fn history_collision_keeps_the_native_owner_and_relabels_the_other_holder() {
             }
         }
     }
+    let comments = |format| {
+        let out = aida(
+            &fx,
+            &["history", "BUG-2-081", "--comments", "--format", format],
+            &[],
+        );
+        let stdout = ok("empty progression", &out);
+        if format == "human" {
+            stderr(&out)
+        } else {
+            stdout
+        }
+    };
+    let human = comments("human");
+    let toon = comments("toon");
+    let doc: serde_json::Value = serde_json::from_str(&comments("json")).unwrap();
+    assert_eq!(doc["events"], serde_json::json!([]));
+    assert!(
+        human.contains("no matching history for BUG-2-081")
+            && toon.contains("\nid: BUG-2-081\n")
+            && doc["short_id"] == "BUG-2-081",
+        "{human}\n{toon}\n{doc}"
+    );
 }
 
 // trace:BUG-3045 | ai:codex
@@ -969,6 +993,7 @@ fn progression_fixture() -> Fixture {
         .unwrap();
         commit_at(&store, status, modified);
     }
+    ok("cache rebuild", &aida(&fx, &["cache", "rebuild"], &[]));
     warm(&fx);
     fx
 }

@@ -977,8 +977,7 @@ fn run_single_spec_progress(
 
     // trace:BUG-3045 | ai:codex
     let (current_status, title, mut short_id) = current_snapshot(store_path, id);
-    let header = filtered.first().map(|_| (id, &mut short_id));
-    relabel(store_path, header);
+    relabel(store_path, [(id, &mut short_id)]);
     for event in &mut filtered {
         event.short_id.clone_from(&short_id);
     }
@@ -2219,7 +2218,12 @@ pub(crate) fn relabel<'a>(store: &Path, rows: impl IntoIterator<Item = (&'a str,
     }
     #[cfg(test)]
     COLLISION_SCANS.with(|n| n.set(n.get() + 1));
-    let collisions = aida_core::CachedGitBackend::snapshot_id_collisions(store).unwrap_or_default();
+    let Ok(collisions) = aida_core::CachedGitBackend::snapshot_id_collisions(store) else {
+        for (id, short_id) in rows {
+            *short_id = aida_core::node_alias::display_spec_id(id);
+        }
+        return;
+    };
     let moved = aida_core::id_collisions::relabel_to_native(&collisions);
     let candidates = collisions.iter().flat_map(|c| &c.candidates);
     let ids: std::collections::HashSet<_> = candidates

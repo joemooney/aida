@@ -1694,8 +1694,12 @@ fn run_single_spec_with_no_history_at_all_is_an_error() {
 // trace:BUG-3045 | ai:codex
 #[test]
 fn history_reads_each_current_object_once_for_5000_events() {
+    use aida_core::CachedGitBackend;
+
     let tmp = tempfile::tempdir().unwrap();
-    let store = tmp.path();
+    let store = &tmp.path().join("store");
+    std::fs::create_dir(store).unwrap();
+    std::fs::write(store.join("metadata.yaml"), "{}\n").unwrap();
     let git = |args: &[&str]| {
         let output = crate::test_git::git_command()
             .current_dir(store)
@@ -1716,13 +1720,21 @@ fn history_reads_each_current_object_once_for_5000_events() {
             let agreed = if round == 99 { 1000 + n } else { n };
             std::fs::write(
                 objects.join(format!("{id}.yaml")),
-                format!("spec_id: {id}\nagreed_id: BUG-{agreed}\nstatus: {status}\n"),
+                format!(
+                    "id: 00000000-0000-4000-8000-{n:012}\nspec_id: {id}\nagreed_id: BUG-{agreed}\n\
+                         title: History\nreq_type: Bug\npriority: Medium\nstatus: {status}\n\
+                         description: ''\nowner: ''\nfeature: Uncategorized\n\
+                         created_at: 2025-03-06T10:00:00Z\nmodified_at: 2025-03-06T10:00:00Z\n"
+                ),
             )
             .unwrap();
         }
         git(&["add", "-A"]);
         git(&["commit", "-q", "-m", "flip"]);
     }
+    let cache = CachedGitBackend::default_cache_path(store);
+    let backend = CachedGitBackend::open(store, &cache).unwrap();
+    assert_eq!(backend.rebuild_cache().unwrap(), 50);
     let opts = HistoryOpts {
         limit: 5000,
         ..base_opts()

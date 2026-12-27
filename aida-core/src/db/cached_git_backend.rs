@@ -123,11 +123,16 @@ impl CachedGitBackend {
     /// when the cache is cold, behind, or another refresher is failing.
     // trace:BUG-2466 | ai:codex
     pub fn with_inner_stale_snapshot(inner: GitBackend, cache_path: &Path) -> Result<Self> {
+        Self::with_stale_cache(inner, cache_path, true)
+    }
+
+    // trace:BUG-3045 | ai:codex
+    fn with_stale_cache(inner: GitBackend, cache_path: &Path, allow_empty: bool) -> Result<Self> {
         // Reserve time for explicit linkage (1.2 s) and rendering within the
         // 5 s ceiling; opening the snapshot also consumes this shared allowance.
         let deadline = std::time::Instant::now()
             + super::cache::read_fallback_scan_budget().min(std::time::Duration::from_secs(3));
-        let cache = Cache::open_stale_snapshot(cache_path)?;
+        let cache = Cache::open_stale_snapshot(cache_path, allow_empty)?;
         Ok(Self {
             inner,
             cache,
@@ -507,7 +512,7 @@ impl CachedGitBackend {
     pub fn snapshot_id_collisions(root: &Path) -> Result<Vec<crate::id_collisions::IdCollision>> {
         let path =
             Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
-        Self::with_inner_stale_snapshot(GitBackend::open_existing(root)?, &path)?.id_collisions()
+        Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)?.id_collisions()
     }
 
     /// Every ambiguous id in the store, from the cache (one full-table read,
