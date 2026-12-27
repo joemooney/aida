@@ -1,0 +1,40 @@
+id: 01a2b89f-7228-71a1-8fda-f1d9ea107d38
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-783
+agreed_id: BUG-3060
+title: The history index keeps clock and merge hints of commits it took out after a rebase
+description: |
+  ORIGIN (agent, 2026-12-27 10:52): findings of the review of PR 6639 (BUG-3052), put into a follow-up by a ruling.
+
+  ## What happens
+  Since BUG-3052 a rebased end of the store history is taken out of the index and the new end is added. Three things stay behind:
+  1. `skew` keeps the entries of removed commits, and `merge_region_ts` the times of removed merges. They never give a wrong answer, but `aida history` can then show the digest with the note "cannot vouch for the order of this window" where an index built from nothing shows the status changes. It lasts until the window no longer reaches those commits.
+  2. If catching up in the foreground had been paused after failures (`catch_up_stalled_at`), the background tick after a rollback appends nothing in that run; the next tick does.
+  3. A failure while appending in the background is counted as one of the foreground.
+
+  ## What is wanted
+  A repaired index behaves like one built from nothing, also for these cases.
+
+  ## Proposal
+  - Before the rollback: if a removed commit is a merge, or is named in `skew`, do the full reset as before BUG-3052. (Such commits are rare at the unpushed end.)
+  - `catch_up_background_at` calls the rollback itself and goes on in its own loop with the base as the tip; `ensure_fresh` no longer has to return a number.
+
+  ## Acceptance
+  - After replacing a commit with a wrong clock, and after replacing a merge, the flow view equals the one of an index built from nothing.
+  - With catching up paused, one background tick after a rebase removes the old end and appends the new one.
+  - A failed append in the background does not change the foreground's counter.
+  - The pull request deletes more program lines than it adds, or says why not.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T17:49:46.920721896Z
+modified_at: 2026-12-27T17:49:46.920721896Z
+req_type: Bug
+filed_at:
+  code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
