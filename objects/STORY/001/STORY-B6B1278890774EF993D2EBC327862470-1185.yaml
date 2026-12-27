@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-27T13:18:54.837892981Z
+modified_at: 2026-12-27T13:19:05.546925947Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -76,6 +76,15 @@ comments:
     Why: the entry in the person's own file is the permission; a second list would add nothing. Starts after BUG-3051 and the mail archive.
   created_at: 2026-12-27T13:18:49.664680370Z
   modified_at: 2026-12-27T13:18:49.664680370Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7a7-a0cd-7230-ab66-98704eda7ce7
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:18): correction of condition 2: never writable for everybody; writable for the group only if it is the person's own primary group with the same name as the user. An existing check of aida is reused if there is one. A test with mode 775 and the private group must run the job.
+    Why: that is the default of Ubuntu.
+  created_at: 2026-12-27T13:19:05.546925947Z
+  modified_at: 2026-12-27T13:19:05.546925947Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
