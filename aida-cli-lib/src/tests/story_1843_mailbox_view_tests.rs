@@ -1841,6 +1841,26 @@ fn bug2986_retained_names_bound_the_probes() {
     limits.max_retained_entries = Some(4); // the folder `k` and its three generations
     assert!(partial(&[], &limits), "d) names past the entry budget");
     assert_eq!(list(&[("kept", "advisor")], &limits), (kept.0, true));
+
+    // A name ending in `.JSON` does not use up the only probe.
+    // trace:BUG-3032 | ai:claude
+    let one = mail_repo();
+    let dir = ".git/aida/mail-lifecycle/retained/k/g/data/.deliveries";
+    let dir = one.main.join(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.JSON"), "{}").unwrap();
+    std::fs::write(
+        dir.join("b.json"),
+        record("b", std::slice::from_ref(&holder)),
+    )
+    .unwrap();
+    crate::mailbox_store::record_seen(&one.main, &holder.receipt_key(), &["b"]).unwrap();
+    let ctx = MailboxContext::resolve_or_local(&one.main, Some(&one.store)).unwrap();
+    let mut limits = crate::mailbox_view::explicit_limits();
+    limits.max_retained_probes = 1;
+    let seats = [("a", "advisor"), ("b", "advisor")];
+    let result = seat_list_reads(&ctx, seats.into(), &limits);
+    assert_eq!(result, (["b".to_string()].into(), false));
 }
 
 // The template-managed Codex hook runs the mail notice before every turn,

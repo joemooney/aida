@@ -2260,8 +2260,11 @@ pub fn seat_list_reads(
         });
     // Only a complete listing can rule out a retained record.
     // trace:BUG-2986 STORY-4555 | ai:codex
-    let named =
-        (retained.as_ref()).and_then(|r| r.ids(&mut budget).inspect_err(|_| partial = true).ok());
+    let named = (retained.as_ref()).and_then(|r| {
+        r.ids(exact_stem, &mut budget)
+            .inspect_err(|_| partial = true)
+            .ok()
+    });
     // trace:BUG-2986 | ai:codex
     let ordered = [true, false].into_iter().flat_map(|explicit| {
         seats
@@ -2740,7 +2743,7 @@ fn delivery_gates(
                 // trace:BUG-3032 | ai:claude
                 let limit = budget.limit;
                 let named = retained
-                    .ids(budget)
+                    .ids(record_stem, budget)
                     .and_then(|named| budget.check_retained_deadline().map(|()| named))
                     .map(lower_case_names)
                     .unwrap_or_else(|_| {
@@ -2925,8 +2928,13 @@ impl RetainedDeliveries {
     }
 
     /// The message IDs with a retained sidecar: each folder listed once.
-    // trace:BUG-2986 | ai:claude
-    fn ids(&self, budget: &mut Budget) -> Result<HashSet<String>, SourceErrorCode> {
+    /// `stem` decides which file names count.
+    // trace:BUG-2986 BUG-3032 | ai:claude
+    fn ids(
+        &self,
+        stem: fn(&[u8]) -> Option<&[u8]>,
+        budget: &mut Budget,
+    ) -> Result<HashSet<String>, SourceErrorCode> {
         #[cfg(test)]
         if FAIL_RETAINED_LISTING.get() {
             return Err(SourceErrorCode::Unreadable);
@@ -2934,7 +2942,7 @@ impl RetainedDeliveries {
         let mut ids = HashSet::new();
         for dir in &self.dirs {
             let names = budget.retained_names(dir)?;
-            let stems = names.iter().filter_map(|name| record_stem(name));
+            let stems = names.iter().filter_map(|name| stem(name));
             ids.extend(stems.map(|stem| String::from_utf8_lossy(stem).into_owned()));
         }
         Ok(ids)
@@ -3014,6 +3022,13 @@ fn read_sidecars(
         );
     }
     Ok(out)
+}
+
+/// The message ID of a file ending in exactly `.json`: a further name could
+/// use up the last lookup of `aida mailbox list`.
+// trace:BUG-3032 | ai:claude
+fn exact_stem(name: &[u8]) -> Option<&[u8]> {
+    name.strip_suffix(b".json")
 }
 
 /// The message ID a record file is named after. The ending counts in any
