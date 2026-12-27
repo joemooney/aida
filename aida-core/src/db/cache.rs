@@ -1601,10 +1601,11 @@ impl Cache {
     }
 
     /// A pinned, stale-OK projection for single-spec reads. Never creates,
-    /// migrates, heals or refreshes the on-disk cache. An unavailable projection
-    /// becomes an empty in-memory index; callers still read canonical objects.
+    /// migrates, heals or refreshes the on-disk cache. Single-spec readers can
+    /// opt into an empty in-memory index and still read canonical objects.
     // trace:BUG-2466 | ai:codex
-    pub(crate) fn open_stale_snapshot(path: &Path) -> Result<Self> {
+    // trace:BUG-3045 | ai:codex
+    pub(crate) fn open_stale_snapshot(path: &Path, allow_empty: bool) -> Result<Self> {
         let opened = (|| -> Result<Connection> {
             let conn =
                 Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
@@ -1618,6 +1619,7 @@ impl Cache {
         })();
         let conn = match opened {
             Ok(conn) => conn,
+            Err(err) if !allow_empty => return Err(err),
             Err(_) => {
                 let conn = Connection::open_in_memory()?;
                 conn.execute_batch(SCHEMA_SQL)?;

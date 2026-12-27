@@ -6351,3 +6351,111 @@ fn bug_2500_mcp_waiting_rework_refuses_before_writes_and_keeps_reviewer_route() 
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].for_role.as_deref(), Some("reviewer"));
 }
+
+// trace:BUG-3045 | ai:codex
+fn history_server_fixture(bugs: &[(&str, &str, &str)]) -> tempfile::TempDir {
+    let dir = tempdir().unwrap();
+    let store = dir.path().join("store");
+    let objects = store.join("objects/BUG/000");
+    std::fs::create_dir_all(&objects).unwrap();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(&store)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "history@example.com"]);
+    git(&["config", "user.name", "History"]);
+    git(&["config", "commit.gpgsign", "false"]);
+    std::fs::write(store.join("metadata.yaml"), "{}\n").unwrap();
+    for (id, agreement, title) in bugs {
+        let uuid = uuid::Uuid::new_v4();
+        std::fs::write(
+            objects.join(format!("{id}.yaml")),
+            format!(
+                "id: {uuid}\nspec_id: {id}\nagreed_id: {agreement}\ntitle: {title}\n\
+                     req_type: Bug\nstatus: Draft\npriority: Medium\n\
+                     description: ''\nowner: ''\nfeature: Uncategorized\n\
+                     created_at: 2025-03-06T10:00:00Z\nmodified_at: 2025-03-06T10:00:00Z\n"
+            ),
+        )
+        .unwrap();
+    }
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "file bug"]);
+    dir
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn story_1650_history_status_flow_mcp_events_false() {
+    let dir = history_server_fixture(&[("BUG-2-081", "BUG-3044", "Progress")]);
+    let store = dir.path().join("store");
+    let cache = aida_core::CachedGitBackend::default_cache_path(&store);
+    let backend = aida_core::CachedGitBackend::open(&store, &cache).unwrap();
+    assert_eq!(backend.rebuild_cache().unwrap(), 1);
+    backend.cache().set_source_head_sha("older").unwrap();
+    let storage = Storage::new(&store);
+    let server = McpServer::new(&storage, dir.path().to_path_buf());
+    let result = server.tool_history(&json!({"events": false})).unwrap();
+    let doc: Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(doc["count"], 1, "{doc}");
+    assert_eq!(doc["events"][0]["id"], "BUG-2-081");
+    assert_eq!(doc["events"][0]["short_id"], "BUG-3044");
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn story_1650_history_status_flow_mcp_collision_evidence() {
+    use aida_core::db::CachedGitBackend;
+
+    let dir = history_server_fixture(&[
+        ("BUG-34", "BUG-34", "Owner"),
+        ("BUG-2-081", "BUG-34", "Holder"),
+    ]);
+    let store = dir.path().join("store");
+    let cache = CachedGitBackend::default_cache_path(&store);
+    let storage = Storage::new(&store);
+    let server = McpServer::new(&storage, dir.path().to_path_buf());
+    let check = |state: &str| {
+        let lines = server
+            .tool_history(&json!({"template": "builtin:oneline"}))
+            .unwrap();
+        let doc: Value = serde_json::from_str(&server.tool_history(&json!({})).unwrap()).unwrap();
+        assert_eq!(doc["count"], 2, "{state} {doc}");
+        for (id, title) in [("BUG-34", "Owner"), ("BUG-2-081", "Holder")] {
+            assert!(
+                lines
+                    .lines()
+                    .any(|line| line.contains(title) && line.contains(id))
+                    && doc["events"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|row| row["id"] == id && row["short_id"] == id),
+                "{state} {lines}\n{doc}"
+            );
+        }
+    };
+    assert!(!cache.exists());
+    check("cold");
+    assert!(!cache.exists());
+    std::fs::write(&cache, "invalid database").unwrap();
+    check("unreadable");
+    assert_eq!(std::fs::read_to_string(&cache).unwrap(), "invalid database");
+    std::fs::remove_file(&cache).unwrap();
+    let backend = CachedGitBackend::open(&store, &cache).unwrap();
+    assert_eq!(backend.rebuild_cache().unwrap(), 2);
+    check("warm");
+
+    let args = json!({"template": "builtin:oneline"});
+    let text = server.tool_history(&args).unwrap();
+    let result = server
+        .handle_tools_call(&json!(1), &json!({"name": "history", "arguments": args}))
+        .result
+        .unwrap();
+    assert_eq!(result["content"], json!([{"type": "text", "text": text}]));
+}

@@ -5,6 +5,7 @@ use super::*;
 fn digest_row(spec_id: &str, ts: &str) -> DigestRow {
     DigestRow {
         spec_id: spec_id.to_string(),
+        short_id: spec_id.to_string(),
         req_type: "BUG".to_string(),
         status: "Approved".to_string(),
         title: String::new(),
@@ -317,7 +318,8 @@ fn digest_resolves_current_yaml_across_shards() {
     assert_eq!(shard1.title, "shard one bug");
 
     // A genuinely deleted / never-written id still renders "(deleted)".
-    let (status, title, modified_at) = read_current(&root.join("objects/BUG/000/BUG-999.yaml"));
+    let (status, title, modified_at, _) =
+        read_current(&root.join("objects/BUG/000/BUG-999.yaml"), "BUG-999");
     assert_eq!(status, "(deleted)");
     assert_eq!(title, "");
     assert_eq!(modified_at, None);
@@ -1231,6 +1233,7 @@ fn format_event_body_renders_authority_clause() {
         timestamp: "2026-05-04 12:00".into(),
         author: "joe".into(),
         spec_id: "FR-1".into(),
+        short_id: "FR-1".into(),
         req_type: "FR".into(),
         kind: EventKind::StatusChange {
             from: "Approved".into(),
@@ -1269,6 +1272,7 @@ fn diff_status_emits_one_event() {
         timestamp: human_timestamp(&commit.iso_timestamp),
         author: "joe".into(),
         spec_id: "FR-1".into(),
+        short_id: "FR-1".into(),
         req_type: "FR".into(),
         kind,
     };
@@ -1328,6 +1332,7 @@ fn event_record_exposes_structured_status_change() {
         timestamp: "2026-05-24 10:00".into(),
         author: "codex".into(),
         spec_id: "TASK-538".into(),
+        short_id: "TASK-538".into(),
         req_type: "TASK".into(),
         kind: EventKind::StatusChange {
             from: "Approved".into(),
@@ -1360,6 +1365,7 @@ fn diff_tags_set_semantics() {
         timestamp: "x".into(),
         author: "joe".into(),
         spec_id: "FR-1".into(),
+        short_id: "FR-1".into(),
         req_type: "FR".into(),
         kind,
     };
@@ -1391,6 +1397,7 @@ fn comment_added_uses_last_author() {
         timestamp: "x".into(),
         author: "joe".into(),
         spec_id: "FR-1".into(),
+        short_id: "FR-1".into(),
         req_type: "FR".into(),
         kind,
     };
@@ -1682,4 +1689,125 @@ fn run_single_spec_with_no_history_at_all_is_an_error() {
         format!("{err:#}").to_lowercase().contains("not found"),
         "expected a not-found error, got: {err:#}"
     );
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_reads_each_current_object_once_for_1000_events() {
+    use aida_core::CachedGitBackend;
+
+    const ROUNDS: usize = 20;
+    const OBJECTS: usize = 50;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let store = &tmp.path().join("store");
+    std::fs::create_dir(store).unwrap();
+    std::fs::write(store.join("metadata.yaml"), "{}\n").unwrap();
+    let git = |args: &[&str]| {
+        let output = crate::test_git::git_command()
+            .current_dir(store)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "history@example.com"]);
+    git(&["config", "user.name", "History"]);
+    let objects = store.join("objects/BUG/000");
+    std::fs::create_dir_all(&objects).unwrap();
+    for round in 0..ROUNDS {
+        let status = if round % 2 == 0 { "Draft" } else { "Approved" };
+        for n in 1..=OBJECTS {
+            let id = format!("BUG-{n}");
+            let agreed = if round == ROUNDS - 1 { 1000 + n } else { n };
+            std::fs::write(
+                objects.join(format!("{id}.yaml")),
+                format!(
+                    "id: 00000000-0000-4000-8000-{n:012}\nspec_id: {id}\nagreed_id: BUG-{agreed}\n\
+                         title: History\nreq_type: Bug\npriority: Medium\nstatus: {status}\n\
+                         description: ''\nowner: ''\nfeature: Uncategorized\n\
+                         created_at: 2025-03-06T10:00:00Z\nmodified_at: 2025-03-06T10:00:00Z\n"
+                ),
+            )
+            .unwrap();
+        }
+        git(&["add", "-A"]);
+        git(&["commit", "-q", "-m", "flip"]);
+    }
+    let cache = CachedGitBackend::default_cache_path(store);
+    let backend = CachedGitBackend::open(store, &cache).unwrap();
+    assert_eq!(backend.rebuild_cache().unwrap(), OBJECTS);
+    let opts = HistoryOpts {
+        limit: ROUNDS * OBJECTS,
+        ..base_opts()
+    };
+    CURRENT_READS.with(|n| n.set(0));
+    COLLISION_SCANS.with(|n| n.set(0));
+    let records = collect_event_records(store, &opts).unwrap();
+    assert_eq!(records.events.len(), ROUNDS * OBJECTS);
+    assert_eq!(CURRENT_READS.with(|n| n.get()), OBJECTS);
+    assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
+    for row in records.events {
+        let n = row
+            .id
+            .strip_prefix("BUG-")
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        assert_eq!(row.short_id, format!("BUG-{}", 1000 + n));
+    }
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn history_keeps_an_event_when_its_object_is_malformed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = tmp.path();
+    write_status_flip_fixture(store, 0);
+    std::fs::write(store.join("objects/BUG/000/BUG-1.yaml"), "agreed_id: [").unwrap();
+    let records = collect_event_records(store, &base_opts()).unwrap();
+    assert_eq!(records.events.len(), 1);
+    assert_eq!(records.events[0].short_id, "BUG-1");
+    let digest = digest_json(store, &base_opts()).unwrap();
+    assert_eq!(digest["history"][0]["short_id"], "BUG-1");
+    assert_eq!(digest["history"][0]["status"], "(parse-error)");
+}
+
+// trace:BUG-3045 | ai:codex
+#[test]
+fn story_1650_history_status_flow_counts_lookups_per_query() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store = tmp.path();
+    write_status_flip_fixture(store, 1);
+    let opts = HistoryOpts {
+        limit: 2,
+        events_mode: false,
+        ..base_opts()
+    };
+    let query = |opts: &HistoryOpts, count, reads| {
+        CURRENT_READS.with(|n| n.set(0));
+        COLLISION_SCANS.with(|n| n.set(0));
+        let records = collect_event_records(store, opts).unwrap();
+        assert_eq!(records.events.len(), count);
+        assert_eq!(CURRENT_READS.with(|n| n.get()), reads);
+        assert_eq!(COLLISION_SCANS.with(|n| n.get()), reads);
+    };
+    query(
+        &HistoryOpts {
+            author_filter: Some("nobody".into()),
+            ..opts.clone()
+        },
+        0,
+        0,
+    );
+    query(&opts, 2, 1);
+    let (events, _, _) = collect_filtered_events_git(store, &opts).unwrap();
+    let many: Vec<_> = events.iter().cycle().take(1000).cloned().collect();
+    COLLISION_SCANS.with(|n| n.set(0));
+    CURRENT_READS.with(|n| n.set(0));
+    let rows = crate::history_flow::flow_rows(store, &many);
+    assert_eq!(rows.len(), 1000);
+    assert_eq!(CURRENT_READS.with(|n| n.get()), 1);
+    assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
 }

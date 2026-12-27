@@ -256,6 +256,7 @@ fn oneline_without_a_kind_flag_lists_every_event() {
 
 fn progression_view<'a>(id: &'a str, events: &'a [Event]) -> Progression<'a> {
     Progression {
+        short_id: id.to_string(),
         id,
         title: format!("{id} title"),
         current_status: Some("In Progress".into()),
