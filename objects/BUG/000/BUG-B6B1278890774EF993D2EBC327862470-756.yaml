@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T05:25:57.815215785Z
+modified_at: 2026-12-27T06:08:35.498895613Z
 req_type: Bug
 comments:
 - id: 01a2b477-3204-7d93-a919-3dcae0f3ab95
@@ -78,6 +78,21 @@ comments:
   modified_at: 2026-12-27T03:29:53.868382309Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b61d-7d13-7e92-8880-cd02c6dcc4ee
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4da428ff7b2ddb344b8b41b9fa6d4dd3bf5f6ff2 and native pending diff. The merge-base diff was empty and there were no untracked additions.
+
+    AC1–5: [evidence: behavioral-test] PR 6614 supplies the retained-name filtering and role visibility. The final bug_3032 run passed the absent-name and 0/2/1000 role regressions. The new passive comparison at mailbox_logical_tests.rs:1619 verifies the same records and ordering, with a separate retained entry count.
+    AC6–7: [evidence: behavioral-test] mailbox_logical.rs:2433 and :2480 sort pinned file metadata and stop at the cutoff. Tests at mailbox_logical_tests.rs:1559 and :1601 cover the three newest, equal times, missing stat, two future mtimes and the 7 older not read versus 7 not read wording. journey.rs:708 verifies the built awaiting command.
+    AC8–9: [evidence: behavioral-test] The cutoff test refuses AckPlan::prepare with AckError::Partial, preserves the file listing, leaves caught_up unknown and recovers all ten unread on explicit read. The cross-checkout delivery and receipt test at :1647 verifies unrelated records are skipped and the newest receipt wins the limited allowance. Wake uses explicit_read in mailbox_wake.rs:108.
+
+    Probes checked filename and ID matching, handover naming, zero and multiple files, no-follow metadata and directory identity rechecks. A missing stat sorts first. An incomplete directory listing still reports a source error, so counts cover listed files only. A partial snapshot cannot certify ACKs. The caller audit found no consumer treating partial evidence as complete. All requested gates passed, including 51 fast gates and 7 targeted tests. The 13,000-file fixture read all 13,000 in each of three full awaiting runs, 443, 452 and 440 ms rounded. The fixture did not exhaust the clock, so the deterministic cutoff covers that case.
+  created_at: 2026-12-27T06:08:35.498895613Z
+  modified_at: 2026-12-27T06:08:35.498895613Z
+  session_id: 01a2b5f5bb54
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe

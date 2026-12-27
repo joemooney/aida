@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T05:27:12.998588282Z
+modified_at: 2026-12-27T06:09:02.467945319Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -256,6 +256,24 @@ comments:
   created_at: 2026-12-27T05:24:34.553882915Z
   modified_at: 2026-12-27T05:24:34.553882915Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b61d-e674-7573-80cb-912d15c63a18
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85a0f3366401630e4f7b498b02dd114e70528afe and the pending six-file native diff against it. Reviewed the merge-base diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] history.rs:980 and :2214 now apply the collision pass to the displayed heading even when the event list is empty. story_1650_history_status_flow.rs:903 checks the second holder in three formats. mcp_tests.rs:6412 checks the absent, invalid and rebuilt requirements snapshots in both MCP views. Both regressions failed before the repair. The older cache remains evidence in mcp_tests.rs:6394.
+    AC2: [evidence: behavioral-test] history_flow.rs:152 and history.rs:1809 size the ID field from visible labels. The CLI fixture at :816 verifies the human column spacing.
+    AC3: [evidence: behavioral-test] The same fixture covers deleted and unagreed specs and zero results. history_tests_inline_tests.rs:1759 covers malformed YAML.
+    AC4: [evidence: behavioral-test] The CLI and MCP cases check original IDs and short_id side by side. The relabel pass changes the display field only.
+    AC5: [evidence: behavioral-test] history_tests_inline_tests.rs:1696 and :1774 cover 5,000 events, 50 object reads, zero scans for an empty feed and one scan for 1,000 rows. The PR retains the earlier 20 and 5,000 row measurements.
+    AC6: [evidence: behavioral-test] CLI tests at :816, :1062 and :1068 cover digest, opened and shipped.
+
+    Probes checked native keys against alias rendering, JSON and TOON field selection, missing and malformed objects, empty and repeated rows, and invalid and stale cache snapshots. I added missing required YAML fields and checked rebuilt counts to catch skipped objects. cache.rs:1608 and cached_git_backend.rs:512 keep the single-spec fallback opt-in and the history read strict. The library history run passed 349 tests with two ignored. The CLI integration suite passed 19 with one ignored. The remaining limitation is that a readable older snapshot can miss a newer collision, as specified. No authority paths or contract clauses changed.
+  created_at: 2026-12-27T06:09:02.467945319Z
+  modified_at: 2026-12-27T06:09:02.467945319Z
+  session_id: 01a2b5f7580c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
