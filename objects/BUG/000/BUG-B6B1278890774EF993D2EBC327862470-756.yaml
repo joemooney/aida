@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T06:26:46.402179122Z
+modified_at: 2026-12-27T07:06:07.258763820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:27ef3f0b
@@ -231,6 +231,26 @@ comments:
   created_at: 2026-12-27T06:24:30.985607688Z
   modified_at: 2026-12-27T06:24:30.985607688Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b652-296e-7911-bfff-77eda3a4cec0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD a3ca14b06a13a46da205fa6395ddcbe92ea6441b and the native working diff. The launcher included origin/main 1c5ff623abfd. No untracked additions.
+
+    AC1 [evidence: behavioral-test] The 500 ms checkpoint and exhausted role lookup tests exercise the display-only path in mailbox_logical.rs and mailbox_view.rs. AC2 [evidence: behavioral-test] The 0/2/1000 retained-name test with ten probes checks that absent records do not consume a probe per retained copy. AC3 [evidence: behavioral-test] The two exhausted role messages are counted in the inbox and partial notes. AC4 [evidence: behavioral-test] The cutoff fixture compares the tree before and after reading. AC5 [evidence: behavioral-test] The passive/explicit comparison and origin/main record hashes match at all three sizes.
+
+    AC6 [evidence: behavioral-test] The one-file cutoff and late discovery tests exercise the stated repair. Cross-folder ranking and trying the first candidate after the cutoff remain outside this round. AC7 [evidence: behavioral-test] A skipped replica with an unreadable copy removes the ID once. The earlier age-label concern for equal mtimes and the count of unrelated skipped filenames remain open. AC8 [evidence: behavioral-test] The cutoff fixture refuses ACK. The new unchecked messages stay separate from readable records and the wake watcher. AC9 [evidence: behavioral-test] The explicit and passive comparison checks the order and contents with enough time. The wake path uses its existing non-passive profile.
+
+    Probes in order. Identity and query selection use the same audience check as reconciliation. The exact probe uses the decoded, validated ID, the pinned no-follow file reader, and rejects a mismatched envelope. Zero, one and many messages, multiple worktrees, duplicate IDs and the canonical store were checked. The failure paths include corrupt sibling JSON, corrupt sidecars, a retraction, deletion, exhausted retained entries and an unreadable copy. A concurrent directory replacement after the initial pin remains a snapshot race. Unchecked display does not admit ownership, unread credit, ACK or wake. No existing test was weakened. The awaiting JSON contract permits the additive omission field and retains existing keys. No new contract clauses were introduced.
+
+    The existing completing subject conflicts with the Refs-only instruction. Native publication needs host disposition on that history. The spec is in progress.
+
+    Evidence locations. aida-core/src/mailbox_logical.rs:1262 candidate selection, :2481 delivery salvage, :2583 safe decoding, :2867 retained ownership, :3630 reconciliation. aida-core/src/mailbox_logical_tests.rs:1560, :1580, :1596, :1624 and :1684 cover the corresponding paths. aida-cli-lib/src/mailbox_view.rs:124 and aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs:1805 cover display-only mail. The structural exclusions cover four behavioral Git fixtures. The original awaiting integration fixture is in aida-cli/tests/journey.rs:708. Non-test check, formatting, 51 fast gates, structural selection and all 58 CI guard tests passed.
+  created_at: 2026-12-27T07:06:07.258763820Z
+  modified_at: 2026-12-27T07:06:07.258763820Z
+  session_id: 01a2b62ddc1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
