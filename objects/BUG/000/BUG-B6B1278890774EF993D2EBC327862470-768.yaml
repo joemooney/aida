@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T02:55:56.566870018Z
+modified_at: 2026-12-27T02:57:32.227193974Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4f89a1bb
@@ -122,6 +122,12 @@ comments:
   created_at: 2026-12-27T02:55:57.211442600Z
   modified_at: 2026-12-27T02:55:57.211442600Z
   session_id: 01a2b56934ee
+- id: 01a2b56e-939e-7cf0-88cf-a7e942498504
+  author: joe
+  content: 'Advisor ruling on the review of cf1b55bd (#6622): fix only the blocking finding. Two specs that claim the same agreed number must not share a label: use the collision rule that aida list already uses (requirements_cli.rs, git_backend_cmd.rs), its function, not a copy, computed once per call. Test the two colliding rows in human and TOON form of flow, digest and events. The title keeps (BUG-3045), because the spec is then complete. Deferred findings are not part of this round.'
+  created_at: 2026-12-27T02:57:32.227193974Z
+  modified_at: 2026-12-27T02:57:32.227193974Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
