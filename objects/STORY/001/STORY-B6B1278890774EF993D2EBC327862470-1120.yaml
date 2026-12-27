@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T19:35:41.919422364Z
+modified_at: 2026-12-27T19:36:10.888104552Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -100,6 +100,14 @@ comments:
     Why: the four differences found by the review do not occur in any store counted, and the report changes nothing by itself. Full text on the pull request.
   created_at: 2026-12-27T19:35:41.919422364Z
   modified_at: 2026-12-27T19:35:41.919422364Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b900-dc9a-76b3-8e6e-84405c8f6b59
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 12:42): the ruling of 12:40 is withdrawn, PR 6642 gets one repair round (findings 3 and 4). Findings 1 and 2 are accepted as they are for this slice.
+    Why: finding 3 is the normal case in our store (IDs with a node part have lower-case letters inside, their files are named in capitals), so the report would always list nothing. A custom status label on a spec in progress (1) exists in no store counted, and a spec file changed by hand without a commit (2) is not supported and is answered the same way by aida list; both stand in BUG-3063 and are no reason to hold this slice.
+  created_at: 2026-12-27T19:36:10.888104552Z
+  modified_at: 2026-12-27T19:36:10.888104552Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
