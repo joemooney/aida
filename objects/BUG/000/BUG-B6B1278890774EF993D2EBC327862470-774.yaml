@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T15:16:09.492730233Z
+modified_at: 2026-12-27T15:16:54.391437974Z
 req_type: Bug
 comments:
 - id: 01a2b7a9-3e6a-73b0-ab41-3770f0cd80b7
@@ -96,6 +96,13 @@ comments:
     Why: with slice 1 no new wrong rows appear, existing ones are expected to heal at the next compaction or clear, and mail to seat:product works meanwhile.
   created_at: 2026-12-27T15:16:09.492730233Z
   modified_at: 2026-12-27T15:16:09.492730233Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b813-7d18-7f83-b7bf-1a694b119d36
+  author: joe
+  content: 'Tried on 2026-12-27 in a throwaway project with the installed program (ae0f0ba84ad, still without slice 1): the row of a running seat (source agent-launcher, seat product) was set to role implementer; the start hook''s command (aida awaiting --notice) with AIDA_SESSION_ROLE=product wrote role product again, once with source compact and once with source clear. So existing wrong rows heal at the next compaction or clear, already today. That it lasts when a lane starts afterwards needs slice 1 and was not part of this trial. Limit: the hook command was run directly, not from a real compaction.'
+  created_at: 2026-12-27T15:16:54.391437974Z
+  modified_at: 2026-12-27T15:16:54.391437974Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
