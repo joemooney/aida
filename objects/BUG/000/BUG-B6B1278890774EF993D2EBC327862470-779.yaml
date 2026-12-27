@@ -12,12 +12,12 @@ description: |-
   - [ ] Every command in the hints quotes branch names with the existing shell_quote helper; ordinary names look as before.
   - [ ] For a base that the merge train refuses, the hint names the way by hand instead.
   - [ ] A test with release(v2) as base and one with it as head.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:18:45.732256790Z
-modified_at: 2026-12-27T21:28:23.596641540Z
+modified_at: 2026-12-27T22:10:59.837237832Z
 req_type: Bug
 comments:
 - id: 01a2b967-980e-75c1-9131-7d82cb19616e
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-27T21:28:23.596641540Z
   session_id: 01a2b944b39f
   harness_version: codex-cli 0.167.0
+- id: 01a2b98e-987d-7711-a8cd-faa29d8f06dc
+  author: aida-publication-done
+  content: Implementer push b77043b17035 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T22:10:59.837237228Z
+  modified_at: 2026-12-27T22:10:59.837237228Z
+  session_id: 01a2b944b39f
 history:
 - id: 01a2b945-0b3c-7333-a894-397b8c7501f7
   author: aida-session-start
@@ -49,6 +55,14 @@ history:
   session_id: 01a2b944b39f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b98e-987d-7711-a8cd-fa918a30dab5
+  author: aida-publication-done
+  timestamp: 2026-12-27T22:10:59.837235408Z
+  session_id: 01a2b944b39f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
