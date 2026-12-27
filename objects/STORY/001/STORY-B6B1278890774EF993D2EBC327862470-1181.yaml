@@ -1,5 +1,6 @@
 id: 01a2b4be-385b-7ad0-a946-341f573ad412
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1181
+agreed_id: STORY-4599
 title: 'Review PR-6616: [AI:claude] fix(mailbox): a typed mailbox sync refuses while autosync is off (BUG-3033)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3033-mailbox-sync-refuses`.
@@ -35,6 +36,11 @@ history:
   timestamp: 2026-12-26T23:45:24.385966019Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b4d7-47fe-7a13-a1a6-1a4b84243b7b
+  author: joe
+  timestamp: 2026-12-27T00:12:17.278259140Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a

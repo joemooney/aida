@@ -1,5 +1,6 @@
 id: 01a2b4d0-7333-79a3-a778-30885d152bad
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1182
+agreed_id: STORY-4600
 title: 'Review PR-6618: [AI:claude] fix(agent): a seat start never asks for a description (BUG-3037)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3037-no-description-question`.
@@ -35,6 +36,11 @@ history:
   timestamp: 2026-12-27T00:05:45.963530867Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b4d7-498d-7182-83e9-6a429e84d62a
+  author: joe
+  timestamp: 2026-12-27T00:12:17.677362010Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 56165b5554f5a8e3da645ce5a7f593f229b7b135

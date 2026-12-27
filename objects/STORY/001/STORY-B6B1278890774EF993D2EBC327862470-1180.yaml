@@ -1,5 +1,6 @@
 id: 01a2b49e-ab98-7011-ad1a-39f9109b2e95
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1180
+agreed_id: STORY-4601
 title: Migrate AIDA showcase and project documentation from public GitHub to private GitLab
 description: |
   ## Goal
@@ -33,6 +34,12 @@ feature: Uncategorized
 created_at: 2026-12-26T23:10:27.224301572Z
 modified_at: 2026-12-26T23:10:27.224301572Z
 req_type: Story
+history:
+- id: 01a2b4d7-4aa7-74f2-bfe4-050df1c2ae30
+  author: joe
+  timestamp: 2026-12-27T00:12:17.959742559Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 8bb835fbebb63864aaf49c3ac7c05510b947bc2a
   branch: main

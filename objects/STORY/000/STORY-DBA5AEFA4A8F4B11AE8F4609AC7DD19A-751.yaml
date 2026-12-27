@@ -1,5 +1,6 @@
 id: 01a2b49a-2cec-7333-9674-f92a67497e66
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-751
+agreed_id: STORY-4602
 title: 'Review PR-6612: [AI:claude] fix(init): ask a question only where a person can see it (BUG-3029)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b459`) for branch `bug-3029-init-questions`.
@@ -53,6 +54,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2b4d7-4d6e-7d22-8c00-74f1de107574
+  author: joe
+  timestamp: 2026-12-27T00:12:18.670531401Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: e93f6eab5d3f0b5385c38636c069e407b6ea59bc
   branch: main
