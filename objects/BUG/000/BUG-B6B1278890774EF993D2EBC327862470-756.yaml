@@ -25,12 +25,12 @@ description: |
   - [ ] Mails that were not read are counted in the existing "mail view partial" line. The line says that only older mails are missing only if that is so.
   - [ ] A mail that was not read is never counted as read, and acknowledging from a partial view stays refused as today.
   - [ ] Explicit reads (`aida mailbox inbox`) and the wake watcher stay complete and give the same result as before.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T05:22:20.182086770Z
+modified_at: 2026-12-27T05:25:26.083188701Z
 req_type: Bug
 comments:
 - id: 01a2b477-3204-7d93-a919-3dcae0f3ab95
@@ -138,6 +138,13 @@ history:
       - [ ] Mails that were not read are counted in the existing "mail view partial" line. The line says that only older mails are missing only if that is so.
       - [ ] A mail that was not read is never counted as read, and acknowledging from a partial view stays refused as today.
       - [ ] Explicit reads (`aida mailbox inbox`) and the wake watcher stay complete and give the same result as before.
+- id: 01a2b5f5-f9c3-7ec2-9e7f-6538a44492ad
+  author: aida-session-start
+  timestamp: 2026-12-27T05:25:26.083187239Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
