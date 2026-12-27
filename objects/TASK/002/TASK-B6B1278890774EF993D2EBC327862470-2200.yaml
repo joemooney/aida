@@ -14,8 +14,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T00:42:11.890935559Z
-modified_at: 2026-12-27T01:11:41.052016087Z
+modified_at: 2026-12-27T01:11:45.810180527Z
 req_type: Task
+comments:
+- id: 01a2b50d-bce1-7b01-880e-0ccd2161fc99
+  author: joe
+  content: 'Landed as #6615 (8e805cd1517; its subject carries no ID, so closed by hand). Checked: the four files are gone from main; the only remaining mention is a file name in an old CHANGELOG entry, no link; the showcase build and link checks ran green in CI. The older versions remain in the repository''s history.'
+  created_at: 2026-12-27T01:11:45.810180527Z
+  modified_at: 2026-12-27T01:11:45.810180527Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4f9-1ccc-7700-b2ef-5884a9dad1e2
   author: joe
