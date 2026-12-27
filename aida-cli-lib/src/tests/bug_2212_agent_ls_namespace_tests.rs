@@ -109,7 +109,8 @@ fn agent_list_json_registry_completeness() {
     let result = agent_list_json(&entries, errors, false);
     assert_eq!(result["complete"], false, "corrupt registry entry");
     let row = &result["agents"][0];
-    assert_eq!(row.as_object().unwrap().len(), 9);
+    assert_eq!(row.as_object().unwrap().len(), 10);
+    assert_eq!(row["id"], seat.id.as_str());
     assert_eq!(row["seat"], "advisor");
     assert_eq!(row["role"], "implementer");
     assert_eq!(row["live"], true);
