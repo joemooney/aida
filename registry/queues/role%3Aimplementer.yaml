@@ -1,16 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a2b509-42cd-7923-ab20-0c74ac38e9e5
+  position: -2618000
+  added_by: role:implementer
+  note: 'PR 6622: two corners of the shared short number'
+  added_at: 2026-12-27T05:24:35.520353287Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b4b5-6960-7432-b897-8720c630cd71
   position: -2617000
   added_by: role:implementer
   note: 'PR 6619: a second init could publish files of the user'
   added_at: 2026-12-27T05:20:00.922170711Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2b509-42cd-7923-ab20-0c74ac38e9e5
-  position: -2615000
-  added_by: role:implementer
-  note: 'PR 6622: review found the same ID gap in three places'
-  added_at: 2026-12-27T04:01:39.425231457Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2b3c7-6ec4-7ee1-a3c7-c84a14973a20
