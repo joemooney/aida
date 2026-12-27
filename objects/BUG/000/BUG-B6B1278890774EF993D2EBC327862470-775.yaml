@@ -19,8 +19,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T13:50:17.409593039Z
+modified_at: 2026-12-27T13:50:40.172719468Z
 req_type: Bug
+comments:
+- id: 01a2b7c4-895d-76a2-9dc9-b88ab6ab022e
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:50): approved, fast rules; brief 6c7501c86428. For the PR body of the lane: seconds of processor time of one cache refresh --history --if-behind after a rebased pull, before and after, in a throwaway store. The test that counts is the comparison with an index built from nothing.
+    Why: the largest part of the schedule tick is repeated work, not the number of jobs.
+  created_at: 2026-12-27T13:50:40.172719468Z
+  modified_at: 2026-12-27T13:50:40.172719468Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
