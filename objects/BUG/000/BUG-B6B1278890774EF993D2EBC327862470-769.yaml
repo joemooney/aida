@@ -12,12 +12,12 @@ description: |
   - [x] On GitHub both texts stay as they are.
   - [x] The help says that the train is for GitHub.
   - [x] A test covers both forges; the decision itself is unchanged.
-status: NeedsAttention
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:50:58.966555624Z
-modified_at: 2026-12-27T10:35:47.170001862Z
+modified_at: 2026-12-27T11:59:32.449877685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:94dee9bd
@@ -172,6 +172,22 @@ history:
       - [x] On GitHub both texts stay as they are.
       - [x] The help says that the train is for GitHub.
       - [x] A test covers both forges; the decision itself is unchanged.
+- id: 01a2b75e-ca4a-7a40-88c0-186e53a03528
+  author: aida-auto-bump
+  timestamp: 2026-12-27T11:59:32.426099832Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2b75e-ca61-7e73-bdfd-18cbbe220647
+  timestamp: 2026-12-27T11:59:32.449874572Z
+  agent: aida
+  commit_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
+  summary: PASS BUG-3046 (BUG-b6b1278890774ef993d2ebc327862470-769). CI pending at review time. Reviewed all 14 files against main 048a6dec143ff8d274ac5ef5fa7cece623fb927e. The supplied diff matches Git byte for byte and the landed tree matches the head. The PR title and sole commit subject both claim completion. The four criteria flagged as untraced have the following evidence in this diff. Test references identify source coverage. The implementer reported passing focused tests and help comparison. I ran no local tests. BUG-b6b1278890774ef993d2ebc327862470-769.ac2618ce verified by gate/ci_freshness.rs:57–100 and cargo test -p aida-cli --test task_1287_label_only_merge_hold bug_3046_gitlab_ship. Both preflights use the forge-specific advice. GitLab tells users to merge the actual base, wait for green and ship again when behind. A failed fetch reports unknown staleness and says “Fix the fetch, then ship again.” This matches the corrected criterion. BUG-b6b1278890774ef993d2ebc327862470-769.ac92fe76 verified by comparing both GitHub strings with pinned main and the exact assertions in cargo test -p aida-cli-lib bug_3046_ship_refusals_preserve_kinds_and_only_offer_supported_advice, including the override suffix. BUG-b6b1278890774ef993d2ebc327862470-769.ac90decf verified by pr_cmd_args.rs:261 and :320 and the three updated help snapshot entries checked by cargo test -p aida-cli-lib help_surface_matches_golden_snapshot. Ship help limits train advice to GitHub and train help explicitly says GitHub only. BUG-b6b1278890774ef993d2ebc327862470-769.ac5d489f verified by the same cross-forge matrix and the decision branches in gate/ci_freshness.rs. The new flag selects wording only. Current heads pass, unknown and behind heads return BehindBase, and changed digests return StaleDefinition under either override setting. The separate review-gated policy retains its existing path. Existing deferred follow-up 94dee9bd covers the drain hint on non-main targets and failed fetches. Pinned main already made both assumptions. The advisor explicitly kept this outside the ship criteria on 2026-12-27.
+  punted:
+  - 'punted: BUG-3046 round 1 partial. CI pending at review time. Reviewed the full 33,532-byte diff from 048a6dec143ff8d274ac5ef5fa7cece623fb927e to landed tree c901b0a93029b1bdbf7254af4e8fe0b8716f9ddb, identical to the head tree. The generated worksheet lists BUG-b6b1278890774ef993d2ebc327862470-769, the origin ID of BUG-3046. ac16e6f5 — unverified. The GitLab CLI cases in task_1287_label_only_merge_hold.rs cover preflight, post-CI and failed fetch. Confirmed lag gives the required steps, but the fetch refusal stops at retrying. ac92fe76 — verified by the exact GitHub message assertions in story_2401_ci_digest_tests.rs:53 and comparison with the pinned base, including the override suffix and fetch text. ac90decf — verified by pr_cmd_args.rs:261 and :320 and the CLI help snapshot checked by story_1728_command_registry_tests.rs:78. ac5d489f — verified by the GitHub and GitLab matrix in story_2401_ci_digest_tests.rs:53 and the gate diff. Current heads pass, unequal digests yield StaleDefinition, equal behind heads and unknown staleness yield BehindBase. Both override settings preserve the decision. BUG-3046 bug protocol — the PR touches at least one test file — met. All four supplied untraced criteria have test coverage in the diff. The fetch test asserts incomplete guidance. Source review and existing evidence only. The completing title and commit require correction if the slice stays partial. BUG-3046 is Done, so a Refs landing could complete it under BUG-2696. Deferred follow-ups cover that status and the drain hint’s assumptions about main and fetch failures.'
+  review_verdict: approved
 filed_at:
   code_sha: 8e805cd15172af5f6ff823e420be93239bdaddfc
   branch: main
@@ -180,18 +196,7 @@ filed_at:
   aida_build_sha: 361a57bda83
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3046 round 1 partial. CI pending at review time. Reviewed the full 33,532-byte diff from 048a6dec143ff8d274ac5ef5fa7cece623fb927e to landed tree c901b0a93029b1bdbf7254af4e8fe0b8716f9ddb, identical to the head tree. The generated worksheet lists BUG-b6b1278890774ef993d2ebc327862470-769, the origin ID of BUG-3046.
-    ac16e6f5 — unverified. The GitLab CLI cases in task_1287_label_only_merge_hold.rs cover preflight, post-CI and failed fetch. Confirmed lag gives the required steps, but the fetch refusal stops at retrying.
-    ac92fe76 — verified by the exact GitHub message assertions in story_2401_ci_digest_tests.rs:53 and comparison with the pinned base, including the override suffix and fetch text.
-    ac90decf — verified by pr_cmd_args.rs:261 and :320 and the CLI help snapshot checked by story_1728_command_registry_tests.rs:78.
-    ac5d489f — verified by the GitHub and GitLab matrix in story_2401_ci_digest_tests.rs:53 and the gate diff. Current heads pass, unequal digests yield StaleDefinition, equal behind heads and unknown staleness yield BehindBase. Both override settings preserve the decision.
-    BUG-3046 bug protocol — the PR touches at least one test file — met. All four supplied untraced criteria have test coverage in the diff. The fetch test asserts incomplete guidance. Source review and existing evidence only.
-    The completing title and commit require correction if the slice stays partial. BUG-3046 is Done, so a Refs landing could complete it under BUG-2696. Deferred follow-ups cover that status and the drain hint’s assumptions about main and fetch failures.
-  recovery_hint: address the review findings, move BUG-3046 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-27T10:38:04.604529045Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-27T11:59:32.426093584Z
+  completion_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
