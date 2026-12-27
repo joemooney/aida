@@ -814,6 +814,9 @@ pub(crate) fn mailbox_autosync_enabled(project_root: &std::path::Path) -> bool {
 
 /// Return the setting that disabled copying from the same read that decided it.
 // trace:BUG-3033 | ai:codex
+/// The opt-out text when the variable switched copying off.
+pub(crate) const AUTOSYNC_OFF_BY_ENV: &str = "AIDA_MAILBOX_AUTOSYNC in the environment";
+
 pub(crate) fn mailbox_autosync_opt_out(project_root: &std::path::Path) -> Option<&'static str> {
     // BUG-3039: the variable may switch copying off, never on against a file.
     // trace:BUG-3039 | ai:claude
@@ -822,7 +825,7 @@ pub(crate) fn mailbox_autosync_opt_out(project_root: &std::path::Path) -> Option
             v.trim().to_ascii_lowercase().as_str(),
             "false" | "0" | "no" | "off"
         ) {
-            return Some("AIDA_MAILBOX_AUTOSYNC in the environment");
+            return Some(AUTOSYNC_OFF_BY_ENV);
         }
     }
     // The main checkout's file decides for every worktree; without the

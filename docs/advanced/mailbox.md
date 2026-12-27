@@ -82,8 +82,8 @@ publication path as `aida push`. Both honor the mailbox autosync opt-out and
 warn if best-effort mailbox publication fails.
 <!-- trace:BUG-2615 | ai:codex -->
 With automatic copying off, `aida mailbox sync` refuses and names the effective
-setting. `AIDA_MAILBOX_AUTOSYNC` takes precedence over `[mailbox] autosync` in
-`.aida/config.toml`. Use `aida mailbox sync --all-local-mail` to copy all local mail
+setting. `[mailbox] autosync` in the main checkout's `.aida/config.toml` holds
+for all its worktrees; `AIDA_MAILBOX_AUTOSYNC` can only switch copying off. Use `aida mailbox sync --all-local-mail` to copy all local mail
 into the store branch once. The next push can publish that mail.
 <!-- trace:BUG-3033 | ai:codex -->
 <!-- trace:BUG-3033 | ai:claude -->

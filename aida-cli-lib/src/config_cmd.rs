@@ -3312,24 +3312,16 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             ),
             None => ("surface-and-recommend".to_string(), PolicySource::Default),
         };
-        // STORY-643: auto mailbox sync on the pull/push store legs. Env wins
-        // over config; default on. trace:STORY-643
-        let (autosync_value, autosync_source) =
-            match std::env::var("AIDA_MAILBOX_AUTOSYNC").ok().as_deref() {
-                Some(v) if !v.is_empty() => {
-                    let on = !matches!(
-                        v.trim().to_ascii_lowercase().as_str(),
-                        "false" | "0" | "no" | "off"
-                    );
-                    (on.to_string(), PolicySource::Env("AIDA_MAILBOX_AUTOSYNC"))
-                }
-                _ => match config_lookup(cfg.as_ref(), "mailbox", "autosync")
-                    .and_then(|v| v.as_bool())
-                {
-                    Some(b) => (b.to_string(), PolicySource::ProjectConfig),
-                    None => ("true".to_string(), PolicySource::Default),
-                },
-            };
+        // STORY-643 / BUG-3039: the report asks the one decision the copying
+        // places use. trace:STORY-643 trace:BUG-3039 | ai:claude
+        use crate::store_push_pull::{mailbox_autosync_opt_out, AUTOSYNC_OFF_BY_ENV};
+        let set_here = config_lookup(cfg.as_ref(), "mailbox", "autosync").is_some();
+        let (autosync_value, autosync_source) = match mailbox_autosync_opt_out(project_root) {
+            Some(AUTOSYNC_OFF_BY_ENV) => ("false", PolicySource::Env("AIDA_MAILBOX_AUTOSYNC")),
+            Some(_) => ("false", PolicySource::ProjectConfig),
+            None if set_here => ("true", PolicySource::ProjectConfig),
+            None => ("true", PolicySource::Default),
+        };
         PolicySection {
             section: "mailbox",
             header: "[mailbox]".to_string(),
@@ -3341,7 +3333,7 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
                 },
                 PolicyRow {
                     key: "autosync",
-                    value: autosync_value,
+                    value: autosync_value.to_string(),
                     source: autosync_source,
                 },
             ],
@@ -7730,4 +7722,46 @@ fn task_3048_runtime_descriptor_command_is_read_only() {
         .is_err()
     );
     assert!(crate::launch::agy::AGY.require_conformance().is_err());
+}
+
+// BUG-3039: `config show` reports the decision the copying places use: the
+// main checkout's false holds in a linked worktree without the setting, and
+// the variable can only switch copying off. trace:BUG-3039 | ai:claude
+#[cfg(test)]
+mod bug_3039_config_show_autosync_tests {
+    use super::*;
+
+    fn autosync(root: &std::path::Path) -> String {
+        let sections = policy_registry(root);
+        let section = sections.iter().find(|s| s.section == "mailbox").unwrap();
+        let row = section.rows.iter().find(|r| r.key == "autosync").unwrap();
+        format!("{} {:?}", row.value, row.source)
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn bug_3039_config_show_says_what_the_copying_places_do() {
+        let mut env = crate::test_env::EnvVarGuard::unset("AIDA_MAILBOX_AUTOSYNC");
+        let tmp = tempfile::tempdir().unwrap();
+        let (main, wt) = (tmp.path().join("main"), tmp.path().join("wt"));
+        let git = |args: &[&str]| assert!(aida_testkit::test_git::git_command().arg("-C").arg(&main).args(args).status().unwrap().success());
+        std::fs::create_dir_all(main.join(".aida")).unwrap();
+        git(&["init", "-q"]);
+        git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"]);
+        git(&["worktree", "add", "-q", wt.to_str().unwrap()]);
+        std::fs::create_dir_all(wt.join(".aida")).unwrap();
+        std::fs::write(wt.join(".aida/config.toml"), "[project]\n").unwrap();
+        for root in [&main, &wt] {
+            assert_eq!(autosync(root), "true Default", "nothing set");
+        }
+        std::fs::write(main.join(".aida/config.toml"), "[mailbox]\nautosync = false\n").unwrap();
+        for root in [&main, &wt] {
+            assert_eq!(autosync(root), "false ProjectConfig", "main says false");
+            env.reset("1");
+            assert_eq!(autosync(root), "false ProjectConfig", "a variable saying on decides nothing");
+            env.reset("0");
+            assert_eq!(autosync(root), "false Env(\"AIDA_MAILBOX_AUTOSYNC\")");
+            env.reset_unset();
+        }
+    }
 }
