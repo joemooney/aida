@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T13:57:25.212001420Z
+modified_at: 2026-12-27T14:04:30.536629681Z
 req_type: Story
 tags:
 - architecture
@@ -1867,6 +1867,13 @@ comments:
   content: 'For slice 1b (found while reading the review of PR 6631; not part of that PR): aida-server takes an EMPTY AIDA_OIDC_REDIRECT_URL as configured (OidcConfig::from_env in aida-server/src/web_auth.rs stops only on a missing variable), although docs/environment-variables.md says unset means OIDC is off. Smallest repair: an empty or blank address counts as missing; with a test that does not read or set the environment. Login code, so strict.'
   created_at: 2026-12-27T13:57:25.212001420Z
   modified_at: 2026-12-27T13:57:25.212001420Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7d1-32cd-7ae0-afa6-b9621a2af6f8
+  author: joe
+  content: 'Advisor ruling: PR 6631: The container setup is retired completely in slice 1a, not half; no change to the login code.'
+  created_at: 2026-12-27T14:04:30.285723356Z
+  modified_at: 2026-12-27T14:04:30.285723356Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
