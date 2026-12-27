@@ -12,12 +12,12 @@ description: |
   - [ ] On GitHub both texts stay as they are.
   - [ ] The help says that the train is for GitHub.
   - [ ] A test covers both forges; the decision itself is unchanged.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:50:58.966555624Z
-modified_at: 2026-12-27T10:25:00.709073811Z
+modified_at: 2026-12-27T10:33:29.890217279Z
 req_type: Bug
 comments:
 - id: 01a2b708-3f8b-7f63-87fd-a7e8e36851bf
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-27T10:25:00.709073811Z
   session_id: 01a2b6c9a85e
   harness_version: codex-cli 0.167.0
+- id: 01a2b710-0422-7a11-889e-f4241dcff097
+  author: aida-publication-done
+  content: Implementer push 76e9faaa2c4e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T10:33:29.890216726Z
+  modified_at: 2026-12-27T10:33:29.890216726Z
+  session_id: 01a2b6c9a85e
 history:
 - id: 01a2b6c9-e6e0-7bf2-9365-5e3640eaac7d
   author: aida-session-start
@@ -49,6 +55,14 @@ history:
   session_id: 01a2b6c9a85e
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b710-0422-7a11-889e-f41ba3ac6819
+  author: aida-publication-done
+  timestamp: 2026-12-27T10:33:29.890215343Z
+  session_id: 01a2b6c9a85e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8e805cd15172af5f6ff823e420be93239bdaddfc
   branch: main
