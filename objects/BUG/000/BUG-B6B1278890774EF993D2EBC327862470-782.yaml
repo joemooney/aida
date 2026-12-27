@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-27T22:19:20.201880259Z
+modified_at: 2026-12-27T23:59:22.215483959Z
 req_type: Bug
 comments:
 - id: 01a2b996-3c25-7750-9fc3-aad193bda253
@@ -40,6 +40,68 @@ comments:
   modified_at: 2026-12-27T22:19:20.201880259Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b9f1-d222-7563-a027-ec6d10e6e8a0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: cc9692af56cd827a15d063c40996dff7b3c541d4 and the native working diff. The merge-base diff was empty before host staging and there were no untracked additions.
+    AC1: [evidence: behavioral-test] agent_registry_root.rs:1366 ran the built CLI. Both launches appeared with the newer ID, live=false and complete=true. Text showed the newer launch as stale.
+    AC2: [evidence: behavioral-test] Default, stale and ended stdout matched the captured bytes. Both helper sources stayed out. All row snapshots matched, including 1,000 unfinished launches.
+    AC3: [evidence: manual-inspection] agent_registry.rs:2548 uses exact source equality. The path exception, liveness basis and ended filter are intact. No new format or authority path. The test includes release(v2) and exercises multiple rows. The namespace suite covers unobservable rows. Concurrent writes were not simulated.
+    The original filter and three independent mutations each failed the regression. The test module is explicitly test-gated to satisfy launch and config guards. No residual defect found.
+    Host PR notes and validation outputs follow.
+
+    The JSON list now keeps a dead agent-launcher row with no conversation or
+    end time when --all is selected. This lets callers see the newer attempt
+    with its registry ID and live=false. The text list already showed it.
+
+    Callers
+
+    - agent_ls_in passes the full-list selection through agent_list_inputs_for
+      to agent_views_for_scope. Only full JSON listings gain the missing rows.
+      The existing agent_list_inputs test entry point selects the original scope.
+    - ended_resumable_agent_views uses the same ended and resumable filter with
+      full-list retention disabled.
+    - agent_views_for_list remains the test entry point for the original scope.
+      Both calls in agent_list_json_registry_completeness and the call in
+      bug_3014_empty_registry have the same result.
+    - keep_ended_launcher still requires an end time. Its gc_dead_agents caller
+      keeps the same cleanup policy. Its list caller still retains ended launches
+      and separately retains unfinished launches for --all.
+    - The existing path exception retains retired rows. Process observation,
+      lease coverage, helper filtering and the ten JSON fields are as before.
+
+    Evidence
+
+    The CLI fixture compares default, stale and ended JSON byte for byte with
+    the original binary, checks every row file after every call, and exercises
+    zero, two and 1,000 unfinished launches. The original filter omitted the
+    newer row. Removing the source check included both helpers. Removing the
+    all check changed stale output. Forcing live=true also changed stale output.
+    Each mutation failed the regression.
+
+    Base cc9692af56cd827a15d063c40996dff7b3c541d4
+    git log --format=%s origin/main..HEAD returned no subjects before the host commit.
+
+    Validation
+
+    cargo-fmt --all -- --check exited 0.
+    Portability exited 0. ExecContext passed 21 tests. Structural guards passed 11.
+    ratchets: --only-set: the manifest matches the 441 tests cargo would run (no build)
+    check-ci-gates: 51 gate(s) passed (fast tier).
+    The CLI build and non-test library check exited 0.
+    aida-ci-guards
+    test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+    Library guards, namespace, restore and field counts
+    test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 17050 filtered out; finished in 5.00s
+    Inline registry tests
+    test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 17060 filtered out; finished in 0.02s
+    Final bug_3059
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17146 filtered out; finished in 1.25s
+  created_at: 2026-12-27T23:59:22.215483959Z
+  modified_at: 2026-12-27T23:59:22.215483959Z
+  session_id: 01a2b9949c0f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
   author: joe
