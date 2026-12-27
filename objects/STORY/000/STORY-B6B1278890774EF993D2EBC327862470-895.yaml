@@ -14,12 +14,12 @@ description: |
   ## Remaining live-renewal scope
 
   Preserve the original acceptance for an expired child to resume AIDA writes without restart after explicit operator-TTY authorization from another terminal. The renewal must bind to the exact live managed session, be bounded by its authorized delegation, and refuse headless, in-agent and nondelegating callers. Future rotations should work without stopping the supervisor. Existing relay-parent replacement and pre-expiry holder extension are separate contracts (TASK-3118, BUG-2661 and TASK-3143). Identify any remaining gap before changing them. After the authority design is signed, update SessionStart and expiry-hook guidance to name the relevant clock and exact supported recovery. Live expired-child replacement requires an independent signed trust-boundary sketch before an implementation lane.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
-modified_at: 2026-12-27T13:03:53.400386504Z
+modified_at: 2026-12-27T13:03:56.169911927Z
 req_type: Story
 comments:
 - id: 01a2620c-cdcb-7261-9fba-1aca26fffd18
@@ -94,6 +94,14 @@ history:
       ## Remaining live-renewal scope
 
       Preserve the original acceptance for an expired child to resume AIDA writes without restart after explicit operator-TTY authorization from another terminal. The renewal must bind to the exact live managed session, be bounded by its authorized delegation, and refuse headless, in-agent and nondelegating callers. Future rotations should work without stopping the supervisor. Existing relay-parent replacement and pre-expiry holder extension are separate contracts (TASK-3118, BUG-2661 and TASK-3143). Identify any remaining gap before changing them. After the authority design is signed, update SessionStart and expiry-hook guidance to name the relevant clock and exact supported recovery. Live expired-child replacement requires an independent signed trust-boundary sketch before an implementation lane.
+- id: 01a2b799-bf09-7081-8b81-5679586526eb
+  author: joe
+  timestamp: 2026-12-27T13:03:56.169905745Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
   branch: main
