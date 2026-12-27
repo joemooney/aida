@@ -12,12 +12,12 @@ description: |
   3. Preserve address identity when liveness is unobservable and label eligibility unknown with a reason. Delivery continues to follow recipient-side checks. Refuse unknown or ambiguous projects and recipients before writing. Exercise duplicate aliases for distinct projects, duplicate handles across stores, unreadable or unobservable recipient state, verified delivery and reply, and movement between worktrees. A refused fixture leaves both mailboxes unchanged.
 
   The wider request still includes cross-host routing via a verified store remote, informative project resolution errors, and `aida agent list --all-projects` showing addressable agents. Settle that scope and registry authority before expanding discovery or remote writes. Configured crew links already support explicit project and role routing. See EPIC-22 for the project-registry scope decision and BUG-2839 for addressable identity within one project.
-status: Draft
+status: Rejected
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:46:45.019296525Z
-modified_at: 2026-12-27T13:03:09.176721642Z
+modified_at: 2026-12-27T13:03:11.799235015Z
 req_type: Story
 tags:
 - mailbox
@@ -92,6 +92,14 @@ history:
       3. Preserve address identity when liveness is unobservable and label eligibility unknown with a reason. Delivery continues to follow recipient-side checks. Refuse unknown or ambiguous projects and recipients before writing. Exercise duplicate aliases for distinct projects, duplicate handles across stores, unreadable or unobservable recipient state, verified delivery and reply, and movement between worktrees. A refused fixture leaves both mailboxes unchanged.
 
       The wider request still includes cross-host routing via a verified store remote, informative project resolution errors, and `aida agent list --all-projects` showing addressable agents. Settle that scope and registry authority before expanding discovery or remote writes. Configured crew links already support explicit project and role routing. See EPIC-22 for the project-registry scope decision and BUG-2839 for addressable identity within one project.
+- id: 01a2b799-11b7-7e53-bd7d-6a5ab2054cce
+  author: joe
+  timestamp: 2026-12-27T13:03:11.799229200Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
