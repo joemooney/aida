@@ -25,12 +25,12 @@ description: |
   ## Limits of part 2 (the question), chosen on purpose
   - The question is asked also when the person allows the native sandbox elsewhere on this machine. Only the project's own setting on its default branch counts; aida reads no personal file for it.
   - `aida init --report-allowlists --write` stays as it is.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-27T23:09:11.689534880Z
+modified_at: 2026-12-27T23:33:13.335427932Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -82,6 +82,11 @@ comments:
   created_at: 2026-12-27T23:09:11.689534880Z
   modified_at: 2026-12-27T23:09:11.689534880Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b9d9-dff7-7640-8128-39d32cee7288
+  author: lane-recovery
+  content: Reference merge `c0115f481c60c3d05138672670be4d9af53ecee6` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-27T23:33:13.335419266Z
+  modified_at: 2026-12-27T23:33:13.335419266Z
 history:
 - id: 01a2b94b-a587-76a0-a942-6693095651dd
   author: aida-session-start
@@ -276,6 +281,13 @@ history:
       ## Limits of part 2 (the question), chosen on purpose
       - The question is asked also when the person allows the native sandbox elsewhere on this machine. Only the project's own setting on its default branch counts; aida reads no personal file for it.
       - `aida init --report-allowlists --write` stays as it is.
+- id: 01a2b9d9-dff7-7640-8128-39e987b65cde
+  author: lane-recovery
+  timestamp: 2026-12-27T23:33:13.335427865Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
