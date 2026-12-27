@@ -1190,6 +1190,8 @@ impl ChildSignalForwarder {
 #[cfg(unix)]
 pub(crate) fn install_child_signal_forwarder(child_pid: u32) -> Result<ChildSignalForwarder> {
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // trace:BUG-3054 | ai:codex
+    let start = aida_core::proc_identity::ProcIdentity::capture(child_pid).ok();
     let stop_for_thread = std::sync::Arc::clone(&stop);
     let mut signals = signal_hook::iterator::Signals::new([
         signal_hook::consts::SIGINT,
@@ -1201,7 +1203,9 @@ pub(crate) fn install_child_signal_forwarder(child_pid: u32) -> Result<ChildSign
             if stop_for_thread.load(std::sync::atomic::Ordering::SeqCst) {
                 break;
             }
-            forward_signal_to_child(child_pid, signal);
+            if let Some(start) = &start {
+                forward_signal_to_child(child_pid, signal, &start.legacy_ticks_start());
+            }
         }
     });
     Ok(ChildSignalForwarder { stop })
@@ -1218,14 +1222,14 @@ pub(crate) fn install_child_signal_forwarder(_child_pid: u32) -> Result<ChildSig
 }
 
 #[cfg(unix)]
-pub(crate) fn forward_signal_to_child(child_pid: u32, signal: i32) {
-    unsafe {
-        libc::kill(child_pid as libc::pid_t, signal);
+pub(crate) fn forward_signal_to_child(child_pid: u32, signal: i32, start: &str) {
+    if aida_core::proc_identity::signal_target_matches(child_pid, start) {
+        crate::forwarded_signals::send(child_pid as i32, signal, "agent-forward");
     }
 }
 
 #[cfg(not(unix))]
-pub(crate) fn forward_signal_to_child(_child_pid: u32, _signal: i32) {
+pub(crate) fn forward_signal_to_child(_child_pid: u32, _signal: i32, _start: &str) {
     // On Windows, console control events are delivered to the foreground
     // process group; the launcher still waits and deregisters the child.
 }

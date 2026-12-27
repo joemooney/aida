@@ -268,28 +268,14 @@ fn classify_lock(
     }
 }
 
-/// Best-effort SIGTERM to `pid` (cross-platform via `sysinfo`, mirroring
-/// `exit_signal::signal_process_tree`). Returns `true` if the signal was
+/// Best-effort SIGTERM to `pid`. Returns `true` if the signal was
 /// delivered. Used by `aida solo stop` to terminate a live loop mid-step so stop
 /// takes effect even when the loop is blocked inside a long `claude -p` step.
 /// trace:STORY-627 | ai:claude
-pub(crate) fn signal_stop(pid: u32) -> bool {
-    use sysinfo::{Pid, ProcessRefreshKind, RefreshKind, Signal, System};
-    let mut sys =
-        System::new_with_specifics(RefreshKind::new().with_processes(ProcessRefreshKind::new()));
-    sys.refresh_processes_specifics(ProcessRefreshKind::new());
-    match sys.process(Pid::from_u32(pid)) {
-        Some(proc_) => {
-            // kill_with(Term) returns None on a platform without SIGTERM
-            // (Windows) — fall back to a hard kill there.
-            if proc_.kill_with(Signal::Term).is_none() {
-                proc_.kill()
-            } else {
-                true
-            }
-        }
-        None => false,
-    }
+pub(crate) fn signal_stop(pid: u32, start: &str) -> bool {
+    // trace:BUG-3054 | ai:codex
+    aida_core::proc_identity::signal_target_matches(pid, start)
+        && crate::forwarded_signals::send(pid as i32, libc::SIGTERM, "solo-stop")
 }
 
 /// RAII handle: while held, this process owns the solo lock. `Drop` removes the
@@ -543,6 +529,6 @@ mod tests {
     #[test]
     fn signal_stop_returns_false_for_dead_pid() {
         // A PID near u32::MAX is not in use → no signal delivered.
-        assert!(!signal_stop(u32::MAX - 1));
+        assert!(!signal_stop(u32::MAX - 1, ""));
     }
 }

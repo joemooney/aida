@@ -139,12 +139,64 @@ pub(crate) fn reraise(sig: libc::c_int) {
     }
 }
 
+// trace:BUG-3054 | ai:codex
+pub(crate) fn record(target: i32, tree: &[u32], sig: i32, reason: &str, rc: i32) {
+    use std::io::Write;
+    if !matches!(sig, libc::SIGKILL | libc::SIGTERM) || reason.is_empty() {
+        return;
+    }
+    let error = std::io::Error::last_os_error().raw_os_error();
+    let result = match rc {
+        0 => "sent",
+        _ if error == Some(libc::ESRCH) => "no such process",
+        _ => "refused",
+    };
+    let name = |pid: u32| {
+        std::fs::read_to_string(format!("/proc/{pid}/comm"))
+            .map(|s| s.trim_end().replace(char::is_whitespace, "_"))
+            .unwrap_or_else(|_| "unknown".into())
+    };
+    let sender = std::process::id();
+    let at = chrono::Utc::now().timestamp_micros();
+    let (from, to) = (name(sender), name(target.unsigned_abs()));
+    let (count, sample) = (tree.len(), &tree[..tree.len().min(10)]);
+    let line = format!(
+        "{at} {sig} {target} {reason} {sender} ({from}) {result} {to} {count} {sample:?}\n"
+    );
+    #[cfg(test)]
+    let root = crate::kernel::test_ambient::project_root();
+    #[cfg(not(test))]
+    let root = crate::find_project_root().ok().map(|p| {
+        if p.join(".git").is_dir() {
+            p
+        } else {
+            crate::main_worktree_root_from(&p)
+        }
+    });
+    if let Some(root) = root {
+        let path = root.join(".aida/signals.log");
+        crate::events::rotate_file(&path, &path.with_extension("log.1"), 1 << 20);
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut options = std::fs::OpenOptions::new();
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        if let Ok(mut file) = options.create(true).append(true).open(path) {
+            let _ = file.write(line.as_bytes());
+        }
+    }
+}
+
+pub(crate) fn send(target: i32, sig: i32, reason: &str) -> bool {
+    let rc = unsafe { libc::kill(target, sig) };
+    record(target, &[], sig, reason, rc);
+    rc == 0
+}
+
 /// Send `sig` to the process group of `root` (a child spawned with
 /// `process_group(0)`) and to every other group its descendants in `tree`
 /// moved into (a headless vendor launched in its own group, a `setsid`
 /// helper), and to each descendant directly. This process's own group is
 /// never signalled.
-pub(crate) fn signal_child_tree(root: u32, tree: &[u32], sig: libc::c_int) {
+pub(crate) fn signal_child_tree(root: u32, tree: &[u32], sig: libc::c_int, reason: &str) {
     // SAFETY: `getpgrp`/`getpgid` only read process-group ids.
     let own = unsafe { libc::getpgrp() };
     let mut groups = vec![root as libc::pid_t];
@@ -157,12 +209,14 @@ pub(crate) fn signal_child_tree(root: u32, tree: &[u32], sig: libc::c_int) {
     // SAFETY: signal delivery to this process's own descendants and their
     // groups, all collected above; ESRCH (already gone) is ignored.
     unsafe {
+        let mut rc = -1;
         for g in groups {
-            libc::killpg(g, sig);
+            rc &= libc::killpg(g, sig);
         }
         for &pid in tree {
-            libc::kill(pid as libc::pid_t, sig);
+            rc &= libc::kill(pid as libc::pid_t, sig);
         }
+        record(-(root as i32), tree, sig, reason, rc);
     }
 }
 
@@ -172,6 +226,257 @@ pub(crate) mod tests {
     use std::sync::RwLock;
     #[cfg(target_os = "linux")]
     use std::time::{Duration, Instant};
+
+    #[cfg(target_os = "linux")]
+    mod bug_3054 {
+        use super::super::*;
+        use std::os::unix::process::{CommandExt, ExitStatusExt};
+        use std::process::{Child, Command};
+        use std::time::Duration;
+
+        struct Fixture {
+            _ambient: crate::test_env::AmbientGuard,
+            dir: tempfile::TempDir,
+            child: Child,
+        }
+
+        impl Drop for Fixture {
+            fn drop(&mut self) {
+                let _ = self.child.kill();
+                let _ = self.child.wait();
+            }
+        }
+
+        impl Fixture {
+            fn new() -> Self {
+                let dir = tempfile::tempdir().unwrap();
+                let ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+                std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
+                let child = Command::new("sleep")
+                    .arg("94123456789")
+                    .process_group(0)
+                    .spawn()
+                    .unwrap();
+                Self {
+                    _ambient: ambient,
+                    dir,
+                    child,
+                }
+            }
+
+            fn path(&self) -> std::path::PathBuf {
+                self.dir.path().join(".aida/signals.log")
+            }
+
+            fn ended(&mut self) {
+                for _ in 0..100 {
+                    if let Some(status) = self.child.try_wait().unwrap() {
+                        assert_eq!(status.signal(), Some(libc::SIGTERM));
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                panic!("child survived SIGTERM");
+            }
+        }
+
+        #[test]
+        fn tree_has_one_line_with_names_and_no_arguments() {
+            let mut f = Fixture::new();
+            let pid = f.child.id();
+            let tree = vec![pid; 1000];
+            signal_child_tree(pid, &tree, libc::SIGTERM, "test-tree");
+            f.ended();
+            let log = std::fs::read_to_string(f.path()).unwrap();
+            let sender = std::fs::read_to_string("/proc/self/comm").unwrap();
+            assert_eq!(log.lines().count(), 1);
+            assert!(
+                log.contains(&format!(
+                    "15 -{pid} test-tree {} ({}) sent sleep 1000 {:?}",
+                    std::process::id(),
+                    sender.trim(),
+                    &tree[..10]
+                )),
+                "{log}"
+            );
+            assert!(!log.contains("94123456789"), "{log}");
+        }
+
+        #[test]
+        fn directory_in_place_of_log_does_not_change_delivery() {
+            let mut f = Fixture::new();
+            std::fs::create_dir(f.path()).unwrap();
+            assert!(send(f.child.id() as i32, libc::SIGTERM, "test-stop"));
+            f.ended();
+        }
+
+        #[test]
+        fn strict_identity_refuses_recycled_numbers() {
+            let mut f = Fixture::new();
+            let pid = f.child.id();
+            let start = aida_core::proc_identity::ProcIdentity::capture(pid)
+                .unwrap()
+                .legacy_ticks_start();
+            assert!(!crate::solo_lock::signal_stop(pid, "wrong"));
+            crate::forward_signal_to_child(pid, libc::SIGTERM, "wrong");
+            assert!(f.child.try_wait().unwrap().is_none());
+            assert!(!f.path().exists());
+            crate::forward_signal_to_child(pid, libc::SIGTERM, &start);
+            f.ended();
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("agent-forward"));
+        }
+
+        #[test]
+        fn delivery_paths_use_their_own_reasons() {
+            let mut f = Fixture::new();
+            let pid = f.child.id();
+            let start_time = aida_core::proc_identity::ProcIdentity::capture(pid)
+                .unwrap()
+                .legacy_ticks_start();
+            let child = crate::drain_signal::VendorChild {
+                lease_id: "test".into(),
+                pid,
+                start_time,
+            };
+            assert_eq!(
+                crate::drain_signal::forward_term_to_children(&[child]),
+                [pid]
+            );
+            f.ended();
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("drain-stop"));
+
+            drop(f);
+            let mut f = Fixture::new();
+            let pid = f.child.id();
+            let target = crate::status_sections::TerminateTarget::from_live_process(pid);
+            crate::status_sections::terminate_pids_with_grace(&[target], 0);
+            f.ended();
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("status-stop"));
+
+            drop(f);
+            let mut f = Fixture::new();
+            let pid = f.child.id();
+            let first = std::cell::Cell::new(true);
+            crate::headless_background::terminate_background_work(|| {
+                if first.replace(false) {
+                    vec![crate::headless_background::MarkedProcess {
+                        pid,
+                        comm: "sleep".into(),
+                        exe: "/bin/sleep".into(),
+                    }]
+                } else {
+                    Vec::new()
+                }
+            });
+            f.ended();
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("background-timeout"));
+        }
+
+        #[test]
+        fn bounded_review_and_forge_take_different_log_paths() {
+            let f = Fixture::new();
+            for reason in ["", "review-forward"] {
+                let mut cmd = Command::new("sleep");
+                cmd.arg("94123");
+                crate::command_output_with_timeout_forwarding(
+                    cmd,
+                    Duration::from_millis(100),
+                    1024,
+                    reason,
+                )
+                .unwrap();
+                assert_eq!(f.path().exists(), !reason.is_empty());
+            }
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("review-forward"));
+        }
+
+        #[test]
+        fn linger_and_exit_paths_log_tree_and_group() {
+            let mut f = Fixture::new();
+            crate::headless_linger::terminate_tree(&mut f.child).unwrap();
+            assert!(std::fs::read_to_string(f.path())
+                .unwrap()
+                .contains("headless-linger"));
+            let mut cmd = Command::new("sh");
+            cmd.args([
+                "-c",
+                "trap '' TERM; touch \"$AIDA_EXIT_SENTINEL\"; exec sleep 94123",
+            ]);
+            let config = crate::exit_signal::ExitSignalConfig {
+                poll: Duration::from_millis(10),
+                grace: Duration::from_millis(100),
+                wait_delay: Duration::from_secs(1),
+            };
+            crate::exit_signal::spawn_and_wait_grouped(
+                cmd,
+                &f.dir.path().join("sentinel"),
+                &config,
+            )
+            .unwrap();
+            let log = std::fs::read_to_string(f.path()).unwrap();
+            assert!(
+                log.contains("15 ") && log.contains("exit-tree") && log.contains("9 "),
+                "{log}"
+            );
+        }
+
+        #[test]
+        fn concurrent_senders_write_whole_lines() {
+            let f = Fixture::new();
+            let root = f.dir.path();
+            std::thread::scope(|scope| {
+                for reason in ["first", "second"] {
+                    scope.spawn(move || {
+                        let _guard = crate::kernel::test_ambient::replace(Some(
+                            crate::kernel::test_ambient::Ambient {
+                                project_root: root.to_path_buf(),
+                                stdin_is_terminal: false,
+                                stdout_is_terminal: false,
+                                stderr_is_terminal: false,
+                            },
+                        ));
+                        for _ in 0..50 {
+                            assert!(!send(i32::MAX, libc::SIGKILL, reason));
+                        }
+                    });
+                }
+            });
+            let log = std::fs::read_to_string(f.path()).unwrap();
+            assert_eq!(log.lines().count(), 100);
+            assert_eq!(log.matches("first").count(), 50);
+            assert_eq!(log.matches("second").count(), 50);
+            assert!(log
+                .lines()
+                .all(|line| line.ends_with("no such process unknown 0 []")));
+        }
+
+        #[test]
+        fn bounded_rotation_and_no_such_process() {
+            let f = Fixture::new();
+            let path = f.path();
+            for _ in 0..3 {
+                std::fs::write(&path, vec![b'x'; (1 << 20) + 1]).unwrap();
+                assert!(!send(i32::MAX, libc::SIGKILL, "test-missing"));
+                assert!(std::fs::read_to_string(&path)
+                    .unwrap()
+                    .contains("no such process unknown"));
+            }
+            assert_eq!(
+                std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+                2
+            );
+        }
+    }
 
     /// Held shared by every [`super::Forwarding`] and exclusively by a test
     /// that signals this process, so a signal meant for one test's child is
@@ -252,7 +557,7 @@ pub(crate) mod tests {
             }
         });
         let (_, interrupted) =
-            crate::command_output_with_timeout_forwarding(cmd, Duration::from_secs(30), 1024)
+            crate::command_output_with_timeout_forwarding(cmd, Duration::from_secs(30), 1024, "")
                 .unwrap();
         signaller.join().unwrap();
         assert_eq!(interrupted, Some(libc::SIGINT));

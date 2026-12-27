@@ -1356,7 +1356,7 @@ where
     F: FnMut(u32, &str) -> bool,
     S: Fn(u32, Option<&str>) -> bool,
 {
-    use sysinfo::{ProcessRefreshKind, RefreshKind, Signal, System};
+    use sysinfo::{ProcessRefreshKind, RefreshKind, System};
     let mut sys =
         System::new_with_specifics(RefreshKind::new().with_processes(ProcessRefreshKind::new()));
     sys.refresh_processes_specifics(ProcessRefreshKind::new());
@@ -1380,8 +1380,8 @@ where
             continue;
         }
         confirmed_targets.push(target);
-        if let Some(p) = sys.process(sysinfo::Pid::from_u32(target.pid)) {
-            let _ = p.kill_with(Signal::Term);
+        if sys.process(sysinfo::Pid::from_u32(target.pid)).is_some() {
+            crate::forwarded_signals::send(target.pid as i32, libc::SIGTERM, "status-stop");
         }
     }
     if grace_secs > 0 {
@@ -1403,12 +1403,12 @@ where
             }
             continue;
         }
-        if let Some(p) = sys.process(sysinfo::Pid::from_u32(target.pid)) {
+        if sys.process(sysinfo::Pid::from_u32(target.pid)).is_some() {
             eprintln!(
                 "  pid {} still alive after SIGTERM — sending SIGKILL",
                 target.pid.to_string().yellow()
             );
-            let _ = p.kill_with(Signal::Kill);
+            crate::forwarded_signals::send(target.pid as i32, libc::SIGKILL, "status-stop");
         }
     }
     // SIGKILL is not instantaneous; give the kernel a moment before judging.

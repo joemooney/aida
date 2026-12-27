@@ -1597,7 +1597,7 @@ fn run_forge_cli_within(
         .args(args)
         .stdin(Stdio::null());
     // The runner forwards terminal signals to the program's own process group.
-    let (out, signal) = command_output_with_timeout_forwarding(cmd, timeout, u64::MAX)
+    let (out, signal) = command_output_with_timeout_forwarding(cmd, timeout, u64::MAX, "")
         .map_err(|e| format!("could not run {cli}: {e}"))?;
     if let Some(sig) = signal {
         #[cfg(unix)]

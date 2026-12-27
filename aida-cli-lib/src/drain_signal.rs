@@ -273,11 +273,7 @@ pub(crate) fn forward_term_to_children(children: &[VendorChild]) -> Vec<u32> {
             {
                 return None;
             }
-            // SAFETY: `pid` is a live, identity-corroborated child collected
-            // from a lease this drain created and re-checked on the line above;
-            // pids 0 and 1 (whole-process-group and init) are excluded, so this
-            // can only reach the intended single process.
-            (unsafe { libc::kill(child.pid as libc::pid_t, libc::SIGTERM) } == 0)
+            crate::forwarded_signals::send(child.pid as i32, libc::SIGTERM, "drain-stop")
                 .then_some(child.pid)
         })
         .collect()

@@ -199,6 +199,12 @@ impl ProcIdentity {
     }
 }
 
+// trace:BUG-3054 | ai:codex
+pub fn signal_target_matches(pid: u32, start: &str) -> bool {
+    ProcIdentity::capture(pid).is_ok()
+        && crate::liveness::process_identity_matches_strict(pid, start)
+}
+
 /// Advisory compatibility evidence for incomplete local registry rows.
 /// This never supplies a full identity or authorizes a reader. Namespace
 /// admission and a verified procfs view precede absence/start-time checks.

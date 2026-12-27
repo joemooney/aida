@@ -1447,7 +1447,7 @@ pub(crate) fn supervise_attempt(
     })?;
     drop(theirs);
     let stop = |child: &mut std::process::Child| {
-        crate::kill_process_group(child.id());
+        crate::bounded_process::kill_owned_group(child.id(), "worker-start");
         let _ = child.kill();
         let _ = child.wait();
     };
@@ -1732,7 +1732,7 @@ pub(crate) fn supervise_attempt(
     };
     if let Some(why) = &outcome {
         // Model work may have begun: stop owned work, keep the workspace.
-        crate::kill_process_group(worker.pid);
+        crate::bounded_process::kill_owned_group(worker.pid, "worker-rejected");
         let _ = send(
             &mut to_parent,
             &Control::Failed {

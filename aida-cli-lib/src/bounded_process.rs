@@ -44,11 +44,18 @@ pub(crate) const FORGE_CLI_CALL_TIMEOUT: std::time::Duration = std::time::Durati
 // trace:BUG-1288 | ai:claude
 #[cfg(unix)]
 pub(crate) fn kill_process_group(pid: u32) {
+    kill_owned_group(pid, "");
+}
+
+// trace:BUG-3054 | ai:codex
+#[cfg(unix)]
+pub(crate) fn kill_owned_group(pid: u32, reason: &str) {
     // SAFETY: `pid` is this process's own child (see the doc comment above),
     // and `libc::killpg` is a plain signal-delivery syscall — no pointers,
     // no aliasing concerns.
     unsafe {
-        libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+        let rc = libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+        crate::forwarded_signals::record(-(pid as i32), &[], libc::SIGKILL, reason, rc);
     }
 }
 
@@ -77,7 +84,7 @@ pub(crate) fn command_output_with_timeout_capped(
     timeout: std::time::Duration,
     cap: u64,
 ) -> BoundedCommandOutput {
-    run_bounded(cmd, timeout, cap, false, false)
+    run_bounded(cmd, timeout, cap, None, false)
         .map_or(BoundedCommandOutput::SpawnFailed, |(out, _, _)| out)
 }
 
@@ -89,7 +96,7 @@ pub(crate) fn command_output_with_timeout_io(
     cmd: std::process::Command,
     timeout: std::time::Duration,
 ) -> std::io::Result<BoundedCommandOutput> {
-    run_bounded(cmd, timeout, u64::MAX, false, false).map(|(out, _, _)| out)
+    run_bounded(cmd, timeout, u64::MAX, None, false).map(|(out, _, _)| out)
 }
 
 /// How long a `<cli> --version` availability probe may run. An agent CLI
@@ -169,7 +176,7 @@ pub(crate) fn command_output_with_timeout_stderr(
     cmd: std::process::Command,
     timeout: std::time::Duration,
 ) -> (BoundedCommandOutput, Vec<u8>) {
-    run_bounded(cmd, timeout, u64::MAX, false, true).map_or(
+    run_bounded(cmd, timeout, u64::MAX, None, true).map_or(
         (BoundedCommandOutput::SpawnFailed, Vec::new()),
         |(out, _, timeout_stderr)| (out, timeout_stderr),
     )
@@ -191,8 +198,9 @@ pub(crate) fn command_output_with_timeout_forwarding(
     cmd: std::process::Command,
     timeout: std::time::Duration,
     cap: u64,
+    reason: &'static str,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>)> {
-    run_bounded(cmd, timeout, cap, true, false).map(|(out, signal, _)| (out, signal))
+    run_bounded(cmd, timeout, cap, Some(reason), false).map(|(out, signal, _)| (out, signal))
 }
 
 /// How long a child forwarded a terminal signal may take to exit before its
@@ -204,10 +212,10 @@ const FORWARDED_SIGNAL_GRACE: std::time::Duration = std::time::Duration::from_se
 /// also every group its descendants moved into.
 // trace:STORY-1917 | ai:claude
 #[cfg(unix)]
-fn kill_bounded_child(pid: u32, forward: bool) {
-    if forward {
+fn kill_bounded_child(pid: u32, forward: Option<&'static str>) {
+    if let Some(reason) = forward {
         let tree = crate::exit_signal::collect_process_tree(pid);
-        crate::forwarded_signals::signal_child_tree(pid, &tree, libc::SIGKILL);
+        crate::forwarded_signals::signal_child_tree(pid, &tree, libc::SIGKILL, reason);
     } else {
         kill_process_group(pid);
     }
@@ -278,7 +286,7 @@ impl Leader {
         }
     }
 
-    fn kill(&self, forward: bool, child: Option<&mut std::process::Child>) {
+    fn kill(&self, forward: Option<&'static str>, child: Option<&mut std::process::Child>) {
         self.with_unreaped(|_| {
             #[cfg(test)]
             self.event(if child.is_none() { "kill" } else { "" });
@@ -327,7 +335,7 @@ pub(super) fn run_bounded(
     cmd: std::process::Command,
     timeout: std::time::Duration,
     cap: u64,
-    forward: bool,
+    forward: Option<&'static str>,
     retain_timeout_stderr: bool,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>, Vec<u8>)> {
     run_bounded_inner(cmd, timeout, cap, forward, retain_timeout_stderr, false)
@@ -338,7 +346,7 @@ pub(super) fn run_bounded_inner(
     mut cmd: std::process::Command,
     timeout: std::time::Duration,
     cap: u64,
-    forward: bool,
+    forward: Option<&'static str>,
     retain_timeout_stderr: bool,
     require_complete: bool,
 ) -> std::io::Result<(BoundedCommandOutput, Option<i32>, Vec<u8>)> {
@@ -371,7 +379,7 @@ pub(super) fn run_bounded_inner(
     }
     // Installed before the spawn so a signal during it is forwarded too.
     #[cfg(unix)]
-    let mut forwarding = if forward {
+    let mut forwarding = if forward.is_some() {
         Some(crate::forwarded_signals::Forwarding::install()?)
     } else {
         None
@@ -528,7 +536,8 @@ pub(super) fn run_bounded_inner(
                     // Take the signal only while holding the lock needed to deliver it.
                     if let Some(sig) = forwarding.as_mut().and_then(|f| f.take()) {
                         let tree = crate::exit_signal::collect_process_tree(leader.pid);
-                        crate::forwarded_signals::signal_child_tree(leader.pid, &tree, sig);
+                        let reason = forward.unwrap_or_default();
+                        crate::forwarded_signals::signal_child_tree(leader.pid, &tree, sig, reason);
                         interrupted = Some(sig);
                         interrupt_deadline
                             .get_or_insert(std::time::Instant::now() + FORWARDED_SIGNAL_GRACE);
@@ -692,12 +701,12 @@ mod task_3792_tests {
             if external_wait {
                 child.wait().unwrap();
                 assert!(leader.with_unreaped(|_| ()).is_none());
-                leader.kill(false, Some(&mut child));
+                leader.kill(None, Some(&mut child));
             } else {
                 assert!(leader.reap(&mut child).unwrap().success());
             }
             assert!(*leader.reaped.lock().unwrap());
-            leader.kill(false, None); // The reader reached its cap after reap.
+            leader.kill(None, None); // The reader reached its cap after reap.
         }
     }
 
@@ -795,7 +804,7 @@ mod task_3792_tests {
                 let mut cmd = Command::new("sh");
                 cmd.args(["-c", script]);
                 let (out, interrupted) =
-                    command_output_with_timeout_forwarding(cmd, WATCHDOG, 1).unwrap();
+                    command_output_with_timeout_forwarding(cmd, WATCHDOG, 1, "").unwrap();
                 let killed = matches!(out, BoundedCommandOutput::Completed(out)
                     if out.status.signal() == Some(libc::SIGKILL));
                 if !killed || interrupted != Some(sig) {
@@ -868,7 +877,7 @@ mod task_3792_tests {
                 }
                 _ => (),
             });
-            run_bounded(cmd, LIMIT, 0, false, snapshot).unwrap();
+            run_bounded(cmd, LIMIT, 0, None, snapshot).unwrap();
             while reader.try_recv().is_ok() {} // Discard cleanup before reap.
             for _ in 0..2 {
                 release.send(()).unwrap();

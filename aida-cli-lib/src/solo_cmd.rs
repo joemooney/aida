@@ -357,17 +357,15 @@ pub(crate) fn handle_solo_command(
                 // recycled / unverifiable pid could be signalled (TASK-1768).
                 // The cleared flag still stops the loop at its next step.
                 // trace:TASK-1768 | ai:claude
-                let identity_confirmed = l.pid_start_time.as_deref().is_some_and(|start| {
-                    aida_core::liveness::process_identity_matches_strict(l.pid, start)
-                });
-                if !identity_confirmed {
+                let start = l.pid_start_time.as_deref().unwrap_or_default();
+                if !aida_core::proc_identity::signal_target_matches(l.pid, start) {
                     println!(
                         "solo mode {} — loop pid {} not signalled (its identity could not be \
                          confirmed); it stops at its next step.",
                         "off".bold(),
                         l.pid
                     );
-                } else if solo_lock::signal_stop(l.pid) {
+                } else if solo_lock::signal_stop(l.pid, start) {
                     println!(
                         "solo mode {} — signalled the running loop (pid {}).",
                         "off".bold(),

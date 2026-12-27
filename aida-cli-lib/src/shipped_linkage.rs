@@ -122,7 +122,7 @@ fn git_out_until(
     cmd.arg("-C").arg(project_root).args(args);
     // trace:BUG-2402 | ai:codex
     let output =
-        crate::bounded_process::run_bounded_inner(cmd, remaining, u64::MAX, false, false, strict)
+        crate::bounded_process::run_bounded_inner(cmd, remaining, u64::MAX, None, false, strict)
             .map_or(BoundedCommandOutput::SpawnFailed, |(output, _, _)| output);
     if strict && Instant::now() >= deadline {
         return Err(ScanTimedOut);

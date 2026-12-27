@@ -325,7 +325,7 @@ fn reap(child: &mut Child, config: &ExitSignalConfig) -> std::io::Result<ExitSta
 
     // SIGTERM the whole tree — give Claude (and any bash-tool / language-server
     // children) a chance to shut down cleanly.
-    signal_process_tree(&collect_process_tree(root), TreeSignal::Term);
+    signal_process_tree(&collect_process_tree(root), libc::SIGTERM);
 
     let deadline = Instant::now() + config.grace;
     loop {
@@ -340,7 +340,7 @@ fn reap(child: &mut Child, config: &ExitSignalConfig) -> std::io::Result<ExitSta
 
     // Grace window elapsed — re-enumerate (a child may have spawned since the
     // SIGTERM pass) and SIGKILL whatever is still standing.
-    signal_process_tree(&collect_process_tree(root), TreeSignal::Kill);
+    signal_process_tree(&collect_process_tree(root), libc::SIGKILL);
     // TASK-298: bound the final reap-wait instead of a blocking `child.wait()`.
     wait_bounded(child, config)
 }
@@ -466,18 +466,7 @@ fn kill_process_group(pgid: u32, signal: libc::c_int) {
     let Some(target) = group_kill_target(pgid) else {
         return;
     };
-    // SAFETY: a negative pid directs the signal to the process group; we ignore
-    // the result (ESRCH simply means the group already drained).
-    unsafe {
-        libc::kill(target, signal);
-    }
-}
-
-/// Which signal [`signal_process_tree`] sends.
-#[derive(Debug, Clone, Copy)]
-enum TreeSignal {
-    Term,
-    Kill,
+    crate::forwarded_signals::send(target, signal, "exit-sweep");
 }
 
 /// Collect `root` plus every transitive descendant PID, via `sysinfo`'s
@@ -506,26 +495,21 @@ pub(crate) fn collect_process_tree(root: u32) -> Vec<u32> {
     tree.into_iter().map(|p| p.as_u32()).collect()
 }
 
-/// Send `signal` to each PID. `sysinfo::Process::kill_with` returns `None`
-/// when the platform has no such signal (Windows has no SIGTERM) — there we
-/// fall back to a hard `kill()`.
-fn signal_process_tree(pids: &[u32], signal: TreeSignal) {
-    use sysinfo::{Pid, ProcessRefreshKind, RefreshKind, Signal, System};
-
+/// Signal the freshly collected tree and record the aggregate after delivery.
+// trace:BUG-3054 | ai:codex
+fn signal_process_tree(pids: &[u32], signal: libc::c_int) {
+    use sysinfo::{Pid, ProcessRefreshKind, RefreshKind, System};
     let mut sys =
         System::new_with_specifics(RefreshKind::new().with_processes(ProcessRefreshKind::new()));
     sys.refresh_processes_specifics(ProcessRefreshKind::new());
-
-    let sig = match signal {
-        TreeSignal::Term => Signal::Term,
-        TreeSignal::Kill => Signal::Kill,
-    };
+    let mut rc = -1;
     for &pid in pids {
-        if let Some(proc_) = sys.process(Pid::from_u32(pid)) {
-            if proc_.kill_with(sig).is_none() {
-                proc_.kill();
-            }
+        if sys.process(Pid::from_u32(pid)).is_some() {
+            rc &= unsafe { libc::kill(pid as i32, signal) };
         }
+    }
+    if let Some(&pid) = pids.first() {
+        crate::forwarded_signals::record(pid as i32, pids, signal, "exit-tree", rc);
     }
 }
 

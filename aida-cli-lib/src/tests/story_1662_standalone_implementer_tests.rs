@@ -1125,6 +1125,16 @@ fn assert_fresh_publication_veto(held: bool) {
                 leases.iter().all(|l| l.role.as_deref() != Some("advisor")),
                 "no advisor-role lease: {leases:?}"
             );
+            // trace:BUG-3054 | ai:codex
+            let log = project.join(
+                ".aida/headless-logs/claude/story-9-019e0000-0000-7000-8000-000000001662.jsonl",
+            );
+            let lines = std::fs::read_to_string(log).unwrap();
+            let group = unsafe { libc::getpgid(child_pid as i32) };
+            assert!(
+                lines.contains(&format!(r#"{{"agent_pid":{child_pid},"pgid":{group}}}"#)),
+                "{lines}"
+            );
             let (rows, _) = crate::gather_running_work(&project);
             let row = rows
                 .iter()

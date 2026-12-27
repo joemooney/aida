@@ -1030,7 +1030,12 @@ pub fn rotate_if_oversized(project_root: &Path) {
 // trace:TASK-993 | ai:claude
 fn rotate_over_cap(project_root: &Path, max_bytes: u64) {
     let path = events_path(project_root);
-    let len = match std::fs::metadata(&path) {
+    rotate_file(&path, &events_archive_path(project_root), max_bytes);
+}
+
+// trace:BUG-3054 | ai:codex
+pub(crate) fn rotate_file(path: &Path, archive: &Path, max_bytes: u64) {
+    let len = match std::fs::metadata(path) {
         Ok(m) => m.len(),
         // No stream yet (or unreadable) — nothing to rotate.
         Err(_) => return,
@@ -1040,8 +1045,7 @@ fn rotate_over_cap(project_root: &Path, max_bytes: u64) {
     }
     // Archive the prior run's events as events.jsonl.1 (one generation kept),
     // replacing any older archive. Best-effort; emit recreates the live file.
-    let archive = events_archive_path(project_root);
-    let _ = std::fs::rename(&path, &archive);
+    let _ = std::fs::rename(path, archive);
 }
 
 /// Env var that turns the whole event stream OFF for the process: when set to

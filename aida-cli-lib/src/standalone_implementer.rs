@@ -430,7 +430,7 @@ type EndRun = (crate::BoundedCommandOutput, Vec<u8>, Duration);
 
 fn timed_session_end(cmd: std::process::Command, limit: Duration) -> EndRun {
     let start = Instant::now();
-    let (out, _, stderr) = crate::bounded_process::run_bounded(cmd, limit, 64 * 1024, false, true)
+    let (out, _, stderr) = crate::bounded_process::run_bounded(cmd, limit, 64 * 1024, None, true)
         .unwrap_or((crate::BoundedCommandOutput::SpawnFailed, None, Vec::new()));
     (out, stderr, start.elapsed())
 }
@@ -1889,8 +1889,14 @@ fn run(
     // trace:BUG-2781 | ai:claude
     let lane_started = std::time::SystemTime::now();
     let agent_pid = std::cell::Cell::new(None);
-    let on_spawn = |pid: u32| {
-        agent_pid.set(Some(pid));
+    // trace:BUG-3054 | ai:codex
+    let on_spawn = |pid: u32, log: &Path| {
+        let group = unsafe { libc::getpgid(pid as i32) };
+        agent_pid.set(Some((pid, group)));
+        if let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(log) {
+            use std::io::Write;
+            let _ = writeln!(file, r#"{{"agent_pid":{pid},"pgid":{group}}}"#);
+        }
         attempt.started(pid); // trace:STORY-2690 | ai:codex
         if let Some(on_started) = on_started {
             on_started();
@@ -1968,7 +1974,7 @@ fn run(
             launch.child_grant,
             &crate::session::HeadlessChildHooks {
                 customize: Some(&customize),
-                on_spawn: Some(&on_spawn),
+                on_spawn: Some(&|pid| on_spawn(pid, log)),
                 on_delivery,
                 on_terminal_quote: Some(&capture_quote),
                 resume,

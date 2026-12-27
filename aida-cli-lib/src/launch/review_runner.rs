@@ -1182,7 +1182,12 @@ impl RunnerCall<'_> {
         };
         // Kill the whole group: stragglers would hold the pipes open. The group
         // is the runner's own and still unreaped.
-        crate::forwarded_signals::signal_child_tree(group as u32, &escaping, libc::SIGKILL);
+        crate::forwarded_signals::signal_child_tree(
+            group as u32,
+            &escaping,
+            libc::SIGKILL,
+            "review-cleanup",
+        );
         running.killed = true;
         let status = child.wait()?;
         // A descendant that left the group (setsid, double fork) can hold the

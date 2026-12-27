@@ -2317,13 +2317,30 @@ fn overlay_wrapped(
     Ok((program, args, "inside bubblewrap"))
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_job_group_logs_termination() {
+    use std::os::unix::process::CommandExt;
+    let dir = tempfile::tempdir().unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+    std::fs::create_dir(dir.path().join(".aida")).unwrap();
+    let mut child = std::process::Command::new("sleep")
+        .arg("94123")
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    kill_group(&mut child);
+    let log = std::fs::read_to_string(dir.path().join(".aida/signals.log")).unwrap();
+    assert!(log.contains(&format!("15 -{pid} lane-job")), "{log}");
+}
+
 /// Stop the job's whole process group: SIGTERM, then SIGKILL.
 fn kill_group(child: &mut std::process::Child) {
     #[cfg(unix)]
     {
         let pgid = child.id() as libc::pid_t;
-        // SAFETY: signalling the job's own process group (process_group(0)).
-        unsafe { libc::kill(-pgid, libc::SIGTERM) };
+        crate::forwarded_signals::send(-pgid, libc::SIGTERM, "lane-job");
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if matches!(child.try_wait(), Ok(Some(_))) {
@@ -2331,8 +2348,7 @@ fn kill_group(child: &mut std::process::Child) {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        // SAFETY: as above.
-        unsafe { libc::kill(-pgid, libc::SIGKILL) };
+        crate::forwarded_signals::send(-pgid, libc::SIGKILL, "lane-job");
     }
     let _ = child.kill();
     let _ = child.wait();

@@ -251,7 +251,7 @@ pub(super) fn run_post_ship_sweep_bounded(
                 // Probe subprocesses may create their own groups. Stop the
                 // whole observed tree as well as the sweep's original group.
                 let tree = crate::exit_signal::collect_process_tree(child.id());
-                crate::forwarded_signals::signal_child_tree(child.id(), &tree, libc::SIGKILL);
+                crate::forwarded_signals::signal_child_tree(child.id(), &tree, libc::SIGKILL, "");
                 crate::kill_process_group(child.id());
                 let _ = child.kill();
                 reap_sweep_bounded(

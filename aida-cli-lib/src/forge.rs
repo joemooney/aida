@@ -8812,7 +8812,7 @@ pub(crate) mod emergency_land {
                     break status;
                 }
                 if (!restoring && self.interrupted()) || Instant::now() >= deadline {
-                    crate::forwarded_signals::signal_child_tree(child.id(), &[], libc::SIGKILL);
+                    crate::forwarded_signals::signal_child_tree(child.id(), &[], libc::SIGKILL, "");
                     let _ = child.wait();
                     bail!("forge call interrupted or timed out: {}", args.join(" "));
                 }
@@ -8918,7 +8918,7 @@ pub(crate) mod emergency_land {
                     std::thread::sleep(Duration::from_millis(25));
                 })()
                 .inspect_err(|_: &anyhow::Error| {
-                    crate::forwarded_signals::signal_child_tree(child.id(), &[], libc::SIGKILL);
+                    crate::forwarded_signals::signal_child_tree(child.id(), &[], libc::SIGKILL, "");
                     let _ = child.wait();
                 })?;
                 let mut file = if status.success() { stdout } else { stderr };

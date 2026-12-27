@@ -49,6 +49,41 @@ pub(crate) enum Kind {
     Train,
 }
 
+impl Kind {
+    fn stop(self, pid: u32) {
+        let reason = if self == Self::Train { "" } else { "land-stop" };
+        crate::bounded_process::kill_owned_group(pid, reason);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_land_stops_log_only_lanes_and_reviews() {
+    use std::os::unix::process::CommandExt;
+    let dir = tempfile::tempdir().unwrap();
+    let _ambient = crate::test_env::AmbientGuard::hermetic(dir.path(), None);
+    std::fs::create_dir(dir.path().join(".aida")).unwrap();
+    let path = dir.path().join(".aida/signals.log");
+    for kind in [Kind::Train, Kind::Review, Kind::Lane] {
+        let mut child = std::process::Command::new("sleep")
+            .arg("60")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        kind.stop(child.id());
+        child.wait().unwrap();
+        if kind == Kind::Train {
+            assert!(!path.exists());
+        } else {
+            let log = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                log.contains(&format!("9 -{} land-stop", child.id())),
+                "{log}"
+            );
+        }
+    }
+}
+
 /// One child process a run started.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Child {
@@ -829,7 +864,7 @@ impl Live {
             Ok(identity) => identity,
             Err(why) => {
                 // A child that cannot be identified cannot be looked after.
-                crate::bounded_process::kill_process_group(child.id());
+                kind.stop(child.id());
                 let _ = child.wait();
                 anyhow::bail!("the child's process identity could not be read: {why}");
             }
@@ -1304,7 +1339,7 @@ impl Acts for Live {
             proc_identity::observe(&child.identity, true),
             proc_identity::Verdict::Alive
         ) {
-            crate::bounded_process::kill_process_group(child.identity.pid);
+            child.kind.stop(child.identity.pid);
         }
         self.reap();
     }

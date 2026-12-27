@@ -2408,7 +2408,12 @@ pub(crate) fn run_review_verb(
 
     // trace:STORY-1917 | ai:claude
     let timeout = review_run_timeout();
-    let bounded = crate::command_output_with_timeout_forwarding(cmd, timeout, REVIEW_OUTPUT_CAP);
+    let bounded = crate::command_output_with_timeout_forwarding(
+        cmd,
+        timeout,
+        REVIEW_OUTPUT_CAP,
+        "review-forward",
+    );
     let (bounded, interrupted) = match bounded {
         Ok((out, sig)) => (Ok(out), sig),
         Err(err) => (Err(err), None),
