@@ -12,12 +12,12 @@ description: |
   - [ ] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
   - [ ] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
   - [ ] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T05:08:18.761807768Z
+modified_at: 2026-12-27T05:16:55.130278628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4f89a1bb
@@ -191,6 +191,12 @@ comments:
   modified_at: 2026-12-27T05:08:18.761807768Z
   session_id: 01a2b5aad5ee
   harness_version: codex-cli 0.167.0
+- id: 01a2b5ee-2dda-7ed2-a836-f146aae3e55d
+  author: aida-publication-done
+  content: Implementer push 85a0f3366401 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T05:16:55.130278086Z
+  modified_at: 2026-12-27T05:16:55.130278086Z
+  session_id: 01a2b5aad5ee
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
@@ -241,6 +247,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b5ee-2dda-7ed2-a836-f133c242e330
+  author: aida-publication-done
+  timestamp: 2026-12-27T05:16:55.130276589Z
+  session_id: 01a2b5aad5ee
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
   branch: main
