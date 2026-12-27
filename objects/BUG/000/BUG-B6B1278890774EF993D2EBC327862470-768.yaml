@@ -17,8 +17,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T02:50:44.329601207Z
+modified_at: 2026-12-27T02:55:17.731079167Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:4f89a1bb
+- deferred-comment:finding-hash:50e46deb
+- deferred-comment:finding-hash:63aa2145
+- deferred-comment:finding-hash:a397e535
 relationships:
 - rel_type:
     custom: implemented-by
@@ -63,6 +68,54 @@ comments:
   created_at: 2026-12-27T02:50:44.329598228Z
   modified_at: 2026-12-27T02:50:44.329598228Z
   session_id: 01a2b51717ad
+- id: 01a2b56c-7812-73a1-8098-96c4d32f5490
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f89a1bb
+
+    from-review:BUG-3045
+    Reviewed sha: cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab
+
+    BUG-3045.ac2a9c9d — “The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.” Add a Draft → Approved transition to BUG-ABCDEF0123456789ABCDEF0123456789-1 with agreed_id BUG-3044 from the new CLI fixture. For aida history BUG-3044 --format toon, expect BUG-3044 in the header and transition row. The CLI resolves the native ID, events_mode is false, the new lookup at history.rs:1280 skips the event, and current_snapshot at :1185 discards the fourth return value. render_progression_toon at :1082–1093 prints the long native ID in both places. The human heading at :1045 also uses the native ID. Carry the snapshot's display ID into progression text and test both formats. Main already printed the native ID here.
+  created_at: 2026-12-27T02:55:14.450235209Z
+  modified_at: 2026-12-27T02:55:14.450235209Z
+  session_id: 01a2b56934ee
+- id: 01a2b56c-80ea-74e2-9c38-6a239367ea59
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:50e46deb
+
+    from-review:BUG-3045
+    Reviewed sha: cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab
+
+    BUG-3045.ac81cdb7 — “JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.” For the same transitioned fixture, aida history BUG-3044 --format json should preserve the native id and supply short_id BUG-3044. The new events_mode guard at history.rs:1280 leaves the native initializer from :2401 or history_cache.rs:1920 in place. event_record at :2870 serializes the long ID again as short_id, and progression_json at :1111–1134 adds a top-level id without a corresponding short_id. Reuse the current snapshot for the progression header and rows. The same guard affects MCP history with {"events":false} and no selectors, which still returns records through aida-mcp/src/mcp.rs:2857–2943. Test both paths with distinct native and agreed IDs.
+  created_at: 2026-12-27T02:55:16.714422993Z
+  modified_at: 2026-12-27T02:55:16.714422993Z
+  session_id: 01a2b56934ee
+- id: 01a2b56c-8324-7181-bf6d-c184e0cd82bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:63aa2145
+
+    from-review:BUG-3045
+    Reviewed sha: cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab
+
+    BUG-3045.ac1837fe — The supplied untraced list requires diff coverage for --opened, --shipped and --digest. The new mode loop at story_1650_history_status_flow.rs:846 exercises --digest, but omits the two selectors. The PR reports a manual --shipped check and names the opened subcommand. The existing --opened test at :614 only checks creation rows. Add short-ID assertions for --opened and --shipped with a real transition to Completed, covering the separate flow and event routes.
+  created_at: 2026-12-27T02:55:17.284411183Z
+  modified_at: 2026-12-27T02:55:17.284411183Z
+  session_id: 01a2b56934ee
+- id: 01a2b56c-84e3-7d52-b554-ceb4968646d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a397e535
+
+    from-review:BUG-3045
+    Reviewed sha: cf1b55bd0fa3dfa7adda46c49bff5a8a927c72ab
+
+    aida show BUG-3045 reports done. If this lands as a partial slice, the advisor should return BUG-3045 to in-progress before landing. The BUG-2696 reconciliation rule in db_reconcile.rs can complete an already-done spec even with a Refs commit.
+  created_at: 2026-12-27T02:55:17.731074627Z
+  modified_at: 2026-12-27T02:55:17.731074627Z
+  session_id: 01a2b56934ee
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
