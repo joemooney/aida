@@ -808,24 +808,30 @@ pub(crate) fn digest_mailbox_to_canonical(
 /// `[mailbox] autosync = false` in `.aida/config.toml`. The env knob wins over
 /// the config file (matching the rest of the AIDA_* surface). trace:STORY-643
 pub(crate) fn mailbox_autosync_enabled(project_root: &std::path::Path) -> bool {
+    mailbox_autosync_opt_out(project_root).is_none()
+}
+
+/// Return the setting that disabled copying from the same read that decided it.
+// trace:BUG-3033 | ai:codex
+pub(crate) fn mailbox_autosync_opt_out(project_root: &std::path::Path) -> Option<&'static str> {
     // Env first — an explicit AIDA_MAILBOX_AUTOSYNC overrides the config file.
     if let Ok(v) = std::env::var("AIDA_MAILBOX_AUTOSYNC") {
-        return !matches!(
+        return matches!(
             v.trim().to_ascii_lowercase().as_str(),
             "false" | "0" | "no" | "off"
-        );
+        )
+        .then_some("AIDA_MAILBOX_AUTOSYNC in the environment");
     }
     // Then the project config; absent / unparseable / unset → default on.
     if let Ok(body) = std::fs::read_to_string(project_root.join(".aida").join("config.toml")) {
         if let Ok(value) = body.parse::<toml::Value>() {
-            if let Some(b) =
-                config_lookup(Some(&value), "mailbox", "autosync").and_then(|v| v.as_bool())
-            {
-                return b;
+            let setting = config_lookup(Some(&value), "mailbox", "autosync");
+            if setting.and_then(|v| v.as_bool()) == Some(false) {
+                return Some("`[mailbox] autosync = false` in the project configuration");
             }
         }
     }
-    true
+    None
 }
 
 /// STORY-643: best-effort PUBLISH leg for the auto mailbox sync. Digests the
@@ -938,8 +944,8 @@ pub(crate) fn maybe_digest_mailbox_best_effort(store_path: &std::path::Path, rea
     let Some(project_root) = store_path.parent() else {
         return;
     };
-    // The opt-out also holds at session end and drain end; a hand-run
-    // `aida mailbox sync` still digests. trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
+    // The opt-out also holds at session end and drain end.
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-2197 | ai:claude
     if !mailbox_autosync_enabled(project_root) {
         return;
     }

@@ -1448,8 +1448,9 @@ fn mailbox_digest_rereads_canonical_and_commits_in_one_window() {
 }
 
 // BUG-3033: with automatic copying off (config file or environment), a typed
-// `aida mailbox sync` refuses and writes nothing; `--all-local-mail` copies, and
-// without a setting it copies as before. trace:BUG-3033 | ai:claude
+// `aida mailbox sync` refuses and writes nothing; `--all-local-mail` copies once.
+// trace:BUG-3033 | ai:claude
+// trace:BUG-3033 | ai:codex
 #[test]
 fn bug_3033_mailbox_sync_refuses_while_autosync_is_off() {
     let fx = fixture();
@@ -1470,15 +1471,36 @@ fn bug_3033_mailbox_sync_refuses_while_autosync_is_off() {
     );
     assert!(text(&out).contains("--all-local-mail"), "{}", text(&out));
     assert!(!copied() && fx.head() == head, "{}", text(&out));
+    let disabled = format!("{before}\n[mailbox]\nautosync = false\n");
+    for contents in [&disabled, &before] {
+        std::fs::write(&config, contents).unwrap();
+        let mut env = fx.cmd(&fx.repo, &["mailbox", "sync"], false);
+        let out = env.env("AIDA_MAILBOX_AUTOSYNC", "0").output().unwrap();
+        assert!(!out.status.success(), "{}", text(&out));
+        assert!(
+            text(&out).contains("AIDA_MAILBOX_AUTOSYNC in the environment"),
+            "{}",
+            text(&out)
+        );
+        assert!(!copied() && fx.head() == head, "{}", text(&out));
+    }
+    std::fs::write(&config, &disabled).unwrap();
+    std::fs::write(local.join("m-two.json"), message_json("m-two", false)).unwrap();
+    fx.run_ok(&["mailbox", "sync", "--all-local-mail"]);
+    assert!(copied());
+    git(&fx.store, &["cat-file", "-e", "HEAD:mailbox/m-two.json"]);
+    std::fs::write(local.join("m-next.json"), message_json("m-next", false)).unwrap();
+    let head = fx.head();
+    let out = fx.run(&["mailbox", "sync"]);
+    assert!(!out.status.success(), "{}", text(&out));
+    assert!(!fx.store.join("mailbox/m-next.json").exists() && fx.head() == head);
+    std::fs::write(&config, format!("{before}\n[mailbox]\nautosync = true\n")).unwrap();
+    fx.run_ok(&["mailbox", "sync"]);
+    assert_ne!(fx.head(), head);
+    git(&fx.store, &["cat-file", "-e", "HEAD:mailbox/m-next.json"]);
     std::fs::write(&config, &before).unwrap();
-    let mut env = fx.cmd(&fx.repo, &["mailbox", "sync"], false);
-    let out = env.env("AIDA_MAILBOX_AUTOSYNC", "0").output().unwrap();
-    assert!(
-        text(&out).contains("AIDA_MAILBOX_AUTOSYNC in the environment"),
-        "{}",
-        text(&out)
-    );
-    assert!(!copied() && fx.head() == head, "{}", text(&out));
+    std::fs::remove_file(fx.store.join("mailbox/m-own.json")).unwrap();
+    git(&fx.store, &["commit", "-qam", "chore: forget the copy"]);
     let mut env = fx.cmd(&fx.repo, &["mailbox", "sync", "--all-local-mail"], false);
     let out = env.env("AIDA_MAILBOX_AUTOSYNC", "0").output().unwrap();
     assert!(out.status.success() && copied(), "{}", text(&out));
@@ -1486,6 +1508,41 @@ fn bug_3033_mailbox_sync_refuses_while_autosync_is_off() {
     git(&fx.store, &["commit", "-qam", "chore: forget the copy"]);
     fx.run_ok(&["mailbox", "sync"]);
     assert!(copied(), "without a setting it copies as before");
+}
+
+// trace:BUG-3033 | ai:codex
+#[test]
+fn bug_3033_local_mail_works_while_autosync_is_off() {
+    let fx = fixture();
+    let config = fx.repo.join(".aida/config.toml");
+    let before = std::fs::read_to_string(&config).unwrap_or_default();
+    std::fs::write(&config, format!("{before}\n[mailbox]\nautosync = false\n")).unwrap();
+    let head = fx.head();
+    let body = "local delivery with copying disabled";
+    fx.run_ok(&["mailbox", "send", "--from", "alice", "--to", "t1717", body]);
+    let list = fx.run_ok(&["mailbox", "list", "--json"]);
+    let list: serde_json::Value = serde_json::from_slice(&list.stdout).unwrap();
+    let row = list["recipients"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["recipient"] == "t1717")
+        .unwrap_or_else(|| panic!("missing recipient in {list}"));
+    assert_eq!(row["unread"], 1);
+    let id = row["unread_ids"][0].as_str().unwrap();
+    assert!(fx.repo.join(format!(".aida/mailbox/{id}.json")).exists());
+    let snapshot = || {
+        let out = fx.run_ok(&["mailbox", "wake-snapshot", "--recipient", "t1717"]);
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()
+    };
+    assert_eq!(snapshot()["messages"][0]["id"], id);
+    let inbox = fx.run_ok(&["mailbox", "inbox"]);
+    assert!(text(&inbox).contains(body), "{}", text(&inbox));
+    let after = snapshot();
+    assert_eq!(after["messages"], serde_json::json!([]));
+    assert_eq!(after["acknowledged_ids"][0], id);
+    assert!(!fx.store.join("mailbox").exists());
+    assert_eq!(fx.head(), head);
 }
 
 /// Local send needs no store ownership: it completes while another writer
