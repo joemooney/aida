@@ -14,12 +14,12 @@ description: |-
   - [ ] After such a repair the index gives the same answers as one built from nothing.
   - [ ] A replaced root commit, a changed format, or a common ancestor that the index does not hold still leads to a full reset.
   - [ ] A second refresh without new store commits, on a complete index, appends nothing.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:48:50.329257946Z
-modified_at: 2026-12-27T17:32:30.942583505Z
+modified_at: 2026-12-27T17:41:14.824084525Z
 req_type: Bug
 comments:
 - id: 01a2b7c4-895d-76a2-9dc9-b88ab6ab022e
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-27T17:32:30.942583505Z
   session_id: 01a2b8511aa9
   harness_version: codex-cli 0.167.0
+- id: 01a2b897-a1c8-7c93-843c-8b2176d85ea0
+  author: aida-publication-done
+  content: Implementer push 04b762788551 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T17:41:14.824083935Z
+  modified_at: 2026-12-27T17:41:14.824083935Z
+  session_id: 01a2b8511aa9
 history:
 - id: 01a2b7c4-2f41-7dc0-ae71-50b5b943d1f8
   author: joe
@@ -69,6 +75,14 @@ history:
   session_id: 01a2b8511aa9
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b897-a1c8-7c93-843c-8b1042dbed6a
+  author: aida-publication-done
+  timestamp: 2026-12-27T17:41:14.824082071Z
+  session_id: 01a2b8511aa9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
