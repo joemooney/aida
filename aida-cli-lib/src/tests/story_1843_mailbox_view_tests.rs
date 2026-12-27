@@ -1084,6 +1084,138 @@ fn pending(r: &MailRepo, audience: &ResolvedAudience) -> usize {
     taken.unwrap().1.pending_deliveries.len()
 }
 
+// trace:BUG-3049 | ai:codex
+#[test]
+fn bug_3049_deleted_role_and_seat_mail_never_binds() {
+    use crate::mailbox_store::{write_message_marker, write_message_with_deliveries};
+    use aida_core::mailbox_delivery::{binding_file_name, DeliverySidecar};
+
+    for to in ["reviewer", "seat:integration"] {
+        for replicated in [false, true] {
+            let r = mail_repo();
+            let _env = d1_env();
+            let mut msg = mail("gone", to, 10, false);
+            let sidecar = DeliverySidecar::queued(&msg.id, to, msg.timestamp);
+            write_message_with_deliveries(&r.sib, &msg, Some(&sidecar)).unwrap();
+            if replicated {
+                write_message_with_deliveries(&r.main, &msg, Some(&sidecar)).unwrap();
+            }
+            msg.deleted = true;
+            msg.body.clear();
+            let sender = if replicated { &r.main } else { &r.sib };
+            write_message_marker(sender, &msg).unwrap();
+            if replicated {
+                let copies = crate::mailbox_store::read_local_messages(&r.sib).unwrap();
+                assert_eq!(copies.len(), 1);
+                assert!(!copies[0].deleted);
+            }
+
+            register_self_as_reviewer(&r.main);
+            if to == "seat:integration" {
+                for (_, mut entry) in crate::agent_registry::load_entries(&r.main) {
+                    entry.seat = Some("integration".into());
+                    crate::agent_registry::write_entry(&r.main, &entry).unwrap();
+                }
+            }
+            let audience = own_audience_in(&r.main);
+            assert!(audience.keys().any(|key| key == to));
+            let status = crate::collect_mail_channel(
+                &r.main,
+                None,
+                &crate::collect_mail_identity_facts_in(Some(&r.main)),
+                &passive_limits(),
+                None,
+            );
+            assert_eq!(status.queued, 0, "{to}, replicated={replicated}");
+            let wake = crate::mailbox_wake::snapshot(&r.main, &r.store, &audience)
+                .unwrap()
+                .scan();
+            assert_eq!(wake.role_pending, 0);
+            assert!(wake.role_ids.is_empty());
+            let inbox = read_own_mail_binding(
+                &r.main,
+                &r.store,
+                &audience,
+                &explicit_limits(),
+                BindWait::Explicit,
+            );
+            assert!(inbox.records().is_empty());
+            assert_eq!(inbox.pending_deliveries(), 0);
+            let file = binding_file_name(sidecar.queued_ids().next().unwrap());
+            assert!(!r
+                .main
+                .join(".git/aida/mail-lifecycle/deliveries/bound")
+                .join(file)
+                .exists());
+        }
+    }
+}
+
+// trace:BUG-3049 | ai:codex
+#[test]
+fn bug_3049_only_live_and_retracted_mail_wait() {
+    use crate::mailbox_store::{write_message_marker, write_message_with_deliveries};
+    use aida_core::mailbox_delivery::{binding_file_name, DeliverySidecar};
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+
+    let r = mail_repo();
+    let _env = d1_env();
+    let audience = register_self_as_reviewer(&r.main);
+    assert_eq!(pending(&r, &audience), 0);
+    queue_role_mail(&r.sib, "live", 10);
+    queue_role_mail(&r.sib, "gone", 20);
+    let mut marker = mail("gone", "reviewer", 20, false);
+    marker.deleted = true;
+    marker.body.clear();
+    write_message_marker(&r.sib, &marker).unwrap();
+    assert_eq!(pending(&r, &audience), 1);
+
+    queue_role_mail(&r.sib, "withdrawn", 30);
+    let mut marker = mail("withdrawn", "reviewer", 30, false);
+    marker.retracted = true;
+    marker.body.clear();
+    write_message_marker(&r.sib, &marker).unwrap();
+    let torn = DeliverySidecar::queued("torn", "reviewer", 40);
+    write_message_with_deliveries(&r.sib, &mail("torn", "reviewer", 40, false), Some(&torn))
+        .unwrap();
+    let bound = r.main.join(".git/aida/mail-lifecycle/deliveries/bound");
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&bound)
+        .unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(bound.join(binding_file_name(torn.queued_ids().next().unwrap())))
+        .unwrap();
+    let (taken, _) = snapshot_view(
+        &r.main,
+        &r.store,
+        &audience,
+        &Query::Inbox,
+        &explicit_limits(),
+    );
+    assert_eq!(taken.unwrap().1.inspection_unknown_ids, ["torn"]);
+    let wake = crate::mailbox_wake::snapshot(&r.main, &r.store, &audience)
+        .unwrap()
+        .scan();
+    assert_eq!(wake.role_pending, 2);
+    assert!(wake.role_ids.iter().eq(["live", "withdrawn"]));
+    let inbox = read_own_mail_binding(
+        &r.main,
+        &r.store,
+        &audience,
+        &explicit_limits(),
+        BindWait::Explicit,
+    );
+    assert_eq!(inbox.pending_deliveries(), 0);
+    assert_eq!(inbox.records().len(), 2);
+    let withdrawn = &inbox.records()[1].message;
+    assert!(withdrawn.retracted && withdrawn.body.is_empty());
+}
+
 // trace:BUG-3038 | ai:codex
 #[test]
 fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
@@ -1105,7 +1237,7 @@ fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
     };
     let status = collect(None);
     assert_eq!(status.total(), 1);
-    assert_eq!(status.mail.role_queued, 1);
+    assert_eq!(status.mail.queued, 1);
     assert_eq!(status.mail.role_unread, 0);
     assert_eq!(pending(&r, &audience), 1);
     let compact = status.compact_line().unwrap();
@@ -1120,11 +1252,11 @@ fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
 
     let notice = collect(Some(BindWait::Notice));
     assert_eq!(pending(&r, &audience), 0);
-    assert_eq!(notice.mail.role_queued, 0);
+    assert_eq!(notice.mail.queued, 0);
     assert_eq!(notice.mail.role_unread, 1);
     assert!(!notice.compact_line().unwrap().contains("waits for you"));
     assert_eq!(notice.mail_preview_lines().len(), 1);
-    assert!(!notice.render_agent_view().contains("mail_role_queued"));
+    assert!(!notice.render_agent_view().contains("mail_queued"));
     let mut human = Vec::new();
     notice.render(false, &mut human).unwrap();
     assert!(!String::from_utf8(human).unwrap().contains("waits for you"));
@@ -1561,7 +1693,7 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     let status = crate::collect_mail_channel(&r.main, None, &facts(), &passive_limits(), None);
     assert_eq!(total(&status), 0, "a status read never takes queued mail");
     // trace:BUG-3038 | ai:codex
-    assert_eq!(status.role_queued, 1);
+    assert_eq!(status.queued, 1);
     let report = crate::awaiting_you::AwaitingReport {
         mail: status,
         ..Default::default()
