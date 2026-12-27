@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T16:30:10.852918106Z
+modified_at: 2026-12-27T17:05:53.233216364Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
@@ -236,6 +236,13 @@ comments:
   created_at: 2026-12-27T16:28:29.117129957Z
   modified_at: 2026-12-27T16:28:29.117129957Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b877-402f-7023-a65c-2b3e952379e4
+  author: joe
+  content: 'Advisor ruling: PR 6635: part 1 becomes smaller: only the log and the numbers of the agent; see the decision on the spec and the signed fix-round brief'
+  created_at: 2026-12-27T17:05:52.687354232Z
+  modified_at: 2026-12-27T17:05:52.687354232Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
