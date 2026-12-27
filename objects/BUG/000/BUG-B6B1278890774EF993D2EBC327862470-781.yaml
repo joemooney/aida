@@ -1,0 +1,36 @@
+id: 01a2b884-fecd-7560-b747-fdbf7fef53b0
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-781
+agreed_id: BUG-3058
+title: aida upgrade from 0.17.0 refuses the first release bundle without aida-server
+description: |
+  ORIGIN (agent, 2026-12-27 10:25): found while reading PR 6638 (the server leaves the core).
+
+  ## What happens
+  `aida upgrade` of the published version 0.17.0 carries its own copy of `scripts/upgrade-release-bundle.sh`. When the new bundle contains `aida-porcelain`, that copy demands `aida-server` as well and otherwise stops with "release bundle missing aida-server". After STORY-3962 a release bundle no longer contains the server. So everybody on 0.17.0 gets an error from `aida upgrade`; the old installation stays as it was.
+  Read in the code (v0.17.0:scripts/upgrade-release-bundle.sh, .github/workflows/release.yml), not run. Version 0.16.0 has no such check.
+
+  ## What is wanted
+  `aida upgrade` from 0.17.0 to the next release works.
+
+  ## Proposal
+  The next release bundle carries a small file `aida-server` that only prints: "aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web." and ends with 1. The new upgrade script and `install.sh` ignore it. A later release drops it again.
+
+  ## Acceptance
+  - The upgrade script of v0.17.0, run on a bundle built as release.yml builds it, ends with 0 and installs the new `aida`.
+  - The new upgrade script and `install.sh`, run on the same bundle, do not install that file and do not touch an `aida-server` that is already there.
+  - No release is published before this is solved.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T17:20:53.453659554Z
+modified_at: 2026-12-27T17:20:53.453659554Z
+req_type: Bug
+filed_at:
+  code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3c632984e95
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
