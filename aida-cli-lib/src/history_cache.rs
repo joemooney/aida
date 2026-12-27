@@ -1327,10 +1327,9 @@ impl HistoryCache {
             .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?)
     }
 
-    /// Bring the index up to `head` within `budget`: validate versions,
-    /// reset on a rewrite or a foreign store, append new commits, then
-    /// back-fill older history while time remains.
-    fn ensure_fresh(&mut self, store: &Path, head: &str, budget: Budget) -> Result<()> {
+    /// Refresh within budget, returning the rows retained across a rewrite.
+    fn ensure_fresh(&mut self, store: &Path, head: &str, budget: Budget) -> Result<i64> {
+        let mut retained = 0;
         #[cfg(test)]
         INDEX_PASSES.with(|c| c.set(c.get() + 1));
         self.ensure_schema()?;
@@ -1358,14 +1357,69 @@ impl HistoryCache {
                     Some("the store history was replaced (its root commit changed)"),
                 )?,
                 TipRelation::Rewritten => {
-                    self.reset(store, head, Some("store history was rewritten"))?;
+                    if let Some(base) = self.rollback_rewrite(store, &tip, head)? {
+                        retained = self.count("commits")?;
+                        self.catch_up_guarded(store, &base, head, budget)?;
+                    } else {
+                        self.reset(store, head, Some("store history was rewritten"))?;
+                    }
                 }
             },
         }
         if self.meta("complete")?.as_deref() != Some("1") && !budget.expired() {
             self.backfill(store, budget)?;
         }
-        Ok(())
+        Ok(retained)
+    }
+
+    // trace:BUG-3052 | ai:codex
+    fn rollback_rewrite(&mut self, store: &Path, tip: &str, head: &str) -> Result<Option<String>> {
+        let bases = git_lines(store, &["merge-base", "--all", tip, head]).unwrap_or_default();
+        let [base] = bases.as_slice() else {
+            return Ok(None);
+        };
+        if self.meta("complete")?.as_deref() != Some("1") {
+            let anchor = self.meta("backfill_anchor")?.unwrap_or_default();
+            if !aida_core::git_ops::is_ancestor(store, &anchor, base).unwrap_or(false) {
+                return Ok(None);
+            }
+        }
+        let tx = self.conn.transaction()?;
+        let boundary = tx
+            .query_row(
+                "SELECT seq, commit_ts FROM commits WHERE sha = ?1",
+                [base],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+            )
+            .optional()?;
+        let Some((seq, ts)) = boundary else {
+            return Ok(None);
+        };
+        // A merge can interleave ancestors of the base with the discarded side.
+        let mut stmt = tx.prepare("SELECT sha FROM commits WHERE seq > ?1 LIMIT 1001")?;
+        let mut indexed = stmt
+            .query_map([seq], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(stmt);
+        let range = format!("{base}..{tip}");
+        let Ok(mut removed) = git_lines(store, &["rev-list", "--max-count=1001", &range]) else {
+            return Ok(None);
+        };
+        indexed.sort_unstable();
+        removed.sort_unstable();
+        if indexed.len() > 1000 || indexed != removed {
+            return Ok(None);
+        }
+        tx.execute("DELETE FROM events WHERE commit_seq > ?1", [seq])?;
+        tx.execute("DELETE FROM touches WHERE commit_seq > ?1", [seq])?;
+        tx.execute("DELETE FROM commits WHERE seq > ?1", [seq])?;
+        // Stale skew and merge-region hints can only force a Git fallback.
+        Self::set_meta(&tx, "tip_sha", base)?;
+        Self::set_meta(&tx, "tip_commit_ts", &ts.to_string())?;
+        tx.execute("DELETE FROM meta WHERE key = 'last_event_at'", [])?;
+        Self::record_last_event_at(&tx)?;
+        tx.commit()?;
+        Ok(Some(base.clone()))
     }
 
     /// How an indexed `tip` (not equal to `head`) relates to this checkout.
@@ -2240,7 +2294,7 @@ fn flow_catch_up(store: &Path, db_path: &Path, st: &HistoryCacheStatus) -> Resul
 
 /// Advance an existing index under the caller-held IndexLock. This path never
 /// creates an index and never counts a foreground catch-up failure.
-/// Verified rewrites reset and backfill within the same maintenance budget.
+/// Rewrites use the foreground repair and backfill within the same budget.
 /// Retained chunks use finish_append, which clears the foreground stall counter.
 /// Returns `None` (no write) when this checkout is behind the index or the tip
 /// is live on another checkout. The budget is checked between chunks, so a
@@ -2272,9 +2326,14 @@ pub(crate) fn catch_up_background_at(
             TipRelation::HeadBehind | TipRelation::LiveElsewhere => return Ok(None),
             // trace:BUG-2598 | ai:codex
             TipRelation::RootReplaced | TipRelation::Rewritten => {
-                cache.ensure_fresh(store, &head, budget)?;
+                let retained = cache.ensure_fresh(store, &head, budget)?;
+                let appended = usize::try_from(cache.count("commits")? - retained)?;
+                let tip = cache
+                    .meta("tip_sha")?
+                    .context("history index lost its tip")?;
+                let lag = aida_core::git_ops::rev_list_count(store, &format!("{tip}..{head}"))?;
                 cache.bound_wal(db_path, WAL_TRUNCATE_BYTES);
-                return Ok(Some((usize::try_from(cache.count("commits")?)?, 0)));
+                return Ok(Some((appended, lag)));
             }
         }
     }
@@ -2605,7 +2664,7 @@ pub(crate) mod test_support {
         let head = aida_core::git_ops::head_sha(store)?;
         let _lock = IndexLock::acquire_blocking(db_path)?;
         let mut cache = HistoryCache::open(db_path)?;
-        cache.ensure_fresh(store, &head, budget)
+        cache.ensure_fresh(store, &head, budget).map(|_| ())
     }
 
     /// Query only (no indexing), as a reader that lost the indexer lock.
