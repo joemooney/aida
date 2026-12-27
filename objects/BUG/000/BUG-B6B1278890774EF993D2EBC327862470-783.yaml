@@ -28,8 +28,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:49:46.920721896Z
-modified_at: 2026-12-27T20:45:37.361963025Z
+modified_at: 2026-12-27T20:50:29.147276412Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:45128ca3
 relationships:
 - rel_type:
     custom: implemented-by
@@ -70,6 +72,18 @@ comments:
   created_at: 2026-12-27T20:45:37.361959771Z
   modified_at: 2026-12-27T20:45:37.361959771Z
   session_id: 01a2b8df88bf
+- id: 01a2b944-e29b-7b12-9a73-82ad0c39c16d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45128ca3
+
+    from-review:BUG-3060
+    Reviewed sha: f5eff4440b4dae5602a527bede560f585f67d079
+
+    Deferred follow-up for the advisor if BUG-3060 lands as Refs. Set the currently done spec back to in-progress before landing to prevent completion under BUG-2696.
+  created_at: 2026-12-27T20:50:29.147265289Z
+  modified_at: 2026-12-27T20:50:29.147265289Z
+  session_id: 01a2b942b6d1
 history:
 - id: 01a2b8a0-03ae-7010-933a-95844c9b50eb
   author: joe
