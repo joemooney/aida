@@ -188,3 +188,115 @@ fn outside_a_repo_blame_is_a_clean_none() {
     std::fs::write(dir.path().join("f.rs"), "x\n").unwrap();
     assert_eq!(blame_line_origin(dir.path(), "f.rs", 1), None);
 }
+
+// trace:STORY-4614 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_home_1186_why_from_argv() {
+    use crate::test_git::submodule::{git, repo};
+    use aida_core::{DatabaseBackend, Requirement, RequirementStatus::*, RequirementsStore};
+
+    let temp = repo();
+    let root = temp.path();
+    crate::test_env::write_project_config_fixture(
+        root,
+        "[deployment]\nstore_path = \".aida-store\"\n",
+    );
+    let spec = |id: &str, title: &str, description: &str, status| {
+        let mut req = Requirement::new(title.into(), description.into());
+        req.spec_id = Some(id.into());
+        req.status = status;
+        req
+    };
+    let mut open = spec("TASK-73", "Waiting", "Still needed.", Approved);
+    open.tags.insert("blocked".into());
+    let store = RequirementsStore {
+        requirements: vec![
+            spec(
+                "TASK-71",
+                "Preserve café names",
+                &format!(
+                    "## Why\nNames were being lost. {}",
+                    "More detail. ".repeat(1000)
+                ),
+                Completed,
+            ),
+            spec("TASK-72", "Old record", "  \n## Why\n", Completed),
+            open,
+            spec("TASK-74", "Dropped", "Unused.", Rejected),
+            spec("TASK-75", "One landing", "Needed once.", Completed),
+        ],
+        ..Default::default()
+    };
+    let backend = crate::test_env::home_fixture_backend(&root.join(".aida-store")).unwrap();
+    backend.save(&store).unwrap();
+    std::fs::write(root.join("code.rs"), "// trace:TASK-71\n").unwrap();
+    for subject in [
+        "Old (TASK-71)",
+        "Single (TASK-75)",
+        "New (TASK-71) (#9)",
+        "Mention TASK-71",
+    ] {
+        let status = crate::test_git::git_command()
+            .current_dir(root)
+            .args(["commit", "-q", "--allow-empty", "-m", subject])
+            .status()
+            .unwrap();
+        assert!(status.success(), "{subject}");
+    }
+    let newest = git(root, &["rev-parse", "--short", "HEAD~1"]);
+    let single = git(root, &["rev-parse", "--short", "HEAD~2"]);
+    let why = |args: &[&str]| {
+        let out = std::process::Command::new(crate::test_exec::matching_aida_cli())
+            .current_dir(root)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", root)
+            .env("NO_COLOR", "1")
+            .args(["--format", "toon", "why"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let json = |id: &str| serde_json::from_str::<serde_json::Value>(&why(&[id, "--json"])).unwrap();
+    let headline = "is Completed — it's merged to the default branch — nothing keeping it open.";
+    let reason = "    why: Names were being lost.";
+    assert_eq!(
+        why(&["TASK-71"]),
+        format!("TASK-71 {headline}\n    Preserve café names\n{reason}\n    landed: {newest}\n")
+    );
+    let file = why(&["code.rs:1"]);
+    assert!(file.contains(&format!("    Preserve café names\n{reason}\n    more: aida show TASK-71  |  aida graph impact TASK-71\n")), "{file}");
+    assert_eq!(
+        json("TASK-71"),
+        serde_json::json!({
+            "spec": "TASK-71", "bucket": "closed", "reason": "Completed — merged to the default branch",
+            "needs_human": false, "title": "Preserve café names", "why": "Names were being lost.", "landed": newest
+        })
+    );
+    assert_eq!(
+        why(&["TASK-72"]),
+        format!("TASK-72 {headline}\n    Old record\n    why: no reason recorded\n")
+    );
+    assert_eq!(json("TASK-72")["why"], "no reason recorded");
+    assert!(json("TASK-72").get("landed").is_none());
+    assert_eq!(why(&["TASK-73"]), "TASK-73\n  · blocked — blocked by an unsatisfied dependency (BlockedBy → a not-yet-Completed spec)\n");
+    assert_eq!(
+        why(&["TASK-74"]),
+        "TASK-74 is Rejected — it was rejected (dropped) — nothing keeping it open.\n"
+    );
+    assert_eq!(
+        json("TASK-74"),
+        serde_json::json!({
+            "spec": "TASK-74", "bucket": "closed", "reason": "Rejected — not open", "needs_human": false
+        })
+    );
+    assert_eq!(
+        why(&["TASK-75"]),
+        format!(
+            "TASK-75 {headline}\n    One landing\n    why: Needed once.\n    landed: {single}\n"
+        )
+    );
+}
