@@ -17,8 +17,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:18:45.732256790Z
-modified_at: 2026-12-27T22:14:32.802528169Z
+modified_at: 2026-12-27T22:16:53.272447564Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3d792f26
+- deferred-comment:finding-hash:58f1abe7
+- deferred-comment:finding-hash:df555fcd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -59,6 +63,42 @@ comments:
   created_at: 2026-12-27T22:14:32.802524680Z
   modified_at: 2026-12-27T22:14:32.802524680Z
   session_id: 01a2b944b39f
+- id: 01a2b993-fbf2-7780-ba96-a5df42a5d806
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58f1abe7
+
+    from-review:BUG-3056
+    Reviewed sha: b77043b170352c9f2755b25b4d2400a7d0cb6abb
+
+    BUG-3056 acec40e1 — “Every command in the hints quotes branch names with the existing shell_quote helper; ordinary names look as before.” In auto_complete.rs:2052–2054 the new range quoting depends on ctx.branch. ReviewerWrote with base Some("release(v2)") and head None emits `git log origin/release(v2)..origin/<branch>`. After substituting feature for the placeholder, the shell rejects the unquoted parentheses. Quote the range even when only the base is known, or omit the command until the head is known. Cover this combination in the placeholder test. Pinned main cc9692af emitted the same raw range.
+  created_at: 2026-12-27T22:16:52.978021187Z
+  modified_at: 2026-12-27T22:16:52.978021187Z
+  session_id: 01a2b99168f7
+- id: 01a2b993-fc85-7560-ac7a-87dd42c3178f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3d792f26
+
+    from-review:BUG-3056
+    Reviewed sha: b77043b170352c9f2755b25b4d2400a7d0cb6abb
+
+    BUG-3056 ac2d199f — “For a base that the merge train refuses, the hint names the way by hand instead.” For GitHub PR-46 behind release(v2), remote HEAD main and local origin/HEAD missing or still pointing to release(v2), phase_driver_trait.rs:3196 and auto_complete.rs:2349–2361 recommend `aida pr train 46`. The new test at auto_complete_tests.rs:4391–4393 explicitly expects that fallback. pr_train.rs:6525 uses the remote symref via review_carryover.rs:323 and member_metadata_refusal at pr_train.rs:1161 rejects the target. Use the train's default-branch evidence and give manual guidance when eligibility is unknown. Test missing and stale refs. A stale local main with remote develop can also suggest retargeting to the wrong branch. Pinned main cc9692af always suggested the train for GitHub. The existing gate detail in ci_freshness.rs:57 also suggests the train independently of the recovery hint.
+  created_at: 2026-12-27T22:16:53.125526845Z
+  modified_at: 2026-12-27T22:16:53.125526845Z
+  session_id: 01a2b99168f7
+- id: 01a2b993-fd18-78a0-9729-4848f3c6e9e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df555fcd
+
+    from-review:BUG-3056
+    Reviewed sha: b77043b170352c9f2755b25b4d2400a7d0cb6abb
+
+    BUG-3056 is done according to aida show. If the fix lands as a partial slice, the advisor should return BUG-3056 to in-progress before landing because BUG-2696 reconciliation can complete a done spec even with a Refs trailer.
+  created_at: 2026-12-27T22:16:53.272443672Z
+  modified_at: 2026-12-27T22:16:53.272443672Z
+  session_id: 01a2b99168f7
 history:
 - id: 01a2b945-0b3c-7333-a894-397b8c7501f7
   author: aida-session-start
