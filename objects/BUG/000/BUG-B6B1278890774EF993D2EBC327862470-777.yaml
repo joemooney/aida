@@ -30,16 +30,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T19:36:26.237453007Z
+modified_at: 2026-12-27T19:41:53.684314644Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2beeb08e
+- deferred-comment:finding-hash:3c98939d
 - deferred-comment:finding-hash:3d1d43cd
 - deferred-comment:finding-hash:83384932
+- deferred-comment:finding-hash:841b671d
 - deferred-comment:finding-hash:869afc04
 - deferred-comment:finding-hash:88d6f382
 - deferred-comment:finding-hash:90881f88
 - deferred-comment:finding-hash:9cb8fb95
+- deferred-comment:finding-hash:b0526817
 - deferred-comment:finding-hash:c16bfe6a
 - deferred-comment:finding-hash:d0f4e04a
 - deferred-comment:finding-hash:e14c6ee0
@@ -301,6 +304,42 @@ comments:
   created_at: 2026-12-27T19:36:26.237449166Z
   modified_at: 2026-12-27T19:36:26.237449166Z
   session_id: 01a2b879c82c
+- id: 01a2b906-14fc-70c3-9e23-d797a5863216
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:841b671d
+
+    from-review:PR-6635
+    Reviewed sha: be3bd624f39c20de2c886f3063e7671a3111d14d
+
+    Deferred follow-up. BUG-3054 Part 1 says “Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host”. In a linked checkout with its own .aida directory and a writable main log, let git worktree list return an error during solo stop. worktree_gc.rs:1118 falls back to the checkout and forwarded_signals.rs:145–153 caches that directory as main. A verified solo-stop delivery writes to the checkout instead of the host log. The 09:30 decision calls for a verified main or no line when the path is unknown. Distinguish fallback from verified resolution.
+  created_at: 2026-12-27T19:41:53.276201659Z
+  modified_at: 2026-12-27T19:41:53.276201659Z
+  session_id: 01a2b90254f1
+- id: 01a2b906-15cd-7a12-a828-8a28900cff62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0526817
+
+    from-review:PR-6635
+    Reviewed sha: be3bd624f39c20de2c886f3063e7671a3111d14d
+
+    Deferred follow-up. solo_cmd.rs:355–373 now treats a stale lock with a recycled live PID as a running loop and says it stops at its next step. The old loop is gone and the replacement receives no signal. Report the stale lock separately, as noted in the PR and advisor decision.
+  created_at: 2026-12-27T19:41:53.485381380Z
+  modified_at: 2026-12-27T19:41:53.485381380Z
+  session_id: 01a2b90254f1
+- id: 01a2b906-1694-7132-9c29-8954b3998c38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c98939d
+
+    from-review:PR-6635
+    Reviewed sha: be3bd624f39c20de2c886f3063e7671a3111d14d
+
+    Deferred follow-up. The hanging-Git fixture in forwarded_signals.rs:629 initializes LOG directly before delivery. It cannot detect a deleted startup call or a blocking lookup at the actual entry point. Exercise the production startup paths with separate main and worktree directories, including background timeout and drain-stop.
+  created_at: 2026-12-27T19:41:53.684310117Z
+  modified_at: 2026-12-27T19:41:53.684310117Z
+  session_id: 01a2b90254f1
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
