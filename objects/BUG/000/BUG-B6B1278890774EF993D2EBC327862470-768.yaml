@@ -1,0 +1,29 @@
+id: 01a2b509-42cd-7923-ab20-0c74ac38e9e5
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-768
+agreed_id: BUG-3045
+title: aida history shows long internal IDs instead of the short ones
+description: |
+  `aida history` prints the long internal ID (`BUG-b6b1278890774ef993d2ebc327862470-767`) although the spec has a short one (`BUG-3044`) that `aida list` and `aida show` print. The ID column takes 44 characters, and titles are cut off for it. Measured 2026-12-26 on e93f6eab5d3 or later: 40 of 40 rows long.
+
+  ## Acceptance Criteria
+  - [ ] The human table and the compact agent output of `aida history` show the same short ID as `aida list`: the agreed one, else the short node alias, else the long one.
+  - [ ] The ID column is only as wide as its longest shown ID; the space goes to the title.
+  - [ ] A row whose spec has no agreed ID yet, or is no longer in the store, still prints; a test covers both and an empty result.
+  - [ ] JSON keeps `id` as it is, so that no reader breaks, and gains `short_id`.
+  - [ ] The IDs are looked up once per call, not once per row; seconds before and after are measured with 20 and 5,000 rows.
+  - [ ] The other list forms of the command (--opened, --shipped, --digest) are checked and either follow or are named here.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T01:06:52.749587541Z
+modified_at: 2026-12-27T01:06:52.749587541Z
+req_type: Bug
+filed_at:
+  code_sha: 8f2443ef6be81703121cadf723908e356f0b16f2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 56165b5554f
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
