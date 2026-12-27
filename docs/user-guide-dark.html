@@ -83,8 +83,7 @@ li { margin: 0.3em 0; }
 <body>
 <a href="user-guide.html" class="mode-switcher">Switch to Light Mode</a>
 <h1 id="aida-user-guide">AIDA User Guide</h1>
-<p>An AI-native requirements management system with CLI, web dashboard,
-and desktop app.</p>
+<p>An AI-native requirements management system with CLI and desktop app.</p>
 <p><strong>Related Documentation:</strong> - <a
 href="getting-started.md">Getting Started</a> - Quick setup and first
 steps - <a href="archive/DEVELOPER_GUIDE.md">Developer’s Guide</a> - For
@@ -138,14 +137,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <li><p><strong>List all requirements:</strong></p>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aida</span> list</span></code></pre></div></li>
-<li><p><strong>Launch the web dashboard</strong> (preferred UI):</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Terminal 1: REST API</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> aida-server <span class="kw">&amp;&amp;</span> <span class="ex">cargo</span> run</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Terminal 2: React dashboard</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> aida-web-react <span class="kw">&amp;&amp;</span> <span class="ex">pnpm</span> dev</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Opens at http://localhost:5173</span></span></code></pre></div></li>
-<li><p><strong>Or launch the desktop app:</strong></p>
+<li><p><strong>Launch the desktop app:</strong></p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aida-desktop</span></span></code></pre></div></li>
 </ol>
@@ -284,159 +276,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href=
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="ex">aida</span> user-guide <span class="at">--dark</span></span></code></pre></div>
 <hr />
 <h2 id="web-dashboard">Web Dashboard</h2>
-<p>The React web dashboard (<code>aida-web-react/</code>) is the primary
-UI for most users. It connects to the REST API server
-(<code>aida-server</code>) running on port 8080.</p>
-<h3 id="starting-the-web-dashboard">Starting the Web Dashboard</h3>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Terminal 1: Start the REST API server</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> aida-server <span class="kw">&amp;&amp;</span> <span class="ex">cargo</span> run       <span class="co"># Runs on http://localhost:8080</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Terminal 2: Start the React dev server</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> aida-web-react <span class="kw">&amp;&amp;</span> <span class="ex">pnpm</span> dev     <span class="co"># Opens at http://localhost:5173</span></span></code></pre></div>
-<h3 id="views">Views</h3>
-<table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 34%" />
-<col style="width: 44%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>View</th>
-<th>Shortcut</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>Dashboard</strong></td>
-<td><code>g+d</code></td>
-<td>Project-wide status cards, active sprint summary, queue widget</td>
-</tr>
-<tr class="even">
-<td><strong>Kanban Board</strong></td>
-<td><code>g+b</code></td>
-<td>Drag-and-drop columns by status, tag filter dropdown</td>
-</tr>
-<tr class="odd">
-<td><strong>List View</strong></td>
-<td><code>g+l</code></td>
-<td>Flat/tree toggle, advanced query builder, drag-to-queue,
-drag-to-reparent</td>
-</tr>
-<tr class="even">
-<td><strong>My Queue</strong></td>
-<td><code>g+q</code></td>
-<td>Personal focus inbox with drag-to-reorder, owner-scoped</td>
-</tr>
-<tr class="odd">
-<td><strong>My Activity</strong></td>
-<td><code>g+a</code></td>
-<td>Planned vs. actual work reconciliation with time range
-filtering</td>
-</tr>
-<tr class="even">
-<td><strong>Sprint Planning</strong></td>
-<td><code>g+s</code></td>
-<td>Drag-and-drop backlog/sprint assignment, burndown/velocity
-charts</td>
-</tr>
-<tr class="odd">
-<td><strong>Timeline</strong></td>
-<td><code>g+t</code></td>
-<td>Chronological event feed (history, comments, creation)</td>
-</tr>
-<tr class="even">
-<td><strong>Skills Browser</strong></td>
-<td><code>g+x</code></td>
-<td>View and edit Claude Code skills and commands</td>
-</tr>
-<tr class="odd">
-<td><strong>Chat</strong></td>
-<td><code>g+c</code></td>
-<td>AI-powered Q&amp;A with streaming responses and auto-linked spec
-IDs</td>
-</tr>
-<tr class="even">
-<td><strong>Settings</strong></td>
-<td>—</td>
-<td>Store metadata, type definitions, admin controls</td>
-</tr>
-</tbody>
-</table>
-<h3 id="search-and-filtering">Search and Filtering</h3>
-<p><strong>Structured search</strong> in the search bar supports
-field-specific queries: - <code>owner:joe</code> — filter by owner -
-<code>tag:frontend</code> — filter by tag - <code>status:approved</code>
-— filter by status</p>
-<p><strong>Advanced query builder</strong> (press <code>f</code> or
-click the filter icon): - AND/OR grouping via react-querybuilder -
-Sprint, tags, and custom field support - Saved queries persisted in
-localStorage - URL-persisted via <code>?aq=</code> parameter</p>
-<h3 id="keyboard-shortcuts-web-dashboard">Keyboard Shortcuts (Web
-Dashboard)</h3>
-<p>Press <code>?</code> to see all shortcuts. Key bindings:</p>
-<table>
-<thead>
-<tr class="header">
-<th>Shortcut</th>
-<th>Action</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>g+d/b/l/q/a/s/t/c/x</code></td>
-<td>Switch views (chord navigation)</td>
-</tr>
-<tr class="even">
-<td><code>j/k</code></td>
-<td>Navigate rows up/down</td>
-</tr>
-<tr class="odd">
-<td><code>Enter</code></td>
-<td>Open detail panel</td>
-</tr>
-<tr class="even">
-<td><code>/</code></td>
-<td>Focus search bar</td>
-</tr>
-<tr class="odd">
-<td><code>f</code></td>
-<td>Toggle advanced filter</td>
-</tr>
-<tr class="even">
-<td><code>s/p/o</code></td>
-<td>Quick pickers for status/priority/owner</td>
-</tr>
-<tr class="odd">
-<td><code>q</code></td>
-<td>Add to queue</td>
-</tr>
-<tr class="even">
-<td><code>?</code></td>
-<td>Help modal</td>
-</tr>
-</tbody>
-</table>
-<h3 id="description-rendering">Description Rendering</h3>
-<p>Markdown descriptions render with: - Auto-linked spec IDs (e.g.,
-<code>FR-0042</code> becomes a clickable link) -
-<code>::color[text]</code> colored text syntax (20 colors) -
-Syntax-highlighted code blocks (Prism oneDark theme) - Tables, task
-lists, and standard GFM features</p>
-<p>The description editor includes expand/collapse, live preview, and a
-markdown help toolbar.</p>
-<h3 id="ai-features">AI Features</h3>
-<ul>
-<li><strong>Chat</strong>: Ask questions about requirements in natural
-language. Requires <code>ANTHROPIC_API_KEY</code> (set via environment
-variable or Admin settings). Model configurable via
-<code>AIDA_CHAT_MODEL</code>.</li>
-<li><strong>AI Evaluate</strong>: One-click quality evaluation via the
-sparkles button in the detail header. Results (score, strengths, issues,
-suggestions) display inline and persist on the requirement.</li>
-</ul>
+<p>The web pages are a separate project, aida-web, installed through aida-extensions.</p>
 <hr />
 <h2 id="desktop-app-aida-desktop">Desktop App (aida-desktop)</h2>
 <p>The native desktop app is an egui-based application that also builds
@@ -1099,12 +939,10 @@ a SQLite database by default.</p>
 <h3 id="sqlite-storage-default">SQLite Storage (Default)</h3>
 <p>SQLite database storage (<code>.db</code>) is created by
 <code>aida init</code> and recommended for most use cases.</p>
-<p><strong>Advantages:</strong> - Better concurrent access (CLI + web
-dashboard + MCP server) - Faster for large datasets (1000+ requirements)
+<p><strong>Advantages:</strong> - Better concurrent access (CLI + MCP server) - Faster for large datasets (1000+ requirements)
 - Efficient single-record operations with optimistic locking</p>
 <p><strong>Best for:</strong> - Most projects (this is the default) -
-Scenarios with concurrent access from multiple tools - Web dashboard and
-MCP server usage</p>
+Scenarios with concurrent access from multiple tools - MCP server usage</p>
 <h3 id="yaml-storage">YAML Storage</h3>
 <p>Requirements stored in human-readable YAML files (<code>.yaml</code>
 or <code>.yml</code>).</p>
@@ -1674,9 +1512,6 @@ requirements</p></li>
 Register a project with <code>aida db add</code></p>
 <p><strong>“Failed to save”</strong> - Check file permissions - Ensure
 the directory exists</p>
-<p><strong>Web dashboard won’t connect</strong> - Ensure
-<code>aida-server</code> is running on port 8080 - Check that Vite dev
-proxy is configured (automatic in dev mode)</p>
 <p><strong>Desktop app won’t start</strong> - Ensure you have a display
 server running - Check for missing system libraries (OpenGL, etc.)</p>
 <h3 id="getting-help">Getting Help</h3>

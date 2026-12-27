@@ -1,5 +1,5 @@
 # AIDA Docker Quickstart — single-container build
-# Serves REST API + React dashboard on port 8080.
+# Serves REST API on port 8080.
 #
 # Storage (post EPIC-1-001):
 #   The container runs `aida-server` against a directory passed as --data-dir.
@@ -10,30 +10,8 @@
 #   For legacy SQLite-canonical projects, mount the directory containing
 #   requirements.db at /data instead.
 #
-# To install the dashboard's npm packages from another registry, pass its URL as NPM_REGISTRY:
-#   docker build --build-arg NPM_REGISTRY=<registry-url> -t aida .
-
 # =============================================================================
-# Stage 1: Build React dashboard
-# =============================================================================
-FROM node:22-bookworm-slim AS frontend-builder
-# trace:TASK-HOME-2175 | ai:claude
-ARG NPM_REGISTRY=https://registry.npmjs.org/
-
-WORKDIR /build
-
-# Copy shared types first (referenced via @shared alias)
-COPY shared/ shared/
-
-# Copy React app sources
-COPY aida-web-react/package.json aida-web-react/package-lock.json aida-web-react/
-RUN cd aida-web-react && npm ci --registry="$NPM_REGISTRY"
-
-COPY aida-web-react/ aida-web-react/
-RUN cd aida-web-react && npm run build
-
-# =============================================================================
-# Stage 2: Build Rust binaries
+# Stage 1: Build Rust binaries
 # =============================================================================
 FROM rust:1.99-bookworm AS rust-builder
 
@@ -76,7 +54,7 @@ COPY data/token-rates/v1.toml data/token-rates/
 RUN cargo build --release -p aida-server -p aida-cli
 
 # =============================================================================
-# Stage 3: Runtime
+# Stage 2: Runtime
 # =============================================================================
 FROM debian:bookworm-slim AS runtime
 
@@ -90,9 +68,6 @@ WORKDIR /app
 COPY --from=rust-builder /build/target/release/aida-server /app/aida-server
 COPY --from=rust-builder /build/target/release/aida /app/aida
 
-# Copy React dashboard build output
-COPY --from=frontend-builder /build/aida-web-react/dist /app/static
-
 # Make CLI available on PATH
 ENV PATH="/app:${PATH}"
 
@@ -102,4 +77,4 @@ VOLUME /data
 
 EXPOSE 8080
 
-CMD ["/app/aida-server", "--host", "0.0.0.0", "--rest-port", "8080", "--data-dir", "/data", "--static-dir", "/app/static"]
+CMD ["/app/aida-server", "--host", "0.0.0.0", "--rest-port", "8080", "--data-dir", "/data"]

@@ -4,7 +4,6 @@
 trace:STORY-2606 | ai:codex
 """
 
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -78,8 +77,6 @@ def main():
         with Path("Cargo.lock").open("rb") as source:
             check_cargo(config, tomllib.load(source), host, cargo_registry)
         check_registry(os.environ.get("NPM_CONFIG_REGISTRY", ""), npm_registry)
-        with Path("aida-web-react/package-lock.json").open() as source:
-            check_npm(json.load(source), host, npm_registry)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError):
         # Source URLs may contain credentials; never echo input or exceptions.
         print("CI source validation failed; check the deployment source policy", file=sys.stderr)

@@ -1,7 +1,7 @@
 version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# AIDA deployment — server (REST/gRPC) + web (React dashboard).
+# AIDA deployment — server (REST/gRPC).
 #
 # The reverse proxy (Traefik), TLS, GitLab, the Cloudflare tunnel, and the
 # `proxy` network itself are owned by the personal homelab stack, which lives in
@@ -48,31 +48,6 @@ services:
       - traefik.enable=true
       - traefik.docker.network=proxy
       - traefik.http.services.aida-rest.loadbalancer.server.port=8080
-
-  aida-web:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.web
-    image: aida-web:latest
-    container_name: aida-web
-    restart: unless-stopped
-    networks:
-      - proxy
-    depends_on:
-      - aida-server
-    labels:
-      - traefik.enable=true
-      # React dashboard at aida.joemooney.com — HTTPS router
-      - traefik.http.routers.aida-web.rule=Host(`aida.joemooney.com`)
-      - traefik.http.routers.aida-web.entrypoints=websecure
-      - traefik.http.routers.aida-web.tls=true
-      - traefik.http.routers.aida-web.tls.certresolver=cloudflare
-      - traefik.http.services.aida-web.loadbalancer.server.port=80
-      # HTTP -> HTTPS redirect
-      - traefik.http.routers.aida-web-http.rule=Host(`aida.joemooney.com`)
-      - traefik.http.routers.aida-web-http.entrypoints=web
-      - traefik.http.routers.aida-web-http.middlewares=aida-https-redirect
-      - traefik.http.middlewares.aida-https-redirect.redirectscheme.scheme=https
 
 networks:
   # Owned by the homegitlab stack (Traefik + proxy). Bring that stack up first.
