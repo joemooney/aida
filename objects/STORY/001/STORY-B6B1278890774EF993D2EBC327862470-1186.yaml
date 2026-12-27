@@ -11,12 +11,12 @@ description: |-
   - [ ] A spec without a recorded reason says so in one line.
 
   Text only, no model call. Small; fast rules.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:57:29.638919724Z
-modified_at: 2026-12-27T13:54:00.242359264Z
+modified_at: 2026-12-27T14:27:10.304451915Z
 req_type: Story
 comments:
 - id: 01a2b7c7-967e-70b0-878c-24d13c921ae9
@@ -34,6 +34,12 @@ comments:
   modified_at: 2026-12-27T13:54:00.242359264Z
   session_id: 01a2b79dd492
   harness_version: codex-cli 0.167.0
+- id: 01a2b7e5-f360-74d1-9ee5-a55a815609f3
+  author: aida-publication-done
+  content: Implementer push 5d737d1fd0a5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T14:27:10.304451311Z
+  modified_at: 2026-12-27T14:27:10.304451311Z
+  session_id: 01a2b79dd492
 history:
 - id: 01a2b79b-1e79-7101-94e4-1f7c5717f504
   author: joe
@@ -54,6 +60,14 @@ history:
   session_id: 01a2b79dd492
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b7e5-f360-74d1-9ee5-a54b61406e0b
+  author: aida-publication-done
+  timestamp: 2026-12-27T14:27:10.304449471Z
+  session_id: 01a2b79dd492
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
