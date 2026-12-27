@@ -22,12 +22,12 @@ description: |
   - A push to an existing pull request leaves its text alone.
   - A body with "fixes #12" does not close issue 12.
   - The brief template tells lanes to put callers, tests and limits into the commit body.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T19:25:04.536805065Z
-modified_at: 2026-12-27T19:26:00.025957077Z
+modified_at: 2026-12-27T19:26:07.162150795Z
 req_type: Bug
 comments:
 - id: 01a2b8f7-8bfb-7650-9dbb-a643f1367251
@@ -47,6 +47,14 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2b8f7-a53a-7d61-91ed-796b6e34833e
+  author: joe
+  timestamp: 2026-12-27T19:26:07.162143860Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
