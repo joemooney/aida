@@ -13,12 +13,12 @@ description: |-
   - Naming a row ID stays exact, as today.
   - Two rows with conversations: the newest, as today.
   - `aida agent list --format json` shows the row ID.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:22:29.377365681Z
-modified_at: 2026-12-27T16:04:54.551795759Z
+modified_at: 2026-12-27T16:19:46.522767279Z
 req_type: Bug
 comments:
 - id: 01a2b83f-6f00-7c02-9bca-822af0b008cd
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-27T16:04:54.551795759Z
   session_id: 01a2b7ff9699
   harness_version: codex-cli 0.167.0
+- id: 01a2b84d-0ada-7092-a1c7-186ae2773c9c
+  author: aida-publication-done
+  content: Implementer push d5204df61da4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T16:19:46.522766731Z
+  modified_at: 2026-12-27T16:19:46.522766731Z
+  session_id: 01a2b7ff9699
 history:
 - id: 01a2b7e2-461b-7cd3-917a-611fa98ef625
   author: joe
@@ -59,6 +65,14 @@ history:
   session_id: 01a2b7ff9699
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b84d-0ada-7092-a1c7-185b02b12905
+  author: aida-publication-done
+  timestamp: 2026-12-27T16:19:46.522764866Z
+  session_id: 01a2b7ff9699
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
