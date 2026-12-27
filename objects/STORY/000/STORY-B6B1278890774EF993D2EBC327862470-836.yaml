@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-19T01:14:17.581028386Z
+modified_at: 2026-12-27T13:52:15.962743153Z
 req_type: Story
 tags:
 - batch:shift-20261217-0429
@@ -505,6 +505,13 @@ comments:
   modified_at: 2026-12-19T01:14:00.197840530Z
   session_id: 01a28bbe-1c3f-7761-9b06-40dac0eaee92
   harness_version: 2.1.353 (Claude Code)
+- id: 01a2b7c5-ffb2-7791-88f7-071ddffdcc0b
+  author: joe
+  content: 'Last result, second engine (2026-12-23, evaluated 2026-12-27): aida-review-workbench beside the review lane on 19 PRs (6485 to 6505). Correct findings: 58 in total, 14 by both, 24 only by the lane, 20 only by the new engine; false alarms of the new engine: 14. The lane alone finds 38, the new engine alone 34. False alarms of the lane were not counted, and the judge was of the same vendor as both engines. The lane stays the gate; no further runs.'
+  created_at: 2026-12-27T13:52:15.962743153Z
+  modified_at: 2026-12-27T13:52:15.962743153Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
