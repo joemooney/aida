@@ -11,12 +11,12 @@ description: |-
   - [ ] A spec without a recorded reason says so in one line.
 
   Text only, no model call. Small; fast rules.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:57:29.638919724Z
-modified_at: 2026-12-27T12:57:29.638919724Z
+modified_at: 2026-12-27T13:08:44.414467716Z
 req_type: Story
 history:
 - id: 01a2b79b-1e79-7101-94e4-1f7c5717f504
@@ -25,6 +25,13 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2b79e-24fe-7600-bf04-bdf2bbdabb3c
+  author: aida-session-start
+  timestamp: 2026-12-27T13:08:44.414467006Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
