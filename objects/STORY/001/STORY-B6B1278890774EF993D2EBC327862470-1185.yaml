@@ -17,8 +17,49 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-27T12:53:40.844404253Z
+modified_at: 2026-12-27T13:18:09.573172065Z
 req_type: Story
+comments:
+- id: 01a2b7a6-c591-7240-8584-12e374524292
+  author: joe
+  content: |
+    SKETCH (product, 2026-12-27), before any code. Strict.
+
+    FIRST: does it work without a change? Yes, partly. A timer of the person's own (systemd user timer or cron) can call `aida <extension>` every day today. What is missing then: the job does not appear in `aida schedule status`, its failure reaches nobody through `CronJobFailed`, and it does not run under the lock of the tick. If these three points are not worth about 90 lines of strict code, reject this story and write the timer into the README of the extension.
+
+    TODAY: the commands of a job are a fixed table (`command_table()` in maintenance_schedule.rs). Jobs come from the project's `.aida/config.toml` and from `~/.aida/schedule.toml`, merged by name; with equal names the project wins. A job of the personal file runs in EVERY project of the person.
+
+    DESIGN: no separate list of allowed names. An extension job may stand ONLY in `~/.aida/schedule.toml`. The entry itself is the permission:
+      [[schedule.jobs]]
+      name = "branch-cleanup"
+      extension = "/absolute/path/aida-branch-cleanup"
+      args = ["--report"]
+      project = "/absolute/path/of/the/project"
+      every = "1d"
+    - The same keys in a project's file run nothing; the job is shown as "not allowed: extension jobs belong in ~/.aida/schedule.toml". So a file in the repository can never start a program, nor change path or arguments of an allowed one.
+    - An absolute path and not a name: a name would be looked up in PATH, and whoever can write into one folder of PATH would choose the program. File name `aida-<name>`, a regular file, owned by the person, not writable for others; symbolic links are resolved first and the target is checked.
+    - `project` is required, because otherwise the job would run in every project.
+    - The personal file must itself be owned by the person and not writable for others, otherwise its extension jobs do not run (its other jobs as today).
+    - Exactly one of `command`, `prompt`, `extension`.
+    - Equal names: a project job of the same name hides the personal one, as today. It can thus switch it off, never start it. The status says so.
+
+    EXECUTION: through the existing `run_with_kill_timeout` (120 s, folder of the project, `AIDA_SCHEDULE_CHILD=1`), under the existing lock of the tick, arguments as a list, no shell. Only in a timer's tick and with `aida schedule run <job>`, never in the tick that a session's hook starts. The child gets none of the session's identity variables (role, scope, seat, grant), so that `schedule run` from a seat does not hand over its rights; the lane uses the existing list in aida-core/src/launch_env_keys.rs.
+
+    STATUS: missing program, wrong owner, not allowed: the job is a failed job with a reason (as `invalid_command` today, status 127), one line in `aida schedule status`, also in JSON; nothing runs. All other jobs of the tick run on.
+
+    NOT CHANGED: the table of commands, existing jobs, the ledger, the merge.
+
+    ZERO, TWO, A THOUSAND: no personal file: as today; two extension jobs: one after the other under the same lock, each with its own time limit; a hanging extension: ended after 120 s with its process group, the next job runs.
+
+    WHAT SPEAKS AGAINST IT: whoever can write the personal file can start a program every day. This is already so for cron and systemd files of the same person. To check in the lane: whether a contained lane can write `~/.aida/schedule.toml`. If yes, this story waits until it cannot.
+
+    SIZE: one PR, about 90 lines plus tests.
+
+    DECISIONS for the advisor: core at all, or the timer in the README; path instead of name; `project` required.
+  created_at: 2026-12-27T13:18:09.573172065Z
+  modified_at: 2026-12-27T13:18:09.573172065Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
