@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-10T21:33:16.436843670Z
+modified_at: 2026-12-27T13:00:49.921005466Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -456,6 +456,12 @@ comments:
   modified_at: 2026-12-10T21:33:16.436843670Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b796-e957-7b31-8f5f-22d8e1007cd1
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 06:00): kept, part of STORY-3665. An interactive Codex session that is never woken hurts wherever Codex is the main agent. The criteria stand; before code, one real launched Codex session is observed on today''s main, because the code around it changed since 2026-12-07.'
+  created_at: 2026-12-27T13:00:49.921005466Z
+  modified_at: 2026-12-27T13:00:49.921005466Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
