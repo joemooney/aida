@@ -18,7 +18,14 @@ pub(crate) fn lines(project_root: &Path, now: DateTime<Utc>) -> Vec<String> {
     let Some(store) = aida_core::store_locate::detect_distributed_store_from(project_root) else {
         return Vec::new();
     };
-    let reqs = match in_progress_specs(&store) {
+    // trace:STORY-4489 | ai:codex
+    let reqs = match in_progress_specs(&store).or_else(|reason| {
+        // The full reader warns and skips damaged files. Reject a partial report.
+        let count = aida_core::object_store::list_objects(&store.join("objects"))?.len();
+        let loaded = aida_core::Storage::new(store.clone()).load_for_read()?;
+        anyhow::ensure!(loaded.requirements.len() == count, "{reason}");
+        Ok(loaded.requirements)
+    }) {
         Ok(reqs) => reqs,
         Err(e) => {
             return vec![format!(
@@ -48,7 +55,7 @@ fn in_progress_specs(store: &Path) -> anyhow::Result<Vec<Requirement>> {
     let expected = rows.len();
     let mut pending: std::collections::HashMap<_, _> = rows
         .into_iter()
-        .filter_map(|row| Some((row.spec_id?, row.id)))
+        .filter_map(|row| Some((object_store::canonical_spec_id(&row.spec_id?), row.id)))
         .collect();
     // Match the loader's directory order. A rebuild may skip unreadable YAML.
     let files = object_store::list_objects(&store.join("objects"))?;
@@ -264,27 +271,27 @@ mod tests {
             let mut specs: Vec<_> = (1..=6)
                 .map(|i| in_progress(&format!("STORY-{i}"), Duration::hours(3)))
                 .collect();
+            specs[1].spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
             specs[2].deferred = true;
             specs[3].archived = true;
             specs[4].req_type = RequirementType::Epic;
             specs[5].status = RequirementStatus::Completed;
             commit(&store, &specs);
-            let ids: Vec<_> = object_store::list_objects(&store.join("objects"))
+            let ids: Vec<_> = aida_core::Storage::new(store.clone())
+                .load_for_read()
                 .unwrap()
+                .requirements
                 .into_iter()
-                .map(|(id, _)| id)
-                .filter(|id| id == "STORY-1" || id == "STORY-2")
+                .filter(is_open_work)
+                .map(|r| (r.id, r.friendly_id()))
                 .collect();
-            let first = specs
-                .iter_mut()
-                .find(|s| s.spec_id.as_ref() == Some(&ids[0]))
-                .unwrap();
+            let first = specs.iter_mut().find(|s| s.id == ids[0].0).unwrap();
             first.modified_at = now() - Duration::hours(5);
             commit(&store, &specs);
             let expected = [
                 "reconcile (report only): 2 stuck spec(s), 0 releasable claim(s)".to_string(),
-                format!("  {} in-progress 5h, no lease/claim/PR", ids[0]),
-                format!("  {} in-progress 3h, no lease/claim/PR", ids[1]),
+                format!("  {} in-progress 5h, no lease/claim/PR", ids[0].1),
+                format!("  {} in-progress 3h, no lease/claim/PR", ids[1].1),
             ];
             assert_eq!(lines(dir.path(), now()), expected);
             #[cfg(target_os = "linux")]
@@ -295,9 +302,9 @@ mod tests {
                 opened_specs(watch),
                 [
                     "STORY-1.yaml",
-                    "STORY-2.yaml",
                     "STORY-3.yaml",
                     "STORY-4.yaml",
+                    "STORY-B6B1278890774EF993D2EBC327862470-7.yaml",
                 ]
             );
         }
@@ -379,23 +386,20 @@ mod tests {
                 )
                 .unwrap();
             }
+            object_store::write_object(&store.join("objects"), &specs[999]).unwrap();
             let wrong = in_progress("STORY-1", Duration::hours(3));
             std::fs::write(path("STORY-1"), serde_yaml::to_string(&wrong).unwrap()).unwrap();
-            let out = lines(dir.path(), now());
-            assert!(
-                out[0].starts_with(ERROR) && out[0].contains("STORY-1"),
-                "{out:?}"
-            );
+            assert!(in_progress_specs(&store)
+                .unwrap_err()
+                .to_string()
+                .contains("mismatched UUID"));
+            assert_eq!(lines(dir.path(), now()), expected);
             std::fs::rename(
                 path("STORY-1"),
                 path("STORY-1").with_file_name("STORY-1001.yaml"),
             )
             .unwrap();
-            let out = lines(dir.path(), now());
-            assert!(
-                out[0].starts_with(ERROR) && out[0].contains("missing in-progress objects"),
-                "{out:?}"
-            );
+            assert_eq!(lines(dir.path(), now()), expected);
         }
 
         #[cfg(target_os = "linux")]
@@ -435,13 +439,16 @@ mod tests {
             let store = dir.path().join(".aida-store");
             let spec = in_progress("STORY-1", Duration::hours(3));
             commit(&store, &[spec]);
-            std::fs::write(
-                object_store::object_path(&store.join("objects"), "STORY-1").unwrap(),
-                b"\xff",
-            )
-            .unwrap();
+            let path = object_store::object_path(&store.join("objects"), "STORY-1").unwrap();
+            let original = std::fs::read(&path).unwrap();
+            std::fs::write(&path, b"\xff").unwrap();
             let out = lines(dir.path(), now());
             assert!(out[0].starts_with(ERROR), "{out:?}");
+            std::fs::write(path, original).unwrap();
+            assert_eq!(
+                lines(dir.path(), now())[1],
+                "  STORY-1 in-progress 3h, no lease/claim/PR"
+            );
         }
     }
 
