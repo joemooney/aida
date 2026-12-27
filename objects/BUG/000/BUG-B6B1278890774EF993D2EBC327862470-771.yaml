@@ -1,0 +1,26 @@
+id: 01a2b6b0-a260-71c3-8338-4d4aae08567b
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-771
+agreed_id: BUG-3048
+title: aida history can give two specs one label while the requirements cache is older
+description: |
+  `aida history` gives two different specs the same label for a while. Both must carry the same agreed ID, and the requirements cache must be readable but older than the second one (or one of the two is deleted). The label comes from the current files, the collision check from the older cache, so neither row is moved to its native ID. JSON `id` stays distinct; the next refresh of the cache corrects it. Found in the review of #6622 (768d5886), with a reproduction for `aida-cli-lib/src/tests/mcp_tests.rs`.
+
+  ## Acceptance Criteria
+  - [ ] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
+  - [ ] No cache is built or refreshed by reading history.
+  - [ ] No extra lookup per row.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T08:49:18.944154630Z
+modified_at: 2026-12-27T08:49:18.944154630Z
+req_type: Bug
+filed_at:
+  code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9fb2f2f2b76
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
