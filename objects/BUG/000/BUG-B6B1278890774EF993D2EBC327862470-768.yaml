@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T01:06:52.749587541Z
-modified_at: 2026-12-27T08:49:15.425877146Z
+modified_at: 2026-12-27T08:49:17.880463070Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26d5dc18
@@ -383,6 +383,12 @@ comments:
   created_at: 2026-12-27T08:48:33.392594468Z
   modified_at: 2026-12-27T08:48:33.392594468Z
   session_id: 01a2b6ad19ae
+- id: 01a2b6b0-9f20-7221-8f46-becc675bb6c5
+  author: joe
+  content: 'Advisor ruling: #6622 lands at 768d5886 although its last review asks for changes. The program code equals the approved head 8f293c97; the finding (two specs with one agreed ID share a label while the cache is older than the second one) is correct, affects only the display until the next refresh, and becomes a follow-up. This is a ruling, not an approval.'
+  created_at: 2026-12-27T08:49:17.880463070Z
+  modified_at: 2026-12-27T08:49:17.880463070Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b517-5ca9-72a2-bb8a-bcc25f9b160b
   author: aida-session-start
