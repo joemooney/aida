@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-19T12:19:43.229584051Z
+modified_at: 2026-12-27T13:03:16.494938615Z
 req_type: Story
 tags:
 - spec-hygiene
@@ -78,6 +78,14 @@ comments:
   content: Product caller inventory at 5048ddcae781. The proposed ordering seam is shared by burndown plan, initial run admission, the fresh-store residual pass, and the advisor dashboard. In the three-row overlapping serialize fixture, making the dual-group row first can reduce ready count from two to one, so advisor dashboard burndown.ready and later wave membership can change even though the eligibility set stays fixed. Cover plan/dashboard counts from the same snapshot and check that the residual pass reapplies the selected setting after a prior winner completes. Keep picker, list, and filing changes in separate slices. The operator still owns taxonomy and precedence.
   created_at: 2026-12-19T12:19:43.229584051Z
   modified_at: 2026-12-19T12:19:43.229584051Z
+- id: 01a2b799-258d-7643-8d80-517480950a6f
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 06:02): dropped as a feature, kept as a rule.
+    Why: what hinders a user ranks above internal work; the advisor and product seats set the priority high by hand when such a report arrives. New tags and a rule in the queue order would add code for the same result.
+  created_at: 2026-12-27T13:03:16.494938615Z
+  modified_at: 2026-12-27T13:03:16.494938615Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
   author: joe
