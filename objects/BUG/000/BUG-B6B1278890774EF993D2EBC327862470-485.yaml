@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T03:29:16.458092613Z
-modified_at: 2026-12-10T21:35:09.645226761Z
+modified_at: 2026-12-27T12:59:49.082399265Z
 req_type: Bug
 tags:
 - admission
@@ -183,6 +183,14 @@ comments:
   modified_at: 2026-12-10T21:35:09.645226761Z
   session_id: 01a261c0-b0e5-7043-9167-7033187f9449
   harness_version: 2.1.341 (Claude Code)
+- id: 01a2b795-faed-7b33-82dc-86a13f64406c
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 05:59): dropped, the failure no longer happens.
+    Why: parked on 2026-12-10 until seen again; seen in one log since (2026-12-14). Evidence: 1,156 lane logs of 2026-12-11 to 12-27 on the lane host, searched for the failure text. The signed design stays readable here.
+  created_at: 2026-12-27T12:59:49.082399265Z
+  modified_at: 2026-12-27T12:59:49.082399265Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a20677-fbb8-72e1-a002-0f940a0ace7c
   author: aida-session-start
