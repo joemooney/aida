@@ -1,5 +1,6 @@
 id: 01a2b54e-d453-7612-a181-a45f099a088d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1184
+agreed_id: STORY-4604
 title: 'Review PR-6621: [AI:claude] fix(mailbox): the main checkout''s autosync = false holds in every worktree (BUG-3039)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `bug-3039-autosync-off-holds`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-27T02:23:11.451567730Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2b5a9-7a2c-7a73-8d20-86a77c05a875
+  author: joe
+  timestamp: 2026-12-27T04:01:52.684698572Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
