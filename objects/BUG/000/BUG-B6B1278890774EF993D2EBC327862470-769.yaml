@@ -1,0 +1,29 @@
+id: 01a2b531-a396-77f2-b626-325afcd25404
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-769
+agreed_id: BUG-3046
+title: aida pr ship advises the merge train on GitLab, where it does not exist
+description: |
+  On a project whose forge is GitLab, `aida pr ship N` refuses a head that is behind its base and advises "Land it with `aida pr train N`". `aida pr train N` then answers that it supports GitHub only. Reported by aida-extensions with 0.17.0.
+
+  Place: `stale_gate_decision` and `behind_base_refusal` in `aida-cli-lib/src/gate/ci_freshness.rs`, and the help text of `pr ship` in `pr_cmd_args.rs`. Gate code: only the text changes, never the decision.
+
+  ## Acceptance Criteria
+  - [ ] Where the train is not supported, both refusals name only the way that works: merge the base into the branch, wait for green, ship again.
+  - [ ] On GitHub both texts stay as they are.
+  - [ ] The help says that the train is for GitHub.
+  - [ ] A test covers both forges; the decision itself is unchanged.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T01:50:58.966555624Z
+modified_at: 2026-12-27T01:50:58.966555624Z
+req_type: Bug
+filed_at:
+  code_sha: 8e805cd15172af5f6ff823e420be93239bdaddfc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 361a57bda83
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
