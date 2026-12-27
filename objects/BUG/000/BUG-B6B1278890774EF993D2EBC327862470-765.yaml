@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T23:35:17.600722581Z
-modified_at: 2026-12-27T04:20:05.201898099Z
+modified_at: 2026-12-27T04:25:55.437484775Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02661f50
@@ -132,6 +132,12 @@ comments:
   modified_at: 2026-12-27T04:20:05.201893400Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b5bf-7d2a-72f2-b04a-54d818a34a7e
+  author: joe
+  content: 'Advisor ruling: PR 6619: apply the finished repair: say it, commit nothing'
+  created_at: 2026-12-27T04:25:55.242940426Z
+  modified_at: 2026-12-27T04:25:55.242940426Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b4e4-af8c-7450-aa61-7b9810aff0c8
   author: aida-session-start
