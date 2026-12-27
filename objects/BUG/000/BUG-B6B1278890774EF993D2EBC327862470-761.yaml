@@ -15,12 +15,12 @@ description: |
   - [ ] With one queued mail for the session's role, `aida awaiting` says that one mail waits and which command shows it.
   - [ ] `aida awaiting` still takes no queued mail; after it the mail is still queued.
   - [ ] With no queued mail nothing is added to the output.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T22:26:38.290834656Z
-modified_at: 2026-12-27T12:07:48.011677475Z
+modified_at: 2026-12-27T12:16:02.044459956Z
 req_type: Bug
 comments:
 - id: 01a2b766-5a8f-7f91-9bb9-25c8d03c7ae5
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-27T12:07:48.011677475Z
   session_id: 01a2b7309bb6
   harness_version: codex-cli 0.167.0
+- id: 01a2b76d-e3fc-7b92-ad72-eb429b2cc024
+  author: aida-publication-done
+  content: Implementer push 31383d7192ad declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-27T12:16:02.044459448Z
+  modified_at: 2026-12-27T12:16:02.044459448Z
+  session_id: 01a2b7309bb6
 history:
 - id: 01a2b72c-5f79-7b01-afaf-5d888d3c20fb
   author: joe
@@ -71,6 +77,14 @@ history:
   session_id: 01a2b7309bb6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2b76d-e3fc-7b92-ad72-eb3cf1f23abb
+  author: aida-publication-done
+  timestamp: 2026-12-27T12:16:02.044457815Z
+  session_id: 01a2b7309bb6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
