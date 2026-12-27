@@ -1193,6 +1193,13 @@ fn answering<'a, S, P>(mut relevant: Vec<&'a (Receipt, S, P)>) -> &'a (Receipt, 
         .unwrap_or(relevant[0])
 }
 
+// trace:BUG-3044 | ai:codex
+thread_local! {
+    static EMPTY_INDEX: std::cell::RefCell<Option<(PathBuf, String)>> = const { std::cell::RefCell::new(None) };
+    #[cfg(test)]
+    static INDEX_QUERIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The change a spec-keyed read selects: of the changes whose receipts
 /// covered the spec, the newest (highest number). An older change's
 /// refusal never answers for the spec once a newer change carries it.
@@ -1200,7 +1207,18 @@ fn spec_change(root: &Path, spec_ids: &[&str]) -> Result<Option<ChangeKey>> {
     let Some((store, tip)) = store_view(root)? else {
         return Ok(None);
     };
+    if EMPTY_INDEX.with_borrow(|entry| {
+        entry
+            .as_ref()
+            .is_some_and(|(path, commit)| path.as_os_str() == store.as_os_str() && commit == &tip)
+    }) {
+        return Ok(None);
+    }
+    EMPTY_INDEX.replace(None);
+    #[cfg(test)]
+    INDEX_QUERIES.set(INDEX_QUERIES.get() + 1);
     if git(&store, &["ls-tree", &tip, "--", SPEC_INDEX])?.is_empty() {
+        EMPTY_INDEX.replace(Some((store, tip)));
         return Ok(None);
     }
     let snapshot = Snapshot::at_head(root)

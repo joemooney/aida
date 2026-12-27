@@ -372,6 +372,98 @@ fn kind_of(v: Option<rv::CurrentVerdict>) -> Option<rv::VerdictKind> {
         .map(|v| v.kind)
 }
 
+// trace:BUG-3044 | ai:codex
+mod story_2492_publication_tests {
+    use super::*;
+
+    fn empty_index_store() -> tempfile::TempDir {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            root.path(),
+            ".aida/config.toml",
+            "[deployment]\nstore_path = '.aida-store'\n",
+        );
+        let store = root.path().join(".aida-store");
+        std::fs::create_dir(&store).unwrap();
+        git_ok(&store, &["init", "-q"]);
+        // Git can synthesize its empty tree even when the object is missing.
+        write(&store, "note", "initial");
+        git_ok(&store, &["add", "note"]);
+        git_ok(&store, &["commit", "-qm", "initial"]);
+        root
+    }
+
+    #[test]
+    fn bug_3044_empty_index_once() {
+        let root = empty_index_store();
+        assert_eq!(INDEX_QUERIES.get(), 0);
+        for batch in [1..=2, 3..=1000] {
+            for number in batch {
+                assert!(current(root.path(), &[&format!("STORY-{number}")]).is_none());
+            }
+            assert_eq!(INDEX_QUERIES.get(), 1);
+        }
+    }
+
+    #[test]
+    fn bug_3044_moved_tip_sees_signed_refusal() {
+        let f = Fixture::new();
+        let _env = env(&f.temp.path().join("home-b"));
+        let store = f.b.join(".aida-store");
+        let initial = head(&store).unwrap();
+        assert!(current(&f.b, &["STORY-2"]).is_none());
+        f.collect(&f.record("request-changes", "reviewer-session"))
+            .unwrap();
+        assert_eq!(
+            kind_of(current(&f.b, &["STORY-1"])),
+            Some(rv::VerdictKind::RequestChanges)
+        );
+        assert_eq!(
+            kind_of(current(&f.b, &["STORY-1"])),
+            Some(rv::VerdictKind::RequestChanges)
+        );
+        git_ok(&store, &["reset", "--hard", &initial]);
+        assert!(current(&f.b, &["STORY-1"]).is_none());
+        assert_eq!(INDEX_QUERIES.get(), 4);
+    }
+
+    #[test]
+    fn bug_3044_alternating_stores() {
+        let f = Fixture::new();
+        let _env = env(&f.temp.path().join("home-b"));
+        assert_eq!(
+            head(&f.a.join(".aida-store")).unwrap(),
+            head(&f.b.join(".aida-store")).unwrap()
+        );
+        assert!(current(&f.a, &["STORY-1"]).is_none());
+        assert!(current(&f.b, &["STORY-1"]).is_none());
+        assert_eq!(INDEX_QUERIES.get(), 2);
+        f.collect(&f.record("request-changes", "reviewer-session"))
+            .unwrap();
+        for _ in 0..2 {
+            assert!(current(&f.a, &["STORY-1"]).is_none());
+            assert_eq!(
+                kind_of(current(&f.b, &["STORY-1"])),
+                Some(rv::VerdictKind::RequestChanges)
+            );
+        }
+        assert_eq!(INDEX_QUERIES.get(), 6);
+    }
+
+    #[test]
+    fn bug_3044_unreadable_index_retries() {
+        let root = empty_index_store();
+        let store = root.path().join(".aida-store");
+        let tree = git_ok(&store, &["rev-parse", "HEAD^{tree}"]);
+        std::fs::remove_file(store.join(".git/objects").join(&tree[..2]).join(&tree[2..])).unwrap();
+        for id in ["STORY-1", "STORY-2"] {
+            let verdict = current(root.path(), &[id]).unwrap();
+            assert!(verdict.body.contains(UNREADABLE));
+        }
+        assert_eq!(INDEX_QUERIES.get(), 2);
+    }
+}
+
 // trace:STORY-b6b1278890774ef993d2ebc327862470-418.acafc49c | ai:codex
 // trace:STORY-b6b1278890774ef993d2ebc327862470-418.ac4d8743 | ai:codex
 // trace:STORY-2492.acafc49c | ai:codex
