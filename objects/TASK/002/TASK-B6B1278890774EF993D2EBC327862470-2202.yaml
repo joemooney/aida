@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T23:29:49.911339645Z
+modified_at: 2026-12-27T23:32:52.955308189Z
 req_type: Task
 relationships:
 - rel_type:
@@ -66,6 +66,12 @@ comments:
   content: Implementer push 90c2de172399 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-27T23:29:49.911338830Z
   modified_at: 2026-12-27T23:29:49.911338830Z
+  session_id: 01a2b9a62e65
+- id: 01a2b9d9-905b-7232-afc6-a8dc629bd7da
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-2202-gitlab-smoke` at head `90c2de1723995d28874ec20fe1bbfea6bd5c5c56`.'
+  created_at: 2026-12-27T23:32:52.955302663Z
+  modified_at: 2026-12-27T23:32:52.955302663Z
   session_id: 01a2b9a62e65
 history:
 - id: 01a2b7c6-f0c2-76e1-af1b-15a3baa221ad
