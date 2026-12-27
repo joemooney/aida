@@ -20,8 +20,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T18:56:38.158720175Z
+modified_at: 2026-12-27T18:58:12.807958669Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:11aaf22e
+- deferred-comment:finding-hash:7bbb18e6
+- deferred-comment:finding-hash:e6f580dd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -212,6 +216,42 @@ comments:
   created_at: 2026-12-27T18:56:38.158715713Z
   modified_at: 2026-12-27T18:56:38.158715713Z
   session_id: 01a2b89dd3c8
+- id: 01a2b8de-17a1-7e61-9a41-b61cb231d8fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11aaf22e
+
+    from-review:BUG-3051
+    Reviewed sha: 83259815d2fcb92468fb750e5d9980afb2cbeade
+
+    BUG-3051 ac92181a, “A restore goes by the seat of a row when the row has one, so rows that are already damaged work too.” For a crashed product launcher named roadmap, overwritten to role implementer and current_spec TASK-1, --rotate --resume roadmap --role product --seat product should recover product or report the ambiguity. The changed restore_identity at agent_restore_proof.rs:163–169 returns the overwritten fields, and line 245 refuses the real seat. With an older product conversation, --resume latest --role product --seat product silently selects that older row, also leaving ac21a2e5 unmet. The new negative test at lines 935–949 explicitly expects the refusal. This limitation also exists on main 17b5e7b1f775c43969bcbff0b590ffe059d928e3 and is disclosed in the body. Cover damaged explicit handles with corroborating launch evidence and prevent silent fallback, or leave the remaining scope open.
+  created_at: 2026-12-27T18:58:12.513212319Z
+  modified_at: 2026-12-27T18:58:12.513212319Z
+  session_id: 01a2b8db8269
+- id: 01a2b8de-1834-7aa3-a8a3-2ac7ff22a830
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6f580dd
+
+    from-review:BUG-3051
+    Reviewed sha: 83259815d2fcb92468fb750e5d9980afb2cbeade
+
+    Advisor follow-up for BUG-3051. If landing with Refs, return the spec from Done to In Progress before landing. aida show BUG-3051 reports Done, and db_reconcile.rs:2770 applies BUG-2696 completion to Done specs even on a Refs landing.
+  created_at: 2026-12-27T18:58:12.660855277Z
+  modified_at: 2026-12-27T18:58:12.660855277Z
+  session_id: 01a2b8db8269
+- id: 01a2b8de-18c7-7070-a39e-98515e7293cc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7bbb18e6
+
+    from-review:BUG-3051
+    Reviewed sha: 83259815d2fcb92468fb750e5d9980afb2cbeade
+
+    BUG-3051 accc9b1d has no test in this diff. Link the existing MCP heartbeat and two-server tests to the criterion ID in the coverage index. The supplied untraced list also names ac92181a and ac21a2e5, which have behavioral coverage in the new inline restore tests but lack criterion-specific trace comments.
+  created_at: 2026-12-27T18:58:12.807955363Z
+  modified_at: 2026-12-27T18:58:12.807955363Z
+  session_id: 01a2b8db8269
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
