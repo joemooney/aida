@@ -22,12 +22,12 @@ description: |
   AC5. After the wave: lines of aida-cli-lib and the number of top-level commands, before and after, are recorded here.
 
   Architecture change: sketch and advisor signature before any code.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T12:59:04.813236890Z
+modified_at: 2026-12-27T13:03:54.087961688Z
 req_type: Story
 tags:
 - architecture
@@ -1825,6 +1825,12 @@ comments:
   created_at: 2026-12-27T12:59:04.813233906Z
   modified_at: 2026-12-27T12:59:04.813233906Z
   session_id: 01a2b793d65a
+- id: 01a2b799-b6e7-72b0-ad4b-265deccba116
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 1a at 891a91659d369758a50b019d24994a3d1387b5e6 requires both preserving Docker files and a fixture-only git grep. Dockerfile:29,30,32,33,94 and docker/Dockerfile.web:14,16,26 are eight additional matches. Both builds COPY the directory being deleted and would fail. Please decide whether to authorize Docker changes to consume external assets or defer the deletion until Docker is migrated. No files edited.. No triage reason was given.'
+  created_at: 2026-12-27T13:03:54.087954317Z
+  modified_at: 2026-12-27T13:03:54.087954317Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
@@ -2199,6 +2205,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2b799-b6e7-72b0-ad4b-264a6875bc80
+  author: joe
+  timestamp: 2026-12-27T13:03:54.087933892Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
@@ -2209,8 +2223,3 @@ filed_at:
   vendor: claude
   session: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Slice 1a at 891a91659d369758a50b019d24994a3d1387b5e6 requires both preserving Docker files and a fixture-only git grep. Dockerfile:29,30,32,33,94 and docker/Dockerfile.web:14,16,26 are eight additional matches. Both builds COPY the directory being deleted and would fail. Please decide whether to authorize Docker changes to consume external assets or defer the deletion until Docker is migrated. No files edited.
-  raised_by: implementer
-  raised_at: 2026-12-27T12:58:27.983194602Z
