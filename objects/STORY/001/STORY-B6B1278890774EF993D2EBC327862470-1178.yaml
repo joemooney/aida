@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593586Z
-modified_at: 2026-12-27T23:52:18.969471892Z
+modified_at: 2026-12-27T23:52:20.549932181Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -108,6 +108,15 @@ comments:
   created_at: 2026-12-27T23:45:03.891017342Z
   modified_at: 2026-12-27T23:45:03.891017342Z
   session_id: 01a2b9b447a9
+- id: 01a2b9eb-6371-7642-af53-30d81cdd1209
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 16:52): part 1 of the mail archive has no restore; restoring comes before anything can be deleted, at the latest in the same pull request.
+    Why: the line limit of part 1; and a deletion must never exist without the way back.
+  created_at: 2026-12-27T23:52:20.549932181Z
+  modified_at: 2026-12-27T23:52:20.549932181Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
