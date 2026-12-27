@@ -27,8 +27,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T14:12:24.662427305Z
+modified_at: 2026-12-27T14:12:30.391591962Z
 req_type: Bug
+comments:
+- id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
+  author: joe
+  content: 'Measured on the lane host at 07:12 on 2026-12-27, load 9.5: about 3,500 new process ids per second; the limit is 4,194,304, so the numbers start again after about 20 minutes. A signal sent to a stored process or group number that is older than that can hit a stranger. So this spec also asks: before each signal aida compares the start time of the process with the stored one (ProcIdentity has it), and for a group that of its leader. List every place that sends a signal and say for each whether it does this today.'
+  created_at: 2026-12-27T14:12:30.391591962Z
+  modified_at: 2026-12-27T14:12:30.391591962Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
