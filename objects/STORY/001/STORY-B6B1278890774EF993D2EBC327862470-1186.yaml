@@ -1,0 +1,27 @@
+id: 01a2b793-d926-77e1-a098-84d180ff3344
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1186
+title: aida why on a finished spec says why it was made, not only that it is complete
+description: |-
+  `aida why <file>:<line>` prints the reason of the spec behind a line. `aida why <spec>` for a finished spec says only that it is completed and nothing keeps it open. The person who asks wants the reason.
+
+  ## Acceptance Criteria
+  - [ ] For a completed spec, `aida why <spec>` prints the same reason as `aida why <file>:<line>` does for a line of that spec, and the change that landed it.
+  - [ ] For an open spec the output is unchanged.
+  - [ ] A spec without a recorded reason says so in one line.
+
+  Text only, no model call. Small; fast rules.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-27T12:57:29.638919724Z
+modified_at: 2026-12-27T12:57:29.638919724Z
+req_type: Story
+filed_at:
+  code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e8a03cddce5
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
