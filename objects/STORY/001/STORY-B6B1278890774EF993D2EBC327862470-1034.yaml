@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-27T14:04:40.667492332Z
+modified_at: 2026-12-27T14:05:11.246438585Z
 req_type: Story
 tags:
 - architecture
@@ -1874,6 +1874,25 @@ comments:
   content: 'Advisor ruling: PR 6631: The container setup is retired completely in slice 1a, not half; no change to the login code.'
   created_at: 2026-12-27T14:04:30.285723356Z
   modified_at: 2026-12-27T14:04:30.285723356Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2b7d1-d1b5-74a2-b481-d5a4739e5561
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6631):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7b6d0791344f
+    Recorded: 2026-12-27T13:55:45.897687516+00:00
+    Findings:
+    1. p1 | STORY-3962 | scripts/analyze_code_growth.py:51,91 and tests/test_analyze_code_growth.py:52–54,235. The history analyzer samples earlier trees, including ones with aida-web-react/src/App.tsx and aida-web-react/index.html. At ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 the prefix mapped these files to web_ui. The landed classifier falls through to uncategorized at line 150, moving historical production code into supporting totals in aggregate() and the growth charts. The October 2026 CSV already records 99 web_ui TSX files and 12,151 code lines. The changed tests substitute aida-web/ and miss this regression. Keep aida-web-react/ as a historical alias alongside aida-web/ and shared/ and restore coverage for both historical and legacy paths.
+    2. p1 | STORY-3962 | .aida/docker-compose.yml:17,34–41 and Dockerfile:78. With valid OIDC settings and the supplied redirect default, the provider returns to http://localhost:8080/auth/callback. At ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 Compose supplied --static-dir=/app/static and the image included the SPA. App.tsx routed the callback to AuthCallbackPage.tsx, which called completeOidcLogin and exchanged the code through /api/v2/auth/oidc/callback. The PR removes both the assets and the fallback flag. The remaining server registers only the API path (rest.rs:61,95), and main.rs:355–361,445–451 installs the fallback only with static_dir. The configured redirect now reaches a 404. Reconcile the retained OIDC configuration with the separate client. Require a reachable external callback for OIDC or retire this Compose option explicitly, and cover the enabled configuration.
+    3. p1 | STORY-3962 | docker/docker-compose.yml:49 and deleted docker/nginx.conf:10–21. At ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0 a fresh deployment on the documented proxy network routed https://aida.joemooney.com/api/v2/requirements through aida-web to aida-server:8080. Deleting the web container also removes the only Host router and API proxy in this stack. The remaining server labels declare a service port but no matching router. Existing clients using that origin lose API access along with the intentionally retired pages. Preserve the API route independently or provide the corresponding external routing migration and verify it against the retained server.
+    4. p2 | STORY-3962 | docs/advanced/multi-user-setup.md:121–129,173–183,310–316 still tells readers to open the server on port 8080 for the dashboard and promises aida-web from docker compose up. The production service was removed in docker/docker-compose.yml and the server image no longer ships pages. Update these instructions and the related references in docs/advanced/storage-modes.md:177 and aida-cli/README.md:47 to point to the standalone project and describe the server-only deployment. The make serve instructions already lacked static assets on main, so that part is documentation cleanup.
+    5. p3 | STORY-3962 | .aida/setup.sh:61–66 still checks Node and warns that the React dashboard will not build, and .aida/docker-compose.dev.yml:1 describes native Vite hot reload. The PR removed the dashboard, dev-web and all local Vite targets. Remove the obsolete setup messages and update the development comment.
+    6. p3 | STORY-3962 | ci/gdma/check-sources.py:58–65,71–79, ci/gdma/README.md:78–83 and tests/test_gdma_ci.py:599. The entry point now checks only the npm registry setting, while the guide still promises validation of resolved npm downloads and the test calls the orphaned helper directly. Align the guide and test with the actual source policy. Remove the unused helper and obsolete npm configuration requirement if the adapter is now Cargo-only.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-27T14:05:10.965844425Z
+  modified_at: 2026-12-27T14:05:10.965844425Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
