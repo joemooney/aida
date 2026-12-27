@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:08:21.809605683Z
-modified_at: 2026-12-27T21:06:06.964848352Z
+modified_at: 2026-12-27T21:06:09.717927928Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:11aaf22e
@@ -476,6 +476,15 @@ comments:
   created_at: 2026-12-27T21:05:11.970554272Z
   modified_at: 2026-12-27T21:05:11.970554272Z
   session_id: 01a2b94f34a9
+- id: 01a2b953-3da4-7cf2-b0a0-29ef31b116ba
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 14:16): the rescue of already damaged rows is dropped, PR 6641 is closed; the spec is complete with PR 6634.
+    Why: old rows carry nothing that tells a damaged product row from an implementer started by hand under the same name, so the restore would guess. Counted today: four such rows, none with an older session that could be taken by mistake; the next ordinary start replaces them.
+    Source: ruling comment on PR 6641.
+  created_at: 2026-12-27T21:06:09.717927928Z
+  modified_at: 2026-12-27T21:06:09.717927928Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7c9-6812-7813-820f-68122db5c80b
   author: aida-session-start
