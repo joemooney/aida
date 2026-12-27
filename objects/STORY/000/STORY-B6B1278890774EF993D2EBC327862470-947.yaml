@@ -10,12 +10,19 @@ description: |
   1. Auto-detect self-hosted GitLab hosts cleanly from configured `glab` hosts, Git remote URL patterns, or `[forge] provider/host` without breaking GitHub/pure-git defaults.
   2. Provide a first-class isolated external-repository review command/flag (e.g. `aida review prepare --repo <url-or-path> --mr <N>` / `--pr <N>`) that manages a confined temporary/workspace checkout and cleans up cleanly without touching the caller's repo.
   3. Enforce trusted default-branch exclusions and existing host/repo confinement invariants.
+
+  ## Limits of slice 1 (the configured forge), chosen on purpose
+  - Of criterion 1 slice 1 covers one part: a provider configured in `[forge]` wins over the guess from the host name where the review watcher and `aida land stalls` read the origin (`review_watch_forge.rs`). The hosts that glab itself has configured are not read.
+  - Criterion 2 (the separate review workspace) is a later slice.
+  - Without a configured provider the guess stays as it is, so an unknown host is refused as before. "pure-git" configured with a recognised origin: unchanged in this place.
+  - A configuration that can not be read, or that contradicts a clearly recognised origin (github.com with provider gitlab), is refused with its reason, and nobody is contacted.
+  - Other places that guess from the address alone are listed in the pull request and not changed.
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:15:54.191690722Z
+modified_at: 2026-12-27T22:19:11.097418927Z
 req_type: Story
 tags:
 - area:forge
@@ -113,6 +120,36 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2b996-1779-7ef2-9bf8-70dbf8333d62
+  author: joe
+  timestamp: 2026-12-27T22:19:11.097417869Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      Running `aida review prepare` against a self-hosted GitLab MR currently falls back to `pure-git` unless `[forge]` is manually configured, and reviewing an external repository requires manually creating `.aida/review-workspaces/<repo>-mr-<N>` and cloning/fetching commits by hand.
+
+      ## Acceptance Criteria
+      1. Auto-detect self-hosted GitLab hosts cleanly from configured `glab` hosts, Git remote URL patterns, or `[forge] provider/host` without breaking GitHub/pure-git defaults.
+      2. Provide a first-class isolated external-repository review command/flag (e.g. `aida review prepare --repo <url-or-path> --mr <N>` / `--pr <N>`) that manages a confined temporary/workspace checkout and cleans up cleanly without touching the caller's repo.
+      3. Enforce trusted default-branch exclusions and existing host/repo confinement invariants.
+    new_value: |
+      ## Problem
+      Running `aida review prepare` against a self-hosted GitLab MR currently falls back to `pure-git` unless `[forge]` is manually configured, and reviewing an external repository requires manually creating `.aida/review-workspaces/<repo>-mr-<N>` and cloning/fetching commits by hand.
+
+      ## Acceptance Criteria
+      1. Auto-detect self-hosted GitLab hosts cleanly from configured `glab` hosts, Git remote URL patterns, or `[forge] provider/host` without breaking GitHub/pure-git defaults.
+      2. Provide a first-class isolated external-repository review command/flag (e.g. `aida review prepare --repo <url-or-path> --mr <N>` / `--pr <N>`) that manages a confined temporary/workspace checkout and cleans up cleanly without touching the caller's repo.
+      3. Enforce trusted default-branch exclusions and existing host/repo confinement invariants.
+
+      ## Limits of slice 1 (the configured forge), chosen on purpose
+      - Of criterion 1 slice 1 covers one part: a provider configured in `[forge]` wins over the guess from the host name where the review watcher and `aida land stalls` read the origin (`review_watch_forge.rs`). The hosts that glab itself has configured are not read.
+      - Criterion 2 (the separate review workspace) is a later slice.
+      - Without a configured provider the guess stays as it is, so an unknown host is refused as before. "pure-git" configured with a recognised origin: unchanged in this place.
+      - A configuration that can not be read, or that contradicts a clearly recognised origin (github.com with provider gitlab), is refused with its reason, and nobody is contacted.
+      - Other places that guess from the address alone are listed in the pull request and not changed.
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
