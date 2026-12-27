@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3056",
+  "publishes": [
+    {
+      "at": "2026-12-27T23:34:36.765156966Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T22:16:56.628772372Z",
+      "spec": "BUG-3056",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6644,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b77043b170352c9f2755b25b4d2400a7d0cb6abb"
+      }
+    },
+    {
+      "ts": "2026-12-27T22:17:13.433515958Z",
+      "spec": "BUG-3056",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3056 PARTIAL. Round 1 reviewed the complete landed diff on main cc9692af56cd827a15d063c40996dff7b3c541d4, tree 1be21d2c2b4937c4643dfee3457b2fac66594ef4. The head is three commits behind. Neither finding depends on intervening base changes. CI pending at review time. Source review only.\nBUG-3056 bug protocol met — the PR touches at least one test file. Both auto_complete_tests.rs and bug_1629_phase1_recovery_tests.rs changed. The diff adds test coverage for all three supplied untraced criteria under BUG-b6b1278890774ef993d2ebc327862470-779.\nacec40e1 — unverified. The CI and retarget commands use shell_quote, and the plain-text tests preserve ordinary names. The reviewer range skips quoting with a missing head.\nac2d199f — unverified. The manual route works when local origin/HEAD matches the remote default. A missing or stale local ref still produces train advice for a refused base.\nac7e2256 — verified by source inspection of auto_complete_tests.rs:4310–4327. The shell-word test covers (release(v2), feature) and (main, release(v2)) separately and checks the exact git log argument.\nThe completing title and commit need (Refs BUG-3056) if the gaps remain. BUG-3056 is done. The advisor should return it to in-progress before a partial landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3056 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-27T23:34:23.887763363Z",
+      "spec": "BUG-3056",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9f24762cc711e81c3886d84593977d99b07207f0",
+        "pr": 6644,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
