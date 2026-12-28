@@ -36,8 +36,6 @@ RESTORED = {
     "docs/internal/cli-format-json-audit.md": "include_str! in aida-cli/tests/bug_1502_format_json_audit.rs",
     "docs/agents/codex-mcp-roundtrip-verdict.md": "scaffolded by aida init from its template master",
     "docs/agents/claude-surfaces-codex-parity.md": "in-repo copy of a template master",
-    "docs/user-guide.html": "opened by aida user-guide; written by helper/generate-docs.sh",
-    "docs/user-guide-dark.html": "opened by aida user-guide --dark; written by helper/generate-docs.sh",
 }
 
 
@@ -98,7 +96,7 @@ def audience(p):
         return "archive"
     if p.startswith(("aida-core/templates/", ".claude/", ".agents/", ".codex/", ".aida/discipline/")) or p in {
         "docs/agents/codex-brief-pickup.md", "docs/agents/antigravity-brief-pickup.md",
-        "REVIEW.md", "docs/user-guide.html", "docs/user-guide-dark.html", "docs/cli/12-glossary.md",
+        "REVIEW.md", "docs/cli/12-glossary.md",
         "docs/agents/claude-surfaces-codex-parity.md", "docs/agents/codex-mcp-roundtrip-verdict.md",
     }:
         return "generated"

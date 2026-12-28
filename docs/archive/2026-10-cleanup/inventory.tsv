@@ -933,8 +933,6 @@ docs/troubleshooting.md	maintained-doc	kept	docs/troubleshooting.md	-	-	adopter
 docs/trust-and-evidence.md	maintained-doc	kept	docs/trust-and-evidence.md	-	-	adopter
 docs/tui/README.md	maintained-doc	kept	docs/tui/README.md	2026-09-17	-	adopter
 docs/tui/legacy.md	maintained-doc	kept	docs/tui/legacy.md	2026-06-29	-	adopter
-docs/user-guide-dark.html	maintained-doc	restored	docs/user-guide-dark.html	2026-02-22	opened by aida user-guide --dark; written by helper/generate-docs.sh	generated
-docs/user-guide.html	maintained-doc	restored	docs/user-guide.html	2026-02-22	opened by aida user-guide; written by helper/generate-docs.sh	generated
 docs/user-guide.md	maintained-doc	kept	docs/user-guide.md	2026-06-19	-	adopter
 docs/using-aida-with-claude-code.md	maintained-doc	kept	docs/using-aida-with-claude-code.md	2026-09-17	-	adopter
 docs/what-is-aida.html	maintained-doc	kept	docs/what-is-aida.html	-	-	adopter
