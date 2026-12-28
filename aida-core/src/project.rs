@@ -119,6 +119,12 @@ pub fn resolve_requirements_path_in(
     }
     let registry = Registry::load(registry_path)?;
     match registry.get_project(project_name) {
+        // A registry entry may still name an old PostgreSQL store. Refused
+        // here, where the path is resolved, without repeating the address.
+        // trace:TASK-4420 | ai:claude
+        Some(project) if crate::db::is_postgres_address(&project.path) => {
+            anyhow::bail!(crate::db::POSTGRES_REMOVED)
+        }
         Some(project) => Ok(PathBuf::from(&project.path)),
         None => anyhow::bail!("Project '{project_name}'{source} not found in registry"),
     }
@@ -329,6 +335,29 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("from REQ_DB_NAME not found"));
+    }
+
+    // trace:TASK-4420 | ai:claude
+    #[test]
+    fn a_registry_entry_with_a_postgres_address_is_refused_without_echoing_it() {
+        let tmp = TempDir::new().unwrap();
+        let registry = tmp.path().join(".aida.config");
+        std::fs::write(
+            &registry,
+            "projects:\n  pg:\n    path: postgres://alice:s3cretPW@db.example/aida\n    \
+             description: old\n  pg2:\n    path: POSTGRESQL://alice:s3cretPW@db.example/aida\n    \
+             description: old\ndefault_project: pg\n",
+        )
+        .unwrap();
+        for (flag, env) in [(Some("pg"), None), (None, Some("pg")), (Some("pg2"), None)] {
+            let err = resolve_requirements_path_in(tmp.path(), flag, env, &registry)
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("PostgreSQL support was removed") && err.contains("v0.17.0"));
+            for leak in ["s3cretPW", "alice", "db.example"] {
+                assert!(!err.contains(leak), "{err}");
+            }
+        }
     }
 
     #[test]

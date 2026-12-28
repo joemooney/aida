@@ -20,22 +20,22 @@ pub enum DbCommand {
         dry_run: bool,
     },
 
-    /// (archived) Migrate between legacy YAML/SQLite/PostgreSQL backends.
+    /// (archived) Migrate between legacy YAML and SQLite backends.
     /// Kept for one-shot migrations off the legacy pre-git-canonical path.
     // trace:FR-1-076 | ai:claude
     // trace:EPIC-1-001 | ai:claude
     // trace:TASK-487 | ai:claude
     #[clap(hide = true)]
     Migrate {
-        /// Source format: "yaml", "sqlite", or "postgres"
+        /// Source format: "yaml" or "sqlite"
         #[clap(long)]
         from: String,
 
-        /// Target format: "yaml", "sqlite", or "postgres"
+        /// Target format: "yaml" or "sqlite"
         #[clap(long)]
         to: String,
 
-        /// Output path (for yaml/sqlite) or connection string (for postgres)
+        /// Output path of the target file
         #[clap(long, short = 'o')]
         output: Option<String>,
 

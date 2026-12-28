@@ -34,7 +34,7 @@ For the full vision, architecture, and surface inventory see `OVERVIEW.md`. For 
 
 **Trap — a blanket `.aida/` in `.git/info/exclude` silently defeats that allow-list.** Git cannot re-include a file whose *parent directory* is excluded, so one such line overrides every `!.aida/...` entry in `.gitignore` for files not already tracked. Already-tracked files keep working (ignore rules do not apply to tracked paths), which is what makes the symptom confusing: a hook or guard that consults *ignore* status rather than *tracked* status refuses paths that are demonstrably in git. `.git/info/exclude` is per-clone and untracked, so it differs between machines and is invisible to everyone else. Check it with `git check-ignore -v <path>` before concluding the repo's `.gitignore` is wrong. trace:BUG-1279 | ai:claude
 
-PostgreSQL is opt-in via the `postgres` feature flag. Legacy standalone YAML/SQLite backends still exist for the deprecated `aida init --centralized` opt-in path; they print a deprecation warning at init time. **Don't** add new code paths that use them.
+The PostgreSQL backend was removed after v0.17.0. Legacy standalone YAML/SQLite backends still exist for the deprecated `aida init --centralized` opt-in path; they print a deprecation warning at init time. **Don't** add new code paths that use them.
 
 Architecture: `aida-core/src/dispenser.rs`, `node.rs`, `object_store.rs`, `db/git_backend.rs`, `db/cache.rs`, `db/cached_git_backend.rs`, `git_ops.rs`, `conflict.rs`.
 

@@ -143,7 +143,7 @@ def commands(shard, packages, budgets):
         return [base + ['-p', 'aida-cli'] + [arg for t in targets for arg in ('--test', t['name'])]]
     if shard == 'rest':
         result = [base + ['--workspace', '--exclude', 'aida-cli', '--exclude', 'aida-cli-lib',
-                          '--features', 'aida-core/postgres,aida-core/gitlab,aida-core/github,aida-core/jira'],
+                          '--features', 'aida-core/gitlab,aida-core/github,aida-core/jira'],
                   base + ['-p', 'aida-cli', '--bins'],
                   base + ['-p', 'aida-cli-lib', '--doc']]
         extra = [t for t in lib['targets'] if 'test' in t['kind'] and t['test']]

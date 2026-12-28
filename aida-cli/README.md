@@ -30,7 +30,7 @@ AIDA tracks what you build and why, with structured context for AI coding agents
 
 ## Features
 
-- **5 storage modes** — YAML, SQLite, PostgreSQL, Git worktree (distributed), Git sibling (multi-repo)
+- **4 storage modes** — YAML, SQLite, Git worktree (distributed), Git sibling (multi-repo)
 - **20+ Claude Code skills** — `/aida-req`, `/aida-implement`, `/aida-commit`, `/aida-grill`, etc.
 - **GitHub integration** — push, pull, sync requirements as GitHub issues
 - **GitLab integration** — bidirectional issue sync
@@ -44,7 +44,6 @@ AIDA tracks what you build and why, with structured context for AI coding agents
 | Mode | Best For | Setup |
 |------|----------|-------|
 | SQLite | Solo dev (default) | `aida init` |
-| PostgreSQL | Teams | `make dev` starts PostgreSQL for local development |
 | Git Worktree | Distributed, offline | `aida init --distributed` |
 | Git Sibling | Multi-repo workspaces | `aida init --distributed --sibling` |
 | YAML | Simplest | `aida init` |

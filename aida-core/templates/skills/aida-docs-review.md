@@ -67,7 +67,7 @@ unprecedented, magical, delightful
 **Acceptable alternatives:**
 ```
 Instead of "blazing fast" → "sub-millisecond queries" (with benchmark)
-Instead of "enterprise-grade" → "supports PostgreSQL with connection pooling"
+Instead of "enterprise-grade" → "stores specs in git, one file per spec"
 Instead of "seamless" → describe the actual integration steps
 Instead of "battle-tested" → "used in production by N projects" (if true)
 ```

@@ -60,10 +60,10 @@ When features change, update the relevant guide:
 After updating markdown, regenerate HTML with navigation and theming:
 
 ```bash
-# Generate HTML with pandoc (example)
-pandoc admin-guide.md -o admin-guide.html --standalone \
-  --metadata title="Admin Guide" \
-  -H styles.html
+# Generate HTML with pandoc (example; add `-H <file>` only for a header
+# file that exists, such as a stylesheet)
+pandoc docs/advanced/admin-guide.md -o admin-guide.html --standalone \
+  --metadata title="Admin Guide"
 ```
 
 ### 3. Update Slideshow

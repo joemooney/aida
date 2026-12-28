@@ -14,7 +14,7 @@ categories = ["development-tools", "command-line-utilities"]
 aida-term = { version = "0.17", path = "../aida-term" }
 # trace:TASK-3783 | ai:codex
 aida-cmdkit = { version = "0.17", path = "../aida-cmdkit" }
-aida-core = { version = "0.17", path = "../aida-core", features = ["postgres", "gitlab", "github", "jira"] }
+aida-core = { version = "0.17", path = "../aida-core", features = ["gitlab", "github", "jira"] }
 
 # CLI-specific dependencies
 reqwest = { workspace = true }

@@ -142,7 +142,7 @@ no-filesystem build.
 | `ListFilter`, `ArchiveFilter`, `RequirementSummary` | structs | List/filter inputs + the lightweight cache row type. |
 | `UpdateResult`, `VersionConflict` | struct/enum | Write outcome + optimistic-concurrency conflict. |
 | `cache_lock_info_path`, `read_cache_lock_info`, `CacheLockInfo` | fn/struct | Cache-lock introspection. |
-| migration helpers | fn | `migrate_sqlite_to_yaml`, `migrate_yaml_to_sqlite`, `export_to_json`, `import_from_json` (+ `migrate_{to,from}_postgres` under `postgres`). |
+| migration helpers | fn | `migrate_sqlite_to_yaml`, `migrate_yaml_to_sqlite`, `export_to_json`, `import_from_json`. |
 
 ### Object store / storage facade
 
@@ -192,7 +192,6 @@ the default build of `aida-core`; `aida-cli` enables them.
 | `github` | `GitHubClient`, `GitHubConfig`, `GitHubIssue`, `GitHubCreateIssueRequest`, `GitHubUpdateIssueRequest`, `GitHubIssueFilter`, `GitHubLabelConfig`, … | GitHub Issues sync client + config. |
 | `gitlab` | `GitLabClient`, `GitLabConfig`, `GitLabIssue`, `SyncConfig`, `FieldSyncRules`, … | GitLab Issues sync client + config + field-sync rules. |
 | `jira` | `JiraClient`, `JiraConfig`, `JiraIssue`, `JiraSearchResults`, `text_to_adf`, the `JiraCreate*`/`Jira*Ref` request types | Jira sync client + config + ADF conversion. |
-| `postgres` | `db::PostgresBackend`, `migrate_to_postgres`, `migrate_from_postgres` | PostgreSQL backend (opt-in; not for new code paths). |
 
 ---
 

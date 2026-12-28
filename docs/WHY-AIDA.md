@@ -45,7 +45,7 @@ AIDA bridges the gap between product intent and code reality. Requirements link 
 
 You started with one developer and Claude Code. Now you're three, or five, or ten. The CLAUDE.md file that worked for one person is a bottleneck. People are duplicating work, building inconsistent features, and losing track of decisions.
 
-AIDA provides the shared context layer that scales. A SQLite or PostgreSQL-backed requirements database with concurrent access with optimistic locking, and multi-project support. The same tool that helped one developer stay organized now helps a team stay aligned.
+AIDA provides the shared context layer that scales. A requirement store shared through git, with a local read cache in every clone, and multi-project support. The same tool that helped one developer stay organized now helps a team stay aligned.
 
 ---
 
@@ -98,11 +98,11 @@ AIDA isn't just a CLI bolted onto a YAML file. It's a complete system:
 
 - **CLI** for quick operations and scripting
 - The separate `aida-web` project provides the dashboard and server.
-- **Three storage backends** (YAML, SQLite, PostgreSQL) with migration between them
+- **A git-canonical store** (an orphan branch, one YAML file per spec), with legacy YAML and SQLite files still readable and exportable
 - **GitLab integration** with bidirectional sync
 - **MCP server** for native Claude Code tool integration
 
-You can start with `aida init` and a YAML file, and grow into a multi-project PostgreSQL deployment without changing tools.
+You can start with `aida init` on one machine and grow into a team sharing the store through git without changing tools.
 
 ---
 
@@ -225,7 +225,7 @@ This is a meaningful architectural difference, not a marketing claim. It's the d
 
 2. **Developer-first design.** CLI, file-based storage, git-friendly. It doesn't feel like enterprise software forced onto a developer workflow.
 
-3. **Full vertical stack.** From YAML files to PostgreSQL, from CLI to MCP, from solo to team. You can grow without switching tools.
+3. **Full vertical stack.** From one clone to a team sharing a git store, from CLI to MCP, from solo to team. You can grow without switching tools.
 
 4. **Requirement-to-code traceability.** Trace comments + commit messages + spec IDs create a bidirectional link that most teams don't have at any price point.
 
@@ -239,7 +239,7 @@ Being honest about gaps is how you build something great.
 
 1. **Adoption friction.** AIDA requires `aida init`, learning skills, and buying into a workflow. Compare this to "just open Jira" or "just write a CLAUDE.md." The onboarding path needs to be smoother, with a more gradual on-ramp.
 
-2. **Team collaboration features.** Multi-user support exists (PostgreSQL, optimistic locking, multi-project) but hasn't been battle-tested at scale. Real-time collaboration, notifications, and access control are missing.
+2. **Team collaboration features.** Multi-user support exists (a shared git store, multi-project) but hasn't been battle-tested at scale. Real-time collaboration, notifications, and access control are missing.
 
 3. **Integration breadth.** GitLab integration exists, but GitHub, Slack, CI/CD webhooks, and other ecosystem integrations are absent. In a world where everything connects to everything, AIDA is still relatively isolated.
 
