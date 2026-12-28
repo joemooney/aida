@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4413",
+  "publishes": [
+    {
+      "at": "2026-12-28T01:20:28.073156153Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T23:41:05.540345033Z",
+      "spec": "TASK-4413",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6648,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "90c2de1723995d28874ec20fe1bbfea6bd5c5c56"
+      }
+    },
+    {
+      "ts": "2026-12-27T23:41:19.676741583Z",
+      "spec": "TASK-4413",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1. TASK-4413 (TASK-b6b1278890774ef993d2ebc327862470-2202) PARTIAL. Reviewed all eight files on landed tree 3a0468587709918832ce988ea0c212319137df84 against main c0115f481c60c3d05138672670be4d9af53ecee6. The two intervening commits touch unrelated Rust code. CI pending at review time. Source review only.\nac1d29b5 verified by the weekly workflow diff, removal of the sole guard, its CI step and tier entry, and updated provider and repository guides. Both remaining job definitions match main.\nac6cc940 verified by searching all landed YAML for AIDA_GITLAB_TOKEN, AIDA_CF_ACCESS_CLIENT_ID and AIDA_CF_ACCESS_CLIENT_SECRET with zero matches.\nac4d364c unverified. The documented command selects the existing ignored check, but a glab login alone leaves the private HTTPS clone without credentials. The old runner supplied a host-specific helper. The private live check was outside this review.\nac7cdae9 verified by .aida/config.toml:253-259 and the PR body. The enabled seven-day advisor reminder meets the explicit spec limit. The body explains why an intervening success can mask a failure.\nRequest changes for the manual credential path and completing title and commit. TASK-4413 is already done. If shipping partially, the advisor should restore in-progress before landing under BUG-2696. All four supplied untraced criteria lack new targeted checks. The test gaps are follow-ups.",
+        "recovery_hint": "address the review findings, move TASK-4413 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-28T00:00:20.413930658Z",
+      "spec": "TASK-4413",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6648,
+        "verdict": "APPROVED",
+        "reviewed_sha": "80c2319dd39a422efdf2d2f3565cac760045b145"
+      }
+    },
+    {
+      "ts": "2026-12-28T01:20:26.915261603Z",
+      "spec": "TASK-4413",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "97ddf217070657435a105a63e86337acaced7af0",
+        "pr": 6648,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
