@@ -338,3 +338,52 @@ fn parent_field_lists_every_parent_in_every_format() {
         );
     }
 }
+
+// trace:BUG-3063 | ai:codex
+#[test]
+fn bug_3063_list_warns_once_and_recovers() {
+    let (_tmp, repo, home) = init_repo();
+    let store = repo.join(".aida-store");
+    let backend = aida_core::CachedGitBackend::open(
+        &store,
+        &aida_core::CachedGitBackend::default_cache_path(&store),
+    )
+    .unwrap();
+    let files = aida_core::object_store::list_objects(&store.join("objects")).unwrap();
+    let (id, path) = &files[0];
+    let saved = std::fs::read(path).unwrap();
+    let list = || aida(&repo, &home, &["list", "--format", "json"]);
+    let before = list();
+    std::fs::write(path, b"[").unwrap();
+    backend.rebuild_cache().unwrap();
+    let missing = list();
+    assert!(missing.status.success());
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&missing.stdout).unwrap(),
+        serde_json::json!([])
+    );
+    let warning = format!("Warning: 1 spec file can not be read and is missing here: {id}");
+    let stderr = String::from_utf8_lossy(&missing.stderr);
+    assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
+    std::fs::write(path, saved).unwrap();
+    let repaired = list();
+    assert!(repaired.status.success());
+    assert_eq!(repaired.stdout, before.stdout);
+    assert!(!String::from_utf8_lossy(&repaired.stderr).contains(&warning));
+
+    for name in ["BUG-1", "BUG-2", "BUG-3", "BUG-4"] {
+        let file = aida_core::object_store::object_path(&store.join("objects"), name).unwrap();
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, b"[").unwrap();
+    }
+    backend.rebuild_cache().unwrap();
+    let plural = list();
+    assert_eq!(plural.stdout, before.stdout);
+    let stderr = String::from_utf8_lossy(&plural.stderr);
+    let line = stderr
+        .lines()
+        .find(|s| s.starts_with("Warning: 4 spec files can not be read and are missing here: "))
+        .unwrap();
+    assert_eq!(line.matches("BUG-").count(), 3);
+    assert!(line.ends_with(" and 1 more"));
+}

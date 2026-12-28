@@ -3272,10 +3272,12 @@ impl DatabaseBackend for GitBackend {
         // BUG-1612: remember which objects were on disk at load time, so a
         // later whole-store save only deletes objects this caller loaded.
         // trace:BUG-1612 | ai:claude
-        let (requirements, snapshot) =
-            object_store::load_all_objects_with_fingerprints(&self.objects_root)?;
+        // trace:BUG-3063 | ai:codex
+        let (requirements, fingerprints, skipped) =
+            object_store::load_with_skips(&self.objects_root)?;
         let mut store = self.assemble_store(meta, requirements);
-        let snapshot = crate::models::LoadSnapshot::new(snapshot);
+        let mut snapshot = crate::models::LoadSnapshot::new(fingerprints);
+        snapshot.skipped = skipped;
         // trace:BUG-1613 | ai:claude — the metadata baseline a save merges against.
         snapshot.record_metadata(metadata_value(&Self::extract_metadata(&store))?);
         store.loaded_objects = Some(snapshot);

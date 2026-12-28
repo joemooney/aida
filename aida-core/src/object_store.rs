@@ -713,7 +713,21 @@ fn parse_unless_known(text: &str, known: Option<Known>) -> serde_yaml::Result<Re
 pub fn load_all_objects_with_fingerprints(
     objects_root: &Path,
 ) -> Result<(Vec<Requirement>, std::collections::BTreeMap<String, u64>)> {
+    let (requirements, fingerprints, _) = load_with_skips(objects_root)?;
+    Ok((requirements, fingerprints))
+}
+
+// trace:BUG-3063 | ai:codex
+#[cfg(feature = "native")]
+pub(crate) fn load_with_skips(
+    objects_root: &Path,
+) -> Result<(
+    Vec<Requirement>,
+    std::collections::BTreeMap<String, u64>,
+    Vec<String>,
+)> {
     let files = list_objects(objects_root)?;
+    let mut skipped = Vec::new();
     let mut fingerprints = std::collections::BTreeMap::new();
     let mut requirements = Vec::with_capacity(files.len());
     // Entries move from `known` to `kept` as their file is read again, so one
@@ -781,6 +795,7 @@ pub fn load_all_objects_with_fingerprints(
                 requirements.push(*req);
             }
             ListedObject::Unparseable { text, error } => {
+                skipped.push(spec_id.clone());
                 // BUG-1612: record the fingerprint even though the parse
                 // failed, so a whole-store save treats this object as one the
                 // load saw and preserves it rather than deleting work a newer
@@ -805,6 +820,7 @@ pub fn load_all_objects_with_fingerprints(
                     // trace:BUG-1673 | ai:claude
                     emit_loader_warning(&removed_while_loading_note(spec_id));
                 } else {
+                    skipped.push(spec_id.clone());
                     emit_loader_warning(&format!(
                         "Warning: failed to load {} (read error)",
                         spec_id
@@ -819,13 +835,28 @@ pub fn load_all_objects_with_fingerprints(
     if let Some(kept) = kept {
         PARSED.with_borrow_mut(|p| p.as_mut()?.insert(objects_root.to_owned(), kept));
     }
-    Ok((requirements, fingerprints))
+    Ok((requirements, fingerprints, skipped))
+}
+
+// trace:BUG-3063 | ai:codex
+#[cfg(feature = "native")]
+pub(crate) fn skipped_changed(root: &Path, id: &str) -> bool {
+    if id.contains(['/', '\\']) {
+        return false;
+    }
+    let Ok(path) = object_path(root, id) else {
+        return false;
+    };
+    matches!(
+        read_listed_object(&path, None),
+        ListedObject::Loaded { .. } | ListedObject::Unreadable { missing: true, .. }
+    )
 }
 
 // trace:BUG-2936 | ai:claude — files the loader read and parsed on this thread.
 #[cfg(test)]
 thread_local! {
-    static OBJECT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static OBJECT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static OBJECT_PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -1693,7 +1724,7 @@ mod tests {
             }
         });
 
-        let loaded = load_all_objects_with_fingerprints(&objects_root);
+        let loaded = load_with_skips(&objects_root);
         bug_1673_clear_hook();
         let warnings = warnings.borrow().join("\n");
         assert!(
@@ -1704,7 +1735,8 @@ mod tests {
             !warnings.contains("binary version mismatch"),
             "a deletion must not be reported with the parse-failure hint: {warnings}"
         );
-        let (reqs, fingerprints) = loaded.unwrap();
+        let (reqs, fingerprints, skipped) = loaded.unwrap();
+        assert!(skipped.is_empty());
 
         assert_eq!(bug_1673_titles(&reqs), vec!["survivor".to_string()]);
         assert!(

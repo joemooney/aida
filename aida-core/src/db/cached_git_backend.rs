@@ -543,7 +543,47 @@ impl CachedGitBackend {
     }
 
     fn cache_is_stale(&self, head: &str) -> Result<bool> {
-        Ok(!self.redo_generation_matches()? || self.cache.is_stale(head)?)
+        // trace:BUG-3063 | ai:codex
+        if !self.redo_generation_matches()? || self.cache.is_stale(head)? {
+            return Ok(true);
+        }
+        self.skipped_changed()
+    }
+
+    fn skipped_changed(&self) -> Result<bool> {
+        let objects = self.inner.path().join("objects");
+        Ok(self
+            .cache
+            .skipped_files()?
+            .iter()
+            .any(|id| crate::object_store::skipped_changed(&objects, id)))
+    }
+
+    // trace:BUG-3063 | ai:codex
+    fn warn_skipped(cache: &Cache) -> Result<()> {
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        let files = cache.skipped_files()?;
+        if !files.is_empty() {
+            WARNED.call_once(|| {
+                let count = files.len();
+                let noun = if count == 1 {
+                    "file can not be read and is"
+                } else {
+                    "files can not be read and are"
+                };
+                let mut names = files
+                    .iter()
+                    .take(3)
+                    .map(|id| crate::work_binding::shell_quote(&id.replace(['\r', '\n'], "?")))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                if count > 3 {
+                    names.push_str(&format!(" and {} more", count - 3));
+                }
+                eprintln!("Warning: {count} spec {noun} missing here: {names}");
+            });
+        }
+        Ok(())
     }
 
     /// Resolve one UUID using the cache as a locator and canonical YAML as truth.
@@ -721,6 +761,11 @@ impl CachedGitBackend {
             let Some(recorded) = self.cache.source_head_sha()? else {
                 break;
             };
+            // trace:BUG-3063 | ai:codex — no diff can recover skipped files at
+            // the same HEAD. Keep the projection fence but bypass HEAD deduplication.
+            if recorded == head {
+                return self.full_rebuild(false);
+            }
             // Ancestry is only an optimization. Missing, rewritten or slow
             // history must rebuild rather than disable canonical writes.
             // trace:BUG-2599 | ai:codex
@@ -874,7 +919,9 @@ impl CachedGitBackend {
             // trace:BUG-1752 | ai:codex
             // A read-only cache must serve its committed projection without rebuilding.
             if self.cache.is_read_only() && self.cache.has_usable_snapshot() {
-                return Ok(None);
+                return Ok(self
+                    .cache_is_stale(&head)?
+                    .then_some(RefreshState::Deferred));
             }
             if migration && budget.0.is_zero() {
                 return Err(cache_refresh::AdvisoryCacheUnavailable.into());
@@ -902,6 +949,10 @@ impl CachedGitBackend {
                     let head = self.current_head_sha();
                     let recorded = self.cache.source_head_sha()?;
                     if let Some(from) = recorded.filter(|s| !s.is_empty()) {
+                        // trace:BUG-3063 | ai:codex
+                        if from == head {
+                            return self.bounded_inline_refresh();
+                        }
                         if !head.is_empty()
                             // trace:BUG-1809 | ai:antigravity
                             && match crate::git_ops::is_ancestor_with_timeout(
@@ -1049,6 +1100,11 @@ impl CachedGitBackend {
         mut read: impl FnMut(&Cache) -> Result<T>,
     ) -> Result<T> {
         use super::cache_refresh::{self, StaleServe};
+        let mut read = |cache: &Cache| {
+            let value = read(cache)?;
+            Self::warn_skipped(cache)?;
+            Ok::<_, anyhow::Error>(value)
+        };
         // No refresh election, hint lock, worker spawn, schema retry or Git
         // diff belongs on show's read path. Metadata and rows share the
         // transaction pinned by open_stale_snapshot.
@@ -1059,7 +1115,7 @@ impl CachedGitBackend {
             let built_at = self.cache.built_at()?;
             let value = read(&self.cache)?;
             let stale = cache_head.as_deref() != Some(head.as_str())
-                || !self.redo_generation_matches().unwrap_or(false);
+                || self.cache_is_stale(&head).unwrap_or(true);
             cache_refresh::record_read(stale.then(|| StaleServe {
                 stale: true,
                 cache_head: cache_head.filter(|s| !s.is_empty()),
@@ -1122,15 +1178,13 @@ impl CachedGitBackend {
             } else {
                 state
             };
-            let stale = state
-                .filter(|_| cache_head.as_deref() != Some(head.as_str()))
-                .map(|refreshing| StaleServe {
-                    stale: true,
-                    cache_head: cache_head.filter(|head| !head.is_empty()),
-                    store_head: head,
-                    built_at: built_at.filter(|time| !time.is_empty()),
-                    refreshing,
-                });
+            let stale = state.map(|refreshing| StaleServe {
+                stale: true,
+                cache_head: cache_head.filter(|head| !head.is_empty()),
+                store_head: head,
+                built_at: built_at.filter(|time| !time.is_empty()),
+                refreshing,
+            });
             cache_refresh::record_read(stale);
             return Ok(value);
         }
@@ -1329,7 +1383,9 @@ impl CachedGitBackend {
     // trace:BUG-636
     fn try_incremental_update(&self, from: &str, to: &str) -> Result<bool> {
         let generation = super::redo::cache_generation(self.inner.path())?;
-        if self.cache.redo_generation()? != generation {
+        // A repair and an unrelated commit may arrive together.
+        // trace:BUG-3063 | ai:codex
+        if self.cache.redo_generation()? != generation || self.skipped_changed()? {
             return Ok(false);
         }
         #[cfg(test)]
@@ -1518,6 +1574,14 @@ impl CachedGitBackend {
         self.with_cache_schema_retry("list cached summaries", || {
             self.ensure_cache_fresh()?;
             self.cache.list_summaries(filter)
+        })
+    }
+
+    // trace:BUG-3063 | ai:codex
+    pub fn reconcile_candidates(&self) -> Result<Vec<(Option<String>, Uuid)>> {
+        self.with_cache_schema_retry("read reconcile candidates", || {
+            self.ensure_cache_fresh()?;
+            self.cache.reconcile_candidates()
         })
     }
 
@@ -2365,6 +2429,102 @@ mod tests {
         let mut r = Requirement::new(title.into(), "desc".into());
         r.spec_id = Some(spec_id.into());
         r
+    }
+
+    // trace:BUG-3063 | ai:codex
+    #[test]
+    fn bug_3063_skips_recover_across_incremental_and_snapshot_reads() {
+        use super::super::cache_refresh::{test_counts, CacheReadScope};
+        use crate::object_store::object_path;
+        use std::fs;
+        const NODE: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+        let dir = tempdir().unwrap();
+        let (mut backend, root, path) = task_1515_backend(dir.path());
+        backend.add_requirement(sample_req(NODE, "node")).unwrap();
+        let objects = root.join("objects");
+        let first = object_path(&objects, NODE).unwrap();
+        let second = object_path(&objects, "FR-1-001").unwrap();
+        let saved = fs::read(&first).unwrap();
+        let other = fs::read(&second).unwrap();
+        let list = |b: &CachedGitBackend| b.list_summaries(&ListFilter::default()).unwrap().len();
+        let skipped = |b: &CachedGitBackend| b.cache.skipped_files().unwrap();
+        let rebuilds = || test_counts().get("full_rebuild").copied().unwrap_or(0);
+        fs::write(&first, b"[").unwrap();
+        assert_eq!(backend.rebuild_cache().unwrap(), 3);
+        assert_eq!(skipped(&backend), [NODE.to_ascii_uppercase()]);
+        rebuilds();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 0);
+        task_1515_external_retitle(&root, "gen1");
+        assert_eq!(list(&backend), 3);
+        let counts = test_counts();
+        assert_eq!(counts.get("incremental"), Some(&1));
+        assert!(!counts.contains_key("full_rebuild"));
+        assert_eq!(skipped(&backend), [NODE.to_ascii_uppercase()]);
+
+        fs::write(&first, &saved).unwrap();
+        let snapshot =
+            CachedGitBackend::with_inner_stale_snapshot(GitBackend::new(&root).unwrap(), &path)
+                .unwrap();
+        let scope = CacheReadScope::new();
+        assert!(snapshot.cache_snapshot_is_stale().unwrap());
+        assert_eq!(list(&snapshot), 3);
+        assert!(scope.stale().is_some());
+        drop(scope);
+        backend.cache.force_read_only_for_test();
+        let scope = CacheReadScope::new();
+        assert_eq!(list(&backend), 3);
+        assert!(scope.stale().is_some());
+        drop(scope);
+        assert_eq!(rebuilds(), 0);
+        assert_eq!(skipped(&backend), [NODE.to_ascii_uppercase()]);
+        drop(backend);
+        let backend = CachedGitBackend::open(&root, &path).unwrap();
+        assert_eq!(list(&backend), 4);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+        assert_eq!(list(&snapshot), 3);
+        drop(snapshot);
+
+        fs::write(&first, b"[").unwrap();
+        fs::write(&second, b"\xff").unwrap();
+        assert_eq!(backend.rebuild_cache().unwrap(), 2);
+        assert_eq!(backend.cache.skipped_files().unwrap().len(), 2);
+        fs::write(&first, saved).unwrap();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 1);
+        assert_eq!(backend.cache.skipped_files().unwrap(), ["FR-1-001"]);
+        fs::write(&second, other).unwrap();
+        assert_eq!(list(&backend), 4);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+
+        fs::write(&first, b"[").unwrap();
+        backend.rebuild_cache().unwrap();
+        fs::remove_file(first).unwrap();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+    }
+
+    #[test]
+    fn bug_3063_warm_cache_reads_no_objects() {
+        let dir = tempdir().unwrap();
+        let (backend, _, _) = task_1515_backend(dir.path());
+        let mut store = backend.inner.load().unwrap();
+        store.loaded_objects = None;
+        store.requirements = (1..=10_000)
+            .map(|n| sample_req(&format!("BUG-{n}"), "warm"))
+            .collect();
+        backend
+            .cache
+            .rebuild_from_store(&store, &backend.current_head_sha())
+            .unwrap();
+        crate::object_store::OBJECT_READS.set(0);
+        assert_eq!(backend.requirement_count().unwrap(), 10_000);
+        assert_eq!(crate::object_store::OBJECT_READS.get(), 0);
     }
 
     /// BUG-1598: the direct test at the fix site — proves
