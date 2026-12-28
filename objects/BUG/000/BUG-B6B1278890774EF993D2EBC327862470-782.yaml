@@ -28,8 +28,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-28T00:11:05.840679201Z
+modified_at: 2026-12-28T00:13:35.519630556Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:19a2b89a
+- deferred-comment:finding-hash:c7ca0e74
 relationships:
 - rel_type:
     custom: implemented-by
@@ -126,6 +129,30 @@ comments:
   created_at: 2026-12-28T00:11:05.840673861Z
   modified_at: 2026-12-28T00:11:05.840673861Z
   session_id: 01a2b9949c0f
+- id: 01a2b9fe-d50d-73b2-a090-66aed11004ba
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19a2b89a
+
+    from-review:BUG-3059
+    Reviewed sha: 7dc89df10825da38d9353305d469f88bd1a98112
+
+    BUG-3059.ac5d584e requires “as text and as JSON, with its row ID, and without calling it live.” In the changed agent_ls_in full-list path and new test in aida-cli-lib/src/agent_registry_root.rs:216–221, 365–407 and 1379–1438, use an observable dead agent-launcher row with pid 4194306, id codex-4194306, name newer and no conversation or end time. The launcher builds that ID independently of name (agent_registry.rs:745,1553). Expected the full ID and stale status in human output. The renderer emits the handle newer, PID 4194306, kind process and stale, with no codex-4194306. The same text behavior exists at 4a95033d07c4564e0e1de7288b882ef67438b183. The new fixture assigns name='{id}' and checks only newer and stale, so it passes on the handle alone. Use distinct values and assert the ID in both formats. Resolve the text requirement with the spec owner if the scope is JSON-only.
+  created_at: 2026-12-28T00:13:35.373075024Z
+  modified_at: 2026-12-28T00:13:35.373075024Z
+  session_id: 01a2b9fc31f1
+- id: 01a2b9fe-d59f-7271-b42b-9d20fe625bb8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c7ca0e74
+
+    from-review:BUG-3059
+    Reviewed sha: 7dc89df10825da38d9353305d469f88bd1a98112
+
+    BUG-3059 is Done according to aida show BUG-3059. If retaining the JSON-only slice as Refs, ask the advisor to return BUG-3059 to in-progress before landing so BUG-2696 cannot promote the earlier Done state to Completed.
+  created_at: 2026-12-28T00:13:35.519626601Z
+  modified_at: 2026-12-28T00:13:35.519626601Z
+  session_id: 01a2b9fc31f1
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
   author: joe
