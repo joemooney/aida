@@ -10,6 +10,8 @@
 //!   block that names a subcommand or long flag this build does not have. A
 //!   hidden (deprecated) alias is reported too, with its canonical name as a
 //!   mechanical fix.
+//!   The sweep accepts installed extensions and reports their calls where
+//!   the extensions are missing.
 //! - **Glossary gaps.** A term a website page defines inline (`<dfn>`,
 //!   `<dt>`, or a `<strong>Term.</strong>` lead-in) that has no entry in the
 //!   glossary source.
@@ -510,7 +512,11 @@ pub(crate) enum CommandProblem {
 
 /// Check one invocation against the CLI tree. `root` must be built
 /// (`Command::build`) so global flags have propagated to every subcommand.
-pub(crate) fn check_invocation(root: &clap::Command, invocation: &str) -> Option<CommandProblem> {
+pub(crate) fn check_invocation(
+    root: &clap::Command,
+    invocation: &str,
+    installed: &BTreeSet<String>,
+) -> Option<CommandProblem> {
     let words = split_words(invocation);
     if words.first().map(String::as_str) != Some("aida") {
         return None;
@@ -523,14 +529,13 @@ pub(crate) fn check_invocation(root: &clap::Command, invocation: &str) -> Option
     // Check what dispatch actually parses: the built-in pre-clap aliases
     // (`aida mylist`, `aida list <lens>`, bare `aida queue`) rewrite first.
     let (rewritten, _) = crate::builtin_alias_rewrites(&words);
-    let mut tokens = rewritten.iter().map(String::as_str).skip(1);
     let mut cmd = root;
     let mut path = vec!["aida".to_string()];
     let mut canonical = vec!["aida".to_string()];
     let mut alias_hit = false;
     let mut walking = true;
     let mut skip_value = false;
-    for raw in tokens {
+    for (index, raw) in rewritten.iter().map(String::as_str).skip(1).enumerate() {
         if is_stop(raw) {
             break;
         }
@@ -598,6 +603,13 @@ pub(crate) fn check_invocation(root: &clap::Command, invocation: &str) -> Option
                 if cmd.get_positionals().next().is_some() {
                     walking = false;
                     continue;
+                }
+                // trace:BUG-3073 | ai:codex
+                if index == 0 || canonical.len() > 1 {
+                    canonical.push(tok.to_string());
+                    if installed.contains(&canonical[1..].join(" ")) {
+                        return None;
+                    }
                 }
                 let candidates: Vec<String> = cmd
                     .get_subcommands()
@@ -722,6 +734,7 @@ pub(crate) fn command_findings(
     file: &str,
     text: &str,
     evidence: &ChangeEvidence,
+    installed: &BTreeSet<String>,
 ) -> Vec<Finding> {
     let generated = is_generated(text);
     let is_html = file.ends_with(".html");
@@ -738,7 +751,7 @@ pub(crate) fn command_findings(
         let closes_pre = is_html && line.contains("</pre>");
         let in_block = fenced || opens_pre;
         for inv in extract_invocations(line, in_block) {
-            let Some(problem) = check_invocation(root, &inv) else {
+            let Some(problem) = check_invocation(root, &inv, installed) else {
                 continue;
             };
             let (evidence_text, proposed, fix) = describe(&problem, &inv);
@@ -1188,14 +1201,20 @@ fn git_origin(dir: &Path, args: &[&str]) -> Result<String> {
 }
 
 fn run_git(mut cmd: std::process::Command, args: &[&str]) -> Result<String> {
+    let quoted = || {
+        args.iter()
+            .map(|arg| aida_core::work_binding::shell_quote(arg))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
     let out = cmd
         .args(args)
         .output()
-        .with_context(|| format!("running git {}", args.join(" ")))?;
+        .with_context(|| format!("running git {}", quoted()))?;
     if !out.status.success() {
         anyhow::bail!(
             "git {} failed: {}",
-            args.join(" "),
+            quoted(),
             String::from_utf8_lossy(&out.stderr).trim()
         );
     }
@@ -1311,11 +1330,15 @@ pub(crate) fn sweep(
 
     let mut findings = Vec::new();
     let mut reported_terms = BTreeSet::new();
+    let installed = crate::external_cmd::discover_invocations()
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect();
     for file in &scope {
         let Ok(text) = std::fs::read_to_string(project_root.join(file)) else {
             continue;
         };
-        findings.extend(command_findings(&root, file, &text, &evidence));
+        findings.extend(command_findings(&root, file, &text, &evidence, &installed));
         if file.starts_with(&format!("{}/", cfg.website_dir)) && file.ends_with(".html") {
             findings.extend(glossary_findings(
                 file,
