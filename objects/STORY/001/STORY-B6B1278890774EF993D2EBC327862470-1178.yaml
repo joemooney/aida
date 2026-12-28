@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T08:58:42.087803140Z
+modified_at: 2026-12-28T09:36:32.201420304Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -575,6 +575,15 @@ comments:
   created_at: 2026-12-28T08:58:42.087798691Z
   modified_at: 2026-12-28T08:58:42.087798691Z
   session_id: 01a2bb8ae259
+- id: 01a2bc02-3bd8-7431-b228-90ee89687d00
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 02:36): a mail whose content without the body is larger than 16 KiB is never chosen for archive or deletion. It stays, is counted in the report, and its thread stays whole.
+    Why: the review showed that sender names of 900,000 bytes, held several times, take more memory than the report may use. Real mail is far from that: over 13,293 mails the content without the body has a median of 472 bytes and at most 700. A limit keeps the code simple; keeping the mail is the safe side.
+    Also decided: a broadcast that only a person has read does not count as read, also under the person's bare name or its cleaned form.
+  created_at: 2026-12-28T09:36:32.201420304Z
+  modified_at: 2026-12-28T09:36:32.201420304Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
