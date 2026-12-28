@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bd18-eb04-7933-b891-f7e00870a8cd
+  position: -2633000
+  added_by: role:implementer
+  note: 'PR 6692: the hyphen form of an installed extension is still reported'
+  added_at: 2026-12-28T18:36:29.048291700Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bd4a-c97e-76d0-a958-e410edd1b663
   position: -2632000
   added_by: role:implementer
