@@ -2,7 +2,7 @@ id: 01a2ba26-976f-77c2-a828-cb3854d45761
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2204
 title: 'performance-guard: run once a day, so that one slow call wakes a seat once and not four times'
 description: |
-  ORIGIN (agent, 2026-12-27 18:02; rewritten 18:20): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
+  ORIGIN (agent, 2026-12-27 17:57; rewritten 18:00): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
 
   Cause: the job runs every 6 hours and judges the calls of the last 24 hours. One call over the ceiling is therefore reported up to four times.
 
@@ -21,7 +21,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:57:01.039166204Z
-modified_at: 2026-12-28T01:00:03.667916190Z
+modified_at: 2026-12-28T01:00:45.170572099Z
 req_type: Task
 comments:
 - id: 01a2ba29-61dd-7623-a5b5-5c31eddae55f
@@ -60,6 +60,42 @@ history:
       - No measurement of the machine's load.
     new_value: |
       ORIGIN (agent, 2026-12-27 18:02; rewritten 18:20): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
+
+      Cause: the job runs every 6 hours and judges the calls of the last 24 hours. One call over the ceiling is therefore reported up to four times.
+
+      ADR-53 stays as it is: 5000 ms is the point at which a person assumes that the tool hangs, and it is not adjusted to measurements. A first version of this task asked for that and is withdrawn.
+
+      ## Acceptance Criteria
+      - [ ] The job `performance-guard` in this project's `.aida/config.toml` runs once a day, so its interval equals the window it judges.
+      - [ ] A comment beside it says why the two are equal.
+      - [ ] Budget, tolerated share and ceiling do not change.
+
+      ## Limits, chosen on purpose
+      - A slower command is noticed up to a day later than today.
+      - Configuration of this project only.
+- id: 01a2ba2a-02f2-7222-b8ef-8ab5db83c464
+  author: joe
+  timestamp: 2026-12-28T01:00:45.170570681Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 18:02; rewritten 18:20): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
+
+      Cause: the job runs every 6 hours and judges the calls of the last 24 hours. One call over the ceiling is therefore reported up to four times.
+
+      ADR-53 stays as it is: 5000 ms is the point at which a person assumes that the tool hangs, and it is not adjusted to measurements. A first version of this task asked for that and is withdrawn.
+
+      ## Acceptance Criteria
+      - [ ] The job `performance-guard` in this project's `.aida/config.toml` runs once a day, so its interval equals the window it judges.
+      - [ ] A comment beside it says why the two are equal.
+      - [ ] Budget, tolerated share and ceiling do not change.
+
+      ## Limits, chosen on purpose
+      - A slower command is noticed up to a day later than today.
+      - Configuration of this project only.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:57; rewritten 18:00): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
 
       Cause: the job runs every 6 hours and judges the calls of the last 24 hours. One call over the ceiling is therefore reported up to four times.
 
