@@ -44,11 +44,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T14:20:52.674253375Z
+modified_at: 2026-12-28T14:26:02.428812569Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
 - deferred-comment:finding-hash:116ad5bd
+- deferred-comment:finding-hash:133fdf3e
 - deferred-comment:finding-hash:1ff55cd4
 - deferred-comment:finding-hash:27654a39
 - deferred-comment:finding-hash:2beeb08e
@@ -56,6 +57,8 @@ tags:
 - deferred-comment:finding-hash:37e87ec9
 - deferred-comment:finding-hash:3c98939d
 - deferred-comment:finding-hash:3d1d43cd
+- deferred-comment:finding-hash:42135270
+- deferred-comment:finding-hash:52df07b3
 - deferred-comment:finding-hash:83384932
 - deferred-comment:finding-hash:841b671d
 - deferred-comment:finding-hash:869afc04
@@ -75,6 +78,7 @@ tags:
 - deferred-comment:finding-hash:e14c6ee0
 - deferred-comment:finding-hash:ee6b4410
 - deferred-comment:finding-hash:f6dfbd22
+- deferred-comment:finding-hash:f87c1b46
 relationships:
 - rel_type:
     custom: implemented-by
@@ -723,6 +727,54 @@ comments:
   created_at: 2026-12-28T14:20:52.674243863Z
   modified_at: 2026-12-28T14:20:52.674243863Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd0b-4409-7741-b527-492ec92c85d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:133fdf3e
+
+    from-review:BUG-3054
+    Reviewed sha: 0d7c8ffaadc5b4fbaab6b54d79c07ef4b2659b38
+
+    Deferred follow-up. BUG-3054.ac482ed7. The diff exercises start and end reporting but has no TERM or KILL record assertion. Extend the drain fixture with a listed sender and check exactly one complete line per scoped attempt, including time, sender PID and comm, signed target and comm, reason and signal. The base sender tests check only selected fields.
+  created_at: 2026-12-28T14:26:01.865216070Z
+  modified_at: 2026-12-28T14:26:01.865216070Z
+  session_id: 01a2bd0821bc
+- id: 01a2bd0b-44ee-7890-a573-533d1444ee4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52df07b3
+
+    from-review:BUG-3054
+    Reviewed sha: 0d7c8ffaadc5b4fbaab6b54d79c07ef4b2659b38
+
+    Deferred follow-up. BUG-3054.ac5c8d11 and Part 2 drain starts. The fresh stub checks PID and group. The resume stub in bug_2386_resume_routing_tests.rs:676 prints only PID and ignores fields[1]. Compare each resumed PGID with the child's actual group for Claude and Codex. Capture launcher stderr for writable and refused logs and assert that start logging adds no diagnostic.
+  created_at: 2026-12-28T14:26:02.094210034Z
+  modified_at: 2026-12-28T14:26:02.094210034Z
+  session_id: 01a2bd0821bc
+- id: 01a2bd0b-4596-7031-b509-2e116aaf4d31
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f87c1b46
+
+    from-review:BUG-3054
+    Reviewed sha: 0d7c8ffaadc5b4fbaab6b54d79c07ef4b2659b38
+
+    Deferred follow-up. BUG-3054.ac3b8725. The diff lacks a delivery comparison and a missing-root case for the new drain initialization. Exercise the same cleanup with and without a usable log and compare targets and delivery conditions. Test resumed_status with host_main absent and an undiscoverable checkout, checking that the launch proceeds without a log.
+  created_at: 2026-12-28T14:26:02.262986789Z
+  modified_at: 2026-12-28T14:26:02.262986789Z
+  session_id: 01a2bd0821bc
+- id: 01a2bd0b-463c-73a0-8b6b-f84d6d0efa88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42135270
+
+    from-review:BUG-3054
+    Reviewed sha: 0d7c8ffaadc5b4fbaab6b54d79c07ef4b2659b38
+
+    Deferred follow-up. BUG-3054.ac6f9aa4. The diff adds no post-signal ordering or no-program/no-lock checks. Extend the existing lane-job ordering assertions to the other listed senders and the append path. Distinguish pre-signal command sampling from the subsequent write.
+  created_at: 2026-12-28T14:26:02.428808201Z
+  modified_at: 2026-12-28T14:26:02.428808201Z
+  session_id: 01a2bd0821bc
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
