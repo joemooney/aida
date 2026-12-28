@@ -75,6 +75,11 @@ fn story_4595_real_binary_under_open_umask() {
     let file = dir.join("sample.json");
     let original = r#"{"id":"sample","thread_id":"t","timestamp":123,"body":"old","from":"seat:one","to":{"kind":"broadcast"}}"#;
     fs::write(&file, original).unwrap();
+    // Urgent mail that only a stranger has marked stays.
+    let urgent = r#"{"id":"urgent","thread_id":"u","timestamp":123,"body":"old","from":"seat:one","to":{"kind":"agent","agent":"lane-bot"},"urgent":true}"#;
+    fs::write(dir.join("urgent.json"), urgent).unwrap();
+    fs::create_dir_all(dir.join(".read-receipts/stranger")).unwrap();
+    fs::write(dir.join(".read-receipts/stranger/urgent.txt"), "1").unwrap();
     let report = invoke(&["mailbox", "purge", "--json"]);
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&report).unwrap()["mails"],
@@ -85,6 +90,8 @@ fn story_4595_real_binary_under_open_umask() {
         text.starts_with("1 old mails would be archived (1 files, "),
         "{text}"
     );
+    assert!(text.contains("; nobody has read 1 of them.\n"), "{text}");
+    assert!(text.contains("\n  1: urgent and unread\n"), "{text}");
     assert!(text.ends_with("Nothing was changed.\n"), "{text}");
     let base = home.join(".local/share/aida/mail-archive");
     assert!(!base.exists());
