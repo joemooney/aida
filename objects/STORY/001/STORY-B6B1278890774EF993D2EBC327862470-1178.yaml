@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T03:57:08.078058731Z
+modified_at: 2026-12-28T03:58:48.023427176Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -413,6 +413,12 @@ comments:
   created_at: 2026-12-28T03:57:08.078054325Z
   modified_at: 2026-12-28T03:57:08.078054325Z
   session_id: 01a2bac56843
+- id: 01a2bacd-07e1-78e0-917a-9290b51f2547
+  author: joe
+  content: 'Second review of PR 6655 (approved), two more conditions, numbered after the ten of 20:08. 11 (archive slice, before any deletion): a read mark or delivery record that arrives AFTER the selection is not in the archive, although the archive is reported as verified. After writing, list the files of the chosen mails again; if one was added, report ''not verified, run it again''. 12 (text only): the help of ''mailbox gc'' says it only hides mail; with --phantoms it also writes readdressed copies. Say so.'
+  created_at: 2026-12-28T03:58:48.023427176Z
+  modified_at: 2026-12-28T03:58:48.023427176Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
