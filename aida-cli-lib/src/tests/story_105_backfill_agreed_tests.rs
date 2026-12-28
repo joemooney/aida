@@ -49,7 +49,7 @@ fn story_4648_floors_take_specs_blocks_spent_shared_blocks_and_counters() {
         pool_id: None,
     };
     blocks.blocks.push(block("BUG", 1, 300, 10));
-    // An unspent shared block reserves nothing; its spent part does.
+    // An unspent shared block reserves nothing; one in use, all of it.
     blocks.blocks.push(block("*", 1001, 2000, 1001));
     let mut counters = aida_core::node::AgreedCounters::default();
     counters.counters.insert("TASK".into(), 9);
@@ -59,9 +59,9 @@ fn story_4648_floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     assert_eq!(f["TASK"], 9);
     blocks.blocks.push(block("*", 2001, 3000, 2011));
     let f = type_floors(&[a, b], &blocks, &counters);
-    assert_eq!(f["STORY"], 2010);
-    assert_eq!(f["BUG"], 2010);
-    assert_eq!(f["TASK"], 2010);
+    assert_eq!(f["STORY"], 3000);
+    assert_eq!(f["BUG"], 3000);
+    assert_eq!(f["TASK"], 3000);
 }
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ace15a08 | ai:claude

@@ -6,7 +6,7 @@
 //! carries only its local ID. This repair assigns each such spec the next
 //! agreed number of its type, continuing that type's global sequence: one
 //! past the highest number any spec (native or agreed), any block of that
-//! type, any spent part of a shared `*` block, or the merge-gate counter
+//! type, any shared `*` block in use, or the merge-gate counter
 //! already holds. The local `spec_id` is never changed by the backfill, so
 //! existing local IDs, commit trailers and `trace:` comments still resolve;
 //! the agreed ID is an additional name for the same spec.
@@ -192,8 +192,8 @@ fn load_blocks(store_root: &Path) -> Result<aida_core::BlockRegistry> {
 }
 
 /// The highest number each type already uses anywhere: native and agreed IDs
-/// of every spec, every block of the type, the spent part of each shared `*`
-/// block, and the merge-gate counter.
+/// of every spec, every block of the type, each shared `*` block in
+/// use, and the merge-gate counter.
 pub(crate) fn type_floors(
     reqs: &[Requirement],
     blocks: &aida_core::BlockRegistry,
@@ -570,8 +570,8 @@ pub(crate) fn refuse_claim_before_backfill(store_root: &Path) -> Result<()> {
 }
 
 /// The floor a single-hub claim of `type_prefix` starts above: the highest
-/// number any spec (native or agreed ID), any block, the spent part of a
-/// shared `*` block, or the merge-gate counter holds for the type, so a hub
+/// number any spec (native or agreed ID), any block, a shared `*`
+/// block in use, or the merge-gate counter holds for the type, so a hub
 /// claim never reissues a number and never starts below one the agreed-ID
 /// backfill could assign later. Every read fails closed.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude

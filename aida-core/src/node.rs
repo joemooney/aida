@@ -865,14 +865,22 @@ pub(crate) fn dispense_lock_held() -> bool {
 }
 
 impl BlockRegistry {
-    /// Include every typed reservation and the dispensed part of shared blocks.
+    /// Raise each type to the highest end of its reservations. A shared block
+    /// in use counts up to its end for every type, because its next number can
+    /// go to any of them. One that has given nothing yet counts only in a
+    /// store without typed blocks, which numbers from it; beside typed blocks
+    /// it is a leftover.
+    /// `allocation_conflicts` counts only the dispensed part: it asks whether
+    /// numbers collide, here the question is whether a number may be given.
     // trace:STORY-4648 | ai:codex
     pub fn raise_floors(&self, floor: &mut std::collections::BTreeMap<String, u64>) {
         let mut shared = 0u64;
+        let global = crate::IdCounterScope::GLOBAL_TYPE_PREFIX;
+        let typed = self.blocks.iter().any(|b| b.type_prefix != global);
         for b in &self.blocks {
-            if b.type_prefix == crate::IdCounterScope::GLOBAL_TYPE_PREFIX {
-                if b.next > b.range_start {
-                    shared = shared.max(u64::from((b.next - 1).min(b.range_end)));
+            if b.type_prefix == global {
+                if b.next > b.range_start || !typed {
+                    shared = shared.max(u64::from(b.range_end));
                 }
             } else {
                 let end = floor.entry(b.type_prefix.to_ascii_uppercase()).or_default();

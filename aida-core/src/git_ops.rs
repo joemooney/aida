@@ -10061,19 +10061,26 @@ mod tests {
     fn story_4648_grants_and_shared() {
         let pools = "pools:
 - {pool_id: root, type_prefix: STORY, range_start: 1, range_end: 9000, holder_node: root, home_ref: main}
-- {pool_id: hub, type_prefix: story, range_start: 4000, range_end: 4999, parent_pool_id: root, holder_node: hub, home_ref: hub}";
-        let blocks = format!(
-            "blocks:\n{}",
-            story_4648_block("other", "*", 3283, 6000, 3350)
-        );
-        let dir = story_4648_store(&blocks, pools, &[LOCAL_STORY, "TASK-2-001"]);
-        let mut ids: Vec<_> = merge_gate(dir.path())
-            .unwrap()
-            .into_iter()
-            .map(|(_, id)| id)
-            .collect();
-        ids.sort();
-        assert_eq!(ids, ["STORY-5000", "TASK-3350"]);
+- {pool_id: hub, type_prefix: story, range_start: 20000, range_end: 29999, parent_pool_id: root, holder_node: hub, home_ref: hub}";
+        let used = story_4648_block("other", "*", 3283, 6000, 3350);
+        let unused = story_4648_block("third", "*", 9001, 9999, 9001);
+        let bug = story_4648_block("other", "BUG", 1, 99, 7);
+        for (blocks, task) in [
+            (used.clone(), "TASK-6001"),
+            (unused.clone(), "TASK-10000"),
+            (bug.clone() + &unused, "TASK-10"),
+            (used + &unused + &bug, "TASK-6001"),
+        ] {
+            let blocks = format!("blocks:\n{blocks}");
+            let dir = story_4648_store(&blocks, pools, &[LOCAL_STORY, "TASK-2-001"]);
+            let mut ids: Vec<_> = merge_gate(dir.path())
+                .unwrap()
+                .into_iter()
+                .map(|(_, id)| id)
+                .collect();
+            ids.sort();
+            assert_eq!(ids, ["STORY-30000", task]);
+        }
     }
 
     #[test]
