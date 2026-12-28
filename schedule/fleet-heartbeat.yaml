@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 3 lanes alive on dell1 (BUG-3063, STORY-4648, STORY-4595), load 12, disk 54 %
+due_since: 2026-12-28T08:55:37.788706955Z
+due_reason: every 1h
