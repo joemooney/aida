@@ -23,16 +23,19 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T10:00:56.227218621Z
+modified_at: 2026-12-28T10:26:37.285861404Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
+- deferred-comment:finding-hash:2caab435
 - deferred-comment:finding-hash:416c9187
 - deferred-comment:finding-hash:4f09f2cb
 - deferred-comment:finding-hash:5df187c0
 - deferred-comment:finding-hash:5e16f0bd
 - deferred-comment:finding-hash:5eb5c0e3
+- deferred-comment:finding-hash:96e36239
 - deferred-comment:finding-hash:c65850ab
+- deferred-comment:finding-hash:c7b03ecf
 - deferred-comment:finding-hash:ed4cf82b
 - deferred-comment:finding-hash:f0b89734
 relationships:
@@ -251,6 +254,42 @@ comments:
   created_at: 2026-12-28T10:00:56.227218621Z
   modified_at: 2026-12-28T10:00:56.227218621Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc30-133a-7c12-8e0a-677ea8bbc543
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2caab435
+
+    from-review:STORY-4638
+    Reviewed sha: 80f41755aef9dee0b69697ae7dc06aa7994ea17b
+
+    STORY-4638 AC3 “Mail to a named session or a person is printed as today; it is not guessed whose it is.” Use the enrolled Advisor person in mailbox_resolver.rs:1544–1580 and run a normal mail send to person:Advisor. The explicit person path at 645–657 returns Advisor, and mailbox_cmd.rs:499–506,659–662 emits MailReceived.to = "Advisor". With --seat reviewer --once, watch.rs:104–110,311–321 lowercases it and suppresses the person's wake as role mail. The fixture uses a literal person:jo, which bypasses this path. Preserve explicit person identity through event emission and retain ambiguous bare addresses on replay. Cover a real send with a role-name collision.
+  created_at: 2026-12-28T10:26:36.986471648Z
+  modified_at: 2026-12-28T10:26:36.986471648Z
+  session_id: 01a2bc2da768
+- id: 01a2bc30-13d0-71e0-a1a1-9da63a725720
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c7b03ecf
+
+    from-review:STORY-4638
+    Reviewed sha: 80f41755aef9dee0b69697ae7dc06aa7994ea17b
+
+    STORY-4638 AC3 “Mail to a named session or a person is printed as today; it is not guessed whose it is.” With no person or role named dialog, a live session can use the handle dialog. agent_handle.rs:163–191 reserves the catalog names, and mailbox_resolver.rs:665–689,869–898 resolves this private handle because only advisor is in the catalog. Sending to dialog emits the bare name. For --seat reviewer --once, watch.rs:104–110,311–321 folds dialog to advisor before checking catalog membership and drops the private wake. Check the original bare key against the resolver catalog before aliasing. Keep the explicit role:dialog behavior and add a private-handle fixture.
+  created_at: 2026-12-28T10:26:37.136306485Z
+  modified_at: 2026-12-28T10:26:37.136306485Z
+  session_id: 01a2bc2da768
+- id: 01a2bc30-1465-7ba0-a4d3-6ffc40ae19d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96e36239
+
+    from-review:STORY-4638
+    Reviewed sha: 80f41755aef9dee0b69697ae7dc06aa7994ea17b
+
+    STORY-4638 AC4 “An unknown seat name is refused with the names that are known.” Start with a mail-backlog-guard-route-operator due ledger and its CronJobFired event, with no operator role, handoff, agent or configured job. mail_backlog.rs:474–475,547–590,609–612 and maintenance_schedule.rs:2439–2459,2484–2518 establish operator as a known route. watch.rs:120–141 and maintenance_schedule.rs:4359–4365 omit routed jobs from the inventory. --seat missing omits operator from the diagnostic and --seat operator refuses before reading its wake. Include the active routed targets in discovery and exercise the ledger-only case.
+  created_at: 2026-12-28T10:26:37.285857308Z
+  modified_at: 2026-12-28T10:26:37.285857308Z
+  session_id: 01a2bc2da768
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
