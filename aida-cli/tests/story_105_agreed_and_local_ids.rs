@@ -294,6 +294,116 @@ fn file_review_entry(f: &Fixture, title: &str) -> Output {
     ])
 }
 
+// trace:STORY-4655 | ai:codex
+#[test]
+fn story_4655_shown_local_entries_and_waiting_story() {
+    let f = Fixture::new();
+    let titles = ["Review PR-7: release(v2)", "Review PR-8: second"];
+    for title in titles {
+        let out = file_review_entry(&f, title);
+        assert!(out.status.success(), "{out:?}");
+    }
+    let ids = titles.map(|title| f.by_title(title).friendly_id());
+    let id = &ids[0];
+    let human = f.aida_ok(&["--format", "human", "show", id]);
+    assert!(
+        human
+            .lines()
+            .any(|line| line == format!("ID: {id} (review entry, no global number)")),
+        "{human}"
+    );
+    let agent = f.aida_ok(&["--format", "toon", "show", id]);
+    assert!(
+        agent
+            .lines()
+            .any(|line| line == "agreed_id: none (review entry)"),
+        "{agent}"
+    );
+    assert!(
+        agent.lines().any(|line| line == format!("id: {id}")),
+        "{agent}"
+    );
+    assert!(!agent.contains("agreed_id: pending"), "{agent}");
+
+    let only = f.aida_ok(&["list"]);
+    assert!(only.contains("specs[2]{id,title,"), "{only}");
+    assert!(!only.contains("local_id"), "{only}");
+    let fields = f.aida_ok(&["list", "--fields", "id,local_id"]);
+    assert!(fields.contains("specs[2]{id,local_id}:"), "{fields}");
+    for id in &ids {
+        assert!(
+            fields.lines().any(|line| line == format!("  {id},\"\"")),
+            "{fields}"
+        );
+    }
+
+    let out = f.add("Review PR-9: title only");
+    assert!(out.status.success(), "{out:?}");
+    let mixed = f.aida_ok(&["list"]);
+    assert!(mixed.contains("specs[3]{id,local_id,title,"), "{mixed}");
+    assert_eq!(mixed.matches("(agreed id pending)").count(), 1, "{mixed}");
+    for id in &ids {
+        assert!(mixed.contains(&format!("  {id},\"\",")), "{mixed}");
+    }
+    let ordinary = f.by_title("Review PR-9: title only").friendly_id();
+    assert!(
+        mixed.contains(&format!("  {ordinary},(agreed id pending),")),
+        "{mixed}"
+    );
+    f.aida_ok(&["edit", id, "--tags", "other"]);
+    for pending in [id, &ordinary] {
+        let shown = f.aida_ok(&["show", pending]);
+        assert!(shown.contains("agreed_id: pending"), "{shown}");
+        let human = f.aida_ok(&["--format", "human", "show", pending]);
+        assert!(human.contains("(agreed id pending)"), "{human}");
+    }
+    let edited = f.aida_ok(&["list"]);
+    assert!(
+        edited.contains(&format!("  {id},(agreed id pending),")),
+        "{edited}"
+    );
+}
+
+/// Compare the same two IDs before and after adding the mark of an older entry.
+// trace:STORY-4655 | ai:codex
+#[test]
+fn story_4655_shown_numbered_entry_keeps_both_ids() {
+    let f = Fixture::new();
+    root_with_story_block(&f);
+    let title = "Review PR-7: release(v2)";
+    let out = f.add(title);
+    assert!(out.status.success(), "{out:?}");
+    let story = f.by_title(title);
+    let id = story.spec_id.unwrap().to_ascii_uppercase();
+    let agreed = story.agreed_id.unwrap();
+    let render = || {
+        let human = f.aida_ok(&["--format", "human", "show", &id]);
+        let agent = f.aida_ok(&["show", &id]);
+        let list = f.aida_ok(&["list", "--fields", "id,local_id"]);
+        let human_id = human.lines().find(|line| line.starts_with("ID: ")).unwrap();
+        assert!(
+            human_id.contains(&agreed) && human_id.contains(&id),
+            "{human}"
+        );
+        assert!(agent.contains(&format!("id: {agreed}")), "{agent}");
+        assert!(!agent.contains("agreed_id:"), "{agent}");
+        assert!(list.contains(&format!("  {agreed},{id}")), "{list}");
+        (
+            human_id.to_owned(),
+            agent
+                .lines()
+                .filter(|line| line.contains("id: "))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            list,
+        )
+    };
+    let ordinary = render();
+    f.aida_ok(&["edit", &id, "--tags", "review-entry"]);
+    assert!(aida_core::models::is_review_entry(&f.by_title(title)));
+    assert_eq!(render(), ordinary);
+}
+
 /// A bound root clone holding a STORY block whose next number is 3350;
 /// returns the bound node.
 fn root_with_story_block(f: &Fixture) -> String {
