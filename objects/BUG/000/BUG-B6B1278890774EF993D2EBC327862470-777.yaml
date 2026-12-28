@@ -44,10 +44,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T13:46:28.971237650Z
+modified_at: 2026-12-28T13:49:43.533890790Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
+- deferred-comment:finding-hash:116ad5bd
 - deferred-comment:finding-hash:1ff55cd4
 - deferred-comment:finding-hash:27654a39
 - deferred-comment:finding-hash:2beeb08e
@@ -58,14 +59,19 @@ tags:
 - deferred-comment:finding-hash:83384932
 - deferred-comment:finding-hash:841b671d
 - deferred-comment:finding-hash:869afc04
+- deferred-comment:finding-hash:86a06395
 - deferred-comment:finding-hash:88d6f382
 - deferred-comment:finding-hash:90881f88
 - deferred-comment:finding-hash:95176cbc
+- deferred-comment:finding-hash:95be262f
+- deferred-comment:finding-hash:9b13a64a
 - deferred-comment:finding-hash:9cb8fb95
+- deferred-comment:finding-hash:9d1445ca
 - deferred-comment:finding-hash:b0526817
 - deferred-comment:finding-hash:c16bfe6a
 - deferred-comment:finding-hash:ce492799
 - deferred-comment:finding-hash:d0f4e04a
+- deferred-comment:finding-hash:da9cb0c3
 - deferred-comment:finding-hash:e14c6ee0
 - deferred-comment:finding-hash:ee6b4410
 - deferred-comment:finding-hash:f6dfbd22
@@ -633,6 +639,78 @@ comments:
   created_at: 2026-12-28T13:46:28.971232929Z
   modified_at: 2026-12-28T13:46:28.971232929Z
   session_id: 01a2bc7bda0f
+- id: 01a2bcea-040e-7d01-8c51-707e9887de55
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b13a64a
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054 Part 2 AC1 and Part 1 ac5c8d11. “An implementer that a drain launches has its start line in the log too, one per run of the agent, with its number and process group. No other seat gets one.” With writable main .aida, let a headless phase-1 implementer punt a design fork and have the advisor return an answer. Expect one lane-start for the fresh child and another with the resumed child's PID and PGID. The new session/headless.rs:2019–2024,2099 hook covers run_vendor_headless_to_exit only. phase_driver_trait.rs:3609,3679–3702 instead calls run_queue_resume_to_exit or spawn_vendor_headless_resume. queue_cmd/work.rs:741,769 and session/headless.rs:3400,3612 reach reviewer_status_with_handle_guard, whose callback only disarms the guard. review_watch.rs:3682–3692 spawns and waits without logging the child. The second start is absent for Claude and Codex, including the queue resume fast-fix leg. Main 1024bdc77ea2 had neither start on this route. The PR adds only the first, despite claiming per-spawn coverage including resumes. Wire the role-filtered start at the actual resume spawn boundary and assert the resumed PID/PGID and reviewer exclusion in the real resume fixture in bug_044_headless_background_tests.rs:1524.
+  created_at: 2026-12-28T13:49:42.798897477Z
+  modified_at: 2026-12-28T13:49:42.798897477Z
+  session_id: 01a2bce6cd1b
+- id: 01a2bcea-04a1-74c2-8bde-b279f1704e9c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d1445ca
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054 is done according to aida show BUG-3054 --full. For a partial landing, ask the advisor to restore in-progress before landing. The BUG-2696 reconciliation rule can complete a done spec even with a Refs commit.
+  created_at: 2026-12-28T13:49:42.945295689Z
+  modified_at: 2026-12-28T13:49:42.945295689Z
+  session_id: 01a2bce6cd1b
+- id: 01a2bcea-0534-7063-94a7-8fbd160cd17a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86a06395
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054.ac482ed7. The diff tests starts and exit text but sends no TERM or KILL and checks no signal record. Existing tests on main check reason, target and selected fields. Extend the drain fixture with a listed sender and assert one complete record per signal, including timestamp, sender PID and command, target and command, and reason.
+  created_at: 2026-12-28T13:49:43.092894782Z
+  modified_at: 2026-12-28T13:49:43.092894782Z
+  session_id: 01a2bce6cd1b
+- id: 01a2bcea-05c6-7462-9256-b78edd59057c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:116ad5bd
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054.ac5c8d11. The new test at bug_044_headless_background_tests.rs:2257 checks the vendor stream and fresh start only. Capture launcher stderr for a start and a refused log and check that logging adds no diagnostic. Exercise multiple agent runs as described in the resume finding.
+  created_at: 2026-12-28T13:49:43.238837450Z
+  modified_at: 2026-12-28T13:49:43.238837450Z
+  session_id: 01a2bce6cd1b
+- id: 01a2bcea-0659-7de2-819b-3431ac47dfbb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da9cb0c3
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054.ac3b8725. The diff has no delivery comparison or no-main case. The existing no-init sender test and PR 6662 inventory cover the original scope. Exercise the new drain initialization with and without a usable main log and compare the signal target and delivery condition, checking that an unknown root produces no log.
+  created_at: 2026-12-28T13:49:43.385528688Z
+  modified_at: 2026-12-28T13:49:43.385528688Z
+  session_id: 01a2bce6cd1b
+- id: 01a2bcea-06ed-7903-a0ee-ccbcb23ca1cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95be262f
+
+    from-review:BUG-3054
+    Reviewed sha: c5774e34e4cf1271a534f238bbae75c509f4e51f
+
+    BUG-3054.ac6f9aa4. The diff adds no test of post-signal ordering or the no-program/no-lock contract. The existing lane-job source assertions cover TERM and KILL ordering only. Extend the checks to the other listed senders and the append path, distinguishing pre-signal command sampling from the write.
+  created_at: 2026-12-28T13:49:43.533887835Z
+  modified_at: 2026-12-28T13:49:43.533887835Z
+  session_id: 01a2bce6cd1b
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
