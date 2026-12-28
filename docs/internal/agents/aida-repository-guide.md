@@ -383,7 +383,7 @@ For hook control-flow semantics, keep `docs/advanced/session-communication.md` c
 
 Always verify CLI arguments with `aida <command> --help`. Common parameters:
 
-- `--type` (lowercase, 19 total): `functional`, `non-functional`, `system`, `user`, `change-request`, `bug`, `epic`, `story`, `task`, `spike`, `sprint`, `folder`, `meta`, `principle`, `vision`, `constraint`, `decision`, `term`, `doc` (canonical source is the `RequirementType` enum in `aida-core/src/models.rs`)
+- `--type` (lowercase, 20 total): `functional`, `non-functional`, `system`, `user`, `change-request`, `bug`, `epic`, `story`, `task`, `spike`, `sprint`, `folder`, `meta`, `principle`, `vision`, `constraint`, `decision`, `term`, `doc`, `faq` (canonical source is the `RequirementType` enum in `aida-core/src/models.rs`)
 - `--feature`: feature category name (NOT a type)
 - `--status`: `draft`, `approved`, `planned`, `in-progress`, `done`, `completed`, `rejected`, `superseded`
   - The full state machine — Draft → Approved → Planned → In Progress → Done → Completed → Released, with the precise verb for each transition and the edge cases (cluster PRs, parallel pipelining, autonomous drains) — is documented in `docs/lifecycle.md` and the README's "Spec lifecycle" section. trace:TASK-273
@@ -396,7 +396,7 @@ Always verify CLI arguments with `aida <command> --help`. Common parameters:
 
 ### Requirement types
 
-The `RequirementType` enum (`aida-core/src/models.rs`) is the canonical source — 19 variants. Use `task` for chores, documentation, tooling, and work that doesn't fit a traditional requirement.
+The `RequirementType` enum (`aida-core/src/models.rs`) is the canonical source — 20 variants. Use `task` for chores, documentation, tooling, and work that doesn't fit a traditional requirement.
 
 - **Requirements**: `functional`, `non-functional`, `system`, `user` (features, behaviors, constraints)
 - **Workflow**: `change-request` (`CR-N`) — a proposed change to an existing requirement/system (distinct from a `bug`, which records a defect)

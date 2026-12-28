@@ -1,7 +1,7 @@
 # Requirement types — what each one is *for*
 
-AIDA ships **19 built-in requirement types**. The CLI, `--help`, and the MCP
-schema already give you the bare list — type name, id prefix, one-line gloss.
+AIDA ships **20 built-in requirement types**. The CLI and `--help` already
+give you the bare list — type name, id prefix, one-line gloss.
 This doc is the other half: *why* each type exists, *when* to reach for it, and
 *how to write one well* so the graph stays legible months later.
 

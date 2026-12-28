@@ -599,7 +599,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida regen corpus` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida export` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida import` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida user-guide` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace add` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

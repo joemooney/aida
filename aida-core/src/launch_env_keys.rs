@@ -390,7 +390,6 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_SCHEDULE_INVOKER",
     "AIDA_SEAT_CLONE_ACCESSOR",
     "AIDA_SEAT_CONTEXT_CEILING",
-    "AIDA_SERVER",
     "AIDA_SESSION_",
     "AIDA_SESSION_GRANT_FILE",
     // Scheduler-to-`shift tick` phase-marker switch; operation-local.

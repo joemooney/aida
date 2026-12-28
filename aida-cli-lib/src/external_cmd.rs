@@ -251,7 +251,6 @@ fn maybe_dispatch_nested(argv: &[String]) -> Result<Option<i32>> {
         for (id, flag) in [
             ("project", "--project"),
             ("file", "--file"),
-            ("server", "--server"),
             ("canonical_ids", "--canonical-ids"),
         ] {
             anyhow::ensure!(

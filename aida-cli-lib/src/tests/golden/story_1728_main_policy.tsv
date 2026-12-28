@@ -1955,8 +1955,6 @@ usage show TASK-1	Read	false	false	false
 usage slowest	Read	false	false	false
 usage timeline	Read	false	false	false
 usage unused TASK-1	Read	false	false	false
-user-guide	Write	false	false	false
-user-guide --dark	Write	false	false	false
 verify constraints	Write	false	false	false
 verify constraints --fail-on-drift	Write	false	false	false
 verify constraints --json	Write	false	false	false
