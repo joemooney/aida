@@ -843,7 +843,7 @@ fn run_trace(
 // trace:STORY-1728 | ai:claude
 pub(crate) static TRACE: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     name: "trace",
-    help_after: "user-guide",
+    help_after: "import",
     command: <TraceArgs as clap::CommandFactory>::command,
     policy: trace_cli_policy,
     run: crate::cmdkit::Handler::Store(run_trace),

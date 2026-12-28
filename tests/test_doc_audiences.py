@@ -49,7 +49,7 @@ class AudienceTests(unittest.TestCase):
         allowed = inventory.ADOPTER_PAGES | {
             "advanced", "internal", "archive", "cli", "agents", "showcase", "images",
             "tui", "plans", "spikes", "aida", "plain", "book.toml", "style.css", "mermaid-init.js", "mermaid.min.js",
-            "user-guide.html", "user-guide-dark.html", "book",
+            "book",
         }
         self.assertEqual({p.name for p in (ROOT / "docs").iterdir()} - allowed, set())
         self.assertEqual({p.name for p in (ROOT / "docs/aida").iterdir()}, {"05-decisions"})

@@ -365,14 +365,12 @@ fn root_flag_arity(tok: &str) -> Option<RootFlag> {
         "--file",
         "--project",
         "-p",
-        "--server",
-        "-s",
         "--cast-out",
         "--cast-title",
     ];
     const SWITCHES: &[&str] = &["--canonical-ids", "--asciinema"];
     // Attached short values consume no following token. trace:TASK-3112 | ai:codex
-    if tok.len() > 2 && (tok.starts_with("-p") || tok.starts_with("-s")) {
+    if tok.len() > 2 && tok.starts_with("-p") {
         return Some(RootFlag::Switch);
     }
     if let Some((name, _)) = tok.split_once('=') {
@@ -706,8 +704,6 @@ enabled = true
             "--file",
             "--project",
             "-p",
-            "--server",
-            "-s",
             "--cast-out",
             "--cast-title",
         ] {

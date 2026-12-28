@@ -642,23 +642,6 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 ---
 
-### `aida user-guide`
-
-**One line** — open the rendered user guide in the default browser.
-
-**Mental model.** A convenience launcher, not a report: it opens AIDA's user guide in your browser. The thinnest possible "lens" — it points your eyes at the docs rather than computing anything from the store.
-
-**Reach for it when** — you want the prose user guide and would rather read it in a browser than dig through the repo.
-
-**Don't reach for it when** — you're in a headless/no-browser context (it has nothing to open), or you want command-specific facts — `aida <cmd> --help` is faster and authoritative for that.
-
-**Key options (rationale only).**
-- `--dark` — opens in dark mode. A reading-comfort toggle, nothing more.
-
-**Chains with** — orientation alongside `aida status` and this very manual; no lifecycle role.
-
----
-
 ### `aida manual`
 
 **One line** — print this manual's rationale entry for a command, inline in the terminal.
@@ -671,7 +654,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 **Gotchas.** It matches the command's *entry header*, so it works for any command this manual documents — including ones covered under a shared header with sibling commands. If a command has no manual entry yet, it exits non-zero and says so rather than printing nothing; that's also a hint the manual is lagging the binary.
 
-**Chains with** — the natural follow-on to `aida <cmd> --help`: read the facts, then read the rationale. Pairs with `aida user-guide` (browser, whole-guide) for the in-terminal, one-command slice.
+**Chains with** — the natural follow-on to `aida <cmd> --help`: read the facts, then read the rationale.
 
 ---
 
@@ -712,7 +695,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 ## Where to go next
 
-You now have every read-only lens: live orientation (`status`), the audit trail (`history`), the narrative write-up (`digest`), the configuration report (`report`), the telemetry surfaces (`usage` / `metrics`), the single-spec drill-down (`why`), and the docs launcher (`user-guide`). The questions they answer route back into the rest of the manual:
+You now have every read-only lens: live orientation (`status`), the audit trail (`history`), the narrative write-up (`digest`), the configuration report (`report`), the telemetry surfaces (`usage` / `metrics`), and the single-spec drill-down (`why`). The questions they answer route back into the rest of the manual:
 
 - **[Chapter 1 — Getting started](01-getting-started.md)**: `list` / `show` — the graph lenses these reporting views send you to drill into.
 - **[Chapter 4 — Git & lifecycle](04-git-lifecycle.md)**: the transitions `history` and `digest` are *reporting on* — where Done, Completed, and Released come from.

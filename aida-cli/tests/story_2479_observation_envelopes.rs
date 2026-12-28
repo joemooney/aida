@@ -39,7 +39,6 @@ impl Fixture {
             .env("HOME", self.root().join("home"))
             .env("XDG_CONFIG_HOME", self.root().join("home/config"))
             .env("XDG_CACHE_HOME", self.root().join("home/cache"))
-            .env("AIDA_SERVER", "invalid://must-not-connect")
             .env("AIDA_SESSION_ROLE", "guest")
             .env("AIDA_TELEMETRY", "1");
         command
