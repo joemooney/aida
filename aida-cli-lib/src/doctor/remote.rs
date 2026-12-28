@@ -538,6 +538,33 @@ fn read_unique_histories(
     (histories.iter().any(|history| history.count > 0)).then_some(histories)
 }
 
+// trace:BUG-3066 | ai:codex
+fn lend_objects(repo: &std::path::Path, scratch: &std::path::Path, format: &str) -> Option<()> {
+    let pattern = r"^(extensions\.partialclone|remote\..*\.promisor)$";
+    let mut config = aida_core::git_ops::host_git_command(repo);
+    config.args(["config", "--get-regexp", pattern]);
+    if config.output().ok()?.status.code() != Some(1) {
+        return None;
+    }
+    let mut probe = aida_core::git_ops::host_git_command(repo);
+    probe.args(["rev-parse", "--is-shallow-repository"]);
+    probe.arg("--show-object-format");
+    probe.args(["--path-format=absolute", "--git-common-dir"]);
+    let info = probe.output().ok()?;
+    let text = std::str::from_utf8(&info.stdout).ok()?;
+    let prefix = format!("false\n{format}\n");
+    let common = text.strip_prefix(&prefix)?.strip_suffix('\n')?;
+    let objects = std::path::Path::new(common).join("objects");
+    if !info.status.success() || common.contains(['\r', '\n']) {
+        return None;
+    }
+    if !objects.is_absolute() || !objects.is_dir() {
+        return None;
+    }
+    let path = scratch.join("objects/info/alternates");
+    std::fs::write(path, format!("{}\n", objects.display())).ok()
+}
+
 fn compare_remote_tips(
     repo: &std::path::Path,
     branch: &str,
@@ -588,6 +615,7 @@ fn compare_remote_tips(
     {
         return None;
     }
+    let _ = lend_objects(repo, scratch.path(), format);
     // The scratch fetch reads only global and system config on its own;
     // carry the source repository's transport settings (an SSH identity, a
     // local credential helper, a remote's proxy or upload-pack) into it.
@@ -602,11 +630,18 @@ fn compare_remote_tips(
             .ok()?;
         config.write_all(transport.as_bytes()).ok()?;
     }
+    // Of the lent checkout, name only the two remotes' own copies of this
+    // branch to a hub, never a local commit or one of a third remote.
+    // trace:BUG-3066 | ai:claude
+    let known = format!(
+        "core.alternateRefsPrefixes=refs/remotes/{left}/{branch} refs/remotes/{right}/{branch}"
+    );
     for (remote, scratch_remote) in scratch_remotes {
         let mut cmd = host_remote_git_command(repo, remote);
         isolate(&mut cmd);
         cmd.arg("--git-dir")
             .arg(scratch.path())
+            .args(["-c", &known])
             .env("AIDA_DRIFT_FETCH_URL", remote_url(repo, remote)?)
             .arg(format!(
                 "--config-env=remote.{scratch_remote}.url=AIDA_DRIFT_FETCH_URL"
@@ -627,6 +662,8 @@ fn compare_remote_tips(
             return None;
         }
     }
+    #[cfg(test)]
+    super::task_1544_light_doctor_tests::observe_scratch(scratch.path());
     // Compare the advertised SHAs. A branch move during fetch that drops an
     // advertised commit leaves the history unverifiable.
     read_unique_histories(left_sha, right_sha, || {

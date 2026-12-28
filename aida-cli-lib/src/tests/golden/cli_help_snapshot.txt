@@ -5430,9 +5430,10 @@ Commands:
   retract        Retract a sent message, leaving a withdrawn tombstone in mailbox views
   delete         Delete a sent message from mailbox views; records a marker so sync does not
                  resurrect it
-  archive        Archive read mailbox messages from the default inbox while preserving them for
-                 audit
-  gc             Maintenance alias for `archive --older-than ... --read-only`
+  archive        Hide read mail from the default inbox, keeping the files on disk
+  gc             Alias for `archive --older-than ... --read-only` that only hides mail and keeps the
+                 files
+  purge          Report and archive old mail in a file outside the project
   thread         Show a full conversation thread, oldest-first
   sync           Digest the local layer into the git-canonical store (durable, replayable, shareable
                  across clones) and commit it on the orphan branch. Idempotent
@@ -6079,7 +6080,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox archive
-Archive read mailbox messages from the default inbox while preserving them for audit
+Hide read mail from the default inbox, keeping the files on disk
 
 Usage: aida mailbox archive [OPTIONS] [MESSAGE_ID]
 
@@ -6116,7 +6117,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox gc
-Maintenance alias for `archive --older-than ... --read-only`
+Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files
 
 Usage: aida mailbox gc [OPTIONS]
 
@@ -6134,6 +6135,42 @@ Options:
           Instead of the age sweep, archive mail addressed to phantom recipients (flags, numbers,
           spec IDs, commit SHAs, unknown @mention handles) and re-address whitespace-padded
           recipients, printing each message it touches
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida mailbox purge
+Report and archive old mail in a file outside the project
+
+Usage: aida mailbox purge [OPTIONS]
+
+Options:
+      --older-than <OLDER_THAN>
+          Mail is old when the time inside it is older than this (forms as archive --older-than)
+          
+          [default: 30d]
+
+      --archive
+          Copy old mail into one compressed archive and read it back; all mail stays in place
+
+      --list [<LIST>]
+          List the archives, or with a message ID the archives that hold it
+
+      --json
+          Print the report or list as JSON
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -22352,8 +22389,6 @@ Commands:
                   2.1.0 review file
   waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
                   tracked source files and flag malformed or newly added waivers
-  sync            Sync team review runs and feedback logs over a conflict-free Git ref
-                  (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -23211,66 +23246,6 @@ Options:
 
       --write <PATH>
           Write report inside the repository (relative paths start at the project root)
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida review sync
-Sync team code-review runs and feedback logs over Git without touching `main`
-or feature PR branches.
-
-Artifacts are stored as immutable, uniquely named files under a dedicated Git
-ref (`refs/aida/reviews` by default; pass `--ref aida/reviews` to use an orphan
-branch `refs/heads/aida/reviews`):
-
-  reviews/<scope>/runs/<head12>-<run_id>.sarif
-  reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl
-
-Because every run and feedback batch writes to a unique path, concurrent pushes
-union-merge automatically with zero merge conflicts.
-
-Usage: aida review sync [OPTIONS]
-
-Options:
-      --pull
-          Fetch and union-merge team reviews and feedback from the remote ref
-
-      --push
-          Publish local review runs and feedback logs to the remote ref with automatic conflict-free
-          union-merge retries
-
-      --status
-          Inspect local synced scopes, runs, and feedback counts without network I/O
-
-      --remote <REMOTE>
-          Git remote to sync with (default: `origin`)
-          
-          [default: origin]
-
-      --ref <REF>
-          Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without
-          `refs/` expand to orphan branch `refs/heads/<name>`
-          
-          [default: refs/aida/reviews]
-
-      --scope <SCOPE>
-          Scope label when publishing local `.aida/reviews/` files (defaults to current branch)
-
-      --json
-          Emit machine-readable JSON output
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -40074,7 +40049,7 @@ Working on aida itself
       "mailbox",
       "archive"
     ],
-    "about": "Archive read mailbox messages from the default inbox while preserving them for audit",
+    "about": "Hide read mail from the default inbox, keeping the files on disk",
     "flags": [
       {
         "name": "agent",
@@ -40115,7 +40090,7 @@ Working on aida itself
       "mailbox",
       "gc"
     ],
-    "about": "Maintenance alias for `archive --older-than ... --read-only`",
+    "about": "Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files",
     "flags": [
       {
         "name": "agent",
@@ -40146,6 +40121,52 @@ Working on aida itself
         "name": "phantoms",
         "takes_value": false,
         "help": "Instead of the age sweep, archive mail addressed to phantom recipients (flags, numbers, spec IDs, commit SHAs, unknown @mention handles) and re-address whitespace-padded recipients, printing each message it touches"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "mailbox",
+      "purge"
+    ],
+    "about": "Report and archive old mail in a file outside the project",
+    "flags": [
+      {
+        "name": "archive",
+        "takes_value": false,
+        "help": "Copy old mail into one compressed archive and read it back; all mail stays in place"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Print the report or list as JSON"
+      },
+      {
+        "name": "list",
+        "takes_value": true,
+        "help": "List the archives, or with a message ID the archives that hold it"
+      },
+      {
+        "name": "older-than",
+        "takes_value": true,
+        "help": "Mail is old when the time inside it is older than this (forms as archive --older-than)"
       }
     ],
     "hidden": false
@@ -57560,67 +57581,6 @@ Working on aida itself
         "name": "write",
         "takes_value": true,
         "help": "Write report inside the repository (relative paths start at the project root)"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "review",
-      "sync"
-    ],
-    "about": "Sync team review runs and feedback logs over a conflict-free Git ref (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "json",
-        "takes_value": false,
-        "help": "Emit machine-readable JSON output"
-      },
-      {
-        "name": "pull",
-        "takes_value": false,
-        "help": "Fetch and union-merge team reviews and feedback from the remote ref"
-      },
-      {
-        "name": "push",
-        "takes_value": false,
-        "help": "Publish local review runs and feedback logs to the remote ref with automatic conflict-free union-merge retries"
-      },
-      {
-        "name": "ref",
-        "takes_value": true,
-        "help": "Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without `refs/` expand to orphan branch `refs/heads/<name>`"
-      },
-      {
-        "name": "remote",
-        "takes_value": true,
-        "help": "Git remote to sync with (default: `origin`)"
-      },
-      {
-        "name": "scope",
-        "takes_value": true,
-        "help": "Scope label when publishing local `.aida/reviews/` files (defaults to current branch)"
-      },
-      {
-        "name": "status",
-        "takes_value": false,
-        "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
       }
     ],
     "hidden": false

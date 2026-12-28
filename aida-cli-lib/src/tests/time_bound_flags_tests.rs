@@ -106,6 +106,7 @@ fn classified_flags() -> Vec<(&'static str, Kind)> {
         ("aida load calibration --since", Shared(calibration)),
         ("aida mailbox archive --older-than", Shared(lookback)),
         ("aida mailbox gc --older-than", Shared(lookback)),
+        ("aida mailbox purge --older-than", Shared(lookback)),
         // trace:TASK-3074 | ai:codex
         (
             "aida mailbox disposition --until",

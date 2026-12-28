@@ -1007,7 +1007,9 @@ fn load_state(ctx: &GitContext, queries: &QueryKey) -> NegativeState {
 
 /// Open `path` for reading without following a final symlink; only an
 /// owned regular file is returned.
-fn open_owned_regular_file(path: &Path) -> std::io::Result<(std::fs::File, std::fs::Metadata)> {
+pub(crate) fn open_owned_regular_file(
+    path: &Path,
+) -> std::io::Result<(std::fs::File, std::fs::Metadata)> {
     let mut opts = std::fs::OpenOptions::new();
     opts.read(true);
     #[cfg(unix)]

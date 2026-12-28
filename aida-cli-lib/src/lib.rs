@@ -349,10 +349,8 @@ mod review_prepare;
 // trace:TASK-4385 | ai:codex
 mod review_diff_rows;
 // trace:STORY-3283 | ai:antigravity
-mod review_report;
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-mod review_hub;
 mod review_line_comments;
+mod review_report;
 mod review_waiting;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 mod review_work_items;

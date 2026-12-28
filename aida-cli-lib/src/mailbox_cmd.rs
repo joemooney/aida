@@ -39,6 +39,8 @@ use anyhow::Context;
 // trace:STORY-1843 | ai:codex
 #[path = "mailbox_migration.rs"]
 mod mailbox_migration;
+#[path = "mailbox_purge.rs"]
+mod mailbox_purge;
 
 /// Largest recorded read latency among the recipient's 100 most recent
 /// acknowledgements. Keeping this calculation shared lets transport-level
@@ -251,6 +253,10 @@ pub(crate) fn handle_mailbox_command<'a>(
     let project_root = home.root();
 
     match cmd {
+        // trace:STORY-4595 | ai:claude
+        MailboxCommand::Purge(args) => {
+            mailbox_purge::run(checkout_root, store_root, args).map(|s| println!("{s}"))
+        }
         // trace:TASK-3074 | ai:codex
         MailboxCommand::Disposition {
             message_id,
@@ -4174,6 +4180,7 @@ fn mailbox_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                     | MailboxCommand::WakeService { .. }
                     | MailboxCommand::Thread { .. }
                     | MailboxCommand::Migrate { .. }
+                    | MailboxCommand::Purge(Purge { archive: false, .. })
                     | MailboxCommand::Retention {
                         command: RetentionCommand::Activate { .. }
                             | RetentionCommand::Prune { dry_run: true, .. }
