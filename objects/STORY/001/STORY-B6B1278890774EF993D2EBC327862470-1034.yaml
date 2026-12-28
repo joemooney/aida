@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T12:33:28.611517789Z
+modified_at: 2026-12-28T12:34:32.750012811Z
 req_type: Story
 tags:
 - architecture
@@ -2652,6 +2652,14 @@ comments:
   modified_at: 2026-12-28T12:33:28.611517789Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bca5-36c9-7173-bd05-8303f09616e1
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 05:36): the sketch for slice C is signed off, `AIDA_SERVER` included.
+    Why: nothing reads the value, and `aida user-guide` only answers "unsupported" on a git store. In the same commit: the `server` entry of the selector refusal in external_cmd.rs, the help anchor of `trace`, the two Makefile targets, docs/cli/08-reporting.md. The lists of flags that read old logs keep `--server`. docs/user-guide.md stays, only its HTML copies go.
+  created_at: 2026-12-28T12:34:32.750012811Z
+  modified_at: 2026-12-28T12:34:32.750012811Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
