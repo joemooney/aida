@@ -5464,7 +5464,7 @@ pub(crate) struct InitArgs {
     /// Report the sandbox allowlist and permission entries init would set
     /// for each enabled agent (from `--agent` or PATH detection), using the
     /// forge hosts your git remotes name. Writes nothing unless you pass
-    /// `--write` or confirm when asked. Honors the global `--format json`.
+    /// `--write` or confirm when asked.
     // trace:STORY-2838 | ai:claude
     #[clap(long)]
     pub report_allowlists: bool,
