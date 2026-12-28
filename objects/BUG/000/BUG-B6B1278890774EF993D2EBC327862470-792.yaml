@@ -39,7 +39,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T12:46:02.852649407Z
+modified_at: 2026-12-28T12:46:25.498090680Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -77,6 +77,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3069-idle-condition` at head `4fc3b2a515aa39e6d27e3cecae5aa02d2653eeff`.'
   created_at: 2026-12-28T12:46:02.852645165Z
   modified_at: 2026-12-28T12:46:02.852645165Z
+  session_id: 01a2bc3abfbe
+- id: 01a2bcb0-12da-7520-9f6b-be2b8897be16
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3069-idle-condition` at head `unavailable`.'
+  created_at: 2026-12-28T12:46:25.498086977Z
+  modified_at: 2026-12-28T12:46:25.498086977Z
   session_id: 01a2bc3abfbe
 history:
 - id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
