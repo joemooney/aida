@@ -21,12 +21,12 @@ description: |
   - No new setting.
   - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
   - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:44:54.967314418Z
+modified_at: 2026-12-28T20:45:16.546803416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -154,6 +154,13 @@ comments:
   created_at: 2026-12-28T20:44:48.486242620Z
   modified_at: 2026-12-28T20:44:48.486242620Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be66-7d60-77c3-88a6-4b874e562606
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T20:45:17.536575760Z
+  modified_at: 2026-12-28T20:45:17.536575760Z
+  session_id: 01a2be605d72
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
@@ -288,6 +295,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a2be66-7d60-77c3-88a6-4b78380b85c8
+  author: aida-orchestrator
+  timestamp: 2026-12-28T20:45:17.536573413Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
@@ -300,3 +316,23 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 • REQUEST CHANGES • BUG-3076 partial. Reviewed the complete 40,872-byte landed diff against main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae at tree 6de3990394c71e8fbde0b17f6f81581647be4fd2. Attesting PR head 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d. The three intervening base commits do not change the paths behind these findings. CI pending at review time. I used source, the generated worksheet and the PR's reported cargo test --profile agent -p aida-cli-lib --lib -- bug_3076 (six passed). No local tests run. The two reported STORY-1917 sandbox process-scan failures concern separate cleanup code.
+
+    BUG-3076 bug protocol — the PR touches at least one test file — met. Three test files changed. The six previously untraced rows for BUG-b6b1278890774ef993d2ebc327862470-799 are evaluated below against maintenance_schedule_tests.rs:4400–4710.
+
+    ace9fc96 — unverified. The dispatch fixture covers due, launch, pickup rendering and awaiting. tick_core only emits a new interval wake on an open gate, but the PR omits the watch feed and the diff lacks a gated wake test.
+    acc85502 — verified by the dispatch test's pending JSON row and condition note in both text and JSON, plus the queued-work CLI status check.
+    acb85f38 — unverified. The dispatch fixture verifies the normal true case and every 1h reason. A true short-circuit expression loses delivery on cache failure.
+    ac615d2f — unverified. The tick diagnostic and status_rows tests cover unknown evidence, but a failed cache open prevents the CLI from reaching the new status logic.
+    ace44af0 — verified by the interval and PrMerged tick fixture, delivery after closing the gate, and clearance via done_as. due_reason checks due_since first. The existing seat_when_stays_debounced_after_done_clears_due test and the common ledger path cover when.
+    ac8d0d17 — verified by the zero-read and single-snapshot assertions for listings and five before/after runs in the PR on the same warm 5,000-spec store copy. Median due time was 28.1 to 25.5 ms for plain and 27.1 to 52.8 ms for idle. The tick retains its earlier eager evaluation.
+
+    Blocking regressions affect advisory notices and true compound conditions. The PR title and only commit both claim completion. aida show BUG-3076 reports Done. If the change lands as Refs, the advisor needs to restore in-progress first.
+  recovery_hint: address the review findings, move BUG-3076 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T20:45:16.546803416Z
