@@ -1318,6 +1318,55 @@ fn docs_schedule_boundary_regression() {
     }
 }
 
+/// Another writer moves a finished spec on while a foreign refresh keeps the
+/// cache behind: the old row must not read as idle.
+// trace:BUG-3069 | ai:claude
+#[test]
+fn bug_3069_a_stale_cache_is_not_idle() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use aida_core::{DatabaseBackend as _, RequirementStatus::*};
+    for (status, queued) in [(Approved, true), (InProgress, false)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, backend) = schedule_project(&tmp);
+        let store = root.join(".aida-store");
+        let mut spec = aida_core::Requirement::new("work".into(), "body".into());
+        spec.req_type = aida_core::RequirementType::Story;
+        spec.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+        spec.status = Completed;
+        let mut spec = backend.add_requirement(spec).unwrap();
+        if queued {
+            let queues = store.join("registry/queues");
+            std::fs::create_dir_all(&queues).unwrap();
+            std::fs::write(queues.join("peer.yaml"), format!("- {{user_id: peer, requirement_id: {}, position: 0, added_by: peer, added_at: '2026-01-01T00:00:00Z'}}\n", spec.id)).unwrap();
+        }
+        let filter = aida_core::ListFilter::default();
+        let cached = || backend.list_summaries(&filter).unwrap()[0].status.clone();
+        assert_eq!(cached(), "Completed");
+        spec.status = status;
+        crate::test_env::home_fixture_backend(&store)
+            .unwrap()
+            .update_requirement(&spec)
+            .unwrap();
+        let cache_path = aida_core::CachedGitBackend::default_cache_path(&store);
+        let _foreign = crate::stale_cache_fixture::hold_foreign_refresh(&cache_path);
+        assert_eq!(cached(), "Completed", "the tolerant read is behind");
+        let runs = std::cell::Cell::new(0);
+        let log = crate::maintenance_schedule::tick_with_backend_for_test(
+            &root,
+            Utc::now() + chrono::Duration::days(1),
+            Some(&backend),
+            &|_| {
+                runs.set(runs.get() + 1);
+                Ok(0)
+            },
+        )
+        .unwrap();
+        assert_eq!(runs.get(), 0, "queued: {queued}: {log:?}");
+    }
+}
+
 // trace:BUG-3069 | ai:codex
 #[test]
 fn bug_3069_idle_tick() {

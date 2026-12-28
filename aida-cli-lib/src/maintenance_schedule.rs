@@ -3730,14 +3730,15 @@ fn project_work_idle(
     backend: Option<&aida_core::CachedGitBackend>,
 ) -> Result<bool> {
     use aida_core::RequirementStatus;
-    let summaries =
-        backend
-            .context("missing project cache")?
-            .list_summaries(&aida_core::ListFilter {
-                archive: aida_core::ArchiveFilter::Both,
-                defer: aida_core::DeferFilter::Both,
-                ..Default::default()
-            })?;
+    let summaries = backend
+        .context("missing project cache")?
+        // A gate on the rows: while another process refreshes, the
+        // tolerant read may serve old ones. trace:BUG-3069 | ai:claude
+        .list_summaries_strict(&aida_core::ListFilter {
+            archive: aida_core::ArchiveFilter::Both,
+            defer: aida_core::DeferFilter::Both,
+            ..Default::default()
+        })?;
     let mut statuses = std::collections::HashMap::with_capacity(summaries.len());
     let mut busy = false;
     for spec in summaries {
