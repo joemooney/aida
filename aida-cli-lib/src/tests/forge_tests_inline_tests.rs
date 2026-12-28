@@ -41,8 +41,8 @@ fn open_change_github_title_limit_reports_length_without_spawning() {
 // when the env var is unset, so it never runs in normal CI. Creates a throwaway
 // project, opens an MR via GitLabForge::open_change, waits for its real pipeline,
 // records the review verdict, squash-merges via merge_change, asserts Merged,
-// and deletes the project (even on panic). The nightly workflow supplies the
-// host/token; local and ordinary PR test runs remain inert.
+// and deletes the project (even on panic). Supply the host manually and use
+// the existing glab login. // trace:TASK-4413 | ai:codex
 // trace:TASK-1241 trace:TASK-1273 | ai:claude+codex
 #[test]
 #[ignore]
