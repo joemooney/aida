@@ -23,13 +23,18 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T09:51:39.072187859Z
+modified_at: 2026-12-28T09:56:27.962246077Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:09a47b8e
 - deferred-comment:finding-hash:416c9187
 - deferred-comment:finding-hash:4f09f2cb
 - deferred-comment:finding-hash:5df187c0
 - deferred-comment:finding-hash:5e16f0bd
+- deferred-comment:finding-hash:5eb5c0e3
+- deferred-comment:finding-hash:c65850ab
+- deferred-comment:finding-hash:ed4cf82b
+- deferred-comment:finding-hash:f0b89734
 relationships:
 - rel_type:
     custom: implemented-by
@@ -157,6 +162,66 @@ comments:
   created_at: 2026-12-28T09:51:39.072182074Z
   modified_at: 2026-12-28T09:51:39.072182074Z
   session_id: 01a2bbc8291d
+- id: 01a2bc14-75db-77b1-9ab4-07d3e083c1bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5eb5c0e3
+
+    from-review:STORY-4638
+    Reviewed sha: facc5250163f3e283cc3a557bd7ad03c41fa56ee
+
+    STORY-4638 ac55e0dc “leaves out "job due" lines for other seats and mail sent to other seats.” With only product known, replay MailReceived.to = "seat:integration" under --seat product --once. A reply to a former integration holder can produce this address even after all inventory entries disappear (mailbox_cmd.rs:2237–2245, mailbox_resolver.rs:455–469). watch.rs:298–313 prints the foreign wake because known.iter().any(matches) is false. Compare valid explicit seat addresses directly with the selected seat regardless of current inventory. Add a retired-seat fixture.
+  created_at: 2026-12-28T09:56:27.227602196Z
+  modified_at: 2026-12-28T09:56:27.227602196Z
+  session_id: 01a2bc1122be
+- id: 01a2bc14-767c-7840-aaf5-facf32e3d851
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09a47b8e
+
+    from-review:STORY-4638
+    Reviewed sha: facc5250163f3e283cc3a557bd7ad03c41fa56ee
+
+    STORY-4638 acca6171 “A line that names no seat, or several seats including this one, is still printed.” Configure seats product and codex, with a live Codex agent on product. Send to the codex vendor group. mailbox_resolver.rs:660–665,707–734 selects readers by agent type and emits the bare address codex. watch.rs:298–313 mistakes this group for the other seat and suppresses the wake for product. Preserve shared vendor mail even when a seat has the same spelling. Test codex alongside seat:codex.
+  created_at: 2026-12-28T09:56:27.388390377Z
+  modified_at: 2026-12-28T09:56:27.388390377Z
+  session_id: 01a2bc1122be
+- id: 01a2bc14-7745-7ff3-813d-7b3213746035
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0b89734
+
+    from-review:STORY-4638
+    Reviewed sha: facc5250163f3e283cc3a557bd7ad03c41fa56ee
+
+    STORY-4638 ac4c9b42 “Mail to a named session or a person is printed as today; it is not guessed whose it is.” Start --seat product in follow mode with scheduled product and triage and no role or handle named triage. Then register a session named triage and send it mail. agent_handle.rs:165–173 permits this name, mailbox_resolver.rs:851–890 resolves it and mailbox_cmd.rs:659–662 emits the bare name. watch.rs:105–114,163–167 snapshots ambiguity at startup. At 298–313 triage is still treated as a foreign seat, so the private wake disappears. The same occurs with a newly enrolled person. Preserve ambiguous bare mail across inventory changes and test a recipient added after startup.
+  created_at: 2026-12-28T09:56:27.589810585Z
+  modified_at: 2026-12-28T09:56:27.589810585Z
+  session_id: 01a2bc1122be
+- id: 01a2bc14-77fe-7590-9959-2d5057394f6e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c65850ab
+
+    from-review:STORY-4638
+    Reviewed sha: facc5250163f3e283cc3a557bd7ad03c41fa56ee
+
+    STORY-4638 ac9e7d34 “An unknown seat name is refused with the names that are known.” With a due lane-liveness-reviewer ledger and its CronJobFired event, no explicit reviewer seat, handoff or configured reviewer job, --seat reviewer --once should show the due wake. lane_liveness.rs:65–89,614–618 and maintenance_schedule.rs:2484–2520 establish this built-in target. scheduled_seats at 4359–4364 reads only configured tasks, so watch.rs:105–121 refuses reviewer and omits it from the known list. Include active built-in routes and test the routed ledger case.
+  created_at: 2026-12-28T09:56:27.774212650Z
+  modified_at: 2026-12-28T09:56:27.774212650Z
+  session_id: 01a2bc1122be
+- id: 01a2bc14-78ba-7fe1-a778-27b739bccd2c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ed4cf82b
+
+    from-review:STORY-4638
+    Reviewed sha: facc5250163f3e283cc3a557bd7ad03c41fa56ee
+
+    Advisor follow-up for STORY-4638. aida show reports Done from publication of facc5250163f. Set it back to in-progress before landing a partial PR so the BUG-2696 reconciliation rule cannot complete it from Refs evidence.
+  created_at: 2026-12-28T09:56:27.962230960Z
+  modified_at: 2026-12-28T09:56:27.962230960Z
+  session_id: 01a2bc1122be
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
