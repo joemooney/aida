@@ -13,18 +13,20 @@ description: |
   - [ ] `aida schedule status` shows such a job as pending with the condition as the reason.
   - [ ] When the condition is true, everything stays as today.
   - [ ] A condition that can not be evaluated is treated as the tick treats it, and the status names it.
-  - [ ] A job already flagged as due by an event (`on`, `when`) stays due until the seat reports it done.
+  - [ ] A job already flagged as due, by an event (`on`, `when`) or by the tick when its interval was over and its condition true, stays due until the seat reports it done, also if the condition turns false afterwards.
   - [ ] A job whose interval is not over costs no evaluation of its condition; the time of `aida schedule due` on this store is measured before and after and stated in the PR.
 
   ## Limits
   - One evaluation function for the tick and for the listing; no second copy of the rules.
   - No new setting.
+  - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
+  - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T18:10:19.742193012Z
+modified_at: 2026-12-28T18:12:35.876843720Z
 req_type: Bug
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
@@ -36,6 +38,49 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2bdda-b1a4-7fc1-88a1-ef384e57a637
+  author: joe
+  timestamp: 2026-12-28T18:12:35.876842326Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 11:10): report of the aida-extensions advisor (ho-65b39bc0), checked in the code on main ec1a76f9.
+
+      ## Problem
+      A seat job with `every` and `while` is shown and handed out as due although its `while` condition is false. `due_reason` (maintenance_schedule.rs) looks at the switch, the ledger flag and the interval, never at the condition; the tick does look at it. So `aida schedule due`, `aida schedule status` and every place that hands jobs to a seat say "due" for a job that the tick would not run. Seen with a job of `seats = ["product"], every = "4h", while = "queue.project_work_idle == false"`: listed as due in a project without work. A job "no work left, ask what is next" is handed to a seat that still has work.
+
+      ## Acceptance Criteria
+      - [ ] A job with `every` and a false `while` is not handed to a seat by any path that hands out due jobs (due, launch, prompt or pickup, wake feed); each path is named in the PR text.
+      - [ ] `aida schedule status` shows such a job as pending with the condition as the reason.
+      - [ ] When the condition is true, everything stays as today.
+      - [ ] A condition that can not be evaluated is treated as the tick treats it, and the status names it.
+      - [ ] A job already flagged as due by an event (`on`, `when`) stays due until the seat reports it done.
+      - [ ] A job whose interval is not over costs no evaluation of its condition; the time of `aida schedule due` on this store is measured before and after and stated in the PR.
+
+      ## Limits
+      - One evaluation function for the tick and for the listing; no second copy of the rules.
+      - No new setting.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 11:10): report of the aida-extensions advisor (ho-65b39bc0), checked in the code on main ec1a76f9.
+
+      ## Problem
+      A seat job with `every` and `while` is shown and handed out as due although its `while` condition is false. `due_reason` (maintenance_schedule.rs) looks at the switch, the ledger flag and the interval, never at the condition; the tick does look at it. So `aida schedule due`, `aida schedule status` and every place that hands jobs to a seat say "due" for a job that the tick would not run. Seen with a job of `seats = ["product"], every = "4h", while = "queue.project_work_idle == false"`: listed as due in a project without work. A job "no work left, ask what is next" is handed to a seat that still has work.
+
+      ## Acceptance Criteria
+      - [ ] A job with `every` and a false `while` is not handed to a seat by any path that hands out due jobs (due, launch, prompt or pickup, wake feed); each path is named in the PR text.
+      - [ ] `aida schedule status` shows such a job as pending with the condition as the reason.
+      - [ ] When the condition is true, everything stays as today.
+      - [ ] A condition that can not be evaluated is treated as the tick treats it, and the status names it.
+      - [ ] A job already flagged as due, by an event (`on`, `when`) or by the tick when its interval was over and its condition true, stays due until the seat reports it done, also if the condition turns false afterwards.
+      - [ ] A job whose interval is not over costs no evaluation of its condition; the time of `aida schedule due` on this store is measured before and after and stated in the PR.
+
+      ## Limits
+      - One evaluation function for the tick and for the listing; no second copy of the rules.
+      - No new setting.
+      - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
+      - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
