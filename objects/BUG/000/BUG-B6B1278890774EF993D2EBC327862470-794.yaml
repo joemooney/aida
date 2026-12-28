@@ -20,12 +20,12 @@ description: |
 
   ## Hint
   Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T17:09:22.578174997Z
+modified_at: 2026-12-28T17:26:52.514158572Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06f281c3
@@ -305,6 +305,14 @@ history:
 
       ## Hint
       Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+- id: 01a2bdb0-d562-7212-8d2c-2b8a2d9a27f2
+  author: joe
+  timestamp: 2026-12-28T17:26:52.514150591Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
@@ -314,3 +322,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T17:26:52.284441335Z
