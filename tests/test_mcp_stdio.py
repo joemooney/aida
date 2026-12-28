@@ -576,11 +576,19 @@ def test_removed_schema_surfaces(client: McpClient) -> None:
     require(isinstance(result, dict), f"removed schema tool should return result object: {resp}")
     require(result.get("isError") is True, f"removed schema tool should set isError=true: {result}")
     require("Unknown tool" in content_text(result), f"removed schema tool text: {result}")
+    # `request` raises Failure on any JSON-RPC error; the message carries the
+    # error dict, so match the URI up to its closing quote ("aida://schema" is
+    # also a prefix of "aida://schema/requirement").
     for uri in ("aida://schema", "aida://schema/requirement"):
-        resp = client.request("resources/read", {"uri": uri})
-        error = resp.get("error")
-        require(isinstance(error, dict), f"removed resource {uri} should be an error: {resp}")
-        require(f"Unknown resource: {uri}" == error.get("message"), f"{uri}: {error}")
+        try:
+            client.request("resources/read", {"uri": uri})
+        except Failure as exc:
+            require(
+                f"Unknown resource: {uri}'" in str(exc),
+                f"removed resource {uri} gave an unexpected error: {exc}",
+            )
+        else:
+            raise Failure(f"removed resource {uri} was served")
 
 
 def test_cli_to_mcp_visibility(client: McpClient, seed_spec: str, strict: bool) -> None:
