@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T10:27:36.034527239Z
+modified_at: 2026-12-28T11:17:42.447543216Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -40,6 +40,7 @@ tags:
 - deferred-comment:finding-hash:96e36239
 - deferred-comment:finding-hash:c65850ab
 - deferred-comment:finding-hash:c7b03ecf
+- deferred-comment:finding-hash:dc9cb08d
 - deferred-comment:finding-hash:ed4cf82b
 - deferred-comment:finding-hash:f0b89734
 relationships:
@@ -314,6 +315,18 @@ comments:
   created_at: 2026-12-28T10:27:36.034527239Z
   modified_at: 2026-12-28T10:27:36.034527239Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc5e-d9af-7dd2-8f17-0994542ff939
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc9cb08d
+
+    from-review:STORY-4638
+    Reviewed sha: c8f9033eda61e1ccf3dbfe31c03f81ccabc2f5b4
+
+    The PR description promises a warning when role files or schedule data cannot be read. With an unreadable .aida/roles/triage.toml and --seat reviewer --once, role.rs:286 silently skips the file and watch.rs:121-124 receives Ok, so no warning appears. The same happens with an unreadable schedule file at maintenance_schedule.rs:580-581 or 596-597. Distinguish missing optional files from read failures or narrow the description to errors returned by the loaders.
+  created_at: 2026-12-28T11:17:42.447539308Z
+  modified_at: 2026-12-28T11:17:42.447539308Z
+  session_id: 01a2bc5caae4
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
