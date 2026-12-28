@@ -8,10 +8,9 @@ This doc is the other half: *why* each type exists, *when* to reach for it, and
 > **This page is narrative, not the authority.** The single source of truth for
 > the type set is the `RequirementType` enum in
 > [`aida-core/src/models.rs`](../aida-core/src/models.rs) — that enum decides
-> what types exist, their display names, and their default id prefixes. Once
-> **`aida schema`** ships (the reflection-derived list), it becomes the
-> machine-readable canonical surface you can point tooling at. If this prose and
-> the enum ever disagree, the enum wins; treat a mismatch here as a docs bug.
+> what types exist, their display names, and their default id prefixes. If this
+> prose and the enum ever disagree, the enum wins; treat a mismatch here as a
+> docs bug.
 > The value below is the *intent + best-practice* layer — the part a reference
 > list can't carry.
 

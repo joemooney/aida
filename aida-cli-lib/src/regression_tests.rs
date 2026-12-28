@@ -42,7 +42,7 @@ use crate::{
     resolve_completed_since_cutoff_at, resolve_queue_work_launch, resolve_resume_id,
     resume_command_with_cwd, review_prompt_test_commands_section, rework_no_op_message, role, run,
     run_pr_open_spec_guard, run_zen_drive, salvage_worktree_patch, scaffold_memory_pack_into,
-    schema, scope_conflict_lease_failure, scoped_worktree_for_exit, session,
+    scope_conflict_lease_failure, scoped_worktree_for_exit, session,
     session_end_cross_role_warning, session_env_eval_lines, session_env_unset_names,
     session_harness_worktree_register, session_manifest, shell_single_quote, ship,
     specs_referenced_in_range, split_md_frontmatter, stacks, stakeholder_action_allowed,

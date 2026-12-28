@@ -56,8 +56,7 @@ pub const LINKED_PREFIX: &str = "linked:";
 ///   - unknown   — no/garbled tag
 ///
 /// trace:STORY-467 trace:TASK-120 | ai:claude
-// trace:TASK-714
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ts_rs::TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
     Major,
     Minor,
@@ -447,8 +446,7 @@ pub fn gate_task_description(
 }
 
 /// One row in the triage view.
-// trace:TASK-714
-#[derive(Debug, Clone, ts_rs::TS)]
+#[derive(Debug, Clone)]
 pub struct FindingRow {
     pub display_id: String,
     pub title: String,

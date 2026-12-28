@@ -85,7 +85,6 @@ pub fn stakeholder_mcp_read_allowed(tool_name: &str) -> bool {
             | "queue_next"
             | "queue_progress"
             | "cache_status"
-            | "schema"
             | "status_unified"
             | "usage_query"
             | "plan_verify"
