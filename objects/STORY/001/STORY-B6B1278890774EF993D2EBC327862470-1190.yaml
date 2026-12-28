@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T10:04:01.262183477Z
+modified_at: 2026-12-28T10:04:43.297377955Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:976af156
@@ -156,6 +156,16 @@ comments:
   created_at: 2026-12-28T10:04:01.262179703Z
   modified_at: 2026-12-28T10:04:01.262179703Z
   session_id: 01a2bc17df5a
+- id: 01a2bc1c-08e2-7a81-9614-d260f118a777
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:04): two findings of the review that approved slice 1 (#6671, c228dd66) go into slice 2.
+    1. The backfill of agreed IDs starts at 1 for a type that so far exists only as a local ID, even when a shared block is in use: `raise_floors` raises only types that already have an entry. The requested types are to be entered before the floors are raised, as the merge gate does.
+    2. A block cut from a delegated pool may still end at 4294967295; the limit of 4294967294 is to hold there too.
+    Why not now: both need a store without any number of the type, or a pool at the very end of the range; the backfill runs only when somebody starts it and skips numbers already taken.
+  created_at: 2026-12-28T10:04:43.297377955Z
+  modified_at: 2026-12-28T10:04:43.297377955Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
