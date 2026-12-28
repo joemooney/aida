@@ -5,4 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '#6655: cause known (one missing list line), corrected head db16fdfb is being tested, push follows'
+note: '[STUCK-MERGE] #6669 is approved at ea676027 and has not landed for 28 min (approved at ea6760275772) -> land #6669 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-28T07:49:12.079687346Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-28T07:49:12Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6669 is approved at ea676027 and has not landed for 28 min (approved at ea6760275772) -> land #6669 (the reconciler shows STALE-CI-BASE: update branch from base)'
