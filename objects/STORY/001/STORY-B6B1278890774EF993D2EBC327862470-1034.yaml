@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T12:40:49.621075395Z
+modified_at: 2026-12-28T13:00:06.999416641Z
 req_type: Story
 tags:
 - architecture
@@ -35,6 +35,7 @@ tags:
 - crate-split
 - deferred-comment:finding-hash:070e6d9b
 - deferred-comment:finding-hash:0b0736c7
+- deferred-comment:finding-hash:18eb066d
 - deferred-comment:finding-hash:1d2a67ff
 - deferred-comment:finding-hash:1e0beda0
 - deferred-comment:finding-hash:1e5209cc
@@ -2686,6 +2687,18 @@ comments:
   created_at: 2026-12-28T12:40:49.621070994Z
   modified_at: 2026-12-28T12:40:49.621070994Z
   session_id: 01a2bca6469d
+- id: 01a2bcbc-9bd7-7442-9671-7d8678cdfc68
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18eb066d
+
+    from-review:PR-6679
+    Reviewed sha: 7c2a9239973f98b33d5382e4c2ba64308566ccd6
+
+    Deferred follow-up for STORY-3962. Update docs/agents/cross-agent-onboarding.md:159 and aida-core/templates/docs/agents/cross-agent-onboarding.md:138 after the schema removal. Both still say Seven resources today. aida-mcp/src/mcp.rs:1394–1473 now advertises four static resources and four templates, down from five of each at ec10417e. State both counts and include the two protocol templates in the scaffold guide.
+  created_at: 2026-12-28T13:00:06.999408518Z
+  modified_at: 2026-12-28T13:00:06.999408518Z
+  session_id: 01a2bcb7e98d
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
