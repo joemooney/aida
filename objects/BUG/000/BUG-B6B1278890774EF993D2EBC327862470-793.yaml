@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T15:54:31.972885568Z
+modified_at: 2026-12-28T15:55:25.943992480Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -73,6 +73,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3070-session-end` at head `272a477cddf275fc86d2fd57997ecf26c0845859`.'
   created_at: 2026-12-28T15:54:31.972879575Z
   modified_at: 2026-12-28T15:54:31.972879575Z
+  session_id: 01a2bcea2fe0
+- id: 01a2bd5d-1d77-7b71-bf08-322b364e699f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3070-session-end` at head `unavailable`.'
+  created_at: 2026-12-28T15:55:25.943986335Z
+  modified_at: 2026-12-28T15:55:25.943986335Z
   session_id: 01a2bcea2fe0
 history:
 - id: 01a2bc8a-bea2-7571-bdae-9590993d962a
