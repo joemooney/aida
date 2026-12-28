@@ -20,9 +20,11 @@ description: |
   - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
   - Writing the line starts no program, takes no lock and comes after the signal it describes.
 
-  Part 2 (stays open after part 1):
-  - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
-  - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+  Part 2 (made smaller by the decision of 2026-12-28 03:27; completes the spec):
+  - An implementer that a drain launches has its start line in the log too, exactly one, with its number and process group. No other seat gets one.
+  - When a lane ends by a signal, its end line gives the agent's number and names the log file in which the signals sent by aida stand. An end with an exit code keeps its line.
+
+  Not part of it, on purpose: the end line does not search the log itself, and it does not name the sender of a signal that aida received.
 
   ## Limit
   The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
@@ -42,7 +44,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T09:45:00.599060830Z
+modified_at: 2026-12-28T10:24:47.369846475Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -1031,6 +1033,84 @@ history:
       Part 2 (stays open after part 1):
       - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
       - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+      ## Limit
+      The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
+
+      ## Limits of part 1, chosen on purpose
+      - Only programs that already hold the main checkout write (the implementer's start and the lane jobs), and only four senders: the lane job, the exit sweep, the end of background work, the headless linger. All others are named in the pull request as "writes nothing".
+      - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
+      - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
+      - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
+      - The command in a line is the one the target had before the first signal of that escalation. A target that renames itself in its TERM handler keeps the old name in the KILL line.
+      - When a lane job's group signal is followed by the direct end of its first process, the log names only the group.
+      - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
+      - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
+      - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
+- id: 01a2bc2e-6709-79d0-9569-54ded5959d2f
+  author: joe
+  timestamp: 2026-12-28T10:24:47.369836790Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+      ## What happened
+      On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+      Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+      ## What is wanted
+      The next such case explains itself.
+
+      ## Acceptance
+      Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+      - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host, whenever that log can be written: time, sending process and its command, target number, the target's command, reason.
+      - The same log has one start line per implementer lane with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
+      - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
+      - Writing the line starts no program, takes no lock and comes after the signal it describes.
+
+      Part 2 (stays open after part 1):
+      - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+      - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+      ## Limit
+      The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
+
+      ## Limits of part 1, chosen on purpose
+      - Only programs that already hold the main checkout write (the implementer's start and the lane jobs), and only four senders: the lane job, the exit sweep, the end of background work, the headless linger. All others are named in the pull request as "writes nothing".
+      - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
+      - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
+      - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
+      - The command in a line is the one the target had before the first signal of that escalation. A target that renames itself in its TERM handler keeps the old name in the KILL line.
+      - When a lane job's group signal is followed by the direct end of its first process, the log names only the group.
+      - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
+      - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
+      - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+      ## What happened
+      On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+      Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+      ## What is wanted
+      The next such case explains itself.
+
+      ## Acceptance
+      Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+      - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host, whenever that log can be written: time, sending process and its command, target number, the target's command, reason.
+      - The same log has one start line per implementer lane with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
+      - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
+      - Writing the line starts no program, takes no lock and comes after the signal it describes.
+
+      Part 2 (made smaller by the decision of 2026-12-28 03:27; completes the spec):
+      - An implementer that a drain launches has its start line in the log too, exactly one, with its number and process group. No other seat gets one.
+      - When a lane ends by a signal, its end line gives the agent's number and names the log file in which the signals sent by aida stand. An end with an exit code keeps its line.
+
+      Not part of it, on purpose: the end line does not search the log itself, and it does not name the sender of a signal that aida received.
 
       ## Limit
       The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
