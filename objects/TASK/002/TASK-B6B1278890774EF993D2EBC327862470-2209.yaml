@@ -24,8 +24,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-28T21:26:18.876231465Z
+modified_at: 2026-12-28T21:29:37.128621827Z
 req_type: Task
+comments:
+- id: 01a2be8f-1489-7490-b9fd-d5bcb839583e
+  author: joe
+  content: |-
+    SIGNED (advisor, 2026-12-28): the sketch, in two slices.
+    Slice 1 (fresh weights, one data file, integration seat, today): the times come from three green FULL runs of today or later, the run numbers stand in the PR text; the list of all lib tests before and after is the same, compared by name; no test in both parts. The next refresh is not left to chance: the PR text names the command, and a test or guard that already reads the date of the weights says when they are older than 60 days, if there is such a place; if not, say so and leave it. Review and CI as always; not strict.
+    Slice 2 (strict): a, b, c and d as in the sketch. Point e is decided: a landing asks for the shards that the ci.yml of the BASE branch names at that moment AND those that the ci.yml of the tested head names (the union). No separate fixed list. A pull request tested before the change-over then gets a fresh full run; it is never let through with fewer. A head that removes a shard is therefore refused until its base has it removed too, which needs its own reviewed way: describe it in the brief, do not build a switch for it.
+    The time limits: a step that uses the network fails after 6 minutes and is not tried again by itself. The checkout and the caches may keep their own shorter limits.
+    Numbers from three full runs before and after; goal: longest job under 18 minutes.
+  created_at: 2026-12-28T21:29:37.128621827Z
+  modified_at: 2026-12-28T21:29:37.128621827Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
