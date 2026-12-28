@@ -606,6 +606,156 @@ mod bug_3066 {
             "{stdout}"
         );
     }
+
+    // trace:BUG-3066 | ai:claude
+    #[test]
+    fn bug_3066_mirror_job_earns_the_window() {
+        let commit_ago = |hubs: &Hubs, remote: &str, hours: i64| {
+            let when = chrono::Utc::now().timestamp() - hours * 3600;
+            let made = crate::test_git::git_command()
+                .current_dir(&hubs.writer)
+                .env("GIT_COMMITTER_DATE", format!("@{when} +0000"))
+                .args(["commit", "--allow-empty", "-qm", "dated"])
+                .status()
+                .unwrap();
+            assert!(made.success());
+            hubs.advance(remote, 0);
+        };
+        let run = |hubs: &Hubs, config: &str, layer: &str| {
+            let home = tempfile::tempdir().unwrap();
+            for (dir, name, body) in [
+                (hubs.checkout.as_path(), "config.toml", config),
+                (home.path(), crate::store_local::LOCAL_LAYER_FILE, layer),
+            ] {
+                std::fs::create_dir_all(dir.join(".aida")).unwrap();
+                std::fs::write(dir.join(".aida").join(name), body).unwrap();
+            }
+            let state = || (git(&hubs.checkout, &["show-ref"]), objects(&hubs.checkout));
+            let before = state();
+            let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+                .env_clear()
+                .env("HOME", home.path())
+                .env("AIDA_HOME", home.path())
+                .env("PATH", "/usr/bin:/bin")
+                .current_dir(&hubs.checkout)
+                .args(["doctor", "check", "remote-drift", "--fail-on-findings"])
+                .output()
+                .unwrap();
+            assert!(state() == before, "the check wrote into the checkout");
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            let waits = stdout.contains("wait for the next `remote mirror-sync` job");
+            assert_eq!(output.status.success(), waits, "{config}{stdout}");
+            (waits, stdout)
+        };
+        let config = |mirror: &str, enabled: bool, more: &str| {
+            format!(
+                "[store.sync]\nmirror_remotes = [\"{mirror}\"]\n{more}\n[[schedule.jobs]]\n\
+                 name = \"copy\"\ncommand = \"remote mirror-sync\"\nevery = \"1h\"\n\
+                 enabled = {enabled}\n"
+            )
+        };
+        let on = config("mirror", true, "");
+        let longer = config(
+            "mirror",
+            true,
+            "[doctor.remote_drift]\nstore_lag_minutes = 240",
+        );
+
+        let hubs = Hubs::new("sha1", 2);
+        commit_ago(&hubs, "origin", 1);
+        let (waits, stdout) = run(&hubs, &on, "");
+        assert!(waits && stdout.contains("(120m window)"), "{stdout}");
+        for (why, config) in [
+            ("job disabled", config("mirror", false, "")),
+            ("another remote", config("elsewhere", true, "")),
+            (
+                "another command",
+                on.replace(
+                    "remote mirror-sync",
+                    "doctor check remote-drift --fail-on-findings",
+                ),
+            ),
+            (
+                "conditional",
+                format!("{on}while = \"dispatch.pending > 0\"\n"),
+            ),
+            (
+                "quiet hours",
+                format!("{on}quiet_hours = \"00:00-01:00\"\n"),
+            ),
+            (
+                "no job",
+                "[store.sync]\nmirror_remotes = [\"mirror\"]\n".into(),
+            ),
+        ] {
+            assert!(!run(&hubs, &config, "").0, "{why}");
+        }
+        // The job leaves the store branch alone when the clone's push hubs
+        // leave out either side.
+        let key = crate::store_local::clone_key(&hubs.checkout);
+        let key = aida_core::toml_quote::toml_key(&key);
+        for (allowed, waits) in [
+            ("\"mirror\"", false),
+            ("\"origin\"", false),
+            ("\"origin\", \"mirror\"", true),
+        ] {
+            let layer = format!("[repo.{key}]\npush_hubs = [{allowed}]\n");
+            assert_eq!(run(&hubs, &on, &layer).0, waits, "{allowed}");
+        }
+        // A commit origin no longer has: the histories can not be compared.
+        commit_ago(&hubs, "origin", 1);
+        let lost = git(&hubs.writer, &["rev-parse", "HEAD~1"]);
+        let (dir, file) = lost.trim().split_at(2);
+        let objects = hubs._root.path().join("origin/objects");
+        std::fs::remove_file(objects.join(dir).join(file)).unwrap();
+        let (waits, stdout) = run(&hubs, &on, "");
+        assert!(!waits && stdout.contains("could not verify"), "{stdout}");
+
+        let hubs = Hubs::new("sha1", 2);
+        commit_ago(&hubs, "origin", 3);
+        assert!(!run(&hubs, &on, "").0, "older than twice the interval");
+        assert!(run(&hubs, &longer, "").0, "configured window");
+
+        // `main` is copied only while it is the default branch.
+        let hubs = Hubs::new("sha1", 2);
+        let push = |remote: &str| {
+            let path = hubs._root.path().join(remote);
+            let path = path.to_str().unwrap();
+            git(&hubs.writer, &["push", "-q", path, "HEAD:main"]);
+        };
+        push("mirror");
+        git(&hubs.writer, &["commit", "--allow-empty", "-qm", "moves"]);
+        push("origin");
+        for (default, waits) in [("main", true), ("trunk", false)] {
+            let target = format!("refs/remotes/origin/{default}");
+            git(&hubs.checkout, &["update-ref", &target, "HEAD"]);
+            let head = "refs/remotes/origin/HEAD";
+            git(&hubs.checkout, &["symbolic-ref", head, &target]);
+            assert_eq!(run(&hubs, &on, "").0, waits, "default {default}");
+        }
+
+        // Only what origin has is copied, not what a third remote is ahead by.
+        let hubs = Hubs::new("sha1", 2);
+        let third = hubs._root.path().join("third");
+        let third = third.to_str().unwrap();
+        git(hubs._root.path(), &["init", "-q", "--bare", third]);
+        git(&hubs.checkout, &["remote", "add", "third", third]);
+        commit_ago(&hubs, "third", 1);
+        let (waits, stdout) = run(&hubs, &on, "");
+        assert!(!waits && stdout.contains("mirror is 1 commit"), "{stdout}");
+
+        // The job copies origin to the mirror, never back.
+        let hubs = Hubs::new("sha1", 2);
+        commit_ago(&hubs, "mirror", 1);
+        assert!(!run(&hubs, &on, "").0, "origin is behind");
+
+        let hubs = Hubs::new("sha1", 2);
+        commit_ago(&hubs, "origin", 1);
+        git(&hubs.writer, &["reset", "-q", "--hard", "HEAD~1"]);
+        commit_ago(&hubs, "mirror", 2);
+        let (waits, stdout) = run(&hubs, &on, "");
+        assert!(!waits && stdout.contains("diverged"), "{stdout}");
+    }
 }
 
 pub(super) use bug_3066::observe_scratch;

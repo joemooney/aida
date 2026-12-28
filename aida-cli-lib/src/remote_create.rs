@@ -1836,7 +1836,7 @@ impl MirrorSyncReport {
 /// BUG-1676: the branches every mirror hub must track — the default branch
 /// and the spec store. Deduplicated in case they coincide.
 // trace:BUG-1676 | ai:claude
-fn mirror_sync_branches(project_root: &Path) -> Vec<String> {
+pub(crate) fn mirror_sync_branches(project_root: &Path) -> Vec<String> {
     let mut branches = vec![aida_core::git_ops::default_branch_name(project_root)];
     if !branches.iter().any(|b| b == STORE_BRANCH) {
         branches.push(STORE_BRANCH.to_string());
