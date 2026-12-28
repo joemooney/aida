@@ -2190,21 +2190,6 @@ struct WaiversReportJson {
     malformed: Vec<MalformedWaiver>,
 }
 
-/// Resolve the local git `user.name` (falling back to `"reviewer"`) for team feedback attribution.
-// trace:STORY-3120 | ai:antigravity
-pub(crate) fn git_user_identity(project_root: &Path) -> String {
-    if let Ok(raw) = git_bytes(
-        project_root,
-        &[OsStr::new("config"), OsStr::new("user.name")],
-    ) {
-        let name = String::from_utf8_lossy(&raw).trim().to_string();
-        if !name.is_empty() {
-            return name;
-        }
-    }
-    "reviewer".to_string()
-}
-
 /// Execute `aida review waivers`.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn handle_review_waivers(args: &ReviewWaiversArgs) -> Result<()> {
