@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T15:26:25.475252058Z
+modified_at: 2026-12-28T16:31:22.949338197Z
 req_type: Bug
 comments:
 - id: 01a2bd3b-f3b6-7d41-b272-7feb94ae93ae
@@ -32,6 +32,19 @@ comments:
   modified_at: 2026-12-28T15:19:58.398331834Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd7e-09ad-74e1-94b8-441ff3dd741e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 462fec314c887f3cc24688da881b4d73efaa86f6 and native worktree diff, two tracked files, no untracked additions.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/lane_job.rs:294 and aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:2556. Killing the shell ends the active server within five seconds. The missing guard mutation timed out. An isolated real sccache probe also exited on shell death. Scope follows the pickup brief. Old orphans, failed probes and death before prctl retain idle expiry.
+    AC2: [evidence: behavioral-test] bug_3071_killing_one_shell_ends_only_its_server checks PID and process start time and retains the second lane's server. The signal applies to the direct child only. No other process is selected.
+    AC3: [evidence: manual-inspection] git diff HEAD shows no session-end or occupant-check changes. Live cargo can still occupy the worktree. No end-to-end force-end test was run.
+    Probe findings: fixed guard words split and wrapper paths stay quoted, including spaces. The no-cache path bypasses the script. The two-shell fixture and fallback test at line 2578 cover multiple jobs, unavailable and refused setpriv, normal stop and exit status. The missing fallback mutation returned 97 instead of 7. The configured wrapper is an ELF binary. A script that forks would escape the direct signal. No authority or contract changes. Six unrelated lane tests failed twice, five on read-only setup and one on an unwrapped signal fixture. See commit body for names and lines.
+  created_at: 2026-12-28T16:31:22.949338197Z
+  modified_at: 2026-12-28T16:31:22.949338197Z
+  session_id: 01a2bd41ac49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
