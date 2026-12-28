@@ -30,10 +30,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:05:36.460947506Z
+modified_at: 2026-12-28T11:41:05.220623986Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
+- deferred-comment:finding-hash:8fec9f59
 comments:
 - id: 01a2bbc0-b46b-7d00-a64e-eb4e197b3384
   author: dirtlab
@@ -147,6 +148,18 @@ comments:
   created_at: 2026-12-28T11:05:36.460947506Z
   modified_at: 2026-12-28T11:05:36.460947506Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc74-4144-72e0-8e8e-4a5a1407f2c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8fec9f59
+
+    from-review:BUG-3063
+    Reviewed sha: ecefe54bc46007a98c2b74945f89199995983cf2
+
+    BUG-3063 AC1 says “A reader that is not a terminal may get the old list once; it is then labelled as stale and a worker rebuilds (the usual rule for a stale cache).” Rebuild with one damaged TASK, restore its original bytes without a commit, then pipe aida list --format json with normal detachment, a writable cache and no lock contention. Wait for the worker to exit before reading again. The changed cached_git_backend.rs:545 and :1399 detect the repaired path and decline incremental refresh. The nonterminal path at :1023 requests a worker. The detached process redirects stdout and sets AIDA_CACHE_WORKER in refresh_worker.rs:177-186. cache_cmd.rs:594-599 opens the backend through the same tolerant constructor, which tries to spawn again. refresh_worker.rs:127-131 refuses recursion. cached_git_backend.rs:897-907 returns Deferred and :1205-1209 discards that state. run_refresh_worker at refresh_worker.rs:73-77 checks only Cache::is_stale, which compares HEAD alone in cache.rs:2298. It clears the request as AlreadyFresh without reaching the rebuild. The next list can still omit the TASK after the worker exits. Main a825dba8299eb1336f703c8771c2eb3ec6aa53ac also missed this repair because it tracked only HEAD and redo. The same failure was present at c7384a585926d4cee78e16789d0e1c5491852aa0. Use a strict worker entry and check skipped-file freshness before clearing the request. Cover the actual detached path with a regression alongside aida-cli/tests/task_1527_refresh_worker.rs. The new list test sets AIDA_CACHE_NO_DETACH=1.
+  created_at: 2026-12-28T11:41:05.220620180Z
+  modified_at: 2026-12-28T11:41:05.220620180Z
+  session_id: 01a2bc708f79
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
