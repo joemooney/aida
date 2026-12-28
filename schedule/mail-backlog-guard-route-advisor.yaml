@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-28T02:55:16.481505483Z
+last_run: 2026-12-28T04:13:43.893465134Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 2h36m old: [handoff from aida-extensions:advisor] A finding, no order, not proven to the en…; advisor: unread [request] from review-watch, 2h34m old: PR-6650: ready to ship after its branch is updated; advisor: unread [request] from schedule, 50m old: Scheduled check failed: session-hygiene'
-due_since: 2026-12-28T04:12:55.724479539Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-28T04:12:55Z
-  job: mail-backlog
-  error: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 2h36m old: [handoff from aida-extensions:advisor] A finding, no order, not proven to the en…; advisor: unread [request] from review-watch, 2h34m old: PR-6650: ready to ship after its branch is updated; advisor: unread [request] from schedule, 50m old: Scheduled check failed: session-hygiene'
+note: 'Read: finding on Codex hook trust answered earlier (BUG-3067); PR-6650 landed 18:38'
