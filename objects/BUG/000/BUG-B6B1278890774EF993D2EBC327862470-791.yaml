@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T12:41:48.159069217Z
+modified_at: 2026-12-28T15:38:33.707369184Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48b4942e
@@ -86,6 +86,13 @@ comments:
     Measured after the fix was installed, always at a machine load above 20: `aida add` 21.8 s (04:00, 82 taken ids skipped), later three holds of the store write lock of 20, 12 and 26 s (04:44), and 84 s in all with two holds of 19 and 18 s by the same process (05:39). To be measured again at a load below 8 before deciding whether a further change is needed.
   created_at: 2026-12-28T12:41:48.159069217Z
   modified_at: 2026-12-28T12:41:48.159069217Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd4d-af5c-7ad1-a261-6d4da519e84f
+  author: joe
+  content: |
+    MEASURED (agent, 2026-12-28 08:35, load 34 to 36, four lanes elsewhere and a store of about 11,300 specs): three `aida add` took 38.0 s, 27.9 s and 17.8 s; the store write lock was held 12 to 19 s each. Not the measurement at low load that the decision waits for, but the time under load is far too long for a person at a terminal. Next: the same at load below 8, with the parts of the time (lock wait, admission text pass, git commit, cache).
+  created_at: 2026-12-28T15:38:33.707369184Z
+  modified_at: 2026-12-28T15:38:33.707369184Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bafd-c0ad-7d30-8eb2-edb06261f5ee
