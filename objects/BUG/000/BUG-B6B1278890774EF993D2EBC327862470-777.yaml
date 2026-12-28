@@ -44,7 +44,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T14:26:02.428812569Z
+modified_at: 2026-12-28T14:26:41.394604995Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -775,6 +775,14 @@ comments:
   created_at: 2026-12-28T14:26:02.428808201Z
   modified_at: 2026-12-28T14:26:02.428808201Z
   session_id: 01a2bd0821bc
+- id: 01a2bd0b-dfce-7273-b5e8-244fda2f2de5
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 07:27): the four deferred points of the last review of PR 6682 ask only for more tests; no wrong behaviour was found. No follow-up spec.
+    Why: the log is a best-effort help for people, and each start and end line has a test that fails without it. Whoever changes the senders next adds the test of one complete signal line.
+  created_at: 2026-12-28T14:26:41.394604995Z
+  modified_at: 2026-12-28T14:26:41.394604995Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
