@@ -2728,8 +2728,12 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
             "readonly" => chmod(0o500),
             _ => (),
         }
+        // The log is opened anew for each signal. Two modes wait out the grace
+        // period to reach the second one; in the others TERM ends the child.
+        let escalates = matches!(mode, "ok" | "hard");
+        let trap = if escalates { "trap '' TERM;" } else { "" };
         let mut child = std::process::Command::new("sh")
-            .args(["-c", "trap '' TERM; printf 'a\\nb\\377' >/proc/self/comm; echo ready; for i in $(seq 60); do sleep 1; done"])
+            .args(["-c", &format!("{trap} printf 'a\\nb\\377' >/proc/self/comm; echo ready; for i in $(seq 60); do sleep 1; done")])
             .process_group(0)
             .stdout(std::process::Stdio::piped())
             // Must not hold the outer test's output open if this process dies.
@@ -2739,8 +2743,13 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
         let pid = child.id();
         let start = Instant::now();
         kill_group(&mut child);
-        assert!(start.elapsed() < Duration::from_secs(8));
-        assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL));
+        let (most, by) = if escalates {
+            (8, libc::SIGKILL)
+        } else {
+            (5, libc::SIGTERM)
+        };
+        assert!(start.elapsed() < Duration::from_secs(most), "{mode}");
+        assert_eq!(child.wait().unwrap().signal(), Some(by), "{mode}");
         if mode == "ok" {
             let body = std::fs::read_to_string(&log).unwrap();
             assert_eq!(body.lines().count(), 2);
