@@ -17,12 +17,12 @@ description: |
 
   ## Limit
   On a machine without the extension the call is still reported.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T19:21:37.182761330Z
+modified_at: 2026-12-28T19:32:21.819854694Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -150,6 +150,12 @@ comments:
   modified_at: 2026-12-28T19:21:37.182761330Z
   session_id: 01a2bdf28f2c
   harness_version: codex-cli 0.167.0
+- id: 01a2be23-b8bb-7392-bfa5-86fed84cb185
+  author: aida-publication-done
+  content: Implementer push b5b283d3fb9e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T19:32:21.819854096Z
+  modified_at: 2026-12-28T19:32:21.819854096Z
+  session_id: 01a2bdf28f2c
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
   author: aida-session-start
@@ -247,6 +253,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2be23-b8bb-7392-bfa5-86ed1284cf0f
+  author: aida-publication-done
+  timestamp: 2026-12-28T19:32:21.819852113Z
+  session_id: 01a2bdf28f2c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 1024bdc77ea2bc3551ce15a60055864359beef6b
   branch: main
