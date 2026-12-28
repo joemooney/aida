@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Reviewed the 08:41 dry run: 1 eligible item, rest retained with a reason, partial scan. Removal is the operator''s: aida worktree gc --apply in his terminal. Disk is not short (307G and 190G free).'
+due_since: 2026-12-28T16:24:39.973500538Z
+due_reason: on CronJobFailed:worktree-lifecycle-gc
+due_failure:
+  trip_id: worktree-lifecycle-gc@2026-12-28T16:12:55.786499852Z
+  job: worktree-lifecycle-gc
+  error: 'exit 1: '
