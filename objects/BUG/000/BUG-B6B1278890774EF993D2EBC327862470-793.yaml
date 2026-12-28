@@ -13,7 +13,8 @@ description: |
   4. About 15 seconds later the second start: it prints the whole prompt, then refuses itself with "is InProgress but no local lease holds it" (reason=admission-refused). The history has Approved to InProgress in the same minute.
   5. After the status was set back by hand the same command ran normally.
 
-  So the second start seems to have set in-progress itself and then refused because of it. That is read from times to the minute, not proven. A session end that finishes late, for the same spec, is the other candidate.
+  ## Cause (read on main, 2026-12-28)
+  Step 3 does it, not the second start: `aida session end` of the old seat calls `try_auto_queue_pr_review` as a backup trigger for the review story, and that function also moves every approved spec of an open change to in progress (`bump_on_pr_open`, author `aida-pr-open`). After a rework the spec has just been put back to approved, so the end of the old session claims it again although no session holds it. The sweep of the scheduler tick (`sweep_orphaned_reviews`) does the same for a green change without a verdict. In one store 33 of 34 such status changes came after somebody had put the spec back.
 
   ## Acceptance Criteria
   - [ ] The cause is named with the place in the code, by a test that fails before the repair.
@@ -21,14 +22,14 @@ description: |
   - [ ] If somebody else changed the status in between, it is not overwritten.
   - [ ] A lane that has begun is not affected.
 
-  ## Hint
-  Read on main: `queue work` writes in-progress after its lease exists and takes it back when the launch fails. Look for a second check of admission after that write (the prompt was already printed), and for what a session end writes for the same spec shortly before.
+  ## Repair
+  Both callers use the variant without the status change. Taking the lease has already set in progress; opening or handing over a change keeps setting it.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T12:05:39.106626434Z
+modified_at: 2026-12-28T12:53:31.682843451Z
 req_type: Bug
 comments:
 - id: 01a2bc89-1dcf-7ec2-b142-cb2875a77d31
@@ -86,6 +87,56 @@ history:
 
       ## Hint
       Read on main: `queue work` writes in-progress after its lease exists and takes it back when the launch fails. Look for a second check of admission after that write (the prompt was already printed), and for what a session end writes for the same spec shortly before.
+- id: 01a2bcb6-93a2-7d23-a165-c301411d33e5
+  author: joe
+  timestamp: 2026-12-28T12:53:31.682842376Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913, corrected in the answer to ho-7e8fcaea), seen once there.
+
+      ## What happens
+      Times from the logs of the reporting project (aida 0.17.0, a825dba8299), same command each time: `aida queue work <ID> --role implementer --vendor codex --no-human --brief <file>`.
+      1. 04:40: `aida queue rework <ID> --for implementer` (without --work): NeedsAttention to Approved.
+      2. 04:40:51: first start, refused before pickup ("branch is held by a contained seat's private clone"). No change of status.
+      3. The old seat is ended with `aida session end <old seat> --yes`.
+      4. About 15 seconds later the second start: it prints the whole prompt, then refuses itself with "is InProgress but no local lease holds it" (reason=admission-refused). The history has Approved to InProgress in the same minute.
+      5. After the status was set back by hand the same command ran normally.
+
+      So the second start seems to have set in-progress itself and then refused because of it. That is read from times to the minute, not proven. A session end that finishes late, for the same spec, is the other candidate.
+
+      ## Acceptance Criteria
+      - [ ] The cause is named with the place in the code, by a test that fails before the repair.
+      - [ ] A start never refuses because of a status it has set itself, and a start that is refused leaves the status as it was, also in the shared store.
+      - [ ] If somebody else changed the status in between, it is not overwritten.
+      - [ ] A lane that has begun is not affected.
+
+      ## Hint
+      Read on main: `queue work` writes in-progress after its lease exists and takes it back when the launch fails. Look for a second check of admission after that write (the prompt was already printed), and for what a session end writes for the same spec shortly before.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913, corrected in the answer to ho-7e8fcaea), seen once there.
+
+      ## What happens
+      Times from the logs of the reporting project (aida 0.17.0, a825dba8299), same command each time: `aida queue work <ID> --role implementer --vendor codex --no-human --brief <file>`.
+      1. 04:40: `aida queue rework <ID> --for implementer` (without --work): NeedsAttention to Approved.
+      2. 04:40:51: first start, refused before pickup ("branch is held by a contained seat's private clone"). No change of status.
+      3. The old seat is ended with `aida session end <old seat> --yes`.
+      4. About 15 seconds later the second start: it prints the whole prompt, then refuses itself with "is InProgress but no local lease holds it" (reason=admission-refused). The history has Approved to InProgress in the same minute.
+      5. After the status was set back by hand the same command ran normally.
+
+      ## Cause (read on main, 2026-12-28)
+      Step 3 does it, not the second start: `aida session end` of the old seat calls `try_auto_queue_pr_review` as a backup trigger for the review story, and that function also moves every approved spec of an open change to in progress (`bump_on_pr_open`, author `aida-pr-open`). After a rework the spec has just been put back to approved, so the end of the old session claims it again although no session holds it. The sweep of the scheduler tick (`sweep_orphaned_reviews`) does the same for a green change without a verdict. In one store 33 of 34 such status changes came after somebody had put the spec back.
+
+      ## Acceptance Criteria
+      - [ ] The cause is named with the place in the code, by a test that fails before the repair.
+      - [ ] A start never refuses because of a status it has set itself, and a start that is refused leaves the status as it was, also in the shared store.
+      - [ ] If somebody else changed the status in between, it is not overwritten.
+      - [ ] A lane that has begun is not affected.
+
+      ## Repair
+      Both callers use the variant without the status change. Taking the lease has already set in progress; opening or handing over a change keeps setting it.
 filed_at:
   code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
   branch: main
