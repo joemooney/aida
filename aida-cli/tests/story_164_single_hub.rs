@@ -1132,3 +1132,89 @@ fn story_4648_floor_hub_claim_reserves_a_type_nobody_used() {
     let distinct: std::collections::BTreeSet<_> = ids.iter().collect();
     assert_eq!(distinct.len(), 3, "{ids:?}");
 }
+
+// trace:BUG-3079 | ai:codex
+#[test]
+fn bug_3079_add_retries_a_moved_ref_and_publishes_concurrent_adds() {
+    use std::os::unix::fs::PermissionsExt;
+    let w = World::new();
+    let a = w.clone("a");
+    let b = w.clone("b");
+    for clone in [&a, &b] {
+        // The minimal hub starts with an empty store. Exclude the same
+        // clone-local files as an initialized store before testing rebase.
+        use std::io::Write;
+        let mut exclude = fs::OpenOptions::new()
+            .append(true)
+            .open(clone.root.join(".git/info/exclude"))
+            .unwrap();
+        writeln!(exclude, "\n.aida/node.toml\n.aida/dispenser.toml\n*.lock").unwrap();
+        // Keep the first add above the automatic refill threshold.
+        clone.ok(&["db", "block", "claim", "--type", "BUG", "--size", "100"]);
+    }
+    a.pull_store();
+    assert_eq!(a.git(&a.store, &["status", "--porcelain"]), "");
+    let base = a.git(&w.hub, &["rev-parse", "aida-store"]);
+
+    // Prepare a real allocation by the other node. Hold its commit back
+    // until the server has accepted the first proposal for processing.
+    let out = b.add("incoming", "bug");
+    assert!(out.status.success(), "{}", said(&out));
+    let incoming = b.git(&w.hub, &["rev-parse", "aida-store"]);
+    assert_ne!(base, incoming);
+    a.git(
+        &w.hub,
+        &["update-ref", "refs/heads/aida-store", &base, &incoming],
+    );
+    let hook = w.hub.join("hooks/update");
+    fs::write(&hook, format!(
+        "#!/bin/sh\nset -e\nif test \"$1\" = refs/heads/aida-store && mkdir first 2>/dev/null; then\n  git update-ref \"$1\" {incoming} \"$2\"\nfi\nexit 0\n"
+    )).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let out = a.add("retry", "bug");
+    assert!(
+        out.status.success(),
+        "{}\n{}",
+        said(&out),
+        a.git(&a.store, &["status", "--porcelain"])
+    );
+    assert!(!said(&out).contains("server-side hook"), "{}", said(&out));
+    assert!(said(&out).contains("pulling/retrying"), "{}", said(&out));
+    assert!(w.hub.join("first").is_dir());
+    let published = |title: &str| {
+        let spec = a.by_title(title);
+        let path =
+            aida_core::object_store::relative_object_path(spec.spec_id.as_ref().unwrap()).unwrap();
+        let object = a.git(&w.hub, &["show", &format!("aida-store:{path}")]);
+        let id = spec.agreed_id.unwrap();
+        assert!(object.contains(title) && object.contains(&id), "{object}");
+        id
+    };
+    let incoming_id = published("incoming");
+    assert_eq!(
+        b.by_title("incoming").agreed_id.as_deref(),
+        Some(incoming_id.as_str())
+    );
+    let retried_id = published("retry");
+    assert_ne!(retried_id, incoming_id);
+
+    std::thread::scope(|scope| {
+        let one = scope.spawn(|| a.add("parallel first", "bug"));
+        let two = a.add("parallel second", "bug");
+        for out in [one.join().unwrap(), two] {
+            assert!(out.status.success(), "{}", said(&out));
+            assert!(!said(&out).contains("server-side hook"), "{}", said(&out));
+        }
+    });
+    let ids = [
+        incoming_id,
+        retried_id,
+        published("parallel first"),
+        published("parallel second"),
+    ];
+    assert_eq!(
+        ids.iter().collect::<std::collections::HashSet<_>>().len(),
+        4
+    );
+}

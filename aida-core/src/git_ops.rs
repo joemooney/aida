@@ -2062,6 +2062,34 @@ pub enum PushFailure {
     Other,
 }
 
+// trace:BUG-3079 | ai:codex
+fn rejected_refs_moved(stderr: &str) -> bool {
+    use crate::external_tool_output::*;
+    static MOVED: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(GIT_PUSH_MOVED_REF).unwrap());
+    let moved = stderr.lines().filter_map(|line| {
+        let error = line.strip_prefix(GIT_PUSH_REMOTE_ERROR)?;
+        MOVED.captures(error.trim_end_matches(' '))?.get(1)
+    });
+    let mut statuses = stderr
+        .lines()
+        .filter_map(|s| s.trim_start_matches(' ').strip_prefix(GIT_PUSH_STATUS))
+        .peekable();
+    statuses.peek().is_some()
+        && statuses.all(|status| {
+            let tail = status.split_once(" -> ").map_or("", |(_, tail)| tail);
+            let Some((dest, reason)) = tail.strip_suffix(')').and_then(|s| s.split_once(" ("))
+            else {
+                return false;
+            };
+            let matches =
+                |m: regex::Match| m.as_str() == dest || m.as_str().ends_with(&format!("/{dest}"));
+            reason == GIT_PUSH_OLD_VALUE
+                || MOVED.is_match(reason)
+                || (reason == GIT_PUSH_UPDATE_FAILED && moved.clone().any(matches))
+        })
+}
+
 /// Classify a failed `git push`'s stderr. Order matters: protected-ref,
 /// permission and server-declined wording all overlap the bare "rejected"
 /// that marks a non-fast-forward, and git appends "check access rights"
@@ -2079,6 +2107,8 @@ pub fn classify_push_failure(stderr: &str) -> PushFailure {
         PushFailure::ProtectedRef
     } else if has(stderr, GIT_PUSH_PERMISSION_DENIED) {
         PushFailure::PermissionDenied
+    } else if rejected_refs_moved(stderr) {
+        PushFailure::NonFastForward
     } else if has(stderr, GIT_PUSH_REMOTE_DECLINED) {
         PushFailure::RemoteDeclined
     } else if has(stderr, GIT_PUSH_REJECTED) {
@@ -14337,6 +14367,177 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         for (stderr, want) in cases {
             assert_eq!(classify_push_failure(stderr), *want, "stderr: {stderr}");
         }
+    }
+
+    // trace:BUG-3079 | ai:codex
+    fn bug_3079_status(dest: &str, reason: &str) -> String {
+        format!(" ! [remote rejected] abc -> {dest} ({reason})")
+    }
+
+    fn bug_3079_lock(reference: &str, digits: usize) -> String {
+        format!(
+            "cannot lock ref '{reference}': is at {} but expected {}",
+            "a".repeat(digits),
+            "B".repeat(digits)
+        )
+    }
+
+    #[test]
+    fn bug_3079_github_git_2_17() {
+        for digits in [40, 64] {
+            let lock = bug_3079_lock("refs/heads/s", digits);
+            assert_eq!(
+                classify_push_failure(&bug_3079_status("s", &lock)),
+                PushFailure::NonFastForward
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3079_git_2_51_old_value() {
+        let status = bug_3079_status("s", "incorrect old value provided");
+        assert_eq!(classify_push_failure(&status), PushFailure::NonFastForward);
+    }
+
+    #[test]
+    fn bug_3079_git_2_43_same_ref() {
+        let lock = bug_3079_lock("refs/heads/team/s", 40);
+        for dest in ["s", "team/s", "refs/heads/team/s"] {
+            let status = bug_3079_status(dest, "failed to update ref");
+            let stderr = format!("remote: error: {lock}        \r\n{status}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::NonFastForward);
+        }
+    }
+
+    #[test]
+    fn bug_3079_git_2_43_missing_or_other_ref() {
+        let status = bug_3079_status("s", "failed to update ref");
+        assert_eq!(classify_push_failure(&status), PushFailure::RemoteDeclined);
+        for reference in ["refs/heads/other", "refs/heads/ends"] {
+            let lock = bug_3079_lock(reference, 40);
+            let stderr = format!("remote: error: {lock}\n{status}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+    }
+
+    #[test]
+    fn bug_3079_hook_quotes_git_status() {
+        // Git 2.43 hook output quoting the GitHub / Git 2.17 and Git 2.51 forms.
+        let lock = bug_3079_lock("refs/heads/s", 40);
+        let quoted = bug_3079_status("s", &lock);
+        let old = bug_3079_status("s", "incorrect old value provided");
+        for reason in ["hook declined", "pre-receive hook declined"] {
+            let status = bug_3079_status("s", reason);
+            let stderr =
+                format!("remote: error: {lock}\nremote: {quoted}\nremote: {old}\n{status}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+        for prefix in ["remote: ", "\t", "notice: "] {
+            let stderr = format!("{prefix}{quoted}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+    }
+
+    #[test]
+    fn bug_3079_other_lock_errors() {
+        // GitHub / Git 2.17 reason field, Git 2.43 and 2.51 update failures.
+        for reason in [
+            "cannot lock ref 'refs/heads/s': Unable to create 'refs/heads/s.lock': File exists",
+            "cannot lock ref 'refs/heads/s': 'refs/heads/s/topic' exists; cannot create 'refs/heads/s'",
+            "failed to update refs",
+            "reference already exists",
+        ] {
+            let status = bug_3079_status("s", reason);
+            assert_eq!(classify_push_failure(&status), PushFailure::RemoteDeclined, "{status}");
+        }
+        for digits in [39, 41, 63, 65] {
+            let lock = bug_3079_lock("refs/heads/s", digits);
+            let status = bug_3079_status("s", &lock);
+            assert_eq!(classify_push_failure(&status), PushFailure::RemoteDeclined);
+        }
+        let lock = bug_3079_lock("refs/heads/s", 40).replace('B', "z");
+        let status = bug_3079_status("s", &lock);
+        assert_eq!(classify_push_failure(&status), PushFailure::RemoteDeclined);
+    }
+
+    #[test]
+    fn bug_3079_every_rejection_must_be_a_race() {
+        // Git 2.51 mixed with Git 2.43 and GitHub / Git 2.17.
+        let race = bug_3079_status("s", "incorrect old value provided");
+        let declined = bug_3079_status("t", "hook declined");
+        for stderr in [format!("{race}\n{declined}"), format!("{declined}\n{race}")] {
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+        let other = bug_3079_status("t", &bug_3079_lock("refs/heads/t", 64));
+        assert_eq!(
+            classify_push_failure(&format!("{race}\n{other}")),
+            PushFailure::NonFastForward
+        );
+    }
+
+    #[test]
+    fn bug_3079_protection_and_permission_take_priority() {
+        // Git 2.43 permission failure and a Git 2.51 status with forge diagnostics.
+        let permission = bug_3079_status("s", "cannot lock ref 'refs/heads/s': Permission denied");
+        assert_eq!(
+            classify_push_failure(&permission),
+            PushFailure::PermissionDenied
+        );
+        let race = bug_3079_status("s", "incorrect old value provided");
+        for (message, expected) in [
+            ("remote: GH006: protected branch", PushFailure::ProtectedRef),
+            ("remote: Permission denied", PushFailure::PermissionDenied),
+        ] {
+            assert_eq!(
+                classify_push_failure(&format!("{message}\n{race}")),
+                expected
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_real_update_hook_moves_ref() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        let bare = repo.join("origin.git");
+        run_git(repo, &["init", "-q", "-b", "main"]);
+        run_git(repo, &["config", "user.email", "t@example.com"]);
+        run_git(repo, &["config", "user.name", "t"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "seed"]);
+        let seed = run_git(repo, &["rev-parse", "HEAD"]);
+        run_git(repo, &["clone", "-q", "--bare", ".", "origin.git"]);
+        run_git(repo, &["remote", "add", "origin", "origin.git"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "proposal"]);
+        let proposal = run_git(repo, &["rev-parse", "HEAD"]);
+        let tree = run_git(repo, &["rev-parse", "HEAD^{tree}"]);
+        let incoming = run_git(repo, &["commit-tree", &tree, "-p", &seed, "-m", "incoming"]);
+        run_git(
+            repo,
+            &[
+                "push",
+                "-q",
+                "origin",
+                &format!("{incoming}:refs/heads/incoming"),
+            ],
+        );
+        let hook = bare.join("hooks/update");
+        std::fs::write(&hook, "#!/bin/sh\nset -e\nif test \"$1\" = refs/heads/main && mkdir first 2>/dev/null; then\n  git update-ref \"$1\" refs/heads/incoming \"$2\"\nfi\nexit 0\n").unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        match push_exact_outcome(repo, "origin", &proposal, "main").unwrap() {
+            PushOutcome::Failed { kind, stderr } => {
+                assert_eq!(kind, PushFailure::NonFastForward, "{stderr}");
+                assert!(stderr.contains("[remote rejected]"), "{stderr}");
+            }
+            other => panic!("expected a race, got {other:?}"),
+        }
+        assert_eq!(run_git(&bare, &["rev-parse", "main"]), incoming);
+        run_git(&bare, &["update-ref", "refs/heads/main", &seed, &incoming]);
+        std::fs::remove_dir(bare.join("first")).unwrap();
+        assert!(!push_exact(repo, "origin", &proposal, "main").unwrap());
+        assert_eq!(run_git(&bare, &["rev-parse", "main"]), incoming);
     }
 
     // trace:BUG-1969 | ai:claude — real git: a declining pre-receive hook is
