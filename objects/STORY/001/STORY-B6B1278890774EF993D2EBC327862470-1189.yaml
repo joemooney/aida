@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T08:33:29.929483461Z
+modified_at: 2026-12-28T09:35:22.604543239Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:416c9187
@@ -123,6 +123,22 @@ comments:
   modified_at: 2026-12-28T08:30:20.981287761Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bc01-2c35-7483-88dc-c2f01f95e50f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 21ba5957e3548223af5d942040c4645048b366ee and pending changes against origin/main. Only watch.rs and maintenance_schedule.rs have pending edits. The branch also contains the original help, policy and docs changes.
+    AC1 [evidence: behavioral-test] watch.rs:291 and :1080 filter foreign jobs and explicit mail in all four feeds.
+    AC2 [evidence: behavioral-test] watch.rs:1065 covers mixed, duplicated, blank and wildcard labels, spaces and mixed case.
+    AC3 [evidence: behavioral-test] watch.rs:1083 checks person and session collisions independently with explicit seat and role controls.
+    AC4 [evidence: behavioral-test] watch.rs:910 checks refusal and the known list. Lines 1096–1104 exercise absent and malformed schedules.
+    AC5 [evidence: behavioral-test] watch.rs:960 pins unfiltered bytes.
+    AC6 [evidence: behavioral-test] watch.rs:827 launches the real CLI with --once and a temporary event file.
+    Probes covered literal seat spelling versus role aliases, TOML task and personal job forms, legacy JSONL, empty and repeated labels, 1,000 rows and missing or malformed configuration. The shared comparison preserves scheduler inputs at maintenance_schedule.rs:304, :2302 and :2528. Filtering controls display only. No authority or contract changes. Eleven isolated faults triggered their intended assertions. The clean run passed 336 tests and the final story test passed. The inventory is fixed at startup. The host will publish the pending changes after exit.
+  created_at: 2026-12-28T09:35:22.604543239Z
+  modified_at: 2026-12-28T09:35:22.604543239Z
+  session_id: 01a2bbc8291d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
