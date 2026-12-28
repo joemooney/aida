@@ -22,8 +22,13 @@ use std::process::{Command, Output};
 const FORMATS: [&str; 3] = ["human", "toon", "json"];
 
 fn aida(repo: &Path, home: &Path, args: &[&str]) -> Output {
+    aida_with(repo, home, args, &[])
+}
+
+fn aida_with(repo: &Path, home: &Path, args: &[&str], envs: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_aida"))
         .current_dir(repo)
+        .envs(envs.iter().copied())
         .env("HOME", home)
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_SESSION_ROLE", "advisor")
@@ -352,7 +357,12 @@ fn bug_3063_list_warns_once_and_recovers() {
     let files = aida_core::object_store::list_objects(&store.join("objects")).unwrap();
     let (id, path) = &files[0];
     let saved = std::fs::read(path).unwrap();
-    let list = || aida(&repo, &home, &["list", "--format", "json"]);
+    // A repair at the same HEAD refreshes like a redo change: a non-terminal
+    // reader hands it to the detached worker unless spawning is off.
+    let list = || {
+        let args = ["list", "--format", "json"];
+        aida_with(&repo, &home, &args, &[("AIDA_CACHE_NO_DETACH", "1")])
+    };
     let before = list();
     std::fs::write(path, b"[").unwrap();
     backend.rebuild_cache().unwrap();
@@ -386,4 +396,30 @@ fn bug_3063_list_warns_once_and_recovers() {
         .unwrap();
     assert_eq!(line.matches("BUG-").count(), 3);
     assert!(line.ends_with(" and 1 more"));
+}
+
+/// A stored file name reaches the warning escaped: no terminal control byte.
+// trace:BUG-3063 | ai:claude
+#[test]
+fn bug_3063_warning_escapes_control_characters() {
+    let (_tmp, repo, home) = init_repo();
+    let store = repo.join(".aida-store");
+    let backend = aida_core::CachedGitBackend::open(
+        &store,
+        &aida_core::CachedGitBackend::default_cache_path(&store),
+    )
+    .unwrap();
+    let file = store.join("objects/BUG/000/BUG-\u{1b}[2J.yaml");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, b"[").unwrap();
+    backend.rebuild_cache().unwrap();
+    // Only the warm list's own stderr is inspected, not the rebuild's notes.
+    let warm = aida(&repo, &home, &["list", "--format", "json"]);
+    assert!(warm.status.success());
+    assert!(!warm.stderr.contains(&0x1b), "{:?}", warm.stderr);
+    let stderr = String::from_utf8_lossy(&warm.stderr);
+    assert!(
+        stderr.contains("can not be read and is missing here: BUG-\\u{1b}[2J"),
+        "{stderr}"
+    );
 }

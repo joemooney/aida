@@ -609,6 +609,22 @@ const DEFAULT_CACHE_RETRY_DELAYS_MS: &[u64] = &[100, 200, 400, 800, 1600, 3200, 
 // resilient ladder. trace:BUG-681
 const FAST_FAIL_CACHE_RETRY_DELAYS_MS: &[u64] = &[50, 100];
 
+/// Skipped spec files, relative to `objects/`, from the given connection.
+// trace:BUG-3063 | ai:codex
+fn skipped_files_on(conn: &Connection) -> Result<Vec<String>> {
+    let value: Option<String> = conn
+        .query_row(
+            "SELECT value FROM cache_meta WHERE key = 'skipped_files'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(value
+        .map(|s| serde_json::from_str(&s))
+        .transpose()?
+        .unwrap_or_default())
+}
+
 // trace:TASK-1526 | ai:codex
 fn refresh_head_reached(conn: &Connection, target: &str, store_path: &Path) -> Result<bool> {
     let recorded: Option<String> = conn
@@ -2154,18 +2170,7 @@ impl Cache {
 
     // trace:BUG-3063 | ai:codex
     pub(super) fn skipped_files(&self) -> Result<Vec<String>> {
-        let value: Option<String> = self
-            .conn()
-            .query_row(
-                "SELECT value FROM cache_meta WHERE key = 'skipped_files'",
-                [],
-                |row| row.get(0),
-            )
-            .optional()?;
-        Ok(value
-            .map(|s| serde_json::from_str(&s))
-            .transpose()?
-            .unwrap_or_default())
+        skipped_files_on(&self.conn())
     }
 
     // A refill acknowledges the token in SQLite with its rows. Leaving the
@@ -2461,6 +2466,11 @@ impl Cache {
                         if recorded_generation.as_deref().unwrap_or_default() == redo_generation
                             && !Self::dirty_projection(&self.path, &tx)
                             && refresh_head_reached(&tx, source_head_sha, store_path)?
+                            // A committed list naming a repaired file cannot skip.
+                            // trace:BUG-3063 | ai:claude
+                            && !skipped_files_on(&tx)?.iter().any(|file| {
+                                crate::object_store::skipped_changed(&store_path.join("objects"), file)
+                            })
                         {
                             return Ok(tx.query_row(
                                 "SELECT COUNT(*) FROM requirements_cache",
