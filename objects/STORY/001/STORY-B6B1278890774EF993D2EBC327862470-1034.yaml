@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:22:47.234066494Z
+modified_at: 2026-12-28T19:25:56.729694253Z
 req_type: Story
 tags:
 - architecture
@@ -2861,6 +2861,65 @@ comments:
   created_at: 2026-12-28T19:22:47.234066494Z
   modified_at: 2026-12-28T19:22:47.234066494Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be1d-db17-79a3-b30f-378d503a6935
+  author: joe
+  content: |-
+    SKETCH: STORY-3962 item 4, `aida dev` (it builds and promotes AIDA itself). Read on main f474c5cf2eb, not built.
+
+    1. USAGE
+    - iMac, ~/.aida/usage.jsonl, since 2026-09-18:
+      - `dev` with no subcommand 14,081; `dev build` 5,239; `dev activate` 1,474; `dev status` 426 (all used today);
+      - `dev build-guard` 136 (last 10-11; the Makefile's build-fast still calls it); `dev shell-init` 39; `dev check-fresh` 9;
+      - `dev deactivate` 3; `dev rollback` 2; `dev release` 2.
+    - dell1, since 12-17: `dev check-fresh` 3,146 (scripts/lane-run.sh:15, the lane's start check); `dev build` 763; `dev` 223; `dev activate` 33; `dev shell-init` 4; `dev status` 2.
+    - Run outside Rust by: scripts/aida-autobuild.sh:324 (the autobuild timer runs `aida dev build`), scripts/lane-run.sh:15, Makefile:98–99, CLAUDE.md and AGENTS.md ("the only build command"), the aida-pickup skill and plan-template templates, a memory template, and about 30 docs (docs/cli/11-dev.md and others).
+    - Verdict: heavily used, every day, by every seat and lane, but only to develop AIDA itself. No user of AIDA needs it. So it is MOVED, not deleted, and its name `aida dev …` stays as typed.
+
+    2. FILES: 8,317 lines
+    dev_build.rs 3,138; dev_cmd.rs 2,417; dev_autopromote.rs 1,429; dev_fresh.rs 677; dev_provisional.rs 410; dev_cmd_args.rs 246. These counts include their inline tests.
+
+    3. CALLERS IN CORE (inbound, outside dev_*), four groups
+    a. Where the live binary is and what it is: dev_build::{default_live_dir, default_link_dir, binary_sha_label, PromotionMeta, read_promotion_meta, PROMOTED_FILE}.
+       Used by advisor_loop_service.rs (5 sites), stale_binary.rs:8, deputy_shell/runner.rs:142–148, doctor_cmd.rs:929 and :2611, lane_host.rs:492, schedule_driver.rs:1360–1361, and launch_permission_profile.rs:107 and :581–590.
+       The last one is security-relevant: launch trust reads the promotion record of the running binary. This group is engine and STAYS in core.
+    b. Freshness: dev_fresh::{check, FreshLimits, Freshness, autobuild_note, behind_line, autobuild_log_path}, used by lane_host.rs:127–141 and :516. The lane host refuses a stale binary, so this is engine. It STAYS.
+    c. Shell helpers: dev_cmd::SHELL_HELPERS, used by shell_eval.rs:245 (and a deputy test). The `aida` shell function is core's. It STAYS.
+    d. dev_cmd::env_dev_repo, used by upgrade_release.rs:2287. It STAYS, in upgrade.
+    Plus command_registry.rs:57 (`DEV`) and cli.rs:27 (re-exports DevCleanMode and DevCommand).
+
+    4. WHAT `aida dev` USES FROM CORE (outbound)
+    - landing_policy: decide_live, Decision, LandingPolicy::load_for_merge, MERGE_HOLD_GATE, PromoteFrom, read_last/record_last.
+    - forge: CommitCi, judge_commit_checks, required_checks, forge_for, ForgeKind.
+    - Also drain_lock (DrainLock, read_pid_live_lock), stakeholder_role, role::effective_role, promotion_failures and session; aida_core git_ops::host_git_command, exec_context activation, liveness::pid_is_alive and seat_clone_detect.
+    - So it needs core code. By AC1 that makes it its own crate and program in this repository (aida-dev), not its own repository. By AC3 it may not depend on gate or landing modules. The promotion decision ("may this main commit become live": CI green, no merge hold) therefore becomes a core read command with JSON output, which aida-dev calls.
+
+    5. WHAT A PERSON SEES
+    - Nothing changes in what they type. Core drops its built-in `dev`, and the git-style external dispatch (external_cmd.rs) runs `aida-dev` from PATH for `aida dev …`. On Unix that is an exec, so the TTY, signals and exit codes pass through. `--install-links` links both programs.
+    - The live pair becomes a triple (aida, aida-dev, and their promotion record). `dev build` builds and smoke-tests both. Promote and rollback move both together, so a rolled-back aida never runs with a newer aida-dev.
+    - If aida-dev is missing from PATH, `aida dev` gets one error, before the JSON and role gates. It says how to install it, using the command that does so, run by hand first.
+
+    6. SLICES, smallest first, each landing alone (no code before signature)
+    - D1 (small; tests the way): group (a) moves out of dev_build.rs into a core module (live_binary.rs), by name, with no change in behaviour, and the 12 call sites follow. Proof: the existing tests of those callers plus `aida dev build` and `aida dev status` by hand in a worktree.
+    - D2: group (b), freshness, moves to the lane host module. `aida dev check-fresh` keeps its name and calls it. lane-run.sh does not change.
+    - D3: groups (c) and (d) move to shell_eval and upgrade. After D1–D3, nothing in core names a dev_* module except the registry.
+    - D4: a core read command for the promotion decision, with JSON output (name to be agreed; it must not open a write path). dev_build and dev_autopromote call that logic through the same function, so there is no change in behaviour. Its own sketch: this touches landing_policy, which is gate-side, so it needs your explicit sign-off.
+    - D5 (the move): a new crate aida-dev with dev_cmd, dev_build, dev_autopromote and dev_provisional. It calls `aida` commands (D4) instead of landing and forge code. Core drops `DEV` and the cli.rs re-export. Promotion, rollback and install-links handle both programs.
+      - CLAUDE.md, AGENTS.md, the Makefile and docs keep the same command text.
+      - The help golden, showcase, JSON audit, store-writers and exec-context ledgers follow.
+      - Proof by hand on a scratch HOME: build, promote, rollback, activate, and `aida dev` with aida-dev missing.
+      - This slice changes how the one live binary is made. It lands only when the operator is reachable and the previous pair is kept, and the PR says how to restore by hand.
+
+    7. LESSONS OF 6690 APPLIED
+    The refusal in 5 comes before the JSON and role gates. The install command it prints is run by hand first. Each slice names the callers it moves, and the trial merge goes against main before every push.
+
+    OPEN FOR THE ADVISOR
+    (a) Is landing_policy::decide_live a gate module in the sense of AC3? If not, aida-dev could depend on it directly, and D4 falls away.
+    (b) D5 makes the dev build produce two programs. Do you accept the build-time cost? Or should aida-dev be built only when its files change, with the live aida-dev kept otherwise?
+    (c) Not settled from the logs: the 14,083 bare `dev` records all have 2 arguments, take about 22 ms and carry no role (most recent today, on binary ec1a76f9814), so a frequent caller passes `dev` plus one argument that the shape recorder does not name. I find that caller before D5, since an exec through the external dispatch must keep it working.
+  created_at: 2026-12-28T19:25:56.729694253Z
+  modified_at: 2026-12-28T19:25:56.729694253Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
