@@ -21,8 +21,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582241Z
-modified_at: 2026-12-28T23:52:56.123758268Z
+modified_at: 2026-12-28T23:58:18.871744572Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2cc41cd3
+- deferred-comment:finding-hash:561342c1
+- deferred-comment:finding-hash:78bde074
+- deferred-comment:finding-hash:af497ef1
 comments:
 - id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
   author: joe
@@ -62,6 +67,54 @@ comments:
   created_at: 2026-12-28T23:52:56.123754720Z
   modified_at: 2026-12-28T23:52:56.123754720Z
   session_id: 01a2be9add3b
+- id: 01a2bf17-3233-7350-a6d5-82120635508c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af497ef1
+
+    from-review:PR-6702
+    Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
+
+    BUG-3078 limit, “A claim is released only when the attempt it belongs to is proven ended; unknown stays held.” At gate/review_marker.rs:640 an empty pickup hostname and an empty claim hostname compare equal. coordination.rs:1218 defaults a failed lookup to empty. A canonical pid=0 claim with matching session and head but unknown host is then removed. Require a known host before the new cleanup and test both hosts empty. Pinned main leaves this replacement held.
+  created_at: 2026-12-28T23:58:18.163795366Z
+  modified_at: 2026-12-28T23:58:18.163795366Z
+  session_id: 01a2bf12702c
+- id: 01a2bf17-330f-7382-ad16-44d6feb70bcf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78bde074
+
+    from-review:PR-6702
+    Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
+
+    BUG-3078 AC3, “A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.” Start by hand against a live claim with AIDA_REVIEW_WATCH_HEAD set to the empty string. review_watch.rs:2529–2555 and queue_cmd/work.rs:6718 treat mere presence as a watch child, even though the empty value fails the existing child check. The command prints the terse watch line and exits 0. Pinned main also returned zero. Distinguish actual watch launches from empty or stale inherited context and test the manual refusal alongside the watch protocol.
+  created_at: 2026-12-28T23:58:18.383215882Z
+  modified_at: 2026-12-28T23:58:18.383215882Z
+  session_id: 01a2bf12702c
+- id: 01a2bf17-33f8-7db2-bb02-b67d56d16a43
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:561342c1
+
+    from-review:PR-6702
+    Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
+
+    BUG-3078 AC3, “says who holds it, since when, and until when.” For an active Running attempt with vendor and reviewer PID recorded, review_watch.rs:2550–2555 reports only the PR reservation, an unknown start and 'until the attempt ends'. It discards the available holder identity and observation timestamp. The reservation test exercises only an unassigned Reserved attempt. Show the recorded vendor and process when available, label observation time accurately and distinguish a superseding hold awaiting confirmation. Main gave only the generic reservation message.
+  created_at: 2026-12-28T23:58:18.616872711Z
+  modified_at: 2026-12-28T23:58:18.616872711Z
+  session_id: 01a2bf12702c
+- id: 01a2bf17-34f7-7af2-ab35-376b8ed22773
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2cc41cd3
+
+    from-review:PR-6702
+    Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
+
+    BUG-3078 AC3, “says who holds it, since when, and until when.” At review_watch.rs:2566–2573 replace live claim A with a different-head claim B via AFTER_MARKER_SNAPSHOT after dispatch reads A. The hand refusal names B and its timing even though B would allow pickup. A malformed claim with invalid started_at also yields an invented epoch age and zero minutes remaining. Main gave a generic marker refusal. Carry the blocking snapshot through the decision and report unknown fields on validation errors.
+  created_at: 2026-12-28T23:58:18.871740096Z
+  modified_at: 2026-12-28T23:58:18.871740096Z
+  session_id: 01a2bf12702c
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
