@@ -1,5 +1,6 @@
 id: 01a2ba9c-5240-7d81-806d-594148ac32c4
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-782
+agreed_id: STORY-4643
 title: 'Review PR-6655: [AI:claude] feat(mailbox): report and archive old mail with purge (Refs STORY-4595)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2b9ff`) for branch `story-4595-mail-archive`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T03:05:49.968641713Z
   session_id: 01a2b9ff2f68
+  changes: []
+- id: 01a2ba9e-55e9-7dd0-8734-18750bec7b3a
+  author: joe
+  timestamp: 2026-12-28T03:07:48.585073210Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 74b7375239191729b2aaa5071bc604c56d5d87a8
