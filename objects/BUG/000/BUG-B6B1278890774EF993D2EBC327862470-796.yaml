@@ -17,12 +17,12 @@ description: |
 
   ## Limit
   On a machine without the extension the call is still reported.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T18:36:08.946954435Z
+modified_at: 2026-12-28T18:36:20.980923628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -191,6 +191,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bdf0-7296-7ed2-a3cc-152c24588d40
+  author: joe
+  timestamp: 2026-12-28T18:36:21.526905241Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 1024bdc77ea2bc3551ce15a60055864359beef6b
   branch: main
