@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2b790-5b6c-7d23-8801-0175ad6bfa0e
+  position: -2630000
+  added_by: role:implementer
+  note: 'PR 6676: round 2: place of the personal file, existing jobs unchanged, tick lock, reason shown, special cases by name'
+  added_at: 2026-12-28T12:47:47.994774304Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b8ff-e838-7621-898a-776cbc713144
   position: -2629000
   added_by: role:implementer
