@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T11:42:09.376351716Z
+modified_at: 2026-12-28T11:43:12.206876083Z
 req_type: Bug
 comments:
 - id: 01a2bc6d-45a6-74e0-a892-90fc65896e86
@@ -42,6 +42,12 @@ comments:
   content: Implementer push 99dac902a7d7 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T11:42:09.376351115Z
   modified_at: 2026-12-28T11:42:09.376351115Z
+  session_id: 01a2bbcfec8c
+- id: 01a2bc76-314e-7d01-b167-6873c9f5d086
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3061-ship-says-why` at head `99dac902a7d73560f499227987e89dcfd445c36b`.'
+  created_at: 2026-12-28T11:43:12.206870437Z
+  modified_at: 2026-12-28T11:43:12.206870437Z
   session_id: 01a2bbcfec8c
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
