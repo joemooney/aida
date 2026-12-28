@@ -74,7 +74,6 @@ dependencies = [
  "aida-core",
  "aida-term",
  "aida-testkit",
- "aida-tui",
  "anyhow",
  "base64",
  "chrono",
@@ -220,6 +219,7 @@ dependencies = [
 name = "aida-tui"
 version = "0.17.0"
 dependencies = [
+ "aida-cmdkit",
  "aida-core",
  "anyhow",
  "chrono",

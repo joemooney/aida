@@ -323,7 +323,6 @@ Commands:
   vendor        Model vendors for programs: list them, check one, run one under limits
   init          Initialize AIDA in the current project
   memories      Starter-memory-pack drift discovery (`aida memories check`)
-  tui           Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions
   docs          Project the requirements graph as a layered docs tree. Constitution, vision,
                 constraints, decisions, quality, glossary — each layer rendered from its
                 corresponding RequirementType. The graph is the source; this is the projection
@@ -25698,48 +25697,6 @@ Options:
   -q, --quiet
           Suppress per-skill OK lines; print only warnings, errors, and the final verdict. Useful
           for CI logs
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida tui
-Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions.
-
-The TUI becomes the outer shell: it owns the terminal, reserves a bottom status strip, and hosts a
-Claude session as a PTY child (`aida queue work <scope>`). A prefix key (Ctrl-a, configurable via
-`[tui] prefix_key`) toggles command mode; `prefix q` quits and `prefix d` detaches (conversations
-persist on disk).
-
-Usage: aida tui [OPTIONS] [SCOPE]
-
-Arguments:
-  [SCOPE]
-          Scope (an EPIC / STORY / … id) to host in the first tab (PTY-host mode) or to scope the
-          Sessions section against (launcher mode). Omit to open the launcher dashboard / an empty
-          PTY-host shell
-
-Options:
-      --no-recover
-          Skip crash-recovery re-attach of orphaned sessions on launch and discard any stale
-          `.aida/tui-state.json`. PTY-host-mode only — the launcher does not own PTY children
-
-      --launcher
-          Force launcher mode: the TUI renders the board, and on a user action dispatches the chosen
-          command in-process before re-entering. Defaults to whatever `[tui] mode` resolves to
-          (launcher unless overridden)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -60112,46 +60069,6 @@ Working on aida itself
       }
     ],
     "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "tui"
-    ],
-    "about": "Launch the AIDA TUI — a terminal-UI shell that PTY-hosts Claude Code sessions",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "intent-fd",
-        "takes_value": true,
-        "help": "Power-user / legacy hook: emit one intent line to this file descriptor and exit (the legacy single-shot fd-3 protocol an external dispatcher consumes) instead of dispatching the intent in-process. Omit it — bare `aida tui` is self-sufficient and needs no fd-3 pipe or `aida-tui` shell wrapper"
-      },
-      {
-        "name": "launcher",
-        "takes_value": false,
-        "help": "Force launcher mode: the TUI renders the board, and on a user action dispatches the chosen command in-process before re-entering. Defaults to whatever `[tui] mode` resolves to (launcher unless overridden)"
-      },
-      {
-        "name": "no-recover",
-        "takes_value": false,
-        "help": "Skip crash-recovery re-attach of orphaned sessions on launch and discard any stale `.aida/tui-state.json`. PTY-host-mode only — the launcher does not own PTY children"
-      }
-    ],
-    "hidden": false
   },
   {
     "path": [

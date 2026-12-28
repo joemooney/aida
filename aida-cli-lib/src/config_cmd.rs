@@ -4404,7 +4404,7 @@ fn write_local_mcp_json(project_root: &std::path::Path, root: &serde_json::Value
         .with_context(|| format!("writing {}", path.display()))
 }
 
-#[cfg(all(test, feature = "tui"))]
+#[cfg(test)]
 pub(crate) fn scaffold_enabled_agent_profile(
     project_root: &std::path::Path,
     profile: &str,
@@ -4463,7 +4463,7 @@ pub(crate) fn scaffold_enabled_agent_profile(
 /// Write the files of one newly enabled agent profile that do not exist
 /// yet, noting each skill pack that received a skill.
 // trace:BUG-1639 | ai:claude
-#[cfg(all(test, feature = "tui"))]
+#[cfg(test)]
 fn write_enabled_agent_profile_files(
     project_root: &std::path::Path,
     profile: &str,
@@ -6719,7 +6719,7 @@ mod bug_1667_bypass_gate_tests {
 // Enabling Codex or Antigravity installs the portable
 // `.agents/skills` pack, and never leaves a delivered-skills manifest in a
 // pack that received no skill. trace:BUG-1639 | ai:claude
-#[cfg(all(test, feature = "tui"))]
+#[cfg(test)]
 mod bug_1639_config_profile_tests {
     use super::*;
     use crate::ScaffoldConfig;

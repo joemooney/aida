@@ -34,8 +34,10 @@ pub(crate) const PREFIX: &str = "aida-";
 /// Companion binaries that ship with AIDA itself. They sit next to `aida` on
 /// `PATH` but are not extensions (no `--help` contract, long-running servers),
 /// so they are never discovered or dispatched as `aida <name>`.
-// trace:STORY-1641 | ai:claude
-const RESERVED_COMPANIONS: &[&str] = &["server", "generate-types"];
+/// `tui` stays unknown even when an `aida-tui` is found: the TUI is not
+/// shipped.
+// trace:STORY-1641 STORY-3962 | ai:claude
+const RESERVED_COMPANIONS: &[&str] = &["server", "generate-types", "tui"];
 
 /// Environment variable names handed to an extension.
 pub(crate) const ENV_PROJECT_ROOT: &str = "AIDA_PROJECT_ROOT";

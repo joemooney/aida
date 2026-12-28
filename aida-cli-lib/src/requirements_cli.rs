@@ -3429,7 +3429,7 @@ fn run_add(
                                                      to allocate one (requires network).",
                                                         node_id,
                                                         type_prefix,
-                                                        type_prefix
+                                                        crate::shell_quote(&type_prefix)
                                                     );
                                                 }
                                                 // TASK-36: if the only thing missing is an
@@ -3464,7 +3464,7 @@ fn run_add(
                                                          a fresh block.",
                                                         "→".dimmed(),
                                                         prefix_upper,
-                                                        prefix_upper
+                                                        crate::shell_quote(&prefix_upper)
                                                     );
                                                 }
                                             }
@@ -3474,7 +3474,7 @@ fn run_add(
                                                      Run `aida db block claim --type {}` to allocate a new block (requires network).",
                                                     type_prefix,
                                                     node_id,
-                                                    type_prefix
+                                                    crate::shell_quote(&type_prefix)
                                                 );
                                             }
                                             Some(_) => {
@@ -3486,6 +3486,10 @@ fn run_add(
                                                 // ids inside our block range. Block.next is
                                                 // monotonic so we just keep advancing until
                                                 // we land on a free slot or exhaust.
+                                                // trace:BUG-3068 | ai:codex
+                                                let taken = aida_core::object_store::taken_id_keys(
+                                                    &store_path.join("objects"),
+                                                )?;
                                                 let mut dispensed: Option<(String, bool)> = None;
                                                 let mut skipped: Vec<String> = Vec::new();
                                                 let width =
@@ -3506,20 +3510,17 @@ fn run_add(
                                                     // ID like any other mint (BUG-HOME-046);
                                                     // unset keeps the block's own text.
                                                     // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
-                                                    let candidate = match (
-                                                        width,
-                                                        aida_core::id_identity::IdKey::parse(
-                                                            &candidate,
-                                                        ),
-                                                    ) {
+                                                    let key = aida_core::id_identity::IdKey::parse(
+                                                        &candidate,
+                                                    );
+                                                    let occupied = key
+                                                        .as_ref()
+                                                        .is_some_and(|k| taken.contains(k));
+                                                    let candidate = match (width, key) {
                                                         (Some(w), Some(key)) => key.render(w),
                                                         _ => candidate,
                                                     };
-                                                    let taken = backend
-                                                        .get_requirement_by_spec_id(&candidate)
-                                                        .map(|opt| opt.is_some())
-                                                        .unwrap_or(false);
-                                                    if !taken {
+                                                    if !occupied {
                                                         dispensed = Some((candidate, is_low));
                                                         break;
                                                     }
@@ -3534,9 +3535,7 @@ fn run_add(
                                                         skipped.join(", ")
                                                     );
                                                 }
-                                                if let Some((agreed_id, _is_low_per_block)) =
-                                                    dispensed
-                                                {
+                                                if dispensed.is_some() {
                                                     // BUG-115: warn on the aggregate remaining
                                                     // across all of this node's non-exhausted
                                                     // blocks for the type. The pre-fix per-
@@ -3568,9 +3567,11 @@ fn run_add(
                                                             type_prefix,
                                                             aggregate,
                                                             span,
-                                                            type_prefix
+                                                            crate::shell_quote(&type_prefix)
                                                         );
                                                     }
+                                                }
+                                                if dispensed.is_some() || !skipped.is_empty() {
                                                     // Persist the updated next pointer
                                                     let saved = if delegated_idx.is_some() {
                                                         registry
@@ -3583,9 +3584,11 @@ fn run_add(
                                                     // unrecorded, admission cannot see it as
                                                     // spent and a later add reissues it.
                                                     // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
-                                                    if let (Err(e), true) =
-                                                        (&saved, delegated_idx.is_some())
-                                                    {
+                                                    if let (Err(e), true, Some((agreed_id, _))) = (
+                                                        &saved,
+                                                        delegated_idx.is_some(),
+                                                        &dispensed,
+                                                    ) {
                                                         anyhow::bail!(
                                                             "could not record {agreed_id} as spent in {}: {e:#}; nothing was filed",
                                                             blocks_path.display()
@@ -3613,6 +3616,8 @@ fn run_add(
                                                             &["registry/blocks.yaml"],
                                                         );
                                                     }
+                                                }
+                                                if let Some((agreed_id, _)) = dispensed {
                                                     if delegated_idx.is_some() {
                                                         delegated_spent = Some((
                                                             node_id.clone(),

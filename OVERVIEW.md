@@ -323,7 +323,7 @@ sidecar to clear contention.
 
 The humble first surface is **`aida why <file:line>` plus the memory lane**: point at a line, get the decision behind it; let a project remember decisions across ordinary agent chats before any queue, drain or role exists (see the README's *Start here* section and [The Memory Lane](docs/internal/positioning/memory-lane.md)). Depth — the typed graph, stable IDs, trace enforcement, the MCP server, the queue and review lifecycle, the control plane that keeps the store true under unreliable agent writers — is discovered **through the store**, not through a front-end.
 
-The TUI (`aida tui`, [EPIC-26](docs/internal/positioning)) is **a view onto the control plane, not the product's face**. It hosts Claude Code as a child process, overlays status, and offers quick actions for review, queue, merge and pull; the CLI and MCP cover every operation without it. For the TUI itself — hosting model, keybindings, status overlay, autonomous drains, crash recovery — see [`docs/tui/README.md`](docs/tui/README.md).
+The TUI (the `aida-tui` crate, [EPIC-26](docs/internal/positioning)) is **a view onto the control plane, not the product's face**, and since the end of December 2026 not part of the installed product: the core has no `aida tui` command, and the crate starts only from source. It hosts Claude Code as a child process, overlays status, and offers quick actions for review, queue, merge and pull; the CLI and MCP cover every operation without it. For the TUI itself — hosting model, keybindings, status overlay, autonomous drains, crash recovery — see [`docs/tui/README.md`](docs/tui/README.md).
 
 When adding features or polish, the test is **"does this make the store easier to consult?"** — not "does this make the TUI's quiet depth stronger?".
 
@@ -903,7 +903,7 @@ aida/
 ├── aida-core/             Engine — models, storage, cache, dispenser, HLC, conflict
 ├── aida-cli/              `aida` binary + MCP server
 ├── aida-crate/            Published `aida` crate metadata
-├── aida-tui/              `aida tui` terminal shell — a view onto the control plane (EPIC-26)
+├── aida-tui/              terminal shell, not shipped; starts from source (EPIC-26)
 ├── docs/                  Markdown docs (incl. plans/ archive)
 ├── tests/                 Integration test scripts
 └── (orphan branch:        aida-store — canonical YAML store)

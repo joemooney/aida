@@ -376,10 +376,15 @@ fn the_init_arm_never_captures_the_childs_stdout() {
         .find(r#""init"|"init "*)"#)
         .expect("init arm present");
     let end = script[start..]
-        .find(r#""tui"|"tui "*)"#)
+        .find("\n        *)\n")
         .map(|i| start + i)
-        .expect("tui arm follows init");
+        .expect("default arm follows init");
     let init_arm = &script[start..end];
+    // The cut holds the whole init arm, up to its closing `;;`.
+    assert!(
+        init_arm.trim_end().ends_with(";;") && init_arm.contains("return 0"),
+        "init arm cut short:\n{init_arm}"
+    );
     assert!(
         !init_arm.contains("$(command aida"),
         "init arm must not wrap the binary in a command substitution:\n{init_arm}"

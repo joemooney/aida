@@ -1,9 +1,9 @@
 # AIDA TUI — legacy PTY-host shell (`AIDA_TUI_REDESIGN=0`)
 
-> **This is the legacy TUI.** As of TASK-1051 the default `aida tui` is the
+> **This is the legacy TUI.** As of TASK-1051 the default `aida-tui` is the
 > action→target command-palette redesign — see [`README.md`](README.md). The
 > PTY-host shell documented below is now the opt-out: launch it with
-> `AIDA_TUI_REDESIGN=0 aida tui`.
+> `AIDA_TUI_REDESIGN=0 aida-tui`.
 
 The legacy AIDA TUI is a thin **process-supervisor shell that hosts Claude Code
 sessions** (EPIC-26). It owns the terminal, reserves a one-row status
@@ -19,9 +19,9 @@ use. See `OVERVIEW.md` → "Public face: the TUI is the product."
 ## Launching
 
 ```bash
-aida tui                 # empty shell — a welcome panel shows the keys
-aida tui EPIC-26         # host a session working EPIC-26 in the first tab
-aida tui --no-recover    # skip crash-recovery re-attach (see below)
+aida-tui                 # empty shell — a welcome panel shows the keys
+aida-tui EPIC-26         # host a session working EPIC-26 in the first tab
+aida-tui --no-recover    # skip crash-recovery re-attach (see below)
 ```
 
 The TUI must run inside an AIDA project (a git repo with `.aida/`). The
@@ -67,7 +67,7 @@ keystroke.
 
 With no scope (and nothing recovered) the TUI opens an **empty shell**:
 a centered welcome panel naming the prefix key and the top five
-bindings, plus a hint to relaunch as `aida tui <SCOPE>`. The rotating
+bindings, plus a hint to relaunch as `aida-tui <SCOPE>`. The rotating
 status-strip hint reinforces the same vocabulary. This is the persistent
 home of the TUI — it is *not* a dead-end black screen.
 
@@ -180,7 +180,7 @@ re-attaches each recorded session via `aida queue work <scope> --resume
 - `prefix q` (clean quit) clears the state file — nothing to recover.
 - `prefix d` (detach) and a hard crash leave it — the next launch
   re-attaches.
-- `aida tui --no-recover` discards stale state and starts clean.
+- `aida-tui --no-recover` discards stale state and starts clean.
 
 ## Configuration
 
@@ -217,14 +217,14 @@ state — cooked mode, main screen, cursor visible:
   a Drop / panic / signal race ends in exactly one restore.
 
 **SIGKILL is the one case left.** Signal 9 is uncatchable by design —
-no handler runs, no Drop runs. If you `kill -9 <pid>` an `aida tui`
+no handler runs, no Drop runs. If you `kill -9 <pid>` an `aida-tui`
 process (or the kernel OOM-killer does it for you), the parent shell is
 left with cursor hidden and raw mode on. Recovery: `reset`, or
 `stty sane && tput cnorm`. trace:BUG-110
 
 ## Implementation
 
-The `aida-tui` workspace crate (`aida tui` dispatches into it before
+The `aida-tui` workspace crate (`aida-tui` dispatches into it before
 storage init). Modules: `term` (raw-mode + panic-safe teardown), `pty`
 (PTY host), `tab` (tab manager), `statusbar`, `app` (event loop +
 routing), `overlay`, `actions`, `picker`, `state` (crash recovery),
