@@ -20,12 +20,12 @@ description: |
 
   ## Not part of it
   Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T11:33:27.590593439Z
+modified_at: 2026-12-28T11:42:09.376351716Z
 req_type: Bug
 comments:
 - id: 01a2bc6d-45a6-74e0-a892-90fc65896e86
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-28T11:33:27.590593439Z
   session_id: 01a2bbcfec8c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bc75-3be0-7220-99c4-c6949f3237e6
+  author: aida-publication-done
+  content: Implementer push 99dac902a7d7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T11:42:09.376351115Z
+  modified_at: 2026-12-28T11:42:09.376351115Z
+  session_id: 01a2bbcfec8c
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
   author: joe
@@ -59,6 +65,14 @@ history:
   session_id: 01a2bbcfec8c
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2bc75-3be0-7220-99c4-c68a7ed53d10
+  author: aida-publication-done
+  timestamp: 2026-12-28T11:42:09.376348763Z
+  session_id: 01a2bbcfec8c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8e89eee9aa7b3126d8370ab5397ba2bf93756156
   branch: main
