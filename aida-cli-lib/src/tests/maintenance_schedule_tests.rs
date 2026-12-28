@@ -2418,7 +2418,7 @@ fn load_global_config_surfaces_a_type_error_inside_the_schedule_table() {
         "[schedule]\n[[schedule.jobs]]\nname = 5\nevery = \"30m\"\ncommand = \"doctor\"\n",
     )
     .unwrap();
-    let err = load_global_config(home.path()).unwrap_err();
+    let err = load_global_config(home.path(), Path::new("/nonexistent")).unwrap_err();
     assert!(err.to_string().contains("failed to parse"), "{err}");
     // The bare shape (no `schedule` table) still loads.
     std::fs::write(
@@ -2426,7 +2426,9 @@ fn load_global_config_surfaces_a_type_error_inside_the_schedule_table() {
         "[[jobs]]\nname = \"doctor\"\nevery = \"6h\"\ncommand = \"doctor\"\n",
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.tasks.len(), 1);
 }
 
@@ -2811,7 +2813,9 @@ enabled = true
 "#,
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.tasks.len(), 1);
     assert_eq!(cfg.tasks[0].source, JobSource::Global);
     std::fs::write(
@@ -2827,12 +2831,17 @@ enabled = true
 "#,
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.min_gap, "2m");
     assert_eq!(cfg.tasks.len(), 1);
-    assert!(load_global_config(tempfile::tempdir().unwrap().path())
-        .unwrap()
-        .is_none());
+    assert!(load_global_config(
+        tempfile::tempdir().unwrap().path(),
+        Path::new("/nonexistent")
+    )
+    .unwrap()
+    .is_none());
 }
 
 /// STORY-1423 criterion 3 (THE TRIGGER): a dogfood regression test over

@@ -627,7 +627,7 @@ fn load_config(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
 /// Global layer: `<home>/.aida/schedule.toml`. Accepts the same `[schedule]`
 /// table as the project config, or the bare `[[jobs]]` / `min_gap` form.
 // trace:STORY-1226 | ai:claude
-fn load_global_config(home: &Path) -> Result<Option<LoadedScheduleConfig>> {
+fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let path = home.join(".aida").join(GLOBAL_SCHEDULE_FILE);
     let Ok(body) = std::fs::read_to_string(&path) else {
         return Ok(None);
@@ -650,9 +650,16 @@ fn load_global_config(home: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let mut config = build_config(raw, JobSource::Global)?;
     // The file is the permission, so it passes the program's own check;
     // if not, its extension jobs stay off and its other jobs run.
+    // It counts as personal only if found by an absolute home and, resolved,
+    // outside this project's main checkout and the worktree of the call.
     // trace:STORY-4615 | ai:claude
-    if let Err((_, err)) = check_safe_file("schedule file", &path) {
-        let why = printable(&format!("not started: {err:#}"));
+    let why = match check_safe_file("schedule file", &path) {
+        _ if !home.is_absolute() => Some(NOT_PERSONAL.to_string()),
+        Err((_, err)) => Some(printable(&format!("not started: {err:#}"))),
+        Ok((real, _)) if inside_checkout(&real, project_root) => Some(NOT_PERSONAL.to_string()),
+        Ok(_) => None,
+    };
+    if let Some(why) = why {
         for task in config.iter_mut().flat_map(|c| c.tasks.iter_mut()) {
             if task.extension.is_some() && task.problem.is_none() {
                 task.enabled = false;
@@ -661,6 +668,22 @@ fn load_global_config(home: &Path) -> Result<Option<LoadedScheduleConfig>> {
         }
     }
     Ok(config)
+}
+
+const NOT_PERSONAL: &str = "not started: the schedule file was found by a relative home folder \
+                            or lies in this project's checkout, so it is not the person's own";
+
+/// Does the resolved `file` lie in this project's main checkout (found from
+/// files, no git process) or in the worktree of the call? Path components.
+// trace:STORY-4615 | ai:claude
+fn inside_checkout(file: &Path, project_root: &Path) -> bool {
+    let root = project_root
+        .canonicalize()
+        .unwrap_or_else(|_| project_root.to_path_buf());
+    let main = crate::now::primary_root_from_files(&root).and_then(|m| m.canonicalize().ok());
+    std::iter::once(root)
+        .chain(main)
+        .any(|dir| file.starts_with(dir))
 }
 
 /// `path` resolved, a regular file, its owner the person or root, never
@@ -813,7 +836,12 @@ fn build_config(raw: ScheduleConfig, source: JobSource) -> Result<Option<LoadedS
                 enabled: false,
                 source,
                 watch_skip: None,
-                problem: Some(printable(&format!("{err:#}"))),
+                // Not allowed comes before any other fault of the entry.
+                // trace:STORY-4615 | ai:claude
+                problem: Some(match source {
+                    JobSource::Global => printable(&format!("{err:#}")),
+                    _ => NOT_ALLOWED.to_string(),
+                }),
                 invalid_command: None,
                 extension: Some(ext),
                 note: None,
@@ -985,10 +1013,9 @@ fn extension_of(
     kind: JobKind,
     source: JobSource,
 ) -> (Option<ExtensionJob>, Option<String>) {
+    // Without `extension`, `args` and `project` are ignored, as before.
     if job.extension.is_none() {
-        let stray = job.args.is_some() || job.project.is_some();
-        let why = "`args` and `project` belong only to a job with `extension`";
-        return (None, stray.then(|| why.to_string()));
+        return (None, None);
     }
     let (ext, typed) = extension_parts(job);
     let why = if source != JobSource::Global {
@@ -1159,7 +1186,7 @@ fn load_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
 fn load_display_registry(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let project = load_config(project_root)?;
     let global = match global_home() {
-        Some(home) => load_global_config(&home)?,
+        Some(home) => load_global_config(&home, project_root)?,
         None => None,
     };
     // trace:STORY-4615 | ai:claude
@@ -1509,6 +1536,22 @@ fn run_now(
             anyhow::bail!("no scheduled job named '{name}'");
         }
     }
+    // A named extension runs under the tick's lock, held until the state is
+    // written; a tick (`run_tick`) never comes through here.
+    // trace:STORY-4615 | ai:claude
+    let extension = only.is_some_and(|name| {
+        config
+            .tasks
+            .iter()
+            .any(|t| t.name == name && t.extension.is_some())
+    });
+    let _tick_lock = match extension {
+        true => Some(
+            try_tick_lock(project_root)?
+                .ok_or_else(|| anyhow::anyhow!("another tick is already running"))?,
+        ),
+        false => None,
+    };
     let mut state = load_state(project_root)?;
     run_with_executor(project_root, config, &mut state, Utc::now(), only, exec)
 }
@@ -1608,6 +1651,12 @@ where
         Some(snapshot(&wanted))
     };
 
+    // The guard's routes filter only the built-in guard's failures.
+    // trace:STORY-4615 | ai:claude
+    let extension_guard = config
+        .tasks
+        .iter()
+        .any(|t| t.name == "landing-health-guard" && t.extension.is_some());
     for task in &config.tasks {
         if !task.enabled || task.kind == JobKind::FiresTask {
             // trace:TASK-1535 | ai:codex
@@ -1689,6 +1738,7 @@ where
                     let diagnosis = task.name == "landing-health-guard-route";
                     let unhealthy = error.starts_with(LANDING_UNHEALTHY_PREFIX);
                     if job == "landing-health-guard"
+                        && !extension_guard
                         && (operator && !unhealthy
                             || diagnosis && (unhealthy || is_landing_health_timeout(error)))
                     {
@@ -2018,7 +2068,9 @@ fn run_extension(
     };
     let mut cmd = ProcessCommand::new(&extension_program);
     cmd.args(&ext.args).env_clear().envs(extension_env(env));
-    let out = run_with_kill_timeout(cmd, &task.name, &folder, timeout);
+    // Never the shift tick's phase trace, whatever its name.
+    // trace:STORY-4615 | ai:claude
+    let out = run_child(cmd, &task.name, &folder, timeout, false);
     for (stream, text) in [("stdout", &out.stdout), ("stderr", &out.stderr)] {
         let tail = text.trim();
         let tail = &tail[tail.floor_char_boundary(tail.len().saturating_sub(8 * 1024))..];
@@ -4951,10 +5003,23 @@ fn run_aida_command(project_root: &Path, command: &ScheduledCommand) -> Result<T
 /// the exact same path production uses, rather than only exercising
 /// [`crate::command_output_with_timeout`] in isolation.
 fn run_with_kill_timeout(
+    cmd: ProcessCommand,
+    display: &str,
+    project_root: &Path,
+    timeout: std::time::Duration,
+) -> TaskOutcome {
+    run_child(cmd, display, project_root, timeout, display == "shift tick")
+}
+
+/// [`run_with_kill_timeout`] with the phase trace chosen by the caller: a
+/// built-in command by its identity, an extension never.
+// trace:STORY-4615 | ai:claude
+fn run_child(
     mut cmd: ProcessCommand,
     display: &str,
     project_root: &Path,
     timeout: std::time::Duration,
+    shift_tick: bool,
 ) -> TaskOutcome {
     cmd.current_dir(project_root)
         .env("AIDA_SCHEDULE_CHILD", "1")
@@ -4971,7 +5036,6 @@ fn run_with_kill_timeout(
     // trace:TASK-1535 | ai:codex
     // Only the fixed shift command may add phase diagnostics to its outcome.
     // trace:BUG-2667 | ai:codex
-    let shift_tick = display == "shift tick";
     let started = std::time::Instant::now();
     let (output, timeout_stderr) = if shift_tick {
         cmd.env(crate::shift::PHASE_TRACE_ENV, "1");
@@ -5090,7 +5154,9 @@ fn record_outcome_local(
         }
     } else {
         let mut guard_error = None;
-        if task.name == "landing-health-guard" {
+        // The built-in guard's policy, never an extension of that name.
+        // trace:STORY-4615 | ai:claude
+        if task.name == "landing-health-guard" && task.extension.is_none() {
             let error = routed_failure_error(outcome.status, &outcome.stderr);
             guard_error = landing_health_failure(project_root, entry, &error);
             if guard_error.is_none() {

@@ -12,7 +12,8 @@ fn fixture_command(mut cmd: Command, root: &Path) -> Command {
     cmd.env_clear()
         .current_dir(root)
         .env("PATH", Environment::capture().get("PATH").unwrap())
-        .env("HOME", root.join("home"))
+        // Beside the project: a home inside the checkout is not personal.
+        .env("HOME", root.with_file_name("home"))
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_COMMITTER_NAME", "Fixture")
@@ -37,7 +38,8 @@ fn status(root: &Path, json: bool) -> String {
 #[test]
 fn story_4615_status_shows_the_extension_quoted() {
     let repo = tempfile::tempdir().unwrap();
-    let root = repo.path().canonicalize().unwrap();
+    let root = repo.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&root).unwrap();
     for args in [
         &["init", "-q", "-b", "main"][..],
         &["commit", "--allow-empty", "-qm", "project"],
@@ -52,11 +54,11 @@ fn story_4615_status_shows_the_extension_quoted() {
             .unwrap();
         assert!(out.status.success(), "{args:?}: {out:?}");
     }
-    let (home, bin) = (root.join("home/.aida"), root.join("tools"));
+    let (home, bin) = (root.with_file_name("home/.aida"), root.join("tools"));
     fs::create_dir_all(&home).unwrap();
     fs::create_dir_all(root.join(".aida")).unwrap();
     fs::create_dir_all(&bin).unwrap();
-    for dir in [&root, &root.join("home"), &home, &bin] {
+    for dir in [&root, &root.with_file_name("home"), &home, &bin] {
         fs::set_permissions(dir, fs::Permissions::from_mode(0o755)).unwrap();
     }
     let program = bin.join("aida-release(v2)");

@@ -479,7 +479,6 @@ fn story_4615_entry_errors_stay_with_their_job() {
     fx.personal(&format!(
         "{}[[schedule.jobs]]\nname = \"no-schedule\"\nextension = \"{p}\"\nproject = \"{r}\"\n\n\
          [[schedule.jobs]]\nname = \"both\"\ncommand = \"doctor\"\nextension = \"{p}\"\nproject = \"{r}\"\nevery = \"1d\"\n\n\
-         [[schedule.jobs]]\nname = \"stray\"\ncommand = \"doctor\"\nargs = [\"x\"]\nevery = \"1d\"\n\n\
          [[schedule.jobs]]\nname = \"no-project\"\nextension = \"{p}\"\nevery = \"1d\"\n\n\
          [[schedule.jobs]]\nname = \"typed\"\nextension = \"{p}\"\nargs = \"--report\"\nproject = \"{r}\"\nevery = \"1d\"\n",
         fx.job("ok", &prog, &fx.root),
@@ -491,7 +490,6 @@ fn story_4615_entry_errors_stay_with_their_job() {
     for (name, why) in [
         ("no-schedule", "needs a schedule"),
         ("both", "exactly one of"),
-        ("stray", "belong only to a job with `extension`"),
         ("no-project", "needs `project"),
         ("typed", "a list of strings"),
     ] {
@@ -537,4 +535,257 @@ fn story_4615_contained_write_set_misses_the_personal_aida_folder() {
             );
         }
     }
+}
+
+// ---- Round 2 -------------------------------------------------------------
+
+const PLAIN: &str =
+    "[[schedule.jobs]]\nname = \"plain\"\ncommand = \"doctor\"\nevery = \"1d\"\nenabled = true\n";
+
+impl Fx {
+    /// `aida` for the built-in jobs: appends its arguments to `aida-calls`.
+    fn fake_aida(&self) -> crate::kernel::test_aida_exe::Guard {
+        let path = self.bin.join("aida-fake");
+        let log = self.tmp.path().join("aida-calls");
+        crate::test_exec::write_executable(
+            &path,
+            format!("#!/bin/sh\necho \"$*\" >> '{}'\n", log.display()),
+        );
+        crate::kernel::test_aida_exe::set(path)
+    }
+
+    fn calls(&self) -> Vec<String> {
+        let log = std::fs::read_to_string(self.tmp.path().join("aida-calls")).unwrap_or_default();
+        let mut calls: Vec<String> = log.lines().map(String::from).collect();
+        calls.sort();
+        calls
+    }
+
+    /// The schedule file of the home folder `home`, an extension job `ext`
+    /// for `root` and the doctor job `plain`.
+    fn personal_in(&self, home: &Path, root: &Path) {
+        std::fs::create_dir_all(home.join(".aida")).unwrap();
+        let prog = self.program(&self.bin, "aida-ext");
+        let path = home.join(".aida").join(GLOBAL_SCHEDULE_FILE);
+        std::fs::write(&path, format!("{}{PLAIN}", self.job("ext", &prog, root))).unwrap();
+        chmod(&path, 0o644);
+    }
+
+    /// Through a real tick from `root`: the extension stays off with the
+    /// reason, the doctor job of the same file runs.
+    fn assert_not_personal(&self, root: &Path) {
+        let lines = tick(root, false, None).unwrap();
+        assert!(!self.ran("aida-ext"), "the extension started: {lines:?}");
+        assert_eq!(self.calls(), vec!["doctor"], "{lines:?}");
+        let rows = self.rows(root);
+        assert_eq!(row(&rows, "ext").problem.as_deref(), Some(NOT_PERSONAL));
+    }
+}
+
+/// `target` spelled relative to the current folder.
+fn relative(target: &Path) -> PathBuf {
+    let cwd = std::env::current_dir().unwrap();
+    let mut path: PathBuf = cwd.components().skip(1).map(|_| "..").collect();
+    path.push(target.strip_prefix("/").unwrap());
+    path
+}
+
+// a) AIDA_HOME relative: the file is not the person's own, whether it
+// resolves into the project or beside it.
+#[test]
+fn story_4615_relative_home_starts_nothing() {
+    for in_project in [true, false] {
+        let mut fx = fx();
+        let _aida = fx.fake_aida();
+        let home = if in_project {
+            fx.root.clone()
+        } else {
+            fx.home.clone()
+        };
+        fx.personal_in(&home, &fx.root);
+        let rel = relative(&home);
+        assert!(rel.is_relative() && rel.canonicalize().unwrap() == home);
+        fx._env.set_key("AIDA_HOME", &rel);
+        fx.assert_not_personal(&fx.root);
+    }
+}
+
+// b) ~/.aida/schedule.toml is a link to a file in the project.
+#[test]
+fn story_4615_linked_schedule_file_in_the_project_starts_nothing() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    fx.personal_in(&fx.root.join("in-repo"), &fx.root);
+    std::os::unix::fs::symlink(
+        fx.root.join("in-repo/.aida").join(GLOBAL_SCHEDULE_FILE),
+        fx.home.join(".aida").join(GLOBAL_SCHEDULE_FILE),
+    )
+    .unwrap();
+    fx.assert_not_personal(&fx.root);
+}
+
+// c) The call comes from a linked worktree: a file in the main checkout and
+// a file in the worktree are both refused.
+#[test]
+fn story_4615_linked_worktree_and_main_checkout_are_both_refused() {
+    for file_in_main in [true, false] {
+        let mut fx = fx();
+        let _aida = fx.fake_aida();
+        crate::test_git::commit_fixture(&fx.root);
+        let wt = fx.root.parent().unwrap().join("wt");
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(&fx.root)
+            .args(["worktree", "add", "-q", "-b", "wt"])
+            .arg(&wt)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        std::fs::create_dir_all(wt.join(".aida")).unwrap();
+        chmod(&wt, 0o755);
+        let home = if file_in_main {
+            fx.root.clone()
+        } else {
+            wt.clone()
+        };
+        fx.personal_in(&home, &wt);
+        chmod(&home.join(".aida"), 0o755);
+        fx._env.set_key("AIDA_HOME", &home);
+        fx.assert_not_personal(&wt);
+    }
+}
+
+// d) A home beside the project whose name starts the same: allowed.
+#[test]
+fn story_4615_home_beside_the_project_with_the_same_beginning_runs() {
+    let mut fx = fx();
+    let _aida = fx.fake_aida();
+    let home = fx.root.with_file_name("project-home");
+    fx.personal_in(&home, &fx.root);
+    chmod(&home, 0o755);
+    chmod(&home.join(".aida"), 0o755);
+    fx._env.set_key("AIDA_HOME", &home);
+    let lines = tick(&fx.root, false, None).unwrap();
+    assert!(fx.ran("aida-ext"), "{lines:?}");
+}
+
+// e) `args` / `project` on a job without `extension` are ignored, as on
+// main: the built-in runs with its own arguments.
+#[test]
+fn story_4615_old_jobs_ignore_args_and_project() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    fx.personal(
+        "[[schedule.jobs]]\nname = \"doc\"\ncommand = \"doctor\"\nargs = [\"x\"]\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"gc\"\ncommand = \"queue gc\"\nproject = \"y\"\nevery = \"1d\"\nenabled = true\n",
+    );
+    let rows = fx.rows(&fx.root);
+    for name in ["doc", "gc"] {
+        assert_eq!(row(&rows, name).problem, None, "{name}");
+    }
+    let lines = tick(&fx.root, false, None).unwrap();
+    assert_eq!(fx.calls(), vec!["doctor", "queue gc"], "{lines:?}");
+}
+
+// f) `aida schedule run <job>` of an extension takes the tick lock before it
+// reads the state; a built-in job's run does not.
+#[test]
+fn story_4615_named_run_takes_the_tick_lock() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    fx.personal_in(&fx.home, &fx.root);
+    let run = |job: &str| {
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "schedule", "run", job])
+            .unwrap();
+        let inner = &cli.command.registered::<ScheduleArgs>().inner;
+        handle_schedule_command(inner, &fx.root.join(".aida-store"), None)
+    };
+    let lock = try_tick_lock(&fx.root).unwrap().unwrap();
+    // Unreadable on purpose: the lock comes first, so it is never read.
+    std::fs::write(state_path(&fx.root), "not json").unwrap();
+    let err = run("ext").unwrap_err();
+    assert_eq!(format!("{err:#}"), "another tick is already running");
+    assert!(!fx.ran("aida-ext"));
+    assert_eq!(
+        std::fs::read_to_string(state_path(&fx.root)).unwrap(),
+        "not json"
+    );
+    assert!(events::read_all(&fx.root).is_empty());
+    assert!(schedule_ledger::load(&store_root(&fx.root), "ext").is_none());
+    save_state(&fx.root, &ScheduleState::default()).unwrap();
+    run("plain").unwrap();
+    assert_eq!(fx.calls(), vec!["doctor"]);
+    drop(lock);
+    run("ext").unwrap();
+    assert!(fx.ran("aida-ext"));
+}
+
+// g) A repository entry without a cadence is shown as not allowed.
+#[test]
+fn story_4615_repository_entry_without_cadence_is_not_allowed() {
+    let fx = fx();
+    let prog = fx.program(&fx.bin, "aida-nocad");
+    fx.repo(&format!(
+        "[[schedule.jobs]]\nname = \"nocad\"\nextension = \"{}\"\nproject = \"{}\"\n",
+        prog.display(),
+        fx.root.display()
+    ));
+    let rows = fx.rows(&fx.root);
+    let r = row(&rows, "nocad");
+    assert_eq!(r.status, "invalid");
+    assert_eq!(r.problem.as_deref(), Some(NOT_ALLOWED));
+}
+
+// h) An extension named `landing-health-guard`: its first timeout writes
+// the failure event and reaches the guard's route.
+#[test]
+fn story_4615_extension_named_like_the_guard_reports_its_first_timeout() {
+    let fx = fx();
+    let prog = fx.program(&fx.bin, "aida-guard");
+    fx.personal(&fx.job("landing-health-guard", &prog, &fx.root));
+    fx.repo(
+        "[[schedule.jobs]]\nname = \"landing-health-guard-route\"\nseats = [\"advisor\"]\non = [\"CronJobFailed:landing-health-guard\"]\nprompt = \"look\"\nenabled = true\n",
+    );
+    tick(&fx.root, false, None).unwrap();
+    let tasks = load_registry(&fx.root).unwrap().unwrap().tasks;
+    let task = tasks
+        .iter()
+        .find(|t| t.name == "landing-health-guard")
+        .unwrap();
+    let mut state = load_state(&fx.root).unwrap();
+    let timed_out = TaskOutcome {
+        status: TIMEOUT_EXIT_STATUS,
+        stdout: String::new(),
+        stderr: "timed out: landing-health-guard did not complete within 120s (killed)".into(),
+    };
+    record_outcome_local(&fx.root, &mut state, task, Utc::now(), &timed_out, None);
+    let failed = events::read_all(&fx.root).into_iter().any(|e| {
+        matches!(&e.kind, EventKind::CronJobFailed { job, .. } if job == "landing-health-guard")
+    });
+    assert!(failed, "no CronJobFailed for the first timeout");
+    state.last_tick_at = state.last_tick_at.map(|t| t - Duration::minutes(5));
+    save_state(&fx.root, &state).unwrap();
+    let lines = tick(&fx.root, false, None).unwrap();
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("schedule tick: landing-health-guard-route due")),
+        "{lines:?}"
+    );
+}
+
+// h) An extension named `shift tick` gets no phase trace.
+#[test]
+fn story_4615_extension_named_shift_tick_gets_no_phase_trace() {
+    let fx = fx();
+    let prog = fx.program(&fx.bin, "aida-shift");
+    fx.personal(&fx.job("shift tick", &prog, &fx.root));
+    let task = load_registry(&fx.root).unwrap().unwrap().tasks.remove(0);
+    let env = aida_core::exec_context::Environment::capture();
+    let ext = task.extension.as_ref().unwrap();
+    let out = run_extension(&fx.root, &task, ext, &env, SCHEDULED_COMMAND_TIMEOUT);
+    assert_eq!(out.status, 0, "{out:?}");
+    let seen = std::fs::read_to_string(fx.out("aida-shift").with_extension("env")).unwrap();
+    assert!(!seen.contains(crate::shift::PHASE_TRACE_ENV), "{seen}");
 }
