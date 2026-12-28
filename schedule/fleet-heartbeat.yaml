@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T10:59:04.735559319Z
+last_run: 2026-12-28T12:07:25.141701424Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 4 lanes on dell1 with fresh logs, both seats answer, disk 99G/205G, no failed services
-due_since: 2026-12-28T11:59:21.015028498Z
-due_reason: every 1h
+note: 4 lanes with fresh logs, both seats answer, memory on dell1 calm again after one hand compile was killed
