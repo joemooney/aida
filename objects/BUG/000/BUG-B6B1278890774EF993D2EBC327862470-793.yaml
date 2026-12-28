@@ -1,0 +1,36 @@
+id: 01a2bc77-1561-7f00-80a7-6496afce556c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-793
+agreed_id: BUG-3070
+title: A lane start refused before the lease leaves the spec in progress, and the next start is refused because of that
+description: |
+  ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913), seen once there.
+
+  ## What happens
+  1. `aida queue work` for an implementer lane is refused before the lane begins ("branch is held by a contained seat's private clone"). No lane runs and no lease exists, but the status of the spec has already gone from approved to in-progress.
+  2. After the old seat is ended, the next start is refused: "InProgress but no local lease holds it". Somebody has to set the status back by hand.
+
+  The rollback of TASK-2807 takes back the folder and the lease of a launch that failed. The status is not named there.
+
+  ## Acceptance Criteria
+  - [ ] A start that is refused before a lease exists leaves the spec in the status it had, also in the shared store.
+  - [ ] After the reason of the refusal is gone, the same command starts the lane without `--force-claim` and without an edit by hand.
+  - [ ] If somebody else changed the status in between, it is not overwritten.
+  - [ ] A lane that has begun is not affected.
+
+  ## Hint
+  Preferred: change the status only after the lease exists. If another place needs the earlier order, give the status back in the same rollback. First look where the status is written for each caller of the pickup (drain, `queue work`, dispatch); not reproduced here yet.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T11:44:10.593853353Z
+modified_at: 2026-12-28T11:44:10.593853353Z
+req_type: Bug
+filed_at:
+  code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a825dba8299
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
