@@ -30,7 +30,7 @@ fn local_parts_accept_hex_and_registered_nodes_only() {
 }
 
 #[test]
-fn floors_take_specs_blocks_spent_shared_blocks_and_counters() {
+fn story_4648_floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     let mut a = Requirement::new("a".into(), String::new());
     a.spec_id = Some("STORY-40".into());
     let mut b = Requirement::new("b".into(), String::new());
@@ -60,6 +60,8 @@ fn floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     blocks.blocks.push(block("*", 2001, 3000, 2011));
     let f = type_floors(&[a, b], &blocks, &counters);
     assert_eq!(f["STORY"], 2010);
+    assert_eq!(f["BUG"], 2010);
+    assert_eq!(f["TASK"], 2010);
 }
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ace15a08 | ai:claude

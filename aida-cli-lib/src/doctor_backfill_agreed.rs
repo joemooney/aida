@@ -214,24 +214,10 @@ pub(crate) fn type_floors(
             }
         }
     }
-    let mut shared = 0u64;
-    for b in &blocks.blocks {
-        if b.type_prefix == aida_core::IdCounterScope::GLOBAL_TYPE_PREFIX {
-            if b.next > b.range_start {
-                shared = shared.max(u64::from((b.next - 1).min(b.range_end)));
-            }
-        } else {
-            raise(&b.type_prefix, u64::from(b.range_end));
-        }
-    }
     for (typ, n) in &counters.counters {
         raise(typ, u64::from(*n));
     }
-    if shared > 0 {
-        for v in floor.values_mut() {
-            *v = (*v).max(shared);
-        }
-    }
+    blocks.raise_floors(&mut floor);
     floor
 }
 
@@ -609,12 +595,7 @@ pub(crate) fn hub_claim_floor(store_root: &Path, type_prefix: &str) -> Result<u3
 // trace:STORY-B6B1278890774EF993D2EBC327862470-170 | ai:claude
 fn raise_for_granted_pools(store_root: &Path, floors: &mut BTreeMap<String, u64>) -> Result<()> {
     let pools = aida_core::allocation_lineage::PoolRegistry::load(store_root)?;
-    for p in pools.pools.iter().filter(|p| p.parent_pool_id.is_some()) {
-        let e = floors
-            .entry(p.type_prefix.to_ascii_uppercase())
-            .or_insert(0);
-        *e = (*e).max(u64::from(p.range_end));
-    }
+    pools.raise_floors(floors);
     Ok(())
 }
 

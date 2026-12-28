@@ -192,6 +192,41 @@ impl Fixture {
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.acdb02e1 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ac5e9c08 | ai:claude
 #[test]
+fn story_4648_gate_then_add_from_own_block() {
+    let f = Fixture::new();
+    assert!(f.add("pending").status.success());
+    f.aida_ok(&["node", "enroll-root"]);
+    let node = aida_core::work_binding::load(&f.store)
+        .unwrap()
+        .unwrap()
+        .node_id;
+    let registry = f.store.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(registry.join("agreed_counters.toml"), "STORY = 3300").unwrap();
+    fs::write(registry.join("blocks.yaml"), format!(
+        "blocks:\n- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 3283\n  range_end: 3382\n  next: 3350\n  allocated_at: 2026-01-01T00:00:00Z\n"
+    )).unwrap();
+    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
+    let out = f
+        .command(false, &["db", "merge-gate"])
+        .env("AIDA_USER", "t105")
+        .env("AIDA_SESSION_GRANT", &grant)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        f.by_title("pending").agreed_id.as_deref(),
+        Some("STORY-3383")
+    );
+    let out = f.add("from block");
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        f.by_title("from block").agreed_id.as_deref(),
+        Some("STORY-3350")
+    );
+}
+
+#[test]
 fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
     let f = Fixture::new();
 

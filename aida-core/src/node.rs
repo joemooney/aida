@@ -865,10 +865,31 @@ pub(crate) fn dispense_lock_held() -> bool {
 }
 
 impl BlockRegistry {
+    /// Include every typed reservation and the dispensed part of shared blocks.
+    // trace:STORY-4648 | ai:codex
+    pub fn raise_floors(&self, floor: &mut std::collections::BTreeMap<String, u64>) {
+        let mut shared = 0u64;
+        for b in &self.blocks {
+            if b.type_prefix == crate::IdCounterScope::GLOBAL_TYPE_PREFIX {
+                if b.next > b.range_start {
+                    shared = shared.max(u64::from((b.next - 1).min(b.range_end)));
+                }
+            } else {
+                let end = floor.entry(b.type_prefix.to_ascii_uppercase()).or_default();
+                *end = (*end).max(u64::from(b.range_end));
+            }
+        }
+        if shared > 0 {
+            for v in floor.values_mut() {
+                *v = (*v).max(shared);
+            }
+        }
+    }
+
     /// Load from a YAML file. Returns an empty registry if the file does not exist.
     #[cfg(feature = "native")]
     pub fn load(path: &Path) -> anyhow::Result<Self> {
-        if !path.exists() {
+        if !path.try_exists()? {
             return Ok(Self::default());
         }
         // Read through `read_atomic`: a concurrent `aida add` writer may be
