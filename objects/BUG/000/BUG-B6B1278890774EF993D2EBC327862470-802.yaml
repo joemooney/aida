@@ -15,12 +15,12 @@ description: |-
 
   ## Limits
   - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:06:35.731885873Z
+modified_at: 2026-12-28T22:15:45.836960904Z
 req_type: Bug
 comments:
 - id: 01a2be70-9a0b-7793-9b07-1925bcbba1bc
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-28T22:06:35.731885873Z
   session_id: 01a2be74942c
   harness_version: codex-cli 0.167.0
+- id: 01a2beb9-51ac-7c91-8716-631cb637f63f
+  author: aida-publication-done
+  content: Implementer push 76d5433abccc declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T22:15:45.836960400Z
+  modified_at: 2026-12-28T22:15:45.836960400Z
+  session_id: 01a2be74942c
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
@@ -76,6 +82,14 @@ history:
   session_id: 01a2be74942c
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2beb9-51ac-7c91-8716-63054d99f557
+  author: aida-publication-done
+  timestamp: 2026-12-28T22:15:45.836958942Z
+  session_id: 01a2be74942c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
