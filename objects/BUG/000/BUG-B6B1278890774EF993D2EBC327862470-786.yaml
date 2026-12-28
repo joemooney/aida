@@ -35,10 +35,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T14:36:57.903463111Z
+modified_at: 2026-12-28T14:41:41.967181005Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:216ba677
 - deferred-comment:finding-hash:297fd764
+- deferred-comment:finding-hash:2a791c8e
+- deferred-comment:finding-hash:3f7207f7
+- deferred-comment:finding-hash:6240aaac
+- deferred-comment:finding-hash:8100ec45
 - deferred-comment:finding-hash:8fec9f59
 relationships:
 - rel_type:
@@ -249,6 +254,66 @@ comments:
   created_at: 2026-12-28T14:36:57.903458001Z
   modified_at: 2026-12-28T14:36:57.903458001Z
   session_id: 01a2bcd85cdd
+- id: 01a2bd19-99ae-7c52-9a25-697b7de0b6bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8100ec45
+
+    from-review:BUG-3063
+    Reviewed sha: d942bc555c2cea194fa2b8de8117fddc679322ba
+
+    BUG-3063 ac9d2c21. The first list at task_1527_refresh_worker.rs:168 checks only success. A stale result with a missing label would pass. Hold the rebuild until the first nonterminal list returns and check the stale note when the repaired row is absent, then release the worker and check recovery.
+  created_at: 2026-12-28T14:41:41.294231478Z
+  modified_at: 2026-12-28T14:41:41.294231478Z
+  session_id: 01a2bd16867e
+- id: 01a2bd19-9a5c-7863-a3ce-1fd4a81c340e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a791c8e
+
+    from-review:BUG-3063
+    Reviewed sha: d942bc555c2cea194fa2b8de8117fddc679322ba
+
+    BUG-3063. Both new tests leave the cache fresh by the final check. Reverting only refresh_worker.rs:81 to the HEAD-only check would pass them. Use a controlled repair or redo change after the rebuild load and assert that the request survives at the same HEAD and a second pass clears it.
+  created_at: 2026-12-28T14:41:41.468144918Z
+  modified_at: 2026-12-28T14:41:41.468144918Z
+  session_id: 01a2bd16867e
+- id: 01a2bd19-9b01-7d02-9c0c-d05841767d98
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f7207f7
+
+    from-review:BUG-3063
+    Reviewed sha: d942bc555c2cea194fa2b8de8117fddc679322ba
+
+    BUG-3063. The worker log count at task_1527_refresh_worker.rs:188–200 can fail on a correct run. The first list can start several workers. A delayed sibling can append AlreadyFresh between the two counts, since cache_cmd.rs:621–629 logs after the refresh flock is released. Conversely, a new worker can log after the final count. Observe spawns attributable to the final list directly, or isolate it from outstanding workers.
+  created_at: 2026-12-28T14:41:41.633865785Z
+  modified_at: 2026-12-28T14:41:41.633865785Z
+  session_id: 01a2bd16867e
+- id: 01a2bd19-9bab-7722-bad0-84ad1cd7cf48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6240aaac
+
+    from-review:BUG-3063
+    Reviewed sha: d942bc555c2cea194fa2b8de8117fddc679322ba
+
+    BUG-b6b1278890774ef993d2ebc327862470-786.ac841c67. The supplied untraced list includes custom-status reporting. The diff has no report assertion. Add coverage connecting a repaired custom-status spec to the report after detached refresh, or trace the existing report regression to this criterion.
+  created_at: 2026-12-28T14:41:41.803051414Z
+  modified_at: 2026-12-28T14:41:41.803051414Z
+  session_id: 01a2bd16867e
+- id: 01a2bd19-9c4f-7942-844b-8135b78a89f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:216ba677
+
+    from-review:BUG-3063
+    Reviewed sha: d942bc555c2cea194fa2b8de8117fddc679322ba
+
+    BUG-b6b1278890774ef993d2ebc327862470-786.acae1876. The supplied untraced list includes the 10,000-spec warm path. The diff has no warm-cache file-open assertion. Extend the existing 10,000-row fixture to check the worker's AlreadyFresh path and count spec opens, including skipped-file probes.
+  created_at: 2026-12-28T14:41:41.967177354Z
+  modified_at: 2026-12-28T14:41:41.967177354Z
+  session_id: 01a2bd16867e
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
