@@ -10,7 +10,7 @@ description: |
   Counted before a repair: nothing in this repository uses the command, nothing here writes the decision files, no remote of this project has the ref, and no release contains the command (added 2026-12-06, after v0.17.0). The review page that needs it lives in aida-review-workbench with its own copy of the code. So the command is removed instead of repaired.
 
   ## Acceptance Criteria
-  - [ ] `aida review sync` and the code that only it uses are gone; `git_common_dir` stays for its other caller.
+  - [x] `aida review sync` and the code that only it uses are gone; `git_common_dir` stays for its other caller.
   - [x] Help, the command snapshot, the output format audit and the guard lists no longer name it; no baseline is raised.
   - [x] The other `aida review` commands behave as before.
   - [x] No ref and no file of a user is deleted or changed.
@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:57:57.237681257Z
+modified_at: 2026-12-28T03:34:38.935164099Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:bba41b59
@@ -277,6 +277,46 @@ history:
 
       ## Acceptance Criteria
       - [ ] `aida review sync` and the code that only it uses are gone; `git_common_dir` stays for its other caller.
+      - [x] Help, the command snapshot, the output format audit and the guard lists no longer name it; no baseline is raised.
+      - [x] The other `aida review` commands behave as before.
+      - [x] No ref and no file of a user is deleted or changed.
+      - [x] The pull request names every caller found and the number of lines removed.
+
+      ## Limits, chosen on purpose
+      - No placeholder text for the old command: it was never released.
+      - The same lines in aida-review-workbench are handled there.
+- id: 01a2bab6-e857-70e1-882f-b28b90a0b710
+  author: joe
+  timestamp: 2026-12-28T03:34:38.935153495Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 16:32): reported by the advisor of aida-review-workbench (ho-1d3af7d9), confirmed by reading aida-cli-lib/src/review_hub.rs.
+
+      `aida review sync --push` puts local review files under a name built from report and author. If the shared ref already has a file of that name with other content, it is replaced, and the push reports success.
+
+      Counted before a repair: nothing in this repository uses the command, nothing here writes the decision files, no remote of this project has the ref, and no release contains the command (added 2026-12-06, after v0.17.0). The review page that needs it lives in aida-review-workbench with its own copy of the code. So the command is removed instead of repaired.
+
+      ## Acceptance Criteria
+      - [ ] `aida review sync` and the code that only it uses are gone; `git_common_dir` stays for its other caller.
+      - [x] Help, the command snapshot, the output format audit and the guard lists no longer name it; no baseline is raised.
+      - [x] The other `aida review` commands behave as before.
+      - [x] No ref and no file of a user is deleted or changed.
+      - [x] The pull request names every caller found and the number of lines removed.
+
+      ## Limits, chosen on purpose
+      - No placeholder text for the old command: it was never released.
+      - The same lines in aida-review-workbench are handled there.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 16:32): reported by the advisor of aida-review-workbench (ho-1d3af7d9), confirmed by reading aida-cli-lib/src/review_hub.rs.
+
+      `aida review sync --push` puts local review files under a name built from report and author. If the shared ref already has a file of that name with other content, it is replaced, and the push reports success.
+
+      Counted before a repair: nothing in this repository uses the command, nothing here writes the decision files, no remote of this project has the ref, and no release contains the command (added 2026-12-06, after v0.17.0). The review page that needs it lives in aida-review-workbench with its own copy of the code. So the command is removed instead of repaired.
+
+      ## Acceptance Criteria
+      - [x] `aida review sync` and the code that only it uses are gone; `git_common_dir` stays for its other caller.
       - [x] Help, the command snapshot, the output format audit and the guard lists no longer name it; no baseline is raised.
       - [x] The other `aida review` commands behave as before.
       - [x] No ref and no file of a user is deleted or changed.
