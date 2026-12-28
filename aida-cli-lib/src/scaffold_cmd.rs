@@ -1661,7 +1661,6 @@ fn render_unified_diff(expected: &str, actual: &str, context_lines: usize) {
     }
 }
 
-// trace:FR-0315 | ai:claude:high
 #[cfg(test)]
 #[path = "tests/bug_aster001_scaffold_seed_tests.rs"]
 mod bug_aster001_scaffold_seed_tests;

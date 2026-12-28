@@ -54,8 +54,7 @@ use uuid::Uuid;
 pub(crate) mod leases_args;
 pub(crate) use leases_args::*;
 
-// trace:TASK-714
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, ts_rs::TS)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct SessionLease {
     /// Versioned cooperative holder evidence; absent/refused captures retain legacy policy.
     // trace:STORY-2537 trace:BUG-2458 | ai:codex

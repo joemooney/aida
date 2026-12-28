@@ -33,8 +33,7 @@ use serde::{Deserialize, Serialize};
 /// ledger: STORY-325 adds derived fields (classification, escalation reason,
 /// outcome) without breaking these. `resolution_path` starts at `"punted"`
 /// and STORY-325's analysis layer is what later records how it resolved.
-// trace:TASK-714
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, ts_rs::TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PuntRecord {
     /// When the punt was raised.
     pub timestamp: DateTime<Utc>,

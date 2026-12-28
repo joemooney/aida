@@ -52,7 +52,6 @@ sha2 = "0.10"  # For PIN hashing
 # trace:TASK-3325 | ai:codex — 0.4.8 is quarantined by the work mirror.
 ctutils = "=0.4.7"
 
-ts-rs = { version = "12.0.1", features = ["uuid-impl", "chrono-impl", "no-serde-warnings", "serde-json-impl"] }
 
 
 # Native-only dependencies (optional)

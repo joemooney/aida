@@ -1621,10 +1621,6 @@ schedule tick	Write	false	false	false
 schedule tick --hook	Write	false	false	false
 schedule uninstall-cron	Write	false	false	false
 schedule uninstall-systemd	Write	false	false	false
-schema	Read	false	false	false
-schema --all	Read	false	false	false
-schema --explain	Read	false	false	false
-schema --json	Read	false	false	false
 search --all TASK-1	Read	false	false	false
 search --archived TASK-1	Read	false	false	false
 search --case-sensitive TASK-1	Read	false	false	false

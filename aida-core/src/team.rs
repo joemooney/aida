@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::node::NodeRegistry;
 
@@ -658,7 +657,7 @@ fn canon(path: &Path) -> String {
 
 /// A team member for the dashboard: one row per **person identity**, with the
 /// person's registered clones grouped together. trace:STORY-648 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TeamMemberDto {
     /// The person's identity — the **person key** that roles / queues /
@@ -693,7 +692,7 @@ pub struct TeamMemberDto {
 
 /// A cross-clone coordination claim for the dashboard. Read-side mirror of the
 /// aida-cli `Claim`; the on-disk TOML shape is identical. trace:STORY-648
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CoordinationClaimDto {
     /// `"lease"` (a leased spec/worktree scope), `"drain"`, or `"solo"`.
