@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T15:45:16.373257454Z
+modified_at: 2026-12-28T16:18:14.533805805Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -334,6 +334,13 @@ comments:
   modified_at: 2026-12-28T15:45:16.373257454Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd72-04c9-74e0-9028-20dd89411f12
+  author: joe
+  content: |
+    LIMIT (advisor, 2026-12-28 09:20), named by slice 3 and accepted for it: the root clone's own claim for a type nobody has used yet can still start inside the root's own shared `*` block, because its floor looks only at blocks of the same type. Both ranges belong to one clone, and numbers in use are skipped, so no second spec gets a number today. Slice 4 makes the number the file name: its brief answers whether the check for an existing file is enough for this case, or whether the root's claim must clear the shared block too, with a test for exactly this order: used `*` block, first claim of a new type, two adds.
+  created_at: 2026-12-28T16:18:14.533805805Z
+  modified_at: 2026-12-28T16:18:14.533805805Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
