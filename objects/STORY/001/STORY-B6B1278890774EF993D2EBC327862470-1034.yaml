@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T11:08:55.612716901Z
+modified_at: 2026-12-28T11:09:28.748643815Z
 req_type: Story
 tags:
 - architecture
@@ -2556,6 +2556,15 @@ comments:
   modified_at: 2026-12-28T11:08:55.612716901Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bc57-5446-7c53-bdae-b4f90fb60eb8
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 04:09): `aida schema`, the MCP tool and resources of the same name, and the type generator ts-rs leave the core together, without a replacement. After that `--server` (does nothing) and `aida user-guide` (opens an outdated page).
+    Why: no caller was found in five repositories, scripts, hooks or schedules; the last call of the command was on 2026-10-18, and agents never called the tool. The generator costs seconds in every build after a change to the data model.
+    Source: the sketch in the comment 01a2bc56.
+  created_at: 2026-12-28T11:09:28.748643815Z
+  modified_at: 2026-12-28T11:09:28.748643815Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
