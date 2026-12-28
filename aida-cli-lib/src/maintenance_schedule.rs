@@ -702,7 +702,8 @@ fn inside_checkout(file: &Path, project_root: &Path) -> bool {
         .canonicalize()
         .unwrap_or_else(|_| project_root.to_path_buf());
     let has_git = |dir: &Path| dir.join(".git").symlink_metadata().is_ok();
-    let project = has_git(&root).then(|| common_dir(&root));
+    // The project may be a folder inside a repository: `common_dir` climbs.
+    let project = root.ancestors().any(has_git).then(|| common_dir(&root));
     if file.starts_with(&root) || matches!(project, Some(Err(_))) {
         return true;
     }

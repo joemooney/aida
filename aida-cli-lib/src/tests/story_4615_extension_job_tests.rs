@@ -728,6 +728,31 @@ fn story_4615_command_refuses_a_file_in_a_linked_worktree() {
     }
 }
 
+// The project is a folder inside a repository, without a `.git` of its own:
+// a file elsewhere in that repository, or in a linked worktree of it, is not
+// the person's own either.
+#[test]
+fn story_4615_project_in_a_subfolder_refuses_the_rest_of_its_repository() {
+    for in_worktree in [false, true] {
+        let mut fx = fx();
+        let _aida = fx.fake_aida();
+        crate::test_git::commit_fixture(&fx.root);
+        let wt = fx.linked_worktree();
+        let home = if in_worktree { wt } else { fx.root.clone() }.join("other");
+        fx.root = fx.root.join("sub");
+        std::fs::create_dir_all(fx.root.join(".aida")).unwrap();
+        fx.personal_in(&home, &fx.root);
+        chmod(&home, 0o755);
+        chmod(&home.join(".aida"), 0o755);
+        fx._env.set_key("AIDA_HOME", &home);
+        fx.command(&["tick"]).unwrap();
+        assert!(!fx.ran("aida-ext"), "in_worktree: {in_worktree}");
+        assert_eq!(fx.calls(), vec!["doctor"], "in_worktree: {in_worktree}");
+        let rows = fx.rows(&fx.root);
+        assert_eq!(row(&rows, "ext").problem.as_deref(), Some(NOT_PERSONAL));
+    }
+}
+
 // What was checked is what is read: a link that is turned to a file of the
 // project between the check and the reading brings in none of its jobs.
 #[test]
