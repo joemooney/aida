@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T21:01:58.701418213Z
+modified_at: 2026-12-28T22:06:35.731885873Z
 req_type: Bug
 comments:
 - id: 01a2be70-9a0b-7793-9b07-1925bcbba1bc
@@ -37,6 +37,22 @@ comments:
   modified_at: 2026-12-28T20:56:19.653622762Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2beb1-04ad-7760-b572-9e793e836ea8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae and the native seat diff against it. The merge-base diff was empty before the pending edits. The three tracked files cover the full change.
+
+    AC1: [evidence: behavioral-test] aida-core/src/git_ops.rs:2066 and :14386–14421 recognize Git 2.17, 2.43 and 2.51. The real bare remote at :14500 moves the ref and verifies the typed result and the bool wrapper. The allocation retry pulls under the existing lock and rechecks collisions before its next attempt.
+    AC2: [evidence: behavioral-test] aida-core/src/git_ops.rs:14424–14496 checks the hook quotes, protection and permission precedence, malformed hashes, file and directory conflicts and both mixed-status orders. All seven fault switches triggered the expected failures.
+    AC3: [evidence: behavioral-test] aida-cli/tests/story_164_single_hub.rs:1138 verifies four distinct published IDs including the two parallel adds. The fixture now claims enough IDs to avoid an early refill and excludes local state and lock files so the real rebase starts clean.
+
+    Probes checked case-sensitive Git markers against the existing case-insensitive protection checks, spaces versus tabs, CRLF, padded remote errors, shortened ref names and suffix boundaries, missing and multiple statuses and quoted hook output. No existing test was weakened. The classification grants no authority. The remaining ambiguity is that Git may abbreviate different refs to the same suffix. The required suffix comparison can only use the information Git emitted.
+  created_at: 2026-12-28T22:06:35.731885873Z
+  modified_at: 2026-12-28T22:06:35.731885873Z
+  session_id: 01a2be74942c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe

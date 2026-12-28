@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:54:37.859587898Z
+modified_at: 2026-12-28T22:12:12.635184250Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -211,6 +211,26 @@ comments:
   modified_at: 2026-12-28T20:52:35.721232331Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2beb6-114a-7c12-b7ee-d92aa99d6c9d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD b632096e07ad0d7fc8b5ac982c8eae657bdb4b1c, origin/main...HEAD and the pending native diff. No untracked source files. The host creates the publication commit.
+
+    AC1 [evidence: behavioral-test] maintenance_schedule.rs lines 2486, 2532 and 3138, bug_3076_dispatch_delivery_and_listings checks schedule due, launch, pickup prefix and awaiting. bug_3076_watch_interval at maintenance_schedule_tests.rs line 4788 checks the actual watch output and CronJobFired. Pickup coverage ends at the rendered prompt.
+    AC2 [evidence: behavioral-test] maintenance_schedule.rs line 2561, the dispatch test checks the waiting condition and next due time in text and JSON for status and list.
+    AC3 [evidence: behavioral-test] schedule_predicate.rs line 264 and maintenance_schedule_tests.rs line 4410, the dispatch test exercises a valid mandate with the cache blocked, including the tick. The four-field truth table checks both sides of AND and OR.
+    AC4 [evidence: behavioral-test] maintenance_schedule.rs lines 4411 and 4436, bug_3076_unavailable_cache_is_unknown and bug_3076_failed_reads_are_unknown check failed opens, failed reads and count diagnostics. Real status startup fails before run_schedule at git_backend_cmd.rs line 1962. The signed brief leaves this to the advisor.
+    AC5 [evidence: behavioral-test] maintenance_schedule.rs lines 1838 and 2522, bug_3076_flagged_until_done and bug_3076_when_episode_survives_unknown check delivery and debouncing. The latter checks an independent interval during the failed read.
+    AC6 [evidence: behavioral-test] maintenance_schedule_tests.rs line 4713 checks no early read and one union for eligible jobs with fixed quiet hours. Round 1 medians on the warm 5,000-spec copy were 28.1 to 25.5 ms for an unconditional job and 27.1 to 52.8 ms for idle.
+
+    I checked the shared parser and field names, TOML predicates, text and JSON diagnostics, zero, one and multiple jobs, queue errors and a replaced store head. The existing ledger check still precedes evaluation. The operator route retains its seat and headless check. No new grant or authority path. The seven temporary faults each produced a red test. The restored patch matched by cmp. The fast gate caught a fixture Git call and I switched it to test_git::git_command.
+
+    Residual issue at statusbar_cmd.rs line 306. The real statusbar --plain startup opened a backend and showed two jobs where the stale-cache notice hid them. The signed file list covers the shared reader, which passed with a pinned snapshot, and excludes this startup. The command still needs a non-refreshing open. I am reporting that gap for the advisor.
+  created_at: 2026-12-28T22:12:12.635184250Z
+  modified_at: 2026-12-28T22:12:12.635184250Z
+  session_id: 01a2be6ec092
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
