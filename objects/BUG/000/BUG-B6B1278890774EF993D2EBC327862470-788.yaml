@@ -25,7 +25,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T04:19:32.917209146Z
+modified_at: 2026-12-28T04:32:16.864814873Z
 req_type: Bug
 comments:
 - id: 01a2babe-b13d-7e21-af2f-b17b2a9233b4
@@ -53,6 +53,12 @@ comments:
   created_at: 2026-12-28T04:19:32.917209146Z
   modified_at: 2026-12-28T04:19:32.917209146Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2baeb-abe0-77c1-89b9-53c9eea79bf3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3065-write-asks` at head `0c523f2c17eda4dfc3cf6b7c67286510a67fd7eb`.'
+  created_at: 2026-12-28T04:32:16.864811193Z
+  modified_at: 2026-12-28T04:32:16.864811193Z
+  session_id: 01a2ba7ae68a
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
   author: joe
