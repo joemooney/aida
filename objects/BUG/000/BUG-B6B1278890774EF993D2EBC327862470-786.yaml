@@ -30,12 +30,12 @@ description: |
   The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
   - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
   - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T14:24:24.749106738Z
+modified_at: 2026-12-28T14:34:43.850040452Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -225,6 +225,12 @@ comments:
   modified_at: 2026-12-28T14:24:24.749106738Z
   session_id: 01a2bcd85cdd
   harness_version: codex-cli 0.167.0
+- id: 01a2bd13-3b0a-7e83-bc40-444694b01754
+  author: aida-publication-done
+  content: Implementer push d942bc555c2c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T14:34:43.850039863Z
+  modified_at: 2026-12-28T14:34:43.850039863Z
+  session_id: 01a2bcd85cdd
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
@@ -481,6 +487,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bd13-3b0a-7e83-bc40-4434a95ba63b
+  author: aida-publication-done
+  timestamp: 2026-12-28T14:34:43.850037876Z
+  session_id: 01a2bcd85cdd
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
