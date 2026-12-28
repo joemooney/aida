@@ -19,12 +19,12 @@ description: |
   ## Limits, chosen on purpose
   - No placeholder text for the old command: it was never released.
   - The same lines in aida-review-workbench are handled there.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-27T23:39:42.028579307Z
+modified_at: 2026-12-28T00:28:18.902802163Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -89,6 +89,13 @@ history:
       ## Limits, chosen on purpose
       - No placeholder text for the old command: it was never released.
       - The same lines in aida-review-workbench are handled there.
+- id: 01a2ba0c-5056-7b62-896f-e1d46ebacb53
+  author: aida-session-start
+  timestamp: 2026-12-28T00:28:18.902801380Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
