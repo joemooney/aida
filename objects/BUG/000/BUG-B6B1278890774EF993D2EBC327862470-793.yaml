@@ -24,8 +24,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T11:44:10.593853353Z
+modified_at: 2026-12-28T12:03:51.862560163Z
 req_type: Bug
+comments:
+- id: 01a2bc89-1dcf-7ec2-b142-cb2875a77d31
+  author: joe
+  content: |
+    Reading on main (650084b8485), not yet proven by a run: `aida queue work` writes in-progress only after its lease exists and takes it back when the launch fails. `aida queue rework ... --work` writes in-progress first and then calls `queue work`; a refusal there leaves exactly the reported state. The reporting project has been asked for the two commands. If it was the rework, the repair is small: keep the status claimable until `queue work` has its lease.
+  created_at: 2026-12-28T12:03:51.862560163Z
+  modified_at: 2026-12-28T12:03:51.862560163Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 filed_at:
   code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
   branch: main
