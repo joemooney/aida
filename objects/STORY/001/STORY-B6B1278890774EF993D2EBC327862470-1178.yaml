@@ -617,6 +617,18 @@ comments:
     A reference merge (commit a825dba8299e, `(Refs STORY-4595)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T11:14:04.446168933Z
   modified_at: 2026-12-28T11:14:04.446168933Z
+- id: 01a2bd1c-9b18-7801-80bd-560afe9b2460
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cce6145c017 (PR 6685, slice "archive file", Refs only; deletes nothing).
+    Acceptance evidence: points 5, 6, 8, 9, 10, 11, 12, 15, 17 and the three small ones each have a behavioral test named story_4595_* through --list/--archive; every must-fail item of the brief was run as a mutation and turned its test red (list in the PR body). Final run: story_4595 + mailbox_purge + help_surface_matches_golden_snapshot + time_bound_flags_tests, 54 passed; check-ci-fast 50 gates passed; aida-ci-guards 58; gate/registry/env filters 83; umask real-binary test ok.
+    Probe findings: (1) GIT_WORK_TREE was thought harmless but a work tree above the store turns the pathspec into <prefix>/mailbox and the check passed; now tested. GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY fail closed (cannot inspect); GIT_INDEX_FILE and GIT_NAMESPACE checked by hand to have no effect on ls-tree HEAD. (2) Tests that set HOME or GIT_* now run in their own process; the first version broke a parallel fixture.
+    Residual risks: the report now reads the files of every old mail outside a fresh thread (to size threads), so an unsafe file of an old mail that stays makes the command refuse; thread size counts staying mail too (over-estimate, only smaller choice); euid comparison and not-found-only skipping have no test; the line-length estimate uses the selection's lines, while the readback limit enforces the written size.
+  created_at: 2026-12-28T14:44:58.264141245Z
+  modified_at: 2026-12-28T14:44:58.264141245Z
+  session_id: 01a2bc6985ad
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2bd1c-c148-7a72-bc66-ad5e7e3a3eac
   author: joe
   content: PR-6685 at cce6145c0171668c625059e2158e89c0e229b952 conflicts with the protected base; resolve the conflict before review
