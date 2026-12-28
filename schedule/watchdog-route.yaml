@@ -1,7 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-27T23:23:46.401264480Z
+last_run: 2026-12-28T11:53:51.314164952Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
+note: 'product seat 15 compactions (limit 14): works exactly, three repairs in hand; handoff refresh asked, switch at a quiet moment'
