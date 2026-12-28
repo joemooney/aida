@@ -99,7 +99,7 @@ fn a_person_alert_to_an_unseated_operator_is_seen_by_every_reader() {
         root,
         None,
         &facts,
-        &crate::mailbox_view::passive_limits(),
+        &crate::mailbox_view::tests::passive_limits_with_wide_deadline(),
         None,
     );
     if mail.unread != 1 {

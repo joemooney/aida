@@ -139,7 +139,7 @@ fn whoami_handle_is_the_send_and_notice_address_for_every_vendor() {
             project,
             &store,
             &audience,
-            &crate::mailbox_view::passive_limits(),
+            &crate::mailbox_view::tests::passive_limits_with_wide_deadline(),
             crate::mailbox_view::BindWait::Notice,
         );
         assert_eq!(
