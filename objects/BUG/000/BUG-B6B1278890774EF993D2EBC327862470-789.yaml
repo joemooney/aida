@@ -28,10 +28,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T05:34:32.450289474Z
+modified_at: 2026-12-28T05:37:01.176034404Z
 req_type: Bug
 tags:
 - alert-noise
+- deferred-comment:finding-hash:09b6801d
 - deferred-comment:finding-hash:5eb81b03
 - hubs
 - scheduler
@@ -101,6 +102,18 @@ comments:
     A reference merge (commit 13d4b61adead, `(Refs BUG-3066)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T05:31:19.353217983Z
   modified_at: 2026-12-28T05:31:19.353217983Z
+- id: 01a2bb26-f0f8-7602-be3f-b9b04cc5dee0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09b6801d
+
+    from-review:BUG-3066
+    Reviewed sha: 0795d71762025560fc6bd19265ed2d84263dbd7f
+
+    BUG-3066 supplied untraced criteria ac416da3, ac4c5ea2 and ac8df4d7 lack direct assertions in the changed test. Reuse Hubs::check's scratch count and checkout invariants for scheduled grace and add a fixture with distinct advertised tips and a failing scratch fetch. Assert the existing unverifiable-history finding even with the hourly job enabled. The transport test at task_1544_light_doctor_tests.rs:328 exercises successful forwarding only. The other three listed criteria have new behavioral coverage.
+  created_at: 2026-12-28T05:37:01.176023011Z
+  modified_at: 2026-12-28T05:37:01.176023011Z
+  session_id: 01a2bb235852
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
