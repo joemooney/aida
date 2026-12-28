@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 4 lanes on dell1 alive (25 GB free memory), main CI green to d165cc53, no failed AIDA services
+due_since: 2026-12-28T18:24:25.779911895Z
+due_reason: every 1h
