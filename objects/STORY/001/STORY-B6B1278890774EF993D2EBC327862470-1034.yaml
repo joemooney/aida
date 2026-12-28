@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T04:34:06.272014604Z
+modified_at: 2026-12-28T05:09:39.081733498Z
 req_type: Story
 tags:
 - architecture
@@ -41,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:29d3c4d9
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:3ee59199
+- deferred-comment:finding-hash:3ff50be8
 - deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
@@ -61,6 +62,7 @@ tags:
 - deferred-comment:finding-hash:8c2d7b32
 - deferred-comment:finding-hash:944074d9
 - deferred-comment:finding-hash:99060aa2
+- deferred-comment:finding-hash:99bfda0e
 - deferred-comment:finding-hash:a22a7917
 - deferred-comment:finding-hash:a32876c7
 - deferred-comment:finding-hash:a379628a
@@ -2337,6 +2339,30 @@ comments:
   created_at: 2026-12-28T04:34:06.272014604Z
   modified_at: 2026-12-28T04:34:06.272014604Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bb0d-e1a6-7351-b72b-7736e8aea91f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:99bfda0e
+
+    from-review:PR-6661
+    Reviewed sha: be1e027b0a3fc1cae06977f9526daaaab42d83c9
+
+    STORY-3962 installer tests lose the single-binary historical case and omit the new final publication boundary. On 13d4b61adeadf0260a6a27798f8081ebb8ec403c test_historical_cli_remains_installable left only aida. With tests/test_porcelain_install.py:37,72–77 it also leaves aida-tui. Remove that member in the historical case and assert an existing unrelated TUI survives. Extend the failure loop at line 83 to fail the aida-tui rename after the other three moves and verify the old set is restored.
+  created_at: 2026-12-28T05:09:38.854679413Z
+  modified_at: 2026-12-28T05:09:38.854679413Z
+  session_id: 01a2bb05aa5a
+- id: 01a2bb0d-e289-7e50-b9e8-f0dd466056e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ff50be8
+
+    from-review:PR-6661
+    Reviewed sha: be1e027b0a3fc1cae06977f9526daaaab42d83c9
+
+    STORY-3962's focused test needs an unlisted build prerequisite. In a fresh target directory `cargo test --profile agent -p aida-cli --test story_3962_tui` builds aida and the TUI library, but the separate aida-tui binary is a different package. The copy at aida-cli/tests/story_3962_tui.rs:16 then fails before the assertions. The new CI step at ci.yml:543 supplies it only in GitHub CLI jobs. Add the companion build to the local CLI test entry points or move the test to a target that builds the binary, and document the focused invocation with its prerequisite.
+  created_at: 2026-12-28T05:09:39.081729162Z
+  modified_at: 2026-12-28T05:09:39.081729162Z
+  session_id: 01a2bb05aa5a
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
