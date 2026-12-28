@@ -19,12 +19,12 @@ description: |
   - Criterion 4 is met by a weekly reminder to the advisor seat to look at the last run (one seat job in this repository's own configuration). Nothing reports a red weekly run by itself, the red-main watch is not changed, and `aida init` does not write the job elsewhere.
   - The check started by hand is the existing ignored test, unchanged. It is not run in this pull request, because it needs the private server.
   - Dated records (audits, archive, old plans, the decision record) keep the old names. `AIDA_GITLAB_LIVE_HOST` stays, other places use it.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:21:08.478228965Z
-modified_at: 2026-12-27T23:41:43.002785394Z
+modified_at: 2026-12-28T01:19:31.635314657Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:08e6d0ba
@@ -170,6 +170,11 @@ comments:
   created_at: 2026-12-27T23:41:43.002780142Z
   modified_at: 2026-12-27T23:41:43.002780142Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba3b-3312-7fb3-bdff-2b924e42067f
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-4413 was In Progress when merge 97ddf217070657435a105a63e86337acaced7af0 completed it; verify that no active round remains.'
+  created_at: 2026-12-28T01:19:31.602262047Z
+  modified_at: 2026-12-28T01:19:31.602262047Z
 history:
 - id: 01a2b7c6-f0c2-76e1-af1b-15a3baa221ad
   author: joe
@@ -295,6 +300,22 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2ba3b-3312-7fb3-bdff-2bae71f1e3ba
+  author: aida-auto-bump
+  timestamp: 2026-12-28T01:19:31.602267942Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2ba3b-3333-7962-a8e1-9e777b4a588c
+  timestamp: 2026-12-28T01:19:31.635310571Z
+  agent: aida
+  commit_sha: 97ddf217070657435a105a63e86337acaced7af0
+  summary: TASK-4413 (TASK-b6b1278890774ef993d2ebc327862470-2202) PASS on all four criteria. Round 2 reviewed all eight paths on landed tree 7f0bcac9aeb6c4e37e364108cedc361a14ef7355 against main 4a95033d07c4564e0e1de7288b882ef67438b183. The three intervening commits do not affect these checks. CI pending at review time. ✅ AC1. weekly-linux.yml removes gitlab-forge-smoke and preserves both remaining job definitions, triggers and timeouts. ci.yml, scripts/ci-gate-tiers.toml and the deleted shell guard agree. The repository guide and forge documentation describe the revised arrangement. ✅ AC2. The workflow search found none of the three retired secret [REDACTED] Repository secret [REDACTED] is a human task. ✅ AC3. docs/advanced/forge-providers.md:124–136 now supplies the same host-scoped HTTPS credential helper as the former workflow. The ignored test selects the supplied host for glab and uses crate::test_git::git_command for clone and push. aida-testkit/src/test_git.rs:19–25 preserves the numbered Git configuration in those subprocesses. This resolves the earlier missing-helper finding by inspection. The live test body is unchanged. No local builds, tests or private-server calls were run. ✅ AC4. .aida/config.toml:253–259 adds the enabled advisor reminder every 7d. The scheduler accepts day intervals. The prompt asks the advisor to inspect the latest weekly run, as expressly allowed by the spec. A later run can supersede a failure before the reminder. The four previously deferred test follow-ups remain on TASK-4413 covering weekly job preservation, retired secret [REDACTED] a simulated private clone with the documented command and the advisor reminder. The spec is in progress and the completing subjects match the verified scope. No new findings.
+  punted:
+  - 'punted: Round 1. TASK-4413 (TASK-b6b1278890774ef993d2ebc327862470-2202) PARTIAL. Reviewed all eight files on landed tree 3a0468587709918832ce988ea0c212319137df84 against main c0115f481c60c3d05138672670be4d9af53ecee6. The two intervening commits touch unrelated Rust code. CI pending at review time. Source review only. ac1d29b5 verified by the weekly workflow diff, removal of the sole guard, its CI step and tier entry, and updated provider and repository guides. Both remaining job definitions match main. ac6cc940 verified by searching all landed YAML for AIDA_GITLAB_TOKEN, AIDA_CF_ACCESS_CLIENT_ID and AIDA_CF_ACCESS_CLIENT_SECRET with zero matches. ac4d364c unverified. The documented command selects the existing ignored check, but a glab login alone leaves the private HTTPS clone without credentials. The old runner supplied a host-specific helper. The private live check was outside this review. ac7cdae9 verified by .aida/config.toml:253-259 and the PR body. The enabled seven-day advisor reminder meets the explicit spec limit. The body explains why an intervening success can mask a failure. Request changes for the manual credential path and completing title and commit. TASK-4413 is already done. If shipping partially, the advisor should restore in-progress before landing under BUG-2696. All four supplied untraced criteria lack new targeted checks. The test gaps are follow-ups.'
+  review_verdict: approved
 filed_at:
   code_sha: 891a91659d369758a50b019d24994a3d1387b5e6
   branch: main
@@ -303,3 +324,7 @@ filed_at:
   aida_build_sha: 891a91659d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T01:19:31.602238714Z
+  completion_sha: 97ddf217070657435a105a63e86337acaced7af0
