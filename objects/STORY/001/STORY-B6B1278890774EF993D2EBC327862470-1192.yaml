@@ -35,7 +35,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T20:37:50.841243381Z
+modified_at: 2026-12-28T21:02:36.676675362Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -137,6 +137,19 @@ comments:
   modified_at: 2026-12-28T19:55:46.001676985Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2be76-58f9-7ae3-8a8a-f59c5543728c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae and the pending native diff. The branch starts at the local origin/main tip after PR 6693.
+    AC1 and AC2: [evidence: manual-inspection] Slice 2 covers display. Decisions and allocation for other generated kinds remain open.
+    AC3: [evidence: behavioral-test] aida-core/src/models.rs:5275 shares the exact Story and tag rule. aida-term/src/output_format.rs:41,62,178 uses the row result for both list paths. aida-cli-lib/src/requirements_cli.rs:7223,7546 gives each show surface its own wording. story_4655_shown_local_entries_and_waiting_story and story_4655_shown_cache_type_and_exact_tag passed. Each missing call, type check and tag check produced a failure. Checked zero, two and 1000 entries, a mixed list, removed tag, Task, and title alone. The cache uses Debug Story and its standard case-insensitive parser. The tag comparison stays exact. The release(v2) title and full node-local ID round trip through the binary. The initial test fixture used stored lowercase IDs. I corrected it to compare displayed IDs.
+    AC4: [evidence: behavioral-test] story_4655_shown_numbered_entry_keeps_both_ids compared the human ID line, agent ID fields and explicit list byte for byte before and after adding the tag. The test failed when the global-number guard was removed. Existing files need no migration.
+    The diff affects rendering and tests. No new authority path, contract change, command or flag. The temporary switches and driver were removed and the diff matched the saved patch byte for byte. The remaining work is other generated kinds and host publication.
+  created_at: 2026-12-28T21:02:36.676675362Z
+  modified_at: 2026-12-28T21:02:36.676675362Z
+  session_id: 01a2be5eff77
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
