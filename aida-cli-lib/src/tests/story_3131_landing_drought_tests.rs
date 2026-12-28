@@ -933,8 +933,9 @@ mod story_home_1188 {
             now,
             Some(now)
         )
-        .unwrap()
-        .is_empty());
+        .unwrap_err()
+        .to_string()
+        .contains("fixture.toml"));
         for (role, pid, expected) in [
             (Some("advisor"), std::process::id(), 1),
             (Some("product"), std::process::id(), 1),
@@ -959,6 +960,87 @@ mod story_home_1188 {
                 "{role:?} {pid}"
             );
         }
+    }
+
+    // trace:STORY-4639 | ai:codex
+    #[test]
+    fn story_4639_only_drain_work_sets_dwell_and_action() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        let mut held = approved(ID, now - TimeDelta::minutes(31));
+        held.deferred = true;
+        store.requirements.push(held.clone());
+        assert!(check(tmp.path(), &store, now).unwrap().is_empty());
+        store.requirements.push(approved("STORY-2", now));
+        assert!(check(tmp.path(), &store, now).unwrap().is_empty());
+        let mut archived = approved("STORY-3", held.modified_at);
+        archived.archived = true;
+        let mut guided = approved("STORY-4", held.modified_at);
+        guided.execution_mode = Some(aida_core::ExecutionMode::Guided);
+        store.requirements.extend([archived, guided]);
+        for (id, tag) in [("STORY-5", "track:operator"), ("STORY-6", "aida:release")] {
+            let mut excluded = approved(id, held.modified_at);
+            excluded.tags.insert(tag.into());
+            store.requirements.push(excluded);
+        }
+        assert!(check(tmp.path(), &store, now).unwrap().is_empty());
+        store
+            .requirements
+            .push(approved("STORY-7", held.modified_at));
+        let findings = check(tmp.path(), &store, now).unwrap();
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0]
+            .summary
+            .ends_with("2 specs waiting: STORY-2, STORY-7"));
+        assert_eq!(findings[0].action, "aida queue work STORY-2");
+    }
+
+    #[test]
+    fn story_4639_only_live_or_unknown_lanes_suppress_drought() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        store
+            .requirements
+            .push(approved(ID, now - TimeDelta::minutes(31)));
+        let count = || check(root, &store, now).unwrap().len();
+        assert_eq!(count(), 1);
+        let dormant = crate::leases::lease_path(root, "dormant");
+        let second = crate::leases::lease_path(root, "second");
+        fs::create_dir_all(dormant.parent().unwrap()).unwrap();
+        let mut lease = serde_json::json!({
+            "id": "dormant", "scope": ID, "slug": "fixture", "owner": "tester",
+            "worktree_path": root, "branch": "fixture", "started_at": now,
+            "hostname": "fixture", "role": "implementer",
+            "pid_namespace": aida_core::pid_observer::current_pid_namespace().unwrap()
+        });
+        fs::write(&dormant, toml::to_string(&lease).unwrap()).unwrap();
+        assert_eq!(count(), 1);
+        lease["id"] = "second".into();
+        lease["active_pid"] = std::process::id().into();
+        fs::write(&second, toml::to_string(&lease).unwrap()).unwrap();
+        assert_eq!(count(), 0);
+        lease["active_pid_start_time"] = "linux-starttime:0".into();
+        fs::write(&second, toml::to_string(&lease).unwrap()).unwrap();
+        assert_eq!(count(), 1);
+        lease["pid_namespace"] = 0.into();
+        fs::write(&second, toml::to_string(&lease).unwrap()).unwrap();
+        assert_eq!(count(), 0);
+    }
+
+    #[test]
+    fn story_4639_broken_lease_before_fresh_landing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        project(root);
+        commit(root, Utc::now());
+        let path = crate::leases::lease_path(root, "broken");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "broken = [").unwrap();
+        let err = scan_listing(&exec(root), unsupported).unwrap_err();
+        assert!(err.to_string().contains("broken.toml"));
     }
 
     fn git(root: &Path, args: &[&str]) {
@@ -1016,24 +1098,29 @@ mod story_home_1188 {
         file
     }
 
-    #[test]
-    fn story_home_1188_listing_errors_and_strict_store() {
-        let tmp = tempfile::tempdir().unwrap();
-        let root = tmp.path();
-        let file = project(root);
-        let exec = ExecContext::new(
+    fn exec(root: &Path) -> ExecContext {
+        ExecContext::new(
             Environment::default(),
             None,
             root.into(),
             root.into(),
             ToolPaths::default(),
             std::sync::Arc::new(SystemClock::default()),
-        );
+        )
+    }
+
+    fn unsupported(_: &Path) -> Result<Vec<serde_json::Value>> {
+        Err(anyhow::Error::new(crate::stalled_reviews::UnsupportedForge).context("listing"))
+    }
+
+    #[test]
+    fn story_home_1188_listing_errors_and_strict_store() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let file = project(root);
+        let exec = exec(root);
         let err = scan_listing(&exec, |_| bail!("listing failed")).unwrap_err();
         assert_eq!(err.to_string(), "listing failed");
-        let unsupported = |_: &Path| {
-            Err(anyhow::Error::new(crate::stalled_reviews::UnsupportedForge).context("listing"))
-        };
         let (_, findings) = scan_listing(&exec, unsupported).unwrap();
         assert_eq!(findings.len(), 1);
         assert_eq!(
@@ -1054,24 +1141,104 @@ mod story_home_1188 {
 
     #[cfg(unix)]
     #[test]
-    fn story_home_1188_cli_gitlab_without_forge() {
+    fn story_4639_refuses_non_regular_object_even_after_fresh_landing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let file = project(root);
+        commit(root, Utc::now());
+        let target = root.join("outside.yaml");
+        fs::rename(&file, &target).unwrap();
+        std::os::unix::fs::symlink(target, &file).unwrap();
+        let err = scan_listing(&exec(root), unsupported).unwrap_err();
+        assert!(err.to_string().contains("Failed to read"));
+        assert!(err.to_string().contains(file.to_str().unwrap()));
+    }
+
+    #[test]
+    fn story_4639_branch_refs_beat_tags_on_both_forges() {
+        use crate::gate::ledger::{ledger_dir, store::ledger_file, EventBody, GateEvent};
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         project(root);
+        let exec = exec(root);
+        fs::create_dir_all(ledger_dir(root)).unwrap();
+        crate::gate::ledger::bindings::bootstrap(root).unwrap();
+        let record = serde_json::json!({"verdict": "approved", "reviewed_sha": HEAD});
+        let mut event = GateEvent::new(
+            ChangeKey::pr(1),
+            EventBody::Verdict {
+                record: record.as_object().unwrap().clone(),
+            },
+        );
+        event.at = (Utc::now() - TimeDelta::minutes(120)).to_rfc3339();
+        event.seq = 1;
+        fs::write(
+            ledger_file(root, ChangeKey::pr(1)),
+            format!("{}\n", serde_json::to_string(&event).unwrap()),
+        )
+        .unwrap();
+        let scan = |dry: bool| {
+            let (_, gitlab) = scan_listing(&exec, unsupported).unwrap();
+            assert_eq!(gitlab.len(), usize::from(dry));
+            let mut pr = listing(1);
+            pr["baseRefName"] = "main".into();
+            pr["statusCheckRollup"][0]["completedAt"] = event.at.clone().into();
+            let (_, github) = scan_listing(&exec, |_| Ok(vec![pr])).unwrap();
+            assert_eq!(github.iter().any(|f| f.id == "main"), dry);
+        };
+        git(root, &["tag", "main"]);
+        commit(root, Utc::now());
+        scan(false);
+        git(root, &["update-ref", "refs/remotes/origin/main", "HEAD^"]);
+        scan(true);
+        git(root, &["tag", "origin/main"]);
+        git(root, &["checkout", "--detach"]);
+        git(root, &["branch", "-D", "main"]);
+        scan(true);
+    }
+
+    #[test]
+    fn story_4639_slashes_and_literal_refs_in_branch_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        project(root);
+        for base in ["release/2", "refs/heads/release(v2)"] {
+            let remote = format!("refs/remotes/origin/{base}");
+            git(root, &["update-ref", &remote, "HEAD"]);
+            git(root, &["symbolic-ref", "refs/remotes/origin/HEAD", &remote]);
+            let (_, findings) = scan_listing(&exec(root), unsupported).unwrap();
+            assert_eq!(findings[0].id, base);
+            git(root, &["update-ref", "-d", &remote]);
+            git(root, &["branch", base]);
+            assert!(last_landing(root, base).unwrap().is_some());
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn story_home_1188_cli_gitlab_without_forge() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let file = project(root);
         for tool in ["gh", "glab", "ssh"] {
             crate::test_exec::write_executable(
                 &root.join(tool),
                 "#!/bin/sh\ntouch called\nexit 1\n",
             );
         }
-        let run = || {
-            let out = crate::test_exec::output(std::process::Command::new("sh")
+        let command = || {
+            let mut cmd = std::process::Command::new("sh");
+            cmd
                 .current_dir(root)
                 .env_clear()
                 .env("HOME", root)
                 .env("PATH", "/usr/bin:/bin")
                 .args(["-c", "PATH=\"$PWD:$PATH\" exec \"$1\" doctor check landing-drought --json --fail-on-findings", "sh"])
-                .arg(crate::test_exec::matching_aida_cli())).unwrap();
+                .arg(crate::test_exec::matching_aida_cli());
+            cmd
+        };
+        let run = || {
+            let out = crate::test_exec::output(&mut command()).unwrap();
             assert!(!root.join("called").exists(), "{out:?}");
             let report: serde_json::Value =
                 serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{out:?}"));
@@ -1101,9 +1268,31 @@ mod story_home_1188 {
         assert!(status.success(), "{report}");
         assert_eq!(report["total"], 0);
         fs::remove_file(cfg).unwrap();
+        let mut held = approved(ID, Utc::now() - TimeDelta::minutes(31));
+        held.deferred = true;
+        fs::write(&file, serde_yaml::to_string(&held).unwrap()).unwrap();
+        let (status, report) = run();
+        assert!(status.success(), "{report}");
+        assert_eq!(report["total"], 0);
+        held.deferred = false;
+        fs::write(&file, serde_yaml::to_string(&held).unwrap()).unwrap();
         commit(root, Utc::now());
         let (status, report) = run();
         assert!(status.success(), "{report}");
         assert_eq!(report["total"], 0);
+        fs::remove_file(&file).unwrap();
+        assert!(std::process::Command::new("mkfifo")
+            .arg(&file)
+            .status()
+            .unwrap()
+            .success());
+        let out = crate::command_output_with_timeout(command(), std::time::Duration::from_secs(10))
+            .expect("landing-drought blocked on a FIFO");
+        assert!(!out.status.success(), "{out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stdout).contains("unsafe or oversized regular file"),
+            "{out:?}"
+        );
+        assert!(!root.join("called").exists(), "{out:?}");
     }
 }

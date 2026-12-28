@@ -406,8 +406,12 @@ fn full_tier_gap(rollup: &serde_json::Value) -> Option<&'static str> {
     }
 }
 
+// trace:STORY-4639 | ai:codex
 fn last_landing(root: &Path, base: &str) -> Result<Option<DateTime<Utc>>> {
-    for rev in [format!("origin/{base}"), base.to_owned()] {
+    for rev in [
+        format!("refs/remotes/origin/{base}"),
+        format!("refs/heads/{base}"),
+    ] {
         let out = std::process::Command::new("git")
             .args(["log", "-1", "--format=%cI", &rev, "--"])
             .current_dir(root)
@@ -567,6 +571,7 @@ fn train_lock(root: &Path, now: DateTime<Utc>) -> Result<Option<crate::pr_train:
 }
 
 // trace:STORY-HOME-1188 | ai:codex
+// trace:STORY-4639 | ai:codex
 fn waiting_specs(
     root: &Path,
     base: &str,
@@ -575,8 +580,9 @@ fn waiting_specs(
     now: DateTime<Utc>,
     landing: Option<DateTime<Utc>>,
 ) -> Result<Vec<DoctorFinding>> {
-    use aida_core::pickability::{pickability, Pickability};
+    use crate::queue_cmd::{queue_drain_pickup_policy, QueueFreshPickup};
     use aida_core::{RequirementStatus, RequirementType};
+    let leases = crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)?;
     let age = now - landing.with_context(|| format!("no readable landing date on {base}"))?;
     if age <= TimeDelta::try_minutes(policy.drought_minutes).context("invalid drought_minutes")? {
         return Ok(Vec::new());
@@ -587,14 +593,19 @@ fn waiting_specs(
         .filter(|r| r.status == RequirementStatus::Approved)
         .filter(|r| !matches!(r.req_type, RequirementType::Epic | RequirementType::Sprint))
         .filter(|r| crate::questions::is_implementable_type(&r.req_type))
-        .filter(|r| matches!(pickability(r, store), Pickability::Pickable))
+        .filter(|r| queue_drain_pickup_policy(r, store, false, None) == QueueFreshPickup::Pickable)
         .collect();
     let dwell = TimeDelta::try_minutes(policy.ready_dwell_minutes)
         .context("invalid ready_dwell_minutes")?;
-    let running = crate::status_prs::live_owned_leases_strict(root)
-        .map_err(anyhow::Error::msg)?
+    // Use the doctor's shared probe and the same Live | Unknown rule as pickup.
+    let sessions = std::cell::OnceCell::new();
+    let running = leases
         .iter()
-        .any(|l| matches!(l.role.as_deref(), None | Some("implementer" | "reviewer")));
+        .filter(|l| matches!(l.role.as_deref(), None | Some("implementer" | "reviewer")))
+        .any(|l| {
+            let (state, _) = crate::ownership::reader::doctor_lease_liveness(l, &sessions, now);
+            matches!(state, crate::LeaseState::Live | crate::LeaseState::Unknown)
+        });
     if running || !waiting.iter().any(|r| now - r.modified_at >= dwell) {
         return Ok(Vec::new());
     }
@@ -651,7 +662,7 @@ fn scan_listing(
             store.requirements =
                 object_store::list_objects_strict(&root.join(".aida-store/objects"))?
                     .into_iter()
-                    .map(|(_, path)| object_store::read_object_from_path(&path))
+                    .map(|(_, path)| object_store::read_regular_object_from_path(&path))
                     .collect::<Result<_>>()?;
             let findings = waiting_specs(root, &base, &store, &policy, now, landing)?;
             return Ok((policy, findings));
