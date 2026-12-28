@@ -29,8 +29,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T15:55:25.943992480Z
+modified_at: 2026-12-28T16:15:51.618081378Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:6ef572e2
 relationships:
 - rel_type:
     custom: implemented-by
@@ -80,6 +82,18 @@ comments:
   created_at: 2026-12-28T15:55:25.943986335Z
   modified_at: 2026-12-28T15:55:25.943986335Z
   session_id: 01a2bcea2fe0
+- id: 01a2bd6f-d142-7862-9941-fd5c6d7eb3f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ef572e2
+
+    from-review:BUG-3070
+    Reviewed sha: 272a477cddf275fc86d2fd57997ecf26c0845859
+
+    Deferred follow-up for BUG-3070.acdc0689. The new end_session fixture stops at preflight_spec_status (lines 613–620). Exercise queue work with a reclaimable old lease on an open PR and a reapproved spec. Force a later admission refusal, then reload the shared store and assert Approved and no new lease. This would cover the combined path through queue_cmd/work.rs:6768 and session_end.rs:2438. Existing tests exercise refusal and recovery separately.
+  created_at: 2026-12-28T16:15:51.618077251Z
+  modified_at: 2026-12-28T16:15:51.618077251Z
+  session_id: 01a2bd699c28
 history:
 - id: 01a2bc8a-bea2-7571-bdae-9590993d962a
   author: joe
