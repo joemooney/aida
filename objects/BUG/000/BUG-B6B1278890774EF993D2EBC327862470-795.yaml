@@ -28,6 +28,14 @@ feature: Uncategorized
 created_at: 2026-12-28T13:14:00.877811610Z
 modified_at: 2026-12-28T15:46:13.090304307Z
 req_type: Bug
+comments:
+- id: 01a2bd52-8958-7df3-8a8c-c963e61d76ab
+  author: dirtlab
+  content: Commit fb337530939 references this requirement
+  created_at: 2026-12-28T15:43:52.664613766Z
+  modified_at: 2026-12-28T15:43:52.664613766Z
+  session_id: 01a2bd10b160
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
   author: aida-session-start
