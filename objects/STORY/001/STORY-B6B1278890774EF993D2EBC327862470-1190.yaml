@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920319Z
-modified_at: 2026-12-28T07:20:49.232266474Z
+modified_at: 2026-12-28T08:03:24.166584570Z
 req_type: Story
 tags:
 - ids
@@ -72,6 +72,19 @@ comments:
   modified_at: 2026-12-28T05:54:41.995464602Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bbac-f845-7803-a501-da450f827c03
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0e7c1bd7706995a93e606a72cec08e3af684d7c1 and native pending diff. The merge-base diff was empty. Slice 1 covers AC5. AC1–4 are deferred.
+
+    AC5: [evidence: behavioral-test] git_ops.rs:8676 and :10025 exercise same-node, remote, exhausted and lowercase blocks, two pending stories, a separate type, a no-op and unchanged unused counters. The grant and shared-block test covers root exclusion and the spent prefix. The refusal test checks both files and u32 exhaustion against a clean committed store. The CLI test at story_105_agreed_and_local_ids.rs:195 checks the next add. The pull test at bug_2565_store_pull_coalesce_tests.rs:1349 printed one warning and retried after repair. The backfill test at story_105_backfill_agreed_tests.rs:33 checks mixed floors.
+
+    Probes: prefix normalization matches backfill. Both YAML readers propagate errors before object writes. Zero, one and multiple candidates preserve the existing taken-ID walk. The checked increment covers retry at the upper bound. Authority remains checked under the store lock and both registry error paths fail closed. No authority changes or weakened tests. The two floor helpers preserve the order of shared and granted floors. Residual risk: a disconnected claim can still overlap a gate assignment as described in the commit body.
+  created_at: 2026-12-28T08:03:24.166584570Z
+  modified_at: 2026-12-28T08:03:24.166584570Z
+  session_id: 01a2bb8561dd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
