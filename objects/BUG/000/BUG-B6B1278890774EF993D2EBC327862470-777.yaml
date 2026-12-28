@@ -44,7 +44,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T11:49:47.045687199Z
+modified_at: 2026-12-28T13:28:44.901431604Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -595,6 +595,20 @@ comments:
     A reference merge (commit 9c0c3dca718a, `(Refs BUG-3054)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T11:13:26.077604703Z
   modified_at: 2026-12-28T11:13:26.077604703Z
+- id: 01a2bcd6-d2ea-7702-a6c4-cd41ccb8cfbc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 650084b8485c24489c05cfae63ece1784356101d plus the five pending native-seat edits. The merge-base diff is empty before host commit. Reviewed git diff HEAD and checked for untracked additions (none).
+
+    Part 2 AC1: [evidence: behavioral-test] session/headless.rs:2019–2021 and :2099 install the start hook for the implementer. bug_044_headless_background_tests.rs:2257 checks one start against the stub's PID and PGID, then a reviewer. Removing the callback or init failed at :2305. Removing the role guard failed at :2313. Resume reuses run_once. The existing signal_log.rs:6 and :69 handle missing directories, an already pinned root and best-effort writes.
+    Part 2 AC2: [evidence: behavioral-test] lane_salvage.rs:241 adds the final source after the exit-code return. bug_2781_lane_salvage_unit_tests.rs:147 checks PID, absent PID, wrapped signal and exact exit code. Removing the source failed at :154. The updated assertions at :58 and :135 and bug_2781_lane_salvage_tests.rs:456 check ordering and the host note.
+
+    Probes: compared the role check to implementer_job_lane and the end text to the standalone caller. Searched scripts and Python tests for readers. The fixed relative filename and numeric PID introduce no path interpolation or parsing. Checked zero, one and repeated starts, case variants, absent evidence and other sources. The existing directory pin and checked append govern links and concurrent writers. No authority, contract or delivery changes. The four mutations were restored. Residual limits are best-effort logging, manual PID correlation and contained workers with different sweep targets. The unrelated seat publication negative control at :6140 failed twice because its unguarded build succeeded.
+  created_at: 2026-12-28T13:28:44.901431604Z
+  modified_at: 2026-12-28T13:28:44.901431604Z
+  session_id: 01a2bc7bda0f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
