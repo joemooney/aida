@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T19:27:34.899612744Z
+modified_at: 2026-12-28T20:31:45.492065682Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -380,6 +380,23 @@ comments:
     A reference merge (commit d165cc53c752, `(Refs STORY-4648)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T17:39:57.970991817Z
   modified_at: 2026-12-28T17:39:57.970991817Z
+- id: 01a2be5a-1b54-7071-92fc-6d396bd6ee1f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed4191f0c2cd86db1f6401f3074d9c7aaf96a653 and the native working diff. The merge-base diff is empty before host commit. Three tracked files changed, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] story_4648_one_first_add_and_views checks the first filing and the one-number displays. requirements_cli.rs:3674 uses the root decision from line 3293. story_4648_one_claim_landing_and_pull checks claim, trailer, landing and a second clone.
+    AC2: [evidence: behavioral-test] The existing refill tests in bug_1921_faq_short_ids and story_164_single_hub passed. Refill policy is outside this slice.
+    AC3: [evidence: behavioral-test] story_4648_one_offline_exhaustion checks local fallback, subsequent promotion and blocks-only refusal.
+    AC4: [evidence: behavioral-test] story_4648_one_ten_adds_and_gate found ten distinct numbers including two concurrent processes. The shared-block test skipped the second offer of STORY-7. The occupied and vacancy tests cover unreadable bytes, a real lowercase node ID, padding, directories, dangling links and a non-directory parent. The temporary blind-skip run proved refusal and cursor advancement. Cross-machine allocation remains with the existing claim protocol.
+    AC5: [evidence: behavioral-test] The gate preserved all ten UUID and ID pairs. The existing gate-then-add fixture assigns above the reserved range.
+
+    I checked case and padding, quoted titles, missing and occupied paths, concurrency, the delegated hand-back and review exception. The first mutation run exposed a missing title in the agent error summary. I put it on the first line and verified it in the second run. The direct object check is inside the existing locked save path. The transport path was inspected. No contract clauses or authority grants changed. This slice relies on writers sharing the store lock. Independent review is pending.
+  created_at: 2026-12-28T20:31:45.492065682Z
+  modified_at: 2026-12-28T20:31:45.492065682Z
+  session_id: 01a2be1eab22
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
