@@ -24,8 +24,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:49:21.020552175Z
+modified_at: 2026-12-28T02:56:35.177954218Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:bba41b59
+- deferred-comment:finding-hash:e73acd79
+- deferred-comment:finding-hash:f0ab3354
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
   author: joe
@@ -83,6 +87,42 @@ comments:
   modified_at: 2026-12-28T02:28:05.524251364Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ba94-0d07-7b03-bb0e-a90eda6d4c96
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bba41b59
+
+    from-review:BUG-3064
+    Reviewed sha: adee9709c9b138f36c6b6042654d7cbce8fd1e10
+
+    BUG-3064.acc9cdee requires “`aida review sync` and the code that only it uses are gone”. At main 74b7375239191729b2aaa5071bc604c56d5d87a8 and merge base cc9709146949c5451c851c39801c3b89469ce899, git grep -w git_user_identity finds the definition and its sole caller in review_hub.rs:1118. Removing review_hub.rs should remove the private feedback author lookup too. At the landed tree the same search finds only the orphan function at review_prepare.rs:2195. Remove that helper and its comment. The new error/ preservation test cannot detect leftover code.
+  created_at: 2026-12-28T02:56:34.567974910Z
+  modified_at: 2026-12-28T02:56:34.567974910Z
+  session_id: 01a2ba906a64
+- id: 01a2ba94-0e10-7711-a0be-0f24207605c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e73acd79
+
+    from-review:BUG-3064
+    Reviewed sha: adee9709c9b138f36c6b6042654d7cbce8fd1e10
+
+    BUG-3064.acc69eb3 has no new behavioral check of a surviving review command. The integration test at lines 131–149 invokes only sync and sync --push and accepts any failure. The new work-item assertion exercises a non-repository error. Extend the fixture to exercise a retained command such as review waivers before and after init, checking its expected result.
+  created_at: 2026-12-28T02:56:34.832916133Z
+  modified_at: 2026-12-28T02:56:34.832916133Z
+  session_id: 01a2ba906a64
+- id: 01a2ba94-0f69-7511-9925-55085a46ab1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0ab3354
+
+    from-review:BUG-3064
+    Reviewed sha: adee9709c9b138f36c6b6042654d7cbce8fd1e10
+
+    BUG-3064.ac902af0 has no test in the diff for the PR caller inventory and deletion count. Add a review checklist check comparing the PR body with the pinned base caller search and diffstat, including helpers outside review_hub.rs.
+  created_at: 2026-12-28T02:56:35.177949585Z
+  modified_at: 2026-12-28T02:56:35.177949585Z
+  session_id: 01a2ba906a64
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
