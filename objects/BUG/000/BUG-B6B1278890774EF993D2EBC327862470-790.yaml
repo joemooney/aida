@@ -32,8 +32,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T01:37:45.600515573Z
-modified_at: 2026-12-28T07:15:25.396935644Z
+modified_at: 2026-12-28T07:22:59.126106898Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:7bccfc78
 comments:
 - id: 01a2bb60-8c38-7761-813e-fe19ee61c38b
   author: dirtlab
@@ -61,6 +63,18 @@ comments:
   created_at: 2026-12-28T07:15:25.396932617Z
   modified_at: 2026-12-28T07:15:25.396932617Z
   session_id: 01a2bb2f19c5
+- id: 01a2bb87-f4b6-7142-acc4-2482cc903122
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7bccfc78
+
+    from-review:PR-6670
+    Reviewed sha: 5d676d8dd1063181a3865efeaf2d324acd036535
+
+    BUG-3067 AC1 requires “With an AIDA hooks file and no trust entry for its path, `aida doctor` shows one information line with the `/hooks` step”. For /tmp/p/.codex/hooks.json with only the other project's state key /tmp/p/.codex/hooks.json:archive/.codex/hooks.json:stop:0:0, doctor/vendors.rs:36-38 accepts the shared prefix and suppresses the notice. Linux permits the sibling directory hooks.json:archive. Split off the event and two indices from the right and compare the full path against both spellings. Add a colon-bearing sibling to the path test.
+  created_at: 2026-12-28T07:22:59.126102801Z
+  modified_at: 2026-12-28T07:22:59.126102801Z
+  session_id: 01a2bb83e11b
 history:
 - id: 01a2bb2f-8afb-71b2-9bbe-1db3eed768b5
   author: aida-session-start
