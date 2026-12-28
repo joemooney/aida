@@ -1124,8 +1124,7 @@ pub(crate) fn collect_doctor_findings_at(
     // a clean doctor: only vendors a surface can reach are probed, so an
     // un-configured claude on a codex machine is never flagged (and vice
     // versa). Surfaces: the interactive/agents default ([agents] vendor knob,
-    // else claude), the orchestrator headless vendor, and the TUI tab vendor
-    // when explicitly configured. trace:STORY-762 | ai:claude
+    // else claude) and the orchestrator headless vendor. trace:STORY-762 | ai:claude
     {
         let mut vendors: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
         // The effective default vendor for interactive/agent launches.
@@ -1139,14 +1138,6 @@ pub(crate) fn collect_doctor_findings_at(
                 .as_str()
                 .to_string(),
         );
-        // The TUI tab vendor only when the project explicitly configures it.
-        let cfg = read_project_config_value(project_root);
-        if let Some(v) = config_lookup(cfg.as_ref(), "tui", "vendor").and_then(|v| v.as_str()) {
-            let t = v.trim().to_ascii_lowercase();
-            if t == "claude" || t == "codex" {
-                vendors.insert(t);
-            }
-        }
         for vendor in vendors {
             if which_binary(&vendor).is_none() {
                 push(DoctorFinding {

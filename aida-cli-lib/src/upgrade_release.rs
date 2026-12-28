@@ -1342,8 +1342,8 @@ pub(crate) fn pull_binary_is_stale(dev_activated: bool, verdict: ShaMatch) -> bo
 }
 
 /// BUG-665: after a successful `aida pull` code leg, warn when a dev-activated
-/// in-repo binary is now behind the freshly-pulled HEAD — so `aida tui` /
-/// `aida integrate` don't silently keep running old code until the next
+/// in-repo binary is now behind the freshly-pulled HEAD — so
+/// `aida integrate` doesn't silently keep running old code until the next
 /// `cargo build`. No-op when not dev-activated, when the binary already matches
 /// HEAD, or when the pulled repo isn't the one the active binary was built from.
 /// Best-effort: any missing signal (env unset, git/binary unavailable) → silent.

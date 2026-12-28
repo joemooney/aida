@@ -202,7 +202,10 @@ pub fn dispatch_query(query: &str, aida_exe: &str) -> Dispatched {
                 "run: refused — the command contains shell metacharacters: {cmd:?}"
             ));
         }
-        let argv: Vec<String> = cmd.split_whitespace().map(str::to_string).collect();
+        let mut argv: Vec<String> = cmd.split_whitespace().map(str::to_string).collect();
+        if argv[0] == "aida" {
+            argv[0] = aida_exe.to_owned();
+        }
         return Dispatched::Run {
             label: format!("run {cmd}"),
             argv,
@@ -320,7 +323,7 @@ impl PaletteState {
     /// When the query is a bare filter, the *highlighted* candidate wins (so
     /// arrowing to `findings` and pressing Enter runs findings, even though
     /// `queue` might fuzzy-rank first). Parametric `spec …` / `run …` lines
-    /// always go through [`dispatch_query`]. `aida_exe` is the running binary.
+    /// always go through [`dispatch_query`]. `aida_exe` is the resolved CLI.
     pub fn dispatch(&self, aida_exe: &str) -> Dispatched {
         let q = self.query.trim();
         // Parametric forms are not part of the highlightable list — route
@@ -764,6 +767,23 @@ mod tests {
             dispatch_query("spec STORY-1;rm", "aida"),
             Dispatched::Refused(_)
         ));
+    }
+
+    #[test]
+    fn story_3962_palette_uses_resolved_aida_only_for_aida() {
+        let exe = "/some dir/other-name";
+        let mut palette = PaletteState::new();
+        for (query, expected) in [
+            ("run aida cache status", vec![exe, "cache", "status"]),
+            ("run gh pr list", vec!["gh", "pr", "list"]),
+            ("run aida-flow list", vec!["aida-flow", "list"]),
+        ] {
+            palette.query = query.into();
+            let Dispatched::Run { argv, .. } = palette.dispatch(exe) else {
+                panic!("expected Run for {query}");
+            };
+            assert_eq!(argv, expected);
+        }
     }
 
     #[test]

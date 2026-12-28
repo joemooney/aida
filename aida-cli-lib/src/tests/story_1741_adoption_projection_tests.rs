@@ -339,7 +339,6 @@ fn every_scaffold_write_path_refuses_in_an_adopted_worktree() {
         "discipline .gitignore",
         crate::ensure_discipline_pack_gitignore_allow_list(&top),
     );
-    #[cfg(feature = "tui")]
     assert_refused(
         "agent profile enable",
         crate::config_cmd::scaffold_enabled_agent_profile(&top, "codex"),

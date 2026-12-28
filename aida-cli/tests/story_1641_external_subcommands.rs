@@ -279,6 +279,35 @@ fn unknown_name_without_extension_keeps_error_and_exit_code() {
     assert!(!stdout(&out).contains("arg="), "{}", text(&out));
 }
 
+// The core has no `aida tui`: without an `aida-tui` program it is an
+// unknown command, and no help surface names it.
+// trace:STORY-3962 | ai:claude
+#[test]
+fn story_3962_tui_is_an_unknown_command() {
+    let fx = fixture(&[]);
+    let out = aida(&fx, &fx.outside, &["tui"], &[]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("unrecognized subcommand 'tui'"),
+        "{}",
+        text(&out)
+    );
+    for args in [&["--help"][..], &["help"][..], &["help", "--all"][..]] {
+        let out = aida(&fx, &fx.outside, args, &[]);
+        assert!(out.status.success(), "{args:?}: {}", text(&out));
+        let named = stdout(&out)
+            .lines()
+            .any(|line| line.trim_start().split_whitespace().next() == Some("tui"));
+        assert!(!named, "{args:?} names tui: {}", text(&out));
+        assert!(
+            !stdout(&out).contains("aida tui"),
+            "{args:?}: {}",
+            text(&out)
+        );
+    }
+}
+
 // trace:STORY-1641 | ai:claude
 #[test]
 fn help_and_alias_list_show_externals() {

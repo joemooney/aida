@@ -148,6 +148,57 @@ fn in_process_shell_plans_to_run_gh() {
 }
 
 #[test]
+fn story_3962_dispatch_runs_sibling_with_inherited_environment() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::{Command, Stdio};
+
+    const CHILD: &str = "STORY_3962_DISPATCH_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .var(CHILD)
+        .is_ok()
+    {
+        aida_tui::use_sibling_aida().unwrap();
+        let args = ["cache".into(), "two words".into()];
+        let status = aida_tui::__test_only::dispatch_run_child("aida", &args).unwrap();
+        assert!(status.success());
+        return;
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let harness = root.join("aida-tui");
+    fs::copy(std::env::current_exe().unwrap(), &harness).unwrap();
+    let sibling = root.join("aida");
+    fs::write(
+        &sibling,
+        "#!/bin/sh\nprintf '%s\\n' \"$VALUE\" \"$@\" > result\n",
+    )
+    .unwrap();
+    fs::set_permissions(&sibling, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::create_dir(root.join("fake")).unwrap();
+    std::os::unix::fs::symlink("/bin/false", root.join("fake/aida")).unwrap();
+    let out = Command::new(harness)
+        .args([
+            "--exact",
+            "story_3962_dispatch_runs_sibling_with_inherited_environment",
+        ])
+        .current_dir(root)
+        .env_clear()
+        .env("PATH", root.join("fake"))
+        .env(CHILD, "1")
+        .env("VALUE", "inherited")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        fs::read_to_string(root.join("result")).unwrap(),
+        "inherited\ncache\ntwo words\n"
+    );
+}
+
+#[test]
 fn in_process_run_child_spawns_waits_and_reports_status() {
     use aida_tui::__test_only::dispatch_run_child;
     // Proves the in-process path actually spawns + waits + reports the

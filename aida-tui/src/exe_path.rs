@@ -1,30 +1,58 @@
-use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::{os::unix::fs::PermissionsExt, path::PathBuf};
 
-/// Resolve the CLI binary once so a long-running TUI survives a rebuild that
-/// replaces its on-disk executable. Linux may report the old executable with
-/// a ` (deleted)` suffix; use the replacement at the cleaned path when it
-/// exists, otherwise let command spawning search `PATH`.
-// trace:TASK-1262 | ai:codex
-pub(crate) fn aida_exe_path() -> PathBuf {
-    static AIDA_EXE: OnceLock<PathBuf> = OnceLock::new();
-    AIDA_EXE
-        .get_or_init(|| resolve_aida_exe_from(std::env::current_exe().ok()))
-        .clone()
+static AIDA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Select the CLI beside the TUI before entering either run mode. The `aida`
+/// beside the program is the only one the TUI starts: no PATH lookup.
+pub fn use_sibling_aida() -> anyhow::Result<()> {
+    let path = resolve_aida_exe_from(std::env::current_exe()?)?;
+    anyhow::ensure!(AIDA.set(path).is_ok(), "aida path already initialized");
+    Ok(())
 }
 
-fn resolve_aida_exe_from(current: Option<PathBuf>) -> PathBuf {
-    if let Some(path) = current {
-        let lossy = path.to_string_lossy();
-        let cleaned = lossy
-            .strip_suffix(" (deleted)")
-            .map(PathBuf::from)
-            .unwrap_or(path);
-        if cleaned.exists() {
-            return cleaned;
-        }
+#[cfg(not(test))]
+pub(crate) fn aida_exe_path() -> PathBuf {
+    AIDA.get().expect("TUI entry resolves aida").clone()
+}
+
+#[cfg(test)]
+pub(crate) fn aida_exe_path() -> PathBuf {
+    thread_local! {
+        static DIR: tempfile::TempDir = tempfile::tempdir().unwrap();
     }
-    PathBuf::from("aida")
+    DIR.with(|dir| {
+        let path = dir.path().join("aida");
+        if !path.exists() {
+            std::os::unix::fs::symlink(std::env::current_exe().unwrap(), &path).unwrap();
+        }
+        resolve_aida_exe_from(dir.path().join("aida-tui")).unwrap()
+    })
+}
+
+// trace:STORY-3962 | ai:codex
+fn clean_exe(current: PathBuf) -> anyhow::Result<PathBuf> {
+    let bytes = current.as_os_str().as_encoded_bytes();
+    if let Some(clean) = bytes.strip_suffix(b" (deleted)") {
+        use std::os::unix::ffi::OsStrExt;
+        let clean = std::ffi::OsStr::from_bytes(clean);
+        let replacement = std::path::Path::new(clean);
+        anyhow::ensure!(replacement.is_file(), "missing replacement at {clean:?}");
+        return Ok(replacement.to_path_buf());
+    }
+    Ok(current)
+}
+
+fn executable(m: std::fs::Metadata) -> bool {
+    m.is_file() && m.permissions().mode() & 0o111 != 0
+}
+
+fn resolve_aida_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
+    let path = clean_exe(current)?.with_file_name("aida");
+    anyhow::ensure!(
+        path.metadata().is_ok_and(executable),
+        "expected executable aida at {path:?}"
+    );
+    Ok(path)
 }
 
 #[cfg(test)]
@@ -32,12 +60,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn deleted_executable_path_uses_replacement_at_clean_path() {
+    fn story_3962_sibling_and_deleted_image() {
         let dir = tempfile::tempdir().unwrap();
-        let live = dir.path().join("aida");
-        std::fs::write(&live, b"replacement").unwrap();
-        let deleted = PathBuf::from(format!("{} (deleted)", live.display()));
-        assert_eq!(resolve_aida_exe_from(Some(deleted)), live);
+        let tui = dir.path().join("aida-tui");
+        let deleted = dir.path().join("aida-tui (deleted)");
+        assert!(resolve_aida_exe_from(tui.clone()).is_err());
+        let aida = dir.path().join("aida");
+        std::os::unix::fs::symlink("/bin/true", &aida).unwrap();
+        assert_eq!(resolve_aida_exe_from(tui.clone()).unwrap(), aida);
+        assert!(resolve_aida_exe_from(deleted.clone()).is_err());
+        std::fs::write(tui, "replacement").unwrap();
+        assert_eq!(resolve_aida_exe_from(deleted).unwrap(), aida);
     }
 
     #[test]
