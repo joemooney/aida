@@ -299,9 +299,14 @@ mod tests {
         let dir = tmp.path().join(std::ffi::OsStr::from_bytes(b"bin-\xff"));
         std::fs::create_dir(&dir).unwrap();
         let aida = dir.join("aida");
-        // A link to echo, not a fresh script: no write right before the exec
-        // (ETXTBSY beside parallel tests).
-        std::os::unix::fs::symlink("/bin/echo", &aida).unwrap();
+        // A link to a checked-in script, not a fresh one: no write right
+        // before the exec (ETXTBSY beside parallel tests). Not a system
+        // program: newer coreutils refuse to run under another name.
+        std::os::unix::fs::symlink(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/echo-args.sh"),
+            &aida,
+        )
+        .unwrap();
         let lossy = aida.to_string_lossy().into_owned();
         assert!(!std::path::Path::new(&lossy).exists());
         let crate::palette::Dispatched::Run {
