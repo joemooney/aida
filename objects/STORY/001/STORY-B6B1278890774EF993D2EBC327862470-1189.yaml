@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T10:27:33.569536175Z
+modified_at: 2026-12-28T10:27:36.034527239Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -305,6 +305,14 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4638 partial. CI pending at review time. I reviewed the landing diff against main 9c0c3dca718afae76d89086bf7122e3d58b61f22 and checked the merge-base diff. The four intervening commits touched the two golden files among the changed paths. No finding depends on those edits. Main watch.rs:241–249 passes both personal mail examples through to rendering. The new filter loses them only in the new seat mode. The operator route is also a new seat-mode gap. The completing title and subjects require correction while the story is partial.. No triage reason was given.'
   created_at: 2026-12-28T10:27:33.569526560Z
   modified_at: 2026-12-28T10:27:33.569526560Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc30-fade-7982-9470-444fac8d042b
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:27): #6668 lands on a ruling at 80f41755, although the third review asks for changes; the cases it names are limits on the spec now.
+    Why: they need a person or session with the name of a role, or a seat known only from a built-in route. The filter is opt-in, and without it nothing changes.
+  created_at: 2026-12-28T10:27:36.034527239Z
+  modified_at: 2026-12-28T10:27:36.034527239Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
