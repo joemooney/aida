@@ -85,26 +85,166 @@ fn invocations_come_from_code_spans_html_code_and_code_blocks() {
     assert!(extract_invocations("`aida <command>`", false).is_empty());
 }
 
+// trace:BUG-3073 | ai:codex
+#[test]
+fn bug_3073_installed_commands_own_their_arguments() {
+    let root = cli();
+    let installed = BTreeSet::from(["desk".into(), "schedule extra".into()]);
+    for inv in [
+        "aida desk --check x",
+        "aida desk.",
+        "aida schedule extra --any",
+        "aida cron extra",
+        "aida --format json schedule extra",
+    ] {
+        assert_eq!(check_invocation(&root, inv, &installed), None, "{inv}");
+    }
+}
+
+#[test]
+fn bug_3073_unknown_commands_and_flags_stay_findings() {
+    let root = cli();
+    let installed = BTreeSet::from(["desk".into(), "schedule extra".into()]);
+    assert!(matches!(
+        check_invocation(&root, "aida desk", &BTreeSet::new()),
+        Some(CommandProblem::UnknownSubcommand { token, .. }) if token == "desk"
+    ));
+    for (inv, expected) in [
+        ("aida schedule statsu", "statsu"),
+        ("aida --format json desk", "desk"),
+        ("aida schedule desk", "desk"),
+    ] {
+        assert!(
+            matches!(
+                check_invocation(&root, inv, &installed),
+                Some(CommandProblem::UnknownSubcommand { token, .. }) if token == expected
+            ),
+            "{inv}"
+        );
+    }
+    assert!(matches!(
+        check_invocation(&root, "aida list --sinse x", &installed),
+        Some(CommandProblem::UnknownFlag { flag, .. }) if flag == "--sinse"
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3073_report_only_discovers_extensions_without_running_them() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = project(tmp.path(), false);
+    let readme =
+        "```text\n`aida zzhello` and `aida schedule zzextra` and `aida schedule-zzextra`\n```\n`aida zzgone`\n`aida desl`\n";
+    commit_files(&root, &[("README.md", readme)], "commands");
+    let bin = tmp.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    for name in ["zzhello", "schedule-zzextra"] {
+        crate::test_exec::write_executable(
+            &bin.join(format!("aida-{name}")),
+            format!("#!/bin/sh\necho started > {name}.started\n"),
+        );
+    }
+    std::fs::write(bin.join("aida-zzgone"), "#!/bin/sh\n").unwrap();
+    let path =
+        std::env::join_paths([bin.as_path(), Path::new("/usr/bin"), Path::new("/bin")]).unwrap();
+    let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+        .current_dir(&root)
+        .env_clear()
+        .env("HOME", tmp.path())
+        .env("PATH", path)
+        .args(["docs", "sweep", "--report-only", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{report}");
+    for (finding, name) in findings.iter().zip(["zzgone", "desl"]) {
+        assert!(
+            finding["evidence"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("has no subcommand `{name}`")),
+            "{finding}"
+        );
+    }
+    assert!(!root.join("zzhello.started").exists());
+    assert!(!root.join("schedule-zzextra.started").exists());
+}
+
+#[test]
+fn bug_3073_similar_name_is_only_a_proposal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let readme = "Try `aida desl`.\n";
+    let path = tmp.path().join("README.md");
+    std::fs::write(&path, readme).unwrap();
+    let findings = command_findings(
+        &cli(),
+        "README.md",
+        readme,
+        &Default::default(),
+        &BTreeSet::new(),
+    );
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0].proposed_fix.contains("replace with `aida "));
+    assert_eq!(findings[0].fix, None);
+    assert!(apply_edits(tmp.path(), &findings).unwrap().is_empty());
+    assert_eq!(std::fs::read_to_string(path).unwrap(), readme);
+}
+
+#[test]
+fn bug_3073_git_diagnostics_quote_whole_arguments() {
+    let tmp = tempfile::tempdir().unwrap();
+    let err = git(
+        tmp.path(),
+        &["diff", "release(v2)..HEAD", "--", "my docs/README.md"],
+    )
+    .unwrap_err();
+    assert!(err
+        .to_string()
+        .contains("git diff 'release(v2)..HEAD' -- 'my docs/README.md' failed"));
+}
+
 #[test]
 fn a_real_invocation_passes() {
     let root = cli();
     assert_eq!(
-        check_invocation(&root, "aida queue work --batch NAME"),
+        check_invocation(&root, "aida queue work --batch NAME", &BTreeSet::new()),
         None
     );
-    assert_eq!(check_invocation(&root, "aida show STORY-1 --card"), None);
     assert_eq!(
-        check_invocation(&root, "aida docs sweep --since main --report-only"),
+        check_invocation(&root, "aida show STORY-1 --card", &BTreeSet::new()),
         None
     );
-    assert_eq!(check_invocation(&root, "aida list | head"), None);
-    assert_eq!(check_invocation(&root, "aida schedule status --help"), None);
+    assert_eq!(
+        check_invocation(
+            &root,
+            "aida docs sweep --since main --report-only",
+            &BTreeSet::new()
+        ),
+        None
+    );
+    assert_eq!(
+        check_invocation(&root, "aida list | head", &BTreeSet::new()),
+        None
+    );
+    assert_eq!(
+        check_invocation(&root, "aida schedule status --help", &BTreeSet::new()),
+        None
+    );
 }
 
 #[test]
 fn an_unknown_subcommand_is_a_problem_with_a_suggestion() {
     let root = cli();
-    match check_invocation(&root, "aida schedule statsu") {
+    match check_invocation(&root, "aida schedule statsu", &BTreeSet::new()) {
         Some(CommandProblem::UnknownSubcommand {
             path,
             token,
@@ -121,7 +261,7 @@ fn an_unknown_subcommand_is_a_problem_with_a_suggestion() {
 #[test]
 fn an_unknown_flag_is_a_problem() {
     let root = cli();
-    match check_invocation(&root, "aida docs sweep --sinse main") {
+    match check_invocation(&root, "aida docs sweep --sinse main", &BTreeSet::new()) {
         Some(CommandProblem::UnknownFlag {
             path,
             flag,
@@ -144,7 +284,7 @@ fn a_finding_carries_file_line_evidence_and_a_proposed_fix() {
         cli_commit: Some("1234567 feat(queue): rename".into()),
         doc_commits: BTreeMap::new(),
     };
-    let found = command_findings(&root, "docs/cli/x.md", text, &evidence);
+    let found = command_findings(&root, "docs/cli/x.md", text, &evidence, &BTreeSet::new());
     assert_eq!(found.len(), 1, "{found:?}");
     let f = &found[0];
     assert_eq!((f.file.as_str(), f.line), ("docs/cli/x.md", 4));
@@ -173,7 +313,13 @@ fn a_generated_file_gets_a_finding_but_no_mechanical_fix() {
     let root = cli();
     let alias = hidden_alias_invocation(&root);
     text.push_str(&format!("Run `{alias}`.\n"));
-    let found = command_findings(&root, "docs/cli/12-glossary.md", &text, &Default::default());
+    let found = command_findings(
+        &root,
+        "docs/cli/12-glossary.md",
+        &text,
+        &Default::default(),
+        &BTreeSet::new(),
+    );
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].fix, None);
     assert!(found[0].proposed_fix.contains("generated file"));
@@ -198,7 +344,7 @@ fn hidden_alias_invocation(root: &clap::Command) -> String {
 fn a_hidden_alias_gets_the_canonical_name_as_a_mechanical_fix() {
     let root = cli();
     let inv = hidden_alias_invocation(&root);
-    match check_invocation(&root, &inv) {
+    match check_invocation(&root, &inv, &BTreeSet::new()) {
         Some(CommandProblem::HiddenAlias { old, new }) => {
             assert_eq!(old, inv);
             assert_ne!(old, new);
@@ -523,7 +669,11 @@ fn alternatives_quoted_values_and_pre_clap_aliases_are_not_stale() {
         "aida myqueue",
         "aida help --all",
     ] {
-        assert_eq!(check_invocation(&root, inv), None, "{inv}");
+        assert_eq!(
+            check_invocation(&root, inv, &BTreeSet::new()),
+            None,
+            "{inv}"
+        );
     }
 }
 
@@ -836,7 +986,7 @@ fn pr_mode_opens_one_pr_then_extends_it_and_files_drafts_once() {
     let root = project(tmp.path(), true);
     let origin = tmp.path().join("origin.git");
     let inv = hidden_alias_invocation(&cli());
-    let canonical = match check_invocation(&cli(), &inv) {
+    let canonical = match check_invocation(&cli(), &inv, &BTreeSet::new()) {
         Some(CommandProblem::HiddenAlias { new, .. }) => new,
         other => panic!("{other:?}"),
     };

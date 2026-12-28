@@ -8638,8 +8638,9 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
             continue;
         };
 
-        if req.agreed_id.is_some() {
-            continue; // already has an agreed ID
+        // A review entry gets no global number. trace:STORY-4655 | ai:claude
+        if req.agreed_id.is_some() || crate::models::is_review_entry(&req) {
+            continue; // already has an agreed ID, or never gets one
         }
 
         let spec_id = match &req.spec_id {
@@ -10491,6 +10492,91 @@ mod tests {
             head_before,
             "no-op runs must not create churn commits either"
         );
+    }
+
+    /// A review entry gets no global number: a gate with only entries
+    /// pending writes nothing; one more ordinary story spends one number.
+    /// The same title without the tag, and the tag on a Task, are numbered.
+    // trace:STORY-4655 | ai:claude
+    #[test]
+    fn story_4655_merge_gate_leaves_review_entries_out() {
+        use crate::models::{Requirement, RequirementType, REVIEW_ENTRY_TAG};
+        use crate::object_store;
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().to_path_buf();
+        let objects = store.join("objects");
+        std::fs::create_dir_all(store.join("registry")).unwrap();
+        let spec = |sid: &str, title: &str, typ: RequirementType, tagged: bool| {
+            let mut r = Requirement::new(title.into(), String::new());
+            r.spec_id = Some(sid.into());
+            r.req_type = typ;
+            if tagged {
+                r.tags.insert(REVIEW_ENTRY_TAG.into());
+            }
+            object_store::write_object(&objects, &r).unwrap();
+        };
+        let node = "b6b1278890774ef993d2ebc327862470";
+        spec(
+            &format!("STORY-{node}-7"),
+            "Review PR-7: one",
+            RequirementType::Story,
+            true,
+        );
+        spec(
+            &format!("STORY-{node}-8"),
+            "Review PR-8: two",
+            RequirementType::Story,
+            true,
+        );
+        let counters_path = store.join("registry").join("agreed_counters.toml");
+        std::fs::write(&counters_path, "STORY = 40\n").unwrap();
+        home_fixture_init(&store).unwrap();
+        configure_user(&store, "Test", "test@example.com").unwrap();
+        assert!(git(&store, &["add", "-A"]).unwrap().success);
+        assert!(git(&store, &["commit", "-qm", "seed"]).unwrap().success);
+
+        let (head, counters) = (
+            head_sha(&store).unwrap(),
+            std::fs::read(&counters_path).unwrap(),
+        );
+        assert!(home_fixture_merge_gate(&store).unwrap().is_empty());
+        assert_eq!(head_sha(&store).unwrap(), head, "only entries: no commit");
+        assert_eq!(std::fs::read(&counters_path).unwrap(), counters);
+        assert!(!has_changes(&store).unwrap());
+
+        // The title is never asked, and the mark counts on a Story only.
+        spec(
+            &format!("STORY-{node}-9"),
+            "Review PR-9: three",
+            RequirementType::Story,
+            false,
+        );
+        spec(
+            &format!("TASK-{node}-10"),
+            "tagged task",
+            RequirementType::Task,
+            true,
+        );
+        let mut given = home_fixture_merge_gate(&store).unwrap();
+        given.sort();
+        assert_eq!(
+            given,
+            [
+                (format!("STORY-{node}-9"), "STORY-41".to_string()),
+                (format!("TASK-{node}-10"), "TASK-1".to_string()),
+            ]
+        );
+        let after = crate::node::AgreedCounters::load(&store).unwrap();
+        assert_eq!(after.counters.get("STORY"), Some(&41), "moved by one");
+        let entries: Vec<_> = object_store::list_objects(&objects)
+            .unwrap()
+            .into_iter()
+            .map(|(_, path)| object_store::read_object_from_path(&path).unwrap())
+            .filter(crate::models::is_review_entry)
+            .collect();
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().all(|r| r.agreed_id.is_none()), "{entries:?}");
     }
 
     /// STORY-654: `set_node_identity_field(Owner)` backfills the owner on an

@@ -471,3 +471,40 @@ fn doctor_fix_agreed_ids_parses() {
     assert_eq!(fix.as_deref(), Some("agreed-ids"));
     assert!(dry_run);
 }
+
+/// The backfill numbers no review entry, so the count it reports leaves it
+/// out too; the same title without the tag and the tag on a Task are
+/// numbered as before.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_backfill_leaves_review_entries_out() {
+    use aida_core::RequirementType::{Story, Task};
+    let node = NODE.to_ascii_lowercase();
+    let spec = |sid: String, typ, tagged: bool| {
+        let mut r = Requirement::new("Review PR-7: x".into(), String::new());
+        r.spec_id = Some(sid);
+        r.req_type = typ;
+        if tagged {
+            r.tags.insert(aida_core::models::REVIEW_ENTRY_TAG.into());
+        }
+        r
+    };
+    let reqs = [
+        spec(format!("STORY-{node}-7"), Story, true),
+        spec(format!("STORY-{node}-8"), Story, false),
+        spec(format!("TASK-{node}-9"), Task, true),
+    ];
+    let floors = BTreeMap::from([("STORY".to_string(), 40)]);
+    let rows = plan(&reqs, &HashSet::new(), &floors).unwrap();
+    let got: Vec<_> = rows
+        .iter()
+        .map(|r| (r.local.as_str(), r.agreed.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (format!("STORY-{node}-8").as_str(), "STORY-41"),
+            (format!("TASK-{node}-9").as_str(), "TASK-1"),
+        ]
+    );
+}

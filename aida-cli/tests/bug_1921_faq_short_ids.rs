@@ -849,3 +849,29 @@ fn story_4648_floor_add_with_numbers_left_ignores_damaged_counters() {
         assert_eq!(id, format!("FAQ-{}", n + 1));
     }
 }
+
+/// A clone without a work binding numbers a review entry as before: its
+/// dispenser counts plain numbers, so the entry keeps the block.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_unbound_clone_numbers_a_review_entry_as_before() {
+    let fixture = legacy_per_type_node();
+    let store = fixture.repo.join(".aida-store");
+    assert!(aida_core::work_binding::load(&store).unwrap().is_none());
+    let id = added_id(&ok(
+        "aida add review entry",
+        aida(
+            &fixture,
+            &[
+                "add",
+                "--type",
+                "story",
+                "--title",
+                "Review PR-7: x",
+                "--tags",
+                "review-entry",
+            ],
+        ),
+    ));
+    assert!(is_short(&id, "STORY"), "{id}");
+}

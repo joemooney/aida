@@ -3238,27 +3238,41 @@ fn run_add(
                         Some(p) => p.clone(),
                         None => req.req_type.default_prefix().to_string(),
                     };
-                    // Type-aware: a non-root clone holding a spendable
-                    // delegated block for this type dispenses from it; the
-                    // root refuses when registry/root.yaml names another node.
-                    // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
-                    let id_policy = aida_core::allocation_authority::effective_policy_for(
-                        store_path,
-                        configured_policy,
-                        Some(&add_type_prefix),
-                    )?;
-                    // The delegated block itself is resolved inside the store
-                    // and dispense locks, against the registry copy reloaded
-                    // there (never an index from an outside load).
-                    // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                     // A clone with a work binding keeps its node-local ID as
                     // the spec ID and records the block's number as the agreed
                     // ID beside it, in the same object write.
                     // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                     let keep_local_id = aida_core::work_binding::load(store_path)?.is_some();
+                    // A review entry in a bound clone keeps its local ID: no
+                    // block is asked for, claimed, refilled or spent, so no
+                    // policy can refuse it. An unbound clone's dispenser counts
+                    // plain numbers, so there it keeps the block.
+                    // trace:STORY-4655 | ai:claude
+                    let local_review_entry =
+                        keep_local_id && aida_core::models::is_review_entry(&req);
+                    // Type-aware: a non-root clone holding a spendable
+                    // delegated block for this type dispenses from it; the
+                    // root refuses when registry/root.yaml names another node.
+                    // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
+                    let id_policy = if local_review_entry {
+                        aida_core::IdFormatPolicy::NodeAwareOnly
+                    } else {
+                        aida_core::allocation_authority::effective_policy_for(
+                            store_path,
+                            configured_policy,
+                            Some(&add_type_prefix),
+                        )?
+                    };
+                    // The delegated block itself is resolved inside the store
+                    // and dispense locks, against the registry copy reloaded
+                    // there (never an index from an outside load).
+                    // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                     // Blocks configured but unusable: say why, once per session.
                     // trace:STORY-B6B1278890774EF993D2EBC327862470-095 | ai:claude
-                    if configured_policy.uses_blocks() && !id_policy.uses_blocks() {
+                    if configured_policy.uses_blocks()
+                        && !id_policy.uses_blocks()
+                        && !local_review_entry
+                    {
                         let type_prefix = match &req.prefix_override {
                             Some(p) => p.clone(),
                             None => req.req_type.default_prefix().to_string(),
