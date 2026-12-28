@@ -18,12 +18,12 @@ description: |
   - No repair of old blocks by hand.
   - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
   - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T04:52:01.837763066Z
+modified_at: 2026-12-28T05:02:19.324820953Z
 req_type: Bug
 tags:
 - performance
@@ -65,6 +65,13 @@ history:
       - No repair of old blocks by hand.
       - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
       - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
+- id: 01a2bb07-2cbc-7eb1-b4a1-319e5fef48e2
+  author: aida-session-start
+  timestamp: 2026-12-28T05:02:19.324819446Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 324844f93b2aa2478a7abffbf730476951103d04
   branch: main
