@@ -1,0 +1,45 @@
+id: 01a2bef5-b783-7e53-9650-4ec8a9bf61d1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-808
+agreed_id: BUG-3085
+title: 'A refused store push throws away uncommitted edits: the rollback uses reset --hard'
+description: |-
+  ORIGIN (agent, 2026-12-28 16:28): found by the review of PR 6700 (BUG-3079); the fault is on main and independent of that PR.
+
+  `rollback_commit_if_head_matches` (aida-core/src/git_ops.rs 3694) takes a store writer's own commit back after its push was refused. When HEAD still is that commit it runs `git reset --hard <sha>~1`. That also throws away every uncommitted edit of a tracked file in the store, although the commit never touched that file. It happens after an ordinary refused push, which is frequent when two machines write.
+
+  Measured with plain git 2.43 in a scratch repository (one commit on top, then an edit, then the reset):
+
+  | uncommitted state | reset --hard | reset --keep |
+  |---|---|---|
+  | edit in another tracked file | LOST | kept |
+  | the same edit, staged | LOST | kept, no longer staged |
+  | new file, staged | LOST | kept, untracked |
+  | new file, untracked | kept | kept |
+  | edit in the file of the commit | LOST | refused (exit 128), commit and edit stay |
+
+  Not reproduced yet through an aida command.
+
+  Callers on main: coordination.rs 1748, 2593, 2606; db_block.rs 468, 1178; schedule_ledger.rs 441, 611; advisor_goal.rs 153; alias.rs 273; allocation_lineage.rs 212, 500; node_alias.rs 994; team.rs 471, 551, 615; git_ops.rs 6892, 7006, 7150, 7354, 7420. Those in advisor_goal, alias, allocation_lineage, node_alias and team ignore the result (`let _ =`).
+
+  Acceptance:
+  1. A test that loses an edit on main: an uncommitted edit of a tracked store file, then a command whose push is refused because the remote moved. The edit is still there afterwards, byte for byte. The same for a staged edit and a staged new file.
+  2. An edit in a file of the commit itself: nothing is reset, the commit stays, and the caller ends with an error that names the file and what to do. It does not go on as if the commit were gone, and it does not apply its change a second time.
+  3. For each caller the spec or the PR text says what it does with a refusal; no `let _ =` on this result remains without a reason.
+  4. The branch below (HEAD has moved on, `git rebase --onto`): with uncommitted edits it leaves commit and edits alone and says so (today: to be measured).
+  5. With a clean store everything is as today, including the peer's commit that is kept.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T23:21:44.067699677Z
+modified_at: 2026-12-28T23:21:44.067699677Z
+req_type: Bug
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
