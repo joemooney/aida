@@ -231,6 +231,13 @@ comments:
   modified_at: 2026-12-28T22:12:12.635184250Z
   session_id: 01a2be6ec092
   harness_version: codex-cli 0.167.0
+- id: 01a2bebf-4346-7341-8702-b6710915aa1d
+  author: joe
+  content: 'ADVISOR on #6695 round 2 (ece2cb05), before the independent review: the scheduler part does what the brief says (unknown per field, short circuit, episode kept on an error, one gate for the tick and the listings). ONE point outside the brief: status_awaiting.rs ~870 and ~937 replace list_summaries_with_budget(ZERO) by backend.cache().list_summaries() for ALL rows of the notice and the meter. On main that read records its freshness (cache_refresh::record_read, the ''cache: stale: true'' block after the notice) and asks for a refresh (a small one at once, or a worker). The direct read does neither: a notice from an old cache shows old counts without a label, and a session that only gets notices never brings the cache forward. Wanted: these two reads as on main; only the schedule fields use the reader that never refreshes. The test ''the cache file is byte for byte unchanged'' then holds for awaiting_seat_jobs with the Notice reader, not for the whole notice command; the no-full-scan part (the watched objects folder) stays for the whole command. Add: a notice on a stale cache carries the stale label. Follow-up, not in this change: statusbar_cmd.rs ~306 opens its backend with a refresh.'
+  created_at: 2026-12-28T22:22:14.994040426Z
+  modified_at: 2026-12-28T22:22:14.994040426Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2bebf-df9b-78b1-a55c-cd638437ae01
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3076-while-in-listings` at head `ece2cb05598a08974c3d60ea9e30182eaa9c1a18`.'
