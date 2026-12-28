@@ -5,10 +5,10 @@ last_by:
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   vendor: claude
 result: done
-note: 'product: unread [handoff] from peer:aida-library:product, 11h34m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 10h29m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…'
+note: 'product: unread [handoff] from peer:aida-library:product, 12h48m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 11h43m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…; product: unread [handoff] from peer:aida-desk:product, 36m old: [handoff from aida-desk:product] New in the installed aida desk (main 64e0aeb3):…'
 due_since: 2026-12-26T01:55:42.283265094Z
 due_reason: on CronJobFired:mail-backlog-guard-route-product
 due_failure:
-  trip_id: mail-backlog-guard-route-product@2026-12-28T01:40:13Z
+  trip_id: mail-backlog-guard-route-product@2026-12-28T02:54:26Z
   job: mail-backlog
-  error: 'product: unread [handoff] from peer:aida-library:product, 11h34m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 10h29m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…'
+  error: 'product: unread [handoff] from peer:aida-library:product, 12h48m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 11h43m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…; product: unread [handoff] from peer:aida-desk:product, 36m old: [handoff from aida-desk:product] New in the installed aida desk (main 64e0aeb3):…'
