@@ -4396,20 +4396,20 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida db migrate
-(archived) Migrate between legacy YAML/SQLite/PostgreSQL backends. Kept for one-shot migrations off
-the legacy pre-git-canonical path
+(archived) Migrate between legacy YAML and SQLite backends. Kept for one-shot migrations off the
+legacy pre-git-canonical path
 
 Usage: aida db migrate [OPTIONS] --from <FROM> --to <TO>
 
 Options:
       --from <FROM>
-          Source format: "yaml", "sqlite", or "postgres"
+          Source format: "yaml" or "sqlite"
 
       --to <TO>
-          Target format: "yaml", "sqlite", or "postgres"
+          Target format: "yaml" or "sqlite"
 
   -o, --output <OUTPUT>
-          Output path (for yaml/sqlite) or connection string (for postgres)
+          Output path of the target file
 
       --force
           Overwrite existing target file
@@ -37988,7 +37988,7 @@ Working on aida itself
       "db",
       "migrate"
     ],
-    "about": "(archived) Migrate between legacy YAML/SQLite/PostgreSQL backends. Kept for one-shot migrations off the legacy pre-git-canonical path",
+    "about": "(archived) Migrate between legacy YAML and SQLite backends. Kept for one-shot migrations off the legacy pre-git-canonical path",
     "flags": [
       {
         "name": "canonical-ids",
@@ -38008,7 +38008,7 @@ Working on aida itself
       {
         "name": "from",
         "takes_value": true,
-        "help": "Source format: \"yaml\", \"sqlite\", or \"postgres\""
+        "help": "Source format: \"yaml\" or \"sqlite\""
       },
       {
         "name": "help",
@@ -38018,12 +38018,12 @@ Working on aida itself
       {
         "name": "output",
         "takes_value": true,
-        "help": "Output path (for yaml/sqlite) or connection string (for postgres)"
+        "help": "Output path of the target file"
       },
       {
         "name": "to",
         "takes_value": true,
-        "help": "Target format: \"yaml\", \"sqlite\", or \"postgres\""
+        "help": "Target format: \"yaml\" or \"sqlite\""
       }
     ],
     "hidden": true
