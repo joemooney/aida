@@ -1,0 +1,36 @@
+id: 01a2b9f3-abbd-7131-8d97-b65a8185a28a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-788
+agreed_id: BUG-3065
+title: aida init --report-allowlists --write turns on Codex's own sandbox setting without asking
+description: |
+  ORIGIN (agent, 2026-12-27 17:00): found by the implementer of BUG-3053 part 2, confirmed by product and by the advisor in the code.
+
+  `aida init --report-allowlists --write` also adds `[contained.vendors] codex = "native"` to the project's config. With `--write` nobody is asked, not even without a terminal. `aida init` asks a person about exactly this entry.
+
+  What it can do today: the entry takes effect only from the config committed on the default branch, so a person or a review still stands in between. The gap is that it can slip into a commit unnoticed among path entries.
+
+  ## Acceptance Criteria
+  - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
+  - [ ] At a terminal, `--write` asks about this entry the same question as `aida init`; "n" and Enter leave it out.
+  - [ ] A value that is already in the config is neither changed nor removed.
+  - [ ] The JSON output says that the entry was left out.
+  - [ ] A test without a terminal starts from the command line.
+
+  ## Limits, chosen on purpose
+  - The other entries (paths, network hosts) keep today's behaviour.
+  - No new option to force the entry without a person.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T00:01:23.901321673Z
+modified_at: 2026-12-28T00:01:23.901321673Z
+req_type: Bug
+filed_at:
+  code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c0115f481c6
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
