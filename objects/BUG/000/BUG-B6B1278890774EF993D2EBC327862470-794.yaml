@@ -15,12 +15,12 @@ description: |
 
   ## Hint
   Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:31:22.949338197Z
+modified_at: 2026-12-28T16:50:37.640532924Z
 req_type: Bug
 comments:
 - id: 01a2bd3b-f3b6-7d41-b272-7feb94ae93ae
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-28T16:31:22.949338197Z
   session_id: 01a2bd41ac49
   harness_version: codex-cli 0.167.0
+- id: 01a2bd8f-a5c8-7b43-b9c6-7075cc1ecac3
+  author: aida-publication-done
+  content: Implementer push 76f7ab9f5a86 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T16:50:37.640531949Z
+  modified_at: 2026-12-28T16:50:37.640531949Z
+  session_id: 01a2bd41ac49
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
@@ -73,6 +79,14 @@ history:
   session_id: 01a2bd41ac49
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bd8f-a5c8-7b43-b9c6-70600aa34a59
+  author: aida-publication-done
+  timestamp: 2026-12-28T16:50:37.640524462Z
+  session_id: 01a2bd41ac49
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
