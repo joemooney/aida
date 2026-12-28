@@ -1,0 +1,29 @@
+id: 01a2bee6-681c-7cf3-b523-1c7f89ec72d9
+spec_id: SPIKE-b6b1278890774ef993d2ebc327862470-018
+agreed_id: SPIKE-722
+title: Is an urgent mail that was not read in time visible for a person who only looks at the status line?
+description: |-
+  ORIGIN (agent, 2026-12-28 16:08): question of the advisor, found with the red test of the same day. A question, no lane.
+
+  `read_urgent_unread_count_for` gives None both for "no mail" and for "not read in time" (500 ms), and the status line shows nothing in both cases. Is an urgent mail that was not read in time visible somewhere for a person who only looks at the status line?
+
+  What the code says: the comment at the function (statusline_counts.rs 63 to 69) says that a partial view is shown by status, the notice and awaiting. So the status line itself says nothing. Not checked: whether those three really show it when their own read runs out of time too, and how often the deadline passes on a normal machine.
+
+  Answer wanted: yes, with the place; or no, and then a proposal (for example a small mark in the status line for "not read in time"), without a longer deadline.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T23:05:00.700219585Z
+modified_at: 2026-12-28T23:05:00.700219585Z
+req_type: Spike
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+human_only: true
