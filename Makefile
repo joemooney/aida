@@ -124,10 +124,18 @@ AIDA_INSTALL_ROOT = $(if $(CARGO_INSTALL_ROOT),$(CARGO_INSTALL_ROOT),$(if $(CARG
 
 # Refuse foreign aliases before Cargo replaces any installed member.
 # trace:STORY-2704 | ai:codex
+# An existing aida-tui is read, never run, by install.sh's rule. trace:STORY-3962 | ai:claude
 define AIDA_PREFLIGHT_FLOW_ALIAS
 @if [ -e "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ] || [ -L "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ]; then \
     if [ ! -L "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ] || [ "$$(readlink "$(AIDA_INSTALL_ROOT)/bin/aida-flow")" != aida-porcelain ]; then \
         echo "refusing to replace unrelated $(AIDA_INSTALL_ROOT)/bin/aida-flow" >&2; exit 1; \
+    fi; \
+fi; \
+if [ -e "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ] || [ -L "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ]; then \
+    if [ ! -f "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ] || \
+        [ "$$(od -An -tx1 -N4 "$(AIDA_INSTALL_ROOT)/bin/aida-tui" | tr -d ' \n')" != 7f454c46 ] || \
+        ! grep -aFq 'aida-tui' "$(AIDA_INSTALL_ROOT)/bin/aida-tui"; then \
+        echo "refusing to replace unrelated $(AIDA_INSTALL_ROOT)/bin/aida-tui" >&2; exit 1; \
     fi; \
 fi
 endef

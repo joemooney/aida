@@ -603,6 +603,9 @@ fn install_cargo_bundle(
             Err(e) => return Err(e.into()),
         }
     }
+    if packages.contains(&"aida-tui") {
+        ensure_own_tui(&bin.join("aida-tui"))?;
+    }
     let status = std::process::Command::new(cargo)
         .args([
             "install",
@@ -631,6 +634,22 @@ fn install_cargo_bundle(
         }
     }
     notice_old_server(bin);
+    Ok(())
+}
+
+/// Refuses an existing `aida-tui` unless it is an ELF file that names itself,
+/// the rule of the shell installers. The file is read, never run, and opened
+/// only once it is known to be a regular file.
+// trace:STORY-3962 | ai:claude
+fn ensure_own_tui(path: &std::path::Path) -> Result<()> {
+    if matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+    {
+        return Ok(());
+    }
+    let ours = std::fs::metadata(path).is_ok_and(|m| m.is_file())
+        && std::fs::read(path)
+            .is_ok_and(|b| b.starts_with(b"\x7fELF") && b.windows(8).any(|w| w == b"aida-tui"));
+    anyhow::ensure!(ours, "refusing to replace unrelated {}", path.display());
     Ok(())
 }
 
@@ -688,6 +707,7 @@ touch "$8/bin/aida-tui"
         std::fs::create_dir(&bin).unwrap();
         std::fs::write(bin.join("aida"), "old core").unwrap();
         std::fs::write(bin.join("aida-flow"), "unrelated command").unwrap();
+        std::fs::write(bin.join("aida-tui"), "unrelated tui").unwrap();
         let cargo = tmp.path().join("cargo-fixture");
         crate::test_exec::write_executable(
             &cargo,
@@ -706,7 +726,74 @@ printf 'historical core' > "$8/bin/aida"
             std::fs::read_to_string(bin.join("aida-flow")).unwrap(),
             "unrelated command"
         );
+        assert_eq!(
+            std::fs::read_to_string(bin.join("aida-tui")).unwrap(),
+            "unrelated tui"
+        );
         assert!(!bin.join("aida-porcelain").exists());
+    }
+
+    // A foreign `aida-tui` stops the upgrade before Cargo runs; an ELF file
+    // that names itself is replaced.
+    // trace:STORY-3962 | ai:claude
+    #[test]
+    fn story_3962_cargo_upgrade_replaces_only_its_own_tui() {
+        let script = "#!/bin/sh\ntouch \"$0.ran\"\n";
+        for existing in ["script", "dangling", "owned"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let bin = tmp.path().join("bin");
+            std::fs::create_dir(&bin).unwrap();
+            std::fs::write(bin.join("aida"), "old core").unwrap();
+            std::fs::write(bin.join("aida-porcelain"), "old companion").unwrap();
+            let tui = bin.join("aida-tui");
+            match existing {
+                "script" => crate::test_exec::write_executable(&tui, script),
+                "dangling" => std::os::unix::fs::symlink("missing", &tui).unwrap(),
+                _ => std::fs::write(&tui, b"\x7fELF\0old aida-tui\0").unwrap(),
+            }
+            let mark = tmp.path().join("cargo-ran");
+            let cargo = tmp.path().join("cargo-fixture");
+            crate::test_exec::write_executable(
+                &cargo,
+                &format!(
+                    "#!/bin/sh\ntouch '{}'\nprintf 'new core' > \"$8/bin/aida\"\n\
+                     printf 'new companion' > \"$8/bin/aida-porcelain\"\n\
+                     printf 'new tui' > \"$8/bin/aida-tui\"\n",
+                    mark.display()
+                ),
+            );
+            let packages = ["aida-cli", "aida-porcelain", "aida-tui"];
+            let result = install_cargo_bundle("v1.2.3", &bin.join("aida"), &cargo, &packages);
+            if existing == "owned" {
+                result.unwrap();
+                assert!(mark.exists());
+                assert_eq!(std::fs::read_to_string(&tui).unwrap(), "new tui");
+                continue;
+            }
+            assert_eq!(
+                result.unwrap_err().to_string(),
+                format!("refusing to replace unrelated {}", tui.display()),
+                "{existing}"
+            );
+            assert!(!mark.exists(), "{existing}: cargo ran");
+            assert_eq!(
+                std::fs::read_to_string(bin.join("aida")).unwrap(),
+                "old core"
+            );
+            assert_eq!(
+                std::fs::read_to_string(bin.join("aida-porcelain")).unwrap(),
+                "old companion"
+            );
+            if existing == "script" {
+                assert_eq!(std::fs::read_to_string(&tui).unwrap(), script);
+                assert!(!bin.join("aida-tui.ran").exists());
+            } else {
+                assert_eq!(
+                    std::fs::read_link(&tui).unwrap(),
+                    std::path::Path::new("missing")
+                );
+            }
+        }
     }
 
     #[test]

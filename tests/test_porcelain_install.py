@@ -9,6 +9,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# `cargo install --path <pkg> --force --root <root>` copying the fixture bundle.
+CARGO_STUB = ('#!/bin/sh\n[ "$1 $2" = "install --path" ] || exit 2\n'
+              'case $3 in aida-cli) name=aida;; *) name=$3;; esac\n'
+              'mkdir -p "$6/bin"\ninstall -m 755 "$FIXTURE_BUNDLE/$name" "$6/bin/$name"\n')
+
 
 def snapshot(directory):
     return {str(p.relative_to(directory)):
@@ -107,10 +112,7 @@ class ReleaseInstall(unittest.TestCase):
         stubs.mkdir()
         (stubs / 'curl').write_text(
             '#!/bin/sh\n[ "$1 $2" = "-fSL -o" ] || exit 2\ncp "$FIXTURE_ARCHIVE" "$3"\n')
-        (stubs / 'cargo').write_text(
-            '#!/bin/sh\n[ "$1 $2" = "install --path" ] || exit 2\n'
-            'case $3 in aida-cli) name=aida;; *) name=$3;; esac\n'
-            'mkdir -p "$6/bin"\ninstall -m 755 "$FIXTURE_BUNDLE/$name" "$6/bin/$name"\n')
+        (stubs / 'cargo').write_text(CARGO_STUB)
         for stub in stubs.iterdir():
             stub.chmod(0o755)
 
@@ -217,11 +219,17 @@ class ReleaseInstall(unittest.TestCase):
     def test_story_3962_tui_ownership_before_replacement(self):
         archive = self.build_release_archive()
         self.src = self.unpack_release(archive)
-        for runner in ('upgrade', 'install.sh'):
+        stubs = self.root / 'stubs'
+        stubs.mkdir()
+        (stubs / 'cargo').write_text(CARGO_STUB)
+        (stubs / 'cargo').chmod(0o755)
+        # trace:STORY-3962 | ai:claude
+        for runner in ('upgrade', 'install.sh', 'install', 'install-cli'):
             for existing in ('script', 'dangling', 'foreign-elf', 'owned', 'owned-link'):
                 with self.subTest(runner=runner, existing=existing):
-                    self.dest = self.root / f'{runner}-{existing}'
-                    self.dest.mkdir()
+                    case = self.root / f'{runner}-{existing}'
+                    self.dest = case / 'bin' if runner in ('install', 'install-cli') else case
+                    self.dest.mkdir(parents=True)
                     for name in ('aida', 'aida-porcelain'):
                         (self.dest / name).write_bytes(b'old-' + name.encode())
                     (self.dest / 'aida-flow').symlink_to('aida-porcelain')
@@ -240,17 +248,24 @@ class ReleaseInstall(unittest.TestCase):
                     before = snapshot(self.dest)
                     if runner == 'upgrade':
                         result = self.run_upgrade()
-                    else:
+                    elif runner == 'install.sh':
                         result = subprocess.run(
                             ['bash', str(ROOT / 'scripts/install.sh'), '--archive', str(archive),
                              '--prefix', str(self.dest)], env=self.env, capture_output=True)
+                    else:
+                        env = dict(self.env, PATH=str(stubs) + ':' + self.env['PATH'],
+                                   FIXTURE_BUNDLE=str(self.src), CARGO_INSTALL_ROOT=str(case))
+                        result = subprocess.run(['make', '-o', 'build-release', runner],
+                                                cwd=ROOT, env=env, capture_output=True)
                     self.assertFalse((self.root / 'ran-aida-tui').exists())
                     if existing in ('owned', 'owned-link'):
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assert_bundle()
                         self.assertEqual(tui.read_bytes(), (self.src / 'aida-tui').read_bytes())
                     else:
-                        self.assertEqual(result.returncode, 1, result.stderr)
+                        # make reports a failed recipe with exit status 2.
+                        self.assertEqual(result.returncode, 1 if runner in ('upgrade', 'install.sh') else 2,
+                                         result.stderr)
                         self.assertIn(f'refusing to replace unrelated {tui}'.encode(), result.stderr)
                         self.assertEqual(snapshot(self.dest), before)
 
