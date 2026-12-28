@@ -891,13 +891,16 @@ source = "agent-launcher"
 "#,
         )
         .unwrap();
-        let binary = crate::aida_bin::current_executable_path()
-            .unwrap()
-            .parent()
-            .unwrap()
-            .parent()
+        // Both Cargo layouts; only the program built beside this test.
+        let runner = crate::test_exec::current_test_runner();
+        let binary = crate::test_exec::test_profile_dir(&runner)
             .unwrap()
             .join("aida");
+        assert!(
+            binary.is_file(),
+            "no program at {}: run `cargo build -p aida-cli --bin aida` first",
+            binary.display()
+        );
         let run = |args: &[&str]| {
             std::process::Command::new(&binary)
                 .current_dir(root)
