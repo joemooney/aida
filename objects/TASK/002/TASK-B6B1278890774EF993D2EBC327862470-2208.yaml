@@ -25,12 +25,12 @@ description: |
   - An address that stands in a project registry entry (`-p`, `REQ_DB_NAME`) is refused where the registry is read, which is after the check for JSON output. A command without JSON output that is asked for JSON therefore gives the JSON refusal first. It opens no store, falls back to none and does not print the address; without the JSON request the removal message comes. `--file`, the target path of a `db` command and `--from`/`--to` are checked before the JSON check.
   - "Nothing names the feature" means manifests, code, build scripts and user documents. Old copies stay: the upgrade fixture, dated pages, and one explanatory comment in the CI workflow, which changes no build.
   - The export steps for v0.17.0 were proved by hand against a throwaway database; no test in this repository runs the old release.
-status: InProgress
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T18:01:58.600860771Z
+modified_at: 2026-12-28T18:52:03.102729787Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105a6b33
@@ -393,6 +393,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bdfe-d09e-73b1-92e5-4f0f44e71738
+  author: joe
+  timestamp: 2026-12-28T18:52:03.102726179Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
@@ -401,3 +410,6 @@ filed_at:
   aida_build_sha: e02aaa3a52e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T18:52:02.887902842Z
