@@ -31,12 +31,12 @@ description: |
 
   - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
   - Findings, burndown, reports, the docs sweep and init keep a local and a global number. Counted by tag from 2026-12-21 to 12-28: about one of 152 specs that are not review entries. An entry filed without such a tag is not in this count. Count again if they grow.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T23:47:15.794128178Z
+modified_at: 2026-12-28T23:51:50.302676220Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -202,6 +202,11 @@ comments:
   created_at: 2026-12-28T23:17:41.978430306Z
   modified_at: 2026-12-28T23:17:41.978430306Z
   session_id: 01a2bebf7baf
+- id: 01a2bf11-471e-79f3-89cd-480a6a886aff
+  author: lane-recovery
+  content: Reference merge `ed4191f0c2cd86db1f6401f3074d9c7aaf96a653` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T23:51:50.302443964Z
+  modified_at: 2026-12-28T23:51:50.302443964Z
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
@@ -427,6 +432,13 @@ history:
 
       - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
       - Findings, burndown, reports, the docs sweep and init keep a local and a global number. Counted by tag from 2026-12-21 to 12-28: about one of 152 specs that are not review entries. An entry filed without such a tag is not in this count. Count again if they grow.
+- id: 01a2bf11-471e-79f3-89cd-48133d34a30a
+  author: lane-recovery
+  timestamp: 2026-12-28T23:51:50.302676142Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
