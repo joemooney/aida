@@ -32,12 +32,12 @@ description: |
   - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
   - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
   - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T02:30:41.259538712Z
+modified_at: 2026-12-28T03:26:06.541015857Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -737,6 +737,13 @@ history:
       - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
       - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
       - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
+- id: 01a2baaf-16cd-7d10-bceb-204c0fa870f9
+  author: aida-session-start
+  timestamp: 2026-12-28T03:26:06.541014581Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
