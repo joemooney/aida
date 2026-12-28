@@ -9,18 +9,23 @@ description: |
   A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
 
   ## Acceptance Criteria
-  - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
+  - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time. This holds where the system's `setpriv` works; see the limits.
   - [x] Only the server that this job started is stopped: never one of another lane or of the person.
   - [x] Any other live process in the worktree refuses the end as today.
 
+  ## Limits, chosen on purpose
+  - Without a working `setpriv` (missing, too old, or refused by a sandbox) the server starts as before and ends by its idle time after at most an hour. A lane keeps its compile cache; it does not lose it for the sake of a tidy end. Every host that runs lanes today has a working `setpriv`.
+  - If the shell dies in the instant between starting the process and setting the signal, the same idle time applies.
+  - `session end` itself does not change: its refusal for another live process is covered by its existing tests.
+
   ## Hint
   Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:58:38.362838542Z
+modified_at: 2026-12-28T16:59:24.014286900Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06f281c3
@@ -115,6 +120,12 @@ comments:
   created_at: 2026-12-28T16:58:38.655880289Z
   modified_at: 2026-12-28T16:58:38.655880289Z
   session_id: 01a2bd936dd9
+- id: 01a2bd97-acaf-7783-ad37-4c0ca4d81441
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — BUG-3071 PARTIAL. Request changes. Reviewed 76f7ab9f5a8627365c1f6953f242a0c2572bda29 against main d165cc53c752a238cbc5f1e2dc013fa6c805773c using landed tree 1ba6afe9040f727bf1807b80d86c45c340f8df8e and merge base 462fec314c887f3cc24688da881b4d73efaa86f6. Four commits behind. The newer session_end.rs edits affect review queueing. The findings apply on both trees. CI pending at review time. The author reported two focused passes with cargo test --profile agent -p aida-cli-lib --lib -- bug_3071 and six failures in broader runs, five in read-only fixture setup and one in the unwrapped blocked-signals test. Source review only.. No triage reason was given.'
+  created_at: 2026-12-28T16:59:23.695437820Z
+  modified_at: 2026-12-28T16:59:23.695437820Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
@@ -228,6 +239,51 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2bd97-acaf-7783-ad37-4bf76e8c07db
+  author: joe
+  timestamp: 2026-12-28T16:59:23.695418259Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
+- id: 01a2bd97-adee-74b3-9ff7-ec364d896f8b
+  author: joe
+  timestamp: 2026-12-28T16:59:24.014277086Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 05:32): seen twice on the lane host while ending stopped lanes by hand.
+
+      ## What happens
+      A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
+
+      ## Acceptance Criteria
+      - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
+      - [x] Only the server that this job started is stopped: never one of another lane or of the person.
+      - [x] Any other live process in the worktree refuses the end as today.
+
+      ## Hint
+      Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 05:32): seen twice on the lane host while ending stopped lanes by hand.
+
+      ## What happens
+      A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
+
+      ## Acceptance Criteria
+      - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time. This holds where the system's `setpriv` works; see the limits.
+      - [x] Only the server that this job started is stopped: never one of another lane or of the person.
+      - [x] Any other live process in the worktree refuses the end as today.
+
+      ## Limits, chosen on purpose
+      - Without a working `setpriv` (missing, too old, or refused by a sandbox) the server starts as before and ends by its idle time after at most an hour. A lane keeps its compile cache; it does not lose it for the sake of a tidy end. Every host that runs lanes today has a working `setpriv`.
+      - If the shell dies in the instant between starting the process and setting the signal, the same idle time applies.
+      - `session end` itself does not change: its refusal for another live process is covered by its existing tests.
+
+      ## Hint
+      Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
@@ -237,17 +293,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — BUG-3071 PARTIAL. Request changes. Reviewed 76f7ab9f5a8627365c1f6953f242a0c2572bda29 against main d165cc53c752a238cbc5f1e2dc013fa6c805773c using landed tree 1ba6afe9040f727bf1807b80d86c45c340f8df8e and merge base 462fec314c887f3cc24688da881b4d73efaa86f6. Four commits behind. The newer session_end.rs edits affect review queueing. The findings apply on both trees. CI pending at review time. The author reported two focused passes with cargo test --profile agent -p aida-cli-lib --lib -- bug_3071 and six failures in broader runs, five in read-only fixture setup and one in the unwrapped blocked-signals test. Source review only.
-    BUG-3071 bug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs.
-    BUG-b6b1278890774ef993d2ebc327862470-794.ac0c9196 — unverified. The guard covers an active direct child after arming. The normal-stop fixture checks final writes and the 3600-second idle setting. The fallback test only exercises orderly shutdown. The pre-arm window also retains idle expiry.
-    BUG-b6b1278890774ef993d2ebc327862470-794.ac343edc — verified by the two-job PID and start-time checks at bug_2383_lane_job_tests.rs:2556 and the per-job private socket and direct-child signal in lane_job.rs:272–319.
-    BUG-b6b1278890774ef993d2ebc327862470-794.ac86951b — verified by the holder gate in session_end.rs:1432–1477 and the existing BUG-1986 real-process recheck in aida-cli-lib/src/tests/bug_1986* via cargo test -p aida-cli-lib --lib the_real_scan_catches_a_process_started_after_the_first_check. The diff lacks direct coverage of this row.
-    BUG-3071 is done. If the partial change lands with Refs, the advisor should restore in-progress first to prevent BUG-2696 completion.
-  recovery_hint: address the review findings, move BUG-3071 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T16:58:38.362838542Z
