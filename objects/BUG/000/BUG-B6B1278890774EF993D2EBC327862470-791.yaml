@@ -16,16 +16,55 @@ description: |
   ## Limits, chosen on purpose
   - Which ID a new spec gets does not change.
   - No repair of old blocks by hand.
+  - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
+  - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T04:48:59.998737639Z
+modified_at: 2026-12-28T04:52:01.837763066Z
 req_type: Bug
 tags:
 - performance
 - store
+history:
+- id: 01a2bafd-c0ad-7d30-8eb2-edb06261f5ee
+  author: joe
+  timestamp: 2026-12-28T04:52:01.837762409Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 21:52): `aida add --type task` took 85 seconds and held the store write lock for 70 of them; the first attempt was killed by a 90 second limit.
+
+      Cause: this node's TASK block has 81 numbers left (4031 to 4111), and every one of them already belongs to a spec. The loop in requirements_cli.rs (BUG-31, "already-taken id(s)") looks each number up, finds none free, falls back to the node ID and does NOT save how far it came: `next` is still 4031 after the call. So every new task repeats all lookups, at nearly one second each, under the lock that other seats wait for.
+
+      ## Acceptance Criteria
+      - [ ] After a run that skipped taken numbers, `next` is saved as far as they were skipped, also when no free number was found. The second `aida add` skips nothing.
+      - [ ] A saved pointer never moves back, and no free number is lost.
+      - [ ] The taken check of many numbers asks the store once, not once per number; 100 taken numbers cost less than 2 seconds more than none.
+      - [ ] A test starts from the command line with a block whose remaining numbers are all taken, twice in a row.
+
+      ## Limits, chosen on purpose
+      - Which ID a new spec gets does not change.
+      - No repair of old blocks by hand.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 21:52): `aida add --type task` took 85 seconds and held the store write lock for 70 of them; the first attempt was killed by a 90 second limit.
+
+      Cause: this node's TASK block has 81 numbers left (4031 to 4111), and every one of them already belongs to a spec. The loop in requirements_cli.rs (BUG-31, "already-taken id(s)") looks each number up, finds none free, falls back to the node ID and does NOT save how far it came: `next` is still 4031 after the call. So every new task repeats all lookups, at nearly one second each, under the lock that other seats wait for.
+
+      ## Acceptance Criteria
+      - [ ] After a run that skipped taken numbers, `next` is saved as far as they were skipped, also when no free number was found. The second `aida add` skips nothing.
+      - [ ] A saved pointer never moves back, and no free number is lost.
+      - [ ] The taken check of many numbers asks the store once, not once per number; 100 taken numbers cost less than 2 seconds more than none.
+      - [ ] A test starts from the command line with a block whose remaining numbers are all taken, twice in a row.
+
+      ## Limits, chosen on purpose
+      - Which ID a new spec gets does not change.
+      - No repair of old blocks by hand.
+      - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
+      - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
 filed_at:
   code_sha: 324844f93b2aa2478a7abffbf730476951103d04
   branch: main
