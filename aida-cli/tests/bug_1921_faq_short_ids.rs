@@ -730,3 +730,122 @@ fn first_block_claim_is_pushed_to_the_remote() {
         "FAQ claim not on the remote:\n{remote_blocks}"
     );
 }
+
+// trace:STORY-4648 | ai:claude
+const STORY_4648_DAMAGED: [&str; 4] = [
+    "FAQ = [",
+    "FAQ = \"many\"\n",
+    "FAQ = -1\n",
+    "<<<<<<< HEAD\nFAQ = 7\n=======\nFAQ = 9\n>>>>>>> theirs\n",
+];
+
+fn story_4648_pending(f: &Fixture, ids: &[&str]) {
+    let store = f.repo.join(".aida-store");
+    for id in ids {
+        let mut req = aida_core::Requirement::new(format!("pending {id}"), String::new());
+        req.req_type = aida_core::RequirementType::Task;
+        req.spec_id = Some(id.to_string());
+        aida_core::object_store::write_object(&store.join("objects"), &req).unwrap();
+    }
+    ok("seed", git(&store, &["add", "objects"]));
+    ok("commit", git(&store, &["commit", "-qm", "pending"]));
+}
+
+fn story_4648_counters(f: &Fixture, text: &str) {
+    let store = f.repo.join(".aida-store");
+    std::fs::write(store.join("registry/agreed_counters.toml"), text).unwrap();
+    ok("stage", git(&store, &["add", "registry"]));
+    ok("commit", git(&store, &["commit", "-qm", "counters"]));
+}
+
+fn story_4648_agreed(f: &Fixture, id: &str) -> Option<String> {
+    let objects = f.repo.join(".aida-store/objects");
+    aida_core::object_store::read_object(&objects, id)
+        .unwrap()
+        .agreed_id
+}
+
+/// The backfill numbers a task with a custom local prefix (`SEC-<node>-N`)
+/// above a shared block in use, through the real `aida doctor` command.
+#[test]
+fn story_4648_floor_backfill_reserves_the_custom_prefix() {
+    let f = node_with(true, "blocks:\n- node_id: '1'\n  owner: o\n  hostname: h\n  type_prefix: '*'\n  range_start: 1\n  range_end: 3000\n  next: 11\n  allocated_at: 2026-01-01T00:00:00Z\n");
+    let ids = [
+        "SEC-b6b1278890774ef993d2ebc327862470-7",
+        "SEC-b6b1278890774ef993d2ebc327862470-8",
+    ];
+    story_4648_pending(&f, &ids);
+    ok(
+        "backfill",
+        aida(&f, &["doctor", "--fix", "agreed-ids", "--yes"]),
+    );
+    assert_eq!(story_4648_agreed(&f, ids[0]).as_deref(), Some("SEC-3001"));
+    assert_eq!(story_4648_agreed(&f, ids[1]).as_deref(), Some("SEC-3002"));
+}
+
+/// A damaged counters file refuses a claim and the backfill, naming the way
+/// out and never deleting; nothing is written. After the repair both run,
+/// and the claim starts above the higher of two keys in different case.
+#[test]
+fn story_4648_floor_damaged_counters_refuse_claim_and_backfill() {
+    // A ledger block of the backfill opens the claim gate, so the claim
+    // reads the counters only through its own floor.
+    let f = node_with(true, "blocks:\n- node_id: '1'\n  owner: aida-backfill-agreed-ids\n  hostname: h\n  type_prefix: BUG\n  range_start: 1\n  range_end: 10\n  next: 1\n  allocated_at: 2026-01-01T00:00:00Z\n");
+    seed_remote(&f);
+    let local = "TASK-b6b1278890774ef993d2ebc327862470-7";
+    story_4648_pending(&f, &[local]);
+    let store = f.repo.join(".aida-store");
+    let read = |rel: &str| std::fs::read(store.join(rel)).unwrap();
+    for damaged in STORY_4648_DAMAGED {
+        story_4648_counters(&f, damaged);
+        let blocks = read("registry/blocks.yaml");
+        for args in [
+            &["db", "block", "claim", "--type", "FAQ", "--size", "10"][..],
+            &["doctor", "--fix", "agreed-ids", "--yes"],
+        ] {
+            let out = aida(&f, args);
+            let said = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(!out.status.success(), "{args:?} {damaged:?}: {said}");
+            assert!(said.contains("agreed_counters.toml"), "{said}");
+            assert!(said.contains("history"), "{said}");
+            assert!(!said.contains("delete"), "{said}");
+            assert_eq!(read("registry/agreed_counters.toml"), damaged.as_bytes());
+            assert_eq!(read("registry/blocks.yaml"), blocks);
+            assert_eq!(story_4648_agreed(&f, local), None);
+        }
+    }
+    story_4648_counters(&f, "faq = 500\nFAQ = 400\n");
+    ok(
+        "claim",
+        aida(
+            &f,
+            &["db", "block", "claim", "--type", "FAQ", "--size", "10"],
+        ),
+    );
+    assert!(
+        blocks_yaml(&f).contains("range_start: 501"),
+        "{}",
+        blocks_yaml(&f)
+    );
+    ok(
+        "backfill",
+        aida(&f, &["doctor", "--fix", "agreed-ids", "--yes"]),
+    );
+    assert!(story_4648_agreed(&f, local).is_some());
+}
+
+/// `aida add` with numbers left in its block does not read the counters:
+/// a damaged file does not stop it, and the spec gets its block number.
+#[test]
+fn story_4648_floor_add_with_numbers_left_ignores_damaged_counters() {
+    let f = node_with(true, "blocks:\n- node_id: '1'\n  owner: o\n  hostname: h\n  type_prefix: FAQ\n  range_start: 1\n  range_end: 100\n  next: 1\n  allocated_at: 2026-01-01T00:00:00Z\n");
+    for (n, damaged) in STORY_4648_DAMAGED.iter().enumerate() {
+        story_4648_counters(&f, damaged);
+        let id = added_id(&ok("add", add_faq(&f, &format!("q{n}"))));
+        assert_eq!(id, format!("FAQ-{}", n + 1));
+    }
+}

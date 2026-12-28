@@ -1057,3 +1057,78 @@ fn a_delegated_claim_needs_an_upstream_reaching_a_granted_hub() {
     assert!(bug_blocks(&b.blocks(), &b.node()).is_empty());
     assert!(bug_blocks(&w.hub_blocks(), &b.node()).is_empty());
 }
+
+// STORY-4648: node A, the authoritative clone, holds a shared `*` block
+// in use and no FAQ exists anywhere; node B's FAQ claim on the hub starts
+// above A's shared range, so A's next FAQ (from the shared block) and B's
+// FAQs (from its block) never share a number. Auto-claim is off in both
+// clones so A spends the shared block. (A non-root clone never spends a
+// shared block in single-hub mode, and a hub-stamped one names no type, so
+// the shared block is the legacy root's, without a pool stamp.)
+// trace:STORY-4648 | ai:claude
+#[test]
+fn story_4648_floor_hub_claim_reserves_a_type_nobody_used() {
+    let w = World::new();
+    let no_auto_claim = |c: &Clone| {
+        let path = c.root.join(".aida/config.toml");
+        let text = fs::read_to_string(&path).unwrap();
+        let text = format!("{text}[block_allocation]\nauto_claim = false\n");
+        fs::write(&path, text).unwrap();
+    };
+    let a = w.clone("a");
+    no_auto_claim(&a);
+    fs::write(
+        a.root.join(".git/aida-allocation.toml"),
+        "version = 1\nauthoritative = true\n",
+    )
+    .unwrap();
+    let path = a.store.join("registry/blocks.yaml");
+    assert!(!path.exists(), "no block before the shared one");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        hub_claim_yaml(&a.node())
+            .replace("BUG", "'*'")
+            .replace("  pool_id: hub:hub:'*'\n", "")
+            .replace(": 500", ": 1"),
+    )
+    .unwrap();
+    a.git(&a.store, &["add", "registry/blocks.yaml"]);
+    a.git(&a.store, &["commit", "-qm", "shared block"]);
+    a.git(&a.store, &["push", "-q", "origin", "aida-store"]);
+    let out = a.add("spends the shared block", "story");
+    assert!(out.status.success(), "{}", said(&out));
+    let shared = a
+        .blocks()
+        .into_iter()
+        .find(|b| b.type_prefix == "*")
+        .unwrap();
+    assert!(
+        shared.next > shared.range_start,
+        "{shared:?} {}",
+        said(&out)
+    );
+    a.git(&a.store, &["push", "-q", "origin", "aida-store"]);
+
+    // B clones the hub after A published its shared block in use.
+    let b = w.clone("b");
+    no_auto_claim(&b);
+    b.ok(&["db", "block", "claim", "--type", "faq", "--size", "10"]);
+    let faq: Vec<_> = w
+        .hub_blocks()
+        .into_iter()
+        .filter(|blk| blk.type_prefix == "FAQ")
+        .collect();
+    assert_eq!(faq.len(), 1, "{faq:?}");
+    assert!(faq[0].range_start > shared.range_end, "{faq:?} {shared:?}");
+
+    let mut ids = Vec::new();
+    // B first: its add publishes to the hub, and A pulls before it numbers.
+    for (c, title) in [(&b, "b faq 1"), (&b, "b faq 2"), (&a, "a faq")] {
+        let out = c.add(title, "faq");
+        assert!(out.status.success(), "{}", said(&out));
+        ids.push(c.by_title(title).agreed_id.expect("agreed FAQ id"));
+    }
+    let distinct: std::collections::BTreeSet<_> = ids.iter().collect();
+    assert_eq!(distinct.len(), 3, "{ids:?}");
+}

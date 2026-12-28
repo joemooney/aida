@@ -196,7 +196,20 @@ fn load_blocks(store_root: &Path) -> Result<aida_core::BlockRegistry> {
 /// use, and the merge-gate counter.
 pub(crate) fn type_floors(
     reqs: &[Requirement],
+    nodes: &HashSet<String>,
     blocks: &aida_core::BlockRegistry,
+    counters: &aida_core::node::AgreedCounters,
+) -> BTreeMap<String, u64> {
+    let mut floor = spec_floors(reqs, nodes, counters);
+    blocks.raise_floors(&mut floor);
+    floor
+}
+
+/// [`type_floors`] before the blocks raise it: each type a spec, its local
+/// ID or a counter names.
+fn spec_floors(
+    reqs: &[Requirement],
+    nodes: &HashSet<String>,
     counters: &aida_core::node::AgreedCounters,
 ) -> BTreeMap<String, u64> {
     let mut floor: BTreeMap<String, u64> = BTreeMap::new();
@@ -208,6 +221,11 @@ pub(crate) fn type_floors(
         // trace:STORY-4648 | ai:codex — shared blocks raise only listed types.
         if r.agreed_id.as_deref().is_none_or(|a| a.trim().is_empty()) {
             raise(r.req_type.default_prefix(), 0);
+            // `plan` numbers by the prefix of the local ID. trace:STORY-4648 | ai:claude
+            let local = r.spec_id.as_deref().map(str::trim);
+            if let Some((typ, _)) = local.and_then(|l| local_parts(l, nodes)) {
+                raise(&typ, 0);
+            }
         }
         for id in [r.spec_id.as_deref(), r.agreed_id.as_deref()]
             .into_iter()
@@ -221,7 +239,6 @@ pub(crate) fn type_floors(
     for (typ, n) in &counters.counters {
         raise(typ, u64::from(*n));
     }
-    blocks.raise_floors(&mut floor);
     floor
 }
 
@@ -470,12 +487,7 @@ fn rename_history(old: &str, new: &str) -> HistoryEntry {
 }
 
 fn load_counters(store_root: &Path) -> Result<aida_core::node::AgreedCounters> {
-    let path = store_root.join("registry/agreed_counters.toml");
-    if !path.exists() {
-        return Ok(Default::default());
-    }
-    let text = aida_core::read_atomic(&path)?;
-    toml::from_str(&text).with_context(|| format!("invalid {}", path.display()))
+    aida_core::node::AgreedCounters::load(store_root) // trace:STORY-4648 | ai:claude
 }
 
 /// The whole plan from the store as it is now. Every registry read fails
@@ -485,9 +497,10 @@ fn load_plan(store_root: &Path) -> Result<(Vec<Requirement>, Plan)> {
     let blocks = load_blocks(store_root)?;
     let counters = load_counters(store_root)?;
     let nodes = load_nodes(store_root)?;
-    let mut floors = type_floors(&reqs, &blocks, &counters);
+    let registered = registered_nodes(&nodes);
+    let mut floors = type_floors(&reqs, &registered, &blocks, &counters);
     raise_for_granted_pools(store_root, &mut floors)?;
-    let agreed = plan(&reqs, &registered_nodes(&nodes), &floors)?;
+    let agreed = plan(&reqs, &registered, &floors)?;
     for row in &agreed {
         if let Some((typ, n)) = agreed_parts(&row.agreed) {
             let e = floors.entry(typ).or_insert(0);
@@ -590,7 +603,12 @@ pub(crate) fn hub_claim_floor(store_root: &Path, type_prefix: &str) -> Result<u3
     let reqs = aida_core::object_store::load_all_objects(&store_root.join("objects"))?;
     let blocks = load_blocks(store_root)?;
     let counters = load_counters(store_root)?;
-    let mut floors = type_floors(&reqs, &blocks, &counters);
+    // The requested type enters before the blocks raise the floors, or a
+    // shared block in use would not reserve a type nobody has used yet.
+    // Only that type is read, so no node list is needed. trace:STORY-4648 | ai:claude
+    let mut floors = spec_floors(&reqs, &HashSet::new(), &counters);
+    floors.entry(type_prefix.to_ascii_uppercase()).or_insert(0);
+    blocks.raise_floors(&mut floors);
     raise_for_granted_pools(store_root, &mut floors)?;
     let floor = floors
         .get(&type_prefix.to_ascii_uppercase())

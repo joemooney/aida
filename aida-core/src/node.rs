@@ -1280,6 +1280,37 @@ impl AgreedCounters {
                 .unwrap_or(0)
         )
     }
+
+    /// The highest counter of `type_prefix`, whatever the case of its key.
+    // trace:STORY-4648 | ai:claude
+    pub fn highest(&self, type_prefix: &str) -> u32 {
+        let same = |k: &&String| k.eq_ignore_ascii_case(type_prefix);
+        let found = self.counters.iter().filter(|(k, _)| same(k));
+        found.map(|(_, n)| *n).max().unwrap_or(0)
+    }
+
+    /// `registry/agreed_counters.toml` of `store_root`. A missing file is
+    /// empty; one that cannot be read or parsed refuses, because it holds
+    /// the numbers already given and an empty view would give them again.
+    // trace:STORY-4648 | ai:claude
+    #[cfg(feature = "native")]
+    pub fn load(store_root: &Path) -> anyhow::Result<Self> {
+        use anyhow::Context as _;
+        let path = store_root.join("registry/agreed_counters.toml");
+        let read = || -> anyhow::Result<Self> {
+            if !path.try_exists()? {
+                return Ok(Self::default());
+            }
+            Ok(toml::from_str(&crate::read_atomic(&path)?)?)
+        };
+        read().with_context(|| {
+            format!(
+                "cannot read {}, so no number is given out (nothing was written). The file is tracked: restore its last good state from the store's history (`git -C {} log -p -- registry/agreed_counters.toml`), then retry",
+                path.display(),
+                crate::work_binding::shell_quote(&store_root.display().to_string()),
+            )
+        })
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1669,6 +1700,43 @@ registered = "2026-05-09T00:00:00Z"
         assert_eq!(counters.peek("FR"), 3);
 
         assert_eq!(AgreedCounters::format_agreed_id("FR", 423), "FR-423");
+    }
+
+    /// Missing and empty files are empty; a key in either case is found and
+    /// the higher of two counts; a damaged file refuses with its path and
+    /// the way out, quoting the store path as one shell word.
+    // trace:STORY-4648 | ai:claude
+    #[cfg(feature = "native")]
+    #[test]
+    fn story_4648_floor_counters_loader() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = tmp.path().join("release(v2)");
+        std::fs::create_dir_all(store.join("registry")).unwrap();
+        let path = store.join("registry/agreed_counters.toml");
+        let load = |text: Option<&str>| {
+            if let Some(text) = text {
+                std::fs::write(&path, text).unwrap();
+            }
+            AgreedCounters::load(&store)
+        };
+        assert!(load(None).unwrap().counters.is_empty());
+        assert!(load(Some("")).unwrap().counters.is_empty());
+        assert_eq!(load(Some("faq = 12\n")).unwrap().highest("FAQ"), 12);
+        let both = load(Some("faq = 12\nFAQ = 7\nBUG = 3\n")).unwrap();
+        assert_eq!((both.highest("FAQ"), both.highest("faq")), (12, 12));
+        assert_eq!((both.highest("BUG"), both.highest("TASK")), (3, 0));
+        for damaged in [
+            "FAQ = [",
+            "FAQ = \"x\"",
+            "FAQ = -1",
+            "<<<<<<< HEAD\nFAQ = 1\n",
+        ] {
+            let err = load(Some(damaged)).unwrap_err().to_string();
+            assert!(err.contains(&path.display().to_string()), "{err}");
+            let quoted = format!("git -C '{}' log", store.display());
+            assert!(err.contains(&quoted) && err.contains("history"), "{err}");
+            assert!(!err.contains("delete"), "{err}");
+        }
     }
 
     /// BUG-762: re-serializing unchanged counters must be byte-stable

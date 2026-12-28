@@ -275,7 +275,7 @@ fn claim_floor(
     authority: &aida_core::allocation_authority::ClaimAuthority,
 ) -> Result<u32> {
     use aida_core::allocation_authority::ClaimAuthority;
-    let counter = read_agreed_counter(store_path, type_prefix);
+    let counter = read_agreed_counter(store_path, type_prefix)?;
     // A claim placed above every block must also clear every range the
     // root granted another hub (`aida node hub add`).
     // trace:STORY-B6B1278890774EF993D2EBC327862470-170 | ai:claude
