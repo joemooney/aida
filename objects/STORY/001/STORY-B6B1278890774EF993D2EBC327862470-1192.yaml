@@ -20,7 +20,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T15:42:15.160230670Z
+modified_at: 2026-12-28T15:45:14.237348763Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -60,6 +60,27 @@ comments:
   created_at: 2026-12-28T15:42:15.160230670Z
   modified_at: 2026-12-28T15:42:15.160230670Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd53-ca4f-7b12-ac3c-79385ec7dfb5
+  author: joe
+  content: |
+    ANSWER to "must a review entry be a spec at all?" (agent, 2026-12-28 08:45), read in the code: yes, for now. "Stop filing them" is the larger change, not the smaller one.
+
+    WHO READS THE ENTRY, and what would be lost (31 program files name it; these are the uses that decide something)
+    - Landing: its "## Covers" list and its implements links are one source for which specs a change covers (gate/trailer_coverage.rs). Train and release of a held change load the entries as a complete inventory and stop when it can not be read (pr_train.rs, pr_train_verified.rs, gate/rework_hold_release.rs). Without the entry these need another source of the same quality; that is strict code.
+    - Reviewer: the queue row and the pickup `queue work PR-<n>` find the entry and claim it like any spec (queue_cmd/work.rs, next.rs, list.rs); the occupancy check takes its implements links as scope (seat_occupancy/scope.rs).
+    - State: open or finished round, awaiting, PR status, clearing of finished rows (pr_lookup.rs, status_prs.rs, status_awaiting.rs, queue_cmd/prune_gc.rs, db_reconcile.rs).
+    - Reports: digest_throughput.rs only leaves them out.
+    Not checked: which of these could already live from the gate ledger alone.
+
+    CORRECTION of my text above and of the sketch in STORY-4648: a review entry is NOT filed past `aida add`. `aida_subcmd_add_review_story` (pr_lookup.rs) starts `aida add --type story`. The second node gets local IDs because it holds no block; on the root clone a review entry takes a number from the STORY block today.
+    So:
+    1. The slice here is small: that one call says "no global number", run_add then takes none, and the record carries a mark which the merge gate respects. An entry has no such mark today (looked at one: type Story, no tag, only the title and the sentence "Auto-filed by ..."). The call is the one place that files them.
+    2. It should land BEFORE the last slice of STORY-4648 or together with it: otherwise the review entries of the root clone keep eating block numbers (58 last week).
+    3. Findings, burndown, reports, docs and init do use the dispenser directly (`add_requirement_with_id`), as written.
+  created_at: 2026-12-28T15:45:14.237348763Z
+  modified_at: 2026-12-28T15:45:14.237348763Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
