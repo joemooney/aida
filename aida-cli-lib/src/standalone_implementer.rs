@@ -1803,6 +1803,7 @@ fn run(
 ) -> Result<()> {
     let child_grant_guard = ChildGrantGuard(launch.child_grant);
     let main_root = crate::main_worktree_root_from(launch.project_root);
+    crate::signal_log::init(&main_root);
     // A refusal below the floor starts no agent: the pickup rolls back and
     // defers the spec (`lane_disk_deferral`). trace:BUG-2684 | ai:claude
     crate::machine_readiness::lane_disk_preflight(&main_root)?;
@@ -1909,6 +1910,7 @@ fn run(
                 pid,
             );
         }
+        crate::signal_log::start(pid);
     };
     // BUG-044: a run that parks on its own background build is resumed, not
     // reported. trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude

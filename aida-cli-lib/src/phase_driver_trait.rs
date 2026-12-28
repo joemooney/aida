@@ -574,6 +574,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 None
             }
         };
+        crate::signal_log::init_from(&self.project_root);
         let outcome = match tmux_outcome {
             Some(o) => o,
             None => exit_signal::spawn_and_wait_watched(
@@ -2458,6 +2459,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // commits the reviewer's store writes. trace:BUG-2180 trace:BUG-2185 | ai:claude
         let store_commit =
             crate::child_store_commit::ChildStoreCommit::arm(&self.project_root, "reviewer");
+        crate::signal_log::init_from(&self.project_root);
         let outcome = exit_signal::spawn_and_wait_watched(
             cmd,
             &sentinel,

@@ -475,29 +475,31 @@ pub(crate) fn write(root: &Path, snapshot: &Snapshot) -> Result<()> {
 /// The primary checkout of the project at `start`, found from files alone: a
 /// linked worktree's `.git` file names its primary's `.git/worktrees/<name>`.
 fn primary_root(start: &Path) -> PathBuf {
-    let mut dir = start;
-    loop {
+    primary_root_from_files(start).unwrap_or_else(|| start.to_path_buf())
+}
+
+/// [`primary_root`], or `None` when no checkout is known. A `.git` that is
+/// there but can not be read (a pipe, no permission, too large) ends the
+/// search: the folder above can be another project.
+// trace:BUG-3054 | ai:claude
+pub(crate) fn primary_root_from_files(start: &Path) -> Option<PathBuf> {
+    for dir in start.ancestors() {
         let git = dir.join(".git");
         if git.is_dir() {
-            return dir.to_path_buf();
+            return Some(dir.to_path_buf());
         }
-        if let Ok(text) = std::fs::read_to_string(&git) {
-            if let Some(primary) = text
-                .trim()
-                .strip_prefix("gitdir:")
-                .map(str::trim)
-                .and_then(|gitdir| gitdir.split_once("/.git/worktrees/"))
-                .map(|(primary, _)| PathBuf::from(primary))
-            {
-                return primary;
-            }
-            return dir.to_path_buf();
-        }
-        match dir.parent() {
-            Some(parent) => dir = parent,
-            None => return start.to_path_buf(),
-        }
+        match std::fs::symlink_metadata(&git) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            found => found.ok()?,
+        };
+        // The entry may be a link to the file; the read itself follows none.
+        let git = git.canonicalize().ok()?;
+        let text = aida_core::seat_clone_detect::read_regular_file(&git)?;
+        let gitdir = text.trim().strip_prefix("gitdir:").map(str::trim);
+        let primary = gitdir.and_then(|gitdir| gitdir.split_once("/.git/worktrees/"));
+        return Some(primary.map_or(dir.to_path_buf(), |(primary, _)| primary.into()));
     }
+    None
 }
 
 fn age(at: Option<&str>, now: DateTime<Utc>) -> String {

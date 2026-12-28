@@ -1350,6 +1350,7 @@ impl Runner {
         startup: Option<crate::lane_admission::Release>,
     ) -> Self {
         let lease_id = lane.lease_id.clone();
+        crate::signal_log::init(main_root);
         let mut runner = Self::start_with_admission(lane, startup);
         match publish(main_root, &lease_id) {
             Ok(record) => {
@@ -2322,8 +2323,10 @@ fn kill_group(child: &mut std::process::Child) {
     #[cfg(unix)]
     {
         let pgid = child.id() as libc::pid_t;
+        let note = crate::signal_log::note(-pgid, "lane-job");
         // SAFETY: signalling the job's own process group (process_group(0)).
         unsafe { libc::kill(-pgid, libc::SIGTERM) };
+        note.sent(libc::SIGTERM);
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if matches!(child.try_wait(), Ok(Some(_))) {
@@ -2333,6 +2336,7 @@ fn kill_group(child: &mut std::process::Child) {
         }
         // SAFETY: as above.
         unsafe { libc::kill(-pgid, libc::SIGKILL) };
+        note.sent(libc::SIGKILL);
     }
     let _ = child.kill();
     let _ = child.wait();
