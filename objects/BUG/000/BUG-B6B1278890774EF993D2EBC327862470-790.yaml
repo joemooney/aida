@@ -23,7 +23,7 @@ description: |
 
   ## Acceptance criteria
   - [x] With an AIDA hooks file and no trust entry for its path, `aida doctor` shows one information line with the `/hooks` step; the exit code does not change because of it.
-  - [x] With at least one trust entry for this path, without a hooks file, without a Codex configuration or with an unreadable one there is no line.
+  - [ ] With at least one trust entry for this path, without a hooks file, without a Codex configuration or with an unreadable one there is no line.
   - [x] No test and no output shows any other content of the Codex configuration.
 
   ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
@@ -32,7 +32,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T01:37:45.600515573Z
-modified_at: 2026-12-28T07:22:59.126106898Z
+modified_at: 2026-12-28T07:44:36.355650826Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7bccfc78
@@ -142,6 +142,62 @@ history:
       ## Acceptance criteria
       - [x] With an AIDA hooks file and no trust entry for its path, `aida doctor` shows one information line with the `/hooks` step; the exit code does not change because of it.
       - [x] With at least one trust entry for this path, without a hooks file, without a Codex configuration or with an unreadable one there is no line.
+      - [x] No test and no output shows any other content of the Codex configuration.
+
+      ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
+- id: 01a2bb9b-c003-7ca0-9ebe-e8f7bd359a0e
+  author: joe
+  timestamp: 2026-12-28T07:44:36.355649497Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+      Codex runs the hooks of a project only after a person has trusted them (`/hooks` in an interactive session). The trust is stored in the user's Codex configuration per hooks file, event and position, with a hash. `aida init` writes `.codex/hooks.json`, but nothing in AIDA says whether these hooks are trusted. A project can therefore look protected (git guardrails, commit check, advisor code guard) while none of these hooks runs.
+
+      ## What was checked on 2026-12-27
+      - One host: some projects with the scaffolded hooks file have trust entries, others have none.
+      - The lane host: no trust entries at all, and the seat clones there contain only `.codex/config.toml`, no hooks file. Codex lanes run without these hooks. Their limits come from the sandbox, the git wrapper, the pre-push checks, review and CI, not from hooks.
+      - No AIDA launcher passes `--dangerously-bypass-hook-trust`. That stays so.
+      Not checked: whether the installed Codex version matches the stored hashes with the current file.
+
+      ## Wanted
+      `aida doctor` reports, for a project with a `.codex/hooks.json` written by AIDA, that no trust entry exists for this file, and names the step: open Codex in the project and review them with `/hooks`. Information, not an error.
+
+      ## Limits
+      - Only read; AIDA never writes trust and never passes the bypass flag.
+      - Read only the names of the `hooks.state` entries, never print other content of the user's Codex configuration.
+      - Compare presence, not hashes: the hash format belongs to Codex and may change. The message says that a changed hook needs a new review.
+      - No hooks file, no Codex configuration or an unreadable one: no finding, no failure.
+
+      ## Acceptance criteria
+      - [x] With an AIDA hooks file and no trust entry for its path, `aida doctor` shows one information line with the `/hooks` step; the exit code does not change because of it.
+      - [x] With at least one trust entry for this path, without a hooks file, without a Codex configuration or with an unreadable one there is no line.
+      - [x] No test and no output shows any other content of the Codex configuration.
+
+      ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
+    new_value: |
+      ## Problem
+      Codex runs the hooks of a project only after a person has trusted them (`/hooks` in an interactive session). The trust is stored in the user's Codex configuration per hooks file, event and position, with a hash. `aida init` writes `.codex/hooks.json`, but nothing in AIDA says whether these hooks are trusted. A project can therefore look protected (git guardrails, commit check, advisor code guard) while none of these hooks runs.
+
+      ## What was checked on 2026-12-27
+      - One host: some projects with the scaffolded hooks file have trust entries, others have none.
+      - The lane host: no trust entries at all, and the seat clones there contain only `.codex/config.toml`, no hooks file. Codex lanes run without these hooks. Their limits come from the sandbox, the git wrapper, the pre-push checks, review and CI, not from hooks.
+      - No AIDA launcher passes `--dangerously-bypass-hook-trust`. That stays so.
+      Not checked: whether the installed Codex version matches the stored hashes with the current file.
+
+      ## Wanted
+      `aida doctor` reports, for a project with a `.codex/hooks.json` written by AIDA, that no trust entry exists for this file, and names the step: open Codex in the project and review them with `/hooks`. Information, not an error.
+
+      ## Limits
+      - Only read; AIDA never writes trust and never passes the bypass flag.
+      - Read only the names of the `hooks.state` entries, never print other content of the user's Codex configuration.
+      - Compare presence, not hashes: the hash format belongs to Codex and may change. The message says that a changed hook needs a new review.
+      - No hooks file, no Codex configuration or an unreadable one: no finding, no failure.
+
+      ## Acceptance criteria
+      - [x] With an AIDA hooks file and no trust entry for its path, `aida doctor` shows one information line with the `/hooks` step; the exit code does not change because of it.
+      - [ ] With at least one trust entry for this path, without a hooks file, without a Codex configuration or with an unreadable one there is no line.
       - [x] No test and no output shows any other content of the Codex configuration.
 
       ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
