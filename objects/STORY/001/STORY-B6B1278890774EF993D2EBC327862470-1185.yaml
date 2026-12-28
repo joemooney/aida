@@ -6,10 +6,10 @@ description: |
   A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
 
   ## Acceptance Criteria
-  - [ ] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
-  - [ ] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
-  - [ ] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
-  - [ ] Existing jobs are unchanged.
+  - [x] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
+  - [x] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
+  - [x] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
+  - [x] Existing jobs are unchanged.
 
   Sketch and advisor signature before code; strict.
 
@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T14:27:17.486469083Z
+modified_at: 2026-12-28T14:33:03.910988875Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:57e952d3
@@ -502,6 +502,50 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2bd11-b4a6-7750-9ea3-317f12b5bfd0
+  author: joe
+  timestamp: 2026-12-28T14:33:03.910978774Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
+
+      ## Acceptance Criteria
+      - [ ] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
+      - [ ] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
+      - [ ] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
+      - [ ] Existing jobs are unchanged.
+
+      Sketch and advisor signature before code; strict.
+
+      ## Conditions after the first review (2026-12-28)
+      - The personal file counts only if it was found by an absolute home folder and its resolved place is in no checkout of this project: not in the main checkout and not in any of its linked worktrees, wherever the call comes from.
+      - `aida schedule run <job>` for an extension takes the lock of the tick; if it is held, nothing starts.
+      - `args` and `project` on a job without `extension` are ignored, as before.
+
+      ## Limits
+      - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
+      - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
+    new_value: |
+      A daily job (first user: the branch cleanup command built in aida-extensions) needs `aida schedule` to start an extension command. Today the commands of a job are a fixed list in maintenance_schedule.rs.
+
+      ## Acceptance Criteria
+      - [x] A job that starts an extension may stand only in ~/.aida/schedule.toml of the person on this machine, with an absolute path and one project; such an entry in a file of the repository starts nothing and is shown as not allowed.
+      - [x] No shell is involved, arguments are passed as a list, and the existing time limit and lock of a job apply.
+      - [x] A job whose extension is missing or not allowed is reported as such in `aida schedule status` and runs nothing.
+      - [x] Existing jobs are unchanged.
+
+      Sketch and advisor signature before code; strict.
+
+      ## Conditions after the first review (2026-12-28)
+      - The personal file counts only if it was found by an absolute home folder and its resolved place is in no checkout of this project: not in the main checkout and not in any of its linked worktrees, wherever the call comes from.
+      - `aida schedule run <job>` for an extension takes the lock of the tick; if it is held, nothing starts.
+      - `args` and `project` on a job without `extension` are ignored, as before.
+
+      ## Limits
+      - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
+      - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
