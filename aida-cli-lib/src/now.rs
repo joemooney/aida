@@ -474,7 +474,7 @@ pub(crate) fn write(root: &Path, snapshot: &Snapshot) -> Result<()> {
 
 /// The primary checkout of the project at `start`, found from files alone: a
 /// linked worktree's `.git` file names its primary's `.git/worktrees/<name>`.
-fn primary_root(start: &Path) -> PathBuf {
+pub(crate) fn primary_root(start: &Path) -> PathBuf {
     let mut dir = start;
     loop {
         let git = dir.join(".git");

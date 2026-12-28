@@ -3543,6 +3543,53 @@ fn bug_3054_agent_gate_sweep_is_logged() {
     }
 }
 
+/// From a linked worktree, with a git whose `worktree list` hangs: the gate
+/// still starts at once, and the main checkout has the log. The watchdog is
+/// asked only while the child runs, so nothing may wait before its start.
+// trace:BUG-3054 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_hanging_git_holds_up_no_launch() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (work, _store) = bug_2185_project_with_store(tmp.path(), "");
+    let linked = tmp.path().join("linked");
+    let path = linked.to_str().unwrap();
+    git(&work, &["worktree", "add", "-q", "-b", "linked", path]);
+    let fake_aida = tmp.path().join("aida");
+    crate::test_exec::write_executable(
+        &fake_aida,
+        "#!/bin/sh\nsleep 60 >/dev/null 2>&1 &\nexit 1\n",
+    );
+    let bin = tmp.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    crate::test_exec::write_executable(
+        &bin.join("git"),
+        "#!/bin/sh\ncase \"$*\" in *'worktree list'*) exec sleep 40;; esac\nPATH=\"${PATH#*:}\" exec git \"$@\"\n",
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&bin);
+    let mut d = driver(&linked, "TASK-9");
+    d.aida_exe = fake_aida;
+    d.no_human = Some(crate::auto_complete::NoHumanMode::Both);
+    d.drain_tuning.no_progress = std::time::Duration::ZERO;
+    d.drain_tuning.ceiling = std::time::Duration::ZERO;
+    let gate = crate::AgentGateConfig {
+        name: "docs".into(),
+        role: "reviewer".into(),
+        applies_to: String::new(),
+        on_fail: crate::AgentGateOnFail::Shelve,
+    };
+    let start = std::time::Instant::now();
+    let failure = d.run_one_agent_gate(7, &gate).unwrap_err();
+    assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
+    assert!(format!("{failure:?}").contains("exited 1"), "{failure:?}");
+    let log = std::fs::read_to_string(work.join(".aida/signals.log")).unwrap();
+    assert!(log.contains(" exit-group "), "{log}");
+    assert!(!linked.join(".aida/signals.log").exists());
+}
+
 /// `aida queue work --role reviewer`'s real launcher, `run_standalone_reviewer`,
 /// commits the child's store writes on its error exit (no verdict recorded).
 /// Fails if the launcher stops arming the commit.

@@ -16,29 +16,31 @@ fn name(pid: i32) -> String {
     String::from_utf8_lossy(bytes.strip_suffix(b"\n").unwrap_or(&bytes))
         .replace(|c: char| c.is_whitespace() || c.is_control(), "_")
 }
-/// One write. At a file size limit the kernel also raises SIGXFSZ in this
-/// thread, which ends the process by default: hold it back and drop it, so
-/// the signals that follow the line are still sent.
+/// [`init`] for a checkout whose main checkout is not known yet. Reads files
+/// only: it stands right before a launch, where a git that hangs would keep
+/// the child from starting and its watchdog from being asked.
 // trace:BUG-3054 | ai:claude
-fn append(file: &mut fs::File, line: &[u8]) {
-    // SAFETY: local signal sets; only this thread's mask changes, and it is
-    // restored before the function returns.
-    unsafe {
-        let (mut limit, mut before, mut pending) =
-            std::mem::zeroed::<(libc::sigset_t, libc::sigset_t, libc::sigset_t)>();
-        libc::sigemptyset(&mut limit);
-        libc::sigaddset(&mut limit, libc::SIGXFSZ);
-        if libc::pthread_sigmask(libc::SIG_BLOCK, &limit, &mut before) != 0 {
-            return;
-        }
-        libc::sigpending(&mut pending);
+pub(crate) fn init_from(checkout: &Path) {
+    match crate::seat_clone::main_for(checkout) {
+        crate::seat_clone::MainFor::Verified(main) => init(&main),
+        crate::seat_clone::MainFor::Unverified(_) => (),
+        crate::seat_clone::MainFor::NotAClone => init(&crate::now::primary_root(checkout)),
+    }
+}
+/// One write, or none when the line would pass this process's file size limit:
+/// the kernel would cut it, or raise SIGXFSZ and end the process before the
+/// signals that follow the line are sent.
+// trace:BUG-3054 | ai:claude
+pub(crate) fn append(file: &mut fs::File, line: &[u8]) {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: getrlimit writes into the valid local struct.
+    let known = unsafe { libc::getrlimit(libc::RLIMIT_FSIZE, &mut limit) } == 0;
+    let end = file.metadata().map(|m| m.len() + line.len() as u64);
+    if known && end.is_ok_and(|end| end <= limit.rlim_cur) {
         let _ = file.write(line);
-        // One that was pending before belongs to somebody else.
-        if libc::sigismember(&pending, libc::SIGXFSZ) == 0 {
-            let now = std::mem::zeroed::<libc::timespec>();
-            libc::sigtimedwait(&limit, std::ptr::null_mut(), &now);
-        }
-        libc::pthread_sigmask(libc::SIG_SETMASK, &before, std::ptr::null_mut());
     }
 }
 pub(crate) struct Note(i32, &'static str, Option<String>);

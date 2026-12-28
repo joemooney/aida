@@ -2714,13 +2714,15 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
             assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &now), 0);
         }
     };
-    for mode in ["ok", "hard", "sym", "dir", "full", "readonly"] {
+    for mode in ["ok", "hard", "sym", "dir", "full", "near", "readonly"] {
+        // "near": a line starts below the limit and would pass it.
+        let size = if mode == "near" { full - 10 } else { full };
         match mode {
             "hard" => std::fs::hard_link(&other, &log).unwrap(),
             "sym" => std::os::unix::fs::symlink(&other, &log).unwrap(),
             "dir" => std::fs::create_dir(&log).unwrap(),
-            "full" => {
-                std::fs::File::create(&log).unwrap().set_len(full).unwrap();
+            "full" | "near" => {
+                std::fs::File::create(&log).unwrap().set_len(size).unwrap();
                 limit(Some(full));
             }
             "readonly" => chmod(0o500),
@@ -2746,9 +2748,9 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
                 assert!(line.contains(&format!(" {sig} -{pid} a_b� lane-job ")));
             }
         }
-        if mode == "full" {
+        if mode == "full" || mode == "near" {
             limit(None);
-            assert_eq!(std::fs::metadata(&log).unwrap().len(), full);
+            assert_eq!(std::fs::metadata(&log).unwrap().len(), size);
         }
         assert_eq!(std::fs::read(&other).unwrap(), b"keep me\n");
         if mode == "dir" {
@@ -2759,4 +2761,12 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
     }
     chmod(0o700);
     runner.stop();
+    // To the last byte a line is written whole; one byte over, not at all.
+    let mut exact = std::fs::File::create(tmp.path().join("exact")).unwrap();
+    limit(Some(9));
+    for (line, len) in [("abcd\n", 5), ("fghi\n", 5), ("fgh\n", 9)] {
+        crate::signal_log::append(&mut exact, line.as_bytes());
+        assert_eq!(exact.metadata().unwrap().len(), len);
+    }
+    limit(None);
 }
