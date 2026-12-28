@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:35:44.082640019Z
+modified_at: 2026-12-28T20:36:04.666111899Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3076-while-in-listings` at head `0b78c91daacb9382ed45a0a5e2760b6bc2cb634d`.'
   created_at: 2026-12-28T20:35:44.082636984Z
   modified_at: 2026-12-28T20:35:44.082636984Z
+  session_id: 01a2bdff295a
+- id: 01a2be5e-0dba-7101-a55f-4ffbdfc01f31
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3076-while-in-listings` at head `unavailable`.'
+  created_at: 2026-12-28T20:36:04.666108023Z
+  modified_at: 2026-12-28T20:36:04.666108023Z
   session_id: 01a2bdff295a
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
