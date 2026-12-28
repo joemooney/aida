@@ -1,0 +1,34 @@
+id: 01a2befa-fd8f-7b23-9a50-434ef3845963
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-809
+agreed_id: BUG-3086
+title: Offline, a clone without hub and root record can hand out numbers from a block that was never published
+description: |-
+  ORIGIN (agent, 2026-12-28 16:35): found while reading for BUG-3085; split off by the advisor, because it is another rule (number allocation) and wrong on main without any rollback. Read in the code on main 0872b637, not reproduced.
+
+  A clone can hold a block claim that was never published: the push of the claim failed or was refused, and the commit stayed in the local store. May `aida add` hand out numbers from it?
+
+  - Online: no. `pull_store_before_id_allocation` commits what is pending and pulls, and the allocation claims check refuses ranges in conflict.
+  - Offline in single-hub mode: no. `unpushed_hub_claim` (allocation_authority.rs 772) finds that the claim is not on the hub, and the add gives a node-local ID and says why.
+  - Offline on an authoritative clone with a remote, but without hub and without a root record: nothing checks. `unpushed_hub_claim` returns "nothing to say" for a block without a hub pool. Another clone can claim the same range and give out the same numbers; it is found only at the next sync.
+
+  Acceptance:
+  1. Proof first, with two clones and a bare hub: one clone holds an unpublished claim and is offline, the other claims the same range and adds. The same number twice is shown on main.
+  2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
+  3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
+  4. The two covered cases above are held by one test each.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T23:27:29.679779966Z
+modified_at: 2026-12-28T23:27:29.679779966Z
+req_type: Bug
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
