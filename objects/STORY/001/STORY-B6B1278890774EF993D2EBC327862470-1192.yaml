@@ -30,12 +30,12 @@ description: |
   - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
 
   - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T22:19:39.356220382Z
+modified_at: 2026-12-28T22:23:03.755693978Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -337,6 +337,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2bec0-004b-7ff0-894f-dbe6a8d786ef
+  author: aida-session-start
+  timestamp: 2026-12-28T22:23:03.755692155Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
