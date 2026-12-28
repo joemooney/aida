@@ -630,11 +630,18 @@ fn compare_remote_tips(
             .ok()?;
         config.write_all(transport.as_bytes()).ok()?;
     }
+    // Of the lent checkout, name only the two remotes' own copies of this
+    // branch to a hub, never a local commit or one of a third remote.
+    // trace:BUG-3066 | ai:claude
+    let known = format!(
+        "core.alternateRefsPrefixes=refs/remotes/{left}/{branch} refs/remotes/{right}/{branch}"
+    );
     for (remote, scratch_remote) in scratch_remotes {
         let mut cmd = host_remote_git_command(repo, remote);
         isolate(&mut cmd);
         cmd.arg("--git-dir")
             .arg(scratch.path())
+            .args(["-c", &known])
             .env("AIDA_DRIFT_FETCH_URL", remote_url(repo, remote)?)
             .arg(format!(
                 "--config-env=remote.{scratch_remote}.url=AIDA_DRIFT_FETCH_URL"
