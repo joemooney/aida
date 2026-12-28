@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T08:33:09.625410506Z
+modified_at: 2026-12-28T08:58:02.697498676Z
 req_type: Story
 tags:
 - architecture
@@ -2445,6 +2445,16 @@ comments:
   created_at: 2026-12-28T08:33:09.625406221Z
   modified_at: 2026-12-28T08:33:09.625406221Z
   session_id: 01a2bbc40211
+- id: 01a2bbde-fd4c-73f3-8f8b-e6b340784c8c
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 01:58): the core has no terminal UI any more (#6667, landed 2026-12-28 01:57). `aida tui` is an unknown command, also when a program named `aida-tui` is found. The crate `aida-tui` stays in the repository and starts from source; it gets no session grant, and its GitHub calls are not counted in the call budget.
+    Why: nobody has used it for months. Whether anything in it is worth saving is open and has no date; the branches `story-3962-tui-a1` and `-a2` stay for that look.
+    Size: Rust lines in `aida-cli-lib` 1,334,633 before, 1,334,352 after; one crate and its libraries less in every build of `aida`.
+    Open under this spec: the web parts, and the sketch for the engine library.
+  created_at: 2026-12-28T08:58:02.697498676Z
+  modified_at: 2026-12-28T08:58:02.697498676Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
