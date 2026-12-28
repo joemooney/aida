@@ -1522,7 +1522,7 @@ impl WorkspaceConfig {
 #[serde(tag = "mode")]
 #[derive(Default)]
 pub enum DeploymentMode {
-    /// Centralized: single PostgreSQL or SQLite database, simple sequential IDs.
+    /// Centralized: single SQLite database, simple sequential IDs.
     /// This is the default for teams with always-available connectivity.
     /// IDs: `FR-001`, `FEAT-042`
     #[serde(rename = "centralized")]

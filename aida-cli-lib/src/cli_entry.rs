@@ -596,6 +596,20 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         cli = crate::command_registry::parse_from(dispatch_argv);
     }
 
+    // The PostgreSQL backend is gone. A `postgres://` address given with
+    // `--file` is refused here, before any command reads the path, so no
+    // command takes it for a file or a folder name. The error never repeats
+    // the address: it can hold a user and a password.
+    // trace:TASK-4420 | ai:claude
+    if cli
+        .globals
+        .file
+        .as_deref()
+        .is_some_and(aida_core::is_postgres_address)
+    {
+        anyhow::bail!(aida_core::POSTGRES_REMOVED);
+    }
+
     crate::landing_preflight::run(&cli.command);
 
     // BUG-2221: `show` records per-phase timings (BUG-1993); everything from

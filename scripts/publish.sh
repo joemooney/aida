@@ -34,7 +34,7 @@ AIDA is not yet published to crates.io. To wire this up:
 2. Run `cargo login` with your API token.
 3. Publish in dependency order:
 
-    cd aida-core   && cargo publish --features postgres,gitlab,github,jira
+    cd aida-core   && cargo publish --features gitlab,github,jira
     cd ../aida-term && cargo publish
     cd ../aida-cmdkit && cargo publish
     cd ../aida-cli-lib && cargo publish

@@ -1196,7 +1196,7 @@ jobs:
         if: ${{ (matrix.shard == 'contracts' || matrix.shard == 'gates') && (steps.changes.outputs.full_ci != 'true') }}
         # The gates shard's Documentation landing smoke also needs this
         # binary on docs-only PRs. trace:STORY-2324 | ai:codex
-        # aida-cli-lib defaults exclude the `remote`/postgres features, so
+        # aida-cli-lib defaults exclude the `remote` feature, so
         # this needs neither protoc nor libgtk/libssl (no "Install Linux
         # dependencies" step) — building just the `aida` binary crate is far
         # cheaper than `cargo build --workspace` (server/tui/desktop stay

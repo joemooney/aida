@@ -213,7 +213,7 @@ setup paths described in that guide.
 
 <!-- trace:TASK-B6B1278890774EF993D2EBC327862470-112 | ai:codex -->
 
-**As of EPIC-1-001 (2026-05-02), AIDA's canonical model is git-orphan-branch + SQLite cache view.** New projects (`aida init`) get this by default. Other modes are either alternatives for specific scenarios (PostgreSQL for shared server-backed deployments, sibling repo for multi-repo workspaces) or deprecated legacy paths (standalone YAML, standalone SQLite-canonical).
+**As of EPIC-1-001 (2026-05-02), AIDA's canonical model is git-orphan-branch + SQLite cache view.** New projects (`aida init`) get this by default. Other modes are either alternatives for specific scenarios (sibling repo for multi-repo workspaces) or deprecated legacy paths (standalone YAML, standalone SQLite-canonical).
 
 For the full mode comparison, when to use each, and migration guidance, see **[Storage Modes](storage-modes.md)**.
 
@@ -223,7 +223,7 @@ For the full mode comparison, when to use each, and migration guidance, see **[S
 |------|----------|------|
 | Git worktree | ✅ default | Most projects |
 | Git sibling | `--sibling` flag | Multi-repo workspaces |
-| PostgreSQL | opt-in (`--features postgres`) | Teams wanting a shared server-backed projection |
+| PostgreSQL | removed after v0.17.0 | Export with v0.17.0; see [Storage Modes](storage-modes.md#postgresql-removed) |
 | Legacy SQLite | `--centralized` (deprecated) | Backwards compat for pre-EPIC-1-001 projects |
 | Legacy YAML | manually point `--file requirements.yaml` (deprecated) | Single-file scenarios; not recommended |
 
@@ -245,7 +245,7 @@ The CLI auto-detects mode based on what's present in the project root:
 - `.aida/config.toml` with `mode = "distributed"` → git-canonical via `CachedGitBackend`
 - `.aida/config.toml` not present, `requirements.db` exists → legacy SQLite (deprecated path)
 - `.aida/config.toml` not present, only `requirements.yaml` → legacy YAML (deprecated path)
-- `--file postgres://...` → PostgreSQL (requires `postgres` feature flag)
+- `--file postgres://...` → refused: PostgreSQL support was removed after v0.17.0
 - `--file <path-to-dir>` → git-canonical at the explicit directory
 
 ---

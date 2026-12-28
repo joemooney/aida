@@ -2802,7 +2802,7 @@ fn run_add(
             }
             Some(crate::cmdkit::StoreCtx::Git { store_path, .. }) => store_path,
             Some(crate::cmdkit::StoreCtx::Legacy { .. }) => {
-                anyhow::bail!("Originating prompt capture requires the git-canonical store; SQLite, PostgreSQL and YAML backends are unsupported");
+                anyhow::bail!("Originating prompt capture requires the git-canonical store; SQLite and YAML backends are unsupported");
             }
         };
         aida_core::Storage::new(store_path).check_origin_prompt_support()?;

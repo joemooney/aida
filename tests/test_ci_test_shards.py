@@ -92,7 +92,7 @@ class ShardsTest(unittest.TestCase):
         rest = plan['rest']
         self.assertIn('--workspace', rest[0])
         self.assertEqual(rest[0][4:8], ['--exclude', 'aida-cli', '--exclude', 'aida-cli-lib'])
-        self.assertIn('aida-core/postgres,aida-core/gitlab,aida-core/github,aida-core/jira', rest[0])
+        self.assertIn('aida-core/gitlab,aida-core/github,aida-core/jira', rest[0])
         self.assertEqual(rest[1][-3:], ['-p', 'aida-cli', '--bins'])
         self.assertEqual(rest[2][-3:], ['-p', 'aida-cli-lib', '--doc'])
         self.assertEqual(rest[3][-2:], ['--test', 'future'])

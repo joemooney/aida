@@ -2,7 +2,7 @@
 //!
 //! Handles `aida db <path|migrate|info|sync|merge-gate|status|block|audit-ids|
 //! retire-legacy-ids|check|reconcile-status|workspace-init|export-git>`
-//! for non-git-backed stores (YAML / SQLite / Postgres). For a git-backed
+//! for non-git-backed stores (YAML / SQLite). For a git-backed
 //! store the interesting arms (sync / merge-gate / reconcile-status) are
 //! dispatched inline in the main command match against the shared two-leg
 //! git-mirror + auto-bump machinery in `aida_core` — this handler is only
@@ -46,10 +46,11 @@ pub(crate) fn handle_db_command(
             let source_format = match from.to_lowercase().as_str() {
                 "yaml" | "yml" => "yaml",
                 "sqlite" | "db" => "sqlite",
-                "postgres" | "postgresql" | "pg" => "postgres",
+                // trace:TASK-4420 | ai:claude
+                "postgres" | "postgresql" | "pg" => anyhow::bail!(aida_core::POSTGRES_REMOVED),
                 _ => {
                     println!(
-                        "{} Invalid source format '{}'. Use 'yaml', 'sqlite', or 'postgres'.",
+                        "{} Invalid source format '{}'. Use 'yaml' or 'sqlite'.",
                         "!".red(),
                         from
                     );
@@ -60,10 +61,11 @@ pub(crate) fn handle_db_command(
             let target_format = match to.to_lowercase().as_str() {
                 "yaml" | "yml" => "yaml",
                 "sqlite" | "db" => "sqlite",
-                "postgres" | "postgresql" | "pg" => "postgres",
+                // trace:TASK-4420 | ai:claude
+                "postgres" | "postgresql" | "pg" => anyhow::bail!(aida_core::POSTGRES_REMOVED),
                 _ => {
                     println!(
-                        "{} Invalid target format '{}'. Use 'yaml', 'sqlite', or 'postgres'.",
+                        "{} Invalid target format '{}'. Use 'yaml' or 'sqlite'.",
                         "!".red(),
                         to
                     );
@@ -73,73 +75,6 @@ pub(crate) fn handle_db_command(
 
             if source_format == target_format {
                 println!("{} Source and target formats are the same.", "!".yellow());
-                return Ok(());
-            }
-
-            // Handle PostgreSQL migrations
-            if target_format == "postgres" {
-                let conn_string = output.as_deref().ok_or_else(|| {
-                    anyhow::anyhow!("PostgreSQL migration requires --output with a connection string (e.g., postgres://user:pass@host:5432/db)")
-                })?;
-
-                println!(
-                    "Migrating from {} to PostgreSQL...",
-                    requirements_path.display()
-                );
-
-                let source_backend = create_backend(requirements_path, None)?;
-                let count = aida_core::migrate_to_postgres(source_backend.as_ref(), conn_string)?;
-
-                println!(
-                    "{} Successfully migrated {} requirements to PostgreSQL",
-                    crate::glyph(crate::glyphs::Glyph::Check).green(),
-                    count
-                );
-                return Ok(());
-            }
-
-            if source_format == "postgres" {
-                let conn_string = requirements_path.to_string_lossy();
-                if !conn_string.starts_with("postgres://")
-                    && !conn_string.starts_with("postgresql://")
-                {
-                    println!("{} For PostgreSQL source, use --file with a connection string (e.g., postgres://user:pass@host:5432/db)", "!".red());
-                    return Ok(());
-                }
-
-                let target_ext = if target_format == "yaml" {
-                    "yaml"
-                } else {
-                    "db"
-                };
-                let target_path = output
-                    .as_ref()
-                    .map(std::path::PathBuf::from)
-                    .unwrap_or_else(|| {
-                        std::path::PathBuf::from(format!("requirements.{}", target_ext))
-                    });
-
-                if target_path.exists() && !*force {
-                    println!(
-                        "{} Target file '{}' already exists. Use --force to overwrite.",
-                        "!".yellow(),
-                        target_path.display()
-                    );
-                    return Ok(());
-                }
-
-                println!("Migrating from PostgreSQL to {}...", target_path.display());
-
-                let target_backend = create_backend(&target_path, None)?;
-                let count =
-                    aida_core::migrate_from_postgres(&conn_string, target_backend.as_ref())?;
-
-                println!(
-                    "{} Successfully migrated {} requirements to '{}'",
-                    crate::glyph(crate::glyphs::Glyph::Check).green(),
-                    count,
-                    target_path.display()
-                );
                 return Ok(());
             }
 
@@ -213,20 +148,11 @@ pub(crate) fn handle_db_command(
                     println!("WAL Mode:       Enabled (recommended for concurrent access)");
                     println!("Optimistic Locking: Supported");
                 }
-                BackendType::Postgres => {
-                    println!();
-                    println!("{}", "Concurrency Support".bold());
-                    println!("{}", "─".repeat(40));
-                    println!("Store Version:  {}", store.store_version);
-                    println!("Connection Pool: r2d2 (max 10 connections)");
-                    println!("Optimistic Locking: Supported");
-                    println!("JSONB:          Native PostgreSQL JSON storage");
-                }
                 BackendType::Yaml => {
                     println!();
                     println!("{}", "Note".bold());
                     println!("{}", "─".repeat(40));
-                    println!("Consider migrating to SQLite or PostgreSQL for concurrent access.");
+                    println!("Consider migrating to SQLite for concurrent access.");
                 }
                 BackendType::Git => {
                     println!();
