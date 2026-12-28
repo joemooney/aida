@@ -17,13 +17,21 @@ description: |
 
   ## Limit
   On a machine without the extension the call is still reported.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T14:40:56.580416688Z
+modified_at: 2026-12-28T16:13:46.265298058Z
 req_type: Bug
+history:
+- id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
+  author: aida-session-start
+  timestamp: 2026-12-28T16:13:46.265296094Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 1024bdc77ea2bc3551ce15a60055864359beef6b
   branch: main
