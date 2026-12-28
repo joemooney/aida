@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T15:32:38.272749394Z
+modified_at: 2026-12-28T15:33:52.969148293Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -306,6 +306,24 @@ comments:
   modified_at: 2026-12-28T15:32:38.272749394Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd49-69fa-7253-9f5b-bcaef767210e
+  author: joe
+  content: |
+    SIGNED (advisor, 2026-12-28 08:36): the sketch for the last slice of 08:32, with these answers and five conditions.
+
+    ANSWERS: (1) root clone only: yes. (2) review entries and every other path that files a spec without `aida add` (findings, burndown, reports, docs, init) become ONE spec of their own; its first question is whether a review entry needs a global number at all. (3) Criterion 1 is reworded to "a spec filed with aida add on the root clone" when that follow-up spec exists and is named in the Limits, not before.
+
+    CONDITIONS
+    1. Order: starts only when slice 3 is on main AND installed on the root clone. The brief names that commit.
+    2. The guard for an existing file looks at the path entry itself (a dangling link counts as existing), under the store lock, after the pull state is loaded. After a refusal the block's cursor stands behind that number, so the next `aida add` succeeds; without this one occupied number would block every further add. Test c) runs the add a second time.
+    3. The refusal says in one sentence what to do and that nothing was filed; the typed text is not lost silently: name the title in the message.
+    4. Whoever READS the local ID of a NEW spec: search for places that expect the node part in spec_id (queue entries, claims, branch and worktree names, cross-project handoffs, mail subjects, `local_id` in JSON and TOON). JSON keeps the field `local_id` with the value it has today for the 5,709 specs with only one number. List the places in the PR text.
+    5. The measured count goes in: file ten specs in a throwaway project with the built program, two of them at once; ten different numbers, no second one, and the merge gate gives none of them another.
+
+    Strict: lands only on a clean independent approval. The brief comes to the advisor before the launch.
+  created_at: 2026-12-28T15:33:52.969148293Z
+  modified_at: 2026-12-28T15:33:52.969148293Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
