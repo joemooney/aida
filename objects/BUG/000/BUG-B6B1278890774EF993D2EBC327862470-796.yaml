@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T18:36:20.980923628Z
+modified_at: 2026-12-28T18:36:25.677689416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -108,6 +108,22 @@ comments:
   content: 'Advisor ruling: PR 6692: advisor 2026-12-28 11:30: installed gets the literal names of discover() too, one test, nothing else; brief brief-BUG-3073-r1.md sha db950249ef5f'
   created_at: 2026-12-28T18:36:08.737253113Z
   modified_at: 2026-12-28T18:36:08.737253113Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bdf0-8201-7861-93e2-518be3029e9a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3073):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 50bb4de7afe7
+    Recorded: 2026-12-28T18:29:54.160849965+00:00
+    Findings:
+    1. BUG-3073.acaf47ec requires “An unknown first word that the normal call would start as an extension (also the form `aida-<name>-<sub>`) is no finding. The sweep uses the same lookup as the real call and starts no program.” Use the PR's own executable aida-schedule-zzextra on PATH and add `aida schedule-zzextra` to README.md. The normal CLI accepts this unshadowed first word via external_cmd.rs dispatch_name and find_in. The new docs_sweep.rs:1333 discovery converts the file to `schedule zzextra` in discover_invocations, so check_invocation at lines 608–611 misses the literal name and reports UnknownSubcommand. This is also the result on main ec1a76f981488694d77c19668fb7337774d28776. Use the dispatch lookup for literal heads and test both spellings with the same fixture, preserving the marker checks.
+    2. BUG-3073 completion metadata must reflect the unmet acaf47ec. The PR title and the sole commit 50bb4de7afe78ecb71e3b49c2df90e94c615d05a both end in (BUG-3073). Finish the criterion or use (Refs BUG-3073) in the title and commit subject for partial delivery. Recheck both at the resulting head.
+    3. BUG-3073 is Done according to aida show BUG-3073 --full. If landing a partial fix, the advisor should return it to in-progress before landing. Under BUG-2696 in db_reconcile.rs:2770 a Refs commit can still complete a Done spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-28T18:36:25.473151561Z
+  modified_at: 2026-12-28T18:36:25.473151561Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
