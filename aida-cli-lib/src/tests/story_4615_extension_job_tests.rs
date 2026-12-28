@@ -206,7 +206,12 @@ fn story_4615_unsafe_programs_start_nothing() {
     let bad_target = fx.program(&open, "evil");
     let link = fx.bin.join("aida-link");
     std::os::unix::fs::symlink(&bad_target, &link).unwrap();
-    let cases: [(&str, PathBuf, &str); 7] = [
+    // The link itself lies in the open folder; what it points to is safe.
+    let open_link = open.join("aida-open-link");
+    std::os::unix::fs::symlink(fx.program(&fx.bin, "aida-safe"), &open_link).unwrap();
+    let cases: [(&str, PathBuf, &str); 9] = [
+        ("gone", fx.bin.join("aida-gone"), "program not found"),
+        ("open-link", open_link, "unsafe folder above the program"),
         (
             "relative",
             PathBuf::from("aida-relative"),
@@ -230,6 +235,7 @@ fn story_4615_unsafe_programs_start_nothing() {
         "branch-cleanup",
         "aida-everybody",
         "aida-under-open",
+        "aida-safe",
         "evil",
     ] {
         assert!(!fx.ran(name), "{name} started: {:?}", run.lines);
@@ -478,9 +484,15 @@ fn story_4615_entry_errors_stay_with_their_job() {
     let prog = fx.program(&fx.bin, "aida-ok");
     fx.personal(&format!(
         "{}[[schedule.jobs]]\nname = \"no-schedule\"\nextension = \"{p}\"\nproject = \"{r}\"\n\n\
-         [[schedule.jobs]]\nname = \"both\"\ncommand = \"doctor\"\nextension = \"{p}\"\nproject = \"{r}\"\nevery = \"1d\"\n\n\
-         [[schedule.jobs]]\nname = \"no-project\"\nextension = \"{p}\"\nevery = \"1d\"\n\n\
-         [[schedule.jobs]]\nname = \"typed\"\nextension = \"{p}\"\nargs = \"--report\"\nproject = \"{r}\"\nevery = \"1d\"\n",
+         [[schedule.jobs]]\nname = \"both\"\ncommand = \"doctor\"\nextension = \"{p}\"\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"no-project\"\nextension = \"{p}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"typed\"\nextension = \"{p}\"\nargs = \"--report\"\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"typed-arg\"\nextension = \"{p}\"\nargs = [\"a\", 1]\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"typed-program\"\nextension = 7\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"typed-project\"\nextension = \"{p}\"\nproject = 7\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"near-project\"\nextension = \"{p}\"\nproject = \"near/nowhere\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"prompt\"\nprompt = \"look\"\nextension = \"{p}\"\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n\n\
+         [[schedule.jobs]]\nname = \"seat\"\nkind = \"seat\"\nextension = \"{p}\"\nproject = \"{r}\"\nevery = \"1d\"\nenabled = true\n",
         fx.job("ok", &prog, &fx.root),
         p = prog.display(),
         r = fx.root.display()
@@ -492,9 +504,16 @@ fn story_4615_entry_errors_stay_with_their_job() {
         ("both", "exactly one of"),
         ("no-project", "needs `project"),
         ("typed", "a list of strings"),
+        ("typed-arg", "a list of strings"),
+        ("typed-program", "a list of strings"),
+        ("typed-project", "a list of strings"),
+        ("near-project", "needs `project"),
+        ("prompt", "exactly one of"),
+        ("seat", "exactly one of"),
     ] {
         let r = row(&rows, name);
         assert_eq!(r.status, "invalid", "{name}");
+        assert!(!r.enabled, "{name}");
         assert!(
             r.problem.as_deref().unwrap().contains(why),
             "{name}: {:?}",
@@ -605,6 +624,7 @@ impl Fx {
         assert_eq!(self.calls(), vec!["doctor"], "{lines:?}");
         let rows = self.rows(root);
         assert_eq!(row(&rows, "ext").problem.as_deref(), Some(NOT_PERSONAL));
+        assert!(!row(&rows, "ext").enabled, "a refused job is off");
     }
 }
 
@@ -620,7 +640,7 @@ fn relative(target: &Path) -> PathBuf {
 // resolves into the project or beside it.
 #[test]
 fn story_4615_relative_home_starts_nothing() {
-    for in_project in [true, false] {
+    for (in_project, mode) in [(true, 0o644), (false, 0o644), (false, 0o666)] {
         let mut fx = fx();
         let _aida = fx.fake_aida();
         let home = if in_project {
@@ -629,6 +649,7 @@ fn story_4615_relative_home_starts_nothing() {
             fx.home.clone()
         };
         fx.personal_in(&home, &fx.root);
+        chmod(&home.join(".aida").join(GLOBAL_SCHEDULE_FILE), mode);
         let rel = relative(&home);
         assert!(rel.is_relative() && rel.canonicalize().unwrap() == home);
         fx._env.set_key("AIDA_HOME", &rel);
@@ -932,4 +953,60 @@ fn story_4615_extension_named_shift_tick_gets_no_phase_trace() {
     assert_eq!(out.status, 0, "{out:?}");
     let seen = std::fs::read_to_string(fx.out("aida-shift").with_extension("env")).unwrap();
     assert!(!seen.contains(crate::shift::PHASE_TRACE_ENV), "{seen}");
+}
+
+// ---- Round 5: every refusal has its test ---------------------------------
+
+// A named run ignores `enabled`: a refused entry, of the repository or of a
+// file that is not the person's own, starts nothing by its name either.
+#[test]
+fn story_4615_named_run_of_a_refused_entry_starts_nothing() {
+    for (of_repository, why) in [(true, NOT_ALLOWED), (false, NOT_PERSONAL)] {
+        let mut fx = fx();
+        if of_repository {
+            let prog = fx.program(&fx.bin, "aida-ext");
+            fx.repo(&fx.job("ext", &prog, &fx.root));
+        } else {
+            fx.personal_in(&fx.root, &fx.root);
+            let home = fx.root.clone();
+            fx._env.set_key("AIDA_HOME", &home);
+        }
+        fx.command(&["run", "ext"]).unwrap();
+        let never = |_: &Path, _: &ScheduledCommand| -> Result<TaskOutcome> { unreachable!() };
+        let lines = run_now(&fx.root, Some("ext"), never).unwrap();
+        assert_eq!(lines, [format!("schedule run: ext not started: {why}")]);
+        // The start itself refuses too, whoever calls it.
+        let task = load_registry(&fx.root).unwrap().unwrap().tasks.remove(0);
+        let env = aida_core::exec_context::Environment::capture();
+        let second = std::time::Duration::from_secs(1);
+        let ext = task.extension.clone().unwrap();
+        let out = run_extension(&fx.root, &task, &ext, &env, second);
+        assert_eq!(out.stderr, "not started: invalid job");
+        assert!(!fx.ran("aida-ext"), "{why}");
+    }
+}
+
+// Nonsense in the project's own `.git`: nothing shows whose the file is, so
+// it does not count as the person's own; its other jobs run.
+#[test]
+fn story_4615_unreadable_git_of_the_project_starts_nothing() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    fx.personal_in(&fx.home, &fx.root);
+    std::fs::write(fx.root.join(".git"), "nonsense\n").unwrap();
+    fx.assert_not_personal(&fx.root);
+}
+
+// The start asks for the project once more: a job of another project is
+// left out of the list before, so only a direct call shows this check.
+#[test]
+fn story_4615_the_start_refuses_another_project() {
+    let fx = fx();
+    let ext = ExtensionJob {
+        path: fx.program(&fx.bin, "aida-ext"),
+        args: Vec::new(),
+        project: Some(fx.home.clone()),
+    };
+    let refusal = check_extension(&ext, &fx.root).unwrap_err();
+    assert_eq!(refusal.short, "other project");
 }
