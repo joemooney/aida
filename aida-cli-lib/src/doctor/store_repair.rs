@@ -2495,8 +2495,7 @@ pub(super) fn doctor_migrate_counter_scope(
         .map(|b| b.range_end)
         .max()
         .unwrap_or(0);
-    let new_start = highest_end + 1;
-    let new_end = new_start + new_block_size - 1;
+    let (new_start, new_end) = registry.next_range("*", new_block_size, highest_end)?;
 
     println!("{}", "Migration plan: per-type → global".bold());
     println!("  node:                {}", node_id);
