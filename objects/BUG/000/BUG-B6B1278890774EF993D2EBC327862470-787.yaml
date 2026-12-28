@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:56:35.177954218Z
+modified_at: 2026-12-28T02:56:55.830329068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:bba41b59
@@ -240,6 +240,11 @@ history:
       ## Limits, chosen on purpose
       - No placeholder text for the old command: it was never released.
       - The same lines in aida-review-workbench are handled there.
+- id: 01a2ba94-6214-75b2-8b45-ad96c1327ccf
+  author: joe
+  timestamp: 2026-12-28T02:56:56.340278412Z
+  session_id: 01a2ba906a64
+  changes: []
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -248,3 +253,22 @@ filed_at:
   aida_build_sha: cc9692af56c
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, BUG-3064 (BUG-b6b1278890774ef993d2ebc327862470-787). Request changes for the completing trailer while a claimed criterion remains unmet. CI pending at review time at adee9709c9b138f36c6b6042654d7cbce8fd1e10. Full 85,532-byte diff reviewed against main 74b7375239191729b2aaa5071bc604c56d5d87a8 and landed tree 01f3b486e692eaf5f27a10a55fc0e14d1c1bec5c. The one intervening base commit changes doctor and landing drought files. No finding depends on those changes. No local tests run.
+
+    BUG-3064 bug protocol — the PR touches at least one test file: met by aida-cli/tests/story_1741_adoption_cli.rs.
+    Worksheet and supplied untraced criteria, using the origin ID above:
+    acc9cdee — unverified. Both Sync arms and the enum variant are gone. The three Git helpers retain their bodies in review_work_items.rs and locate_aida_store_dir still calls git_common_dir. The sync-only git_user_identity remains.
+    acdb63f9 — verified by the changed help and catalog golden, audit row removal, and guard inventory comparison. The structural exclusion names the new regression test only. No numeric baseline increased. Existing checks cover the changed fixtures via cargo test -p aida-cli-lib help_surface_matches_golden_snapshot and cargo test -p aida-cli --test bug_1502_format_json_audit checked_in_audit_catalog_matches_without_store_setup.
+    acc69eb3 — verified by comparison of both dispatch paths and the unchanged Git helper bodies. The existing linked-worktree case and new error assertion are in cargo test -p aida-cli-lib story3567_provider_status_host_matrix_and_enabled_false. The diff lacks a positive CLI check for surviving commands.
+    ac3efa0c — verified by removal of the publishing and ref-writing paths and the PR-reported pass of cargo test --profile agent -p aida-cli --test story_1741_adoption_cli -- bug_3064. The test compares the ref SHA and feedback bytes after both invocations with and without a store.
+    ac902af0 — verified by PR body, pinned caller search and diffstat. The body identifies both handle_review_sync dispatch sites and the sole external git_common_dir caller. The 1,874 deletions and 61 additions match. The metadata check was manual.
+
+    The title and sole commit both use the completing (BUG-3064) trailer. The spec is approved. The remaining sync-only helper leaves the first criterion partial. Keep the spec open with (Refs BUG-3064) in both if the helper remains.
+  recovery_hint: address the review findings, move BUG-3064 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T02:56:55.830329068Z
