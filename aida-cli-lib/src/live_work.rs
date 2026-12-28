@@ -224,9 +224,9 @@ pub(crate) fn bounded_pr_lookup(
 
 /// [`crate::try_auto_queue_pr_review_unbumped`], then — when the PR is open
 /// (a review story was filed or already exists) — move the specs it carries
-/// (branch spec and covered specs) Approved → In Progress. Every PR-open
-/// path goes through here: `aida pr auto-queue-review`, the session-end
-/// backup, and the orphan sweep.
+/// (branch spec and covered specs) Approved → In Progress.
+/// A status is changed only by a step that opens or hands over the change.
+/// Session end and the orphan sweep queue reviews without claiming specs.
 pub(crate) fn try_auto_queue_pr_review(
     project_root: &Path,
     branch: &str,

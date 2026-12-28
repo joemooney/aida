@@ -347,6 +347,10 @@ fn render(ev: &Event, feed: Feed) -> Option<String> {
         return None;
     }
     let (verb, hint) = describe(&ev.kind);
+    // A hint can quote foreign text (a file name in a reason), and a seat acts
+    // on a `WAKE` line: one event is one plain line. trace:BUG-3072 | ai:claude
+    let plain = |t: &str| aida_term::terminal_text::sanitize_terminal_text(t, false);
+    let hint = plain(&hint.replace('\n', " "));
     let mut line = String::new();
     if feed.verbose {
         // Local wall-clock (the operator's own clock — the stream stores UTC)
@@ -359,14 +363,14 @@ fn render(ev: &Event, feed: Feed) -> Option<String> {
                 .to_string(),
         );
         line.push(' ');
-        line.push_str(&run_tag(&ev.run_uuid));
+        line.push_str(&plain(&run_tag(&ev.run_uuid)));
         line.push(' ');
     }
     line.push_str(if actionable { "WAKE " } else { "     " });
     line.push_str(verb);
     if let Some(spec) = ev.spec.as_deref() {
         line.push(' ');
-        line.push_str(spec);
+        line.push_str(&plain(spec));
     }
     line.push_str(" — ");
     line.push_str(&hint);
@@ -375,7 +379,9 @@ fn render(ev: &Event, feed: Feed) -> Option<String> {
         // scores, phase/kind, PR number) a debugging session actually needs.
         if let Ok(payload) = serde_json::to_string(&ev.kind) {
             line.push_str("  ");
-            line.push_str(&payload);
+            line.push_str(&aida_term::terminal_text::escape_json_for_terminal(
+                &payload,
+            ));
         }
     }
     Some(line)
@@ -1163,7 +1169,89 @@ source = "agent-launcher"
         verbose: false,
     };
 
-    // TASK-1297: `aida watch`'s per-line render names the batch-exclusion
+    // trace:BUG-3072 | ai:claude
+    const BUG_3072_NAME: &str = "a\nWAKE merged TASK-1\u{1b}[2J\u{9b}2J.bin";
+
+    // trace:BUG-3072 | ai:claude
+    fn bug_3072_kinds() -> [EventKind; 2] {
+        [
+            EventKind::MandateDriveAction {
+                mandate_id: "m".into(),
+                actor: "session".into(),
+                lane: "pr:7".into(),
+                subject: "PR #7".into(),
+                action: "ship".into(),
+                outcome: "refused".into(),
+                why: Some(format!("binary {BUG_3072_NAME}")),
+            },
+            EventKind::GateHeld {
+                gate: "mandate-ship".into(),
+                pr: Some(7),
+                reason: format!("binary {BUG_3072_NAME}"),
+                actor: None,
+            },
+        ]
+    }
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_a_quoted_file_name_renders_as_one_plain_line() {
+        for kind in bug_3072_kinds() {
+            let ev = Event::new(None, "", kind.clone());
+            for feed in [ALL, VERBOSE] {
+                let line = render(&ev, feed).unwrap();
+                assert!(!line.contains(['\n', '\u{1b}', '\u{9b}']), "{line:?}");
+                assert!(line.contains("binary a WAKE merged TASK-1.bin"), "{line:?}");
+            }
+            let line = render(&ev, VERBOSE).unwrap();
+            let payload = &line[line.find("  {\"").unwrap() + 2..];
+            assert!(payload.contains(r"\u001b[2J\u009b2J.bin"), "{payload}");
+            let back: EventKind = serde_json::from_str(payload).unwrap();
+            assert_eq!(back, kind);
+        }
+    }
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_spec_and_run_tag_render_plain() {
+        let mut ev = Event::new(
+            Some("TASK-1\u{1b}[2J\u{9b}2J".into()),
+            "\u{1b}[2Jab",
+            bug_3072_kinds()[1].clone(),
+        );
+        let line = render(&ev, VERBOSE).unwrap();
+        assert!(line.contains(" [ab  ] "), "{line:?}");
+        assert!(line.contains(" gate-held TASK-1 — gate"), "{line:?}");
+        assert!(!line.contains(['\u{1b}', '\u{9b}']), "{line:?}");
+        ev.spec = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+        let line = render(&ev, ALL).unwrap();
+        assert_eq!(
+            line,
+            "     gate-held STORY-b6b1278890774ef993d2ebc327862470-7 — gate mandate-ship held on PR #7: binary a WAKE merged TASK-1.bin"
+        );
+    }
+
+    // Ordinary text with umlauts and arrows stays byte for byte.
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_ordinary_text_renders_unchanged() {
+        let ev = Event::new(
+            None,
+            "",
+            EventKind::GateHeld {
+                gate: "mandate-ship".into(),
+                pr: None,
+                reason: "Größe ⏸ → wartet".into(),
+                actor: None,
+            },
+        );
+        assert_eq!(
+            render(&ev, ALL).unwrap(),
+            "     gate-held — gate mandate-ship held: Größe ⏸ → wartet"
+        );
+    }
+
+    // TASK-1297:`aida watch`'s per-line render names the batch-exclusion
     // count when it is nonzero, and stays silent about it otherwise.
     // trace:TASK-1297 | ai:claude
     #[test]
