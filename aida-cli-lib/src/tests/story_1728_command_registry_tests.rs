@@ -67,14 +67,9 @@ fn render_help_snapshot() -> String {
     out
 }
 
-// The surface depends on cargo features (`tui` adds `aida tui`); the golden
-// file is recorded with the default feature set CI tests.
+// The golden file is the whole help surface.
 // trace:STORY-1728.ac5ac281 | ai:claude
 #[test]
-#[cfg_attr(
-    not(feature = "tui"),
-    ignore = "golden help snapshot is recorded with default features"
-)]
 fn help_surface_matches_golden_snapshot() {
     let actual = render_help_snapshot();
     let path = golden_path();

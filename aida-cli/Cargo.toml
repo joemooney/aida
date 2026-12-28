@@ -21,10 +21,6 @@ path = "src/main.rs"
 aida-mcp = { version = "0.17", path = "../aida-mcp" }
 aida-cli-lib = { version = "0.17", path = "../aida-cli-lib", default-features = false }
 
-[features]
-default = ["tui"]
-tui = ["aida-cli-lib/tui"]
-
 [dev-dependencies]
 # Black-box integration tests under tests/ spawn the built binary
 # (CARGO_BIN_EXE_aida) in throwaway project dirs.
