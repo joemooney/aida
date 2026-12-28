@@ -19,12 +19,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 6666` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T07:11:25.522522599Z
-modified_at: 2026-12-28T07:11:33.623828224Z
+modified_at: 2026-12-28T10:36:54.883067583Z
 req_type: Story
 relationships:
 - rel_type:
@@ -32,6 +32,12 @@ relationships:
   target_id: 01a2b454-7a06-7252-b10a-aca5518b309b
   created_at: 2026-12-28T07:11:33.623788639Z
   created_by: dirtlab
+comments:
+- id: 01a2bc39-9a0d-7183-9ab8-9a8ae5eb2a46
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6666 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-28T10:37:01.325979675Z
+  modified_at: 2026-12-28T10:37:01.325979675Z
 history:
 - id: 01a2bb7d-8b2a-7893-8dd4-ef055ff45ae2
   author: dirtlab
@@ -44,6 +50,13 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2bc39-9a0d-7183-9ab8-9a9d107bbad0
+  author: aida-auto-bump
+  timestamp: 2026-12-28T10:37:01.325987415Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 filed_at:
   code_sha: 14cd921ba669b856051135793d1ab91fffd6d287
   branch: main
@@ -51,3 +64,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 14cd921ba66
   session: 01a2baefe284
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T10:37:01.325975787Z
