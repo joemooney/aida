@@ -11,9 +11,9 @@ description: |
   BUG-2927 repaired the same thing for another test. The means is there: `aida_core::mailbox_lifecycle::activation::test_writer_scan(true)`.
 
   ## Acceptance Criteria
-  - [ ] The test above uses the test scan and does not depend on other processes of the machine.
-  - [ ] Every other test that ends a session or retires a seat clone inside the test process does the same, or the pull request names it with the reason why the real scan is meant there.
-  - [ ] The behaviour of the program does not change; only test files are touched.
+  - [x] The test above uses the test scan and does not depend on other processes of the machine.
+  - [x] Every other test that ends a session or retires a seat clone inside the test process does the same, or the pull request names it with the reason why the real scan is meant there.
+  - [x] The behaviour of the program does not change; only test files are touched.
 
   ## Limit
   Tests that start the built program and let it scan are listed in the pull request, not changed.
@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T10:39:43.206862129Z
-modified_at: 2026-12-28T10:40:20.718916953Z
+modified_at: 2026-12-28T11:41:54.601210914Z
 req_type: Task
 history:
 - id: 01a2bc3c-a4ee-7df2-a0c2-a42c8b2e38de
@@ -58,6 +58,42 @@ history:
       - [ ] The test above uses the test scan and does not depend on other processes of the machine.
       - [ ] Every other test that ends a session or retires a seat clone inside the test process does the same, or the pull request names it with the reason why the real scan is meant there.
       - [ ] The behaviour of the program does not change; only test files are touched.
+
+      ## Limit
+      Tests that start the built program and let it scan are listed in the pull request, not changed.
+- id: 01a2bc75-0229-7bb3-8601-b2cccb2bca5f
+  author: joe
+  timestamp: 2026-12-28T11:41:54.601209870Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 03:40): a run on main failed at 9c0c3dca (#6662) on a test that has nothing to do with the change.
+
+      ## What happened
+      `prc_safe_end_retires_dead_pushed_seat_without_force` (aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs) ends a session. Ending it asks the real writer scan, which looks at every `aida` process of the machine. In CI other tests run at the same time; one of their `aida` processes was just starting or ending, its program could not be read, and the scan refused: "its executable could not be identified". One of 6,728 tests failed, so the whole run was red.
+
+      BUG-2927 repaired the same thing for another test. The means is there: `aida_core::mailbox_lifecycle::activation::test_writer_scan(true)`.
+
+      ## Acceptance Criteria
+      - [ ] The test above uses the test scan and does not depend on other processes of the machine.
+      - [ ] Every other test that ends a session or retires a seat clone inside the test process does the same, or the pull request names it with the reason why the real scan is meant there.
+      - [ ] The behaviour of the program does not change; only test files are touched.
+
+      ## Limit
+      Tests that start the built program and let it scan are listed in the pull request, not changed.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 03:40): a run on main failed at 9c0c3dca (#6662) on a test that has nothing to do with the change.
+
+      ## What happened
+      `prc_safe_end_retires_dead_pushed_seat_without_force` (aida-cli-lib/src/tests/story_2315_pr_lease_takeover_tests.rs) ends a session. Ending it asks the real writer scan, which looks at every `aida` process of the machine. In CI other tests run at the same time; one of their `aida` processes was just starting or ending, its program could not be read, and the scan refused: "its executable could not be identified". One of 6,728 tests failed, so the whole run was red.
+
+      BUG-2927 repaired the same thing for another test. The means is there: `aida_core::mailbox_lifecycle::activation::test_writer_scan(true)`.
+
+      ## Acceptance Criteria
+      - [x] The test above uses the test scan and does not depend on other processes of the machine.
+      - [x] Every other test that ends a session or retires a seat clone inside the test process does the same, or the pull request names it with the reason why the real scan is meant there.
+      - [x] The behaviour of the program does not change; only test files are touched.
 
       ## Limit
       Tests that start the built program and let it scan are listed in the pull request, not changed.
