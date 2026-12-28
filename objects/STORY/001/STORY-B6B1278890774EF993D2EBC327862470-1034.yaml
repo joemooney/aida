@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T10:30:41.996430963Z
+modified_at: 2026-12-28T10:31:21.666943994Z
 req_type: Story
 tags:
 - architecture
@@ -2509,6 +2509,15 @@ comments:
   modified_at: 2026-12-28T10:30:41.996430963Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bc34-6cdf-7370-b247-7f39d91aaa77
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:31): the web parts leave the core in this order: (A) `aida wiki` with its vendored script, and the html formats of `report backlog` and `report ai-integration`, in one pull request; (B) the type generator ts-rs, after a short sketch that first asks who uses `aida schema`; (C) the `--server` option that does nothing. `review prepare --html` stays: a report for people outside, without a server.
+    Why: the wiki was called twice, both on the day it landed, the backlog page not since 2026-11-26. ts-rs costs about 18 of 51 seconds in a build after a change to the data model (one measurement each).
+    Source: the sketch in the comment 01a2bc33.
+  created_at: 2026-12-28T10:31:21.666943994Z
+  modified_at: 2026-12-28T10:31:21.666943994Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
