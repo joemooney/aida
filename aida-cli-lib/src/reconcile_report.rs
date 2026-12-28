@@ -40,22 +40,18 @@ pub(crate) fn lines(project_root: &Path, now: DateTime<Utc>) -> Vec<String> {
 
 // trace:STORY-4489 | ai:codex
 fn in_progress_specs(store: &Path) -> anyhow::Result<Vec<Requirement>> {
-    use aida_core::{object_store, CachedGitBackend, GitBackend, ListFilter};
+    // trace:BUG-3063 | ai:codex — Hand edits to ordinary files change candidate selection only after a commit.
+    use aida_core::{object_store, CachedGitBackend, GitBackend};
     let cache = CachedGitBackend::with_inner_cache_snapshot(
         GitBackend::new(store)?,
         &CachedGitBackend::default_cache_path(store),
     )?;
     let head = aida_core::git_ops::head_sha(store).ok();
-    let rows = cache.list_summaries_strict(&ListFilter {
-        status: Some("in-progress".into()),
-        archive: aida_core::ArchiveFilter::Both,
-        defer: aida_core::DeferFilter::Both,
-        ..Default::default()
-    })?;
+    let rows = cache.reconcile_candidates()?;
     let expected = rows.len();
     let mut pending: std::collections::HashMap<_, _> = rows
         .into_iter()
-        .filter_map(|row| Some((object_store::canonical_spec_id(&row.spec_id?), row.id)))
+        .filter_map(|(id, uuid)| Some((object_store::canonical_spec_id(&id?), uuid)))
         .collect();
     // Match the loader's directory order. A rebuild may skip unreadable YAML.
     let files = object_store::list_objects(&store.join("objects"))?;
@@ -262,6 +258,36 @@ mod tests {
             }
             git_ops::add(store, &["objects"]).unwrap();
             git_ops::commit(store, "fixture").unwrap();
+        }
+
+        // trace:BUG-3063 | ai:codex
+        #[test]
+        fn bug_3063_custom_status_and_repaired_report() {
+            let (dir, _env) = project();
+            let store = dir.path().join(".aida-store");
+            let mut spec = in_progress(
+                "STORY-b6b1278890774ef993d2ebc327862470-7",
+                Duration::hours(3),
+            );
+            spec.custom_status = Some("release(v2)".into());
+            let mut done = in_progress("STORY-1", Duration::hours(3));
+            done.status = RequirementStatus::Completed;
+            done.custom_status = Some("Released".into());
+            commit(&store, &[spec.clone(), done]);
+            let path =
+                object_store::object_path(&store.join("objects"), &spec.friendly_id()).unwrap();
+            let saved = std::fs::read(&path).unwrap();
+            std::fs::write(&path, b"[").unwrap();
+            assert!(lines(dir.path(), now())[0].contains("incomplete store cache"));
+            std::fs::write(path, saved).unwrap();
+            assert_eq!(in_progress_specs(&store).unwrap().len(), 2);
+            assert_eq!(
+                lines(dir.path(), now()),
+                [
+                    "reconcile (report only): 1 stuck spec(s), 0 releasable claim(s)".to_string(),
+                    format!("  {} in-progress 3h, no lease/claim/PR", spec.friendly_id()),
+                ]
+            );
         }
 
         #[test]
