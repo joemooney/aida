@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-28T00:15:13.360971194Z
+modified_at: 2026-12-28T00:36:35.676719246Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -103,6 +103,21 @@ comments:
   modified_at: 2026-12-28T00:15:13.360971194Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ba13-e6cb-7aa3-a1ed-8a7efb5b357c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c0115f481c60c3d05138672670be4d9af53ecee6 and the native working diff. The merge-base diff is empty and the three tracked edits are the only changes.
+
+    AC1 and AC2: [evidence: behavioral-test] Probe work belongs to part 1. The existing bug_3053_init_probes suite covers it.
+    AC3: [evidence: behavioral-test] vendors/mod.rs:542 and tests/support/codex_init.py:100-112. The terminal fixture proves the exact sentence, explicit no, default no, a second offer, contained refusal and a recording launch with --no-default-flags. Missing text and default yes each failed independently.
+    AC4: [evidence: behavioral-test] tests/bug_2752_codex_init.rs:9 and tests/support/codex_init.py:56-75. Empty input and piped y both exit 0 with no prompt or native setting. The committed aida policy survives byte for byte. The clean config commit before the second run exposed the removed terminal check.
+
+    The fixture matches the prompt on one line, including its case, quotes and trailing space. TOML parsing checks the semantic key and a byte comparison protects existing formatting. Zero, repeated and existing-policy runs cover the offer sequence. A work branch and an unpublished local opt-in still exercise the original refusal checks. The only production edit is prompt text. No authority or policy readers changed. The independent report-allowlists --write option can write a missing value through pipes. The unrelated adoption test twice hit a read-only source directory at init_cmd_bug_2513_run_init_tests_inline_tests.rs:39. Full CI remains pending.
+  created_at: 2026-12-28T00:36:35.676719246Z
+  modified_at: 2026-12-28T00:36:35.676719246Z
+  session_id: 01a2b9e73df9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b94b-a587-76a0-a942-6693095651dd
   author: aida-session-start
