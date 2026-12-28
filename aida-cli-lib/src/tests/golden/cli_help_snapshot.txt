@@ -5430,8 +5430,8 @@ Commands:
   delete         Delete a sent message from mailbox views; records a marker so sync does not
                  resurrect it
   archive        Hide read mail from the default inbox, keeping the files on disk
-  gc             Alias for `archive --older-than ... --read-only` that only hides mail and keeps the
-                 files
+  gc             Hide old read mail and keep the files, like `archive --older-than ... --read-only`;
+                 --phantoms also writes readdressed copies
   purge          Report and archive old mail in a file outside the project
   thread         Show a full conversation thread, oldest-first
   sync           Digest the local layer into the git-canonical store (durable, replayable, shareable
@@ -6116,7 +6116,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox gc
-Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files
+Hide old read mail and keep the files, like `archive --older-than ... --read-only`; --phantoms also
+writes readdressed copies
 
 Usage: aida mailbox gc [OPTIONS]
 
@@ -40047,7 +40048,7 @@ Working on aida itself
       "mailbox",
       "gc"
     ],
-    "about": "Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files",
+    "about": "Hide old read mail and keep the files, like `archive --older-than ... --read-only`; --phantoms also writes readdressed copies",
     "flags": [
       {
         "name": "agent",
