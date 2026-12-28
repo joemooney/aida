@@ -1,0 +1,33 @@
+id: 01a2bed3-2d1b-7591-b50a-1b2270bf7d35
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-805
+agreed_id: BUG-3082
+title: The shipped job product-wave-relaunch calls the product seat every 5 minutes without ready work
+description: |-
+  ORIGIN (agent, 2026-12-28 15:50): found while checking BUG-3081; the advisor measured the effect and asked for a spec of its own.
+
+  The shipped default job `product-wave-relaunch` tells the product seat "The drain lock is free and eligible work is queued", but nobody checked that. The job has `every = "5m"` and `when = "drain.lock_free == true && queue.drain_mode_ready > 0"`; these are two separate triggers, so the interval flags it every 5 minutes with or without ready work. In 24 hours one project with a product seat that reports its jobs done got it 106 times.
+
+  Order: after BUG-3081 (the count behind the condition is always 0 today; with `while` the job would never come) and after BUG-3076 (listings respect `while`).
+
+  Acceptance:
+  1. The shipped job has `every` and `while` with the same condition and no `when`. With no ready work it is neither flagged nor listed; with ready work and a free drain lock it is flagged once and stays until it is reported done.
+  2. A project whose job is word for word the old shipped text gets the new text as a proposal of `aida doctor`, with the difference shown; nothing is changed without a yes. A project that has changed the job is left alone and the check names it. A project that already has the new text: no line.
+  3. The prompt says what was counted (how many specs are ready).
+  4. The sketch on this spec says why the interval is 5 minutes, or proposes a longer one, before the brief.
+  Not part of it: changing the config of another project from here; each belongs to its own seats.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T22:44:00.411359168Z
+modified_at: 2026-12-28T22:44:00.411359168Z
+req_type: Bug
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
