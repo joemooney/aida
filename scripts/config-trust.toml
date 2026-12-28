@@ -145,6 +145,11 @@ sites = 1
 channels = ["probe"]
 sites = 1
 
+# trace:BUG-3067 | ai:codex — read only hook state keys from the user's Codex config.
+[readers."aida-cli-lib/src/doctor/vendors.rs"]
+channels = ["other-file"]
+sites = 1
+
 [readers."aida-cli-lib/src/doctor_root.rs"]
 channels = ["worktree"]
 sites = 1

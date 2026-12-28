@@ -493,6 +493,7 @@ pub(crate) mod init_allowlists; // trace:STORY-2838 | ai:claude
 
 // trace:BUG-2486 | ai:codex
 pub(crate) mod codex_auth_hints;
+pub(crate) mod codex_hook_hints;
 
 // trace:BUG-2484 | ai:codex
 pub(crate) fn installed_codex_binary_diagnostic() -> Option<String> {

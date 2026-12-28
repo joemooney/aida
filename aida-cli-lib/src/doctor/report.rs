@@ -59,6 +59,8 @@ pub(crate) struct DoctorReport {
     // trace:BUG-2486 | ai:codex
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) codex_token_lifetime: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) codex_hook_trust: Option<String>,
     // trace:BUG-2484 | ai:codex
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) vendor_binaries: Vec<String>,
@@ -217,6 +219,9 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
             crate::vendors::codex_auth_hints::REPORT_FIELD,
             lifetime,
         ));
+    }
+    if let Some(note) = &report.codex_hook_trust {
+        blocks.push(scalar(crate::vendors::codex_hook_hints::REPORT_FIELD, note));
     }
     if let Some(info) = &report.github_core_budget {
         blocks.push(scalar("github_core_budget", info));
@@ -502,6 +507,9 @@ pub(super) fn render_doctor_report(report: &DoctorReport, healed: bool) -> Resul
     if let Some(lifetime) = &report.codex_token_lifetime {
         println!("  {lifetime}");
     }
+    if let Some(note) = &report.codex_hook_trust {
+        println!("  {note}");
+    }
     if let Some(info) = &report.github_core_budget {
         println!("  {info}");
     }
@@ -717,6 +725,7 @@ impl DoctorReport {
             floor_reclaim_freed_bytes: None,
             permission_postures: Vec::new(),
             codex_token_lifetime: None,
+            codex_hook_trust: None,
             vendor_binaries: Vec::new(),
             landing_health_unknown: Vec::new(),
             remote_drift_info: Vec::new(),

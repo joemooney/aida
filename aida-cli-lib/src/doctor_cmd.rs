@@ -1224,10 +1224,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     if doctor_category_selected(opts.category.as_deref(), crate::loose_objects::CATEGORY)? {
         report.store_gc = crate::loose_objects::store_gc_summary(&project_root);
     }
-    report.codex_token_lifetime = codex_token_lifetime(
-        &aida_core::exec_context::Environment::capture(),
-        opts.category.as_deref(),
-    )?;
+    let env = aida_core::exec_context::Environment::capture();
+    report.codex_token_lifetime = codex_token_lifetime(&env, opts.category.as_deref())?;
+    report.codex_hook_trust = codex_hook_trust(&env, &project_root, opts.category.as_deref());
     // trace:TASK-2631 | ai:codex
     if doctor_category_selected(opts.category.as_deref(), "permission-posture")? {
         report.permission_postures = crate::config_cmd::permission_posture_report(&project_root)
@@ -3030,6 +3029,10 @@ mod story_2326_doctor_tests;
 #[cfg(test)]
 #[path = "tests/doctor_cmd_bug_2486_tests.rs"]
 mod bug_2486_tests;
+
+#[cfg(test)]
+#[path = "tests/doctor_cmd_bug_3067_tests.rs"]
+mod bug_3067_tests;
 
 /// One deputy may host both fixed services; its `deputy:pid` finding is
 /// reported once. trace:BUG-2774 TASK-3936 | ai:claude
