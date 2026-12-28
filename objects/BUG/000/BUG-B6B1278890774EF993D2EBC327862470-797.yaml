@@ -15,12 +15,16 @@ description: |
   - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
   - [x] The age comes from the committer date of the oldest commit that origin does not have.
   - [x] Same behaviour with one remote and with two.
+
+
+  ## Limit chosen on purpose (agent, 2026-12-28)
+  Telling a damaged tracking ref from a missing one needs `git show-ref --exists` (git 2.43 or newer). With an older git a ref that is already damaged before the first count is not reported, as before this change; a ref that can be counted but whose dates can not be read gives the finding with every git version.
 status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:46:55.411360262Z
+modified_at: 2026-12-28T17:48:55.635979961Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -231,6 +235,43 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2bdc5-05d3-7790-83e6-96e9504b2368
+  author: joe
+  timestamp: 2026-12-28T17:48:55.635971389Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 08:35): the scheduled job `hub-drift-guard` failed in its last six runs. Its report of 06:02 names one finding only: "orphan store is 1 commit ahead of origin (1 unpushed)". Repeated by hand at 08:38: same finding, both remotes level.
+
+      ## What happens
+      `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
+
+      ## Acceptance Criteria
+      - [x] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+      - [x] Older than the window: the finding as today, with the age added.
+      - [x] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+      - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+      - [x] The age comes from the committer date of the oldest commit that origin does not have.
+      - [x] Same behaviour with one remote and with two.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 08:35): the scheduled job `hub-drift-guard` failed in its last six runs. Its report of 06:02 names one finding only: "orphan store is 1 commit ahead of origin (1 unpushed)". Repeated by hand at 08:38: same finding, both remotes level.
+
+      ## What happens
+      `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
+
+      ## Acceptance Criteria
+      - [x] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+      - [x] Older than the window: the finding as today, with the age added.
+      - [x] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+      - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+      - [x] The age comes from the committer date of the oldest commit that origin does not have.
+      - [x] Same behaviour with one remote and with two.
+
+
+      ## Limit chosen on purpose (agent, 2026-12-28)
+      Telling a damaged tracking ref from a missing one needs `git show-ref --exists` (git 2.43 or newer). With an older git a ref that is already damaged before the first count is not reported, as before this change; a ref that can be counted but whose dates can not be read gives the finding with every git version.
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
