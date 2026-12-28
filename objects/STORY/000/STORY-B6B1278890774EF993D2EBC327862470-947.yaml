@@ -17,12 +17,12 @@ description: |
   - An origin whose host is recognized (github.com, GitLab hosts) behaves as before, whatever `[forge]` says, also when the two contradict each other. The configuration is not read in that case.
   - An unrecognized host without a configured provider, or with pure-git, is refused as before. A configuration that can not be read is refused with its reason, for an unrecognized host only.
   - Other places that guess from the address alone are listed in the pull request and not changed.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-28T00:47:15.951932298Z
+modified_at: 2026-12-28T01:18:21.429386454Z
 req_type: Story
 tags:
 - area:forge
@@ -183,6 +183,12 @@ comments:
   created_at: 2026-12-28T00:47:15.951932298Z
   modified_at: 2026-12-28T00:47:15.951932298Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba3a-20f4-7fc0-9dff-e222f2182379
+  author: lane-recovery
+  content: Reference merge `199ff5c865c969a8971d80d64046a9ab0b7a5d7a` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T01:18:21.428310212Z
+  modified_at: 2026-12-28T01:18:21.428310212Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe
@@ -286,6 +292,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ba3a-20f5-7db0-9ca1-4a00177ee8ea
+  author: lane-recovery
+  timestamp: 2026-12-28T01:18:21.429386298Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: edba0da2b39146b6451e1505bc1c620ec54d4a81
   branch: main
