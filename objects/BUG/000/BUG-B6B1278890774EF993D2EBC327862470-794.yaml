@@ -25,7 +25,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:59:24.014286900Z
+modified_at: 2026-12-28T16:59:28.152122783Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06f281c3
@@ -125,6 +125,14 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — BUG-3071 PARTIAL. Request changes. Reviewed 76f7ab9f5a8627365c1f6953f242a0c2572bda29 against main d165cc53c752a238cbc5f1e2dc013fa6c805773c using landed tree 1ba6afe9040f727bf1807b80d86c45c340f8df8e and merge base 462fec314c887f3cc24688da881b4d73efaa86f6. Four commits behind. The newer session_end.rs edits affect review queueing. The findings apply on both trees. CI pending at review time. The author reported two focused passes with cargo test --profile agent -p aida-cli-lib --lib -- bug_3071 and six failures in broader runs, five in read-only fixture setup and one in the unwrapped blocked-signals test. Source review only.. No triage reason was given.'
   created_at: 2026-12-28T16:59:23.695437820Z
   modified_at: 2026-12-28T16:59:23.695437820Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd97-c030-74e0-9742-c7426cee134c
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 10:01): the fallback without `setpriv` is a limit chosen on purpose since the brief of this morning; it was missing in the criterion, so the review of PR 6689 was right to reject. The spec names it now. The code stays, the same head is reviewed again, and the change completes the spec.
+    Why: a lane without its compile cache costs far more than a server that lives an hour longer on a host that does not exist here today.
+  created_at: 2026-12-28T16:59:28.152122783Z
+  modified_at: 2026-12-28T16:59:28.152122783Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
