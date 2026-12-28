@@ -13,18 +13,19 @@ description: |
   - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
   - [ ] At a terminal, this entry gets its own question, the same as in `aida init`, with `--write` and also after the general yes without `--write`; "n" and Enter leave it out.
   - [ ] A value that is already in the config is neither changed nor removed.
-  - [ ] The JSON output says that the entry was left out.
+  - [ ] The report itself, also in its JSON form, says that the entry was left out (shown by a test of the report).
   - [ ] A test without a terminal starts from the command line.
 
   ## Limits, chosen on purpose
   - The other entries (paths, network hosts) keep today's behaviour.
   - No new option to force the entry without a person.
+  - `aida init` has no JSON output today and refuses `--format json` before the report runs. That stays; the manual says so.
 status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T02:29:47.683252757Z
+modified_at: 2026-12-28T04:19:29.529639487Z
 req_type: Bug
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
@@ -80,6 +81,47 @@ history:
   session_id: 01a2ba7ae68a
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2badf-f679-7d72-a442-933adf1e5ff8
+  author: joe
+  timestamp: 2026-12-28T04:19:29.529638196Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:00): found by the implementer of BUG-3053 part 2, confirmed by product and by the advisor in the code.
+
+      `aida init --report-allowlists --write` also adds `[contained.vendors] codex = "native"` to the project's config. With `--write` nobody is asked, not even without a terminal. `aida init` asks a person about exactly this entry.
+
+      What it can do today: the entry takes effect only from the config committed on the default branch, so a person or a review still stands in between. The gap is that it can slip into a commit unnoticed among path entries.
+
+      ## Acceptance Criteria
+      - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
+      - [ ] At a terminal, this entry gets its own question, the same as in `aida init`, with `--write` and also after the general yes without `--write`; "n" and Enter leave it out.
+      - [ ] A value that is already in the config is neither changed nor removed.
+      - [ ] The JSON output says that the entry was left out.
+      - [ ] A test without a terminal starts from the command line.
+
+      ## Limits, chosen on purpose
+      - The other entries (paths, network hosts) keep today's behaviour.
+      - No new option to force the entry without a person.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:00): found by the implementer of BUG-3053 part 2, confirmed by product and by the advisor in the code.
+
+      `aida init --report-allowlists --write` also adds `[contained.vendors] codex = "native"` to the project's config. With `--write` nobody is asked, not even without a terminal. `aida init` asks a person about exactly this entry.
+
+      What it can do today: the entry takes effect only from the config committed on the default branch, so a person or a review still stands in between. The gap is that it can slip into a commit unnoticed among path entries.
+
+      ## Acceptance Criteria
+      - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
+      - [ ] At a terminal, this entry gets its own question, the same as in `aida init`, with `--write` and also after the general yes without `--write`; "n" and Enter leave it out.
+      - [ ] A value that is already in the config is neither changed nor removed.
+      - [ ] The report itself, also in its JSON form, says that the entry was left out (shown by a test of the report).
+      - [ ] A test without a terminal starts from the command line.
+
+      ## Limits, chosen on purpose
+      - The other entries (paths, network hosts) keep today's behaviour.
+      - No new option to force the entry without a person.
+      - `aida init` has no JSON output today and refuses `--format json` before the report runs. That stays; the manual says so.
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
