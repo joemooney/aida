@@ -35,7 +35,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T22:23:03.755693978Z
+modified_at: 2026-12-28T23:06:13.642307067Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -183,6 +183,18 @@ comments:
   modified_at: 2026-12-28T22:19:39.006250679Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bee7-85b5-7103-901a-1f0ebe0b56b8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 038c17f66f8877982cdb327a0ca9fe414ab4703e and the pending native tree 5b07ce00b9d3d13193087d8cd88869ba9d72cc40. Slice 2 covers show and list. AC1 is the recorded decision. AC2 and other generated kinds remain later work.
+    AC3: [evidence: behavioral-test] story_105_agreed_and_local_ids.rs:312 checks the entry alone, mixed rows and tag removal. requirements_cli.rs:7222 and :7546 use the same exact Story tag rule as output_format.rs:40. The cache test at output_format.rs:460 checks case, trailing space, extra text, empty tags and 1,000 rows.
+    AC4: [evidence: behavioral-test] story_105_agreed_and_local_ids.rs:383 checks the same local ID across the advisor gate and distinct IDs in show and list before and after tagging. The old fixture failed at line 390 on the trial merge with PR 6696. The revised program passed 18 tests there and 11 on the branch.
+    The gate helper at line 179 requires the advisor grant and asserts success. The blocks-only refusal and the claim without room still run. No production authority or contract changes in this round. I corrected the formatting of the claim call and reran all 50 fast checks successfully. The host must publish the tested tree and verify the resulting PR head.
+  created_at: 2026-12-28T23:06:13.642307067Z
+  modified_at: 2026-12-28T23:06:13.642307067Z
+  session_id: 01a2bebf7baf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
