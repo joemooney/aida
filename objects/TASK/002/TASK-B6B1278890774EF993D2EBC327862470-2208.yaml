@@ -19,12 +19,12 @@ description: |
 
   ## Limit
   Data that still lies in a Postgres database must be exported with the last release that has the support.
-status: Approved
+status: InProgress
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T14:31:10.750396294Z
+modified_at: 2026-12-28T14:31:14.859225378Z
 req_type: Task
 comments:
 - id: 01a2bd0f-68cb-77e1-ab32-61c16984c798
@@ -119,6 +119,15 @@ comments:
   created_at: 2026-12-28T14:31:10.750396294Z
   modified_at: 2026-12-28T14:31:10.750396294Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+history:
+- id: 01a2bd10-0aab-7943-a87f-a4f981130730
+  author: joe
+  timestamp: 2026-12-28T14:31:14.859221678Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
