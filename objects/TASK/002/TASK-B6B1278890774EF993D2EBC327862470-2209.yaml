@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-28T22:09:29.649932214Z
+modified_at: 2026-12-28T23:00:27.803090667Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-28T22:09:29.649932214Z
   modified_at: 2026-12-28T22:09:29.649932214Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bee2-4289-7ee0-b1a7-6b187853ca8b
+  author: joe
+  content: 'Slice 1 landed as main 0872b637192 (PR #6699). After-landing check owed: lib-0/lib-1 job minutes on the next three green full runs vs 27 before (expected about 22).'
+  created_at: 2026-12-28T23:00:27.803090667Z
+  modified_at: 2026-12-28T23:00:27.803090667Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
