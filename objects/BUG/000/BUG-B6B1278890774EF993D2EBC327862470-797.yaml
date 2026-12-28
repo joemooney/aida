@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:46:50.406944962Z
+modified_at: 2026-12-28T17:46:54.201486151Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -112,6 +112,22 @@ comments:
   content: 'Advisor ruling: PR 6691: advisor 2026-12-28 10:45: one small fix round, report the finding when the ref is there but unreadable, silent when there is none; brief brief-BUG-3074-r1.md sha a4a92db2cb6e'
   created_at: 2026-12-28T17:46:42.040997521Z
   modified_at: 2026-12-28T17:46:42.040997521Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bdc3-2aa7-7b03-a97c-c4bb877fa36c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3074):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 08810020b4df
+    Recorded: 2026-12-28T17:44:03.349837311+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-797.ac3cd41b requires “An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.” Use the one-remote fixture with a local commit and write broken into .git/refs/remotes/origin/aida-store before calling scan_remote_drift. The expected finding is orphan-store-ahead-of-origin. The initial rev-list fails, orphan_branch_sync_state in upgrade_release.rs:2095 returns None, and the changed scan at remote.rs:761–770 skips report_unpushed and returns an empty scan. Pinned main ec1a76f981488694d77c19668fb7337774d28776 also skips this case. Handle a damaged tracking ref at the initial probe and add a scan-level regression alongside the existing post-count test.
+    2. PR #6691 and its only commit 08810020b4dffc6d01dd067028a6a00b052ca779 both carry the completing trailer (BUG-3074) while ac3cd41b remains unmet. Complete the damaged-ref path and verify it, or use (Refs BUG-3074) in both the PR title and commit subject to keep the spec open.
+    3. If the partial slice proceeds with (Refs BUG-3074), the advisor should set BUG-3074 back to In Progress before landing. The current publication marked it Done and BUG-2696 in db_reconcile.rs can complete a Done spec from a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-28T17:46:53.991492053Z
+  modified_at: 2026-12-28T17:46:53.991492053Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
