@@ -20,8 +20,29 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T16:03:28.906514076Z
+modified_at: 2026-12-28T17:25:09.634175449Z
 req_type: Bug
+comments:
+- id: 01a2bdaf-4571-7a33-93be-cbd33e12026a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 462fec314c887f3cc24688da881b4d73efaa86f6 and the native working diff. The local origin/main matches HEAD. The branch has no commits ahead and no untracked additions.
+
+    AC1: [evidence: behavioral-test] The one-remote test at doctor_cmd_bug_1796_orphan_store_doctor_tests.rs:125 checks silence at zero, a single 14-minute info line and CLI exit 0. Removing the window failed this test.
+    AC2: [evidence: behavioral-test] The old and fresh pair at line 151 keeps the finding ID, category and action, prints the age and exits nonzero. The 14-minute boundary at line 182 also produces a finding.
+    AC3: [evidence: behavioral-test] Line 182 exercises a 10-minute setting with a TOML comment, zero fallback and a future timestamp. The window defaults to 120 minutes in doctor/remote.rs:712 and docs/advanced/multi-hub-sync.md:268.
+    AC4: [evidence: behavioral-test] Line 204 damages the tracking ref after the ahead count. The same reporting path retains the finding without age. Suppressing it failed the test.
+    AC5: [evidence: behavioral-test] The local range in doctor/remote.rs:714 matches orphan_branch_sync_state. The mixed pair, backdated tip and 1,000-commit case at lines 151, 182 and 244 exercise the minimum committer timestamp. Selecting the newest date failed the mixed pair.
+    AC6: [evidence: behavioral-test] Lines 125 and 226 cover one remote and two level remotes. The local report precedes the early return. The built CLI test verifies the info reaches stdout.
+
+    Checked the ref spelling, numeric parsing, inline config comments, zero and multiple commits, a future tip, divergent history and a damaged ref. The fixture's fast import starts a new root. I corrected the expected behind count and checked the shared-base divergence separately. The age reader rejects a changed count and invalid dates. A same-count ref change between the two reads remains possible. The existing count probe must first establish that the store is ahead. No authority, transport or contract changes.
+
+    All six final tests passed. The host still needs to run the exact Cargo formatting check, fetch main, trial-merge and verify the final commit subject. The seat ran rustfmt on the workspace roots and the Git metadata is read-only.
+  created_at: 2026-12-28T17:25:09.634175449Z
+  modified_at: 2026-12-28T17:25:09.634175449Z
+  session_id: 01a2bd63e0f0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
   author: joe
