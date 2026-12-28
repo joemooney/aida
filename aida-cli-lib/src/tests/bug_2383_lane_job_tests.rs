@@ -2727,9 +2727,11 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
             _ => (),
         }
         let mut child = std::process::Command::new("sh")
-            .args(["-c", "trap '' TERM; printf 'a\\nb\\377' >/proc/self/comm; echo ready; while :; do sleep 1; done"])
+            .args(["-c", "trap '' TERM; printf 'a\\nb\\377' >/proc/self/comm; echo ready; for i in $(seq 60); do sleep 1; done"])
             .process_group(0)
             .stdout(std::process::Stdio::piped())
+            // Must not hold the outer test's output open if this process dies.
+            .stderr(std::process::Stdio::null())
             .spawn().unwrap();
         child.stdout.take().unwrap().read_exact(&mut [0]).unwrap();
         let pid = child.id();
