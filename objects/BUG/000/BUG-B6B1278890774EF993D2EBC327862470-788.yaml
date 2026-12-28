@@ -25,8 +25,15 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T04:19:29.529639487Z
+modified_at: 2026-12-28T04:19:32.917209146Z
 req_type: Bug
+comments:
+- id: 01a2bae0-04fb-72f2-8c53-84c862fb9a2a
+  author: joe
+  content: 'Criterion 4 changed before the push (21:22): the old wording asked for JSON output from the command line, which aida init does not have. The report value and its JSON form are what is tested.'
+  created_at: 2026-12-28T04:19:32.917209146Z
+  modified_at: 2026-12-28T04:19:32.917209146Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
   author: joe
