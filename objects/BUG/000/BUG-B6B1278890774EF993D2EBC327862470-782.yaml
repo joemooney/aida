@@ -23,12 +23,12 @@ description: |
   - Only the JSON answer of `--all` changes. The text list with `--all` already shows such rows; `--stale` and `--ended` stay as they are, with and without JSON.
   - "Not live" holds where the process can be observed. A process that can not be observed from this shell is shown as today.
   - A `--limit`, and rows of the launcher in another folder than the registry's own, are handled as today.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-28T00:13:58.558810394Z
+modified_at: 2026-12-28T00:14:01.901383826Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:19a2b89a
@@ -159,6 +159,12 @@ comments:
   created_at: 2026-12-28T00:13:53.179493099Z
   modified_at: 2026-12-28T00:13:53.179493099Z
   session_id: 01a2b9fc31f1
+- id: 01a2b9ff-3cad-7740-ad6e-a4ea63fa11b2
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-3059 (BUG-b6b1278890774ef993d2ebc327862470-782). CI pending at review time. Reviewed the entire landed diff from 4a95033d07c4564e0e1de7288b882ef67438b183 to 7907c718a7d1f2697f2ef3b66c40e6427fecc5a1 and checked attribution against merge base cc9692af56c. The three intervening base commits do not touch either changed file. No finding depends on those commits. Source review and the author''s reported CLI test results only.. No triage reason was given.'
+  created_at: 2026-12-28T00:14:01.901376247Z
+  modified_at: 2026-12-28T00:14:01.901376247Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
   author: joe
@@ -294,6 +300,14 @@ history:
       - Only the JSON answer of `--all` changes. The text list with `--all` already shows such rows; `--stale` and `--ended` stay as they are, with and without JSON.
       - "Not live" holds where the process can be observed. A process that can not be observed from this shell is shown as today.
       - A `--limit`, and rows of the launcher in another folder than the registry's own, are handled as today.
+- id: 01a2b9ff-3cad-7740-ad6e-a4d5828cd2c9
+  author: joe
+  timestamp: 2026-12-28T00:14:01.901357661Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
@@ -302,23 +316,3 @@ filed_at:
   aida_build_sha: 3c632984e95
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, BUG-3059 (BUG-b6b1278890774ef993d2ebc327862470-782). CI pending at review time. Reviewed the entire landed diff from 4a95033d07c4564e0e1de7288b882ef67438b183 to 7907c718a7d1f2697f2ef3b66c40e6427fecc5a1 and checked attribution against merge base cc9692af56c. The three intervening base commits do not touch either changed file. No finding depends on those commits. Source review and the author's reported CLI test results only.
-
-    BUG-3059 (bug protocol) — the PR touches at least one test file — met. protocol_gate.rs bug_test_item counts the inline #[cfg(test)] module in agent_registry_root.rs.
-
-    Worksheet and supplied untraced criteria
-    ac5d584e — unverified. JSON verified by agent_registry.rs:2548–2552, agent_registry_root.rs:490–525 and the new CLI assertions for id and live=false. Text shows the stale row but omits the row ID when the handle differs. The new fixture masks this distinction.
-    ac091a50 — verified by the exact default, stale and ended JSON comparisons and the mcp and session-start-hook controls in dead_launches_in_json_list. The new predicate requires full selection and exact launcher source. Human output bypasses pruning. The lease fallback still excludes stale JSON rows from lease coverage.
-    acd2cd12 — verified by cargo test -p aida-cli-lib bug_3059::dead_launches_in_json_list (author reports one pass). The subprocess invokes agent list --all --format json with an older recorded conversation and a newer unfinished dead launch and asserts both IDs.
-    acc3cefe — verified by the PR Callers section and the pinned base call sites. agent_list_inputs changes only full JSON via agent_ls_in, ended_resumable_agent_views passes false for full retention, and both agent_list_json_registry_completeness calls and bug_3014_empty_registry keep the original test scope.
-    ac89968b — verified by the directory path and byte snapshots before and after every fixture invocation, including 1,000 unfinished launches. Full listing skips automatic maintenance. The separate default human maintenance path predates this PR and falls under the explicit unchanged-default limit.
-
-    The JSON fix works. The stated JSON-only limit conflicts with the explicit text ID clause. The pinned base also omits that ID, so this is a completion-scope issue rather than a regression. Both the PR title and sole commit claim completion. BUG-3059 is Done. If the fix lands as Refs, the advisor should reopen the spec before landing under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3059 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T00:13:52.891921594Z
