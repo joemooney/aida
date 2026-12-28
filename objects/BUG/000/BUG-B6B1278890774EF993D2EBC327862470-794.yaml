@@ -20,8 +20,18 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T12:41:42.126892054Z
+modified_at: 2026-12-28T15:19:11.267148708Z
 req_type: Bug
+comments:
+- id: 01a2bd3b-f3b6-7d41-b272-7feb94ae93ae
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 08:24): the server ends together with the job that started it; `aida session end` is not changed.
+    Why: measured on the lane host: when a lane is killed, only the outer processes of a job die, the cache server survives as an orphan; a normal end stops it. If the server hangs on its job's shell, nothing is left over, and no code has to decide whose process may be ended. Agreed difference from the first criterion: a server left over from before this change still refuses the end, until its idle time of one hour is over.
+  created_at: 2026-12-28T15:19:11.267148708Z
+  modified_at: 2026-12-28T15:19:11.267148708Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
