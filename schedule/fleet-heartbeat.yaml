@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T01:37:02.701496616Z
+last_run: 2026-12-28T02:51:48.147862370Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '18:37: 3 lanes alive on dell1 (4595, 3064, 1188), load 10; 6650 approved, CI running; 6652 armed; 6651 changes requested, fix order issued; nothing waits on a human'
-due_since: 2026-12-28T02:40:59.695252077Z
-due_reason: every 1h
+note: '19:52: 6651 and 6654 in full CI, landings armed; 3 lanes alive on dell1 (4595, 3066, 3065), none stalled; BUG-3053 and TASK-HOME-2204 completed by hand after landing; nothing waits on a human; next check in 1h'
