@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T13:08:36.892154336Z
+last_run: 2026-12-28T14:11:04.376447310Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 4 lanes with fresh logs, both seats answer
-due_since: 2026-12-28T14:09:58.540902247Z
-due_reason: every 1h
+note: 4 lanes alive, dell1 188 GB/iMac 98 GB free, 22 GB mem avail, no failed service, main CI green to 1024bdc7
