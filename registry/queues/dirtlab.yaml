@@ -106,7 +106,7 @@
   requirement_id: 01a2beb9-b834-7003-b1c5-5cef0adb923a
   position: 4045000
   added_by: dirtlab
-  note: auto-queued by `aida pr` (01a2be74); covers 1 spec
-  added_at: 2026-12-28T22:16:44.967474128Z
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-28T22:18:45.539591863Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
