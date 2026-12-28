@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bd4b-62c7-7400-a820-72d09624964a
+  position: -2635000
+  added_by: role:implementer
+  note: 'PR 6698: one test collides with approved PR 6696'
+  added_at: 2026-12-28T22:19:41.716438266Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
   position: -2634000
   added_by: role:implementer
