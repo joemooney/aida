@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T14:41:41.967181005Z
+modified_at: 2026-12-28T14:47:44.424989333Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:216ba677
@@ -314,6 +314,14 @@ comments:
   created_at: 2026-12-28T14:41:41.967177354Z
   modified_at: 2026-12-28T14:41:41.967177354Z
   session_id: 01a2bd16867e
+- id: 01a2bd1f-252b-7b91-821d-67661ebd91ee
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 07:48): the five deferred points of the last review of PR 6684 are about tests only. One is worth doing: the count of worker log lines in bug_3063_worker_rebuilds_after_a_repair_without_a_commit can be off by one when a delayed second worker of the first list still writes its line. If that test ever fails for this reason in CI, count the spawns of the last list instead. No follow-up spec for the others.
+    Why: the behaviour is right and covered; the risk is one false red test.
+  created_at: 2026-12-28T14:47:44.424989333Z
+  modified_at: 2026-12-28T14:47:44.424989333Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
