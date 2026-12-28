@@ -27,12 +27,12 @@ description: |
   - Work on hold, archived or refused by the ordinary pickup rules does not wait: it counts neither for the waiting time nor in the number nor as the action.
   - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
   - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T02:46:51.157929701Z
+modified_at: 2026-12-28T03:11:44.573637509Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -413,6 +413,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2baa1-efbd-7a72-889e-50c21f3ad482
+  author: aida-session-start
+  timestamp: 2026-12-28T03:11:44.573636292Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
