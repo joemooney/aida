@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T14:42:33.413918810Z
+modified_at: 2026-12-28T15:46:33.922059601Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:198e2d2e
@@ -36,6 +36,7 @@ tags:
 - deferred-comment:finding-hash:a6936e96
 - deferred-comment:finding-hash:b778e3b8
 - deferred-comment:finding-hash:c0b8a8e1
+- deferred-comment:finding-hash:e84fa2fd
 - deferred-comment:finding-hash:fc935e17
 relationships:
 - rel_type:
@@ -363,6 +364,18 @@ comments:
   created_at: 2026-12-28T14:42:33.413918810Z
   modified_at: 2026-12-28T14:42:33.413918810Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd54-ff42-7953-8b34-4ddc3fdc5b06
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e84fa2fd
+
+    from-review:STORY-4615
+    Reviewed sha: 9737aaa06334b394099f8d084e18a94cbc11742f
+
+    STORY-4615 hardening follow-up: check_safe_file checks the folders above the written path and above the final target, not those of a link in the middle of a chain. With ~/.aida/schedule.toml -> /open/link -> safe file, where /open is world-writable, another account can turn the middle link to a different file. The final file must still be safe and owned by the person or root, and the person must have built such a chain, so this is beyond the signed condition (resolved target and the folders above it). The review runner check on main has the same limit.
+  created_at: 2026-12-28T15:46:33.922054808Z
+  modified_at: 2026-12-28T15:46:33.922054808Z
+  session_id: 01a2bd524a5c
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
