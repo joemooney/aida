@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T09:36:32.201420304Z
+modified_at: 2026-12-28T10:06:44.797478890Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -56,6 +56,7 @@ tags:
 - deferred-comment:finding-hash:cbc4d872
 - deferred-comment:finding-hash:db49301a
 - deferred-comment:finding-hash:ee1298d4
+- deferred-comment:finding-hash:ef537c1d
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
   author: joe
@@ -584,6 +585,18 @@ comments:
   created_at: 2026-12-28T09:36:32.201420304Z
   modified_at: 2026-12-28T09:36:32.201420304Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc1d-e23d-7153-8db4-2af794472fb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ef537c1d
+
+    from-review:PR-6666
+    Reviewed sha: 0d0d7cc97ea7d915f0ad9131c9310bd3f75a74af
+
+    STORY-4595 follow-up for mixed person spellings. Enroll joe, then use an old urgent message from person:joe to joe with only .read/joe.txt covering its timestamp. The two names identify one person under mailbox_resolver.rs:655–671. In mailbox_purge.rs:125–132 the own-mark filter compares joe with person:joe and joe with person_joe, so the sender's mark counts and the message is selected. Keep it by checking same_person on the original addresses before probing either key. Add the reverse spelling as a regression case.
+  created_at: 2026-12-28T10:06:44.797475101Z
+  modified_at: 2026-12-28T10:06:44.797475101Z
+  session_id: 01a2bc1a2d27
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
