@@ -26,10 +26,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T14:33:03.910988875Z
+modified_at: 2026-12-28T14:40:47.484739293Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:198e2d2e
+- deferred-comment:finding-hash:242a33c0
 - deferred-comment:finding-hash:57e952d3
+- deferred-comment:finding-hash:8eabab5d
 - deferred-comment:finding-hash:a6936e96
 - deferred-comment:finding-hash:b778e3b8
 - deferred-comment:finding-hash:c0b8a8e1
@@ -303,6 +306,42 @@ comments:
   created_at: 2026-12-28T14:27:17.486465130Z
   modified_at: 2026-12-28T14:27:17.486465130Z
   session_id: 01a2bcb37fd3
+- id: 01a2bd18-c61c-7193-bd62-6355339f6115
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:242a33c0
+
+    from-review:STORY-4615
+    Reviewed sha: 3e69acb648564e6a05a7b35df795216cb96f7652
+
+    STORY-4615 is done in aida show. Ask the advisor to return it to in-progress before a partial landing. BUG-2696 can complete a done spec even with a Refs commit.
+  created_at: 2026-12-28T14:40:47.132059377Z
+  modified_at: 2026-12-28T14:40:47.132059377Z
+  session_id: 01a2bd153270
+- id: 01a2bd18-c6d1-7082-8a0e-d302ccc1ff36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:198e2d2e
+
+    from-review:STORY-4615
+    Reviewed sha: 3e69acb648564e6a05a7b35df795216cb96f7652
+
+    STORY-4615 follow-up. The 8 KiB tail at maintenance_schedule.rs:2092-2094 limits printing only. run_child uses bounded_process.rs:62-66 with u64::MAX for capture. A verbose extension can consume the scheduler's memory before the 120-second timeout. Bound capture or retain a rolling tail and exercise a large-output job followed by a normal job. The fixed-command runner already has this limit on main.
+  created_at: 2026-12-28T14:40:47.313286534Z
+  modified_at: 2026-12-28T14:40:47.313286534Z
+  session_id: 01a2bd153270
+- id: 01a2bd18-c77c-7b33-a9fb-a41ddc27e937
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8eabab5d
+
+    from-review:STORY-4615
+    Reviewed sha: 3e69acb648564e6a05a7b35df795216cb96f7652
+
+    STORY-4615 documentation follow-up. A disabled personal job with a missing executable gets the missing-program reason but status disabled at maintenance_schedule.rs:2515-2518. The new CLI guide promises invalid for a job that cannot run. Document the disabled precedence or align the status and test both flags.
+  created_at: 2026-12-28T14:40:47.484735312Z
+  modified_at: 2026-12-28T14:40:47.484735312Z
+  session_id: 01a2bd153270
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
