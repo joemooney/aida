@@ -20,11 +20,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:23:07.025120364Z
+modified_at: 2026-12-28T23:18:55.026671101Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
 - deferred-comment:finding-hash:54218875
+- deferred-comment:finding-hash:5f5a2e37
 relationships:
 - rel_type:
     custom: implemented-by
@@ -117,6 +118,18 @@ comments:
   modified_at: 2026-12-28T22:23:07.025112176Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bef3-2332-72d3-b10c-09ad2801858d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5f5a2e37
+
+    from-review:BUG-3079
+    Reviewed sha: 77915c4cfde422037bc801a5ce4f52b43284403b
+
+    Deferred follow-up already identified on BUG-3079 (finding-hash:26f4d95a). In aida-cli/tests/story_164_single_hub.rs:1165–1215 the one-shot hook fires before the two parallel same-clone adds. Use a bounded barrier to force their pushes to overlap and assert a retry alongside both publications.
+  created_at: 2026-12-28T23:18:55.026667414Z
+  modified_at: 2026-12-28T23:18:55.026667414Z
+  session_id: 01a2bef0750e
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
