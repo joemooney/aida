@@ -4370,11 +4370,18 @@ pub(crate) fn jobs_running_command(project_root: &Path, command: &str) -> Vec<(S
 }
 
 /// Shortest interval of the enabled jobs whose command is `command`; `None`
-/// without such a job, without an interval, or when the registry fails to parse.
+/// without such a job, without an interval, or when the registry fails to
+/// parse. A job held back by `while` or quiet hours keeps no regular interval
+/// and does not count.
 // trace:BUG-3066 | ai:claude
 pub(crate) fn enabled_job_interval(project_root: &Path, command: &str) -> Option<Duration> {
     let config = load_registry(project_root).ok()??;
-    let runs = |t: &&Task| t.enabled && t.command.as_ref().is_some_and(|c| c.display == command);
+    let runs = |t: &&Task| {
+        t.enabled
+            && t.while_.is_none()
+            && t.quiet_hours.is_none()
+            && t.command.as_ref().is_some_and(|c| c.display == command)
+    };
     let jobs = config.tasks.iter().filter(runs);
     jobs.filter_map(|t| t.interval).min()
 }

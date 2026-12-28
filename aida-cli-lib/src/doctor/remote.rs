@@ -340,8 +340,8 @@ fn configured_lag_minutes(project_root: &std::path::Path) -> Option<i64> {
 
 /// Fast-forward lag window of one mirror hub for `branch`, or `None` when no
 /// enabled `remote mirror-sync` job closes that gap. The job copies origin's
-/// tips to `[store.sync] mirror_remotes`, and leaves the store branch alone
-/// when this clone's push hubs exclude origin.
+/// tips of its own branches to `[store.sync] mirror_remotes`, and leaves the
+/// store branch alone when this clone's push hubs exclude either side.
 // trace:BUG-3066 | ai:claude
 fn mirror_lag_window(
     project_root: &std::path::Path,
@@ -354,7 +354,12 @@ fn mirror_lag_window(
     if ahead != "origin" || !mirrors.mirror_remotes.iter().any(|m| m == behind) {
         return None;
     }
-    if branch != "main" && !crate::store_local::push_hubs(project_root).allows("origin") {
+    let copied = crate::remote_create::mirror_sync_branches(project_root);
+    if !copied.iter().any(|b| b == branch) {
+        return None;
+    }
+    let hubs = crate::store_local::push_hubs(project_root);
+    if branch == "aida-store" && !(hubs.allows(ahead) && hubs.allows(behind)) {
         return None;
     }
     let every =
