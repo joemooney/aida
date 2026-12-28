@@ -25,10 +25,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T05:31:14.980577373Z
+modified_at: 2026-12-28T05:38:16.322117297Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:523f52d8
+- deferred-comment:finding-hash:7ecc54ad
 - deferred-comment:finding-hash:d2e3e7b3
 comments:
 - id: 01a2babe-b13d-7e21-af2f-b17b2a9233b4
@@ -99,6 +100,18 @@ comments:
     A reference merge (commit 17e59cd04a37, `(Refs BUG-3065)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T05:31:14.980569978Z
   modified_at: 2026-12-28T05:31:14.980569978Z
+- id: 01a2bb28-1682-7c33-b8f7-d04485b47ce6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ecc54ad
+
+    from-review:BUG-3065
+    Reviewed sha: 037e06b3b02c04a5ef51316429c5a42b6e2f5e22
+
+    BUG-3065 test traceability. Add criterion traces in init_allowlist_report_tests.rs. Link BUG-b6b1278890774ef993d2ebc327862470-788.ac10ba79 and .accb615b to bug_3065_cli_pipes_and_repeat, .aca81097 to the separate answer and terminal reader tests, .acb2b86c to the existing values test and .acbc7310 to the JSON report test. The diff supplies no new assertions for the four rows outside the terminal question.
+  created_at: 2026-12-28T05:38:16.322112320Z
+  modified_at: 2026-12-28T05:38:16.322112320Z
+  session_id: 01a2bb244273
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
   author: joe
