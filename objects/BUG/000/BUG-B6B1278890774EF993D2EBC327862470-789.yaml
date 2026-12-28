@@ -24,10 +24,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T04:32:17.738120135Z
+modified_at: 2026-12-28T04:33:19.763520848Z
 req_type: Bug
 tags:
 - alert-noise
+- deferred-comment:finding-hash:5eb81b03
 - hubs
 - scheduler
 comments:
@@ -71,6 +72,18 @@ comments:
     A reference merge (commit 6d813b827e35, `(Refs BUG-3066)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T04:32:17.738112969Z
   modified_at: 2026-12-28T04:32:17.738112969Z
+- id: 01a2baec-a193-76b1-ae34-1c41deeff204
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5eb81b03
+
+    from-review:PR-6658
+    Reviewed sha: a768a8f68dc4902f158ae108cf470a82e2a1444e
+
+    Deferred follow-up for BUG-3066. In aida-cli-lib/src/doctor/remote.rs:637, core.alternateRefsPrefixes uses git for-each-ref path matching. With neither exact main tracking ref present, a stale refs/remotes/origin/main/topic still matches refs/remotes/origin/main and can supply a have to mirror. This edge case falls outside the two exact tracking refs in the fixture. Main 87c3036d1c85d49342455dce74cffd00fa60f3d5 supplied all alternate refs, including this one. Add a nested-ref packet case and limit negotiation to exact tracking tips when those refs are absent.
+  created_at: 2026-12-28T04:33:19.763517018Z
+  modified_at: 2026-12-28T04:33:19.763517018Z
+  session_id: 01a2bae915e4
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
