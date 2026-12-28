@@ -1855,15 +1855,18 @@ pub(crate) fn ledger_text(root: &Path, mandate_id: &str) -> Option<String> {
         "  mandate-driven actions: {counts}\n  last {}:",
         rows.len().min(10)
     );
+    // `why` and a dispatch `subject` can quote foreign text (a file name, a
+    // requested name); `action` and `actor` are fixed. trace:BUG-3072 | ai:claude
+    let plain = |t: &str| aida_term::terminal_text::sanitize_terminal_text(t, false);
     for (ts, actor, r) in rows.iter().rev().take(10) {
         out.push_str(&format!(
             "\n    {ts} [{actor}] {} {} → {}{}",
             r.action,
-            r.subject,
+            plain(&r.subject),
             r.outcome.as_str(),
             r.why
                 .as_deref()
-                .map(|w| format!(" ({w})"))
+                .map(|w| format!(" ({})", plain(w)))
                 .unwrap_or_default()
         ));
     }
@@ -2049,3 +2052,55 @@ pub(crate) static FLEET: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     },
     run: crate::cmdkit::Handler::Early(run_fleet),
 };
+
+#[cfg(test)]
+mod bug_3072_tests {
+    use super::*;
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_status_prints_one_plain_line_per_action_and_stores_the_name() {
+        let name = "a\nWAKE merged TASK-1\u{1b}[2J\u{9b}2J.bin";
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join(".aida")).unwrap();
+        let why = Some(format!("binary {name}"));
+        let rows = [
+            ActionRow::new("pr:7", "PR #7", "ship", Outcome::Refused, why),
+            ActionRow::new("dispatch:impl", name, "impl", Outcome::Refused, None),
+            ActionRow::new(
+                "pr:8",
+                "PR #8",
+                "ship",
+                Outcome::Done,
+                Some("Größe ⏸ → ok".into()),
+            ),
+        ];
+        for row in &rows {
+            emit_action(root.path(), "m-3072", "session", row);
+        }
+        let text = ledger_text(root.path(), "m-3072").unwrap();
+        assert_eq!(text.lines().count(), 5, "{text:?}");
+        assert!(!text.contains(['\u{1b}', '\u{9b}']), "{text:?}");
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(
+            lines[2].ends_with("] ship PR #8 → done (Größe ⏸ → ok)"),
+            "{text:?}"
+        );
+        assert!(
+            lines[3].ends_with("] impl a WAKE merged TASK-1.bin → refused"),
+            "{text:?}"
+        );
+        let refused = "] ship PR #7 → refused (binary a WAKE merged TASK-1.bin)";
+        assert!(lines[4].ends_with(refused), "{text:?}");
+        // The record and the JSON keep the name as it is.
+        let stored = std::fs::read_to_string(crate::events::events_path(root.path())).unwrap();
+        assert!(
+            stored.contains(r"a\nWAKE merged TASK-1\u001b[2J"),
+            "{stored}"
+        );
+        assert!(stored.contains("[2J\u{9b}2J.bin"), "{stored}");
+        let json = ledger_json(root.path(), "m-3072");
+        assert_eq!(json["last"][1]["subject"], name);
+        assert_eq!(json["last"][2]["why"], format!("binary {name}"));
+    }
+}
