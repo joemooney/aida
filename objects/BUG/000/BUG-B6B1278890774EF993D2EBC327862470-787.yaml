@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:22:55.764535623Z
+modified_at: 2026-12-28T02:23:09.465554022Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -57,6 +57,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3064-remove-review-sync` at head `97ddf217070657435a105a63e86337acaced7af0`.'
   created_at: 2026-12-28T02:22:55.764532346Z
   modified_at: 2026-12-28T02:22:55.764532346Z
+  session_id: 01a2ba0bf8da
+- id: 01a2ba75-7499-7a20-9b5a-bc4b19d7364e
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3064-remove-review-sync` at head `97ddf217070657435a105a63e86337acaced7af0`.'
+  created_at: 2026-12-28T02:23:09.465549059Z
+  modified_at: 2026-12-28T02:23:09.465549059Z
   session_id: 01a2ba0bf8da
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
