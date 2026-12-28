@@ -21,12 +21,12 @@ description: |
   - While the file is unreadable, `aida list` says that one spec is missing.
   - A spec in progress with a custom status is in the report.
   - A store of 10,000 specs without such cases: no additional file is opened on a warm cache.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-27T19:36:15.315753981Z
+modified_at: 2026-12-28T07:16:03.468779397Z
 req_type: Bug
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
@@ -81,6 +81,13 @@ history:
       - While the file is unreadable, `aida list` says that one spec is missing.
       - A spec in progress with a custom status is in the report.
       - A store of 10,000 specs without such cases: no additional file is opened on a warm cache.
+- id: 01a2bb81-9d0c-7dd3-8267-fb4d61cb2f14
+  author: aida-session-start
+  timestamp: 2026-12-28T07:16:03.468778380Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
