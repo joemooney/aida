@@ -865,13 +865,12 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
 
     // Escalations need the full summary list; findings need a draft-only view.
     // trace:TASK-1526 | ai:codex
-    // Advisory reads use a zero-wait labelled snapshot. Compatible full-rebuild
-    // cases defer, preserving the no-full-scan notice contract.
+    // Read the supplied cache directly. Even a zero-wait refresh can win
+    // the lock and start updating a stale cache. trace:BUG-3076 | ai:codex
     let summaries = if notice_fast {
-        backend.list_summaries_with_budget(
-            &aida_core::ListFilter::default(),
-            aida_core::db::cache_refresh::ReadBudget(std::time::Duration::ZERO),
-        )
+        backend
+            .cache()
+            .list_summaries(&aida_core::ListFilter::default())
     } else {
         backend.list_summaries(&aida_core::ListFilter::default())
     }
@@ -936,10 +935,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
             ..Default::default()
         };
         let draft = if notice_fast {
-            backend.list_summaries_with_budget(
-                &filter,
-                aida_core::db::cache_refresh::ReadBudget(std::time::Duration::ZERO),
-            )
+            backend.cache().list_summaries(&filter)
         } else {
             backend.list_summaries(&filter)
         }
@@ -1079,6 +1075,11 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
             project_root,
             seat.as_deref(),
             crate::autopilot::current_headless(),
+            if notice_fast {
+                maintenance_schedule::Reader::Notice(backend)
+            } else {
+                maintenance_schedule::Reader::Full(Some(backend))
+            },
         );
         awaiting_you::CronChannel {
             due: due.len(),
