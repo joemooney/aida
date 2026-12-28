@@ -14,10 +14,10 @@ description: |
   - `kind_report` in events.rs: the reason of a held gate keeps ESC; the JSON body of the other kinds keeps U+0080 to U+009F.
 
   ## Acceptance Criteria
-  - [ ] In each of these places one event is one line of plain text, also with a line feed, ESC and U+009B in the file name.
-  - [ ] JSON that is shown in a line for people escapes these characters reversibly (`\u009b`); parsed again it gives the original.
-  - [ ] The stored events are unchanged.
-  - [ ] A search over every reader of the two records shows no further text output that prints the reason raw; the list is in the PR.
+  - [x] In each of these places one event is one line of plain text, also with a line feed, ESC and U+009B in the file name.
+  - [x] JSON that is shown in a line for people escapes these characters reversibly (`\u009b`); parsed again it gives the original.
+  - [x] The stored events are unchanged.
+  - [x] A search over every reader of the two records shows no further text output that prints the reason raw; the list is in the PR.
 
   ## Hint
   Commits 3e482a0b and 9bc9d487 (branch bug-3061-ship-says-why, before its last round) already hold the first three cleanings with tests; missing there is the JSON for people.
@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T13:14:00.877811610Z
-modified_at: 2026-12-28T14:32:16.809492786Z
+modified_at: 2026-12-28T15:46:13.090304307Z
 req_type: Bug
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
@@ -36,6 +36,50 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bd54-ade2-7270-aba9-0b8e6eaa4cd0
+  author: joe
+  timestamp: 2026-12-28T15:46:13.090303243Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 06:15): found by the independent reviews of PR 6677; the gap is older than that change.
+
+      ## What happens
+      When a mandate does not cover a change, the reason is recorded (`GateHeld`, `MandateDriveAction`). It can contain a file name of the change, so text that a change's author chooses. Several commands print the recorded reason without cleaning it: a line break adds a line, a control character reaches the terminal. In `aida watch` such a line can look like a `WAKE` line, and seats act on those.
+
+      Places read on 2026-12-28:
+      - `ledger_text` in mandate_drive.rs (`aida mandate status`): raw;
+      - `render` in watch.rs: the hint is raw; with `--verbose` the JSON payload follows, and serde_json leaves U+0080 to U+009F unescaped;
+      - `kind_report` in events.rs: the reason of a held gate keeps ESC; the JSON body of the other kinds keeps U+0080 to U+009F.
+
+      ## Acceptance Criteria
+      - [ ] In each of these places one event is one line of plain text, also with a line feed, ESC and U+009B in the file name.
+      - [ ] JSON that is shown in a line for people escapes these characters reversibly (`\u009b`); parsed again it gives the original.
+      - [ ] The stored events are unchanged.
+      - [ ] A search over every reader of the two records shows no further text output that prints the reason raw; the list is in the PR.
+
+      ## Hint
+      Commits 3e482a0b and 9bc9d487 (branch bug-3061-ship-says-why, before its last round) already hold the first three cleanings with tests; missing there is the JSON for people.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 06:15): found by the independent reviews of PR 6677; the gap is older than that change.
+
+      ## What happens
+      When a mandate does not cover a change, the reason is recorded (`GateHeld`, `MandateDriveAction`). It can contain a file name of the change, so text that a change's author chooses. Several commands print the recorded reason without cleaning it: a line break adds a line, a control character reaches the terminal. In `aida watch` such a line can look like a `WAKE` line, and seats act on those.
+
+      Places read on 2026-12-28:
+      - `ledger_text` in mandate_drive.rs (`aida mandate status`): raw;
+      - `render` in watch.rs: the hint is raw; with `--verbose` the JSON payload follows, and serde_json leaves U+0080 to U+009F unescaped;
+      - `kind_report` in events.rs: the reason of a held gate keeps ESC; the JSON body of the other kinds keeps U+0080 to U+009F.
+
+      ## Acceptance Criteria
+      - [x] In each of these places one event is one line of plain text, also with a line feed, ESC and U+009B in the file name.
+      - [x] JSON that is shown in a line for people escapes these characters reversibly (`\u009b`); parsed again it gives the original.
+      - [x] The stored events are unchanged.
+      - [x] A search over every reader of the two records shows no further text output that prints the reason raw; the list is in the PR.
+
+      ## Hint
+      Commits 3e482a0b and 9bc9d487 (branch bug-3061-ship-says-why, before its last round) already hold the first three cleanings with tests; missing there is the JSON for people.
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
