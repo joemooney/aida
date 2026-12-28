@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T18:39:04.499390917Z
+modified_at: 2026-12-28T19:21:37.182761330Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -133,6 +133,23 @@ comments:
   modified_at: 2026-12-28T18:36:26.821954744Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2be19-e48a-7cc1-bff4-c3ae70ff1dc7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b4144db14e411ecdeafb601d431cf823446c0135 and pending tree af0d702ceefa4e8bc7716fb91172d04f41c57804 against origin/main. The native seat has read-only Git metadata.
+
+    AC1: [evidence: behavioral-test] docs_sweep.rs:1333–1337 adds discover() to discover_invocations(). The report-only fixture at story_2220_docs_sweep_tests.rs:133–179 failed with 3 findings on the baseline CLI. The rebuilt CLI accepted both spellings with neither marker present.
+    AC2: [evidence: behavioral-test] The same fixture retained zzgone and desl. Lines 103–128 cover missing extensions, unknown children, flags and a leading option.
+    AC3: [evidence: behavioral-test] Lines 182–201 check that the suggestion leaves the document intact. The Git argument quoting test at line 204 passed.
+
+    The full path comparison at docs_sweep.rs:608–611 keeps a literal name out of nested positions. Checked case, aliases, whitespace, punctuation, and multiple inline spans against the parser. The set deduplicates overlapping names and supports an empty PATH. A shadowed or non-executable name is filtered by discovery. Both lookups read local PATH, so installation changes between reads can affect a scan. The diff adds no authority or execution path and weakens no tests.
+
+    Build passed. rustfmt checked 157 workspace targets because the launcher refuses cargo fmt. The fast gate passed all 50 checks on the pending tree. docs_sweep passed 47, failed 0, ignored 0. Fetched main in a temporary clone and verified the pending tree merges cleanly. The host owns the commit and publication.
+  created_at: 2026-12-28T19:21:37.182761330Z
+  modified_at: 2026-12-28T19:21:37.182761330Z
+  session_id: 01a2bdf28f2c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
   author: aida-session-start
