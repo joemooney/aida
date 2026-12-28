@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:23:09.465554022Z
+modified_at: 2026-12-28T02:24:20.778548349Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -64,6 +64,12 @@ comments:
   created_at: 2026-12-28T02:23:09.465549059Z
   modified_at: 2026-12-28T02:23:09.465549059Z
   session_id: 01a2ba0bf8da
+- id: 01a2ba76-8c78-7d73-82eb-77bc5c40b179
+  author: joe
+  content: 'DECISION (agent, 2026-12-27 19:26): any ordinary error is good enough for the removed command. After the removal `aida review sync` is read as a review of a spec named sync and ends with "Requirement not found: sync"; that stays. The argument rules of `aida review <ID>` are not changed for it. The test checks: not successful, no ref and no file changed.'
+  created_at: 2026-12-28T02:24:20.778548349Z
+  modified_at: 2026-12-28T02:24:20.778548349Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
