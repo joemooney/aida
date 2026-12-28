@@ -1,0 +1,36 @@
+id: 01a2bd0c-98c4-7fa0-ab49-de981b9da188
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2208
+agreed_id: TASK-4420
+title: 'The Postgres backend leaves the core: it only served the removed server'
+description: |
+  ORIGIN (agent, 2026-12-28 07:30): count of what is left in the core after the web parts left (STORY-3962, item 3 of its first wave: "Open: the Postgres backend in aida-core").
+
+  ## Problem
+  The core still carries a Postgres backend that served the removed server: `db/postgres_backend.rs` (1,498 lines), `db/migration.rs` (247 lines), the feature `postgres` and the dependencies postgres, r2d2 and r2d2_postgres. aida-cli-lib switches the feature on in every build. The only caller found is `aida db migrate --to postgres` / `--from postgres`. Usage on the measured machine: 0 of 3.5 million recorded calls.
+
+  ## Acceptance Criteria
+  - [ ] Backend, feature, the three dependencies and the Postgres branches of `aida db migrate` are gone; nothing in the workspace names the feature any more.
+  - [ ] `aida db migrate` for all other formats works as before.
+  - [ ] A person who still asks for Postgres, by the command or by a setting or address that selected it before, gets one clear error that names the last release with Postgres support; nothing falls back silently to another store.
+  - [ ] The user documents no longer promise Postgres (WHY-AIDA, storage-modes, multi-user-setup, admin-guide, docs/cli, OVERVIEW).
+
+  ## Before any code
+  A sketch with ALL ways to select Postgres (command, config, environment, address), every caller, and whether `db/migration.rs` serves anything else. If a way in is found that is in use, stop and report.
+
+  ## Limit
+  Data that still lies in a Postgres database must be exported with the last release that has the support.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T14:27:29.092015857Z
+modified_at: 2026-12-28T14:27:29.092015857Z
+req_type: Task
+filed_at:
+  code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: e02aaa3a52e
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
