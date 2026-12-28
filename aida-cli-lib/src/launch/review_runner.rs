@@ -387,15 +387,15 @@ impl RunnerCall<'_> {
         check_outside_roots(&real)?;
         let orig_md = std::fs::metadata(&real).context("review runner not found")?;
         ensure!(orig_md.is_file(), "review runner must be a regular file");
-        validate_path_ancestors(path)?;
-        validate_leaf_mode(&real, &orig_md)?;
-        validate_path_ancestors(&real)?;
+        validate_path_ancestors(RUNNER_WORD, path)?;
+        validate_leaf_mode(RUNNER_WORD, &real, &orig_md)?;
+        validate_path_ancestors(RUNNER_WORD, &real)?;
         let real = codex_auth::resolve_native_program(&real)?;
         let md = std::fs::metadata(&real).context("review runner not found")?;
         ensure!(md.is_file(), "review runner must be a regular file");
         check_outside_roots(&real)?;
-        validate_leaf_mode(&real, &md)?;
-        validate_path_ancestors(&real)?;
+        validate_leaf_mode(RUNNER_WORD, &real, &md)?;
+        validate_path_ancestors(RUNNER_WORD, &real)?;
         Ok(real)
     }
 
@@ -1398,7 +1398,7 @@ thread_local! {
 /// other local account shares it as a primary group (matching
 /// `aida_core::store_hooks::private_primary_gid`). Computed once per process.
 // trace:TASK-3972 | ai:antigravity
-fn current_private_primary_gid() -> Option<u32> {
+pub(crate) fn current_private_primary_gid() -> Option<u32> {
     static CACHED: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
     *CACHED.get_or_init(|| {
         use std::ffi::CStr;
@@ -1467,6 +1467,9 @@ fn current_private_primary_gid() -> Option<u32> {
     })
 }
 
+/// The word the runner checks use in their refusals.
+const RUNNER_WORD: &str = "review runner";
+
 /// Pure permission/ownership check for a runner leaf or ancestor directory:
 /// - Owner must be `me` or `system_owner`.
 /// - World-write (`0o002`) is always refused unless `sticky_ancestor_allowed`
@@ -1489,7 +1492,7 @@ fn check_owner_and_mode(
     let perm = mode & 0o7777;
     ensure!(
         owner == me || owner == system_owner,
-        "review runner {kind} has untrusted owner (owner uid {owner}, gid {group}, effective uid {me}, expected {me} or {system_owner}, mode 0o{perm:04o}): {:?}",
+        "{kind} has untrusted owner (owner uid {owner}, gid {group}, effective uid {me}, expected {me} or {system_owner}, mode 0o{perm:04o}): {:?}",
         path.as_os_str()
     );
     let sticky_system = sticky_ancestor_allowed && owner == system_owner && (mode & 0o1000 != 0);
@@ -1498,13 +1501,13 @@ fn check_owner_and_mode(
     }
     ensure!(
         mode & 0o002 == 0,
-        "review runner {kind} must not be world-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
+        "{kind} must not be world-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
         path.as_os_str()
     );
     let user_private_group = owner == me && private_gid == Some(group);
     ensure!(
         mode & 0o020 == 0 || user_private_group,
-        "review runner {kind} must not be group-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
+        "{kind} must not be group-writable (mode 0o{perm:04o}, owner uid {owner}, gid {group}, effective uid {me}): {:?}",
         path.as_os_str()
     );
     Ok(())
@@ -1513,14 +1516,16 @@ fn check_owner_and_mode(
 /// Validate that a candidate runner file is owned by the caller or system
 /// owner and is neither group-writable (outside a verified user-private group)
 /// nor world-writable.
+/// `what` names the checked thing in refusals ("review runner", "extension").
 // trace:TASK-3972 | ai:antigravity
-fn validate_leaf_mode(path: &Path, md: &std::fs::Metadata) -> Result<()> {
+// trace:STORY-4615 | ai:claude
+pub(crate) fn validate_leaf_mode(what: &str, path: &Path, md: &std::fs::Metadata) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
     // SAFETY: geteuid(2) has no preconditions and cannot fail.
     let me = unsafe { libc::geteuid() };
     let system_owner = Path::new("/").metadata()?.uid();
     check_owner_and_mode(
-        "executable",
+        &format!("{what} executable"),
         path,
         md.uid(),
         md.gid(),
@@ -1539,10 +1544,11 @@ fn validate_leaf_mode(path: &Path, md: &std::fs::Metadata) -> Result<()> {
 /// - Every higher ancestor must be neither world-writable nor shared-group-writable,
 ///   except a root-owned sticky directory (e.g. `/tmp` or `/dev/shm` mode `1777`).
 // trace:TASK-3972 BUG-2874 | ai:antigravity
-pub(crate) fn validate_path_ancestors(path: &Path) -> Result<()> {
+// trace:STORY-4615 | ai:claude
+pub(crate) fn validate_path_ancestors(what: &str, path: &Path) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
     let Some(parent) = path.parent() else {
-        bail!("review runner has no parent directory: {}", path.display());
+        bail!("{what} has no parent directory: {}", path.display());
     };
     // SAFETY: geteuid(2) has no preconditions and cannot fail.
     let me = unsafe { libc::geteuid() };
@@ -1550,9 +1556,9 @@ pub(crate) fn validate_path_ancestors(path: &Path) -> Result<()> {
     let private_gid = current_private_primary_gid();
     for (depth, anc) in parent.ancestors().enumerate() {
         let md = std::fs::metadata(anc)
-            .with_context(|| format!("review runner ancestor not readable: {}", anc.display()))?;
+            .with_context(|| format!("{what} ancestor not readable: {}", anc.display()))?;
         check_owner_and_mode(
-            "ancestor directory",
+            &format!("{what} ancestor directory"),
             anc,
             md.uid(),
             md.gid(),
@@ -1575,7 +1581,7 @@ fn is_dir_untrusted(dir: &Path, forbidden_roots: &[PathBuf]) -> bool {
     if forbidden_roots.iter().any(|r| dir_real.starts_with(r)) {
         return true;
     }
-    validate_path_ancestors(&dir.join("probe")).is_err()
+    validate_path_ancestors(RUNNER_WORD, &dir.join("probe")).is_err()
 }
 
 /// Read at most `cap` bytes from a regular file on disk (best-effort, used

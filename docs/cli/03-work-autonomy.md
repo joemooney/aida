@@ -639,6 +639,25 @@ push transport configuration, backoff and recovery notices.
 
 Verbs: `aida schedule list [--seat advisor] [--json]` (the merged registry, with source layer and last reporter), `aida schedule status [--json]` (every job with status / last run / next due; legacy `.aida/schedules.toml` cadence entries appear as kind `fires_task`, deprecated), `aida schedule due [--seat advisor] [--json]` (what is due now), `aida schedule run [<job>]` (force a substrate job; for a seat job print its prompt), `aida schedule done <job> [--note …]`, `aida schedule tick [--hook]`, `aida schedule emit-cron`, `aida schedule install-cron`, `aida schedule uninstall-cron`, `aida schedule install-systemd`, `aida schedule uninstall-systemd`.
 
+<!-- trace:STORY-4615 | ai:claude -->
+**Extension jobs.** A job in your own `~/.aida/schedule.toml` may start one installed extension program instead of a built-in command:
+
+```toml
+[[schedule.jobs]]
+name = "branch-cleanup"
+extension = "/absolute/path/aida-branch-cleanup"
+args = ["--report"]
+project = "/absolute/path/of/the/project"
+every = "1d"
+enabled = true
+```
+
+Only your personal file can name one, so only you (or whoever can already write your files) decide which program runs. The same keys in a project's `.aida/config.toml` start nothing: the job is shown as `not allowed: extension jobs belong in ~/.aida/schedule.toml`. A project job with the same name hides your job, as for every job; it can switch it off, never start it, and `aida schedule status` says so. A job has exactly one of `command`, `prompt` and `extension`; `args` and `project` belong only to an extension job. A wrong entry fails only its own job. The job runs only in the project named by `project` and is not shown in other projects; if that folder no longer exists, every project shows the job with the reason, and nothing starts.
+
+Immediately before each start the program is checked again: an absolute path, symbolic links resolved, a regular executable file named `aida-<name>`, owned by you or root, never writable for everybody, writable for the group only when the group is your own private group, and the same for every folder above it. Your schedule file passes the same check; if it does not, its extension jobs do not start and its other jobs run. The resolved program is started with its arguments as a list (no shell), in the project folder, under the tick lock, with the 120 s limit; at the limit its process group is killed and the next job runs. It gets none of the `AIDA_*` variables of the session (role, grant, seat, scope), only `AIDA_HOME` when set and `AIDA_SCHEDULE_CHILD=1`. It runs from the timer's tick and from `aida schedule run <job>`, never from a session hook's tick; `aida schedule run` without a name leaves extension jobs out and names them. `aida schedule status` (text and `--json`) shows the resolved program and arguments, the source `global`, and, when the job cannot run, `invalid` with the reason.
+
+The project's store can be public, so the ledger, the `CronJobFailed` event and the routed failure of an extension job carry only the job name and `exit N` (or `timed out`, or `not started:` with a short reason). The program's path, arguments and output never go there; its output goes only to the terminal or tick log of the machine that ran it.
+
 Failed checks keep their latest report in `.aida/schedule-reports/<job>.txt` on the machine that ran the check. The next failure of the same job replaces that file. Due mail and `aida schedule due` name the report on the machine that has it when it covers that failure or a later failure of the same job.
 
 **Reach for it when** a seat has recurring duties that keep living in one session's memory (a hand-made in-session cron dies with the session), or when a substrate chore (reap, gc, doctor) should run whether or not any agent is alive. **Don't** put a merge or a drain launch in a seat job — a seat job is advice to the seat, never an automatic action; the tick and the gates own those. Cold-booting a headless seat for an overdue seat job belongs to the scheduler tick (a separate story), which consults this registry.

@@ -126,6 +126,18 @@ struct JobConfig {
     /// `substrate` | `seat`; inferred from `command` / `prompt` when absent.
     #[serde(default)]
     kind: Option<JobKind>,
+    /// Extension job: the absolute path of an `aida-<name>` program. Only
+    /// the person's own `~/.aida/schedule.toml` may name one. These three
+    /// are read untyped, so a wrong type fails this job, not the file.
+    // trace:STORY-4615 | ai:claude
+    #[serde(default)]
+    extension: Option<toml::Value>,
+    /// The extension's arguments, passed as a list (no shell).
+    #[serde(default)]
+    args: Option<toml::Value>,
+    /// The one project (absolute path) an extension job runs in.
+    #[serde(default)]
+    project: Option<toml::Value>,
 }
 
 /// What a job needs to run.
@@ -281,6 +293,21 @@ pub(crate) struct Task {
     /// to load and silently stopping them all.
     // trace:BUG-2142 | ai:claude
     invalid_command: Option<InvalidCommand>,
+    /// The program an extension job starts (STORY-4615).
+    extension: Option<ExtensionJob>,
+    /// Shown with the job, never stops it (a hidden extension job).
+    note: Option<String>,
+}
+
+/// An extension job of the person's own schedule file: the program, its
+/// arguments and the one project it runs in, all as written. Every start
+/// checks them again ([`check_extension`]).
+// trace:STORY-4615 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ExtensionJob {
+    path: PathBuf,
+    args: Vec<String>,
+    project: Option<PathBuf>,
 }
 
 /// The raw `command` string of a substrate job and why it was rejected.
@@ -322,6 +349,15 @@ impl Task {
     }
 
     fn what(&self) -> String {
+        // trace:STORY-4615 | ai:claude
+        if let Some(ext) = &self.extension {
+            let path = ext.path.canonicalize().unwrap_or_else(|_| ext.path.clone());
+            return std::iter::once(path.to_string_lossy().into_owned())
+                .chain(ext.args.iter().cloned())
+                .map(|part| printable(&crate::shell_quote(&part)))
+                .collect::<Vec<_>>()
+                .join(" ");
+        }
         if let Some(bad) = &self.invalid_command {
             return format!("aida {} (unsupported)", bad.raw.trim());
         }
@@ -608,13 +644,179 @@ fn load_global_config(home: &Path) -> Result<Option<LoadedScheduleConfig>> {
     } else {
         toml::from_str(&body).with_context(|| format!("failed to parse {}", path.display()))?
     };
-    build_config(raw, JobSource::Global)
+    let mut config = build_config(raw, JobSource::Global)?;
+    // The file is the permission, so it passes the program's own check;
+    // if not, its extension jobs stay off and its other jobs run.
+    // trace:STORY-4615 | ai:claude
+    if let Err((_, err)) = check_safe_file("schedule file", &path) {
+        let why = printable(&format!("not started: {err:#}"));
+        for task in config.iter_mut().flat_map(|c| c.tasks.iter_mut()) {
+            if task.extension.is_some() && task.problem.is_none() {
+                task.enabled = false;
+                task.problem = Some(why.clone());
+            }
+        }
+    }
+    Ok(config)
+}
+
+/// `path` resolved, a regular file, its owner the person or root, never
+/// writable for everybody, for the group only with the person's private
+/// group, and the same for every folder above it and above the link. A
+/// refusal carries a short reason without a path.
+// trace:STORY-4615 | ai:claude
+fn check_safe_file(
+    what: &str,
+    path: &Path,
+) -> std::result::Result<(PathBuf, std::fs::Metadata), (&'static str, anyhow::Error)> {
+    use crate::launch::review_runner::{validate_leaf_mode, validate_path_ancestors};
+    let found = |e: std::io::Error| {
+        let e = anyhow::Error::from(e).context(format!("{what} not found: {}", path.display()));
+        ("program not found", e)
+    };
+    let real = path.canonicalize().map_err(found)?;
+    let md = std::fs::metadata(&real).map_err(found)?;
+    if !md.is_file() {
+        let err = anyhow::anyhow!("{what} is not a regular file: {}", real.display());
+        return Err(("not a regular file", err));
+    }
+    validate_leaf_mode(what, &real, &md).map_err(|e| ("unsafe owner or mode", e))?;
+    let above = |p: &Path| {
+        validate_path_ancestors(what, p).map_err(|e| ("unsafe folder above the program", e))
+    };
+    above(&real)?;
+    if real != path {
+        above(path)?;
+    }
+    Ok((real, md))
+}
+
+/// Why an extension may not start: a short text without a path for the
+/// shared store, and the whole text for this machine.
+// trace:STORY-4615 | ai:claude
+#[derive(Debug)]
+struct Refusal {
+    short: &'static str,
+    full: String,
+}
+
+/// The check before each start: absolute path, resolved, a regular
+/// executable file named `aida-<name>`, safe owner and mode up to `/`, and
+/// `project` this very project. Returns the program and folder to start.
+// trace:STORY-4615 | ai:claude
+fn check_extension(ext: &ExtensionJob, project_root: &Path) -> Result<(PathBuf, PathBuf), Refusal> {
+    use std::os::unix::fs::PermissionsExt;
+    let refuse = |short: &'static str, full: String| Refusal {
+        short,
+        full: printable(&full),
+    };
+    let quote = |p: &Path| crate::shell_quote(&p.to_string_lossy());
+    let shown = quote(&ext.path);
+    let project = ext.project.as_ref().and_then(|p| p.canonicalize().ok());
+    let project = project.ok_or_else(|| {
+        let named = ext.project.as_deref().map(quote).unwrap_or_default();
+        refuse(
+            "project folder missing",
+            format!("the `project` folder does not exist: {named}"),
+        )
+    })?;
+    if !same_project(&project, project_root) {
+        return Err(refuse(
+            "other project",
+            "`project` names another project".into(),
+        ));
+    }
+    if !ext.path.is_absolute() {
+        return Err(refuse(
+            "path not absolute",
+            format!("the extension path is not absolute: {shown}"),
+        ));
+    }
+    let (real, md) = check_safe_file("extension", &ext.path)
+        .map_err(|(short, e)| refuse(short, format!("{e:#}")))?;
+    let named = real
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_prefix("aida-"))
+        .is_some_and(|rest| !rest.is_empty());
+    if !named {
+        return Err(refuse(
+            "name is not aida-<name>",
+            format!("the program is not named aida-<name>: {}", quote(&real)),
+        ));
+    }
+    if md.permissions().mode() & 0o111 == 0 {
+        return Err(refuse(
+            "not executable",
+            format!("the program is not executable: {}", quote(&real)),
+        ));
+    }
+    Ok((real, project))
+}
+
+fn same_project(project: &Path, project_root: &Path) -> bool {
+    project_root
+        .canonicalize()
+        .is_ok_and(|root| root == project)
+}
+
+/// Does a job of the personal file belong in this project? An extension
+/// job of another project is neither run nor shown; one whose `project`
+/// is gone is shown everywhere with its reason.
+// trace:STORY-4615 | ai:claude
+fn applies_here(task: &Task, project_root: &Path) -> bool {
+    match task.extension.as_ref().and_then(|e| e.project.as_ref()) {
+        Some(project) => project
+            .canonicalize()
+            .map_or(true, |p| same_project(&p, project_root)),
+        None => true,
+    }
+}
+
+/// Control characters printed as escapes, so a path or argument never
+/// reaches the terminal raw.
+// trace:STORY-4615 | ai:claude
+fn printable(text: &str) -> String {
+    text.chars()
+        .map(|c| match c.is_control() {
+            true => c.escape_default().to_string(),
+            false => c.to_string(),
+        })
+        .collect()
 }
 
 fn build_config(raw: ScheduleConfig, source: JobSource) -> Result<Option<LoadedScheduleConfig>> {
     let mut tasks = Vec::new();
     for job in raw.tasks.into_iter().chain(raw.jobs) {
-        tasks.push(build_task(job, source)?);
+        // An extension job's error is its own, never the file's.
+        // trace:STORY-4615 | ai:claude
+        let broken = job.extension.is_some().then(|| extension_parts(&job));
+        let name = job.name.clone();
+        match (build_task(job, source), broken) {
+            (Ok(task), _) => tasks.push(task),
+            (Err(err), Some((ext, _))) => tasks.push(Task {
+                name,
+                kind: JobKind::Substrate,
+                seats: vec!["*".to_string()],
+                command: None,
+                prompt: None,
+                interval: None,
+                on: Vec::new(),
+                when: None,
+                when_raw: None,
+                while_: None,
+                while_raw: None,
+                quiet_hours: None,
+                enabled: false,
+                source,
+                watch_skip: None,
+                problem: Some(printable(&format!("{err:#}"))),
+                invalid_command: None,
+                extension: Some(ext),
+                note: None,
+            }),
+            (Err(err), None) => return Err(err),
+        }
     }
     Ok(Some(ScheduleConfigLoaded {
         min_gap: raw.min_gap,
@@ -635,7 +837,7 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
              kind = \"substrate\" (command) or kind = \"seat\" (prompt)"
         ),
         Some(k) => k,
-        None if job.command.is_some() => JobKind::Substrate,
+        None if job.command.is_some() || job.extension.is_some() => JobKind::Substrate,
         None if job.prompt.is_some() => JobKind::Seat,
         None => anyhow::bail!(
             "scheduled job '{name}' needs a `command` (substrate job) or a `prompt` (seat job)"
@@ -644,7 +846,9 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
     // BUG-2142: an unknown command fails only this job at tick time; it no
     // longer fails the whole registry (which stopped every substrate job).
     // trace:BUG-2142 | ai:claude
+    let (extension, problem) = extension_of(&job, kind, source);
     let (command, invalid_command) = match kind {
+        _ if extension.is_some() => (None, None),
         JobKind::Substrate => {
             let raw = job
                 .command
@@ -686,7 +890,10 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
         }
         _ => (None, None),
     };
-    if kind == JobKind::Seat && job.prompt.as_deref().unwrap_or("").trim().is_empty() {
+    if kind == JobKind::Seat
+        && extension.is_none()
+        && job.prompt.as_deref().unwrap_or("").trim().is_empty()
+    {
         anyhow::bail!(
             "seat job '{name}' needs a `prompt` (what the seat should do when it is due)"
         );
@@ -753,12 +960,72 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
             .as_deref()
             .map(parse_quiet_hours)
             .transpose()?,
-        enabled: job.enabled,
+        // A job with a load-time problem never runs. trace:STORY-4615 | ai:claude
+        enabled: job.enabled && problem.is_none(),
         source,
         watch_skip: None,
-        problem: None,
+        problem,
         invalid_command,
+        extension,
+        note: None,
     })
+}
+
+const NOT_ALLOWED: &str = "not allowed: extension jobs belong in ~/.aida/schedule.toml";
+
+/// The extension of one entry and why it may not run. A wrong entry is an
+/// error of this job only (it loads disabled with the reason), never of the
+/// file: the other jobs keep running, as with an unknown command (BUG-2142).
+// trace:STORY-4615 | ai:claude
+fn extension_of(
+    job: &JobConfig,
+    kind: JobKind,
+    source: JobSource,
+) -> (Option<ExtensionJob>, Option<String>) {
+    if job.extension.is_none() {
+        let stray = job.args.is_some() || job.project.is_some();
+        let why = "`args` and `project` belong only to a job with `extension`";
+        return (None, stray.then(|| why.to_string()));
+    }
+    let (ext, typed) = extension_parts(job);
+    let why = if source != JobSource::Global {
+        Some(NOT_ALLOWED.to_string())
+    } else if !typed {
+        Some("`extension` and `project` are strings, `args` a list of strings".to_string())
+    } else if job.command.is_some() || job.prompt.is_some() || kind != JobKind::Substrate {
+        Some("a job has exactly one of `command`, `prompt` and `extension`".to_string())
+    } else if !ext.project.as_ref().is_some_and(|p| p.is_absolute()) {
+        Some("an extension job needs `project = \"<absolute path of the project>\"`".to_string())
+    } else {
+        None
+    };
+    (Some(ext), why)
+}
+
+/// The extension, arguments and project of an entry, and whether each
+/// had its type (a wrong one reads as empty).
+// trace:STORY-4615 | ai:claude
+fn extension_parts(job: &JobConfig) -> (ExtensionJob, bool) {
+    let text = |v: &Option<toml::Value>| match v {
+        None => (None, true),
+        Some(v) => (v.as_str().map(PathBuf::from), v.is_str()),
+    };
+    let (path, path_ok) = text(&job.extension);
+    let (project, project_ok) = text(&job.project);
+    let args = match &job.args {
+        None => Some(Vec::new()),
+        Some(v) => v.as_array().and_then(|a| {
+            a.iter()
+                .map(|x| x.as_str().map(String::from))
+                .collect::<Option<Vec<_>>>()
+        }),
+    };
+    let ext = ExtensionJob {
+        path: path.unwrap_or_default(),
+        args: args.clone().unwrap_or_default(),
+        project,
+    };
+    (ext, path_ok && project_ok && args.is_some())
 }
 
 /// Merge the two registry layers by job name — the project layer wins on a
@@ -775,7 +1042,21 @@ fn merge_registries(
         (Some(p), Some(g)) => {
             let names: BTreeSet<String> = p.tasks.iter().map(|t| t.name.clone()).collect();
             let mut tasks = p.tasks;
-            tasks.extend(g.tasks.into_iter().filter(|t| !names.contains(&t.name)));
+            for global in g.tasks {
+                if !names.contains(&global.name) {
+                    tasks.push(global);
+                } else if global.extension.is_some() {
+                    // A project job can switch a personal extension job off,
+                    // never start it. trace:STORY-4615 | ai:claude
+                    for project in tasks.iter_mut().filter(|t| t.name == global.name) {
+                        project.note = Some(
+                            "hides the extension job of this name in ~/.aida/schedule.toml; \
+                             that program does not start here"
+                                .to_string(),
+                        );
+                    }
+                }
+            }
             Some(ScheduleConfigLoaded {
                 min_gap: p.min_gap,
                 tasks,
@@ -878,6 +1159,11 @@ fn load_display_registry(project_root: &Path) -> Result<Option<LoadedScheduleCon
         Some(home) => load_global_config(&home)?,
         None => None,
     };
+    // trace:STORY-4615 | ai:claude
+    let global = global.map(|mut g| {
+        g.tasks.retain(|t| applies_here(t, project_root));
+        g
+    });
     let mut merged = merge_registries(project, global);
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
     // A malformed local layer drops only the bridge jobs, never the registry.
@@ -1025,6 +1311,9 @@ fn bridge_tasks(every: Option<&str>) -> Result<Vec<Task>> {
             enabled: true,
             seats: Vec::new(),
             kind: Some(JobKind::Substrate),
+            extension: None,
+            args: None,
+            project: None,
         },
         JobSource::Local,
     )
@@ -1048,6 +1337,9 @@ fn bridge_tasks(every: Option<&str>) -> Result<Vec<Task>> {
             enabled: true,
             seats: vec!["advisor".to_string()],
             kind: Some(JobKind::Seat),
+            extension: None,
+            args: None,
+            project: None,
         },
         JobSource::Local,
     )?;
@@ -1665,6 +1957,17 @@ fn run_substrate_task<F>(project_root: &Path, task: &Task, exec: &F) -> Option<T
 where
     F: Fn(&Path, &ScheduledCommand) -> Result<TaskOutcome>,
 {
+    // trace:STORY-4615 | ai:claude
+    if let Some(ext) = &task.extension {
+        let env = aida_core::exec_context::Environment::capture();
+        return Some(run_extension(
+            project_root,
+            task,
+            ext,
+            &env,
+            SCHEDULED_COMMAND_TIMEOUT,
+        ));
+    }
     if let Some(bad) = &task.invalid_command {
         return Some(TaskOutcome {
             status: UNSUPPORTED_COMMAND_STATUS,
@@ -1678,6 +1981,88 @@ where
         stdout: String::new(),
         stderr: e.to_string(),
     }))
+}
+
+/// Start one extension job after checking it again. The whole output goes
+/// to this machine's terminal or tick log only; the outcome keeps `exit N`
+/// and a short reason without a path, because the ledger, the event and the
+/// route it feeds may be public.
+// trace:STORY-4615 | ai:claude
+fn run_extension(
+    project_root: &Path,
+    task: &Task,
+    ext: &ExtensionJob,
+    env: &aida_core::exec_context::Environment,
+    timeout: std::time::Duration,
+) -> TaskOutcome {
+    let checked = match &task.problem {
+        Some(problem) => Err(Refusal {
+            short: "invalid job",
+            full: problem.clone(),
+        }),
+        None => check_extension(ext, project_root),
+    };
+    let (extension_program, folder) = match checked {
+        Ok(start) => start,
+        Err(refusal) => {
+            eprintln!("schedule: {} not started: {}", task.name, refusal.full);
+            return TaskOutcome {
+                status: UNSUPPORTED_COMMAND_STATUS,
+                stdout: String::new(),
+                stderr: format!("not started: {}", refusal.short),
+            };
+        }
+    };
+    let mut cmd = ProcessCommand::new(&extension_program);
+    cmd.args(&ext.args).env_clear().envs(extension_env(env));
+    let out = run_with_kill_timeout(cmd, &task.name, &folder, timeout);
+    for (stream, text) in [("stdout", &out.stdout), ("stderr", &out.stderr)] {
+        let tail = text.trim();
+        let tail = &tail[tail.floor_char_boundary(tail.len().saturating_sub(8 * 1024))..];
+        if !tail.is_empty() {
+            eprintln!(
+                "schedule: {} {stream}:\n{}",
+                task.name,
+                printable_lines(tail)
+            );
+        }
+    }
+    let ours = [
+        format!(
+            "timed out: {} did not complete within {}s (killed)",
+            task.name,
+            timeout.as_secs()
+        ),
+        format!("could not be spawned: {}", task.name),
+    ];
+    TaskOutcome {
+        status: out.status,
+        stdout: String::new(),
+        stderr: if ours.contains(&out.stderr) {
+            out.stderr
+        } else {
+            String::new()
+        },
+    }
+}
+
+/// The child's environment: no `AIDA_*` variable (role, grant, seat,
+/// scope, ...) except `AIDA_HOME`; the runner adds `AIDA_SCHEDULE_CHILD=1`.
+// trace:STORY-4615 | ai:claude
+fn extension_env(
+    env: &aida_core::exec_context::Environment,
+) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+    env.to_pairs()
+        .into_iter()
+        .filter(|(key, _)| {
+            let key = key.to_string_lossy();
+            !key.starts_with("AIDA_") || key == "AIDA_HOME"
+        })
+        .collect()
+}
+
+fn printable_lines(text: &str) -> String {
+    text.lines().map(printable).collect::<Vec<_>>().join("\n")
 }
 
 /// Enabled substrate jobs in `project_root`'s registry whose command this
@@ -1714,12 +2099,30 @@ where
 {
     let mut ran_any = false;
     let mut lines = Vec::new();
+    let mut by_name_only = Vec::new();
     for task in &config.tasks {
         if task.kind == JobKind::FiresTask {
             continue;
         }
         if only.is_some_and(|name| task.name != name) {
             continue;
+        }
+        // An extension starts only by its own name or from the timer.
+        // trace:STORY-4615 | ai:claude
+        if task.extension.is_some() {
+            if only.is_none() {
+                if task.enabled {
+                    by_name_only.push(task.name.clone());
+                }
+                continue;
+            }
+            if let Some(problem) = &task.problem {
+                lines.push(format!(
+                    "schedule run: {} not started: {problem}",
+                    task.name
+                ));
+                continue;
+            }
         }
         if let Some(reason) = &task.watch_skip {
             if only.is_some() {
@@ -1766,6 +2169,12 @@ where
             }
             JobKind::FiresTask => unreachable!("legacy tasks are excluded by load_registry"),
         }
+    }
+    if !by_name_only.is_empty() {
+        lines.push(format!(
+            "schedule run: extension jobs start only by name or from the timer, left out: {}",
+            by_name_only.join(", ")
+        ));
     }
     if ran_any {
         state.last_tick_at = Some(now);
@@ -1939,6 +2348,19 @@ struct StatusRow {
     /// and mode). trace:STORY-2220 | ai:claude
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
+    /// The program and arguments an extension job starts.
+    // trace:STORY-4615 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extension: Option<ExtensionRow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
+}
+
+// trace:STORY-4615 | ai:claude
+#[derive(Debug, Serialize)]
+struct ExtensionRow {
+    path: String,
+    args: Vec<String>,
 }
 
 fn effective_last_run(
@@ -1983,11 +2405,19 @@ fn due_reason(
 }
 
 fn status_row(
+    project_root: &Path,
     task: &Task,
     ledger: Option<&JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
 ) -> StatusRow {
+    // The same check as before a start. trace:STORY-4615 | ai:claude
+    let refused = task
+        .extension
+        .as_ref()
+        .filter(|_| task.problem.is_none())
+        .and_then(|ext| check_extension(ext, project_root).err())
+        .map(|r| format!("{} ({}); nothing starts", r.full, r.short));
     let last_run_at = effective_last_run(ledger, local);
     let next_due = match (last_run_at, task.interval) {
         (Some(last), Some(i)) => Some(last + i),
@@ -1995,7 +2425,7 @@ fn status_row(
     };
     let reason = due_reason(task, ledger, local, now);
     // trace:BUG-2142 | ai:claude
-    let problem = task.problem.clone().or_else(|| {
+    let problem = task.problem.clone().or(refused).or_else(|| {
         task.invalid_command.as_ref().map(|bad| {
             format!(
                 "{}; each due tick records it as failed until the scheduler runs an aida that \
@@ -2011,7 +2441,7 @@ fn status_row(
         "invalid"
     } else if !task.enabled {
         "disabled"
-    } else if task.invalid_command.is_some() {
+    } else if task.invalid_command.is_some() || problem.is_some() {
         "invalid"
     } else if task.kind == JobKind::FiresTask {
         "legacy"
@@ -2049,6 +2479,16 @@ fn status_row(
         source: task.source.as_str(),
         problem,
         detail: None,
+        extension: task.extension.as_ref().map(|ext| ExtensionRow {
+            path: ext
+                .path
+                .canonicalize()
+                .unwrap_or_else(|_| ext.path.clone())
+                .to_string_lossy()
+                .into_owned(),
+            args: ext.args.clone(),
+        }),
+        note: task.note.clone(),
     }
 }
 
@@ -2071,7 +2511,13 @@ fn status_rows(project_root: &Path, tasks: &[Task], now: DateTime<Utc>) -> Resul
         .iter()
         .map(|t| {
             with_detail(
-                status_row(t, ledgers.get(&t.name), state.tasks.get(&t.name), now),
+                status_row(
+                    project_root,
+                    t,
+                    ledgers.get(&t.name),
+                    state.tasks.get(&t.name),
+                    now,
+                ),
                 project_root,
             )
         })
@@ -2126,6 +2572,8 @@ fn legacy_tasks(project_root: &Path) -> Vec<Task> {
             watch_skip: None,
             problem: None,
             invalid_command: None,
+            extension: None,
+            note: None,
         })
         .collect()
 }
@@ -2277,6 +2725,14 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
             "\nwarning: {} is not running: {}",
             row.name,
             row.problem.as_deref().unwrap_or_default()
+        );
+    }
+    // trace:STORY-4615 | ai:claude
+    for row in rows.iter().filter(|r| status && r.note.is_some()) {
+        println!(
+            "\nnote: {} {}",
+            row.name,
+            row.note.as_deref().unwrap_or_default()
         );
     }
     if rows.iter().any(|r| r.kind == "fires_task") {
@@ -2471,6 +2927,8 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     })
 }
 
@@ -4644,6 +5102,12 @@ fn record_outcome_local(
                             .is_some_and(|c| c.display == "land watch")
                         {
                             watch_failure_error(outcome.status, &outcome.stderr)
+                        } else if task.extension.is_some() {
+                            // trace:STORY-4615 | ai:claude
+                            match outcome.stderr.as_str() {
+                                "" => format!("exit {}", outcome.status),
+                                short => format!("exit {}: {short}", outcome.status),
+                            }
                         } else {
                             guard_error.unwrap_or_else(|| {
                                 routed_failure_error(outcome.status, &outcome.stderr)
@@ -4860,6 +5324,8 @@ pub(super) fn bug_1745_failure_trip(
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     };
     failure_trip(
         &task,
@@ -5058,6 +5524,11 @@ fn shell_quote(s: &str) -> String {
 #[cfg(test)]
 #[path = "tests/maintenance_schedule_tests.rs"]
 mod tests;
+
+// trace:STORY-4615 | ai:claude
+#[cfg(all(test, unix))]
+#[path = "tests/story_4615_extension_job_tests.rs"]
+mod story_4615_tests;
 
 /// Per-seat job registry: substrate jobs run by the tick, seat jobs
 /// delivered to whoever holds the seat (alias: `aida cron`).

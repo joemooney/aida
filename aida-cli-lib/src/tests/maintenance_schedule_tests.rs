@@ -81,6 +81,8 @@ fn task(name: &str, interval: &str, command: &str) -> Task {
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     }
 }
 
@@ -106,6 +108,8 @@ fn seat_task(name: &str, seats: &[&str], interval: Option<&str>, on: &[&str]) ->
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     }
 }
 
@@ -869,6 +873,8 @@ fn legacy_fires_task_has_no_run_hint() {
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     };
     let mut state = ScheduleState::default();
     let lines = run_with_executor(
@@ -1050,6 +1056,9 @@ enabled = true
             enabled: true,
             seats: Vec::new(),
             kind: None,
+            extension: None,
+            args: None,
+            project: None,
         },
         JobSource::Global,
     )
@@ -3265,7 +3274,7 @@ enabled = true
     assert!(by_name(&cfg, "watchdog").enabled);
     assert!(by_name(&cfg, "watchdog-route").enabled);
 
-    let row = status_row(&bad, None, None, at(12));
+    let row = status_row(Path::new("/"), &bad, None, None, at(12));
     assert_eq!(row.status, "invalid");
     assert_eq!(row.problem.as_deref(), Some(problem.as_str()));
 
@@ -3542,7 +3551,7 @@ fn bug_2142_unknown_command_loads_as_an_invalid_job_not_a_registry_error() {
         vec!["history-index-tick (`aida cache refresh --history --from-the-future`)"]
     );
 
-    let row = status_row(bad, None, None, at(12));
+    let row = status_row(Path::new("/"), bad, None, None, at(12));
     assert_eq!(row.status, "invalid");
     assert!(row.problem.unwrap().contains("does not support"));
     assert!(row.command.contains("(unsupported)"));
