@@ -1,0 +1,37 @@
+id: 01a2be8c-0bfc-7902-8fea-a75056ce6c93
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2209
+agreed_id: TASK-4421
+title: 'CI: the longest job sets the landing time; split the sandbox tests and the lib tests, and limit steps that use the network'
+description: |-
+  ORIGIN (agent, 2026-12-28 14:27): the longest CI job decides when an approved PR lands.
+
+  ## Problem
+  Minutes of the longest jobs in three green full runs: gates 23 / 17 / 24, lib-1 20 / 23 / 27, lib-0 19 / 15 / 16; rest and contracts 12 to 15. In "gates" the step "Build live bwrap test binaries" alone takes 7 to 8. On PR #6694 the step "Validate commit SPEC-ID references" (normally 2 minutes, it uses the network) hung for 18 minutes until it was cancelled by hand.
+
+  ## Acceptance Criteria
+  - [ ] The live bwrap build and its tests run in a shard of their own.
+  - [ ] The lib tests run in three parts, or lib-1 is cut by measured time; the PR text says which, with the numbers. The part of a test comes from one rule, so that no test can fall between two parts.
+  - [ ] The steps that use the network have a limit of about 6 minutes each; a hang is red after minutes. No automatic second try.
+  - [ ] Every test and every gate runs exactly once per full run, as often as today, proven by the lists of names before and after, not by counts.
+  - [ ] The check "every gate in exactly one shard" covers the new shards, with a must-fail.
+  - [ ] Everything that names shards knows the new ones: the full-tier check of the landing, the train, `make check-ci-list`, the fast tier; each place is named in the PR text. A landing with a missing new shard is refused; tested.
+  - [ ] Before and after from three full runs each. Goal: longest job under 18 minutes. If it is not reached, the PR text says so.
+
+  ## Limits
+  - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T21:26:18.876231465Z
+modified_at: 2026-12-28T21:26:18.876231465Z
+req_type: Task
+filed_at:
+  code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7bfa72b4ab5
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
