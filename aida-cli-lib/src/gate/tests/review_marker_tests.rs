@@ -13,6 +13,7 @@ fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
         started_at,
         started_at_nanos: None,
         ttl_secs: ttl,
+        session: String::new(),
     }
 }
 
@@ -21,6 +22,99 @@ fn no_marker_is_clear_and_never_asks_for_head() {
     let dir = tempfile::tempdir().unwrap();
     let gate = merge_gate(dir.path(), 7, || panic!("head lookup with no marker"));
     assert_eq!(gate, MergeGate::Clear);
+}
+
+// trace:BUG-3078 | ai:codex
+#[test]
+fn bug_3078_marker_compatibility_and_live_merge_gate() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut m = claim(7, "abcdef1234", now_secs(), CLAIM_TTL_SECS);
+    let old = serialize(&m);
+    let old = old.strip_suffix("session=\n").unwrap();
+    assert_eq!(parse(7, old), m);
+    m.session = "worker-id".into();
+    let new = serialize(&m);
+    assert_eq!(new, format!("{old}session=worker-id\n"));
+    let keys = [
+        "pr",
+        "head_sha",
+        "spec",
+        "by",
+        "host",
+        "pid",
+        "pid_start",
+        "started_at",
+        "started_at_nanos",
+        "ttl_secs",
+    ];
+    let legacy: Vec<_> = new
+        .lines()
+        .filter(|line| keys.contains(&line.split_once('=').unwrap().0))
+        .collect();
+    assert_eq!(legacy.join("\n"), old.trim_end());
+    write(dir.path(), &m).unwrap();
+    let gate = merge_gate(dir.path(), 7, || Some(m.head_sha.clone()));
+    assert_eq!(gate, MergeGate::UnderReview(m.clone()));
+    assert!(refusal_message(&m).contains("under review"));
+}
+
+#[test]
+fn bug_3078_unknown_head_host_and_wrong_pr_stay() {
+    let dir = tempfile::tempdir().unwrap();
+    for (head, host, pr) in [("", "here", 7), ("abc", "elsewhere", 7), ("abc", "here", 8)] {
+        let mut pickup = Marker::for_this_process(7, Some(head), None, "pickup");
+        pickup.host = "here".into();
+        let mut guard = hold(dir.path(), pickup).unwrap();
+        guard.session = "worker".into();
+        guard.waited = true;
+        let mut replacement = claim(pr, head, now_secs(), CLAIM_TTL_SECS);
+        replacement.host = host.into();
+        replacement.session = guard.session.clone();
+        let body = serialize(&replacement);
+        let path = marker_path(dir.path(), 7);
+        std::fs::write(&path, &body).unwrap();
+        drop(guard);
+        assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3078_unwaited_reviewer_keeps_claim() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+    let dir = tempfile::tempdir().unwrap();
+    let pickup = Marker::for_this_process(7, Some("abc"), None, "pickup");
+    let mut guard = hold(dir.path(), pickup.clone()).unwrap();
+    guard.session = "worker".into();
+    let mut replacement = claim(7, "abc", now_secs(), CLAIM_TTL_SECS);
+    replacement.host = pickup.host;
+    replacement.session = guard.session.clone();
+    let path = marker_path(dir.path(), 7);
+    let mut reviewer = Command::new("sh")
+        .args([
+            "-ec",
+            "printf '%s' \"$1\" > \"$2\"; echo ready; cat >/dev/null",
+            "reviewer",
+        ])
+        .arg(serialize(&replacement))
+        .arg(&path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut ready = String::new();
+    BufReader::new(reviewer.stdout.take().unwrap())
+        .read_line(&mut ready)
+        .unwrap();
+    assert_eq!(ready, "ready\n");
+    let before = std::fs::read(&path).unwrap();
+    drop(guard);
+    assert!(reviewer.try_wait().unwrap().is_none());
+    let during = std::fs::read(&path);
+    assert!(reviewer.wait().unwrap().success());
+    assert_eq!(during.unwrap(), before);
+    assert_eq!(std::fs::read(path).unwrap(), before);
 }
 
 #[test]

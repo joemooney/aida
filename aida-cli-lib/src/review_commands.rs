@@ -2577,6 +2577,14 @@ pub(crate) fn handle_review_claim(
         &review_recorded_by(&project_root).replace("aida review record", "aida review claim"),
     );
     marker.pid = 0;
+    // trace:BUG-3078 | ai:codex
+    let env = aida_core::exec_context::Environment::capture();
+    let session = env
+        .var(crate::gate::review_authority::WORKER_SESSION_ENV)
+        .unwrap_or_default();
+    if !session.contains(['\n', '\r']) && session.trim() == session {
+        marker.session = session.to_owned();
+    }
     marker.ttl_secs = ttl_mins.saturating_mul(60);
     crate::gate::review_marker::write(&root, &marker)
         .with_context(|| format!("could not mark PR-{pr} as under review"))?;

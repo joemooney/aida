@@ -354,14 +354,19 @@ mod reviewer_marker_admission {
     }
 
     // AC1 watch first, AC3: an active reservation refuses a deputy pickup
-    // with one line naming it; the launcher then exits 0.
+    // with one line naming it. Only a watch child still exits 0.
     // trace:BUG-2913 | ai:claude
     #[test]
     fn bug_2913_review_watch_reservation_refuses_deputy_pickup() {
         let (temp, store) = pinned_fixture();
         let c = change(2913, 1, false);
         dispatch(select(&store, &c, None, 2).unwrap());
-        let line = pickup(temp.path(), &c, None).unwrap_err();
+        let hand = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(hand.contains("review-watch reservation PR-2913"));
+        assert!(hand.contains("since an unknown time"));
+        assert!(hand.contains("until the attempt ends"));
+        assert!(hand.contains("aida review watch status"));
+        let line = pickup(temp.path(), &c, Some(&c.head)).unwrap_err();
         assert_eq!(
             line,
             pickup_refusal_line("PR-2913", &c.head, "review-watch reservation PR-2913")

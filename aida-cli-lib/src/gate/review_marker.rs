@@ -97,6 +97,8 @@ pub(crate) struct Marker {
     /// Subsecond ordering; absent on legacy markers, which remain conservative.
     pub started_at_nanos: Option<u32>,
     pub ttl_secs: u64,
+    // trace:BUG-3078 | ai:codex
+    pub session: String,
 }
 
 impl Marker {
@@ -121,6 +123,7 @@ impl Marker {
             started_at: now.as_secs(),
             started_at_nanos: Some(now.subsec_nanos()),
             ttl_secs: PID_BACKED_TTL_SECS,
+            session: String::new(),
         }
     }
 
@@ -132,24 +135,23 @@ impl Marker {
         } else {
             format!("head {}", &self.head_sha[..self.head_sha.len().min(9)])
         };
+        let left = self.ttl_secs.saturating_sub(age).div_ceil(60);
         let holder = if self.pid == 0 {
-            "claimed".to_string()
+            format!("claimed; expires in {left}m")
         } else {
-            format!("pid {} on {}", self.pid, self.host)
+            format!("pid {} on {}; until that process ends", self.pid, self.host)
         };
-        let left = self.ttl_secs.saturating_sub(age);
         format!(
-            "{} started reviewing {head} {}m ago ({holder}; expires in {}m)",
+            "{} started reviewing {head} {}m ago ({holder})",
             self.by,
-            age / 60,
-            left.div_ceil(60)
+            age / 60
         )
     }
 }
 
 fn serialize(m: &Marker) -> String {
     format!(
-        "pr={}\nhead_sha={}\nspec={}\nby={}\nhost={}\npid={}\npid_start={}\nstarted_at={}\nstarted_at_nanos={}\nttl_secs={}\n",
+        "pr={}\nhead_sha={}\nspec={}\nby={}\nhost={}\npid={}\npid_start={}\nstarted_at={}\nstarted_at_nanos={}\nttl_secs={}\nsession={}\n",
         m.pr,
         m.head_sha,
         m.spec.as_deref().unwrap_or(""),
@@ -160,6 +162,7 @@ fn serialize(m: &Marker) -> String {
         m.started_at,
         m.started_at_nanos.map(|n| n.to_string()).unwrap_or_default(),
         m.ttl_secs,
+        m.session,
     )
 }
 
@@ -177,6 +180,7 @@ fn parse(pr: u64, body: &str) -> Marker {
         started_at: 0,
         started_at_nanos: None,
         ttl_secs: CLAIM_TTL_SECS,
+        session: String::new(),
     };
     for line in body.lines() {
         if let Some((k, v)) = line.split_once('=') {
@@ -193,6 +197,7 @@ fn parse(pr: u64, body: &str) -> Marker {
                     m.started_at_nanos = v.parse::<u32>().ok().filter(|n| *n < 1_000_000_000)
                 }
                 "ttl_secs" => m.ttl_secs = v.parse().unwrap_or(CLAIM_TTL_SECS),
+                "session" => m.session = v.to_string(),
                 _ => {}
             }
         }
@@ -611,17 +616,32 @@ pub(crate) fn proceed_note(gate: &MergeGate) -> Option<String> {
     }
 }
 
-/// RAII guard: removes the marker on drop, but only if the file on disk is
-/// still the one this guard wrote (a later claim by another seat survives).
+/// Release our marker or the claim left by the reviewer we waited for.
+// trace:BUG-3078 | ai:codex
 #[derive(Debug)]
 pub(crate) struct MarkerGuard {
     root: PathBuf,
     marker: Marker,
+    pub session: String,
+    pub waited: bool,
 }
 
 impl Drop for MarkerGuard {
     fn drop(&mut self) {
-        if read(&self.root, self.marker.pr).as_ref() == Some(&self.marker) {
+        let Ok(Some((body, current))) = read_snapshot(&self.root, self.marker.pr) else {
+            return;
+        };
+        // Reserializing also checks the on-disk PR and literal PID.
+        if current == self.marker
+            || (self.waited
+                && current.pid == 0
+                && !current.head_sha.is_empty()
+                && current.head_sha == self.marker.head_sha
+                && current.host == self.marker.host
+                && !current.session.is_empty()
+                && current.session == self.session
+                && body == serialize(&current))
+        {
             clear(&self.root, self.marker.pr);
         }
     }
@@ -635,6 +655,8 @@ pub(crate) fn hold(root: &Path, m: Marker) -> std::io::Result<MarkerGuard> {
     Ok(MarkerGuard {
         root: root.to_path_buf(),
         marker: m,
+        session: String::new(),
+        waited: false,
     })
 }
 

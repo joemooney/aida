@@ -265,6 +265,272 @@ fn fixture() -> Fixture {
     fixture_with(true)
 }
 
+// trace:BUG-3078 | ai:codex
+fn bug_3078_fixture() -> Fixture {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = fixture();
+    support::contained_lane_host(&fx.home, &fx.bin);
+    // Keep fetches local while letting the pinned forge read use the gh fixture.
+    let git = fx.bin.join("git");
+    std::fs::write(
+        &git,
+        r#"#!/bin/sh
+case "$*" in
+  *"remote get-url origin") echo https://github.com/test/repo.git ;;
+  *) exec /usr/bin/git "$@" ;;
+esac
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(git, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let metadata = serde_json::json!({
+        "number": 7, "title": format!("Review ({})", fx.spec), "body": "",
+        "headRefName": "fixture-head", "baseRefName": "main",
+        "headRefOid": fx.sha, "baseRefOid": fx.sha, "labels": [],
+        "url": "https://github.com/test/repo/pull/7", "state": "OPEN", "isDraft": false,
+        "files": [{"path": "src.rs"}]
+    });
+    std::fs::write(fx.bin.join("gh"), format!(
+        "#!/bin/sh\ncase \"$*\" in\n*--jq*) echo '{}' ;;\n*\"repo view\"*) echo '{{\"nameWithOwner\":\"test/repo\"}}' ;;\n*\"pr view\"*) echo '{}' ;;\n*) exit 1 ;;\nesac\n",
+        fx.sha, metadata
+    )).unwrap();
+    fx
+}
+
+fn bug_3078_start(fx: &Fixture) -> Command {
+    let mut cmd = as_advisor(fx);
+    cmd.env_remove("AIDA_REVIEW_WATCH_HEAD").args([
+        "queue",
+        "work",
+        "PR-7",
+        "--role",
+        "reviewer",
+        "--no-human",
+        "--fresh",
+        "--no-pull",
+        "--vendor",
+        "claude",
+    ]);
+    cmd
+}
+
+fn bug_3078_marker(fx: &Fixture) -> PathBuf {
+    fx.repo.join(".aida/review-in-progress/PR-7")
+}
+
+fn bug_3078_reviewer(fx: &Fixture, action: &str) {
+    let action = action
+        .replace("{aida}", env!("CARGO_BIN_EXE_aida"))
+        .replace("{spec}", &fx.spec)
+        .replace("{sha}", &fx.sha);
+    let script = format!(
+        r#"#!/bin/sh
+set -eu
+if [ "${{1-}}" = --version ]; then echo "2.0.0"; exit 0; fi
+# Use the fixture's shared mailbox. A private mailbox would require a
+# machine-wide writer scan, including processes outside the test sandbox.
+if [ ! -e .aida/mailbox ]; then ln -s '{main}/.aida/mailbox' .aida/mailbox; fi
+printf '%s' "${{AIDA_SESSION_ID-}}" > '{base}/session'
+'{aida}' review claim --pr 7 --sha '{sha}' >&2
+marker='{marker}'
+{action}
+if [ -f "$marker" ]; then cp "$marker" '{base}/claimed'; fi
+printf '%s\n' '{{"type":"result","subtype":"success","is_error":false,"permission_denials":[],"result":"no verdict"}}'
+"#,
+        base = fx.base.display(),
+        main = fx.repo.display(),
+        aida = env!("CARGO_BIN_EXE_aida"),
+        sha = fx.sha,
+        marker = bug_3078_marker(fx).display(),
+    );
+    std::fs::write(fx.bin.join("claude"), script).unwrap();
+}
+
+fn bug_3078_restart(caller: Option<&str>) {
+    let fx = bug_3078_fixture();
+    bug_3078_reviewer(&fx, "");
+    let mut launches = String::new();
+    for _ in 0..2 {
+        let mut cmd = bug_3078_start(&fx);
+        if let Some(id) = caller {
+            cmd.env("AIDA_SESSION_ID", id);
+        }
+        let out = cmd.output().unwrap();
+        launches.push_str(&text(&out));
+        let session = std::fs::read_to_string(fx.base.join("session"))
+            .unwrap_or_else(|_| panic!("{launches}"));
+        assert!(
+            !session.is_empty() && Some(session.as_str()) != caller,
+            "session={session:?}"
+        );
+        let claim = std::fs::read_to_string(fx.base.join("claimed"))
+            .unwrap_or_else(|_| panic!("{}", text(&out)));
+        assert!(claim.ends_with(&format!("session={session}\n")), "{claim}");
+        assert!(claim.contains(&format!("head_sha={}\n", fx.sha)), "{claim}");
+        assert!(!bug_3078_marker(&fx).exists(), "{}", text(&out));
+        assert!(!fx.repo.join(".aida/review-verdicts/PR-7.json").exists());
+        std::fs::remove_file(fx.base.join("session")).unwrap();
+        std::fs::remove_file(fx.base.join("claimed")).unwrap();
+    }
+}
+
+#[test]
+fn bug_3078_reviewer_claim_ends_and_restart_succeeds() {
+    bug_3078_restart(None);
+}
+
+#[test]
+fn bug_3078_reviewer_has_own_session() {
+    bug_3078_restart(Some("caller"));
+}
+
+fn bug_3078_keeps_replacement(action: &str) {
+    let fx = bug_3078_fixture();
+    bug_3078_reviewer(&fx, action);
+    let out = bug_3078_start(&fx).output().unwrap();
+    let before =
+        std::fs::read(fx.base.join("claimed")).unwrap_or_else(|_| panic!("{}", text(&out)));
+    assert_eq!(std::fs::read(bug_3078_marker(&fx)).unwrap(), before);
+}
+
+#[test]
+fn bug_3078_another_session_stays() {
+    bug_3078_keeps_replacement(
+        "AIDA_SESSION_ID=other '{aida}' review claim --pr 7 --sha '{sha}' >&2",
+    );
+}
+
+#[test]
+fn bug_3078_empty_session_stays() {
+    bug_3078_keeps_replacement(
+        "unset AIDA_SESSION_ID; '{aida}' review claim --pr 7 --sha '{sha}' >&2",
+    );
+}
+
+#[test]
+fn bug_3078_another_head_stays() {
+    bug_3078_keeps_replacement(
+        "'{aida}' review claim --pr 7 --sha 1111111111111111111111111111111111111111 >&2",
+    );
+}
+
+#[test]
+fn bug_3078_process_marker_stays() {
+    bug_3078_keeps_replacement("sed -i 's/^pid=0$/pid=42/' \"$marker\"");
+}
+
+#[test]
+fn bug_3078_recorded_verdict_survives_cleanup() {
+    let fx = bug_3078_fixture();
+    bug_3078_reviewer(
+        &fx,
+        r#"
+git remote set-url origin https://github.com/test/repo.git
+'{aida}' review record '{spec}' --pr 7 --sha '{sha}' --verdict request-changes --summary "fixture review" --finding "fixture finding" >&2
+"#,
+    );
+    let out = bug_3078_start(&fx).output().unwrap();
+    let path = fx.repo.join(".aida/review-verdicts/PR-7.json");
+    let verdict = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("{}", text(&out)));
+    assert!(verdict.contains("fixture finding"), "{verdict}");
+    assert!(!bug_3078_marker(&fx).exists());
+}
+
+#[test]
+fn bug_3078_hand_refuses_claim_and_process() {
+    let fx = bug_3078_fixture();
+    let claim = as_advisor(&fx)
+        .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
+        .env("AIDA_AGENT_NAME", "test-holder")
+        .output()
+        .unwrap();
+    assert!(claim.status.success(), "{}", text(&claim));
+    let path = bug_3078_marker(&fx);
+    let body = std::fs::read_to_string(&path).unwrap();
+    let holder = body.lines().find_map(|s| s.strip_prefix("by=")).unwrap();
+    for (marker, end) in [
+        (body.clone(), "expires in 30m"),
+        (
+            body.replace("pid=0\n", &format!("pid={}\n", std::process::id()))
+                .replace(
+                    body.lines().find(|s| s.starts_with("pid_start=")).unwrap(),
+                    &format!(
+                        "pid_start={}",
+                        aida_core::liveness::process_start_identity(std::process::id()).unwrap()
+                    ),
+                ),
+            "until that process ends",
+        ),
+    ] {
+        std::fs::write(&path, &marker).unwrap();
+        let out = bug_3078_start(&fx).output().unwrap();
+        let log = text(&out);
+        assert_eq!(out.status.code(), Some(44), "{log}");
+        for expected in [
+            holder,
+            "started reviewing",
+            "0m ago",
+            end,
+            "aida review claim --pr 7 --release",
+        ] {
+            assert!(log.contains(expected), "{expected}: {log}");
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), marker);
+    }
+}
+
+#[test]
+fn bug_3078_watch_child_keeps_exit_and_last_line() {
+    let fx = bug_3078_fixture();
+    let claim = as_advisor(&fx)
+        .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
+        .output()
+        .unwrap();
+    assert!(claim.status.success(), "{}", text(&claim));
+    let path = fx.base.join("watch.log");
+    let file = std::fs::File::create(&path).unwrap();
+    let status = bug_3078_start(&fx)
+        .env("AIDA_REVIEW_WATCH_HEAD", &fx.sha)
+        .stdout(file.try_clone().unwrap())
+        .stderr(file)
+        .status()
+        .unwrap();
+    let log = std::fs::read_to_string(path).unwrap();
+    assert!(status.success(), "{log}");
+    let expected = format!(
+        "PR-7 at {}: a review is already running (marker); not launching",
+        &fx.sha[..9]
+    );
+    assert_eq!(log.lines().last(), Some(expected.as_str()), "{log}");
+}
+
+#[test]
+fn bug_3078_hand_refuses_reservation() {
+    let fx = bug_3078_fixture();
+    let state = fx.repo.join(".aida/review-watch/state.json");
+    std::fs::create_dir_all(state.parent().unwrap()).unwrap();
+    let data = serde_json::json!({
+        "version": 1, "repository": "github:github.com/test/repo", "max_concurrent": 2,
+        "entries": {"PR-7": {"notices": {}, "attempts": [{
+            "head": fx.sha, "phase": "reserved", "token": "00000000-0000-4000-8000-000000000007"
+        }]}}
+    });
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(&state, data.to_string()).unwrap();
+    std::fs::set_permissions(state, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let out = bug_3078_start(&fx).output().unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(44), "{log}");
+    for expected in [
+        "review-watch reservation PR-7",
+        "since an unknown time",
+        "until the attempt ends",
+        "aida review watch status",
+    ] {
+        assert!(log.contains(expected), "{log}");
+    }
+}
+
 fn contained_review(fx: &Fixture, force_deny: bool) -> Output {
     // Configure the fake itself; production children deliberately drop fixture env.
     // trace:STORY-2326 | ai:codex
