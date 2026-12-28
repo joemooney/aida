@@ -39,12 +39,12 @@ description: |
   - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
   - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
   - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T13:50:07.015161717Z
+modified_at: 2026-12-28T14:20:52.674253375Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -717,6 +717,12 @@ comments:
   created_at: 2026-12-28T13:50:08.539946242Z
   modified_at: 2026-12-28T13:50:08.539946242Z
   session_id: 01a2bce6cd1b
+- id: 01a2bd06-8c42-7c43-a58a-e5d395619d9e
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-3054 (BUG-b6b1278890774ef993d2ebc327862470-777), PARTIAL. Reviewed all five files of the pinned landing diff 1024bdc77ea2bc3551ce15a60055864359beef6b to 40fbfc1f24c3893445c02085dc26f52dda01d9e7, attributed against merge base 650084b8485c24489c05cfae63ece1784356101d. The five intervening base commits did not change the launch, resume, signal log or salvage paths at issue. CI pending at review time. The PR reports 11 focused passes and a separate failing STORY-2710 Cargo wrapper negative control in seat publication. Source review only.. No triage reason was given.'
+  created_at: 2026-12-28T14:20:52.674243863Z
+  modified_at: 2026-12-28T14:20:52.674243863Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
@@ -1390,6 +1396,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2bd06-8c42-7c43-a58a-e5c5b9d72c41
+  author: joe
+  timestamp: 2026-12-28T14:20:52.674226172Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
@@ -1402,22 +1416,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, BUG-3054 (BUG-b6b1278890774ef993d2ebc327862470-777), PARTIAL. Reviewed all five files of the pinned landing diff 1024bdc77ea2bc3551ce15a60055864359beef6b to 40fbfc1f24c3893445c02085dc26f52dda01d9e7, attributed against merge base 650084b8485c24489c05cfae63ece1784356101d. The five intervening base commits did not change the launch, resume, signal log or salvage paths at issue. CI pending at review time. The PR reports 11 focused passes and a separate failing STORY-2710 Cargo wrapper negative control in seat publication. Source review only.
-    BUG-3054 bug protocol — the PR touches at least one test file — met. Three test files changed. Both the PR title and sole commit subject end in (BUG-3054). The spec is done. The missing advisor-resume start prevents completion. Use (Refs BUG-3054) for a partial publication and have the advisor restore in-progress before landing because BUG-2696 can complete a done spec from Refs evidence.
-    Worksheet, Part 1 (supplied untraced IDs)
-    ac482ed7 — verified by PR 6662's sender inventory, signal_log.rs Note::sent and the existing sender and lane-job tests on main. The diff has no new signal-delivery assertion.
-    ac5c8d11 — unverified. Existing standalone start and new fresh drain fixture cover lane-start, PID, PGID and reviewer exclusion. The new stub checks vendor output. The advisor resume misses the record and the diff has no launcher stderr assertion.
-    ac3b8725 — verified by the unchanged sender calls and guards, PR 6662's exclusions, and the existing no-init and refused-log tests. The diff has no direct signal parity test.
-    ac6f9aa4 — verified by source inspection of the four senders and signal_log.rs, plus existing lane-job order assertions. The append follows delivery and uses an opened directory and file operations. No new ordering or no-spawn/no-lock assertion in this diff.
-    Part 2
-    Drain implementer, one start per run and no other seat — unverified. The new fresh-run test exercises the role filter. Background resumes reuse run_once. The separate advisor-resume path bypasses it for both vendors.
-    Signal end, PID and relative log name, unchanged exit-code line — verified by standalone_implementer.rs:1893–1913 and :2211–2220, lane_salvage.rs:208–248 and the updated salvage tests. The final spawn PID passes through gather; the hint follows the existing sources, including for wrapped 143. Ordinary exit codes return first. The PID-absent fallback prints the relative hint alone.
-    Reported focused command: cargo test --profile agent -p aida-cli-lib --lib -- bug_3054. Existing coverage includes cargo test -p aida-cli-lib bug_3054_senders and cargo test -p aida-cli-lib bug_3054_hard_linked_log_is_refused_and_the_signal_arrives. The test gaps below describe the supplied untraced criteria against this diff. Existing Part 1 sender coverage stays on main.
-  recovery_hint: address the review findings, move BUG-3054 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T13:50:07.015161717Z
