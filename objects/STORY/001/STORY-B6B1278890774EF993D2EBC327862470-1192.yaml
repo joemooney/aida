@@ -35,7 +35,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T22:19:28.077346083Z
+modified_at: 2026-12-28T22:19:39.356220382Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -174,6 +174,13 @@ comments:
   content: 'Advisor ruling: PR 6698: advisor''s comment of 2026-12-28 on the spec; signed brief'
   created_at: 2026-12-28T22:19:27.952158143Z
   modified_at: 2026-12-28T22:19:27.952158143Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bebc-e07e-78d0-b5ac-ed7aa2f3f458
+  author: joe
+  content: 'PR 6698: one test collides with approved PR 6696'
+  created_at: 2026-12-28T22:19:39.006250679Z
+  modified_at: 2026-12-28T22:19:39.006250679Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
