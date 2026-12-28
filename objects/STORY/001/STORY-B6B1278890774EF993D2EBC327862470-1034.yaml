@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T14:30:16.672228667Z
+modified_at: 2026-12-28T15:04:21.004261286Z
 req_type: Story
 tags:
 - architecture
@@ -2735,6 +2735,43 @@ comments:
   created_at: 2026-12-28T14:30:16.672224479Z
   modified_at: 2026-12-28T14:30:16.672224479Z
   session_id: 01a2bd0b5075
+- id: 01a2bd2e-5aa4-71f0-ace9-ecf74f9c28aa
+  author: joe
+  content: |
+    AC5 measurement after the first wave's web and TUI part (last PR #6683, main eb71c6102d4).
+
+    **Before** is `2dbfa1fd62d`, the parent of the wave's first commit (8f78757e604, the review UI, 2026-12-17). **Now** is main `eb71c6102d4`, 2026-12-28.
+
+    | | before | now |
+    |---|---|---|
+    | Top-level commands in the core registry (`command_registry::REGISTRY`) | 173 | 167 |
+    | Top-level command sections in the help golden | 172 | 166 |
+    | Lines of Rust in `aida-cli-lib/src`, without test files and test folders | 863,243 | 843,999 |
+    | Lines of Rust in `aida-cli-lib/src`, all files | 1,325,509 | 1,332,738 |
+
+    The raw difference mixes the wave with eleven days of other work landing on main. The wave's own effect, summed over its 24 commits on main (`Refs STORY-3962`, TASK-4385, TASK-4387):
+
+    | | added | deleted | net |
+    |---|---|---|---|
+    | `aida-cli-lib/src`, without tests | 901 | 25,241 | −24,340 |
+    | `aida-cli-lib/src`, with tests | 1,301 | 25,540 | −24,239 |
+    | All Rust in the repository | 2,189 | 47,502 | −45,313 |
+    | Whole repository, all files | 3,730 | 98,394 | −94,664 |
+
+    The repository total includes the server crate, the React pages, the TUI entry in the core, the wiki and its bundled Mermaid, the HTML reports, `aida schema` with `ts-rs`, `--server` and `aida user-guide`, and the two old HTML guides.
+
+    Six top-level commands left the registry. Other wave items (`aida review ui`, `aida dev serve`, the settings menu and init prompt) were subcommands or parts of commands, so they do not change the count.
+
+    Measured by reading git trees, with no build:
+    - lines: `git show <rev>:<file> | wc -l` over `aida-cli-lib/src/**/*.rs`, test files excluded by path (`/tests/`, `/test/`, `*_tests.rs`, `tests.rs`);
+    - commands: the `&crate::…` entries of `REGISTRY`;
+    - the wave's own effect: `git show --numstat` of each commit.
+
+    Still to come in the wave, one at a time: TASK-4420 (the Postgres backend, signed, in progress), then regen, compete and `aida dev`.
+  created_at: 2026-12-28T15:04:21.004261286Z
+  modified_at: 2026-12-28T15:04:21.004261286Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
