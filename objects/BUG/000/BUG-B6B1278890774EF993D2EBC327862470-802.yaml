@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T23:19:42.506259035Z
+modified_at: 2026-12-28T23:21:21.036690666Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
@@ -136,6 +136,13 @@ comments:
   created_at: 2026-12-28T23:19:42.943239807Z
   modified_at: 2026-12-28T23:19:42.943239807Z
   session_id: 01a2bef0750e
+- id: 01a2bef5-5e7e-7e81-89ea-3071c4b1db88
+  author: joe
+  content: 'ADVISOR, round 2 on #6700 (77915c4c): changes requested. A local pre-push hook that quotes a whole status table and refuses is still classified as a moved ref, and the alias write then rolls back with reset --hard, which discards an uncommitted edit. Ruling for round 3: a moved ref counts only when git''s own event log of that push (GIT_TRACE2_EVENT, top-level process only) shows that no pre-push hook ended with a code other than 0. A missing or unreadable log gives RemoteDeclined, as on main. The two text rules of round 2 stay. The rollback itself gets a spec of its own.'
+  created_at: 2026-12-28T23:21:21.036690666Z
+  modified_at: 2026-12-28T23:21:21.036690666Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
