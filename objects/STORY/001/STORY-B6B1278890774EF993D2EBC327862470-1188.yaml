@@ -10,7 +10,7 @@ description: |
   For a first answer no list of merge requests is needed: git knows the last landing, the store knows the waiting work.
 
   ## Acceptance Criteria
-  - [ ] On a GitLab project the check gives ONE finding when all three hold: the last commit on the default branch is older than `drought_minutes`, at least one approved spec without an open blocker waits, and no lane is running that this machine knows of.
+  - [ ] On a GitLab project the check gives ONE finding when all three hold: the last commit on the default branch is older than `drought_minutes`, at least one approved spec without an open blocker waits, unchanged for at least `ready_dwell_minutes` (30 by default), and no lane is running that this machine knows of.
   - [ ] The finding names the branch, the time since the last landing, and how many specs wait, with up to three IDs.
   - [ ] No finding after a landing, with a running lane, or without waiting work.
   - [ ] When the store, the branch or the lanes cannot be read, the check fails with the reason; it does not report "nothing found".
@@ -22,6 +22,7 @@ description: |
   - The branch is the project's default branch, as the check resolves it today; no new setting.
   - `aida throughput setup` lives in the aida-extensions repository; that it no longer leaves the job out on GitLab projects is a change there, asked for separately.
   - A waiting spec is approved, can be started (no open blocker, not reserved for a person) and is work of its own: epics, sprints and knowledge entries do not count.
+  - The waiting time counts from the last change of the spec, not from its approval: a comment or an edit starts it anew. That delays a finding, it does not lose it. All startable specs count in the number shown.
   - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
   - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
   - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
@@ -30,7 +31,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T00:31:59.821734313Z
+modified_at: 2026-12-28T00:34:03.934718196Z
 req_type: Story
 comments:
 - id: 01a2ba0f-b2e1-7931-a29b-f0ddcaf6d7db
@@ -99,6 +100,59 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ba11-941e-7e52-a43a-2d1ff643bb3b
+  author: joe
+  timestamp: 2026-12-28T00:34:03.934717084Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:21): asked for by aida-desk (ho-6fc9325b) and aida-extensions (ho-8006c005, ho-27967a7d), for projects whose code lies on GitLab.
+
+      `aida doctor check landing-drought` answers "not supported on GitLab projects", because its list of waiting changes exists for GitHub only. So nobody notices when nothing lands there. In one project nothing landed for about 19 hours while three approved tasks waited.
+
+      For a first answer no list of merge requests is needed: git knows the last landing, the store knows the waiting work.
+
+      ## Acceptance Criteria
+      - [ ] On a GitLab project the check gives ONE finding when all three hold: the last commit on the default branch is older than `drought_minutes`, at least one approved spec without an open blocker waits, and no lane is running that this machine knows of.
+      - [ ] The finding names the branch, the time since the last landing, and how many specs wait, with up to three IDs.
+      - [ ] No finding after a landing, with a running lane, or without waiting work.
+      - [ ] When the store, the branch or the lanes cannot be read, the check fails with the reason; it does not report "nothing found".
+      - [ ] A test starts from the command line, with a GitLab origin and without network.
+
+      ## Limits, chosen on purpose
+      - GitHub projects keep today's check unchanged.
+      - No list of merge requests and no causes per merge request on GitLab.
+      - The branch is the project's default branch, as the check resolves it today; no new setting.
+      - `aida throughput setup` lives in the aida-extensions repository; that it no longer leaves the job out on GitLab projects is a change there, asked for separately.
+      - A waiting spec is approved, can be started (no open blocker, not reserved for a person) and is work of its own: epics, sprints and knowledge entries do not count.
+      - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
+      - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
+      - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:21): asked for by aida-desk (ho-6fc9325b) and aida-extensions (ho-8006c005, ho-27967a7d), for projects whose code lies on GitLab.
+
+      `aida doctor check landing-drought` answers "not supported on GitLab projects", because its list of waiting changes exists for GitHub only. So nobody notices when nothing lands there. In one project nothing landed for about 19 hours while three approved tasks waited.
+
+      For a first answer no list of merge requests is needed: git knows the last landing, the store knows the waiting work.
+
+      ## Acceptance Criteria
+      - [ ] On a GitLab project the check gives ONE finding when all three hold: the last commit on the default branch is older than `drought_minutes`, at least one approved spec without an open blocker waits, unchanged for at least `ready_dwell_minutes` (30 by default), and no lane is running that this machine knows of.
+      - [ ] The finding names the branch, the time since the last landing, and how many specs wait, with up to three IDs.
+      - [ ] No finding after a landing, with a running lane, or without waiting work.
+      - [ ] When the store, the branch or the lanes cannot be read, the check fails with the reason; it does not report "nothing found".
+      - [ ] A test starts from the command line, with a GitLab origin and without network.
+
+      ## Limits, chosen on purpose
+      - GitHub projects keep today's check unchanged.
+      - No list of merge requests and no causes per merge request on GitLab.
+      - The branch is the project's default branch, as the check resolves it today; no new setting.
+      - `aida throughput setup` lives in the aida-extensions repository; that it no longer leaves the job out on GitLab projects is a change there, asked for separately.
+      - A waiting spec is approved, can be started (no open blocker, not reserved for a person) and is work of its own: epics, sprints and knowledge entries do not count.
+      - The waiting time counts from the last change of the spec, not from its approval: a comment or an edit starts it anew. That delays a finding, it does not lose it. All startable specs count in the number shown.
+      - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
+      - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
+      - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
