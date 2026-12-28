@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T02:26:26.531180208Z
+modified_at: 2026-12-28T02:46:51.157929701Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -156,6 +156,14 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4639 (STORY-HOME-1188) — FAIL. Round 1 full diff reviewed against main cc9709146949c5451c851c39801c3b89469ce899, landed tree 63ede9d5248c952a22d29cb22e6fda83ea65833d. The two intervening commits do not affect these findings. Main reported unsupported for GitLab. The merge-base diff from 199ff5c865c adds the failing GitLab paths. The acceptance findings are eligible for follow-up under the configured tiers. The completing title independently blocks under the partial-completion rule.. No triage reason was given.'
   created_at: 2026-12-28T02:26:26.531173806Z
   modified_at: 2026-12-28T02:26:26.531173806Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba8b-2615-7c81-b228-3308a860edb1
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 74b737523919
+    A reference merge (commit 74b737523919, `(Refs STORY-4639)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-28T02:46:51.157920146Z
+  modified_at: 2026-12-28T02:46:51.157920146Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
