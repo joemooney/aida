@@ -24,8 +24,17 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T17:01:40.034416342Z
+modified_at: 2026-12-28T17:11:54.975572154Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:105a6b33
+- deferred-comment:finding-hash:182cf694
+- deferred-comment:finding-hash:4e99d148
+- deferred-comment:finding-hash:6c8fc058
+- deferred-comment:finding-hash:990a389e
+- deferred-comment:finding-hash:ab902bed
+- deferred-comment:finding-hash:ac53d4a2
+- deferred-comment:finding-hash:ba71c791
 comments:
 - id: 01a2bd0f-68cb-77e1-ab32-61c16984c798
   author: joe
@@ -119,6 +128,102 @@ comments:
   created_at: 2026-12-28T14:31:10.750396294Z
   modified_at: 2026-12-28T14:31:10.750396294Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bda3-1f18-7431-9cbb-761ee6b93c8f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba71c791
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    TASK-4420.accb8691 claims “gets one clear error that names the last release with Postgres support”. With aida --format json --file postgres://host/aida db info or aida --format json db migrate --from yaml --to postgres --output postgres://host/aida, cli_entry.rs:590 runs enforce_json_format_capability before the new checks at 599–614. Neither leaf nor its ancestors have --json. output_policy.rs:81–99 returns “has no JSON projection” without v0.17.0. The same ordering affects db export-git and AIDA_OUTPUT_FORMAT=json. Check the parsed selectors before JSON capability validation, retaining the format gate for other requests. Pinned main d165cc53c already rejected unsupported JSON, so this is a missed new diagnostic.
+  created_at: 2026-12-28T17:11:53.880169388Z
+  modified_at: 2026-12-28T17:11:53.880169388Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-1fae-7b83-b999-b1dfa870a7d1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:182cf694
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    The new POSTGRES_REMOVED guidance in aida-core/src/db/mod.rs:103–106 and docs/advanced/{multi-user-setup.md:18–20,storage-modes.md:120–121} directs users to run v0.17.0 with --file postgres://host/aida. In a clean directory this path is absent and extensionless. At tag v0.17.0 cli_entry.rs:620–637 routes it to Git before create_backend. db_cmd.rs:1024–1055 exports the Git store if opened, potentially empty, or rejects migrate. Neither path reads Postgres. The same routing exists on d165cc53c. Give a tested recovery path such as a named registry entry with the URL and -p in a directory outside distributed projects, and verify the exported count before retiring the database. Quote the placeholder in the diagnostic to avoid shell redirection.
+  created_at: 2026-12-28T17:11:54.030652681Z
+  modified_at: 2026-12-28T17:11:54.030652681Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-2043-7c31-a7f4-f6b9587a4a47
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:105a6b33
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    TASK-4420.accb8691 remains untested for format-only selectors. Every case in aida-cli/tests/task_4420_postgres_refused.rs:144–173 supplies a Postgres output address, and the source example at 133 also supplies a Postgres --file. The address check alone passes the suite with is_pg_format disabled. Exercise each alias on both sides with ordinary local paths, including no --output and a non-URL connection string, and cover unsupported JSON leaves. Count the removal diagnostic once.
+  created_at: 2026-12-28T17:11:54.179655702Z
+  modified_at: 2026-12-28T17:11:54.179655702Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-20d8-78b3-a211-b55e48e75bf0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac53d4a2
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    TASK-4420.ac626002 from the supplied untraced list has only the CI shard command assertion in tests/test_ci_test_shards.py. Add coverage for the removal itself across active manifests, lockfile and public backend surface, excluding historical fixtures. The current assertion would pass if the feature returned to aida-cli-lib.
+  created_at: 2026-12-28T17:11:54.328429930Z
+  modified_at: 2026-12-28T17:11:54.328429930Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-2171-7713-8fdd-4443d7136c65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:990a389e
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    TASK-4420.ac538a21 from the supplied untraced list has no positive CLI migration test in this diff. The core helper cases bypass db_cmd.rs. Exercise both YAML to SQLite and SQLite to YAML through the CLI, including aliases and an existing target, and verify the migrated records.
+  created_at: 2026-12-28T17:11:54.481080726Z
+  modified_at: 2026-12-28T17:11:54.481080726Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-2214-70c3-a111-d5518672fbce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e99d148
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    TASK-4420.ac47debf from the supplied untraced list has no test of the six named user document surfaces. The help golden and link checks would allow renewed Postgres promises. Add a focused documentation check that permits removal notices and historical examples.
+  created_at: 2026-12-28T17:11:54.644444752Z
+  modified_at: 2026-12-28T17:11:54.644444752Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-22b6-7ce2-96f9-6abd260fe1b4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab902bed
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    The active CI workflow still names the removed postgres feature at .github/workflows/ci.yml:1199. Remove the stale feature explanation from the docs-only build comment. This comment predates the PR and does not request the feature.
+  created_at: 2026-12-28T17:11:54.806710619Z
+  modified_at: 2026-12-28T17:11:54.806710619Z
+  session_id: 01a2bd9db75b
+- id: 01a2bda3-235f-7a52-92df-559a8e882e84
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c8fc058
+
+    from-review:TASK-4420
+    Reviewed sha: 892184d9b83f8e037d2c9c9f5f7b0f418e018738
+
+    git diff --check d165cc53c 11a6dbaaa reports a new blank line at EOF in .env.example:9. Remove the leftover separator after the deleted database setting.
+  created_at: 2026-12-28T17:11:54.975568535Z
+  modified_at: 2026-12-28T17:11:54.975568535Z
+  session_id: 01a2bd9db75b
 history:
 - id: 01a2bd10-0aab-7943-a87f-a4f981130730
   author: joe
