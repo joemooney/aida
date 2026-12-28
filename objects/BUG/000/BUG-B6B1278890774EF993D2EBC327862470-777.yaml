@@ -39,12 +39,12 @@ description: |
   - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
   - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
   - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T13:28:44.901431604Z
+modified_at: 2026-12-28T13:43:13.854792806Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -609,6 +609,12 @@ comments:
   modified_at: 2026-12-28T13:28:44.901431604Z
   session_id: 01a2bc7bda0f
   harness_version: codex-cli 0.167.0
+- id: 01a2bce4-14be-7142-82ed-ad5627f52ac8
+  author: aida-publication-done
+  content: Implementer push c5774e34e4cf declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T13:43:13.854792167Z
+  modified_at: 2026-12-28T13:43:13.854792167Z
+  session_id: 01a2bc7bda0f
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
@@ -1253,6 +1259,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bce4-14be-7142-82ed-ad4d40b1614f
+  author: aida-publication-done
+  timestamp: 2026-12-28T13:43:13.854789315Z
+  session_id: 01a2bc7bda0f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
