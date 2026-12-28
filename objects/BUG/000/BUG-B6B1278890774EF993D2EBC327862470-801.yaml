@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582241Z
-modified_at: 2026-12-28T21:42:51.440693892Z
+modified_at: 2026-12-28T23:41:38.561167191Z
 req_type: Bug
 comments:
 - id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
@@ -31,6 +31,25 @@ comments:
   modified_at: 2026-12-28T21:05:29.546523647Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf07-f3d3-7493-af1d-df17decd058e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f883abcd11f7aa8f56c7f5fc946353c370cc01c6 plus the native lane diff. The branch and origin/main shared this base. No untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. queue_cmd/work.rs:7091 binds the lease, and line 8727 marks the completed wait. gate/review_marker.rs:630 uses one snapshot. The built CLI ran two consecutive pickups with and without an inherited caller session. The first attempt exposed a lease/conversation ID mismatch in teardown. Using the lease for teardown allowed the second start. The replacement, recorded-verdict, legacy-format, unwaited-reviewer and under-review tests passed.
+
+    AC2: N/A. Provider filtering is slice 2.
+
+    AC3: [evidence: behavioral-test] PASS. review_watch.rs:2551 and :2566 report holder and timing. queue_cmd/work.rs:6719 uses registered code 44. The built program refused the manual claim, live process and reservation. The watch child's combined log kept the exact final line and exit 0.
+
+    Probes covered exact case and whitespace, unknown or duplicate fields, empty and competing claims, foreign hosts, wrong PR, changed heads, malformed PID evidence, live workers and missing wait evidence. The canonical byte check protects the PR and literal PID when the lenient parser defaults to zero. The watch flag affects the refusal response only. Pickup still goes through the existing admission checks. No new approval, merge or grant path. No existing test was removed or ignored. The BUG-2913 assertion now checks the old line for a watch child and the new hand diagnostic separately. No changed contract blocks.
+
+    All seven single faults failed their named tests. The patch matched after restoration. A later Linux cfg on the shell fixture cleared the portability ratchet. Residual limits include the existing read-to-unlink race and killed launchers retaining claims. The isolated sandbox preflight failure was ForeignNamespace in the native Codex test. Final runs passed 3 library and 10 CLI tests. The build, 50 fast gates and 58 CI guard tests passed. The broader suite passed 502 with the single sandbox failure.
+  created_at: 2026-12-28T23:41:38.561167191Z
+  modified_at: 2026-12-28T23:41:38.561167191Z
+  session_id: 01a2be9add3b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
