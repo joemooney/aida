@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T11:43:48.634390538Z
+modified_at: 2026-12-28T11:44:16.345288711Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -54,6 +54,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3061-ship-says-why` at head `99dac902a7d73560f499227987e89dcfd445c36b`.'
   created_at: 2026-12-28T11:43:12.206870437Z
   modified_at: 2026-12-28T11:43:12.206870437Z
+  session_id: 01a2bbcfec8c
+- id: 01a2bc77-2bd9-7af3-b16d-79a2a57470bd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3061-ship-says-why` at head `unavailable`.'
+  created_at: 2026-12-28T11:44:16.345283203Z
+  modified_at: 2026-12-28T11:44:16.345283203Z
   session_id: 01a2bbcfec8c
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
