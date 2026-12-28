@@ -1,14 +1,7 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-28T21:51:58.329142687Z
+last_run: 2026-12-28T23:15:06.324569551Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 2h13m old: Scheduled check failed: disk-headroom-guard; advisor: unread [request] from schedule, 106m old: Scheduled check failed: disk-headroom-guard; advisor: unread [request] from review-watch, 96m old: PR-6697: ready to ship after its branch is updated; advisor: unread [request] from schedule, 82m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 69m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 69m old: Scheduled check failed: disk-headroom-guard'
-due_since: 2026-12-28T23:14:22.055128769Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-28T23:14:22Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 2h13m old: Scheduled check failed: disk-headroom-guard; advisor: unread [request] from schedule, 106m old: Scheduled check failed: disk-headroom-guard; advisor: unread [request] from review-watch, 96m old: PR-6697: ready to ship after its branch is updated; advisor: unread [request] from schedule, 82m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 69m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 69m old: Scheduled check failed: disk-headroom-guard'
