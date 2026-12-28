@@ -1,5 +1,6 @@
 id: 01a2bb77-fb68-7fd2-a92c-02e49c51b6ea
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-787
+agreed_id: STORY-4649
 title: 'Review PR-6668: [AI:codex] feat(watch): filter wakes by seat (Refs STORY-4638)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bb19`) for branch `story-home-1189-watch-seat`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T07:07:04.052360441Z
   session_id: 01a2bb19ee34
+  changes: []
+- id: 01a2bb7b-97fd-7872-9293-eaaa5bbc04b6
+  author: joe
+  timestamp: 2026-12-28T07:09:28.957265345Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 14cd921ba669b856051135793d1ab91fffd6d287
