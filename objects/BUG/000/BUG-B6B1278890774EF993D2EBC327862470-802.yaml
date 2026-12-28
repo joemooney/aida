@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:18:21.072078442Z
+modified_at: 2026-12-28T22:18:50.527430372Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -70,6 +70,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3079-push-race` at head `76d5433abccc7b1dcad815c9145e215897ed5d39`.'
   created_at: 2026-12-28T22:18:21.072074180Z
   modified_at: 2026-12-28T22:18:21.072074180Z
+  session_id: 01a2be74942c
+- id: 01a2bebc-231f-7361-997c-a32ad709cfa6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3079-push-race` at head `unavailable`.'
+  created_at: 2026-12-28T22:18:50.527422319Z
+  modified_at: 2026-12-28T22:18:50.527422319Z
   session_id: 01a2be74942c
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
