@@ -568,6 +568,10 @@ fn confirm_write(write: bool, json: bool, ask: &mut dyn FnMut() -> Result<bool>)
     ask()
 }
 
+/// Said before the separate question, because this report never commits.
+// trace:BUG-3065 | ai:claude
+const ONLY_WRITES: &str = "  This command only writes .aida/config.toml, it does not commit. The setting takes effect once you have committed it on the default branch.\n";
+
 /// The real prompt: only at a terminal, defaulting to No.
 fn ask_at_terminal(terminal: bool, prompt: &str, default_yes: bool) -> Result<bool> {
     if !terminal {
@@ -615,7 +619,9 @@ fn run_report_allowlists_with(
     if !edits.is_empty() && confirm_write(write, json, ask)? {
         // trace:BUG-3065 | ai:codex
         if let Some(i) = edits.iter().position(|e| needs_consent(e.file, e.key)) {
-            if json || !ask_native(crate::vendors::native_setup::PROMPT, false)? {
+            // The shared question speaks of committing, as `aida init` does.
+            let question = format!("{ONLY_WRITES}{}", crate::vendors::native_setup::PROMPT);
+            if json || !ask_native(&question, false)? {
                 let e = edits.remove(i);
                 let omitted = serde_json::json!({"file": e.file, "key": e.key, "reason": LEFT_OUT});
                 report.left_out.push(omitted);
