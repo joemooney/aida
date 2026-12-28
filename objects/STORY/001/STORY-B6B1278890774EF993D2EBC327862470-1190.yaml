@@ -1,0 +1,40 @@
+id: 01a2bb2c-ac4b-7460-b3ed-09a34d28f532
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1190
+title: New specs use only reserved global numbers, and only the global number is shown
+description: |
+  ORIGIN (person, 2026-12-27 22:42): show only the global number of a spec, and use only reserved global numbers for new specs, even if that leaves gaps, instead of a second local number.
+
+  Counted on 2026-12-27 in this store: 11,333 specs; 5,624 carry a global AND a local number. In only 9 of them both numbers are the same. In the other 5,615 the bare local number usually belongs to a DIFFERENT spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
+
+  Why two numbers still show up: when a reserved block has no free number left, `aida add` gives the spec a local ID only (BUG-3068 is one such case), and the global number arrives later, at a sync. Until then people and agents use the local name, and it stays in briefs, comments and commits.
+
+  ## Acceptance Criteria
+  - [ ] A new spec gets its global number at filing. A block is refilled before it runs out, when a hub can be reached; gaps are fine.
+  - [ ] Only without a hub AND without a reserved number does a spec get a local ID; the next sync gives it a global number, and `aida add` says so in one line.
+  - [ ] Wherever a spec with a global number is shown (list, show, add, comments, mail, errors), only that number appears. The local one shows only in the full view.
+  - [ ] Every old local ID is still accepted as input and leads to its own spec.
+  - [ ] No number is ever given to a second spec.
+
+  ## Limits, chosen on purpose
+  - Old local numbers are not released: commits, comments and trace lines name them.
+  - Object files are not renamed; the internal ID stays as it is.
+  - Other nodes keep their own reserved blocks.
+  - Starts after BUG-3068. The sketch comes first: where blocks are claimed, what happens when two machines claim at once.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T05:43:16.811920319Z
+modified_at: 2026-12-28T05:43:16.811920319Z
+req_type: Story
+tags:
+- ids
+- ux
+filed_at:
+  code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 17e59cd04a3
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
