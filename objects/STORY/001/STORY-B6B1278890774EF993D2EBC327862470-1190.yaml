@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T11:42:49.606278907Z
+modified_at: 2026-12-28T12:46:26.574999308Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:976af156
@@ -178,6 +178,23 @@ comments:
     A reference merge (commit dcf29f16302c, `(Refs STORY-4648)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T11:14:09.077723478Z
   modified_at: 2026-12-28T11:14:09.077723478Z
+- id: 01a2bcb0-593f-7d73-bec6-2345cbe54e20
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a825dba8299eb1336f703c8771c2eb3ec6aa53ac and native pending diff. The origin/main merge-base diff was empty and there were no untracked additions.
+
+    AC1 and AC5: N/A for slice 2. The slice covers refill and the two follow-up corrections.
+    AC2: [evidence: behavioral-test] db_block.rs:1086,1486 and requirements_cli.rs:3332. story_4648_refill_exhausted_block checks configured size, the hub, first number and notice. The pre-existing threshold branch still propagates non-pool failures.
+    AC3: [evidence: behavioral-test] requirements_cli.rs:3352,3613 and db_block.rs:1589. story_4648_refill_offline_and_disabled checks the sole warning, local ID, ledger and log. story_4648_refill_blocks_only checks refusal, unchanged objects and the committed pointer twice.
+    AC4: [evidence: behavioral-test] story_4648_refill_one_clone and story_4648_refill_competing_claims exercise simultaneous local adds and forced rejection on a shared hub. The retry checks active blocks again. story_4648_refill_skips_occupied_and_respects_ceiling exercises occupied numbers and a refused range.
+    Follow-ups: [evidence: behavioral-test] doctor_backfill_agreed.rs:210 and allocation_lineage.rs:450. story_4648_refill_backfill_pending_type exercises a lowercase hex node ID and shared reservation. story_4648_refill_pool_ceiling checks the last valid number and the spent pool. The delegated CLI fixture verifies local fallback.
+
+    Probes: compared exact claim subject pairs and case-insensitive type matching, checked whitespace-only agreed IDs, existing ledger formats, zero/one/multiple blocks and mixed-case local IDs. Checked old pointers, competing writers, failed pushes and the maximum endpoint. The fixture now distinguishes two machines from two adds on one clone. The store-writer entry covers the pointer-only commit under the existing locks. Existing allocation authority checks and the remote-ancestor safeguard apply. No grant or gate changes. The negative runs caught every requested guard. Remaining limits include the add that discovers exhaustion under the store lock and the separate unbounded ls-remote probe.
+  created_at: 2026-12-28T12:46:26.574999308Z
+  modified_at: 2026-12-28T12:46:26.574999308Z
+  session_id: 01a2bc750ed3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
