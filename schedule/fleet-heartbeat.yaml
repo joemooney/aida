@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 3 lanes alive on dell1, imac and dell1 disks ok, main green, 6665 approved
+due_since: 2026-12-28T07:53:59.661437242Z
+due_reason: every 1h
