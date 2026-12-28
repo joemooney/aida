@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T09:05:31.243767555Z
+modified_at: 2026-12-28T09:56:12.855026986Z
 req_type: Bug
 comments:
 - id: 01a2bbc0-b46b-7d00-a64e-eb4e197b3384
@@ -94,6 +94,13 @@ comments:
   created_at: 2026-12-28T09:05:31.243763938Z
   modified_at: 2026-12-28T09:05:31.243763938Z
   session_id: 01a2bbe332c4
+- id: 01a2bc14-3cff-7590-ba3f-a6052ce7ec13
+  author: joe
+  content: 'Advisor ruling: PR 6673: advisor ordered round 2 at 01:45 and signed the brief; codex provider filter, so a Claude lane'
+  created_at: 2026-12-28T09:56:12.671707193Z
+  modified_at: 2026-12-28T09:56:12.671707193Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
