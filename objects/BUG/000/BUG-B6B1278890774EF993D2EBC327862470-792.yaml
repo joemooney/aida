@@ -39,8 +39,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T12:46:25.498090680Z
+modified_at: 2026-12-28T12:50:01.322570786Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0b4e9051
 relationships:
 - rel_type:
     custom: implemented-by
@@ -84,6 +86,18 @@ comments:
   created_at: 2026-12-28T12:46:25.498086977Z
   modified_at: 2026-12-28T12:46:25.498086977Z
   session_id: 01a2bc3abfbe
+- id: 01a2bcb3-5dea-75f0-8e4c-f55bfd632ad2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b4e9051
+
+    from-review:BUG-3069
+    Reviewed sha: 4fc3b2a515aa39e6d27e3cecae5aa02d2653eeff
+
+    BUG-3069 is Done according to aida show. If the PR remains partial, ask the advisor to restore in-progress before landing so BUG-2696 reconciliation cannot complete it from a Refs commit.
+  created_at: 2026-12-28T12:50:01.322556219Z
+  modified_at: 2026-12-28T12:50:01.322556219Z
+  session_id: 01a2bcb02c9a
 history:
 - id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
   author: aida-session-start
