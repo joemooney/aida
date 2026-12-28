@@ -27,6 +27,8 @@ feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
 modified_at: 2026-12-28T11:44:16.345288711Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1399a9fa
 relationships:
 - rel_type:
     custom: implemented-by
@@ -43,6 +45,18 @@ comments:
   modified_at: 2026-12-28T11:33:27.590593439Z
   session_id: 01a2bbcfec8c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bc73-36a8-7a23-91d1-1e1e89b72f2f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1399a9fa
+
+    from-review:BUG-3061
+    Reviewed sha: 99dac902a7d73560f499227987e89dcfd445c36b
+
+    BUG-3061.ac274171 requires “A test starts from the command line, with a mandate and a change that adds a binary file: the output names the file; the change stays open.” In story_1917_dispatch_flow_schedule_tests.rs:3666–3692,3734–3752 the active-mandate binary case calls pr_ship_with_method_and_dispatch_ctx with hand-built arguments and an injected ReviewPrSubject. aida-testkit/src/test_env.rs:318–370 starts the current libtest executable, not aida. A broken CLI dispatch could still pass this test. Add a command-line regression invoking aida pr ship against the fixture and assert the refusal, filename and zero merges. aida-cli/tests/task_1287_label_only_merge_hold.rs:234–264 shows the binary invocation outside the gate dependency ratchet.
+  created_at: 2026-12-28T11:39:56.968268656Z
+  modified_at: 2026-12-28T11:39:56.968268656Z
+  session_id: 01a2bc70985d
 - id: 01a2bc75-3be0-7220-99c4-c6949f3237e6
   author: aida-publication-done
   content: Implementer push 99dac902a7d7 declared this spec complete for its scope; Done until it lands.
