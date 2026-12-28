@@ -28,6 +28,25 @@ created_at: 2026-12-28T00:01:23.901321673Z
 modified_at: 2026-12-28T04:19:32.917209146Z
 req_type: Bug
 comments:
+- id: 01a2babe-b13d-7e21-af2f-b17b2a9233b4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 74b737523919 and the pending native worktree diff. The merge-base diff was empty before these edits. No untracked additions.
+
+    AC1 [evidence: behavioral-test] init_allowlist_report.rs:616-634 and bug_3065_cli_pipes_and_repeat verify both text inputs, ordinary writes, the notice and the repeat with identical files.
+    AC2 [evidence: behavioral-test] bug_3065_separate_answer_precedes_all_writes and bug_3065_terminal_reader_defaults_to_no cover both write paths, prompt text, default, error and order.
+    AC3 [evidence: behavioral-test] bug_3065_existing_values_and_inline_tables exercises existing native and aida plus the existing writer refusal for a missing key in an inline table.
+    AC4 [evidence: behavioral-test] Partial. The handler serializes left_out and dry_run as verified by bug_3065_json_never_asks_even_when_writing. The CLI refuses --format json before dispatch in output_policy.rs:81-99. The command-level JSON requirement is open beyond the two allowed program files.
+    AC5 [evidence: behavioral-test] bug_3065_cli_pipes_and_repeat uses the built binary and plain pipes. The JSON invocation exits 1 with the pre-dispatch refusal.
+
+    The planner deduplicates by file and key, compares hosts case-insensitively, and filters existing scalars. The new match shares the exact key and config path with the vendor descriptor. I checked TOML inline tables and comments, JSON field presence and repeat writes, empty input and piped y. There is at most one candidate after planning. The sole write path checks consent before either file is touched. The user-facing recovery command is a fixed string. The change adds no launch authority or contract changes. Existing writer limits apply to concurrent changes. No tests were deleted or ignored. The setup guide now records the CLI JSON limitation.
+
+    Final targeted run passed all six tests. The BUG-2513 fixture at line 39 failed twice on the read-only checkout. All 50 fast gates passed.
+  created_at: 2026-12-28T03:43:09.002185063Z
+  modified_at: 2026-12-28T03:43:09.002185063Z
+  session_id: 01a2ba7ae68a
+  harness_version: codex-cli 0.167.0
 - id: 01a2bae0-04fb-72f2-8c53-84c862fb9a2a
   author: joe
   content: 'Criterion 4 changed before the push (21:22): the old wording asked for JSON output from the command line, which aida init does not have. The report value and its JSON form are what is tested.'
