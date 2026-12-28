@@ -19,12 +19,12 @@ description: |
 
   ## Limit
   Data that still lies in a Postgres database must be exported with the last release that has the support.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T17:11:54.975572154Z
+modified_at: 2026-12-28T17:12:13.339710542Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105a6b33
@@ -224,6 +224,12 @@ comments:
   created_at: 2026-12-28T17:11:54.975568535Z
   modified_at: 2026-12-28T17:11:54.975568535Z
   session_id: 01a2bd9db75b
+- id: 01a2bda3-6c55-7ab2-a74e-b92b3fefe1fe
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T17:12:13.653197377Z
+  modified_at: 2026-12-28T17:12:13.653197377Z
+  session_id: 01a2bd9db75b
 history:
 - id: 01a2bd10-0aab-7943-a87f-a4f981130730
   author: joe
@@ -273,6 +279,14 @@ history:
 
       ## Limit
       Data that still lies in a Postgres database must be exported with the last release that has the support.
+- id: 01a2bda3-6c55-7ab2-a74e-b91070c41a61
+  author: aida-orchestrator
+  timestamp: 2026-12-28T17:12:13.653194955Z
+  session_id: 01a2bd9db75b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
@@ -281,3 +295,19 @@ filed_at:
   aida_build_sha: e02aaa3a52e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 • TASK-4420 • Request changes. The refusal misses the release name for JSON requests and the PR claims completion. CI pending at review time. Source review only. Reviewed all 1,229,874 bytes across 45 files against main d165cc53c752a238cbc5f1e2dc013fa6c805773c and landed tree 11a6dbaaa63f98d10f8ca265095e8ef22f7fdb41. Merge base ce9ef17cf4523c154b69f11c2657d996c3a7685d. The intervening node.rs change affects counters, whereas the PR edits a deployment comment. No finding depends on it.
+
+    ⚠️ PARTIAL TASK-b6b1278890774ef993d2ebc327862470-2208.ac626002 — verified by the landed Cargo manifests, Cargo.lock, deleted backend and schema, db/mod.rs, db/traits.rs, db/migration.rs, db_cmd.rs and the CI shard assertion. The active build has no Postgres feature or dependencies. A CI comment still names the feature.
+    ⚠️ PARTIAL TASK-b6b1278890774ef993d2ebc327862470-2208.ac538a21 — verified by the unchanged YAML/SQLite dispatch, aliases, output and overwrite checks in db_cmd.rs and the existing core cases in cargo test -p aida-core db::migration::tests. Positive CLI coverage is missing.
+    ❌ FAIL TASK-b6b1278890774ef993d2ebc327862470-2208.accb8691 — unverified. The new checks in cargo test -p aida-cli --test task_4420_postgres_refused and cargo test -p aida-core a_registry_entry_with_a_postgres_address_is_refused_without_echoing_it cover ordinary refusals. The JSON gate preempts the versioned error for db migrate, db info and db export-git. The suggested v0.17.0 command can select Git.
+    ⚠️ PARTIAL TASK-b6b1278890774ef993d2ebc327862470-2208.ac47debf — verified by reading WHY-AIDA, storage-modes, multi-user-setup, admin-guide, docs/cli and OVERVIEW. These pages no longer promise support. The two new export examples need correction.
+
+    The supplied untraced list covers all four rows. Follow-ups cover recovery instructions, missing positive and independent tests, the stale workflow comment and trailing blank line.
+  recovery_hint: address the review findings, move TASK-4420 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T17:12:13.339710542Z
