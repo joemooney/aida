@@ -71,6 +71,9 @@ fn bug_3067_only_matching_file_keys_suppress_notice() {
     }
     fs::write(&config, trust(&path.with_extension("json.bak"))).unwrap();
     assert!(probe().is_some());
+    let sibling = root.join(".codex/hooks.json:archive/.codex/hooks.json");
+    fs::write(&config, trust(&sibling)).unwrap();
+    assert!(probe().is_some());
     let mut entries = String::from("[hooks.state]\n");
     for i in 0..1000 {
         entries.push_str(&format!(
@@ -82,6 +85,34 @@ fn bug_3067_only_matching_file_keys_suppress_notice() {
     entries.push_str(trust(&path).strip_prefix("[hooks.state]\n").unwrap());
     fs::write(&config, entries).unwrap();
     assert!(probe().is_none());
+}
+
+/// A linked configuration is read; a pipe nobody writes to is not waited for.
+// trace:BUG-3067 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3067_config_may_be_a_link_but_not_a_pipe() {
+    let (dir, env) = fixture();
+    let root = dir.path().to_path_buf();
+    fs::create_dir(root.join(".codex")).unwrap();
+    let path = root.join(".codex/hooks.json");
+    fs::write(&path, HOOKS).unwrap();
+    let config = root.join("home/.codex/config.toml");
+    fs::remove_file(&config).unwrap();
+    std::os::unix::fs::symlink(root.join("dotfiles.toml"), &config).unwrap();
+    fs::write(root.join("dotfiles.toml"), "").unwrap();
+    assert!(codex_hook_trust(&env, &root, None).is_some());
+    fs::write(root.join("dotfiles.toml"), trust(&path)).unwrap();
+    assert!(codex_hook_trust(&env, &root, None).is_none());
+    fs::remove_file(root.join("dotfiles.toml")).unwrap();
+    let made = Command::new("mkfifo")
+        .arg(root.join("dotfiles.toml"))
+        .status();
+    assert!(made.unwrap().success());
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(codex_hook_trust(&env, &root, None)));
+    let answer = rx.recv_timeout(std::time::Duration::from_secs(20));
+    assert_eq!(answer.expect("the probe waits for a pipe"), None);
 }
 
 #[cfg(unix)]
