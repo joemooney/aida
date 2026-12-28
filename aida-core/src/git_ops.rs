@@ -8607,18 +8607,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     let registry_dir = store_path.join("registry");
 
     let counters_path = registry_dir.join("agreed_counters.toml");
-
-    // Load counters. Reader can race a concurrent merge-gate writer
-    // mid-`write_atomic`; on Windows that surfaces as a transient
-    // PermissionDenied/NotFound from `CreateFile`. Retry through
-    // `read_atomic` so the gate never fails to read its own state.
-    // trace:TASK-346 | ai:claude
-    let mut counters = if counters_path.exists() {
-        let content = crate::read_atomic(&counters_path)?;
-        toml::from_str::<AgreedCounters>(&content).unwrap_or_default()
-    } else {
-        AgreedCounters::default()
-    };
+    let mut counters = AgreedCounters::default();
 
     // Find all objects without an agreed_id
     let files = object_store::list_objects(&objects_root)?;
@@ -8675,6 +8664,10 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
 
     // trace:STORY-4648 | ai:codex — jump reservations once, before any writes.
     if !pending.is_empty() {
+        // Read through `read_atomic` (TASK-346); a damaged file refuses
+        // here, before any write, rather than counting as empty.
+        // trace:STORY-4648 | ai:claude
+        counters = AgreedCounters::load(store_path)?;
         crate::node::BlockRegistry::load(&registry_dir.join("blocks.yaml"))
             .context("cannot read registry/blocks.yaml")?
             .raise_floors(&mut floors);
@@ -8686,8 +8679,11 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     let mut assignments = Vec::new();
     for (spec_id, req) in &mut pending {
         let type_prefix = req.req_type.default_prefix();
+        let seen = counters.highest(type_prefix); // trace:STORY-4648 | ai:claude
         let counter = counters.counters.entry(type_prefix.to_owned()).or_default();
-        *counter = (*counter).max(u32::try_from(floors[type_prefix])?);
+        *counter = (*counter)
+            .max(seen)
+            .max(u32::try_from(floors[type_prefix])?);
         let mut next = || {
             *counter = counter
                 .checked_add(1)
@@ -10103,6 +10099,48 @@ mod tests {
             assert!(error.contains(reason), "{error}");
             assert_eq!(head_sha(dir.path()).unwrap(), head);
             assert!(!has_changes(dir.path()).unwrap());
+        }
+    }
+
+    /// A damaged counters file stops the gate only when a spec waits for a
+    /// number, before any write; with nothing pending it changes nothing.
+    /// After the repair the gate numbers above the higher of two keys.
+    // trace:STORY-4648 | ai:claude
+    #[test]
+    fn story_4648_floor_gate_refuses_damaged_counters() {
+        let counters = "registry/agreed_counters.toml";
+        let damaged = [
+            "STORY = [",
+            "STORY = \"many\"",
+            "STORY = -1",
+            "<<<<<<< HEAD\nSTORY = 3300\n=======\nSTORY = 3301\n>>>>>>> theirs\n",
+        ];
+        for text in damaged {
+            for ids in [&["STORY-3301"][..], &[LOCAL_STORY]] {
+                let dir = story_4648_store("blocks: []", "pools: []", ids);
+                std::fs::write(dir.path().join(counters), text).unwrap();
+                add(dir.path(), &[counters]).unwrap();
+                commit(dir.path(), "damage").unwrap();
+                let head = head_sha(dir.path()).unwrap();
+                let result = merge_gate(dir.path());
+                if ids == [LOCAL_STORY] {
+                    let err = result.unwrap_err().to_string();
+                    assert!(err.contains("agreed_counters.toml"), "{err}");
+                    assert!(err.contains("history") && !err.contains("delete"));
+                } else {
+                    assert!(result.unwrap().is_empty(), "{text:?}");
+                }
+                let now = std::fs::read_to_string(dir.path().join(counters)).unwrap();
+                assert_eq!(now, text);
+                assert_eq!(head_sha(dir.path()).unwrap(), head);
+                assert!(!has_changes(dir.path()).unwrap());
+                if ids == [LOCAL_STORY] {
+                    std::fs::write(dir.path().join(counters), "story = 3400\nSTORY = 3300")
+                        .unwrap();
+                    let ids: Vec<_> = merge_gate(dir.path()).unwrap();
+                    assert_eq!(ids, [(LOCAL_STORY.to_string(), "STORY-3401".into())]);
+                }
+            }
         }
     }
 

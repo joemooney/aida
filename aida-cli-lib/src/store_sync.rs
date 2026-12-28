@@ -788,29 +788,14 @@ pub(crate) fn detect_distributed_store_from(start: &std::path::Path) -> Option<s
 ///      `registry/agreed_counters.toml`. Returns 0 when the file doesn't exist
 ///      or the type has no entry — both mean "no ids issued yet for this type".
 ///      Used as the floor when claiming a new block so the block doesn't
-///      overlap with already-issued agreed-ids.
+///      overlap with already-issued agreed-ids. A damaged file refuses.
 ///      trace:FR-1-073 | ai:claude
-pub(crate) fn read_agreed_counter(store_path: &std::path::Path, type_prefix: &str) -> u32 {
-    let path = store_path.join("registry").join("agreed_counters.toml");
-    let Ok(content) = std::fs::read_to_string(&path) else {
-        return 0;
-    };
-    let prefix_upper = type_prefix.to_uppercase();
-    for raw in content.lines() {
-        let line = raw.trim();
-        if line.starts_with('#') || line.is_empty() {
-            continue;
-        }
-        let mut parts = line.splitn(2, '=');
-        let (key, val) = match (parts.next(), parts.next()) {
-            (Some(k), Some(v)) => (k.trim().trim_matches('"'), v.trim()),
-            _ => continue,
-        };
-        if key.eq_ignore_ascii_case(&prefix_upper) {
-            return val.parse::<u32>().unwrap_or(0);
-        }
-    }
-    0
+pub(crate) fn read_agreed_counter(
+    store_path: &std::path::Path,
+    type_prefix: &str,
+) -> anyhow::Result<u32> {
+    // trace:STORY-4648 | ai:claude
+    Ok(aida_core::node::AgreedCounters::load(store_path)?.highest(type_prefix))
 }
 
 pub(crate) fn read_id_format_policy(project_dir: &std::path::Path) -> aida_core::IdFormatPolicy {
