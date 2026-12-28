@@ -2250,3 +2250,65 @@ fn bug_3054_start() {
     assert!(source.find("attempt.started(pid)").unwrap() < start);
     assert!(source.find("stamp_lease_active_pid_at(").unwrap() < start);
 }
+
+// trace:BUG-3054 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_drain_logs_only_the_implementer_without_a_job_runner() {
+    use crate::session::{contained_cwd_seam, run_vendor_headless_to_exit, HeadlessVendor};
+    use std::fs;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = Fixture::new("b3054drain01");
+    let _cwd = contained_cwd_seam::pin(&fx.project);
+    let mock = fx.path("vendor");
+    crate::test_exec::write_executable(
+        &mock,
+        "#!/bin/sh\nread -r pid comm state parent group rest < /proc/$$/stat\necho \"$pid $group\"\n",
+    );
+    let home = fx.path("home");
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("HOME", home.to_str()),
+        ("AIDA_HOME", home.to_str()),
+        ("AIDA_AGENT_CMD", mock.to_str()),
+        ("AIDA_CONTAINED", None),
+        ("AIDA_OS_WRAP", None),
+    ]);
+    let child = fx.path("child.jsonl");
+    let log = fx.project.join(".aida/signals.log");
+    let run = |seat| {
+        let status = run_vendor_headless_to_exit(
+            Some(&fx.project),
+            HeadlessVendor::Claude,
+            "go",
+            "019e0000-0000-7000-8000-000000003054",
+            &child,
+            &Default::default(),
+            false,
+            None,
+            seat,
+            &crate::gate::seat_authority::HeadlessChildGrant::Baseline {
+                cause: "test".into(),
+            },
+            None,
+            false,
+            None,
+        )
+        .unwrap();
+        assert!(status.success());
+        fs::read_to_string(&child).unwrap()
+    };
+    let output = run("implementer");
+    let (pid, group) = output.trim().split_once(' ').unwrap();
+    let body = fs::read_to_string(&log).unwrap();
+    let lines: Vec<_> = body.lines().collect();
+    assert_eq!(lines.len(), 1, "{body}");
+    let fields: Vec<_> = lines[0].split_whitespace().collect();
+    assert_eq!(fields[1], format!("pgid={group}"));
+    assert_eq!(fields[2], pid);
+    assert_eq!(fields[4], "lane-start");
+    run("reviewer");
+    assert_eq!(fs::read_to_string(log).unwrap(), body);
+}

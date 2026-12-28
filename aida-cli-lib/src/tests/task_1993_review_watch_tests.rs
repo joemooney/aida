@@ -2756,7 +2756,7 @@ fn task1993_queue_work_records_the_reviewer_it_launches() {
     let mut cmd = Command::new("/bin/sh");
     cmd.args(["-c", "echo $$ > \"$1\"; exit 0", "reviewer"])
         .arg(&pid_file);
-    let status = reviewer_status_on_spawn(&mut cmd, || {
+    let status = reviewer_status_on_spawn(&mut cmd, |_| {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
         loop {
             let zombie = std::fs::read_to_string(&pid_file)
