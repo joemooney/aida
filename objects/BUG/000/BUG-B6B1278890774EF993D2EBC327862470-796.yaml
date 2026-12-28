@@ -11,9 +11,9 @@ description: |
   Cause: `check_invocation` in aida-cli-lib/src/docs_sweep.rs walks only the tree of built-in commands. An unknown FIRST word returns `UnknownSubcommand` with the nearest built-in name; nobody asks whether an extension `aida-<name>` exists.
 
   ## Acceptance
-  - [ ] An unknown first word that the normal call would start as an extension (also the form `aida-<name>-<sub>`) is no finding. The sweep uses the same lookup as the real call and starts no program.
-  - [ ] An unknown first word without an extension stays a finding, as today; so does an unknown subcommand or flag of a built-in command.
-  - [ ] The automatic correction never replaces the first word of a command by a similar name on its own; it is only named as a proposal.
+  - [x] An unknown first word that the normal call would start as an extension (also the form `aida-<name>-<sub>`) is no finding. The sweep uses the same lookup as the real call and starts no program.
+  - [x] An unknown first word without an extension stays a finding, as today; so does an unknown subcommand or flag of a built-in command.
+  - [x] The automatic correction never replaces the first word of a command by a similar name on its own; it is only named as a proposal.
 
   ## Limit
   On a machine without the extension the call is still reported.
@@ -90,6 +90,43 @@ history:
   timestamp: 2026-12-28T18:24:55.612349992Z
   session_id: 01a2bd6d6361
   changes: []
+- id: 01a2bde6-9a97-7ae0-92d9-134eea7bade5
+  author: joe
+  timestamp: 2026-12-28T18:25:36.407423046Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 07:42): report from another project that uses extension commands.
+
+      ## What happens
+      `aida docs sweep` reports a call of an extension command in a README as a stale command, although the command works. For one of them it proposes a built-in command with a similar name that does something else (it proposes `aida del` for `aida desk`). Following the proposal would damage the document.
+
+      Cause: `check_invocation` in aida-cli-lib/src/docs_sweep.rs walks only the tree of built-in commands. An unknown FIRST word returns `UnknownSubcommand` with the nearest built-in name; nobody asks whether an extension `aida-<name>` exists.
+
+      ## Acceptance
+      - [ ] An unknown first word that the normal call would start as an extension (also the form `aida-<name>-<sub>`) is no finding. The sweep uses the same lookup as the real call and starts no program.
+      - [ ] An unknown first word without an extension stays a finding, as today; so does an unknown subcommand or flag of a built-in command.
+      - [ ] The automatic correction never replaces the first word of a command by a similar name on its own; it is only named as a proposal.
+
+      ## Limit
+      On a machine without the extension the call is still reported.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 07:42): report from another project that uses extension commands.
+
+      ## What happens
+      `aida docs sweep` reports a call of an extension command in a README as a stale command, although the command works. For one of them it proposes a built-in command with a similar name that does something else (it proposes `aida del` for `aida desk`). Following the proposal would damage the document.
+
+      Cause: `check_invocation` in aida-cli-lib/src/docs_sweep.rs walks only the tree of built-in commands. An unknown FIRST word returns `UnknownSubcommand` with the nearest built-in name; nobody asks whether an extension `aida-<name>` exists.
+
+      ## Acceptance
+      - [x] An unknown first word that the normal call would start as an extension (also the form `aida-<name>-<sub>`) is no finding. The sweep uses the same lookup as the real call and starts no program.
+      - [x] An unknown first word without an extension stays a finding, as today; so does an unknown subcommand or flag of a built-in command.
+      - [x] The automatic correction never replaces the first word of a command by a similar name on its own; it is only named as a proposal.
+
+      ## Limit
+      On a machine without the extension the call is still reported.
 filed_at:
   code_sha: 1024bdc77ea2bc3551ce15a60055864359beef6b
   branch: main
