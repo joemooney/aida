@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T12:31:46.145226627Z
+modified_at: 2026-12-28T12:33:28.611517789Z
 req_type: Story
 tags:
 - architecture
@@ -2620,6 +2620,38 @@ comments:
     A reference merge (commit a7ec28afca64, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T12:31:46.145199471Z
   modified_at: 2026-12-28T12:31:46.145199471Z
+- id: 01a2bca4-3b0d-78c2-8739-3eb21f5a4ca3
+  author: joe
+  content: |
+    Sketch for slice C (the last of this wave): the dead global `-s/--server` and `aida user-guide`.
+
+    **What goes**
+    1. `--server` (`aida-cmdkit/src/cmdkit.rs`, global field `server: Option<String>`, help text "No longer used by AIDA; accepted so that old scripts do not fail.").
+       - The only read is `cli_entry.rs`, which copies `AIDA_SERVER` into the field when the flag is absent, and nothing reads it after that.
+       - Both the flag and that `AIDA_SERVER` fallback go. An old script that still passes `-s` then gets clap's normal "unexpected argument" error.
+       - `AIDA_SERVER` leaves the environment-variable docs if it is listed there.
+    2. `aida user-guide [--dark]`: `open_user_guide`, `UserGuideArgs` and `run_user_guide` in `help.rs`, its registry entry, and its line in the tiered help list.
+       - Also `docs/user-guide.html` and `docs/user-guide-dark.html`: the old v0.1.0 guide, whose Markdown source is already retired.
+       - Also the HTML step for them in `helper/generate-docs.sh`, and the two lines about them in the `aida-docs` skill template, followed by `make sync-templates`.
+
+    **Evidence**
+    - The usage log, about 3.5M calls since 2026-05-14, has no `aida user-guide` call; the one hit is a search for the word.
+    - No repository script, hook, README or website page links the two HTML files. The only mentions are `CHANGELOG.md`, which stays as history, and the dated `docs/archive/2026-10-cleanup` inventory, which stays too.
+    - No caller passes `--server` or sets `AIDA_SERVER`; the iMac usage log does not record flags.
+
+    **Gates**
+    - Help golden regenerated.
+    - Policy-table rows for `user-guide`, and the store-writer row if one exists.
+    - Showcase family and route counts recomputed from the data.
+    - Ratchet set for any deleted test names.
+    - `check-ci-fast` on the iMac.
+    - Each hand-started compile on dell1 goes behind `lane-limit` and waits for at least 16 GB free.
+
+    **Size:** one small PR, Refs STORY-3962. It is not an architecture change; it removes two dead surfaces.
+  created_at: 2026-12-28T12:33:28.611517789Z
+  modified_at: 2026-12-28T12:33:28.611517789Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
