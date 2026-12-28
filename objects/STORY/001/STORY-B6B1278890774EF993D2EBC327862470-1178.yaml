@@ -34,12 +34,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T15:44:33.826906189Z
+modified_at: 2026-12-28T16:12:38.849304024Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
 - deferred-comment:finding-hash:19907ff8
 - deferred-comment:finding-hash:29344d63
+- deferred-comment:finding-hash:3458623a
 - deferred-comment:finding-hash:401c0339
 - deferred-comment:finding-hash:4384cd92
 - deferred-comment:finding-hash:4ca42656
@@ -58,7 +59,9 @@ tags:
 - deferred-comment:finding-hash:b446255f
 - deferred-comment:finding-hash:c0f8683b
 - deferred-comment:finding-hash:cbc4d872
+- deferred-comment:finding-hash:da6b684e
 - deferred-comment:finding-hash:db49301a
+- deferred-comment:finding-hash:e9913f5d
 - deferred-comment:finding-hash:ee1298d4
 - deferred-comment:finding-hash:ef537c1d
 comments:
@@ -674,6 +677,42 @@ comments:
   created_at: 2026-12-28T15:40:17.622096309Z
   modified_at: 2026-12-28T15:40:17.622096309Z
   session_id: 01a2bd47f57d
+- id: 01a2bd6c-de09-7bd0-b22d-74be8cab9baa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da6b684e
+
+    from-review:PR-6685
+    Reviewed sha: 02b76dea735a2fcef106989e48cd993f8acdd1b6
+
+    STORY-4595 point 10, mailbox_purge.rs:201–219,516–522. With SMALL_LIMIT=3000, pad a single old thread’s delivery record so the serialized rows total 3000 bytes. The thread passes the size check, then the required header puts it over the limit. A larger --older-than selects the same thread or nothing. Include the header in the fit decision or explain that the thread cannot fit alone. This remains open from the previous review.
+  created_at: 2026-12-28T16:12:38.281692959Z
+  modified_at: 2026-12-28T16:12:38.281692959Z
+  session_id: 01a2bd67279d
+- id: 01a2bd6c-df3e-7a30-a8b3-760e43a5f82f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9913f5d
+
+    from-review:PR-6685
+    Reviewed sha: 02b76dea735a2fcef106989e48cd993f8acdd1b6
+
+    STORY-4595 point 10, mailbox_purge.rs:516–544,570–571. With SMALL_LIMIT and a batch that exactly fits, change just a sidecar mtime from 999999999 to 1000000000 in the write hook. The content hash still matches and the line grows by a byte. The command persists a pending archive before readback refuses it. Check the actual line length before writing to catch metadata-only growth. This remains open from the previous review.
+  created_at: 2026-12-28T16:12:38.590821109Z
+  modified_at: 2026-12-28T16:12:38.590821109Z
+  session_id: 01a2bd67279d
+- id: 01a2bd6c-e041-7661-9bcc-f0d044b6b69e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3458623a
+
+    from-review:PR-6685
+    Reviewed sha: 02b76dea735a2fcef106989e48cd993f8acdd1b6
+
+    STORY-4595, mailbox_purge.rs:550–557. In the verify hook add .read-receipts/reader/old.txt for chosen old.json and make the new reader directory unreadable to the caller. The second listing returns its directory error directly, leaving the pending archive without the retry advice or path shown for a detected set change. Attach the existing retry context to belonging() errors after persistence. Main 462fec314c8 only read back the original rows and would miss that new receipt.
+  created_at: 2026-12-28T16:12:38.849299763Z
+  modified_at: 2026-12-28T16:12:38.849299763Z
+  session_id: 01a2bd67279d
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
