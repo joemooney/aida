@@ -1,5 +1,6 @@
 id: 01a2bb2c-ac4b-7460-b3ed-09a34d28f532
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1190
+agreed_id: STORY-4648
 title: New specs get only a reserved global number, no local number beside it
 description: |
   ORIGIN (person, 2026-12-27 22:42, made precise 22:43): from now on new specs use only reserved global numbers, even if that leaves gaps, instead of a second local number. This is about future specs, not about the existing ones.
@@ -112,6 +113,11 @@ history:
       - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
       - Other nodes keep their own reserved blocks.
       - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+- id: 01a2bb38-2527-7822-a732-818de13fbcf9
+  author: joe
+  timestamp: 2026-12-28T05:55:48.647485767Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main
