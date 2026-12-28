@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:22:08.972269225Z
+modified_at: 2026-12-28T02:22:55.764535623Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -52,6 +52,12 @@ comments:
   modified_at: 2026-12-28T02:21:58.177470692Z
   session_id: 01a2ba0bf8da
   harness_version: codex-cli 0.167.0
+- id: 01a2ba75-3f14-7462-a8f4-63582c12f14a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3064-remove-review-sync` at head `97ddf217070657435a105a63e86337acaced7af0`.'
+  created_at: 2026-12-28T02:22:55.764532346Z
+  modified_at: 2026-12-28T02:22:55.764532346Z
+  session_id: 01a2ba0bf8da
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
