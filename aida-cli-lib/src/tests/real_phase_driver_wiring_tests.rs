@@ -3533,11 +3533,11 @@ fn bug_3054_reviewer_sweep_is_logged() {
 #[test]
 fn bug_3054_agent_gate_sweep_is_logged() {
     if !crate::test_env::run_path_isolated_test() {
-        let gate = AgentGateConfig {
+        let gate = crate::AgentGateConfig {
             name: "docs".into(),
             role: "reviewer".into(),
             applies_to: String::new(),
-            on_fail: AgentGateOnFail::Shelve,
+            on_fail: crate::AgentGateOnFail::Shelve,
         };
         bug_3054_sweep_leaves_a_line(|d| drop(d.run_one_agent_gate(7, &gate).unwrap_err()));
     }
