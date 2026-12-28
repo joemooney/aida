@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T17:13:13.012236654Z
+modified_at: 2026-12-28T17:13:35.292291045Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105a6b33
@@ -235,6 +235,15 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 • TASK-4420 • Request changes. The refusal misses the release name for JSON requests and the PR claims completion. CI pending at review time. Source review only. Reviewed all 1,229,874 bytes across 45 files against main d165cc53c752a238cbc5f1e2dc013fa6c805773c and landed tree 11a6dbaaa63f98d10f8ca265095e8ef22f7fdb41. Merge base ce9ef17cf4523c154b69f11c2657d996c3a7685d. The intervening node.rs change affects counters, whereas the PR edits a deployment comment. No finding depends on it.. No triage reason was given.'
   created_at: 2026-12-28T17:13:13.012230348Z
   modified_at: 2026-12-28T17:13:13.012230348Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bda4-ac3e-7680-8a9b-9d2708c7cb61
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28): PR 6690 waits for one fix round. The export command that the new error message prints does not work with v0.17.0: there an address given by --file is taken for a git folder. The fix either proves a way that works or says honestly that there is none.
+    Why: a person with an old database must not end up with an empty export that looks like a good one.
+    Source: review of PR 6690 at 892184d9, checked in the v0.17.0 code.
+  created_at: 2026-12-28T17:13:35.292291045Z
+  modified_at: 2026-12-28T17:13:35.292291045Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bd10-0aab-7943-a87f-a4f981130730
