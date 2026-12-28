@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'known: 6696 waits for BUG-3079, 6695/6700 in fix rounds'
+due_since: 2026-12-28T23:27:25.236418924Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-28T23:24:52.784325789Z
+  job: stalled-reviews
+  error: 'exit 1: '
