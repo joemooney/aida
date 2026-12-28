@@ -6,28 +6,9 @@
 //! generation, so `aida dev rollback` takes it off the live pair.
 // trace:STORY-3148 | ai:claude
 
+pub(crate) use crate::live_binary::ProvisionalMarker;
 use anyhow::{bail, ensure, Context, Result};
 use std::path::Path;
-
-/// Who ran a provisional promote, of what, and why. Stored in the live
-/// pair's `.promoted` record.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct ProvisionalMarker {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pr: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub branch: Option<String>,
-    /// The full commit SHA that was built and promoted.
-    pub head: String,
-    pub operator: String,
-    pub reason: String,
-    /// RFC 3339 time of the promote.
-    pub at: String,
-    /// Why the operator admitted a change that touches authority code.
-    // trace:STORY-3148 | ai:claude
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub override_reason: Option<String>,
-}
 
 /// Code that decides approvals, review verdicts, merge holds, mandates or
 /// containment. A provisional head that changes any of it is refused without
@@ -37,24 +18,25 @@ pub(crate) const AUTHORITY_PATHS: &[&str] = &[
     "aida-cli-lib/src/gate/", // ship, merge, hold, verdict and seat authority
     ".aida/config.toml",      // gate table, mandate human gates, landing policy
     "aida-cli-lib/src/dev_provisional.rs", // this classifier and the operator-only refusal
+    "aida-cli-lib/src/live_binary.rs", // the promotion record that launch identity reads, and the provisional marker
     "aida-cli-lib/src/pr_emergency_land.rs", // operator emergency merge; operator_allowed
-    "aida-cli-lib/src/role.rs", // effective_role, which every role refusal reads
+    "aida-cli-lib/src/role.rs",        // effective_role, which every role refusal reads
     "aida-cli-lib/src/admission_owner.rs", // review/train/land admission exclusion (gate floor)
     "aida-cli-lib/src/advisor_code_gate.rs", // advisor no-code-write gate (gate floor)
-    "aida-cli-lib/src/team_cmd.rs", // team roles that grant review and approval (gate floor)
+    "aida-cli-lib/src/team_cmd.rs",    // team roles that grant review and approval (gate floor)
     "aida-cli-lib/src/permissions.rs", // RBAC op gating, protected specs and strict mode
     "aida-cli-lib/src/approvals_cmd.rs", // records human approval decisions
     "aida-cli-lib/src/rework_approval_gate.rs", // refuses a round that would void a final approval
     "aida-cli-lib/src/review_gates.rs", // rework verdicts and auto-queued review gates
     "aida-cli-lib/src/review_blocking.rs", // which finding tiers block a review verdict
-    "aida-cli-lib/src/review_cmd.rs", // human review of a held spec
+    "aida-cli-lib/src/review_cmd.rs",  // human review of a held spec
     "aida-cli-lib/src/review_implementer_gate.rs", // review admission waits for live work
-    "aida-cli-lib/src/merge_hold.rs", // the substrate merge-hold marker
-    "aida-cli-lib/src/merge_lock.rs", // the merge-lease that serialises merges
+    "aida-cli-lib/src/merge_hold.rs",  // the substrate merge-hold marker
+    "aida-cli-lib/src/merge_lock.rs",  // the merge-lease that serialises merges
     "aida-cli-lib/src/landing_policy.rs", // the CI gate a landing must pass
-    "aida-cli-lib/src/mandate.rs", // mandate grant, revoke and history
+    "aida-cli-lib/src/mandate.rs",     // mandate grant, revoke and history
     "aida-cli-lib/src/mandate_drive.rs", // drive-mandate tick: what a mandate may ship
-    "aida-cli-lib/src/containment/", // lane containment, filesystem and egress
+    "aida-cli-lib/src/containment/",   // lane containment, filesystem and egress
     "aida-cli-lib/src/contained_boundary.rs", // the contained posture's write boundary
     "aida-cli-lib/src/trusted_config.rs", // which project config may run code
     "aida-cli-lib/src/relay_grant.rs", // the seat grant a relay relaunches under

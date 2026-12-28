@@ -1521,3 +1521,488 @@ fn story_4595_a_side_file_of_mail_that_goes_refuses_and_is_named() {
         assert!(!archive_folder(root).exists());
     }
 }
+
+// trace:STORY-4595 | ai:claude
+/// Every file below the mailbox but `.read`: bytes, mode and file time
+/// (seconds, or with `nanos` to the nanosecond).
+fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64)> {
+    let mut found = BTreeMap::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(folder) = todo.pop() {
+        for entry in fs::read_dir(&folder).into_iter().flatten() {
+            let path = entry.unwrap().path();
+            let meta = path.symlink_metadata().unwrap();
+            if meta.is_dir() && path != dir.join(".read") {
+                todo.push(path);
+            } else if !meta.is_dir() {
+                let name = path
+                    .strip_prefix(dir)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned();
+                let bytes = fs::read(&path).unwrap_or_default();
+                let nsec = if nanos { meta.mtime_nsec() } else { 0 };
+                found.insert(name, (bytes, meta.mode() & 0o777, meta.mtime(), nsec));
+            }
+        }
+    }
+    found
+}
+
+fn restore_from(root: &Path, archive: &Path, more: &[&str]) -> Result<String> {
+    let argv = [&["--restore", archive.to_str().unwrap()][..], more].concat();
+    command(root, &argv)
+}
+
+/// Move the whole mailbox away, as a deletion would.
+fn move_away(root: &Path) -> PathBuf {
+    let away = root.join(format!("away-{}", uuid::Uuid::new_v4().simple()));
+    fs::rename(mailbox_dir(root), &away).unwrap();
+    away
+}
+
+const NODE_ID: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+
+/// Three old mails: `read` with receipt, delivery record and handover, the
+/// unread `unread` and `text` with a node ID and umlauts in its body.
+fn three_mails(root: &Path) -> (PathBuf, PathBuf) {
+    let dir = mailbox_dir(root);
+    mail(root, "read", json!({}));
+    holder_read(root, "read", true);
+    let handover = dir.join(format!(".deliveries/handover/read.{HOLDER}.json"));
+    fs::create_dir_all(handover.parent().unwrap()).unwrap();
+    let holder = RecipientUuid::parse(HOLDER).unwrap();
+    let record = aida_core::mailbox_delivery::handover_record("read", "original", &holder);
+    fs::write(&handover, serde_json::to_vec(&record).unwrap()).unwrap();
+    mail(root, "unread", json!({}));
+    let body = format!("Grüße, see {NODE_ID}");
+    let text = mail(root, "text", json!({"body": body}));
+    fs::set_permissions(&text, fs::Permissions::from_mode(0o640)).unwrap();
+    // Old file times: a restore that left the time of writing is seen.
+    let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    for name in files_in(&dir, false).into_keys() {
+        let file = fs::File::options()
+            .append(true)
+            .open(dir.join(name))
+            .unwrap();
+        file.set_modified(old).unwrap();
+    }
+    (dir, archive(root))
+}
+
+/// The receipt folder of the one reader in `archive`, below the mailbox.
+fn receipt_folder(archive: &Path) -> String {
+    let rows = rows_of(archive);
+    let path = rows.iter().filter_map(|r| r["path"].as_str());
+    let receipt = path
+        .filter(|p| p.starts_with(".read-receipts/"))
+        .last()
+        .unwrap();
+    receipt.rsplit_once('/').unwrap().0.to_owned()
+}
+
+const AGAIN: &str =
+    "\nMail that nobody had read counts as unread again, and its seat can be reminded of it.";
+
+#[test]
+fn story_4595_restore_brings_every_file_back_and_a_second_run_changes_nothing() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    let before = files_in(&dir, false);
+    assert_eq!(before.len(), 6, "{:?}", before.keys());
+    move_away(root);
+    let out = restore_from(root, &first, &[]).unwrap();
+    let done =
+        "3 mails restored (6 files); 0 files were already there; 0 differ and stay as they are.";
+    assert_eq!(out, format!("{done}{AGAIN}"));
+    assert_eq!(files_in(&dir, false), before);
+    // Restored mail is read as it was: the receipt makes `read` read.
+    assert_eq!(output(root, &["--json"])["unread"], 2);
+    let exact = files_in(&dir, true);
+    let out = restore_from(root, &first, &[]).unwrap();
+    let none =
+        "0 mails restored (0 files); 6 files were already there; 0 differ and stay as they are.";
+    assert_eq!(out, none);
+    assert_eq!(
+        files_in(&dir, true),
+        exact,
+        "no byte and no file time changed"
+    );
+    let again = archive(root);
+    assert_eq!(rows_of(&again)[1..], rows_of(&first)[1..]);
+}
+
+#[test]
+fn story_4595_restore_of_one_id_leaves_its_thread() {
+    let tmp = fixture();
+    let root = tmp.path();
+    mail(root, NODE_ID, json!({}));
+    holder_read(root, NODE_ID, true);
+    mail(
+        root,
+        "reply",
+        json!({"thread_id": NODE_ID, "in_reply_to": NODE_ID}),
+    );
+    holder_read(root, "reply", true);
+    let dir = mailbox_dir(root);
+    let first = archive(root);
+    move_away(root);
+    let out = restore_from(root, &first, &["--id", NODE_ID]).unwrap();
+    assert!(out.starts_with("1 mails restored (3 files); "), "{out}");
+    let names: Vec<_> = files_in(&dir, false).into_keys().collect();
+    assert!(names.iter().all(|n| n.contains(NODE_ID)), "{names:?}");
+    assert_eq!(names.len(), 3, "{names:?}");
+    fs::remove_dir_all(&dir).unwrap();
+    for id in ["story-b6b1278890774ef993d2ebc327862470-7", "missing"] {
+        let err = restore_from(root, &first, &["--id", id])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains(&format!("does not hold {id}; nothing was written")),
+            "{err}"
+        );
+    }
+    assert!(restore_from(root, &first, &["--id", ""]).is_err());
+    assert!(command(root, &["--id", NODE_ID]).is_err());
+    assert!(!dir.exists(), "nothing was written");
+}
+
+#[test]
+fn story_4595_restore_keeps_what_differs() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    move_away(root);
+    // A receipt that differs is newer than the archive: counted, rc 0.
+    let receipt = files_in(&dir, false);
+    assert!(receipt.is_empty());
+    let reader = receipt_folder(&first);
+    fs::create_dir_all(dir.join(&reader)).unwrap();
+    fs::write(dir.join(&reader).join("read.txt"), "newer").unwrap();
+    let out = restore_from(root, &first, &[]).unwrap();
+    assert!(
+        out.starts_with(
+            "3 mails restored (5 files); 0 files were already there; 1 differs and stays as it is."
+        ),
+        "{out}"
+    );
+    assert_eq!(
+        fs::read(dir.join(&reader).join("read.txt")).unwrap(),
+        b"newer"
+    );
+    // A mail that differs stays, is named, and the rest comes back.
+    move_away(root);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("unread.json"), "mine").unwrap();
+    let elsewhere = root.join("elsewhere.json");
+    std::os::unix::fs::symlink(&elsewhere, dir.join("text.json")).unwrap();
+    let err = restore_from(root, &first, &[]).unwrap_err().to_string();
+    assert!(err.starts_with("1 mails restored (4 files); 0 files were already there; 2 differ and stay as they are."), "{err}");
+    assert!(
+        err.ends_with("This mail differs from its archive and stays: unread.json, text.json")
+            || err
+                .ends_with("This mail differs from its archive and stays: text.json, unread.json"),
+        "{err}"
+    );
+    assert_eq!(fs::read(dir.join("unread.json")).unwrap(), b"mine");
+    assert!(dir.join("text.json").is_symlink());
+    assert!(!elsewhere.exists(), "nothing written through the link");
+    assert!(dir.join("read.json").is_file());
+}
+
+#[test]
+fn story_4595_restore_refuses_a_damaged_foreign_or_unverified_archive() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    let away = move_away(root);
+    let last = copy_as(&first, "last.jsonl.gz", |r| {
+        let end = r.len() - 1;
+        r[end]["sha256"] = json!("0".repeat(64));
+    });
+    let unverified = copy_as(&first, "x.unverified.jsonl.gz", |_| ());
+    let other = format!("{:x}", Sha256::digest(b"/elsewhere"));
+    let foreign = copy_as(&first, "foreign.jsonl.gz", |r| {
+        r[0]["identity"] = json!(other)
+    });
+    let outside = root.join("outside.jsonl.gz");
+    fs::copy(&first, &outside).unwrap();
+    for (path, why) in [
+        (&last, "is damaged; nothing was written"),
+        (&unverified, "was never verified"),
+        (&foreign, "is damaged; nothing was written"),
+        (&outside, "does not lie in"),
+    ] {
+        let err = format!("{:#}", restore_from(root, path, &[]).unwrap_err());
+        assert!(err.contains(why), "{path:?}: {err}");
+        assert!(!dir.exists(), "{path:?}: nothing was written");
+    }
+    let err = format!("{:#}", restore_from(root, &foreign, &[]).unwrap_err());
+    assert!(err.contains("foreign archive"), "{err}");
+    let err = format!("{:#}", restore_from(root, &last, &[]).unwrap_err());
+    assert!(err.contains("wrong hash"), "{err}");
+    // Mail in the store refuses before anything else.
+    let store = root.join(".aida-store/mailbox");
+    fs::create_dir(&store).unwrap();
+    fs::write(store.join("m.json"), b"mail").unwrap();
+    let err = restore_from(root, &first, &[]).unwrap_err().to_string();
+    assert!(err.contains("store holds mail"), "{err}");
+    assert!(!dir.exists());
+    drop(away);
+}
+
+#[test]
+fn story_4595_restore_refuses_a_linked_reader_folder() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    move_away(root);
+    let other = root.join("other");
+    fs::create_dir(&other).unwrap();
+    fs::create_dir_all(dir.join(".read-receipts")).unwrap();
+    std::os::unix::fs::symlink(&other, dir.join(receipt_folder(&first))).unwrap();
+    let err = restore_from(root, &first, &[]).unwrap_err().to_string();
+    assert!(err.contains("is a link or not your folder"), "{err}");
+    assert_eq!(
+        fs::read_dir(&other).unwrap().count(),
+        0,
+        "nothing outside changed"
+    );
+    assert!(!dir.join("read.json").exists());
+}
+
+#[test]
+fn story_4595_restore_writes_side_files_before_any_mail() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    let before = files_in(&dir, false);
+    move_away(root);
+    at("mails", || panic!("stopped after the side files"));
+    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        restore_from(root, &first, &[])
+    }));
+    assert!(stopped.is_err());
+    let now = files_in(&dir, false);
+    assert_eq!(now.len(), 3, "{:?}", now.keys());
+    assert!(now.keys().all(|n| n.contains('/')), "{:?}", now.keys());
+    let out = restore_from(root, &first, &[]).unwrap();
+    assert!(
+        out.starts_with("3 mails restored (3 files); 3 files were already there;"),
+        "{out}"
+    );
+    assert_eq!(files_in(&dir, false), before);
+}
+
+#[test]
+fn story_4595_restore_limits_the_mode() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    move_away(root);
+    let open = copy_as(&first, "open.jsonl.gz", |r| {
+        r.iter_mut()
+            .skip(1)
+            .for_each(|row| row["mode"] = json!(0o666));
+    });
+    restore_from(root, &open, &[]).unwrap();
+    for (name, (_, mode, _, _)) in files_in(&dir, false) {
+        assert_eq!(mode, 0o644, "{name}");
+    }
+    move_away(root);
+    let shut = copy_as(&first, "shut.jsonl.gz", |r| {
+        r.iter_mut()
+            .skip(1)
+            .for_each(|row| row["mode"] = json!(0o400));
+    });
+    restore_from(root, &shut, &[]).unwrap();
+    for (name, (_, mode, _, _)) in files_in(&dir, false) {
+        assert_eq!(mode, 0o600, "{name}");
+    }
+}
+
+#[test]
+fn story_4595_restore_reads_only_the_file_it_checked() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let path = mail(root, "old", json!({}));
+    let first = archive(root);
+    let original = fs::read(&path).unwrap();
+    fs::write(&path, r#"{"id":"old","thread_id":"old","body":"other","timestamp":123,"from":"seat:one","to":{"kind":"agent","agent":"seat:two"}}"#).unwrap();
+    let second = archive(root);
+    move_away(root);
+    let (from, to) = (second.clone(), first.clone());
+    at("restore", move || fs::rename(from, to).unwrap());
+    restore_from(root, &first, &[]).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), original);
+    assert!(!second.exists(), "the hook ran");
+}
+
+#[test]
+fn story_4595_restore_is_a_write_and_the_report_a_read() {
+    use crate::stakeholder_role::StakeholderAction as SA;
+    let policy = |argv: &[&str]| {
+        let argv = ["mailbox", "purge"].iter().chain(argv).copied();
+        let matches = <MailboxArgs as clap::CommandFactory>::command().get_matches_from(argv);
+        (crate::mailbox_cmd::MAILBOX.policy)(&matches).stakeholder
+    };
+    assert_eq!(policy(&["--restore", "/x.jsonl.gz"]), SA::Write);
+    assert_eq!(
+        policy(&["--restore", "/x.jsonl.gz", "--id", "a"]),
+        SA::Write
+    );
+    assert_eq!(policy(&[]), SA::Read);
+    assert_eq!(policy(&["--list"]), SA::Read);
+    assert_eq!(policy(&["--archive"]), SA::Write);
+}
+
+#[test]
+fn story_4595_restore_refuses_while_the_source_retires() {
+    use aida_core::mailbox_lifecycle::{activation::test_writer_scan, guard::retire_checkout};
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, first) = three_mails(root);
+    move_away(root);
+    let _writers = test_writer_scan(true);
+    let retirement = retire_checkout(root, "restore fixture").unwrap().unwrap();
+    let before = files_in(&dir, true);
+    let err = format!("{:#}", restore_from(root, &first, &[]).unwrap_err());
+    assert!(err.contains("retir"), "{err}");
+    assert_eq!(files_in(&dir, true), before, "nothing was written");
+    retirement.reopen().unwrap();
+}
+
+/// A live reader under `handle`, with its recipient UUID.
+fn relay_reader(root: &Path, handle: &str) -> String {
+    use crate::agent_handle::{reserve_handle, HandleRequest};
+    let entry = crate::agent_registry::register_existing_agent(
+        root,
+        "claude",
+        std::process::id(),
+        "implementer".into(),
+        None,
+        root.to_path_buf(),
+        Some(handle.into()),
+        None,
+    )
+    .unwrap();
+    let request = HandleRequest {
+        agent_type: "claude",
+        explicit: Some(handle),
+        registry_id: Some(&entry.id),
+        ..Default::default()
+    };
+    reserve_handle(root, &request).unwrap().recipient_id
+}
+
+/// Old mail `id` from `from` to `to`, sent as the CLI records it.
+fn relay_send(root: &Path, id: &str, from: &str, to: &str) {
+    let directory =
+        crate::mailbox_resolver::RecipientDirectory::load(root, &root.join(".aida-store"));
+    let resolved = directory.unwrap().resolve(to).unwrap();
+    let sidecar = crate::mailbox_resolver::delivery_sidecar(&resolved, id, 10, false).unwrap();
+    let message = json!({"id": id, "thread_id": id, "from": from, "to": {"kind":"agent","agent":to},
+        "timestamp": 10, "body": "private", "subject": "old"});
+    let message = serde_json::from_value(message).unwrap();
+    crate::mailbox_store::write_message_with_deliveries(root, &message, sidecar.0.as_ref())
+        .unwrap();
+}
+
+#[test]
+fn story_4595_restore_of_each_record_kind_sends_only_the_notice_still_owed() {
+    use crate::relay_mail::{self as relay, outbox, TerminalReason};
+    use aida_core::mailbox_delivery::{bind_queued_delivery, BindOutcome, DeliverySidecar};
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    relay_reader(root, "sender-x");
+    let lock = |name: &str| {
+        let path = root.join(name);
+        let mut file = fs::File::create(&path).unwrap();
+        writeln!(file, "{}", std::process::id()).unwrap();
+        fs2::FileExt::lock_exclusive(&file).unwrap();
+        (path, file)
+    };
+    let me = std::process::id();
+    let (owed_lock, _owed) = lock("owed.lock");
+    let owed = relay::bind(root, "relay-owed", me, &owed_lock, relay::PROTOCOL).unwrap();
+    let (done_lock, _done) = lock("done.lock");
+    let done = relay::bind(root, "relay-done", me, &done_lock, relay::PROTOCOL).unwrap();
+    relay_send(root, "owed", "sender-x", "relay-owed");
+    relay_send(root, "done", "sender-x", "relay-done");
+    // A cohort, a queued delivery already bound, an end notice, a handover.
+    mail(root, "cohort", json!({}));
+    holder_read(root, "cohort", false);
+    let write = |id: &str, sidecar: &DeliverySidecar| {
+        let path = dir.join(format!(".deliveries/{id}.json"));
+        fs::write(path, serde_json::to_vec(sidecar).unwrap()).unwrap();
+    };
+    mail(root, "queued", json!({}));
+    let queued = DeliverySidecar::queued("queued", "advisor", 1);
+    write("queued", &queued);
+    let reader = RecipientUuid::parse(HOLDER).unwrap();
+    let common = root.join(".git");
+    let bind = |who: &RecipientUuid| {
+        let delivery = &queued.deliveries[0].delivery_id;
+        let wait = std::time::Duration::from_secs(5);
+        bind_queued_delivery(Some(&common), root, delivery, who, || true, wait).unwrap()
+    };
+    bind(&reader);
+    mail(root, "notice", json!({}));
+    write(
+        "notice",
+        &DeliverySidecar::notice("notice", &reader, "earlier"),
+    );
+    // The mail of the ended run handed over to a reader.
+    let done_record = fs::read(dir.join(".deliveries/done.json")).unwrap();
+    let done_record = DeliverySidecar::parse(&done_record, "done").unwrap();
+    let original = &done_record.deliveries[0].delivery_id;
+    let handover = aida_core::mailbox_delivery::handover_record("done", original, &reader);
+    aida_core::mailbox_delivery::write_handover(root, &handover).unwrap();
+    let first = archive(root);
+    let mails = rows_of(&first)[0]["mails"].as_u64().unwrap();
+    assert_eq!(mails, 5, "every mail is in the archive");
+    assert_eq!(
+        rows_of(&first).len(),
+        1 + 5 + 6,
+        "and a record of each kind"
+    );
+    move_away(root);
+    // Ended after its mail went: settled, no notice. The other ended
+    // before its end notices were inserted.
+    relay::end(root, &done.run, &done.capability, TerminalReason::Stop).unwrap();
+    let mut run = relay::load_run(root, &owed.run).unwrap().unwrap();
+    run.generation += 1;
+    run.terminal = Some(relay::Terminal {
+        generation: run.generation,
+        reason: TerminalReason::Stop,
+        at: Utc::now(),
+        detail: None,
+        resolved_at: None,
+    });
+    relay::write_run(root, &run).unwrap();
+    restore_from(root, &first, &[]).unwrap();
+    let count = || {
+        entries(&dir)
+            .unwrap()
+            .iter()
+            .filter(|p| p.extension() == Some("json".as_ref()))
+            .count()
+    };
+    assert_eq!(count(), 5);
+    let settled = outbox::settle_ended_runs(root).unwrap();
+    let entries = outbox::list_entries(root, &owed.run).unwrap();
+    let to_sender = entries
+        .iter()
+        .filter(|e| e.destination.kind == outbox::DestinationKind::Sender);
+    assert!(dir.join(".deliveries/owed.json").is_file());
+    assert_eq!(to_sender.count(), 1, "{entries:?} {settled:?}");
+    assert_eq!(settled.delivered, 1, "{settled:?}");
+    assert_eq!(count(), 6, "exactly one notice, to the sender");
+    outbox::settle_ended_runs(root).unwrap();
+    assert_eq!(count(), 6, "none when it runs again");
+    // The queued delivery keeps its reader.
+    let other = RecipientUuid::parse(&uuid::Uuid::new_v4().to_string()).unwrap();
+    assert!(matches!(bind(&other), BindOutcome::AlreadyBound(r) if r == reader));
+}
