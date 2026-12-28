@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T22:31:57.867720505Z
+modified_at: 2026-12-28T22:33:44.565038765Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -296,6 +296,20 @@ comments:
   created_at: 2026-12-28T22:31:57.867715808Z
   modified_at: 2026-12-28T22:31:57.867715808Z
   session_id: 01a2bec2281b
+- id: 01a2bec9-cab4-72e2-8539-b670c27f1362
+  author: joe
+  content: |-
+    ADVISOR RULING, round 3 on #6695 (review of ece2cb05, round 2 of 4). It replaces the part of 'ROUND 2' about readers with a time limit.
+    All three blocking findings come from evaluating conditions inside 750 ms. So we stop doing that: Reader::Notice reads NO field. In a reader with a time limit a job with a while is due only by its ledger flag; without one it is not shown there. A job without a while stays as on main. The tick flags a due job at its next run, and every reader without a time limit evaluates as now. Criteria 3 and 4 and the limits in the description say so.
+    1. Finding 1 (true mail or session condition not shown in the notice): decided by this rule; it is the wanted behaviour.
+    2. Finding 2 (cold cache): the two reads in status_awaiting.rs go back to main's form; test: first notice on a missing cache, no schedule, one NeedsAttention spec without a failure reason: the escalation is in the line.
+    3. Finding 3 (full scan by a predicate lookup): gone, because the notice evaluates nothing; test: with escalations.open and queue.drain_mode_ready conditions and a missing object file, the notice opens no objects folder for the schedule part.
+    4. Take out what is no longer needed: the stale comparison, the per-field reasons for the notice, cache().list_summaries in collect_snapshot. The diff should get smaller.
+    The title stays (BUG-3076): with this round all criteria are met. Deferred, each its own spec: a failed read of queue.depth and of the mailbox counts as 0 (as on main); drain_mode_ready_count looks at spec_id where the queue row has requirement_id; the start of statusbar and schedule status (BUG-3080).
+  created_at: 2026-12-28T22:33:44.565038765Z
+  modified_at: 2026-12-28T22:33:44.565038765Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
