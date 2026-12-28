@@ -1,30 +1,34 @@
 id: 01a2bc77-1561-7f00-80a7-6496afce556c
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-793
 agreed_id: BUG-3070
-title: A lane start refused before the lease leaves the spec in progress, and the next start is refused because of that
+title: A lane start sets the spec in progress and then refuses itself because no lease holds it
 description: |
-  ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913), seen once there.
+  ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913, corrected in the answer to ho-7e8fcaea), seen once there.
 
   ## What happens
-  1. `aida queue work` for an implementer lane is refused before the lane begins ("branch is held by a contained seat's private clone"). No lane runs and no lease exists, but the status of the spec has already gone from approved to in-progress.
-  2. After the old seat is ended, the next start is refused: "InProgress but no local lease holds it". Somebody has to set the status back by hand.
+  Times from the logs of the reporting project (aida 0.17.0, a825dba8299), same command each time: `aida queue work <ID> --role implementer --vendor codex --no-human --brief <file>`.
+  1. 04:40: `aida queue rework <ID> --for implementer` (without --work): NeedsAttention to Approved.
+  2. 04:40:51: first start, refused before pickup ("branch is held by a contained seat's private clone"). No change of status.
+  3. The old seat is ended with `aida session end <old seat> --yes`.
+  4. About 15 seconds later the second start: it prints the whole prompt, then refuses itself with "is InProgress but no local lease holds it" (reason=admission-refused). The history has Approved to InProgress in the same minute.
+  5. After the status was set back by hand the same command ran normally.
 
-  The rollback of TASK-2807 takes back the folder and the lease of a launch that failed. The status is not named there.
+  So the second start seems to have set in-progress itself and then refused because of it. That is read from times to the minute, not proven. A session end that finishes late, for the same spec, is the other candidate.
 
   ## Acceptance Criteria
-  - [ ] A start that is refused before a lease exists leaves the spec in the status it had, also in the shared store.
-  - [ ] After the reason of the refusal is gone, the same command starts the lane without `--force-claim` and without an edit by hand.
+  - [ ] The cause is named with the place in the code, by a test that fails before the repair.
+  - [ ] A start never refuses because of a status it has set itself, and a start that is refused leaves the status as it was, also in the shared store.
   - [ ] If somebody else changed the status in between, it is not overwritten.
   - [ ] A lane that has begun is not affected.
 
   ## Hint
-  Preferred: change the status only after the lease exists. If another place needs the earlier order, give the status back in the same rollback. First look where the status is written for each caller of the pickup (drain, `queue work`, dispatch); not reproduced here yet.
+  Read on main: `queue work` writes in-progress after its lease exists and takes it back when the launch fails. Look for a second check of admission after that write (the prompt was already printed), and for what a session end writes for the same spec shortly before.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T12:03:51.862560163Z
+modified_at: 2026-12-28T12:05:39.106626434Z
 req_type: Bug
 comments:
 - id: 01a2bc89-1dcf-7ec2-b142-cb2875a77d31
@@ -34,6 +38,54 @@ comments:
   created_at: 2026-12-28T12:03:51.862560163Z
   modified_at: 2026-12-28T12:03:51.862560163Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+history:
+- id: 01a2bc8a-bea2-7571-bdae-9590993d962a
+  author: joe
+  timestamp: 2026-12-28T12:05:39.106625716Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: title
+    old_value: A lane start refused before the lease leaves the spec in progress, and the next start is refused because of that
+    new_value: A lane start sets the spec in progress and then refuses itself because no lease holds it
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913), seen once there.
+
+      ## What happens
+      1. `aida queue work` for an implementer lane is refused before the lane begins ("branch is held by a contained seat's private clone"). No lane runs and no lease exists, but the status of the spec has already gone from approved to in-progress.
+      2. After the old seat is ended, the next start is refused: "InProgress but no local lease holds it". Somebody has to set the status back by hand.
+
+      The rollback of TASK-2807 takes back the folder and the lease of a launch that failed. The status is not named there.
+
+      ## Acceptance Criteria
+      - [ ] A start that is refused before a lease exists leaves the spec in the status it had, also in the shared store.
+      - [ ] After the reason of the refusal is gone, the same command starts the lane without `--force-claim` and without an edit by hand.
+      - [ ] If somebody else changed the status in between, it is not overwritten.
+      - [ ] A lane that has begun is not affected.
+
+      ## Hint
+      Preferred: change the status only after the lease exists. If another place needs the earlier order, give the status back in the same rollback. First look where the status is written for each caller of the pickup (drain, `queue work`, dispatch); not reproduced here yet.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 04:42): reported by another project (ho-67377913, corrected in the answer to ho-7e8fcaea), seen once there.
+
+      ## What happens
+      Times from the logs of the reporting project (aida 0.17.0, a825dba8299), same command each time: `aida queue work <ID> --role implementer --vendor codex --no-human --brief <file>`.
+      1. 04:40: `aida queue rework <ID> --for implementer` (without --work): NeedsAttention to Approved.
+      2. 04:40:51: first start, refused before pickup ("branch is held by a contained seat's private clone"). No change of status.
+      3. The old seat is ended with `aida session end <old seat> --yes`.
+      4. About 15 seconds later the second start: it prints the whole prompt, then refuses itself with "is InProgress but no local lease holds it" (reason=admission-refused). The history has Approved to InProgress in the same minute.
+      5. After the status was set back by hand the same command ran normally.
+
+      So the second start seems to have set in-progress itself and then refused because of it. That is read from times to the minute, not proven. A session end that finishes late, for the same spec, is the other candidate.
+
+      ## Acceptance Criteria
+      - [ ] The cause is named with the place in the code, by a test that fails before the repair.
+      - [ ] A start never refuses because of a status it has set itself, and a start that is refused leaves the status as it was, also in the shared store.
+      - [ ] If somebody else changed the status in between, it is not overwritten.
+      - [ ] A lane that has begun is not affected.
+
+      ## Hint
+      Read on main: `queue work` writes in-progress after its lease exists and takes it back when the launch fails. Look for a second check of admission after that write (the prompt was already printed), and for what a session end writes for the same spec shortly before.
 filed_at:
   code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
   branch: main
