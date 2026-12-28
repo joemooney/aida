@@ -20,8 +20,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:18:50.527430372Z
+modified_at: 2026-12-28T22:22:21.550943170Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:26f4d95a
+- deferred-comment:finding-hash:54218875
 relationships:
 - rel_type:
     custom: implemented-by
@@ -77,6 +80,30 @@ comments:
   created_at: 2026-12-28T22:18:50.527422319Z
   modified_at: 2026-12-28T22:18:50.527422319Z
   session_id: 01a2be74942c
+- id: 01a2bebf-5a30-7310-bd96-51461a370956
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54218875
+
+    from-review:BUG-3079
+    Reviewed sha: 76d5433abccc7b1dcad815c9145e215897ed5d39
+
+    Deferred follow-up for the advisor — BUG-3079 is done. If the hook fix is deferred and this lands as Refs, return the spec to in-progress before landing so BUG-2696 cannot complete it from the earlier done state.
+  created_at: 2026-12-28T22:22:21.232937838Z
+  modified_at: 2026-12-28T22:22:21.232937838Z
+  session_id: 01a2bebb989a
+- id: 01a2bebf-5b6e-7e32-aca6-408a1a590eef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:26f4d95a
+
+    from-review:BUG-3079
+    Reviewed sha: 76d5433abccc7b1dcad815c9145e215897ed5d39
+
+    Deferred follow-up for BUG-3079.ac986468 — in aida-cli/tests/story_164_single_hub.rs:1165–1215 the one-shot update hook has already fired before the two same-clone adds start. The forced race and publication checks cover separate runs. To prove both processes overlap at the ref update, coordinate their pushes with a bounded barrier and assert one retries while both publish.
+  created_at: 2026-12-28T22:22:21.550939382Z
+  modified_at: 2026-12-28T22:22:21.550939382Z
+  session_id: 01a2bebb989a
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
