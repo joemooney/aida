@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-28T14:19:24.175894620Z
+last_run: 2026-12-28T21:51:58.329142687Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 49m old: Scheduled check failed: disk-headroom-guard'
-due_since: 2026-12-28T21:51:00.398137354Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-28T21:51:00Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 49m old: Scheduled check failed: disk-headroom-guard'
+note: the disk-headroom request was handled at 14:38
