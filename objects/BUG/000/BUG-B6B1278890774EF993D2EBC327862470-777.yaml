@@ -44,7 +44,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T10:24:47.369846475Z
+modified_at: 2026-12-28T10:24:49.829277978Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -574,6 +574,14 @@ comments:
     Part 2: a start callback at the place where the drain starts its vendor, checked for number and process group in a drain fixture.
   created_at: 2026-12-28T09:45:00.599060830Z
   modified_at: 2026-12-28T09:45:00.599060830Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc2e-71b4-7663-84f0-0ef9236cac9c
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:24): part 2 gets smaller and completes the spec: the missing start line for implementers of a drain, and in the end line of a lane that ended by a signal the agent's number and the name of the log file. No code that reads and matches the log, no change in the signal handlers.
+    Why: among 1,099 lane logs of the host one or two ended this way. The log exists since #6662, so one search for the number gives the answer; about 90 more lines, with rules for reused numbers and time bounds, cost more than the rare case. If a further case shows that the search is not enough, a new spec starts from it.
+  created_at: 2026-12-28T10:24:49.829277978Z
+  modified_at: 2026-12-28T10:24:49.829277978Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
