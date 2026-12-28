@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T09:57:42.915204503Z
+modified_at: 2026-12-28T10:00:56.227218621Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -242,6 +242,14 @@ comments:
     Limit, on purpose: mail to a bare name that is a seat but no role wakes all seats.
   created_at: 2026-12-28T09:57:42.915204503Z
   modified_at: 2026-12-28T09:57:42.915204503Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc18-9329-7bd2-ae41-8181f8f04360
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:00): when the selected seat is itself no role, mail to any role is printed for it; only `seat:` addresses and jobs are filtered.
+    Why: such a seat is held by a session that has a role and reads the mail of that role. Which role that is can change while the watch runs, so it is not looked up; one wake too many is better than one lost.
+  created_at: 2026-12-28T10:00:56.227218621Z
+  modified_at: 2026-12-28T10:00:56.227218621Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
