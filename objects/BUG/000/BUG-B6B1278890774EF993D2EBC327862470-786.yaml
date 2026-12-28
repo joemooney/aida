@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:05:22.063360712Z
+modified_at: 2026-12-28T11:05:36.460947506Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -137,6 +137,15 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3063 round 2, request changes. Reviewed the entire landed diff against main a825dba8299eb1336f703c8771c2eb3ec6aa53ac at tree c0c288f57e1aa88a05933943d3f7a866c3f2a0c4 and checked the merge-base scope. The head is three commits behind. None of the findings depends on the intervening changes. CI pending at review time. Source review only.. No triage reason was given.'
   created_at: 2026-12-28T11:05:20.470982102Z
   modified_at: 2026-12-28T11:05:20.470982102Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc53-c8f0-74c1-992e-621b4a8e3469
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 04:08): PR 6673 lands on a ruling after its second round, although the review asks for a third.
+    Why: the cases left need a file damaged by hand together with an unused label or a pipe in the store. The first is reported loudly, the second is as on main. Before, a spec stayed missing in silence.
+    Source: the review of c7384a585926; the limits are in the description.
+  created_at: 2026-12-28T11:05:36.460947506Z
+  modified_at: 2026-12-28T11:05:36.460947506Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
