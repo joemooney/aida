@@ -23,12 +23,12 @@ description: |
   - Only the JSON answer of `--all` changes. The text list with `--all` already shows such rows; `--stale` and `--ended` stay as they are, with and without JSON.
   - "Not live" holds where the process can be observed. A process that can not be observed from this shell is shown as today.
   - A `--limit`, and rows of the launcher in another folder than the registry's own, are handled as today.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-27T23:59:22.215483959Z
+modified_at: 2026-12-28T00:08:30.991336986Z
 req_type: Bug
 comments:
 - id: 01a2b996-3c25-7750-9fc3-aad193bda253
@@ -102,6 +102,12 @@ comments:
   modified_at: 2026-12-27T23:59:22.215483959Z
   session_id: 01a2b9949c0f
   harness_version: codex-cli 0.167.0
+- id: 01a2b9fa-300f-73d0-9c71-1fc4de70c112
+  author: aida-publication-done
+  content: Implementer push 7dc89df10825 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T00:08:30.991336335Z
+  modified_at: 2026-12-28T00:08:30.991336335Z
+  session_id: 01a2b9949c0f
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
   author: joe
@@ -168,6 +174,14 @@ history:
       - Only the JSON answer of `--all` changes. The text list with `--all` already shows such rows; `--stale` and `--ended` stay as they are, with and without JSON.
       - "Not live" holds where the process can be observed. A process that can not be observed from this shell is shown as today.
       - A `--limit`, and rows of the launcher in another folder than the registry's own, are handled as today.
+- id: 01a2b9fa-300f-73d0-9c71-1fbb434248c7
+  author: aida-publication-done
+  timestamp: 2026-12-28T00:08:30.991333157Z
+  session_id: 01a2b9949c0f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
