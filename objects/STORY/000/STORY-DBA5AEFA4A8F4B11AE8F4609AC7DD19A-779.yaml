@@ -23,8 +23,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:46:05.103889370Z
-modified_at: 2026-12-28T00:46:05.103889370Z
+modified_at: 2026-12-28T00:46:13.989032006Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a2b7c9-2b25-78f3-afc8-35999aff77c4
+  created_at: 2026-12-28T00:46:13.989006621Z
+  created_by: dirtlab
+history:
+- id: 01a2ba1c-c4e4-7982-bf6d-6e318ef91f71
+  author: dirtlab
+  timestamp: 2026-12-28T00:46:17.316795606Z
+  session_id: 01a2b9e73df9
+  changes: []
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
   branch: main
