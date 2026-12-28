@@ -53,10 +53,13 @@ pub enum WorkerOutcome {
 
 /// The worker body, also run inline by `cache refresh --if-requested` under a
 /// schedule tick. Amendment A7's clearing rule lives HERE and nowhere else:
-/// the request is removed only when `is_stale(current HEAD)` is false while
+/// the request is removed only when `cache_snapshot_is_stale()` is false while
 /// the refresh flock is held. A head that moves during the refresh leaves the
 /// request in place for the next pass rather than looping unbounded.
+/// If concurrent writes leave the redo generation out of date after a successful
+/// refresh, the request likewise survives for the next pass without looping.
 // trace:TASK-1527 | ai:claude
+// trace:BUG-3063 | ai:codex
 pub fn run_refresh_worker(backend: &CachedGitBackend) -> Result<WorkerOutcome> {
     let cache_path = backend.cache().path().to_path_buf();
     let deadline = std::time::Instant::now() + WORKER_LOCK_PATIENCE;
@@ -69,14 +72,13 @@ pub fn run_refresh_worker(backend: &CachedGitBackend) -> Result<WorkerOutcome> {
             None => return Ok(WorkerOutcome::LockHeld),
         }
     };
-    let head = crate::git_ops::head_sha(backend.path()).unwrap_or_default();
-    if !backend.cache().is_stale(&head)? {
+    if !backend.cache_snapshot_is_stale()? {
         refresh_request::clear(&cache_path)?;
         return Ok(WorkerOutcome::AlreadyFresh);
     }
     backend.ensure_cache_fresh_with_schema_retry()?;
     let head_now = crate::git_ops::head_sha(backend.path()).unwrap_or_default();
-    if !backend.cache().is_stale(&head_now)? {
+    if !backend.cache_snapshot_is_stale()? {
         refresh_request::clear(&cache_path)?;
     } else {
         // The store moved under the refresh: re-target the surviving request
