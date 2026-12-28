@@ -20,12 +20,12 @@ description: |
   - The other entries (paths, network hosts) keep today's behaviour.
   - No new option to force the entry without a person.
   - `aida init` has no JSON output today and refuses `--format json` before the report runs. That stays; the manual says so.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T05:38:16.322117297Z
+modified_at: 2026-12-28T05:57:36.526861078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:523f52d8
@@ -249,6 +249,14 @@ history:
       - The other entries (paths, network hosts) keep today's behaviour.
       - No new option to force the entry without a person.
       - `aida init` has no JSON output today and refuses `--format json` before the report runs. That stays; the manual says so.
+- id: 01a2bb39-ca8e-7813-88eb-f2ac2fe2e595
+  author: joe
+  timestamp: 2026-12-28T05:57:36.526847291Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -257,3 +265,6 @@ filed_at:
   aida_build_sha: c0115f481c6
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T05:57:36.158892441Z
