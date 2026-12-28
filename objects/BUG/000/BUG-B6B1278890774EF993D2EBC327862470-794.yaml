@@ -20,8 +20,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:53:42.862027738Z
+modified_at: 2026-12-28T16:58:19.044011833Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:06f281c3
+- deferred-comment:finding-hash:f242a688
+- deferred-comment:finding-hash:f98e9a5d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -69,6 +73,42 @@ comments:
   created_at: 2026-12-28T16:53:42.862020742Z
   modified_at: 2026-12-28T16:53:42.862020742Z
   session_id: 01a2bd41ac49
+- id: 01a2bd96-aef3-76d0-9883-61fe55222f58
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:06f281c3
+
+    from-review:BUG-3071
+    Reviewed sha: 76f7ab9f5a8627365c1f6953f242a0c2572bda29
+
+    BUG-3071 BUG-b6b1278890774ef993d2ebc327862470-794.ac0c9196 — “When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it.” In a lane with a working sccache and missing or refused setpriv, let the server bind, let Cargo finish and kill the job shell before --stop-server. At lane_job.rs:294–295 the failed probe leaves guard empty. The foreground server then has no parent-death signal and keeps the worktree as cwd until idle expiry. The holder check can still refuse force-end. This is a newly started server. The same orphan behavior exists on pinned main d165cc53c752a238cbc5f1e2dc013fa6c805773c. The changed fallback misses the claimed criterion. Ensure a job cannot start an unprotected server or provide equivalent lifetime protection. Exercise shell death after readiness with both probe failures using the fixture at bug_2383_lane_job_tests.rs:2578.
+  created_at: 2026-12-28T16:58:18.739247743Z
+  modified_at: 2026-12-28T16:58:18.739247743Z
+  session_id: 01a2bd936dd9
+- id: 01a2bd96-af8a-72c0-b62a-62838b713d97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f98e9a5d
+
+    from-review:BUG-3071
+    Reviewed sha: 76f7ab9f5a8627365c1f6953f242a0c2572bda29
+
+    BUG-3071 is done according to aida show. If landing a partial Refs change, the advisor should reset it to in-progress before landing because BUG-2696 reconciliation can complete a done spec even on a Refs commit.
+  created_at: 2026-12-28T16:58:18.890970724Z
+  modified_at: 2026-12-28T16:58:18.890970724Z
+  session_id: 01a2bd936dd9
+- id: 01a2bd96-b024-79d3-87b2-d832bf93c0aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f242a688
+
+    from-review:BUG-3071
+    Reviewed sha: 76f7ab9f5a8627365c1f6953f242a0c2572bda29
+
+    BUG-3071 BUG-b6b1278890774ef993d2ebc327862470-794.ac86951b — The diff has no test of force-end with a separate live worktree occupant. The two-shell test checks the second server in a different directory. Add a regression that checks the worktree after the original server dies, then verifies a surviving unrelated process still prevents teardown with --force. The existing refusal behavior is the same on pinned main d165cc53c752a238cbc5f1e2dc013fa6c805773c.
+  created_at: 2026-12-28T16:58:19.044007490Z
+  modified_at: 2026-12-28T16:58:19.044007490Z
+  session_id: 01a2bd936dd9
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
