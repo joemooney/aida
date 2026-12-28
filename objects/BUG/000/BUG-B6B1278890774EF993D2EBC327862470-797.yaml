@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:44:47.964123235Z
+modified_at: 2026-12-28T17:46:42.184808696Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -106,6 +106,13 @@ comments:
   created_at: 2026-12-28T17:44:47.964118918Z
   modified_at: 2026-12-28T17:44:47.964118918Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bdc2-fbf8-7ed2-9226-e96c34841066
+  author: joe
+  content: 'Advisor ruling: PR 6691: advisor 2026-12-28 10:45: one small fix round, report the finding when the ref is there but unreadable, silent when there is none; brief brief-BUG-3074-r1.md sha a4a92db2cb6e'
+  created_at: 2026-12-28T17:46:42.040997521Z
+  modified_at: 2026-12-28T17:46:42.040997521Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
