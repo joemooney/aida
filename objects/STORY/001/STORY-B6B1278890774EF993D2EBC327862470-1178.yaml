@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T07:26:30.302410103Z
+modified_at: 2026-12-28T08:31:21.437560654Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -549,6 +549,14 @@ comments:
   modified_at: 2026-12-28T07:18:59.007480060Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bbc6-8ec0-72b0-98e6-7cf1785fb099
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 01:31): "the sender's own mark never counts" is about the sender's address: written as sent, and cleaned. Mail from a seat to its own seat address (`advisor` to `seat:advisor` or `role:advisor`) counts as read once a session of that seat has opened it.
+    Why: there the mark is that of the recipient. A seat is held by one session after the other, and the mark proves that a session of the receiving seat opened the mail. Mail to the same bare address stays unread, which keeps more, not less. A chosen limit of the selection slice, not a defect.
+  created_at: 2026-12-28T08:31:21.437560654Z
+  modified_at: 2026-12-28T08:31:21.437560654Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
