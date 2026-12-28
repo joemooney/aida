@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T08:06:07.693578438Z
+modified_at: 2026-12-28T08:33:09.625410506Z
 req_type: Story
 tags:
 - architecture
@@ -60,6 +60,7 @@ tags:
 - deferred-comment:finding-hash:747c62c7
 - deferred-comment:finding-hash:7849ceca
 - deferred-comment:finding-hash:7d691e6a
+- deferred-comment:finding-hash:83a9ff58
 - deferred-comment:finding-hash:83f6d321
 - deferred-comment:finding-hash:8c2d7b32
 - deferred-comment:finding-hash:944074d9
@@ -2432,6 +2433,18 @@ comments:
   created_at: 2026-12-28T08:06:07.693575057Z
   modified_at: 2026-12-28T08:06:07.693575057Z
   session_id: 01a2bbabda72
+- id: 01a2bbc8-33f9-7483-9710-138bbc089f45
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:83a9ff58
+
+    from-review:PR-6667
+    Reviewed sha: dacabf83d4f25da9974ec95901e20287e38c06a6
+
+    STORY-3962 deferred follow-up for docs/showcase/features.html:339. The badge still reads 126 Public + 37 Substrate, totaling 163 beside the new total of 162. Counting family.hidden at line 969 gives 126 public and 37 hidden on pinned main 7515e6545dcbfd13cc92c40bbc183ad484352af7. The merge-base diff removes the public tui family, leaving 125 public and 37 substrate. Change the badge to 125 Public + 37 Substrate. The route counts already agree with the data.
+  created_at: 2026-12-28T08:33:09.625406221Z
+  modified_at: 2026-12-28T08:33:09.625406221Z
+  session_id: 01a2bbc40211
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
