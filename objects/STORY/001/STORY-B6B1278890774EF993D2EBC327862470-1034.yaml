@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T00:47:08.303812154Z
+modified_at: 2026-12-28T01:12:30.426760387Z
 req_type: Story
 tags:
 - architecture
@@ -2181,6 +2181,23 @@ comments:
     A reference merge (commit 4a95033d07c4, `(Refs STORY-3962)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T00:47:08.303802976Z
   modified_at: 2026-12-28T00:47:08.303802976Z
+- id: 01a2ba34-c6a2-7c61-a4aa-b009d735b9f0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 4a95033d07c4564e0e1de7288b882ef67438b183 and the pending native tree including both untracked Rust files. The merge-base diff is empty before the host commit. Slice 2a-2 part A only.
+
+    AC1 [evidence: manual-inspection] The separate program uses aida-core and the TUI library. Part B owns the later CLI dependency removal.
+    AC2 [evidence: manual-inspection] main.rs copies the requested argument and mode selection. The resolved path is checked before control_env and arg0. No new gate, grant or lease code.
+    AC3 [evidence: configuration-validation] 58 CI guards, 88 CLI guards and all 51 fast gates passed. The exact seam script was refused by the lane runner. The standalone all-targets check and manifest and lockfile graph check passed. The host still needs the exact script.
+    AC4 [evidence: behavioral-test] The argv test and 11 filtered library tests passed. The bare-name mutation failed at the expected refusal assertion. The resolver covers deleted replacement and missing sibling, and the control test rejects bare and foreign programs. The promotion test checks staged smoke routing, the link and rollback. Both Python suites passed with 11 tests each. The PR 6647 documentation follow-up is in the configuration guide, generated showcase and roles guide.
+    AC5 [evidence: manual-inspection] Pending tree totals 32 files, 330 insertions and 98 deletions including untracked files. Rust insertions total 275 including tests and replacements, 75 over the brief cap. Full wave totals remain deferred.
+
+    Probes checked the common sibling path, exact first-token dispatch, non-UTF8 deleted suffix handling, optional bundle membership and older generation rollback. The workspace marker distinguishes library-only releases. The recorder uses one append write with O_NOFOLLOW. No test was skipped. The old program promotes the TUI only on the second build after landing. Replacement between launches intentionally changes the child image. The shell wrapper refusal and line cap are outstanding. Full PR evidence and inventories are in /tmp/story3962-pr-body.md for host publication.
+  created_at: 2026-12-28T01:12:30.426760387Z
+  modified_at: 2026-12-28T01:12:30.426760387Z
+  session_id: 01a2b9f338b2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
