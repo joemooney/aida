@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T03:55:53.152211355Z
+modified_at: 2026-12-28T04:33:00.674764340Z
 req_type: Story
 tags:
 - architecture
@@ -49,6 +49,7 @@ tags:
 - deferred-comment:finding-hash:4e6f4aea
 - deferred-comment:finding-hash:52fb3367
 - deferred-comment:finding-hash:5615ce06
+- deferred-comment:finding-hash:59e30793
 - deferred-comment:finding-hash:5a35b175
 - deferred-comment:finding-hash:6ca40dfb
 - deferred-comment:finding-hash:6cacfcd6
@@ -2318,6 +2319,18 @@ comments:
   created_at: 2026-12-28T03:55:53.152207124Z
   modified_at: 2026-12-28T03:55:53.152207124Z
   session_id: 01a2bac47190
+- id: 01a2baec-5702-73b3-aac8-a6b5c0fdacec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59e30793
+
+    from-review:PR-6651
+    Reviewed sha: 165c1bfcd63f050805bdf370fab18354a7f6f6ab
+
+    Deferred follow-up for STORY-3962. Carry the resolved path through legacy PTY tab launches too. With a sibling directory containing byte 0xff and no matching replacement-character directory, app.rs:1151-1155 converts the path to lossy text and pty.rs:80 executes it, so queue work cannot start. This pre-existing conversion also occurs on 87c3036d1c85d49342455dce74cffd00fa60f3d5 and bbe1565706d22c8118e1e7860b3a66226d341ac2. The new actions.rs test covers the palette and quick actions only.
+  created_at: 2026-12-28T04:33:00.674760434Z
+  modified_at: 2026-12-28T04:33:00.674760434Z
+  session_id: 01a2bae6106f
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
