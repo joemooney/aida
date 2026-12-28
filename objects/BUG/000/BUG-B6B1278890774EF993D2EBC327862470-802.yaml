@@ -9,9 +9,9 @@ description: |-
   Two processes push to the same branch at the same moment. The later one is refused by git with `remote: error: cannot lock ref 'refs/heads/...': is at A but expected B` and `! [remote rejected] ... (failed to update ref)`. `classify_push_failure` (aida-core/src/git_ops.rs) takes every `[remote rejected]` for a refusal by a hook or policy (`RemoteDeclined`). So the allocation push of `aida add` does not pull and retry: it says "filed locally but not published: origin refused the push: a server-side hook or policy declined it" and ends with exit code 1, although nothing declined it. Measured with git in a scratch repository: 58 of 59 refusals of simultaneous pushes have this text, 1 is a plain non-fast-forward. The fault is on main; PR #6696 only adds the first test that meets it.
 
   ## Acceptance Criteria
-  - [ ] A push refused because the remote ref moved while it was being updated (`cannot lock ref`, `is at A but expected B`) is classified as `NonFastForward`, so that callers pull and retry within their present limits.
-  - [ ] A refusal by a hook, a protected branch or missing permission keeps its class, also when its text contains `[remote rejected]` or quotes the words above.
-  - [ ] Two `aida add` at the same time in one clone both end with exit code 0 and are both published; a test with real git forces the collision instead of hoping for it.
+  - [x] A push refused because the remote ref moved while it was being updated (`cannot lock ref`, `is at A but expected B`) is classified as `NonFastForward`, so that callers pull and retry within their present limits.
+  - [x] A refusal by a hook, a protected branch or missing permission keeps its class, also when its text contains `[remote rejected]` or quotes the words above.
+  - [x] Two `aida add` at the same time in one clone both end with exit code 0 and are both published; a test with real git forces the collision instead of hoping for it.
 
   ## Limits
   - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:15:45.836960904Z
+modified_at: 2026-12-28T22:16:37.575908196Z
 req_type: Bug
 comments:
 - id: 01a2be70-9a0b-7793-9b07-1925bcbba1bc
@@ -90,6 +90,39 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2beba-1bc7-7971-abff-2bd7b3db0634
+  author: joe
+  timestamp: 2026-12-28T22:16:37.575901461Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 13:58): CI of PR #6696, test story_4648_one_ten_adds_and_gate (two `aida add` at the same time in one clone).
+
+      ## Problem
+      Two processes push to the same branch at the same moment. The later one is refused by git with `remote: error: cannot lock ref 'refs/heads/...': is at A but expected B` and `! [remote rejected] ... (failed to update ref)`. `classify_push_failure` (aida-core/src/git_ops.rs) takes every `[remote rejected]` for a refusal by a hook or policy (`RemoteDeclined`). So the allocation push of `aida add` does not pull and retry: it says "filed locally but not published: origin refused the push: a server-side hook or policy declined it" and ends with exit code 1, although nothing declined it. Measured with git in a scratch repository: 58 of 59 refusals of simultaneous pushes have this text, 1 is a plain non-fast-forward. The fault is on main; PR #6696 only adds the first test that meets it.
+
+      ## Acceptance Criteria
+      - [ ] A push refused because the remote ref moved while it was being updated (`cannot lock ref`, `is at A but expected B`) is classified as `NonFastForward`, so that callers pull and retry within their present limits.
+      - [ ] A refusal by a hook, a protected branch or missing permission keeps its class, also when its text contains `[remote rejected]` or quotes the words above.
+      - [ ] Two `aida add` at the same time in one clone both end with exit code 0 and are both published; a test with real git forces the collision instead of hoping for it.
+
+      ## Limits
+      - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 13:58): CI of PR #6696, test story_4648_one_ten_adds_and_gate (two `aida add` at the same time in one clone).
+
+      ## Problem
+      Two processes push to the same branch at the same moment. The later one is refused by git with `remote: error: cannot lock ref 'refs/heads/...': is at A but expected B` and `! [remote rejected] ... (failed to update ref)`. `classify_push_failure` (aida-core/src/git_ops.rs) takes every `[remote rejected]` for a refusal by a hook or policy (`RemoteDeclined`). So the allocation push of `aida add` does not pull and retry: it says "filed locally but not published: origin refused the push: a server-side hook or policy declined it" and ends with exit code 1, although nothing declined it. Measured with git in a scratch repository: 58 of 59 refusals of simultaneous pushes have this text, 1 is a plain non-fast-forward. The fault is on main; PR #6696 only adds the first test that meets it.
+
+      ## Acceptance Criteria
+      - [x] A push refused because the remote ref moved while it was being updated (`cannot lock ref`, `is at A but expected B`) is classified as `NonFastForward`, so that callers pull and retry within their present limits.
+      - [x] A refusal by a hook, a protected branch or missing permission keeps its class, also when its text contains `[remote rejected]` or quotes the words above.
+      - [x] Two `aida add` at the same time in one clone both end with exit code 0 and are both published; a test with real git forces the collision instead of hoping for it.
+
+      ## Limits
+      - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
