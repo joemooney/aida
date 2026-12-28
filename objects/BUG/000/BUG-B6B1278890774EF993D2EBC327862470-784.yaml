@@ -21,12 +21,12 @@ description: |
 
   ## Not part of it
   Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
-status: Done
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T11:44:16.345288711Z
+modified_at: 2026-12-28T12:30:10.985656904Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1399a9fa
@@ -182,6 +182,14 @@ history:
   timestamp: 2026-12-28T11:43:54.646399031Z
   session_id: 01a2bbcfec8c
   changes: []
+- id: 01a2bca1-3429-7022-9fa2-cac501ce3f77
+  author: joe
+  timestamp: 2026-12-28T12:30:10.985637112Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
 filed_at:
   code_sha: 8e89eee9aa7b3126d8370ab5397ba2bf93756156
   branch: main
@@ -190,3 +198,6 @@ filed_at:
   aida_build_sha: 3c632984e95
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  reopened_at_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
