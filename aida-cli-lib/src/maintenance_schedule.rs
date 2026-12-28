@@ -63,7 +63,7 @@ type Backend<'a> = Option<&'a CachedGitBackend>;
 #[derive(Clone, Copy)]
 pub(crate) enum Reader<'a> {
     Full(Backend<'a>),
-    Notice(&'a CachedGitBackend),
+    Notice,
 }
 
 const DEFAULT_MIN_GAP: &str = "60s";
@@ -1550,7 +1550,7 @@ fn run_tick(
         now,
         hook,
         run_aida_command,
-        |fields| collect_snapshot(project_root, fields, Reader::Full(backend)),
+        |fields| collect_snapshot(project_root, fields, backend),
         &events,
     )?);
     Ok(TickRun {
@@ -1653,7 +1653,7 @@ pub(crate) fn tick_with_backend_for_test(
                 stderr: String::new(),
             })
         },
-        |fields| collect_snapshot(project_root, fields, Reader::Full(backend)),
+        |fields| collect_snapshot(project_root, fields, backend),
         &[],
     )
 }
@@ -2653,7 +2653,7 @@ fn status_rows(
     let state = load_state(project_root)?;
     let ledgers = schedule_ledger::load_all(&store_root(project_root));
     let gate = listing_gate(tasks, &state, &ledgers, now, |fields| {
-        listing_snapshot(project_root, fields, Reader::Full(backend))
+        listing_snapshot(project_root, fields, backend)
     });
     Ok(tasks
         .iter()
@@ -3134,9 +3134,14 @@ fn scheduled_due(
         JobKind::Substrate => include_substrate,
         JobKind::FiresTask => false,
     });
-    let gate = listing_gate(&tasks, &state, &ledgers, now, |fields| {
-        listing_snapshot(project_root, fields, reader)
-    });
+    // trace:BUG-3076 | ai:codex
+    // The notice only sees a gated job after the tick has flagged it.
+    let gate = match reader {
+        Reader::Notice => None,
+        Reader::Full(backend) => Some(listing_gate(&tasks, &state, &ledgers, now, move |fields| {
+            listing_snapshot(project_root, fields, backend)
+        })),
+    };
     let mut out = Vec::new();
     for task in &tasks {
         if quiet_now(task, now) {
@@ -3144,7 +3149,9 @@ fn scheduled_due(
         }
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let Ok(Some(reason)) = due_reason(task, ledger, local, now, &gate) else {
+        let Ok(Some(reason)) = due_reason(task, ledger, local, now, |expr| {
+            gate.as_ref().map_or(Ok(false), |evaluate| evaluate(expr))
+        }) else {
             continue;
         };
         let failure = ledger.and_then(|l| l.due_failure.clone());
@@ -4408,14 +4415,14 @@ fn needs_backend(field: &Field) -> bool {
     )
 }
 
-fn listing_snapshot(root: &Path, fields: &BTreeSet<Field>, reader: Reader<'_>) -> Snapshot {
-    if !matches!(reader, Reader::Full(None)) || !fields.iter().any(needs_backend) {
-        return collect_snapshot(root, fields, reader);
+fn listing_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -> Snapshot {
+    if backend.is_some() || !fields.iter().any(needs_backend) {
+        return collect_snapshot(root, fields, backend);
     }
     let cache = crate::store_sync::detect_distributed_store_from(root)
         .context("no distributed store found")
         .and_then(|store| crate::queue_cmd::advance_backend(&store));
-    let mut snap = collect_snapshot(root, fields, Reader::Full(cache.as_ref().ok()));
+    let mut snap = collect_snapshot(root, fields, cache.as_ref().ok());
     if let Err(e) = cache {
         for field in fields.iter().filter(|f| needs_backend(f)) {
             snap.unknown
@@ -4429,24 +4436,9 @@ fn listing_snapshot(root: &Path, fields: &BTreeSet<Field>, reader: Reader<'_>) -
 pub(crate) fn collect_snapshot(
     project_root: &Path,
     fields: &BTreeSet<Field>,
-    reader: Reader<'_>,
+    backend: Backend<'_>,
 ) -> Snapshot {
     let mut snap = Snapshot::default();
-    let mut fields = fields.clone();
-    if let Reader::Notice(b) = reader {
-        let stale = fields.iter().any(needs_backend) && b.cache_snapshot_is_stale().unwrap_or(true);
-        fields.retain(|field| {
-            let reason = match field {
-                Field::MailUnread
-                | Field::MailOldestUnreadAge
-                | Field::SessionsFinishedUnreaped => "not asked in a reader with a time limit",
-                _ if stale && needs_backend(field) => "the project cache is not up to date",
-                _ => return true,
-            };
-            snap.unknown.insert(*field, reason.into());
-            false
-        });
-    }
     let now = Utc::now();
     if fields.contains(&Field::MailUnread) || fields.contains(&Field::MailOldestUnreadAge) {
         let store = store_root(project_root);
@@ -4488,14 +4480,8 @@ pub(crate) fn collect_snapshot(
             .reapable
             .len() as i64;
     }
-    let backend = || match reader {
-        Reader::Full(b) => b.context("missing project cache"),
-        Reader::Notice(b) => Ok(b),
-    };
-    let summaries = |filter: &aida_core::ListFilter| match reader {
-        Reader::Full(_) => backend()?.list_summaries_strict(filter),
-        Reader::Notice(b) => b.cache().list_summaries(filter),
-    };
+    let backend = || backend.context("missing project cache");
+    let summaries = |filter: &aida_core::ListFilter| backend()?.list_summaries_strict(filter);
     if fields.contains(&Field::ProjectWorkIdle) {
         let rows = summaries(&crate::queue_cmd::queue_dead_target_summary_filter());
         match rows.and_then(|rows| project_work_idle(project_root, rows)) {

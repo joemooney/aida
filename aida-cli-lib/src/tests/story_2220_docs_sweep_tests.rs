@@ -1310,11 +1310,7 @@ fn docs_schedule_boundary_regression() {
         .unwrap()
     };
     let check = |want| {
-        let snap = crate::maintenance_schedule::collect_snapshot(
-            &root,
-            &fields,
-            crate::maintenance_schedule::Reader::Full(Some(&backend)),
-        );
+        let snap = crate::maintenance_schedule::collect_snapshot(&root, &fields, Some(&backend));
         assert_eq!(
             (!snap.unknown.contains_key(&Field::ProjectWorkIdle)).then_some(snap.project_work_idle),
             want

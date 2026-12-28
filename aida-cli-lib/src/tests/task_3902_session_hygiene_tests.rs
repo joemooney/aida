@@ -26,11 +26,7 @@ fn task_3902_session_hygiene_dry_run_preserves_unshipped_markers() {
     };
     hygiene(true);
     let fields = [crate::schedule_predicate::Field::SessionsFinishedUnreaped].into();
-    crate::maintenance_schedule::collect_snapshot(
-        &root,
-        &fields,
-        crate::maintenance_schedule::Reader::Full(None),
-    );
+    crate::maintenance_schedule::collect_snapshot(&root, &fields, None);
     assert!(!markers.exists(), "dry run created a detection marker");
     std::fs::create_dir(&markers).unwrap();
     let directory = std::fs::File::open(&markers).unwrap();

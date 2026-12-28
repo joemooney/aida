@@ -4377,8 +4377,11 @@ fn bug_3076_project(root: &Path, jobs: &[(&str, &str, &str)]) {
     let mut body = "[store]\nmode = 'distributed'\nstore_path = '.aida-store'\n".to_owned();
     for (name, seat, condition) in jobs {
         body.push_str(&format!(
-            "[[schedule.jobs]]\nname = '{name}'\nseats = ['{seat}']\nprompt = 'check'\nevery = '1h'\nenabled = true\nwhile = '{condition}'\n"
+            "[[schedule.jobs]]\nname = '{name}'\nseats = ['{seat}']\nprompt = 'check'\nevery = '1h'\nenabled = true\n"
         ));
+        if !condition.is_empty() {
+            body.push_str(&format!("while = '{condition}'\n"));
+        }
     }
     crate::test_env::write_project_config_fixture(root, &body);
 }
@@ -4701,7 +4704,7 @@ fn bug_3076_tick_reports_unknown() {
         at(12),
         false,
         |_, _| unreachable!(),
-        |fields| collect_snapshot(tmp.path(), fields, Reader::Full(None)),
+        |fields| collect_snapshot(tmp.path(), fields, None),
         &[],
     )
     .unwrap();
@@ -4742,7 +4745,7 @@ fn bug_3076_single_snapshot_after_interval() {
     let list = |tasks: &[Task], now| {
         let gate = listing_gate(tasks, &state, &ledgers, now, |fields| {
             reads.borrow_mut().push(fields.clone());
-            collect_snapshot(tmp.path(), fields, Reader::Full(None))
+            collect_snapshot(tmp.path(), fields, None)
         });
         tasks
             .iter()
@@ -4917,34 +4920,14 @@ fn bug_3076_watch_opens(path: &Path) -> impl FnMut() -> bool {
 }
 
 #[cfg(target_os = "linux")]
-#[test]
-fn bug_3076_notice_and_meter_never_refresh() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
-    let idle = "queue.project_work_idle == true";
-    bug_3076_project(
-        root,
-        &[
-            ("idle", "advisor", idle),
-            ("operator-idle", "operator", idle),
-        ],
-    );
-    let store = store_root(root);
-    let objects = store.join("objects");
-    std::fs::create_dir_all(&objects).unwrap();
-    let message =
-        crate::mailbox_view::tests::mail("unread", "advisor", Utc::now().timestamp_millis(), false);
-    crate::mailbox_store::write_message(root, &message).unwrap();
-    let cache = CachedGitBackend::default_cache_path(&store);
-    let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+fn bug_3076_move_history(store: &Path) -> std::path::PathBuf {
+    let cache = CachedGitBackend::default_cache_path(store);
+    let backend = crate::queue_cmd::advance_backend(store).unwrap();
     backend.rebuild_cache().unwrap();
     let old = backend.cache().source_head_sha().unwrap().unwrap();
     drop(backend);
     let amend = crate::test_git::git_command()
-        .current_dir(&store)
+        .current_dir(store)
         .args([
             "-c",
             "user.name=fixture",
@@ -4960,33 +4943,158 @@ fn bug_3076_notice_and_meter_never_refresh() {
         .unwrap();
     assert!(amend.status.success(), "{amend:?}");
     let ancestor = crate::test_git::git_command()
-        .current_dir(&store)
+        .current_dir(store)
         .args(["merge-base", "--is-ancestor", &old, "HEAD"])
         .status()
         .unwrap();
     assert_eq!(ancestor.code(), Some(1));
+    cache
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3076_notice_uses_only_flags_for_conditioned_jobs() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let idle = "queue.project_work_idle == true";
+    bug_3076_project(
+        root,
+        &[
+            ("advisor-idle", "advisor", idle),
+            ("operator-idle", "operator", idle),
+            ("advisor-plain", "advisor", ""),
+            ("operator-plain", "operator", ""),
+        ],
+    );
+    let store = store_root(root);
+    let cache = bug_3076_move_history(&store);
     let before = std::fs::read(&cache).unwrap();
-    let mut scanned = bug_3076_watch_opens(&objects);
-    let notice = || {
-        let out = bug_3076_command(root, &["awaiting", "--notice"])
-            .output()
-            .unwrap();
-        assert!(out.status.success(), "{out:?}");
-        let line = String::from_utf8(out.stdout).unwrap();
-        assert!(line.contains("mail"), "{line:?}");
-        line
-    };
-    assert!(!notice().contains("due job"));
-    assert!(!scanned(), "notice scanned objects");
+    let mut opened = bug_3076_watch_opens(&cache);
+    let due = |seat| awaiting_seat_jobs(root, Some(seat), false, Reader::Notice);
+    let jobs = due("advisor");
+    assert_eq!(jobs.len(), 2);
+    assert_eq!(jobs[0].name, "advisor-plain");
+    assert_eq!(jobs[1].name, "operator-plain");
+    let operator = due("operator");
+    assert_eq!(operator.len(), 1);
+    assert_eq!(operator[0].name, "operator-plain");
+    assert!(!opened(), "notice opened a second backend");
     assert_eq!(std::fs::read(&cache).unwrap(), before);
+
+    let listed = bug_3076_cli(root, &["due", "--seat", "advisor"]);
+    assert!(listed.contains("advisor-idle"), "{listed}");
+    let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+    tick_with_backend_for_test(root, Utc::now(), Some(&backend), &|_| unreachable!()).unwrap();
+    let jobs = due("advisor");
+    for name in ["advisor-idle", "operator-idle"] {
+        assert!(
+            jobs.iter()
+                .any(|job| job.name == name && job.due_since.is_some()),
+            "{jobs:?}"
+        );
+    }
+    assert!(due("operator")
+        .iter()
+        .any(|job| job.name == "operator-idle"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3076_notice_skips_missing_objects() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(
+        root,
+        &[
+            ("escalation", "advisor", "escalations.open > 0"),
+            ("ready", "operator", "queue.drain_mode_ready > 0"),
+        ],
+    );
+    let store = store_root(root);
+    let git = crate::test_env::home_fixture_backend(&store).unwrap();
+    let mut escalation = aida_core::Requirement::new("escalation".into(), "body".into());
+    escalation.status = aida_core::RequirementStatus::NeedsAttention;
+    let escalation = git.add_requirement(escalation).unwrap();
+    let mut queued = aida_core::Requirement::new("queued".into(), "body".into());
+    queued.status = aida_core::RequirementStatus::Approved;
+    queued.execution_mode = Some(aida_core::ExecutionMode::Drain);
+    let queued = git.add_requirement(queued).unwrap();
+    let user = aida_core::db::resolve_queue_user(&store, &crate::current_user_id(None));
+    let queues = store.join("registry/queues");
+    std::fs::create_dir_all(&queues).unwrap();
+    // Exercise the key the existing count reader actually looks up.
+    std::fs::write(
+        queues.join(format!("{user}.yaml")),
+        format!("- spec_id: {}\n", queued.spec_id.as_ref().unwrap()),
+    )
+    .unwrap();
+    let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+    backend.rebuild_cache().unwrap();
+    for req in [escalation, queued] {
+        let path =
+            aida_core::object_store::relative_object_path(req.spec_id.as_ref().unwrap()).unwrap();
+        std::fs::remove_file(store.join(path)).unwrap();
+    }
+    let mut scanned = bug_3076_watch_opens(&store.join("objects"));
+    assert!(awaiting_seat_jobs(root, Some("advisor"), false, Reader::Notice).is_empty());
+    assert!(!scanned(), "notice scanned objects");
+    for field in [Field::EscalationsOpen, Field::QueueDrainModeReady] {
+        collect_snapshot(root, &BTreeSet::from([field]), Some(&backend));
+        assert!(scanned(), "positive control for {field:?}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3076_notice_labels_stale_rows_and_delivers_mail() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(
+        root,
+        &[("idle", "advisor", "queue.project_work_idle == true")],
+    );
+    let store = store_root(root);
+    let objects = store.join("objects");
+    std::fs::create_dir_all(&objects).unwrap();
+    let message =
+        crate::mailbox_view::tests::mail("unread", "advisor", Utc::now().timestamp_millis(), false);
+    crate::mailbox_store::write_message(root, &message).unwrap();
+    let cache = bug_3076_move_history(&store);
+    let _refresh = crate::stale_cache_fixture::hold_foreign_refresh(&cache);
+    let mut scanned = bug_3076_watch_opens(&objects);
+    let out = bug_3076_command(root, &["awaiting", "--notice"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let line = String::from_utf8(out.stdout).unwrap();
+    assert!(line.contains("1 mail"), "{line:?}");
+    assert!(!line.contains("due job"), "{line:?}");
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(
+        stderr
+            .lines()
+            .any(|note| note.starts_with("note: showing results cached at ")
+                && note.ends_with(
+                    "; the cache is refreshing. Re-run in a few seconds for current data."
+                )),
+        "{stderr:?}"
+    );
+    assert!(!scanned(), "notice scanned objects");
+
     let pinned = CachedGitBackend::with_inner_stale_snapshot(
         aida_core::GitBackend::new(&store).unwrap(),
         &cache,
     )
     .unwrap();
-    let mut opened = bug_3076_watch_opens(&cache);
-    assert!(awaiting_seat_jobs(root, Some("advisor"), false, Reader::Notice(&pinned)).is_empty());
-    assert!(!opened(), "a bounded listing opened a second backend");
     let ctx = crate::status_sections::UserStatusContext {
         session: None,
         role: Some("advisor".into()),
@@ -5000,12 +5108,37 @@ fn bug_3076_notice_and_meter_never_refresh() {
         crate::status_awaiting::collect_awaiting_report_inner(root, &pinned, &ctx, true, true);
     let meter = crate::statusbar_cmd::you_channels(&report);
     assert!(!meter.iter().any(|(_, label)| label == "cron"), "{meter:?}");
-    drop(pinned);
-    assert!(!scanned(), "statusbar scanned objects");
-    assert_eq!(std::fs::read(&cache).unwrap(), before);
-    assert!(bug_3076_cli(root, &["due", "--seat", "advisor"]).contains("idle"));
-    assert!(scanned(), "positive control: schedule due rebuilds");
-    assert!(notice().contains("2 due jobs"));
+    assert!(!scanned(), "status meter scanned objects");
+}
+
+#[test]
+fn bug_3076_notice_cold_start_delivers_escalation_and_finding() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    let mut escalation = aida_core::Requirement::new("escalation".into(), "body".into());
+    escalation.status = aida_core::RequirementStatus::NeedsAttention;
+    assert!(escalation.failure_reason.is_none());
+    backend.add_requirement(escalation).unwrap();
+    let mut finding = aida_core::Requirement::new("finding".into(), "body".into());
+    finding.req_type = aida_core::RequirementType::Task;
+    finding.status = aida_core::RequirementStatus::Draft;
+    finding.tags.insert("from-review:PR-1".into());
+    backend.add_requirement(finding).unwrap();
+    git(&store, &["diff", "--exit-code", "HEAD", "--", "objects"]);
+    assert!(!CachedGitBackend::default_cache_path(&store).exists());
+    let out = bug_3076_command(root, &["awaiting", "--notice"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let line = String::from_utf8(out.stdout).unwrap();
+    assert!(line.contains("1 escalation"), "{line:?}");
+    assert!(line.contains("1 finding"), "{line:?}");
 }
 
 #[cfg(target_os = "linux")]
@@ -5023,21 +5156,9 @@ fn bug_3076_notice_skips_session_scan_and_preserves_flag() {
     );
     let backend = crate::queue_cmd::advance_backend(&store).unwrap();
     let mut opened = bug_3076_watch_opens(backend.cache().path());
-    let due = || awaiting_seat_jobs(root, Some("advisor"), false, Reader::Notice(&backend));
+    let due = || awaiting_seat_jobs(root, Some("advisor"), false, Reader::Notice);
     assert!(due().is_empty());
     assert!(!opened(), "session scan opened a backend");
-    let fields = BTreeSet::from([
-        Field::SessionsFinishedUnreaped,
-        Field::MailUnread,
-        Field::MailOldestUnreadAge,
-    ]);
-    let snap = listing_snapshot(root, &fields, Reader::Notice(&backend));
-    for field in fields {
-        assert_eq!(
-            snap.unknown[&field],
-            "not asked in a reader with a time limit"
-        );
-    }
     let mut job = seat_task("sessions", &["advisor"], Some("1h"), &[]);
     job.while_ = Some(schedule_predicate::parse("sessions.finished_unreaped > 0").unwrap());
     tick_core(
@@ -5090,7 +5211,7 @@ fn bug_3076_failed_reads_are_unknown() {
         Field::EscalationsOpen,
         Field::QueueDrainModeReady,
     ]);
-    let snap = collect_snapshot(root, &fields, Reader::Full(Some(&backend)));
+    let snap = collect_snapshot(root, &fields, Some(&backend));
     for field in fields {
         assert!(snap.unknown.contains_key(&field), "{field:?}: {snap:?}");
     }

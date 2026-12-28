@@ -741,14 +741,8 @@ fn story1843_inbox_read_clears_every_fleet_wide_unread_reader() {
             .get("operator")
             .map_or(0, |u| u.count)
     };
-    let maintenance_unread = || {
-        crate::maintenance_schedule::collect_snapshot(
-            &r.main,
-            &fields,
-            crate::maintenance_schedule::Reader::Full(None),
-        )
-        .mail_unread
-    };
+    let maintenance_unread =
+        || crate::maintenance_schedule::collect_snapshot(&r.main, &fields, None).mail_unread;
     let launch = || crate::agent_launch::render_launch_mailbox_section(&r.main, "operator");
     let inspected_unread = || {
         let evidence = crate::mailbox_store::ReadEvidence::load(&r.main).unwrap();
@@ -821,12 +815,7 @@ fn story1843_unreadable_watermarks_fail_closed() {
     let fields: std::collections::BTreeSet<_> =
         [crate::schedule_predicate::Field::MailUnread].into();
     assert_eq!(
-        crate::maintenance_schedule::collect_snapshot(
-            &r.main,
-            &fields,
-            crate::maintenance_schedule::Reader::Full(None)
-        )
-        .mail_unread,
+        crate::maintenance_schedule::collect_snapshot(&r.main, &fields, None).mail_unread,
         2
     );
     let launch = crate::agent_launch::render_launch_mailbox_section(&r.main, "operator");
