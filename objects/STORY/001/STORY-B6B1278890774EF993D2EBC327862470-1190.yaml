@@ -25,10 +25,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T13:26:35.425841909Z
+modified_at: 2026-12-28T14:09:26.357357974Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:1f0700fa
 - deferred-comment:finding-hash:976af156
+- deferred-comment:finding-hash:cfeba27a
+- deferred-comment:finding-hash:d46cd7a1
 - deferred-comment:finding-hash:db2dcf11
 - ids
 - ux
@@ -207,6 +210,42 @@ comments:
   created_at: 2026-12-28T13:26:35.425836190Z
   modified_at: 2026-12-28T13:26:35.425836190Z
   session_id: 01a2bc750ed3
+- id: 01a2bcfc-11fd-7eb3-ab40-79c260a11948
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d46cd7a1
+
+    from-review:PR-6681
+    Reviewed sha: 083657878296723044d9005d00ec6ac23e0bf4b9
+
+    STORY-4648 follow-up: a store with counter_scope = "global" (what `aida init` writes) still never replaces a used-up shared `*` block. db_block.rs ensure_block_capacity returns Ok(None) under Global scope when no active block is left. If the last shared numbers were already taken, one add moves the block from above the threshold to spent, and every later add files a node-local ID (or is refused under blocks-only) until someone claims by hand. Main f73a3b4f does the same and the PR claims only per-type blocks. Cover global scope in a later slice, or list it as a limit.
+  created_at: 2026-12-28T14:09:26.013065781Z
+  modified_at: 2026-12-28T14:09:26.013065781Z
+  session_id: 01a2bcf98752
+- id: 01a2bcfc-12a1-7091-9f8b-e67e64040929
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cfeba27a
+
+    from-review:PR-6681
+    Reviewed sha: 083657878296723044d9005d00ec6ac23e0bf4b9
+
+    STORY-4648 follow-up: hub_claim_floor (doctor_backfill_agreed.rs) does not seed the requested type before floors are raised. If a hub holds a shared `*` block in use and no spec, block, counter or grant of type FAQ exists, type_floors has no FAQ key, so BlockRegistry::raise_floors skips it and a second node can claim FAQ-1..100 inside the first node's shared range. Both nodes could then give the same FAQ number. The PR seeds only types of specs without an agreed ID, so this half of deferred finding db2dcf11 (hub claims) remains. Main f73a3b4f behaves the same. Seed type_prefix in hub_claim_floor and test it.
+  created_at: 2026-12-28T14:09:26.177561679Z
+  modified_at: 2026-12-28T14:09:26.177561679Z
+  session_id: 01a2bcf98752
+- id: 01a2bcfc-1355-7af3-9a28-929c77229982
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f0700fa
+
+    from-review:PR-6681
+    Reviewed sha: 083657878296723044d9005d00ec6ac23e0bf4b9
+
+    STORY-4648 follow-up: type_floors seeds req_type.default_prefix(), but plan() numbers by the prefix of the local spec_id. For a pending spec with a custom prefix (type task, spec_id SEC-<node>-1) and a shared block in use, TASK is seeded, SEC is not, and the backfill assigns SEC-1 inside the reserved shared range. The dispenser skips taken numbers, so the effect is limited; main f73a3b4f behaves the same. Seed the prefix plan() will use as well.
+  created_at: 2026-12-28T14:09:26.357353961Z
+  modified_at: 2026-12-28T14:09:26.357353961Z
+  session_id: 01a2bcf98752
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
