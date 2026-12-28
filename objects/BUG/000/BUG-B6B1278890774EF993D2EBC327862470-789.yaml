@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T05:37:01.176034404Z
+modified_at: 2026-12-28T05:38:20.498854647Z
 req_type: Bug
 tags:
 - alert-noise
@@ -278,6 +278,11 @@ history:
       - A job that is set to run on another host gives no window here.
       - The 30 second limit stays as it is.
       - Only this check; the mirror itself and its times do not change.
+- id: 01a2bb28-92d3-7bd1-948f-8896423455c9
+  author: joe
+  timestamp: 2026-12-28T05:38:48.147787879Z
+  session_id: 01a2bb235852
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
@@ -288,3 +293,21 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    FAIL BUG-3066, round 1. The scheduled window can hide drift that the job cannot close. The completing title and commit need (Refs BUG-3066) while this remains open. aida show reports Approved. BUG-3066 (bug protocol) the PR touches at least one test file — met by aida-cli-lib/src/tests/task_1544_light_doctor_tests.rs.
+    Reviewed the full landed diff against 17e59cd04a37904e696578b2661b8319d35035d6, tree 7391e78c896e8deb400516d41e42862be7c0d768. The head is one commit behind. The intervening changes concern init allowlists, setup docs and CI checks. No finding depends on those changes. CI pending at review time. Evidence is source inspection and the PR's combined-tree test report.
+    Worksheet BUG-b6b1278890774ef993d2ebc327862470-789. The supplied untraced list covers all six rows. The new test traces BUG-3066 at spec level. Existing fixture coverage from earlier slices is identified below.
+    BUG-b6b1278890774ef993d2ebc327862470-789.ac416da3 verified by doctor/remote.rs lend_objects and compare_remote_tips, plus the existing linked-checkout fixture asserting 1, 100 and 102 scratch objects. No new object-count assertion in this diff.
+    BUG-b6b1278890774ef993d2ebc327862470-789.ac8d1c0e verified by the existing linked-checkout and real-probe fixtures checking counts, age and bridge grace, and the new dated CLI fixture checking fresh lag and divergence.
+    BUG-b6b1278890774ef993d2ebc327862470-789.ac4c5ea2 verified by source comparison for the existing finding when distinct tips are advertised but the scratch fetch fails. The unchanged initial advertisement probe drops unavailable tips. A failure fixture is missing.
+    BUG-b6b1278890774ef993d2ebc327862470-789.ac8df4d7 verified by isolated scratch fetch with --no-write-fetch-head and the existing Hubs::check assertions on objects, refs and FETCH_HEAD. The new CLI cases omit those assertions.
+    BUG-b6b1278890774ef993d2ebc327862470-789.ac183418 verified by the new dated commits pushed from Hubs.writer to local bare remotes after checkout creation, with no checkout fetch.
+    BUG-b6b1278890774ef993d2ebc327862470-789.acabc113 unverified. The new fixture covers the hourly and configured windows, disabled, absent and unrelated jobs, another remote, reversed lag, origin excluded and divergence. Three new false-grace paths remain. The merged registry filters watch skips, which currently apply to land watch. The prior nested tracking-ref follow-up from PR-6658 remains separate.
+    Focused test command for the author after rework is cargo test -p aida-cli-lib bug_3066.
+  recovery_hint: address the review findings, move BUG-3066 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T05:38:20.498854647Z
