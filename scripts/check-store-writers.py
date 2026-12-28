@@ -41,7 +41,7 @@ DISPOSITIONS = {"s2_typed", "host_only", "lane_private", "read_only", "blocked"}
 # exempt. Unknown/new subcommands are writer candidates without a vocabulary edit.
 AIDA_READ_ONLY = {"help", "version"}
 GIT_WRITERS = {"add", "commit", "push", "update-ref", "commit-tree", "merge", "rebase"}
-AIDA_VALUE_FLAGS = {"--file", "--project", "-p", "--server", "-s", "--format",
+AIDA_VALUE_FLAGS = {"--file", "--project", "-p", "--format",
                     "--cast-out", "--cast-title"}
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace",
                    "--config-env", "--exec-path"}

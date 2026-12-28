@@ -1,8 +1,8 @@
-//! Tiered help, `aida help-all`, help topics and the user-guide opener (STORY-1488 slice 1)
+//! Tiered help, `aida help-all` and help topics (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
-use crate::{aida_exe_path, find_main_worktree_root, find_project_root, help_catalog};
-use anyhow::{Context, Result};
+use crate::{find_main_worktree_root, find_project_root, help_catalog};
+use anyhow::Result;
 use colored::Colorize;
 
 /// The curated "Getting started" set — the core spec loop a newcomer needs to
@@ -197,7 +197,6 @@ pub(crate) fn command_groups() -> &'static [(&'static str, &'static [(&'static s
                     "intent",
                     "Plain-terms AI comprehension of why a spec exists",
                 ),
-                ("user-guide", "Open the user guide in the default browser"),
                 // trace:STORY-600 — the CLI manual's when/why beside --help's what.
                 ("manual", "Print a command's CLI-manual rationale section"),
                 // trace:STORY-667 — the discoverable registry of built-in shortcuts.
@@ -398,90 +397,6 @@ pub(crate) fn print_help_topic(topic: &str) -> Result<()> {
 #[path = "tests/help_grouping_tests.rs"]
 mod help_grouping_tests;
 
-pub(crate) fn open_user_guide(dark_mode: bool) -> Result<()> {
-    // Get the path to the docs directory relative to the executable
-    let exe_path = aida_exe_path();
-
-    // Try multiple possible locations for the docs
-    let possible_paths = [
-        // Relative to executable (for installed binaries)
-        exe_path.parent().unwrap().join("../docs"),
-        exe_path.parent().unwrap().join("../../docs"),
-        // Development paths
-        exe_path.parent().unwrap().join("../../../docs"),
-        exe_path.parent().unwrap().join("../../../../docs"),
-        // Current directory
-        std::env::current_dir().unwrap_or_default().join("docs"),
-        // Project root (when running from project directory)
-        std::path::PathBuf::from("docs"),
-    ];
-
-    let filename = if dark_mode {
-        "user-guide-dark.html"
-    } else {
-        "user-guide.html"
-    };
-
-    // Find the first path that exists
-    let doc_path = possible_paths
-        .iter()
-        .map(|p| p.join(filename))
-        .find(|p| p.exists());
-
-    match doc_path {
-        Some(path) => {
-            let path_str = path
-                .canonicalize()
-                .unwrap_or(path.clone())
-                .to_string_lossy()
-                .to_string();
-
-            // Convert to file:// URL
-            let url = format!("file://{}", path_str);
-
-            println!(
-                "Opening user guide{}...",
-                if dark_mode { " (dark mode)" } else { "" }
-            );
-
-            // Try to open in browser using platform-specific commands
-            #[cfg(target_os = "linux")]
-            {
-                std::process::Command::new("xdg-open")
-                    .arg(&url)
-                    .spawn()
-                    .context("Failed to open browser. Try opening manually: {}")?;
-            }
-
-            #[cfg(target_os = "macos")]
-            {
-                std::process::Command::new("open")
-                    .arg(&url)
-                    .spawn()
-                    .context("Failed to open browser")?;
-            }
-
-            #[cfg(target_os = "windows")]
-            {
-                std::process::Command::new("cmd")
-                    .args(["/C", "start", &url])
-                    .spawn()
-                    .context("Failed to open browser")?;
-            }
-
-            println!("{}", "User guide opened in browser".green());
-            Ok(())
-        }
-        None => {
-            println!("{}", "User guide not found.".yellow());
-            println!("Expected location: docs/{}", filename);
-            println!("\nTo generate the documentation, run:");
-            println!("  ./helper/generate-docs.sh");
-            anyhow::bail!("User guide not found")
-        }
-    }
-}
-
 /// List the full command surface grouped by topic (same output as
 /// `aida help --all`). Bare `aida` / `aida help` show the curated
 /// Getting-started view instead.
@@ -510,61 +425,4 @@ pub(crate) static HELP_ALL: crate::cmdkit::CommandReg = crate::cmdkit::CommandRe
         team_identity_write: false,
     },
     run: crate::cmdkit::Handler::Early(run_help_all),
-};
-
-/// Open the user guide in the default browser
-#[derive(clap::Parser, Debug)]
-#[clap(name = "user-guide")]
-#[clap(hide = true)]
-pub(crate) struct UserGuideArgs {
-    /// Open in dark mode
-    #[clap(long)]
-    pub dark: bool,
-}
-
-fn run_user_guide(
-    matches: &clap::ArgMatches,
-    ctx: &crate::cmdkit::DispatchCtx,
-) -> anyhow::Result<crate::cmdkit::Flow> {
-    use crate::{open_user_guide, UserGuideArgs};
-    let args = <UserGuideArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
-    match &ctx.store {
-        None => Ok(crate::cmdkit::Flow::Continue),
-        Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
-        Some(crate::cmdkit::StoreCtx::Git {
-            store_path,
-            backend,
-        }) => {
-            use crate::git_backend_cmd::*;
-            let (store_path, backend) = (*store_path, *backend);
-            let _ = (store_path, backend, &args);
-            crate::git_backend_cmd::exit_unsupported_on_git_backend()
-        }
-        Some(crate::cmdkit::StoreCtx::Legacy {
-            storage,
-            requirements_path,
-        }) => {
-            let (storage, requirements_path) = (*storage, *requirements_path);
-            match &args {
-                UserGuideArgs { dark } => {
-                    open_user_guide(*dark)?;
-                }
-            }
-            Ok(crate::cmdkit::Flow::Continue)
-        }
-    }
-}
-
-// trace:STORY-1728 | ai:claude
-pub(crate) static USER_GUIDE: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
-    name: "user-guide",
-    help_after: "import",
-    command: <UserGuideArgs as clap::CommandFactory>::command,
-    policy: |_| crate::cmdkit::CmdPolicy {
-        stakeholder: crate::stakeholder_role::StakeholderAction::Write,
-        per_write_auto_push: false,
-        skip_role_restore_prompt: false,
-        team_identity_write: false,
-    },
-    run: crate::cmdkit::Handler::Store(run_user_guide),
 };

@@ -785,8 +785,6 @@ fn nested_external_refuses_explicit_target_selectors() {
             ("--project", target.display().to_string()),
             ("-p", target.display().to_string()),
             ("--file", target.join(".aida-store").display().to_string()),
-            ("--server", "localhost:50051".into()),
-            ("-s", "localhost:50051".into()),
         ] {
             for args in [
                 vec![
@@ -807,6 +805,19 @@ fn nested_external_refuses_explicit_target_selectors() {
                 );
                 assert!(!stdout(&out).contains("root=["), "{}", text(&out));
             }
+        }
+        // trace:STORY-3962 | ai:claude
+        // `-s/--server` is gone: an old script that still passes it before a
+        // nested external command gets the parser's normal error and the
+        // extension does not run.
+        for args in [
+            &["--server", "localhost:50051", "review", "summary"][..],
+            &["-s", "localhost:50051", "review", "summary"][..],
+        ] {
+            let out = aida(&fx, cwd, args, &[]);
+            assert!(!out.status.success(), "{}", text(&out));
+            assert!(text(&out).contains("unexpected argument"), "{}", text(&out));
+            assert!(!stdout(&out).contains("root=["), "{}", text(&out));
         }
         for args in [
             &["--canonical-ids", "review", "summary"][..],

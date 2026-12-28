@@ -447,9 +447,6 @@ Options:
   -p, --project <PROJECT>
           Project name to use from central registry
 
-  -s, --server <SERVER>
-          No longer used by AIDA; accepted so that old scripts do not fail.
-
       --asciinema
           Record this invocation with asciinema when running in a terminal
 
@@ -580,11 +577,6 @@ Options:
       --priority <PRIORITY>
           Priority of the requirement (high, medium, low)
 
-      --type <TYPE>
-          Type of requirement: functional, non-functional, system, user, change-request, bug, epic,
-          story, task, spike, sprint, folder, meta, principle, vision, constraint, decision, term,
-          doc, faq. An faq is lightweight: filed as completed by default
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -595,12 +587,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --owner <OWNER>
-          Owner of the requirement (defaults to AIDA_AUTHOR env var or system user)
+      --type <TYPE>
+          Type of requirement: functional, non-functional, system, user, change-request, bug, epic,
+          story, task, spike, sprint, folder, meta, principle, vision, constraint, decision, term,
+          doc, faq. An faq is lightweight: filed as completed by default
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --owner <OWNER>
+          Owner of the requirement (defaults to AIDA_AUTHOR env var or system user)
 
       --feature <FEATURE>
           Feature the requirement belongs to (defaults to REQ_FEATURE env var or "Uncategorized")
@@ -856,11 +853,6 @@ Options:
           Show only in-progress specs whose derived driver is this kind: relay, drain, agent, queued
           or idle. The driver is shown beside the status of every in-progress row
 
-      --machine-drafts
-          Show only machine-filed auto-complete failure drafts. Plain `aida list --status draft`
-          shows human-filed drafts so advisor grooming is not dominated by orchestrator records.
-          Machine drafts remain batchable with `--machine-drafts --short`
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -871,12 +863,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-scope
-          Bypass the active role's scope filters for this command
+      --machine-drafts
+          Show only machine-filed auto-complete failure drafts. Plain `aida list --status draft`
+          shows human-filed drafts so advisor grooming is not dominated by orchestrator records.
+          Machine drafts remain batchable with `--machine-drafts --short`
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-scope
+          Bypass the active role's scope filters for this command
 
   -v, --show-origin
           Show the origin id alongside the canonical id. The origin id is the original spec_id
@@ -1073,16 +1070,6 @@ Options:
           Suppress git linkage in full, verbose and JSON views. Default detail views already skip
           linkage
 
-  -v, --verbose
-          Expand the git-linkage section: every referencing commit (not just the most recent 5) plus
-          per-commit diff stats
-
-      --card
-          Render a compact, boxed "spec card" instead of the linear detail view: a header rule, an
-          ID/type/priority/status one-liner, key fields, a truncated description, the acceptance
-          criteria, and (with --full) the git-linkage summary. The /aida-pickup skill renders this
-          at session start so the spec's contract stays in terminal scrollback
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -1093,13 +1080,23 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --brief
-          With --card: minimal density — a single-line id/type/priority/status/title summary, no
-          box. For autonomous or scripted flows that just need the spec named
+  -v, --verbose
+          Expand the git-linkage section: every referencing commit (not just the most recent 5) plus
+          per-commit diff stats
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --card
+          Render a compact, boxed "spec card" instead of the linear detail view: a header rule, an
+          ID/type/priority/status one-liner, key fields, a truncated description, the acceptance
+          criteria, and (with --full) the git-linkage summary. The /aida-pickup skill renders this
+          at session start so the spec's contract stays in terminal scrollback
+
+      --brief
+          With --card: minimal density — a single-line id/type/priority/status/title summary, no
+          box. For autonomous or scripted flows that just need the spec named
 
       --full
           With --card: full density — the complete description with no paragraph truncation. For
@@ -1509,11 +1506,6 @@ Options:
       --clear-verify
           Remove a constraint's verification block
 
-      --status <STATUS>
-          New status (draft, approved, planned, in-progress, done, completed, rejected, superseded).
-          Needs Attention is set via `aida punt`. `superseded` = adopted, then replaced by a later
-          spec — pair it with --superseded-by
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -1524,14 +1516,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --superseded-by <SPEC-ID>
-          Record the spec that REPLACES this one, as a typed superseded-by edge (plus the inverse
-          supersedes edge on the successor). Implies `--status superseded` unless --status says
-          otherwise, so `aida edit <old-spec> --superseded-by <new-spec>` is the whole move
+      --status <STATUS>
+          New status (draft, approved, planned, in-progress, done, completed, rejected, superseded).
+          Needs Attention is set via `aida punt`. `superseded` = adopted, then replaced by a later
+          spec — pair it with --superseded-by
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --superseded-by <SPEC-ID>
+          Record the spec that REPLACES this one, as a typed superseded-by edge (plus the inverse
+          supersedes edge on the successor). Implies `--status superseded` unless --status says
+          otherwise, so `aida edit <old-spec> --superseded-by <new-spec>` is the whole move
 
       --carve-out <TEXT>
           Carve a named criterion OUT of this spec's description in one step: the exact text is
@@ -2010,11 +2007,6 @@ Options:
           Print the rolling-metric summary (agreement rate over the last N records, 4-week trend,
           annotation-category histogram) instead of the per-record table
 
-      --last <N>
-          Number of records the `--stats` agreement rate considers. Default 50
-          
-          [default: 50]
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -2025,12 +2017,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --json
-          Emit a machine-readable JSON view instead of the human table
+      --last <N>
+          Number of records the `--stats` agreement rate considers. Default 50
+          
+          [default: 50]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --json
+          Emit a machine-readable JSON view instead of the human table
 
   -h, --help
           Print help (see a summary with '-h')
@@ -5570,12 +5567,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --retry
-          With --recover: the thread did not receive it; offer it again
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --retry
+          With --recover: the thread did not receive it; offer it again
 
   -h, --help
           Print help (see a summary with '-h')
@@ -5797,9 +5794,6 @@ Options:
       --thread <THREAD>
           Attach to an existing thread (default: start a new thread)
 
-      --in-reply-to <IN_REPLY_TO>
-          Id of the message this replies to
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -5810,12 +5804,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --from <FROM>
-          Override the sender id (default: this shell's agent/user identity)
+      --in-reply-to <IN_REPLY_TO>
+          Id of the message this replies to
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --from <FROM>
+          Override the sender id (default: this shell's agent/user identity)
 
       --urgent
           Flag this as an urgent escalation ("stop"/heads-up) so it is surfaced out-of-band
@@ -6382,12 +6379,6 @@ Options:
           On collision, accept the suggested numeric-suffix fallback without prompting (e.g., `JM`
           taken → silently use `JM2`). Implies non- interactive mode
 
-      --hijack <ID>
-          Re-claim an already-registered node id (the shared registry entry gets re-attributed to
-          this clone). When the previous clone is reachable on this host, drops a HIJACKED.toml
-          marker inside its `.aida-store/.aida/` so the user sees a warning the next time they run
-          `aida` there. Mutually exclusive with `--id`
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -6398,16 +6389,22 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --hijack <ID>
+          Re-claim an already-registered node id (the shared registry entry gets re-attributed to
+          this clone). When the previous clone is reachable on this host, drops a HIJACKED.toml
+          marker inside its `.aida-store/.aida/` so the user sees a warning the next time they run
+          `aida` there. Mutually exclusive with `--id`
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --remote-only
           Backfill a node entry into the shared registry for some OTHER (typically legacy) clone,
           then push — WITHOUT touching this clone's own identity. The running clone keeps its
           `.aida/node.toml` untouched and no blocks are allocated. Requires explicit `--id`,
           `--hostname`, and `--email` (nothing is inferred from the local environment, since the
           entry is not about this clone). Mutually exclusive with `--hijack` and `--force`
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -h, --help
           Print help (see a summary with '-h')
@@ -7054,9 +7051,23 @@ Options:
       --ci
           Focus on the PR / CI section only — skip everything else
 
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
       --no-ci
           Skip the gh-backed PR / CI lookup (offline / fast path). The PR/CI section is omitted from
           text output and reported as `null` in `--json`
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --cleanup
           Focus on the cleanup section only — print just "Needs attention" (sticky In-Progress
@@ -7069,25 +7080,11 @@ Options:
           actually fix the auto-healable items, run `aida doctor heal` (or `aida doctor check` to
           diagnose first). Think of it as glance (status --cleanup) → fix (doctor heal).
 
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
       --activity
           Focus on live advisor/external activity recorded in `.aida/advisor-activity.jsonl`.
           
           This is a READ-ONLY view. Default `aida status` shows a short recent footer when activity
           exists; pass `--activity` for the full filtered feed.
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --since <SINCE>
           With `--activity`, only show events after this point: a relative duration (`30m`, `12h`,
@@ -7433,12 +7430,6 @@ Options:
           What must be true for this hold to be released — numbered checks evaluated when read,
           rather than a reason describing the past. Shown by `aida merge-hold list`
 
-      --verdict <VERDICT>
-          For a rework hold: the review verdict it stands on (a spec id or `PR-<n>`, as stored under
-          `.aida/review-verdicts/`). The marker references that record instead of quoting it, and
-          `aida pr ship` releases the hold only once an approving verdict is recorded at the PR's
-          current head
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -7449,13 +7440,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --replace
-          Replace an existing marker for this PR. Without it, `add` refuses rather than silently
-          overwrite the marker's body
+      --verdict <VERDICT>
+          For a rework hold: the review verdict it stands on (a spec id or `PR-<n>`, as stored under
+          `.aida/review-verdicts/`). The marker references that record instead of quoting it, and
+          `aida pr ship` releases the hold only once an approving verdict is recorded at the PR's
+          current head
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --replace
+          Replace an existing marker for this PR. Without it, `add` refuses rather than silently
+          overwrite the marker's body
 
   -h, --help
           Print help (see a summary with '-h')
@@ -7566,9 +7563,6 @@ Options:
           max_ttl_hours` in ~/.aida/config.toml raises the cap). Extend an active one with `aida
           mandate renew`
 
-      --reason <REASON>
-          Why the mandate exists, recorded with it
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -7579,13 +7573,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --include-supervised
-          Also cover sensitive specs (security, containment, authority, guided, keystone).
-          Operator-only specs are never covered
+      --reason <REASON>
+          Why the mandate exists, recorded with it
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --include-supervised
+          Also cover sensitive specs (security, containment, authority, guided, keystone).
+          Operator-only specs are never covered
 
       --include-gate-paths
           Allow mandate ships and trains to take protected-path PRs. Requires a human at a terminal;
@@ -7641,12 +7638,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --include-gate-paths
-          Allow protected-path ships and trains from now on
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --include-gate-paths
+          Allow protected-path ships and trains from now on
 
       --exclude-gate-paths
           Stop allowing protected-path ships and trains
@@ -7760,12 +7757,6 @@ Options:
       --with-tools
           Interleave tool invocations with the assistant text
 
-      --no-timestamp
-          Drop the leading `[HH:MM:SS]` event time from each line
-
-      --annotate
-          Annotate idlewatch transitions such as low-information spinning
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -7775,6 +7766,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --no-timestamp
+          Drop the leading `[HH:MM:SS]` event time from each line
+
+      --annotate
+          Annotate idlewatch transitions such as low-information spinning
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -7819,10 +7816,6 @@ Options:
           
           [default: 0]
 
-      --wait-ci
-          Wait for in-flight CI on ready PRs before deciding whether to merge. Default for --run;
-          accepted for explicit scripts
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -7833,12 +7826,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-wait-ci
-          Do not wait for in-flight CI; skip it until a later pass
+      --wait-ci
+          Wait for in-flight CI on ready PRs before deciding whether to merge. Default for --run;
+          accepted for explicit scripts
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-wait-ci
+          Do not wait for in-flight CI; skip it until a later pass
 
       --no-rebase
           Do not rebase PR branches before merge. The default for top-level `integrate --run` is to
@@ -8054,9 +8051,6 @@ Options:
           Off by default: a fresh follower wakes only on events appended after it started (`tail -f`
           semantics)
 
-      --seat <SEAT>
-          Skip jobs and mail for other seats
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -8066,6 +8060,9 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --seat <SEAT>
+          Skip jobs and mail for other seats
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -9230,14 +9227,6 @@ Options:
           
           [possible values: true, false]
 
-      --out <PATH>
-          Write digest to this file instead of stdout
-
-      --copy
-          Copy the rendered digest to the system clipboard. Tries wl-copy / xclip / xsel / pbcopy /
-          clip in turn; falls back to a warning and stdout if no clipboard tool is found. Composes
-          with --out (writes both); composes with --format
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -9248,9 +9237,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --out <PATH>
+          Write digest to this file instead of stdout
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --copy
+          Copy the rendered digest to the system clipboard. Tries wl-copy / xclip / xsel / pbcopy /
+          clip in turn; falls back to a warning and stdout if no clipboard tool is found. Composes
+          with --out (writes both); composes with --format
 
       --reset
           Clear the cadence marker and exit without rendering. Use when the next digest should not
@@ -9687,10 +9684,6 @@ Options:
       --json
           Emit the dry-run plan as JSON instead of text. Implies --dry-run
 
-      --no-notice
-          Suppress the non-blocking "N uncommitted change(s) not included" notice (also honors
-          AIDA_PUSH_QUIET)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -9700,6 +9693,10 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --no-notice
+          Suppress the non-blocking "N uncommitted change(s) not included" notice (also honors
+          AIDA_PUSH_QUIET)
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -10092,9 +10089,6 @@ Options:
   -a, --all
           Stage and commit all tracked changes (git commit -a)
 
-      --dry-run
-          Print the assembled message without committing
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -10108,6 +10102,9 @@ Options:
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --dry-run
+          Print the assembled message without committing
 
   -h, --help
           Print help (see a summary with '-h')
@@ -10462,9 +10459,6 @@ Options:
           broken by queue-insertion time) or `queue` (strict queue-insertion order — oldest queued
           first). Overrides `[burndown] order` in config for this invocation only
 
-      --json
-          Machine-readable JSON (`{ready, awaiting_signoff, serialize_held, supervised, parked}`)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -10474,6 +10468,9 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --json
+          Machine-readable JSON (`{ready, awaiting_signoff, serialize_held, supervised, parked}`)
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -10546,15 +10543,6 @@ Options:
           first). Overrides `[burndown] order` in config, and is exported to the headless drain so
           every wave it re-resolves uses the same order
 
-      --permission-mode <PERMISSION_MODE>
-          Claude permission mode for the headless drain. Defaults to `bypassPermissions` so the
-          unattended drain can push/merge/fan-out without stalling on prompts. Override with e.g.
-          `acceptEdits`
-
-      --dry-run
-          Show the blessed ready set + the exact `claude -p` command that would run, then exit
-          without launching
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -10565,9 +10553,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode for the headless drain. Defaults to `bypassPermissions` so the
+          unattended drain can push/merge/fan-out without stalling on prompts. Override with e.g.
+          `acceptEdits`
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --dry-run
+          Show the blessed ready set + the exact `claude -p` command that would run, then exit
+          without launching
 
       --verbose
           Stream live per-event progress instead of waiting silently. Launches the headless drain
@@ -11152,14 +11149,14 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --permission-mode <PERMISSION_MODE>
           Claude permission mode for the headless pass. Defaults to `bypassPermissions` so the
           unattended advisor can read/edit without stalling on prompts. Override with e.g.
           `acceptEdits`
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -h, --help
           Print help (see a summary with '-h')
@@ -11777,12 +11774,6 @@ Options:
       --json
           Emit machine-readable JSON
 
-      --scratch-age-days <DAYS>
-          Treat agent scratch (terminal jobs' tmp dirs, session scratch, idle build caches) younger
-          than this many days as live and keep it
-          
-          [default: 3]
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -11793,13 +11784,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-scratch
-          Skip the agent-scratch scan (jobs tmp, TMPDIR scratch, build caches) and consider only
-          this repository's worktree caches
+      --scratch-age-days <DAYS>
+          Treat agent scratch (terminal jobs' tmp dirs, session scratch, idle build caches) younger
+          than this many days as live and keep it
+          
+          [default: 3]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-scratch
+          Skip the agent-scratch scan (jobs tmp, TMPDIR scratch, build caches) and consider only
+          this repository's worktree caches
 
   -h, --help
           Print help (see a summary with '-h')
@@ -12350,12 +12347,6 @@ Options:
       --receipt-writer <RECEIPT_WRITER>
           Authorized receipt writer to read (repeatable; currently one processor)
 
-      --reviewed
-          Confirm review of the destination and policy, including an empty policy
-
-      --deny-pattern <DENY_PATTERN>
-          Reviewed regex refusing matching title or body text (repeatable)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -12366,9 +12357,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --reviewed
+          Confirm review of the destination and policy, including an empty policy
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --deny-pattern <DENY_PATTERN>
+          Reviewed regex refusing matching title or body text (repeatable)
 
       --json
           Emit machine-readable JSON
@@ -12740,13 +12737,6 @@ Options:
       --after-wave
           Wait for a live drain wave pinned to the current binary to finish instead of refusing
 
-      --if-main-green
-          For a schedule: promote the newest commit on origin/main's first-parent line (up to 20
-          back) that is newer than the live binary and whose CI checks all passed, so a tip whose CI
-          is still running never blocks an older green commit. Fetches, fast-forwards a clean
-          primary `main` to that commit, and launches the build in the background; skips quietly
-          otherwise. Acts only from the checkout the live binary was built from
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -12756,6 +12746,13 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --if-main-green
+          For a schedule: promote the newest commit on origin/main's first-parent line (up to 20
+          back) that is newer than the live binary and whose CI checks all passed, so a tip whose CI
+          is still running never blocks an older green commit. Fetches, fast-forwards a clean
+          primary `main` to that commit, and launches the build in the background; skips quietly
+          otherwise. Acts only from the checkout the live binary was built from
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -13110,10 +13107,6 @@ Options:
       --handoff <HANDOFF>
           Path to the driver's handoff/notes file, if any
 
-      --ttl <TTL>
-          Heartbeat TTL in seconds. When set, the record also stops being live if `register` is not
-          re-run within this window. Default: no heartbeat expiry (liveness follows the pid alone)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -13124,12 +13117,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --json
-          Machine-readable JSON
+      --ttl <TTL>
+          Heartbeat TTL in seconds. When set, the record also stops being live if `register` is not
+          re-run within this window. Default: no heartbeat expiry (liveness follows the pid alone)
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --json
+          Machine-readable JSON
 
   -h, --help
           Print help (see a summary with '-h')
@@ -13256,9 +13253,6 @@ Options:
       --category <CATEGORY>
           Restrict scan/heal to one category
 
-      --json
-          Emit machine-readable JSON
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -13269,12 +13263,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --lane-capacity
-          Read-only typed local lane capacity and reservations (not readiness admission)
+      --json
+          Emit machine-readable JSON
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --lane-capacity
+          Read-only typed local lane capacity and reservations (not readiness admission)
 
       --force
           Permit riskier destructive fixes such as branch deletion
@@ -15322,15 +15319,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
   -l, --launch
           After creating the worktree + lease, launch Claude Code inside it: chdirs into the
           worktree, records launch metadata in the same log as `aida session new`, then execs
           `claude --permission-mode <mode>`. Collapses the usual "start → cd → session new"
           three-step into one command
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -t, --title <TITLE>
           Title for the launched session (only used with --launch). Shown in `aida session list`.
@@ -15553,12 +15550,6 @@ Options:
           other processes are not killed. Your own shell, its parents and background jobs, and the
           helpers of the agent you are ending from (such as its MCP server) are never counted
 
-      --purge-cc
-          After removing the worktree, also delete the corresponding
-          `~/.claude/projects/<encoded-cwd>/` directory so `claude --resume` doesn't try to revive
-          sessions whose cwd no longer exists. Without this flag, the dir is left in place and a
-          hint is printed pointing at `aida session prune --orphans`
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -15569,16 +15560,22 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --purge-cc
+          After removing the worktree, also delete the corresponding
+          `~/.claude/projects/<encoded-cwd>/` directory so `claude --resume` doesn't try to revive
+          sessions whose cwd no longer exists. Without this flag, the dir is left in place and a
+          hint is printed pointing at `aida session prune --orphans`
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --wait-ci
           Block until the PR's CI run reaches a terminal state (green or red) before releasing the
           lease — the SILENT variant: polls every 30s and prints only the poll ticks + final result.
           Use it to tail a long/overnight build without prompt noise. For live per-check progress
           instead, use `--watch-ci`. No-op when the session has no associated PR or `gh` isn't on
           PATH
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --watch-ci
           Block until CI reaches a terminal state — the LIVE variant: streams `gh run watch` so each
@@ -15717,14 +15714,6 @@ Options:
           Print the seat's standing orders (if any), then its latest handoff note (the seed for a
           fresh session)
 
-      --seat <SEAT>
-          The seat the handoff belongs to (advisor, reviewer, product, ...). Defaults to
-          `$AIDA_SESSION_ROLE`
-
-      --final
-          With `--write`: this is the last handoff of the run, so an `aida agent new --rotate`
-          supervisor exits instead of relaunching
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -15735,9 +15724,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --seat <SEAT>
+          The seat the handoff belongs to (advisor, reviewer, product, ...). Defaults to
+          `$AIDA_SESSION_ROLE`
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --final
+          With `--write`: this is the last handoff of the run, so an `aida agent new --rotate`
+          supervisor exits instead of relaunching
 
       --standing-orders <ACTION> <TEXT>
           Manage the seat's repo-local standing orders (`.aida/standing-orders/<seat>.md`): `add
@@ -16653,17 +16650,6 @@ Options:
       --no-trailer-check
           Bypass the client-side trailer spec-ID check before shipping
 
-      --from-seat <CLONE>
-          Publish a contained seat's committed branch from the main checkout: bundle it inside the
-          seat sandbox, verify the bundle, print its diff stat and the clone's git config and hooks,
-          check its commit trailers, push it and open the PR. The seat's hooks never run. Never
-          merges. With --dry-run, nothing is imported or pushed
-
-      --commit-pending <MSG>
-          With --from-seat: first commit the seat's uncommitted changes with this message, inside
-          AIDA's own sandbox with the seat's hooks off, on the seat's own branch. For a native Codex
-          seat, which cannot commit in its own sandbox. The message must carry the spec trailer
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -16674,9 +16660,20 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --from-seat <CLONE>
+          Publish a contained seat's committed branch from the main checkout: bundle it inside the
+          seat sandbox, verify the bundle, print its diff stat and the clone's git config and hooks,
+          check its commit trailers, push it and open the PR. The seat's hooks never run. Never
+          merges. With --dry-run, nothing is imported or pushed
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --commit-pending <MSG>
+          With --from-seat: first commit the seat's uncommitted changes with this message, inside
+          AIDA's own sandbox with the seat's hooks off, on the seat's own branch. For a native Codex
+          seat, which cannot commit in its own sandbox. The message must carry the spec trailer
 
       --commit-body-file <FILE>
           Read a UTF-8 commit body verbatim from this file. Use with native -m declarations or
@@ -17139,13 +17136,6 @@ Options:
           
           [possible values: low, med, high]
 
-      --effort <BUCKET>
-          Implementer's actual effort spent: 15m, 1h, 4h, 1d, or 1w. Captured to
-          `.aida/effort-calibration/<SPEC>.yaml` as the ship/implementation touchpoint. `1d` is 8
-          work-hours; `1w` is 40 work-hours
-          
-          [possible values: 15m, 1h, 4h, 1d, 1w]
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -17159,6 +17149,13 @@ Options:
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --effort <BUCKET>
+          Implementer's actual effort spent: 15m, 1h, 4h, 1d, or 1w. Captured to
+          `.aida/effort-calibration/<SPEC>.yaml` as the ship/implementation touchpoint. `1d` is 8
+          work-hours; `1w` is 40 work-hours
+          
+          [possible values: 15m, 1h, 4h, 1d, 1w]
 
       --no-trailer-check
           Bypass the client-side trailer spec-ID check (Guard 1). Ship even when a commit's
@@ -17270,10 +17267,6 @@ Options:
       --dry-run
           Gate and build the train and print the plan; push nothing
 
-      --local-ci <CMD>
-          With --dry-run: run CMD in a checkout of each train tip as the CI, and simulate the full
-          land / bisect run locally
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -17284,15 +17277,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --local-ci <CMD>
+          With --dry-run: run CMD in a checkout of each train tip as the CI, and simulate the full
+          land / bisect run locally
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --max <N>
           At most this many PRs per train. With --all-ready the rest wait for the next train; naming
           more PRs than this is refused
           
           [default: 10]
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --no-pull
           Skip the `aida pull` after a train lands
@@ -17684,15 +17681,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --json
           Emit the drive-suitability GATE VERDICT as JSON and exit WITHOUT driving — the
           machine-readable pre-flight a shell-out consumer (the TUI drive verb) reads to surface a
           gate hold, and its clarify / force remedy, instead of a false "drive launched". Implies a
           dry run; needs a real SPEC id (not a free-text thought)
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --vendor <VENDOR>
           Which vendor CLI runs the headless implementer for this drive: `claude`, `codex`, or `agy`
@@ -17864,9 +17861,6 @@ Options:
       --max-failures <N>
           Per-batch failure budget passed through to the engine
 
-      --max-iterations <N>
-          Stop after this many acted-on specs
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -17877,12 +17871,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --max-runtime <DUR>
-          Stop after this wall-clock budget (`90s`, `45m`, `2h`)
+      --max-iterations <N>
+          Stop after this many acted-on specs
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --max-runtime <DUR>
+          Stop after this wall-clock budget (`90s`, `45m`, `2h`)
 
       --max-tokens <N>
           Cap cumulative reported tokens
@@ -18721,13 +18718,13 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --model <MODEL>
-          Opaque model name overriding the vendor's configured default. Antigravity warns and
-          ignores this option
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --effort <LEVEL>
           Set the reasoning level for this launch
@@ -18898,13 +18895,13 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --model <MODEL>
-          Opaque model name overriding the vendor's configured default. Antigravity warns and
-          ignores this option
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --effort <LEVEL>
           Set the reasoning level for this launch
@@ -19068,13 +19065,13 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --model <MODEL>
-          Opaque model name overriding the vendor's configured default. Antigravity warns and
-          ignores this option
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --effort <LEVEL>
           Set the reasoning level for this launch
@@ -20499,9 +20496,6 @@ Options:
           
           [default: n:n]
 
-      --source-types <SOURCE_TYPES>
-          Allowed source requirement types (comma-separated, empty = all)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -20512,12 +20506,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --target-types <TARGET_TYPES>
-          Allowed target requirement types (comma-separated, empty = all)
+      --source-types <SOURCE_TYPES>
+          Allowed source requirement types (comma-separated, empty = all)
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --target-types <TARGET_TYPES>
+          Allowed target requirement types (comma-separated, empty = all)
 
       --color <COLOR>
           Color for visualization (hex format, e.g., #ff6b6b)
@@ -20654,9 +20651,6 @@ Options:
       --parent <PARENT>
           Parent comment ID (for replies)
 
-      --interactive
-          Use interactive mode (prompts)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -20666,6 +20660,9 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --interactive
+          Use interactive mode (prompts)
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -21755,12 +21752,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --unconfined
-          Explicitly bypass bubblewrap; the recorded trial is never clean
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --unconfined
+          Explicitly bypass bubblewrap; the recorded trial is never clean
 
   -h, --help
           Print help (see a summary with '-h')
@@ -21862,31 +21859,6 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
-===== aida user-guide
-Open the user guide in the default browser
-
-Usage: aida user-guide [OPTIONS]
-
-Options:
-      --dark
-          Open in dark mode
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
 ===== aida trace
 Code-to-requirement traceability commands
 
@@ -21962,12 +21934,6 @@ Options:
           
           [default: source]
 
-      --notes <NOTES>
-          Notes about this trace link
-
-      --commit <COMMIT>
-          Git commit hash where this was implemented
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -21978,9 +21944,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --notes <NOTES>
+          Notes about this trace link
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --commit <COMMIT>
+          Git commit hash where this was implemented
 
   -h, --help
           Print help (see a summary with '-h')
@@ -22667,9 +22639,6 @@ Options:
       --max-concurrent <MAX_CONCURRENT>
           Maximum watcher-launched reviews across instances: 1–8 (config default, otherwise 2)
 
-      --vendor <VENDOR>
-          Vendor: claude, codex, or agy; omit for ordinary queue-work selection
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -22680,14 +22649,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --release <KEY>
-          Operator recovery: forget every recorded attempt for one change (`PR-N` or `MR-N`) so its
-          current head can be reviewed again, after confirming no reviewer for it is still running.
-          Refused while any recorded process for it is alive
+      --vendor <VENDOR>
+          Vendor: claude, codex, or agy; omit for ordinary queue-work selection
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --release <KEY>
+          Operator recovery: forget every recorded attempt for one change (`PR-N` or `MR-N`) so its
+          current head can be reviewed again, after confirming no reviewer for it is still running.
+          Refused while any recorded process for it is alive
 
   -h, --help
           Print help (see a summary with '-h')
@@ -22880,10 +22852,6 @@ Options:
   -c, --commit <SHA>
           Review a single commit against its parent
 
-      --scan
-          Review whole files instead of a change: every tracked file under --path, or the whole
-          repository when --path is omitted
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -22894,12 +22862,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --path <PATH>
-          Only review files under this path. Repeatable (`--path src --path docs`)
+      --scan
+          Review whole files instead of a change: every tracked file under --path, or the whole
+          repository when --path is omitted
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --path <PATH>
+          Only review files under this path. Repeatable (`--path src --path docs`)
 
       --exclude <GLOBS>
           Skip files matching these comma-separated glob patterns
@@ -23062,12 +23034,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --out <PATH>
-          Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --out <PATH>
+          Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository
 
       --patch <PATH>
           Write validated fixes as a unified `.patch` file inside the repository (`git apply
@@ -23176,14 +23148,6 @@ Options:
           omitted findings preserve any existing findings[] in the verdict record. Pass --finding ""
           to clear carried findings once resolved before recording approved
 
-      --finding-class <CLASS>
-          Defect class for a finding, paired with `--finding` by position: the first
-          `--finding-class` belongs to the first `--finding`, and so on. Use `-` to leave one
-          finding unclassified. Classes: incomplete-fix, fail-open, absent-evidence-reads-as-good,
-          untested-path, contract-drift, race, perf, portability, stale-base, scope-creep. An
-          unknown class is warned about and the finding is recorded unclassified — it never blocks
-          the verdict
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -23197,6 +23161,14 @@ Options:
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --finding-class <CLASS>
+          Defect class for a finding, paired with `--finding` by position: the first
+          `--finding-class` belongs to the first `--finding`, and so on. Use `-` to leave one
+          finding unclassified. Classes: incomplete-fix, fail-open, absent-evidence-reads-as-good,
+          untested-path, contract-drift, race, perf, portability, stale-base, scope-creep. An
+          unknown class is warned about and the finding is recorded unclassified — it never blocks
+          the verdict
 
       --pr <PR>
           Change number. Must match the reviewer lease; otherwise the review stays spec-only
@@ -23983,12 +23955,6 @@ Options:
           integrator) into ~/.aida/roles/. By default `aida init` scaffolds them so a fresh machine
           is ready out of the box
 
-      --no-agent-config
-          Skip the first-machine-setup prompt for the agent permission posture
-          (~/.aida/agents.toml). By default, the first `aida init` on a machine asks how `aida agent
-          new` should handle permissions and records the choice globally. Non-interactive init never
-          prompts
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -23999,15 +23965,21 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --no-agent-config
+          Skip the first-machine-setup prompt for the agent permission posture
+          (~/.aida/agents.toml). By default, the first `aida init` on a machine asks how `aida agent
+          new` should handle permissions and records the choice globally. Non-interactive init never
+          prompts
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --no-schedule
           Skip the TTY offer to install the scheduler-tick crontab entry (`aida schedule tick`,
           every 15m). Without this flag, a TTY init still only offers — the default answer is no —
           and a non-interactive init never prompts or installs anything either way. Use this to
           suppress the offer itself, e.g. in a scripted session run at a TTY
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --force
           Overwrite existing files if already initialized
@@ -25895,12 +25867,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --tags <TAGS>
-          Tags for the entry (comma-separated)
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --tags <TAGS>
+          Tags for the entry (comma-separated)
 
   -h, --help
           Print help (see a summary with '-h')
@@ -26058,9 +26030,6 @@ Options:
   -f, --field <FIELD>
           Search only in specific field(s): title, description, comments, tags, owner, feature
 
-      --status <STATUS>
-          Filter by status
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -26071,12 +26040,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --type <TYPE>
-          Filter by type
+      --status <STATUS>
+          Filter by status
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --type <TYPE>
+          Filter by type
 
       --feature <FEATURE>
           Filter by feature
@@ -26208,10 +26180,6 @@ Options:
           Show only the global, role-scoped queue at `~/.aida/queue/<role>.yaml`. Mutually exclusive
           with --local
 
-      --local
-          Show only the local, per-project queue (skip the global merge). Mutually exclusive with
-          --global
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -26222,14 +26190,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --sync
-          Pull from `origin/aida-store` before listing. Opt-in freshness for collaborators /
-          multi-session workflows; fast path stays default. No-op when the local orphan branch is
-          already current; refuses to continue when a configured remote pull fails
+      --local
+          Show only the local, per-project queue (skip the global merge). Mutually exclusive with
+          --global
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sync
+          Pull from `origin/aida-store` before listing. Opt-in freshness for collaborators /
+          multi-session workflows; fast path stays default. No-op when the local orphan branch is
+          already current; refuses to continue when a configured remote pull fails
 
       --include-terminal
           Include Completed/Rejected entries in the listing. Default hides them with a footer count
@@ -26345,13 +26317,13 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-scope
-          Suppress the auto-default scope when adding from inside a session worktree. The entry
-          stays scope-unrouted (visible to any session in --for's role)
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-scope
+          Suppress the auto-default scope when adding from inside a session worktree. The entry
+          stays scope-unrouted (visible to any session in --for's role)
 
       --global
           Add to the role's GLOBAL queue at `~/.aida/queue/<role>.yaml` instead of the local
@@ -26741,10 +26713,6 @@ Options:
           Record a user-facing MCP surface change (new tool, gating, schema). Repeatable. See
           `--interface-cli`
 
-      --interface-tui <LINE>
-          Record a user-facing TUI surface change (keybinding, pane, overlay). Repeatable. See
-          `--interface-cli`
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -26755,13 +26723,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --interface-other <LINE>
-          Record some other user-facing interface change (not cli/mcp/tui). Repeatable. See
+      --interface-tui <LINE>
+          Record a user-facing TUI surface change (keybinding, pane, overlay). Repeatable. See
           `--interface-cli`
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --interface-other <LINE>
+          Record some other user-facing interface change (not cli/mcp/tui). Repeatable. See
+          `--interface-cli`
 
       --no-interface-change
           Explicitly mark this spec as having NO user-facing interface change
@@ -26840,16 +26812,6 @@ Options:
           workflow). Headless auto-complete plan-phase is separate; this flag is interactive only,
           so it conflicts with --auto-complete, --drain and --no-human (--headless, --unattended)
 
-      --guided
-          Guided keystone-implementation mode: launch a structured, step-by-step decision dialog for
-          the spec instead of a normal pickup. Runs `/aida-guided-implement <SPEC>` — the agent
-          surfaces each major architectural / security / keystone fork as a structured question
-          (options + consequences + a recommendation + an "enter your own" escape), records each
-          answer as a traceable ADR linked to the spec, agrees the approach before any code, then
-          implements between answers. For supervised work that must NOT run unattended, so it is
-          interactive-only and conflicts with the autonomous drain. Finishes with a PR for human
-          review (no auto-merge). Pass an explicit spec id
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -26860,6 +26822,20 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --guided
+          Guided keystone-implementation mode: launch a structured, step-by-step decision dialog for
+          the spec instead of a normal pickup. Runs `/aida-guided-implement <SPEC>` — the agent
+          surfaces each major architectural / security / keystone fork as a structured question
+          (options + consequences + a recommendation + an "enter your own" escape), records each
+          answer as a traceable ADR linked to the spec, agrees the approach before any code, then
+          implements between answers. For supervised work that must NOT run unattended, so it is
+          interactive-only and conflicts with the autonomous drain. Finishes with a PR for human
+          review (no auto-merge). Pass an explicit spec id
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --with-plan
           Plan-then-ship: run a PLAN phase before the implementer phase, then the normal autonomous
           drain. The plan phase produces a `docs/plans/` file (the same planning session as
@@ -26868,10 +26844,6 @@ Options:
           straight at the implementer phase (default unchanged). Only meaningful with an autonomous
           drain (`--auto-complete` / `--drain`). Composes with `--no-human` (the plan phase runs
           headless too when the implementer does)
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --role <NAME>
           Override the inferred role. Without this, the role is derived from the queue items'
@@ -27397,13 +27369,13 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --resume
-          Chain `aida queue work --resume` to resume a prior claude session for this spec instead of
-          cold-launching. Implies `--work`
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --resume
+          Chain `aida queue work --resume` to resume a prior claude session for this spec instead of
+          cold-launching. Implies `--work`
 
       --force
           Bypass the terminal-status guard (Completed/Rejected) and the "already in progress" guard.
@@ -27531,9 +27503,6 @@ Options:
           Wait for in-flight CI on ready PRs before deciding whether to merge. Default behavior;
           accepted for explicit scripts
 
-      --no-wait-ci
-          Restore the old one-pass behavior: skip PRs whose CI is still running
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -27544,15 +27513,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --no-wait-ci
+          Restore the old one-pass behavior: skip PRs whose CI is still running
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --rebase
           Rebase each member's PR branch onto current main before merging it. A deferred batch cuts
           every branch from the same stale main, so without this they merge un-rebased. Opt-in:
           composes `pr rebase` (force-push-with-lease); a rebase conflict skips that member and
           continues. Preview with --dry-run first
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --strategy <STRATEGY>
           Accumulation strategy for the batch. `per-item` (default) = a branch + PR per item,
@@ -27650,9 +27622,6 @@ Options:
           
           [default: 50]
 
-      --json
-          Emit a stable JSON shape instead of the table
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -27663,13 +27632,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --user <USER>
-          User ID for queue-membership scan (defaults to AIDA_USER / system user — same resolution
-          as `aida queue list`)
+      --json
+          Emit a stable JSON shape instead of the table
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --user <USER>
+          User ID for queue-membership scan (defaults to AIDA_USER / system user — same resolution
+          as `aida queue list`)
 
   -h, --help
           Print help (see a summary with '-h')
@@ -27760,12 +27732,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --note <NOTE>
-          Optional note recorded on every produced queue entry
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --note <NOTE>
+          Optional note recorded on every produced queue entry
 
       --user <USER>
           Override the queue user (defaults to AIDA_USER / system user)
@@ -28104,12 +28076,12 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --resume
-          Chain `aida queue work --resume`
-
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --resume
+          Chain `aida queue work --resume`
 
       --force
           Bypass terminal-status / already-in-progress guards
@@ -28163,9 +28135,6 @@ Options:
           Include archived AND deferred requirements in the search (everything-escape-hatch).
           Default excludes both for consistency with `aida list`
 
-      --archived
-          Show only archived requirements
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28175,6 +28144,9 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --archived
+          Show only archived requirements
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -28282,18 +28254,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
-      --digest
-          The per-requirement digest: one row per requirement touched in the window, sorted by
-          last-touch time, with its current status ("what was I up to last session?"). This was the
-          default before the status flow; the output is unchanged. Honors --limit, --since, --until,
-          --author, --type and the archive/defer flags
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28304,9 +28264,21 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
+
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --digest
+          The per-requirement digest: one row per requirement touched in the window, sorted by
+          last-touch time, with its current status ("what was I up to last session?"). This was the
+          default before the status flow; the output is unchanged. Honors --limit, --since, --until,
+          --author, --type and the archive/defer flags
 
       --id <ID>
           Only show entries for this requirement (accepts a SPEC-ID, an agreed short ID, or the raw
@@ -28468,12 +28440,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28483,6 +28449,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -28628,12 +28600,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28643,6 +28609,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -28788,12 +28760,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28803,6 +28769,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -28967,12 +28939,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -28982,6 +28948,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -29146,12 +29118,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -29161,6 +29127,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -29324,12 +29296,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -29339,6 +29305,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -29503,12 +29475,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -29518,6 +29484,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -29684,12 +29656,6 @@ Options:
           --shipped, --to, --from, --opened, --status-changes, --comments or --oneline (adding
           --json does not change it)
 
-      --full
-          The complete edit/event trail — every status change, comment, tag edit, and field edit,
-          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
-          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
-          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -29699,6 +29665,12 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --full
+          The complete edit/event trail — every status change, comment, tag edit, and field edit,
+          chronological newest-first. Equivalent to the `events` subcommand, but composes naturally
+          after a SPEC-ID: `aida history <SPEC-ID> --full`. Without it, a single spec (`--id` /
+          positional SPEC-ID) shows the shorter status-progression view instead of the full trail
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -30899,6 +30871,10 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --invoke
           Print only the bare `/goal <condition>` line, no framing — for scripting / command
           substitution
@@ -30906,10 +30882,6 @@ Options:
       --as-deep-link
           Print a `claude-cli://open` deep link with the `/goal …` line pre-filled. Click → Claude
           Code opens in cwd with the prompt ready (inert until Enter). Requires Claude Code v2.1.91+
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
   -h, --help
           Print help (see a summary with '-h')
@@ -31830,15 +31802,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
       --tty-idle <TTY_IDLE>
           A terminal job silent this long shows as waiting on a prompt in `aida deputy status`. It
           is never stopped for it; its --timeout still applies
           
           [default: 10s]
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --keep-after-mandate
           Keep running after the mandate active at start expires or is stopped. Without it the
@@ -32284,11 +32256,6 @@ Options:
           A seat the refreshed grant may delegate (repeatable; default advisor, implementer,
           reviewer and integrator)
 
-      --refresh <REFRESH>
-          Re-mint the grant this often, between jobs
-          
-          [default: 12h]
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -32299,13 +32266,18 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --keep-days <DAYS>
-          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
-          `.aida/config.toml`, else 30)
+      --refresh <REFRESH>
+          Re-mint the grant this often, between jobs
+          
+          [default: 12h]
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --keep-days <DAYS>
+          Keep finished jobs this many days (default: `[deputy_shell] keep_days` in
+          `.aida/config.toml`, else 30)
 
       --keep-after-mandate
           Keep running after the mandate active at start expires or is stopped. Without it the
@@ -33844,9 +33816,6 @@ Options:
           Reusing an ended run's label: let the new run read that run's unread mail too. Nothing is
           moved, renamed or acknowledged
 
-      --json
-          Print JSON
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -33856,6 +33825,9 @@ Options:
           - human: Human-readable tables / emoji (the interactive default at a TTY)
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
+
+      --json
+          Print JSON
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
@@ -34116,7 +34088,6 @@ Reporting
   criteria       Acceptance-criteria trace coverage for one spec
   why            Explain a spec's current state
   intent         Plain-terms AI comprehension of why a spec exists
-  user-guide     Open the user guide in the default browser
   manual         Print a command's CLI-manual rationale section
   alias          List AIDA's built-in shortcuts
 Integrations & servers
@@ -55909,36 +55880,6 @@ Working on aida itself
         "name": "parent",
         "takes_value": true,
         "help": "Parent requirement ID (UUID or SPEC-ID) to attach imported tree under"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "user-guide"
-    ],
-    "about": "Open the user guide in the default browser",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "dark",
-        "takes_value": false,
-        "help": "Open in dark mode"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
       }
     ],
     "hidden": true
