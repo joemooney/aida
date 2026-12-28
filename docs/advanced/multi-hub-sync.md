@@ -265,7 +265,8 @@ aida remote bridge               # show this clone's setting
   both hubs. In all other cases lag is a finding on the first observation. The guard
   uses the oldest missing commit's committer timestamp to measure lag. At or beyond the
   window, fast-forward lag is a finding. Check the bridge cron or run
-  `aida remote mirror-sync`. Divergence, where both hubs hold commits the other
+  `aida remote mirror-sync`. The same setting covers unpushed store commits,
+  with a default window of 120 minutes. Divergence, where both hubs hold commits the other
   lacks, is always a finding: inspect the tips with `aida remote status` and
   reconcile by hand. If history cannot be verified for two differing tips, the
   guard reports that uncertainty as a finding. To verify history the guard may

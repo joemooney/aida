@@ -1,6 +1,7 @@
 // trace:TASK-3781 | ai:codex
 
 use super::*;
+use std::path::Path;
 
 // ============================================================================
 // TASK-717 — `aida doctor`: verify-and-prune stale REMOTE branches.
@@ -707,9 +708,47 @@ fn compare_remote_tips(
     })
 }
 
+// trace:BUG-3074 | ai:codex
+const DEFAULT_STORE_LAG_MINUTES: i64 = 120;
+
+fn oldest_unpushed(store: &Path, ahead: usize) -> Option<i64> {
+    let output = aida_core::git_ops::host_git_command(store)
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .args(["log", "-s", "--format=%ct", "origin/aida-store..HEAD", "--"])
+        .output()
+        .ok()
+        .filter(|out| out.status.success())?;
+    let mut lines = std::str::from_utf8(&output.stdout).ok()?.lines();
+    (lines.clone().count() == ahead).then_some(())?;
+    lines.try_fold(i64::MAX, |min, date| Some(min.min(date.parse().ok()?)))
+}
+
+pub(super) fn report_unpushed(scan: &mut RemoteDriftScan, store: &Path, ahead: usize, lag: i64) {
+    let mut summary = format!(
+        "orphan store is {ahead} commit{} ahead of origin ({ahead} unpushed)",
+        if ahead == 1 { "" } else { "s" }
+    );
+    if let Some(oldest) = oldest_unpushed(store, ahead) {
+        let age = chrono::Utc::now().timestamp().saturating_sub(oldest).max(0);
+        summary.push_str(&format!(", oldest {}m {}s old", age / 60, age % 60));
+        if age / 60 < lag {
+            scan.info.push(format!(
+                "{summary}; the next `aida push` publishes it ({lag}m window)"
+            ));
+            return;
+        }
+    }
+    scan.findings.push(DoctorFinding {
+        category: "remote-drift".to_string(),
+        id: "orphan-store-ahead-of-origin".to_string(),
+        summary,
+        action: "run `aida push` to publish the orphan store commits".to_string(),
+        safe_heal: false,
+    });
+}
+
 pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftScan {
     let mut scan = RemoteDriftScan::default();
-    let findings = &mut scan.findings;
     let remotes: Vec<String> = aida_core::git_ops::list_remotes(project_root)
         .into_iter()
         .filter(|r| r != "all")
@@ -718,16 +757,32 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
     // report the count from the local origin tracking ref even when there are
     // no mirror remotes to compare.
     let store_path = project_root.join(".aida-store");
+    let configured = configured_lag_minutes(project_root);
     if let Some((ahead, _)) = crate::orphan_branch_sync_state(&store_path) {
         if ahead > 0 {
-            findings.push(DoctorFinding {
+            let lag = configured
+                .filter(|&m| m > 0)
+                .unwrap_or(DEFAULT_STORE_LAG_MINUTES);
+            report_unpushed(&mut scan, &store_path, ahead, lag);
+        }
+    } else {
+        let mut probe = aida_core::git_ops::host_git_command(&store_path);
+        // The helper's refusal process also exits 1.
+        if probe.get_program() == "git"
+            && matches!(
+                probe
+                    .args(["show-ref", "--exists", "refs/remotes/origin/aida-store"])
+                    .output()
+                    .ok()
+                    .and_then(|out| out.status.code()),
+                Some(0 | 1)
+            )
+        {
+            scan.findings.push(DoctorFinding {
                 category: "remote-drift".to_string(),
                 id: "orphan-store-ahead-of-origin".to_string(),
-                summary: format!(
-                    "orphan store is {ahead} commit{} ahead of origin ({ahead} unpushed)",
-                    if ahead == 1 { "" } else { "s" }
-                ),
-                action: "run `aida push` to publish the orphan store commits".to_string(),
+                summary: "the unpushed commits of the orphan store cannot be counted: its tracking ref origin/aida-store is unreadable".to_string(),
+                action: "inspect origin/aida-store by hand; if its loose ref is broken, move it aside and run `git fetch origin` in the store".to_string(),
                 safe_heal: false,
             });
         }
@@ -735,7 +790,7 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
     if remotes.len() < 2 {
         return scan;
     }
-    let configured = configured_lag_minutes(project_root);
+    let findings = &mut scan.findings;
     let bridge_window = lag_window(project_root, configured);
     let now = chrono::Utc::now().timestamp();
     for branch in ["main", "aida-store"] {
