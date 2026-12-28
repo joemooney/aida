@@ -282,8 +282,7 @@ fn git_failing_to_list_branches_keeps_the_spec() {
 
 #[test]
 fn every_pr_open_path_bumps_the_branch_spec() {
-    // `try_auto_queue_pr_review` (used by the PR skill, the session-end
-    // backup and the orphan sweep) bumps through `bump_pr_specs`.
+    // The PR skill and review handoffs bump through `bump_pr_specs`.
     let dir = project("BUG-9945", RequirementStatus::Approved);
     crate::live_work::bump_pr_specs(dir.path(), "bug-9945-work", &[]);
     assert_eq!(

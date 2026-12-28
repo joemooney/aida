@@ -14,10 +14,10 @@ use crate::{
     peer_lease_sharing_worktree, pr_number_from_scope, probe_live_claudes_in_worktree,
     process_probe, punt, read_queue_role_counts, render_auto_queue_outcome, resolve_aida_exe,
     salvage_worktree_patch, session, session_activity_path, session_end_cross_role_warning,
-    session_manifest, status_sections, try_auto_queue_pr_review, unlink_worktree_aida_runtime,
-    wait_for_ci_terminal, watch_ci_for_context_via_forge, workflow_hints, worktree_dirty_entries,
-    zen, AutoQueueOrigin, AutoQueueOutcome, AutoQueueStatus, CiAction, DirtyGateOutcome, PrLookup,
-    SessionLease, StoreAutoPushMode,
+    session_manifest, status_sections, unlink_worktree_aida_runtime, wait_for_ci_terminal,
+    watch_ci_for_context_via_forge, workflow_hints, worktree_dirty_entries, zen, AutoQueueOrigin,
+    AutoQueueOutcome, AutoQueueStatus, CiAction, DirtyGateOutcome, PrLookup, SessionLease,
+    StoreAutoPushMode,
 };
 use aida_core::{RequirementStatus, Storage};
 use anyhow::Result;
@@ -2421,7 +2421,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     //
     // STORY-90: this is the backup trigger now — primary fires from
     // /aida-pr right after `gh pr create`. The idempotency check inside
-    // `try_auto_queue_pr_review` (Review PR-N story already exists) means
+    // `try_auto_queue_pr_review_unbumped` (Review PR-N story already exists) means
     // both firing the same PR is safe; the second one renders as
     // `AlreadyExists`. trace:STORY-90 | ai:claude
     // BUG-107: the auto-queue side-effect shells out to `gh`, `git`, and
@@ -2434,7 +2434,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     // removes. trace:BUG-107 | ai:claude
     let outcome = match auto_queue_working_dir(target.parent_project_root.as_deref(), &project_root)
     {
-        Some(root) => try_auto_queue_pr_review(
+        // trace:BUG-3070 | ai:codex
+        Some(root) => crate::review_gates::try_auto_queue_pr_review_unbumped(
             &root,
             &target.branch,
             &target.id,
