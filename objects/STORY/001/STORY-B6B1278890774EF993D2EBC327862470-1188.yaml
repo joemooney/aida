@@ -31,8 +31,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T02:03:28.574637202Z
+modified_at: 2026-12-28T02:10:23.052179404Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:38af4bb7
+- deferred-comment:finding-hash:580ad0df
+- deferred-comment:finding-hash:937b2c61
+- deferred-comment:finding-hash:de65c10f
+- deferred-comment:finding-hash:e77131a8
 comments:
 - id: 01a2ba0f-b2e1-7931-a29b-f0ddcaf6d7db
   author: joe
@@ -78,6 +84,66 @@ comments:
   created_at: 2026-12-28T02:03:28.574630240Z
   modified_at: 2026-12-28T02:03:28.574630240Z
   session_id: 01a2ba21575e
+- id: 01a2ba69-c063-7233-9d41-aad4a8fcd612
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de65c10f
+
+    from-review:STORY-4639
+    Reviewed sha: d2eb41a30ab219e46ef6cc200bd22f0beceaddba
+
+    AC1 “no lane is running that this machine knows of” and the limit “A running lane is a live session”. With a 120-minute-old landing, a 31-minute-old approved unblocked story and a one-hour-old implementer lease with an existing worktree but no active PID, holder or live agent, expect one finding. leases.rs:1401 and liveness.rs:1392 classify this as Dormant. status_prs.rs:1331–1346 retains every non-Stale lease, so the new waiting_specs at landing_drought.rs:594–599 suppresses the finding. The same ownership test can count a live advisory claim without a session. Use actual session liveness and handle unknown evidence separately. The new role test covers a dead PID, which takes the Stale path.
+  created_at: 2026-12-28T02:10:22.435229006Z
+  modified_at: 2026-12-28T02:10:22.435229006Z
+  session_id: 01a2ba66716d
+- id: 01a2ba69-c0fe-72b3-8b3a-8f98cbb1f5ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:38af4bb7
+
+    from-review:STORY-4639
+    Reviewed sha: d2eb41a30ab219e46ef6cc200bd22f0beceaddba
+
+    AC3 “No finding ... without waiting work” and the limit “A waiting spec is approved, can be started”. With only an approved, unblocked story held by aida defer --reason, unchanged for 31 minutes, an old landing and no lanes, expect zero. The new filters at landing_drought.rs:584–591 ignore deferred and archived flags. Core pickability accepts the held story, so the check generates a finding and directs pickup of the held ID. queue_cmd/work.rs:153–166 and :1397 reject it. A held story can also inflate AC2's count or supply the only aged item when all startable work is fresh. Filter parked work before dwell, counting and choosing the action.
+  created_at: 2026-12-28T02:10:22.590263200Z
+  modified_at: 2026-12-28T02:10:22.590263200Z
+  session_id: 01a2ba66716d
+- id: 01a2ba69-c19a-7b81-93f2-aea3b67e3d2e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:937b2c61
+
+    from-review:STORY-4639
+    Reviewed sha: d2eb41a30ab219e46ef6cc200bd22f0beceaddba
+
+    AC4 “When the store, the branch or the lanes cannot be read, the check fails with the reason”. In an enabled GitLab project with a fresh landing and malformed .aida/sessions/fixture.toml, expect an error naming the lease. The new early return at landing_drought.rs:581–582 precedes the strict read at :594, so doctor_cmd.rs:146–149 emits a successful empty report. The new strict-live-lanes fixture at story_3131_landing_drought_tests.rs:913 explicitly asserts this behavior for Some(now). Validate lane evidence before returning a clean result and reverse that assertion.
+  created_at: 2026-12-28T02:10:22.746666620Z
+  modified_at: 2026-12-28T02:10:22.746666620Z
+  session_id: 01a2ba66716d
+- id: 01a2ba69-c230-74e3-b4c4-38bd9830c8bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:580ad0df
+
+    from-review:STORY-4639
+    Reviewed sha: d2eb41a30ab219e46ef6cc200bd22f0beceaddba
+
+    AC4 “When the store, the branch or the lanes cannot be read, the check fails with the reason”. Put a FIFO with no writer at .aida-store/objects/STORY/000/STORY-1.yaml in the GitLab fixture. Expect a prompt error identifying the unreadable object. The new scan_listing at landing_drought.rs:651–655 enumerates the YAML path and calls read_object_from_path, which reaches blocking read_to_string in fs_atomic.rs:311. The CLI hangs and the scheduled job can only time out. Use the existing read_regular_object_from_path in object_store.rs:326 and cover the nonregular file case.
+  created_at: 2026-12-28T02:10:22.896082602Z
+  modified_at: 2026-12-28T02:10:22.896082602Z
+  session_id: 01a2ba66716d
+- id: 01a2ba69-c2cc-78a3-b294-12def19c3163
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e77131a8
+
+    from-review:STORY-4639
+    Reviewed sha: d2eb41a30ab219e46ef6cc200bd22f0beceaddba
+
+    AC1 “the last commit on the default branch is older than drought_minutes” and AC3 “No finding after a landing”. In the new GitLab fixture with no origin/main, add a tag named main at the 120-minute-old commit, then commit a fresh landing on the local main branch. Expect zero findings. The new GitLab call at landing_drought.rs:645–648 passes the short name to last_landing at :409–417. Git resolves the tag before refs/heads/main, so the old date triggers a false finding. This ambiguity already exists in the GitHub helper on cc9709146949, but the GitLab path newly relies on it. Use exact branch refs for both remote and local evidence.
+  created_at: 2026-12-28T02:10:23.052175496Z
+  modified_at: 2026-12-28T02:10:23.052175496Z
+  session_id: 01a2ba66716d
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
   author: joe
