@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:35:42.311583438Z
+modified_at: 2026-12-28T19:39:32.626488170Z
 req_type: Story
 tags:
 - architecture
@@ -2956,6 +2956,13 @@ comments:
   created_at: 2026-12-28T19:35:42.311583438Z
   modified_at: 2026-12-28T19:35:42.311583438Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be2a-4f17-7aa0-a5f6-674f2fe908c5
+  author: joe
+  content: 'DECIDED (operator, 2026-12-28 12:39): integration starts Codex lanes in the aida-regen repository, one at a time. R1 may begin with the conditions 1 to 5 of the signature for item 2; its brief comes to the advisor first.'
+  created_at: 2026-12-28T19:39:32.626488170Z
+  modified_at: 2026-12-28T19:39:32.626488170Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
