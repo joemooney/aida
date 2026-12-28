@@ -3550,9 +3550,23 @@ fn bug_3054_agent_gate_sweep_is_logged() {
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_3054_hanging_git_holds_up_no_launch() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
+    if !crate::test_env::run_path_isolated_test() {
+        bug_3054_gate_starts_at_once(false);
     }
+}
+
+/// With a pipe as the worktree's `.git` it starts too, and writes no log.
+// trace:BUG-3054 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_git_pipe_holds_up_no_launch() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_3054_gate_starts_at_once(true);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn bug_3054_gate_starts_at_once(pipe: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let (work, _store) = bug_2185_project_with_store(tmp.path(), "");
     let linked = tmp.path().join("linked");
@@ -3581,13 +3595,28 @@ fn bug_3054_hanging_git_holds_up_no_launch() {
         applies_to: String::new(),
         on_fail: crate::AgentGateOnFail::Shelve,
     };
+    if pipe {
+        let entry = linked.join(".git");
+        std::fs::remove_file(&entry).unwrap();
+        let made = std::process::Command::new("mkfifo").arg(&entry).status();
+        assert!(made.unwrap().success());
+        // Lets a waiting reader go, so that a failure ends this test.
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(35));
+            std::fs::write(entry, "")
+        });
+    }
     let start = std::time::Instant::now();
     let failure = d.run_one_agent_gate(7, &gate).unwrap_err();
     assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
     assert!(format!("{failure:?}").contains("exited 1"), "{failure:?}");
+    assert!(!linked.join(".aida/signals.log").exists());
+    if pipe {
+        assert!(!work.join(".aida/signals.log").exists());
+        return;
+    }
     let log = std::fs::read_to_string(work.join(".aida/signals.log")).unwrap();
     assert!(log.contains(" exit-group "), "{log}");
-    assert!(!linked.join(".aida/signals.log").exists());
 }
 
 /// `aida queue work --role reviewer`'s real launcher, `run_standalone_reviewer`,

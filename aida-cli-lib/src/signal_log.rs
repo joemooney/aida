@@ -24,7 +24,11 @@ pub(crate) fn init_from(checkout: &Path) {
     match crate::seat_clone::main_for(checkout) {
         crate::seat_clone::MainFor::Verified(main) => init(&main),
         crate::seat_clone::MainFor::Unverified(_) => (),
-        crate::seat_clone::MainFor::NotAClone => init(&crate::now::primary_root(checkout)),
+        crate::seat_clone::MainFor::NotAClone => {
+            if let Some(main) = crate::now::primary_root_from_files(checkout) {
+                init(&main);
+            }
+        }
     }
 }
 /// One write, or none when the line would pass this process's file size limit:
