@@ -6915,3 +6915,43 @@ fn bug_3008_pull_scan_reads_the_newest_500_commits() {
     handle_db_reconcile_status(&path, Some(&first), None, false).unwrap();
     assert_eq!(completed(), [true, true, true]);
 }
+
+/// A review entry holds only its local ID (no global number). A second node
+/// that pulled and reviewed it still completes it when its PR lands.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_landing_completes_a_local_only_review_entry() {
+    let (_tmp, project_root, store_path) = init_test_project();
+    let local = "STORY-b6b1278890774ef993d2ebc327862470-7";
+    seed_review_story_at(&store_path, local, 84, "local only", "in-progress");
+    let storage = Storage::new(store_path.clone());
+    let mut store = storage.load().unwrap();
+    let entry = store.get_requirement_by_spec_id_mut(local).unwrap();
+    entry
+        .tags
+        .insert(aida_core::models::REVIEW_ENTRY_TAG.into());
+    assert_eq!(entry.agreed_id, None);
+    storage.save(&store).unwrap();
+
+    let pre_sha = aida_core::git_ops::head_sha(&project_root).unwrap();
+    std::fs::write(project_root.join("file.txt"), "land\n").unwrap();
+    run_git(&project_root, &["add", "file.txt"]);
+    run_git(&project_root, &["commit", "-m", "feat: ship work (#84)"]);
+    let flips = collect_stale_review_story_flips(
+        &storage.load().unwrap(),
+        &std::collections::BTreeMap::from([(84, "sha".to_string())]),
+        &[],
+    );
+    assert_eq!(flips.len(), 1, "{flips:?}");
+    assert!(flips[0].0.eq_ignore_ascii_case(local), "{flips:?}");
+
+    auto_bump_done_to_completed(&project_root, &store_path, Some(&pre_sha), &storage).unwrap();
+    let after = storage.load().unwrap();
+    let req = after.get_requirement_by_spec_id(local).unwrap();
+    assert!(
+        matches!(req.status, RequirementStatus::Completed),
+        "{:?}",
+        req.status
+    );
+    assert_eq!(req.agreed_id, None);
+}
