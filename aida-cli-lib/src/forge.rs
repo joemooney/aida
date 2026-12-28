@@ -1736,18 +1736,25 @@ fn forge_provider_token(content: &str) -> Option<&str> {
 /// requests to look up.
 // trace:TASK-1335 | ai:claude
 pub fn checked_forge_kind(project_root: &Path) -> Result<ForgeKind, String> {
-    let config_path = project_root.join(".aida").join("config.toml");
-    let configured = match std::fs::read_to_string(&config_path) {
-        Ok(content) => checked_forge_provider(&content)
-            .map_err(|why| format!("{why} in {}", config_path.display()))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(format!("could not read {}: {e}", config_path.display())),
-    };
-    match configured {
+    match checked_configured_forge_kind(project_root)? {
         Some(kind) if kind != ForgeKind::None => Ok(kind),
         _ => Ok(checked_origin_url(project_root)?
             .map(|url| detect_forge_kind(&url))
             .unwrap_or(ForgeKind::None)),
+    }
+}
+
+/// Read the configured provider without probing Git.
+// trace:STORY-3699 | ai:codex
+pub(crate) fn checked_configured_forge_kind(
+    project_root: &Path,
+) -> Result<Option<ForgeKind>, String> {
+    let config_path = project_root.join(".aida").join("config.toml");
+    match std::fs::read_to_string(&config_path) {
+        Ok(content) => checked_forge_provider(&content)
+            .map_err(|why| format!("{why} in {}", config_path.display())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("could not read {}: {e}", config_path.display())),
     }
 }
 
