@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T04:55:49.056843655Z
+modified_at: 2026-12-28T04:57:19.844235352Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -191,6 +191,12 @@ comments:
   content: Implementer push f993a47cd88e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T04:54:43.020359502Z
   modified_at: 2026-12-28T04:54:43.020359502Z
+  session_id: 01a2baa1aa6e
+- id: 01a2bb02-9ae4-7590-beca-b0d1e1e6215e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4639-gitlab-drought-p2` at head `f993a47cd88eddc0770cde3f03f879a91dab778b`.'
+  created_at: 2026-12-28T04:57:19.844229010Z
+  modified_at: 2026-12-28T04:57:19.844229010Z
   session_id: 01a2baa1aa6e
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
