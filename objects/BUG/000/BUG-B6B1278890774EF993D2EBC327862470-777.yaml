@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T05:18:46.760214087Z
+modified_at: 2026-12-28T05:19:16.591816310Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -439,6 +439,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3054-signal-log` at head `27ba9b066346cf299ff0ef14c3556565c4822bad`.'
   created_at: 2026-12-28T05:18:46.760208626Z
   modified_at: 2026-12-28T05:18:46.760208626Z
+  session_id: 01a2baaec140
+- id: 01a2bb16-b26f-7f32-b9dd-1023970799a2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3054-signal-log` at head `unavailable`.'
+  created_at: 2026-12-28T05:19:16.591810390Z
+  modified_at: 2026-12-28T05:19:16.591810390Z
   session_id: 01a2baaec140
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
