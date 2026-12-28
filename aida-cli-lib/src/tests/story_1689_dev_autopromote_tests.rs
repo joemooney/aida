@@ -4,8 +4,9 @@
 // trace:STORY-1689 | ai:claude
 
 use super::*;
-use crate::dev_build::{PromotionMeta, RetentionRerecord, PROMOTED_FILE};
+use crate::dev_build::RetentionRerecord;
 use crate::forge::CommitCi;
+use crate::live_binary::{PromotionMeta, PROMOTED_FILE};
 use std::fs;
 
 const LIVE_SHA: &str = "1111111111111111111111111111111111111111";
@@ -1867,7 +1868,7 @@ const PROV: &str = "3333333333333333333333333333333333333333";
 /// Live runs `aida dev provisional`'s build of PR 4615 at [`PROV`], promoted
 /// `hours_ago`, recorded from the provisional tree under this checkout.
 fn set_provisional(f: &Fixture, hours_ago: i64) {
-    let marker = crate::dev_provisional::ProvisionalMarker {
+    let marker = crate::live_binary::ProvisionalMarker {
         pr: Some(4615),
         branch: Some("fix-outage".into()),
         head: PROV.into(),

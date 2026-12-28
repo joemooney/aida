@@ -5,7 +5,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn service_program() -> Result<PathBuf> {
-    let live = crate::dev_build::default_live_dir()?.join("aida");
+    let live = crate::live_binary::default_live_dir()?.join("aida");
     let current = crate::aida_bin::current_executable_path()
         .context("cannot resolve the running AIDA executable for a service")?;
     service_program_at(&live, &current)

@@ -238,6 +238,7 @@ mod launch;
 #[cfg_attr(not(test), allow(dead_code))]
 mod launch_sequence;
 pub mod leases;
+mod live_binary;
 mod live_work;
 #[allow(dead_code)] // Foundation only; launch/ownership integration is a later slice.
 mod park_runtime;
