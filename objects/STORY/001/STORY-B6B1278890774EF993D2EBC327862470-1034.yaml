@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T10:36:38.231321981Z
+modified_at: 2026-12-28T11:08:55.612716901Z
 req_type: Story
 tags:
 - architecture
@@ -2525,6 +2525,37 @@ comments:
     A reference merge (commit 1fac211dd8d5, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T10:36:38.231304402Z
   modified_at: 2026-12-28T10:36:38.231304402Z
+- id: 01a2bc56-d34b-78e2-9e39-3367ad36a8b7
+  author: joe
+  content: |
+    SKETCH, slice 3 of the web parts (STORY-3962): ts-rs out. No code yet; waiting for sign-off. Counted at main dcf29f16.
+
+    The question that decides the size: who uses `aida schema` and the MCP schema?
+    - CLI: 77 bare `schema` calls plus 40 with an object, the last on 2026-10-18 (iMac usage log since 2026-05-14). 0 on dell1 since 2026-11-06.
+    - MCP tool `schema`: 0 calls in the Claude transcripts on the iMac (5.3 GB; every AIDA MCP tool together has 9 calls) and 0 in the Codex sessions on dell1 (4.3 GB; the most used AIDA tool there is `show_requirement`, 62 calls). The many mentions are the tool list and its description, not calls.
+    - MCP resources `aida://schema` and `aida://schema/{object}`: 0 reads.
+    - Repositories (aida-web, aida-desk, aida-extensions, aida-review-workbench), scripts, hooks, CI, schedule: no caller. The only users are its own tests (tests/test_mcp_stdio.py, the schema drift tests). The other projects carry only the onboarding text that describes it. aida-web has its own aida-core copy.
+    - So nobody uses it: delete both, with no other source and no second generator.
+
+    What goes, in one PR:
+    - `aida schema` (aida-cli-lib/src/schema.rs, 1861 lines with tests) and its registry entry.
+    - The MCP `schema` tool (aida-mcp/src/mcp.rs tool_schema and its dispatch arm, the read-only profile row, its description in mcp_schema.rs) and the `aida://schema` resource and template.
+    - ts-rs: 76 `#[derive(TS)]`, 4 `#[ts(...)]` attributes, 4 imports, aida-core/src/typescript.rs (31 lines), the RequirementType test that reads `TS::inline`, and ts-rs in aida-core and aida-cli-lib Cargo.toml.
+    - Docs and templates: the onboarding text (aida-core/templates/docs/agents/cross-agent-onboarding.md; the copies in other projects follow on their next scaffold upgrade), docs/cli, the MCP install and tool docs, and the Cargo.toml comment.
+
+    What breaks, for whom: nobody found. Agents lose one tool and two resources from their MCP list, which also makes the tool list shorter in every session's context. `aida schema` becomes an unknown command.
+
+    The gain: on dell1, rebuilding `aida` after touching aida-core/src/models.rs took 51 s with ts-rs and 33 s without, both at load ~10 (one run each). The repeat measurement, twice each at load below 12 and alternating, follows when PR A is landed; that number goes in the PR.
+
+    Checklist from the TUI work: the help golden; story_1728_main_policy.tsv `schema` rows; store-writers rows; the MCP tool list snapshots and the MCP profile table; ratchet-set.json for deleted test names; features.html counts from COMMAND_FAMILIES; exec-context and vendor ledgers only lower. What starts the program: no `aida-schema` program exists, so no reserved name is needed, and completion follows clap. Guard exemptions naming schema.rs or typescript.rs: check before the edit. Tests that link system programs: none.
+
+    Slice 4, the `-s/--server` no-op (aida-cmdkit): nothing passes it. No caller in the five repositories, scripts, hooks or the schedule (flags are not in the usage log). It goes last, as one line.
+
+    Candidate, not in any slice yet: `aida user-guide` opens docs/user-guide.html (or -dark) in a browser. 0 calls since 2026-05-14. A newcomer loses nothing: the HTML is the old v0.1.0 "Requirements Manager" guide (Web Dashboard, Desktop App), and its Markdown twin docs/user-guide.md was already retired as out of date and points to the maintained docs (getting-started, cli/, first-project). Deleting the command and both HTML files would follow the same pattern.
+  created_at: 2026-12-28T11:08:55.612716901Z
+  modified_at: 2026-12-28T11:08:55.612716901Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
