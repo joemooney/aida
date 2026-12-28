@@ -23,9 +23,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T07:14:40.398191031Z
+modified_at: 2026-12-28T07:19:39.039307433Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:48b4942e
+- deferred-comment:finding-hash:9a664be2
+- deferred-comment:finding-hash:de4949eb
 - performance
 - store
 comments:
@@ -41,6 +44,42 @@ comments:
   created_at: 2026-12-28T05:42:44.816219999Z
   modified_at: 2026-12-28T05:42:44.816219999Z
   session_id: 01a2bb06859c
+- id: 01a2bb84-e4d2-79f3-a8a0-65496fe835e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de4949eb
+
+    from-review:BUG-3068
+    Reviewed sha: ea67602757726cc3bde86ec479e1a694b4d7b0c6
+
+    BUG-3068 ac1b7fcc — Add a controlled 100-taken versus zero-taken comparison for the less-than-two-second delta. task_1981_add_tests.rs:197 and :281 use different stores and measure neither elapsed time nor scan count. A scan-count assertion would also protect the single-inventory behavior.
+  created_at: 2026-12-28T07:19:38.450483182Z
+  modified_at: 2026-12-28T07:19:38.450483182Z
+  session_id: 01a2bb80885a
+- id: 01a2bb84-e5eb-7272-b348-d80822284e60
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a664be2
+
+    from-review:BUG-3068
+    Reviewed sha: ea67602757726cc3bde86ec479e1a694b4d7b0c6
+
+    BUG-3068 ac988086 — Exercise two successive aida add commands through the actual CLI in an integration fixture. task_1981_add_tests.rs:137–175 launches the Rust test runner with add-task and constructs fixed arguments for run_add inside the child, bypassing executable dispatch and store selection.
+  created_at: 2026-12-28T07:19:38.731315870Z
+  modified_at: 2026-12-28T07:19:38.731315870Z
+  session_id: 01a2bb80885a
+- id: 01a2bb84-e71f-7270-a75e-8c50b050c0db
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48b4942e
+
+    from-review:BUG-3068
+    Reviewed sha: ea67602757726cc3bde86ec479e1a694b4d7b0c6
+
+    BUG-3068 follow-up — With auto-claim off, blocks-only and a single active TASK block whose last slot is occupied, the first add still files a fallback ID. requirements_cli.rs:3425 checks policy only before scanning. After the loop returns no dispensed ID, execution reaches the unconditional backend add at 3675. Preserve the skipped advance and refuse fallback on that same invocation. Test this without switching policies after exhaustion.
+  created_at: 2026-12-28T07:19:39.039292133Z
+  modified_at: 2026-12-28T07:19:39.039292133Z
+  session_id: 01a2bb80885a
 history:
 - id: 01a2bafd-c0ad-7d30-8eb2-edb06261f5ee
   author: joe
