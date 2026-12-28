@@ -34,12 +34,12 @@ description: |
   - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
   - Dead rows are not removed here.
   - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T12:50:01.322570786Z
+modified_at: 2026-12-28T12:50:41.433696082Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b4e9051
@@ -97,6 +97,12 @@ comments:
     BUG-3069 is Done according to aida show. If the PR remains partial, ask the advisor to restore in-progress before landing so BUG-2696 reconciliation cannot complete it from a Refs commit.
   created_at: 2026-12-28T12:50:01.322556219Z
   modified_at: 2026-12-28T12:50:01.322556219Z
+  session_id: 01a2bcb02c9a
+- id: 01a2bcb3-fe20-7732-adbd-a1b8cf6f4871
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T12:50:42.336339757Z
+  modified_at: 2026-12-28T12:50:42.336339757Z
   session_id: 01a2bcb02c9a
 history:
 - id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
@@ -195,6 +201,14 @@ history:
       - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
       - Dead rows are not removed here.
       - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
+- id: 01a2bcb3-fe20-7732-adbd-a1a8d757a178
+  author: aida-orchestrator
+  timestamp: 2026-12-28T12:50:42.336337983Z
+  session_id: 01a2bcb02c9a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
@@ -203,3 +217,22 @@ filed_at:
   aida_build_sha: 0e7c1bd7706
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 · BUG-3069 (BUG-b6b1278890774ef993d2ebc327862470-792) · FAIL. A stale cache can admit a job despite queued work committed before the tick. CI pending at review time. Source review and PR evidence only.
+    Reviewed the full merge-base change and landed tree 474e3aa69b8f7a4200ae1ad277080ddca0d9cff5 against main ec10417e65d0a98f5ed060aa2c9665cd3107479d. The four intervening commits changed seat matching and enumeration in maintenance_schedule.rs. The findings apply to both the original head and the landed tree.
+    BUG-3069 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs.
+    Worksheet and supplied untraced criteria, in order. The PR reports a pass for cargo test -p aida-cli-lib --lib -- bug_3069 and the serial docs_sweep::tests run.
+    ac524cdc — unverified. The new tick test covers every listed state, archives, deferrals and global rows with a refreshed cache. A reopened queued spec can still appear finished during refresh contention.
+    ac54b40c — unverified. The unqueued InProgress and archived InProgress cases pass with a refreshed cache. The same stale read can omit a newly committed unqueued InProgress spec.
+    ac814e20 — verified by the missing UUID tick case, the boundary test's unknown local and global UUIDs and queued_work(None). A failed summary read makes the predicate unknown and prevents dispatch.
+    acffa443 — verified by the finished and global finished tick cases and the PR's aida schedule tick output “schedule tick: idle-check ok” with one completed row and with 1,000 rows of completed specs.
+    ac404811 — verified by the updated docs_schedule_boundary_regression with a real backend and directories in place of local and global YAML files. Both return unknown and suppress dispatch.
+    ac3557cc — verified by the single cache summary query and UUID map before both queue loops. The PR reports 11,000 specs, first tick 243.6 to 453.8 ms and warm median 194.4 to 210.0 ms.
+    The title and sole commit both claim completion. aida show BUG-3069 reports done. If published as a partial fix, the advisor should restore in-progress before landing because BUG-2696 can complete a Done spec even with Refs.
+  recovery_hint: address the review findings, move BUG-3069 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T12:50:41.433696082Z
