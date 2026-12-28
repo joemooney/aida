@@ -55,7 +55,8 @@ fn bug_2781_exit_cause_names_the_signal_and_every_checked_source() {
     let term = exit_cause(raw(15), &blind);
     assert_eq!(
         term,
-        "ended by SIGTERM (15); source: OOM unknown (kernel log unreadable)"
+        "ended by SIGTERM (15); source: OOM unknown (kernel log unreadable); \
+         signals sent by aida stand in .aida/signals.log of the main checkout"
     );
     assert!(!term.contains("not recorded"), "{term}");
     // A wrapper's exit 143 is 128 + SIGTERM.
@@ -131,12 +132,34 @@ fn bug_2781_exit_cause_names_a_job_timeout_and_an_operator_stop() {
         cause,
         "ended by SIGTERM (15); source: operator stop: the lease was interrupted at T \
          (drain-sigterm); lane-job timeout: j1 hit the launcher's job deadline; OOM unknown \
-         (kernel log unreadable)"
+         (kernel log unreadable); signals sent by aida stand in .aida/signals.log of the main checkout"
     );
     let code = exit_cause(raw(1 << 8), &evidence);
     assert!(
         code.starts_with("exited with code 1; source: operator stop:"),
         "{code}"
+    );
+}
+
+// trace:BUG-3054 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3054_signal_log_hint_is_last_and_only_for_signals() {
+    let mut evidence = EndEvidence {
+        agent_pid: Some(12345),
+        ..EndEvidence::default()
+    };
+    let hint = "signals sent by aida stand in .aida/signals.log of the main checkout";
+    let term = "ended by SIGTERM (15); source: OOM unknown (kernel log unreadable)";
+    assert_eq!(
+        exit_cause(raw(15), &evidence),
+        format!("{term}; agent pid 12345; {hint}")
+    );
+    assert_eq!(exit_cause(raw(1 << 8), &evidence), "exited with code 1");
+    evidence.agent_pid = None;
+    assert_eq!(
+        exit_cause(raw(143 << 8), &evidence),
+        format!("{term}; {hint}")
     );
 }
 

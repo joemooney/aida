@@ -3308,42 +3308,55 @@ fn run_add(
                                 None => req.req_type.default_prefix().to_string(),
                             };
 
-                            // TASK-281: auto-claim a fresh block before dispensing when
-                            // aggregate remaining drops below the configured threshold.
-                            // Skips when auto-claim is disabled and when we're still
-                            // above threshold. With no block yet for a block-allocated
-                            // type it claims the node's first one (BUG-1921: nodes
-                            // acquired before FAQ/DOC/CR were block-allocated); that
-                            // claim is best-effort and never errors. BUG-372 makes a
-                            // refill push failure fatal for add: continuing with a
-                            // stale local block can recreate the cross-clone
-                            // duplicate SPEC-ID race.
-                            // trace:TASK-281 BUG-372 | ai:claude
+                            // With no active block a first claim or replacement is
+                            // best-effort. A threshold failure risks stale numbers.
+                            // trace:TASK-281 BUG-372 STORY-4648 | ai:codex
+                            use crate::db_block::AutoClaimOutcome;
+                            let mut claim_warning = None;
                             match ensure_block_capacity(
                                 store_path,
                                 &project_dir,
                                 &node_id,
                                 &type_prefix,
+                                &mut claim_warning,
                             ) {
                                 // trace:BUG-1921 | ai:claude
-                                Ok(Some(outcome)) if outcome.bootstrap => {
+                                Ok(Some(AutoClaimOutcome::First(label))) => {
                                     eprintln!(
                                         "{} Claimed {} (first {} id block for this clone)",
                                         crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
-                                        outcome.label,
+                                        label,
                                         type_prefix.to_uppercase(),
                                     );
                                 }
-                                Ok(Some(outcome)) => {
+                                Ok(Some(AutoClaimOutcome::UsedUp(label))) => {
+                                    eprintln!(
+                                        "{} Auto-claimed {label} (block used up)",
+                                        crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
+                                    );
+                                }
+                                Ok(Some(AutoClaimOutcome::Threshold {
+                                    label,
+                                    previous_remaining,
+                                    new_remaining,
+                                })) => {
                                     eprintln!(
                                         "{} Auto-claimed {} (threshold crossed: {} remaining → {})",
                                         crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
-                                        outcome.label,
-                                        outcome.previous_remaining,
-                                        outcome.new_remaining,
+                                        label,
+                                        previous_remaining,
+                                        new_remaining,
                                     );
                                 }
-                                Ok(None) => {}
+                                Ok(None) => {
+                                    if let Some(warning) = &claim_warning {
+                                        if id_policy.requires_block() {
+                                            eprintln!("{warning}");
+                                        } else {
+                                            eprintln!("{warning} Using a node-aware id.");
+                                        }
+                                    }
+                                }
                                 Err(e) => {
                                     anyhow::bail!(
                                         "auto-claim failed before dispensing a new {} id: {}\n\
@@ -3448,7 +3461,9 @@ fn run_add(
                                                     })
                                                     .map(|b| b.range_end)
                                                     .max();
-                                                if let Some(last) = last_short {
+                                                if let Some(last) =
+                                                    last_short.filter(|_| claim_warning.is_none())
+                                                {
                                                     eprintln!(
                                                         "{} {} agreed-id block exhausted (last short id: {}-{}).",
                                                         crate::glyph(crate::glyphs::Glyph::Warning)
@@ -3593,6 +3608,22 @@ fn run_add(
                                                             "could not record {agreed_id} as spent in {}: {e:#}; nothing was filed",
                                                             blocks_path.display()
                                                         );
+                                                    }
+                                                    // trace:STORY-4648 | ai:codex
+                                                    if dispensed.is_none()
+                                                        && id_policy.requires_block()
+                                                    {
+                                                        saved?;
+                                                        if !aida_core::git_ops::store_commit_deferred_to_host(store_path) {
+                                                            aida_core::git_ops::commit_paths(
+                                                                store_path,
+                                                                "chore(registry): record exhausted block after skipping occupied IDs",
+                                                                &["registry/blocks.yaml"],
+                                                            )?;
+                                                        } else {
+                                                            aida_core::git_ops::notice_store_commit_deferred(store_path);
+                                                        }
+                                                        anyhow::bail!("id_format policy is `blocks-only` but all remaining {type_prefix} IDs were taken. Run `aida db block claim --type {} --size 100` to allocate a block.", crate::shell_quote(&type_prefix));
                                                     }
                                                     if let Err(e) = saved {
                                                         eprintln!(

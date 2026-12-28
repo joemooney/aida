@@ -327,32 +327,314 @@ fn custom_prefix_claims_nothing() {
     );
 }
 
-#[test]
-fn exhausted_block_is_not_reclaimed() {
-    let fixture = node_with(
-        true,
-        "blocks:\n\
-         - node_id: '1'\n  owner: redacted@node.invalid\n  hostname: test\n  \
-         type_prefix: FAQ\n  range_start: 1\n  range_end: 2\n  next: 3\n  \
-         allocated_at: 2026-01-01T00:00:00Z\n",
-    );
-    let id = added_id(&ok(
-        "aida add --type faq",
-        aida(
-            &fixture,
-            &["add", "--type", "faq", "--title", "After roll-off?"],
-        ),
-    ));
+// trace:STORY-4648 | ai:codex
+fn seed_remote(fixture: &Fixture) -> (std::path::PathBuf, String) {
+    let store = fixture.repo.join(".aida-store");
+    let bare = fixture.repo.parent().unwrap().join("remote.git");
+    assert!(git(
+        fixture.repo.parent().unwrap(),
+        &["init", "-q", "--bare", bare.to_str().unwrap()]
+    )
+    .status
+    .success());
+    let branch =
+        String::from_utf8_lossy(&git(&store, &["rev-parse", "--abbrev-ref", "HEAD"]).stdout)
+            .trim()
+            .to_string();
     assert!(
-        is_node_aware(&id, "FAQ"),
-        "expected node-aware id, got {id}"
+        git(&store, &["remote", "add", "origin", bare.to_str().unwrap()])
+            .status
+            .success()
     );
-    let blocks = blocks_yaml(&fixture);
-    assert_eq!(
-        blocks.matches("type_prefix: FAQ").count(),
-        1,
-        "exhausted FAQ block was re-claimed:\n{blocks}"
+    let pushed = git(&store, &["push", "-q", "-u", "origin", &branch]);
+    assert!(
+        pushed.status.success(),
+        "seed push failed: {}",
+        String::from_utf8_lossy(&pushed.stderr)
     );
+
+    (bare, branch)
+}
+
+fn spent(next: u32, config: &str) -> Fixture {
+    let f = node_with(true, &format!(
+        "blocks:\n- node_id: '1'\n  owner: o\n  hostname: h\n  type_prefix: FAQ\n  range_start: 1\n  range_end: 2\n  next: {next}\n  allocated_at: 2026-01-01T00:00:00Z\n"
+    ));
+    let path = f.repo.join(".aida/config.toml");
+    let original = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(path, format!("{original}\n{config}")).unwrap();
+    f
+}
+
+fn add_faq(f: &Fixture, title: &str) -> Output {
+    aida(f, &["add", "--type", "faq", "--title", title])
+}
+
+#[test]
+fn story_4648_refill_backfill_pending_type() {
+    let f = node_with(true, "blocks:\n- node_id: '1'\n  owner: o\n  hostname: h\n  type_prefix: '*'\n  range_start: 1\n  range_end: 3000\n  next: 11\n  allocated_at: 2026-01-01T00:00:00Z\n");
+    let store = f.repo.join(".aida-store");
+    let objects = store.join("objects");
+    let id = "STORY-b6b1278890774ef993d2ebc327862470-7";
+    let mut req = aida_core::Requirement::new("pending".into(), String::new());
+    req.req_type = aida_core::RequirementType::Story;
+    req.spec_id = Some(id.into());
+    aida_core::object_store::write_object(&objects, &req).unwrap();
+    ok("seed", git(&store, &["add", "objects"]));
+    ok("commit", git(&store, &["commit", "-qm", "pending"]));
+    ok(
+        "backfill",
+        aida(&f, &["doctor", "--fix", "agreed-ids", "--yes"]),
+    );
+    let req = aida_core::object_store::read_object(&objects, id).unwrap();
+    assert_eq!(req.agreed_id.as_deref(), Some("STORY-3001"));
+}
+
+#[test]
+fn story_4648_refill_skips_occupied_and_respects_ceiling() {
+    for end in [2, aida_core::node::MAX_AGREED_NUMBER] {
+        let f = spent(3, "");
+        let store = f.repo.join(".aida-store");
+        let path = store.join("registry/blocks.yaml");
+        let mut registry = aida_core::BlockRegistry::load(&path).unwrap();
+        registry.blocks[0].range_end = end;
+        registry.blocks[0].next = end + 1;
+        registry.save(&path).unwrap();
+        let mut old = aida_core::Requirement::new("old".into(), String::new());
+        old.spec_id = Some("FAQ-3".into());
+        aida_core::object_store::write_object(&store.join("objects"), &old).unwrap();
+        ok(
+            "seed",
+            git(&store, &["add", "objects", "registry/blocks.yaml"]),
+        );
+        ok("commit", git(&store, &["commit", "-qm", "occupied"]));
+        let out = add_faq(&f, "Next?");
+        let notice = String::from_utf8_lossy(&out.stderr);
+        if end == 2 {
+            assert!(notice.contains("skipped 1 already-taken"), "{out:?}");
+            assert_eq!(added_id(&ok("skip", out)), "FAQ-4");
+        } else {
+            assert_eq!(notice.matches("Could not claim a FAQ id block").count(), 1);
+            assert!(is_node_aware(&added_id(&ok("ceiling", out)), "FAQ"));
+            assert_eq!(blocks_yaml(&f).matches("type_prefix: FAQ").count(), 1);
+        }
+    }
+}
+
+#[test]
+fn story_4648_refill_exhausted_block() {
+    let f = spent(3, "[block_allocation.faq]\nauto_claim_size = 50");
+    let (bare, branch) = seed_remote(&f);
+    let out = add_faq(&f, "After roll-off?");
+    let notice = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        notice.contains("Auto-claimed FAQ-3..52 (block used up)"),
+        "{out:?}"
+    );
+    assert_eq!(added_id(&ok("refill", out)), "FAQ-3");
+    let remote = ok(
+        "hub",
+        git(&bare, &["show", &format!("{branch}:registry/blocks.yaml")]),
+    );
+    assert!(remote.contains("range_end: 52"), "{remote}");
+    let out = add_faq(&f, "Again?");
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("Auto-claimed"));
+    assert_eq!(added_id(&ok("second", out)), "FAQ-4");
+    assert_eq!(blocks_yaml(&f).matches("type_prefix: FAQ").count(), 2);
+}
+
+#[test]
+fn story_4648_refill_one_clone() {
+    let f = spent(3, "");
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| add_faq(&f, "one"));
+        let second = add_faq(&f, "two");
+        let mut ids = [
+            added_id(&ok("one", first.join().unwrap())),
+            added_id(&ok("two", second)),
+        ];
+        ids.sort();
+        assert_eq!(ids, ["FAQ-3", "FAQ-4"]);
+    });
+    assert_eq!(blocks_yaml(&f).matches("type_prefix: FAQ").count(), 2);
+}
+
+#[test]
+fn story_4648_refill_competing_claims() {
+    use std::os::unix::fs::PermissionsExt;
+    for same_node in [true, false] {
+        let a = spent(3, "");
+        let b = spent(3, "");
+        let store = a.repo.join(".aida-store");
+        let mut ledger =
+            aida_core::BlockRegistry::load(&store.join("registry/blocks.yaml")).unwrap();
+        let mut second = ledger.blocks[0].clone();
+        if !same_node {
+            second.node_id = "2".into();
+        }
+        second.range_start = 3;
+        second.range_end = 4;
+        second.next = 5;
+        ledger.blocks.push(second);
+        ledger.save(&store.join("registry/blocks.yaml")).unwrap();
+        ok("seed", git(&store, &["commit", "-qam", "both exhausted"]));
+        let (bare, branch) = seed_remote(&a);
+        let other = b.repo.join(".aida-store");
+        ok(
+            "clone",
+            git(&other, &["remote", "add", "origin", bare.to_str().unwrap()]),
+        );
+        ok("fetch", git(&other, &["fetch", "origin", &branch]));
+        ok("checkout", git(&other, &["reset", "--hard", "FETCH_HEAD"]));
+        if !same_node {
+            std::fs::create_dir_all(other.join(".aida")).unwrap();
+            std::fs::write(
+                other.join(".aida/node.toml"),
+                "node_id='2'\nuser_id=0\nhostname='test'\nregistered_at='2026-01-01T00:00:00Z'\n",
+            )
+            .unwrap();
+        }
+        // Hold b's first proposal until a has published. The rejected push
+        // must refresh the ledger before deciding whether to claim again.
+        let hook = bare.join("hooks/pre-receive");
+        std::fs::write(
+            &hook,
+            r#"#!/bin/sh
+mkdir waiting || exit 0
+for i in $(seq 300); do
+    test -f published && exit 1
+    sleep .05
+done
+exit 1
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let (one, two) = std::thread::scope(|scope| {
+            let second = scope.spawn(|| add_faq(&b, "two"));
+            for _ in 0..200 {
+                if bare.join("waiting").exists() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            assert!(bare.join("waiting").exists());
+            let first = if same_node {
+                aida(
+                    &a,
+                    &["db", "block", "claim", "--type", "FAQ", "--size", "100"],
+                )
+            } else {
+                add_faq(&a, "one")
+            };
+            std::fs::write(bare.join("published"), "").unwrap();
+            (first, second.join().unwrap())
+        });
+        assert!(
+            one.status.success() && two.status.success(),
+            "same_node={same_node}: {one:?} {two:?}"
+        );
+        if same_node {
+            ok("peer claim", one);
+            assert_eq!(added_id(&ok("two", two)), "FAQ-5");
+        } else {
+            let mut ids = [added_id(&ok("one", one)), added_id(&ok("two", two))];
+            ids.sort();
+            assert_eq!(ids, ["FAQ-105", "FAQ-5"]);
+        }
+        let remote = ok(
+            "hub",
+            git(&bare, &["show", &format!("{branch}:registry/blocks.yaml")]),
+        );
+        assert_eq!(
+            remote.matches("type_prefix: FAQ").count(),
+            if same_node { 3 } else { 4 }
+        );
+    }
+}
+
+#[test]
+fn story_4648_refill_offline_and_disabled() {
+    for config in [
+        "",
+        "[block_allocation]\nauto_claim = false",
+        "[block_allocation.faq]\nauto_claim = false",
+    ] {
+        let f = spent(3, config);
+        let store = f.repo.join(".aida-store");
+        ok(
+            "remote",
+            git(&store, &["remote", "add", "origin", "./missing.git"]),
+        );
+        let before = blocks_yaml(&f);
+        let out = add_faq(&f, "Offline?");
+        let notice = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            notice.matches("Could not claim a FAQ id block").count(),
+            usize::from(config.is_empty()),
+            "{out:?}"
+        );
+        assert_eq!(
+            notice.matches("agreed-id block exhausted").count(),
+            usize::from(!config.is_empty()),
+            "{out:?}"
+        );
+        assert!(is_node_aware(&added_id(&ok("fallback", out)), "FAQ"));
+        assert_eq!(blocks_yaml(&f), before);
+        assert!(!store_log(&f).contains("claim replacement"));
+    }
+}
+
+#[test]
+fn story_4648_refill_blocks_only() {
+    for next in [3, 2] {
+        let config = if next == 2 {
+            "[block_allocation]\nauto_claim = false"
+        } else {
+            ""
+        };
+        let f = spent(next, config);
+        let path = f.repo.join(".aida/config.toml");
+        let original = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(
+            path,
+            original.replace("blocks-then-fallback", "blocks-only"),
+        )
+        .unwrap();
+        let store = f.repo.join(".aida-store");
+        let objects = store.join("objects");
+        if next == 2 {
+            let mut old = aida_core::Requirement::new("old".into(), String::new());
+            old.spec_id = Some("FAQ-2".into());
+            aida_core::object_store::write_object(&objects, &old).unwrap();
+            ok("seed", git(&store, &["add", "objects"]));
+            ok("commit", git(&store, &["commit", "-qm", "occupied"]));
+        } else {
+            ok(
+                "remote",
+                git(&store, &["remote", "add", "origin", "./missing.git"]),
+            );
+        }
+        let before = aida_core::object_store::list_objects(&objects).unwrap();
+        for title in ["First?", "Second?"] {
+            let out = add_faq(&f, title);
+            assert!(
+                !out.status.success()
+                    && String::from_utf8_lossy(&out.stderr).contains("blocks-only"),
+                "{out:?}"
+            );
+            assert_eq!(
+                aida_core::object_store::list_objects(&objects).unwrap(),
+                before
+            );
+            let committed = ok(
+                "pointer",
+                git(&store, &["show", "HEAD:registry/blocks.yaml"]),
+            );
+            assert!(committed.contains("next: 3"), "{committed}");
+            assert_eq!(blocks_yaml(&f), committed);
+        }
+    }
 }
 
 #[test]
@@ -434,30 +716,7 @@ fn failed_claim_commit_leaves_no_block_behind() {
 #[test]
 fn first_block_claim_is_pushed_to_the_remote() {
     let fixture = legacy_per_type_node();
-    let store = fixture.repo.join(".aida-store");
-    let bare = fixture.repo.parent().unwrap().join("remote.git");
-    assert!(git(
-        fixture.repo.parent().unwrap(),
-        &["init", "-q", "--bare", bare.to_str().unwrap()]
-    )
-    .status
-    .success());
-    let branch =
-        String::from_utf8_lossy(&git(&store, &["rev-parse", "--abbrev-ref", "HEAD"]).stdout)
-            .trim()
-            .to_string();
-    assert!(
-        git(&store, &["remote", "add", "origin", bare.to_str().unwrap()])
-            .status
-            .success()
-    );
-    let pushed = git(&store, &["push", "-q", "-u", "origin", &branch]);
-    assert!(
-        pushed.status.success(),
-        "seed push failed: {}",
-        String::from_utf8_lossy(&pushed.stderr)
-    );
-
+    let (bare, branch) = seed_remote(&fixture);
     let id = added_id(&ok(
         "aida add --type faq",
         aida(&fixture, &["add", "--type", "faq", "--title", "Online?"]),

@@ -2015,6 +2015,14 @@ pub(crate) fn run_vendor_headless_to_exit(
     // This process is the seat's host side (it launches the sandboxed
     // vendor), so the runner runs here. trace:BUG-2383 | ai:claude
     let main_root = crate::main_worktree_root_from(&headless_worktree_root());
+    // trace:BUG-3054 | ai:codex
+    let log_start = |pid| crate::signal_log::start(pid);
+    let on_spawn = if crate::canonical_role_name(seat) == "implementer" {
+        crate::signal_log::init(&main_root);
+        Some(&log_start as &dyn Fn(u32))
+    } else {
+        None
+    };
     // BUG-2697: every refusal in this admission block precedes the agent
     // spawn, so it is marked as such: the pickup then rolls back its setup
     // (and releases its shared claim) although its launch mark is already set.
@@ -2088,6 +2096,7 @@ pub(crate) fn run_vendor_headless_to_exit(
                         child_grant.env_value(),
                         &HeadlessChildHooks {
                             customize: Some(apply_lane_env),
+                            on_spawn,
                             on_delivery,
                             before_spawn: Some(&|| {
                                 if !resume {
@@ -2553,9 +2562,30 @@ fn reviewer_status_with_handle_guard(
     cmd: &mut std::process::Command,
     guard: &mut Option<crate::agent_handle::LaunchReservationGuard>,
 ) -> std::io::Result<std::process::ExitStatus> {
-    crate::review_watch::reviewer_status_on_spawn(cmd, || {
+    crate::review_watch::reviewer_status_on_spawn(cmd, |_| {
         if let Some(guard) = guard {
             guard.disarm();
+        }
+    })
+}
+
+// The start line of a resumed implementer, as at its first run.
+// trace:BUG-3054 | ai:claude
+fn resumed_status(
+    cmd: &mut std::process::Command,
+    guard: &mut Option<crate::agent_handle::LaunchReservationGuard>,
+    (host_main, cwd, seat): (Option<&Path>, &Path, &str),
+) -> std::io::Result<std::process::ExitStatus> {
+    let logged = crate::canonical_role_name(seat) == "implementer";
+    if logged {
+        host_main.map_or_else(|| crate::signal_log::init_from(cwd), crate::signal_log::init);
+    }
+    crate::review_watch::reviewer_status_on_spawn(cmd, |pid| {
+        if let Some(guard) = guard {
+            guard.disarm();
+        }
+        if logged {
+            crate::signal_log::start(pid);
         }
     })
 }
@@ -3390,7 +3420,7 @@ pub(crate) fn spawn_claude_headless_resume_granted(
         return Err(error);
     }
     // A watch-launched reviewer is recorded before the wait. trace:TASK-1993 | ai:claude
-    let status = reviewer_status_with_handle_guard(cmd.stdout(Stdio::from(log)), &mut handle_guard)
+    let status = resumed_status(cmd.stdout(Stdio::from(log)), &mut handle_guard, (host_main, cwd, seat))
         .context("failed to spawn claude")?;
     tee.stop();
     // trace:BUG-B6B1278890774EF993D2EBC327862470-151 | ai:claude
@@ -3600,7 +3630,7 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
             return Err(error);
         }
     }
-    let status = reviewer_status_with_handle_guard(cmd.stdout(Stdio::from(log)), &mut handle_guard)
+    let status = resumed_status(cmd.stdout(Stdio::from(log)), &mut handle_guard, (host_main, cwd, seat))
         .context("failed to spawn codex")?;
     tee.stop();
     record_headless_session_end(cwd, target.session_id);

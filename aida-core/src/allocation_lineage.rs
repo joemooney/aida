@@ -446,6 +446,11 @@ pub fn carve_block(
     size: u32,
 ) -> Option<(u32, u32)> {
     let (start, end) = free_ranges(pool, pools, blocks).into_iter().next()?;
+    // trace:STORY-4648 | ai:codex — leave room for the exhausted pointer.
+    let end = end.min(crate::node::MAX_AGREED_NUMBER);
+    if start > end {
+        return None;
+    }
     let want = start.saturating_add(size.max(1) - 1);
     Some((start, want.min(end)))
 }
