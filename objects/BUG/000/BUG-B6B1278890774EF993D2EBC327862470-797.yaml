@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:48:55.635979961Z
+modified_at: 2026-12-28T18:36:46.728782057Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -141,6 +141,26 @@ comments:
   modified_at: 2026-12-28T17:46:55.150230863Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bdf0-d584-7972-8a1b-04210ad7b87d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 24e0096c723a362eecd53748a1c86970d9f1d4a1 and the pending two-file diff. The native seat has read-only Git metadata. No untracked additions.
+
+    AC1 [evidence: behavioral-test] The fresh commit shows count and age and the CLI exits zero in doctor_cmd_bug_1796_orphan_store_doctor_tests.rs:125.
+    AC2 [evidence: behavioral-test] The oldest of two commits triggers the finding and a nonzero CLI exit at line 151.
+    AC3 [evidence: behavioral-test] Line 182 covers the configured boundary and default. remote.rs:331 reads the existing setting.
+    AC4 [evidence: behavioral-test] Lines 204, 226 and 251 cover damage after counting, damage before counting and missing evidence. The failed-count check at remote.rs:768 handles Git exits 0 and 1 only. The helper's shell refusal also exits 1 and is excluded.
+    AC5 [evidence: behavioral-test] Lines 182 and 310 exercise backdating, divergence and 1,000 commits. remote.rs:714 takes the minimum committer date.
+    AC6 [evidence: behavioral-test] Lines 272 and 292 verify mirror reporting with a damaged ref and a young commit.
+
+    The full ref matches the count range. Git 2.43 returned 1 for broken text with and without a newline, 2 for deletion and 0 for an object ID with no object. Fetch alone failed. Moving the broken loose ref aside before fetching restored the count. The scan leaves the ref untouched. A same-count ref change between reads can still race. Older Git without show-ref --exists stays silent as directed.
+
+    Removing the probe or ignoring exit 1 failed bug_3074_damaged_tracking_ref_before_scan. Reporting exit 2 failed bug_3074_no_tracking_ref_is_silent. All mutations were restored. Library check passed without warnings, 58 guard tests and 50 fast gates passed, and the CLI build preceded 22 passing doctor tests. Rustfmt passed. The host must run cargo fmt --all -- --check, repeat the fast gate after committing, fetch main and check the trial merge before the single push.
+  created_at: 2026-12-28T18:36:46.728782057Z
+  modified_at: 2026-12-28T18:36:46.728782057Z
+  session_id: 01a2bdc53ba1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
   author: joe
