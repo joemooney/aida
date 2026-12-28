@@ -1,0 +1,32 @@
+id: 01a2bde5-7c59-7e11-ad38-e5323d2c9152
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-804
+title: 'Review PR-6692: [AI:codex] fix(docs): the sweep accepts a call of an installed extension command (BUG-3073)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bd6d`) for branch `bug-3073-sweep-extensions`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6692>
+  - Branch: `bug-3073-sweep-extensions` → `main`
+
+  ## Covers
+
+  - BUG-3073
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6692` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T18:24:23.129595784Z
+modified_at: 2026-12-28T18:24:23.129595784Z
+req_type: Story
+filed_at:
+  code_sha: ec1a76f981488694d77c19668fb7337774d28776
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ec1a76f9814
+  session: 01a2bd6d6361
