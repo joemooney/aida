@@ -564,6 +564,9 @@ STALL_SECS_ENV = "AIDA_GATE_STALL_SECS"
 DEFAULT_STALL_SECS = 120.0
 
 
+# Linux process names can contain arbitrary bytes. Keep the process and its
+# CPU ticks in the tree even when the displayed name needs replacement.
+# trace:STORY-4639 | ai:codex
 def process_tree(root_pid: int) -> dict[int, tuple[str, int, str]]:
     """pid -> (comm, utime+stime+cutime+cstime ticks, wchan) for root_pid and descendants."""
     procs: dict[int, tuple[int, str, int]] = {}
@@ -571,7 +574,7 @@ def process_tree(root_pid: int) -> dict[int, tuple[str, int, str]]:
         if not entry.isdigit():
             continue
         try:
-            stat_text = Path(f"/proc/{entry}/stat").read_text()
+            stat_text = Path(f"/proc/{entry}/stat").read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
         comm = stat_text[stat_text.find("(") + 1:stat_text.rfind(")")]
@@ -582,7 +585,7 @@ def process_tree(root_pid: int) -> dict[int, tuple[str, int, str]]:
         pid = frontier.pop()
         if pid in procs and pid not in tree:
             try:
-                wchan = Path(f"/proc/{pid}/wchan").read_text().strip()
+                wchan = Path(f"/proc/{pid}/wchan").read_text(encoding="utf-8", errors="replace").strip()
                 wchan = "running" if wchan in ("", "0") else wchan
             except OSError:
                 wchan = "?"
