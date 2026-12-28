@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'only #6696: waits for BUG-3079 by ruling, now a draft until that lands'
+due_since: 2026-12-28T21:57:34.390998686Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-28T21:48:58.861139949Z
+  job: landing-drought
+  error: 'exit 1: '
