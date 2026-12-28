@@ -30,13 +30,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T06:22:21.492601303Z
+modified_at: 2026-12-28T06:53:30.163708Z
 req_type: Bug
 tags:
 - alert-noise
 - deferred-comment:finding-hash:09b6801d
+- deferred-comment:finding-hash:3052206b
 - deferred-comment:finding-hash:5eb81b03
 - deferred-comment:finding-hash:bb80e87e
+- deferred-comment:finding-hash:c256db86
+- deferred-comment:finding-hash:fbab7ffd
 - hubs
 - scheduler
 comments:
@@ -129,6 +132,42 @@ comments:
   created_at: 2026-12-28T06:22:21.492596749Z
   modified_at: 2026-12-28T06:22:21.492596749Z
   session_id: 01a2bb4e2cd4
+- id: 01a2bb6c-f589-7be3-bce6-6dea1346e926
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c256db86
+
+    from-review:PR-6665
+    Reviewed sha: 027d3c9cb44bef37318e937d841edb8ad00843fb
+
+    docs/advanced/multi-hub-sync.md:263–265 says store-local.toml must be readable. A missing file also allows store grace. On d11b663d4a58, store_local.rs:159–195 defaults a missing layer to unrestricted push hubs. Say that an unreadable or malformed layer excludes store grace and that an absent layer permits it.
+  created_at: 2026-12-28T06:53:29.865631655Z
+  modified_at: 2026-12-28T06:53:29.865631655Z
+  session_id: 01a2bb6a8454
+- id: 01a2bb6c-f61e-7141-8f8e-6e26ba284d7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fbab7ffd
+
+    from-review:PR-6665
+    Reviewed sha: 027d3c9cb44bef37318e937d841edb8ad00843fb
+
+    docs/advanced/multi-hub-sync.md:255–263 leaves the window ambiguous when both mechanisms apply or multiple jobs qualify. On d11b663d4a58, doctor/remote.rs:787–790 chooses the bridge first. With a one-hour bridge, a ten-minute mirror job and no override, a 30-minute lag is informational under the 120-minute bridge window. Without a bridge, maintenance_schedule.rs:4377–4386 selects the shortest qualifying interval. State both precedence rules and retain the explicit override.
+  created_at: 2026-12-28T06:53:30.014238482Z
+  modified_at: 2026-12-28T06:53:30.014238482Z
+  session_id: 01a2bb6a8454
+- id: 01a2bb6c-f6b3-7801-869a-ce82883cccd1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3052206b
+
+    from-review:PR-6665
+    Reviewed sha: 027d3c9cb44bef37318e937d841edb8ad00843fb
+
+    docs/advanced/multi-hub-sync.md:260–262 restricts the description to a clone’s [[schedule.jobs]] entry. On d11b663d4a58, maintenance_schedule.rs:588–595,764–784,867–881 and 4377–4386 use the merged registry. A machine-global [[jobs]] mirror-sync entry also qualifies when the project has no same-name override. Describe the effective schedule, including machine-global jobs.
+  created_at: 2026-12-28T06:53:30.163704024Z
+  modified_at: 2026-12-28T06:53:30.163704024Z
+  session_id: 01a2bb6a8454
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
