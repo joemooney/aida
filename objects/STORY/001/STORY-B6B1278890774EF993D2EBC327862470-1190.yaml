@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T15:24:05.635735421Z
+modified_at: 2026-12-28T15:32:38.272749394Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -270,6 +270,42 @@ comments:
     A reference merge (commit 8eaf138f89de, `(Refs STORY-4648)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T15:24:05.635729127Z
   modified_at: 2026-12-28T15:24:05.635729127Z
+- id: 01a2bd48-41da-7be2-a32a-96a1f40f0411
+  author: joe
+  content: |
+    SKETCH for the last slice (agent, 2026-12-28 08:32), no code yet; needs the advisor's sign-off.
+
+    WHAT CHANGES
+    In run_add (requirements_cli.rs, `keep_local_id`) the number taken from a block becomes spec_id AND agreed_id when this clone is the root (`allocation_authority::resolve(store)?.authoritative`). Today a clone with a work binding writes it only into agreed_id, and the dispenser then makes a local spec_id beside it. One condition; without a number from a block nothing changes (local ID now, global number at the push).
+    A clone that holds a granted block keeps today's behaviour: admission accepts a new global number there only as agreed_id. That would be a slice of its own, only when such a clone is really in use.
+
+    COUNTED in this store, specs filed 2026-12-21 to 12-28: 326. Of these 183 are "Review PR ..." entries (125 from the second node, 58 from the root) and 143 are other specs, nearly all of them from the root clone.
+    Only run_add takes numbers from blocks. All other places that file specs (review entries, findings, burndown, reports, docs, init) use the dispenser and get a local ID plus a number from the merge gate. So this slice gives one number to specs that are filed with `aida add`; it does not touch the other paths. Criterion 1 is then not met for them.
+    PROPOSAL for the rest: no change to the dispenser in this slice. First decide whether a review entry needs a global number at all; it is more than half of all new specs. That question goes on a spec of its own.
+
+    WHAT RELIES ON THE FORM (read, not yet tested)
+    - Readers: 5,709 existing specs already have the global number as spec_id, so every reader knows the form.
+    - Admission returns early on the root, so the global spec_id is accepted there without a check. Whether the number is free is decided before that: the block skips numbers in use, claims are checked against the hub, the gate leaves reserved ranges alone (slice 1).
+    - The file is named after spec_id. With a local ID two specs with one agreed number were two files and could be repaired; now it would be ONE path, and a merge would mix them. So slice 3 (two nodes can never get the same number) must have LANDED before this one.
+    - The write itself does not protect an existing file: `admit_numeric_identity` (git_backend.rs) finds the number under another spelling or as somebody's agreed_id, but skips the file with exactly the same name on purpose, because an import may replace it; `write_object` then overwrites it. For `aida add` only the skipping of numbers in use while taking one from the block stands before that. A local ID could never hit a foreign file. So this slice adds the second guard: under the store lock, right before the save, a NEW spec whose object file exists already is refused, and nothing is written. The import path stays as it is.
+    - Cost: one text pass over the store per add, the same as today for the local ID.
+    - A failed save on the root loses the number: a gap, which is wanted.
+
+    TESTS, with the built program and two clones on one hub
+    a) root clone with a block: add gives one ID; show, list and JSON name one ID, no "local" column or line;
+    b) such a spec through claim, a commit trailer and the completion at landing; a second clone pulls it and shows it under the same ID;
+    c) add with an existing file or spec of that number: that number is skipped; if the skipping misses it, the add is refused; the existing file is unchanged byte for byte in both cases;
+    d) no block left, hub not reachable: local ID as today, number at the push; with `blocks-only` a refusal;
+    e) clone that is not the root, with a granted block: as today, two numbers;
+    f) zero, two, a thousand: first add ever, two adds at once on one clone (two different numbers), an add in a store with a thousand specs costs no extra whole-store read.
+    Must fail, each alone: the condition put back; the check of the existing file taken out.
+
+    SIZE: at most 30 program lines. Strict: clean approval only. No setting: the old form is not offered as a choice; the way back is a revert, specs filed in between stay valid.
+    QUESTIONS to the advisor: (1) root clone only, yes? (2) review entries as a spec of their own, yes? (3) then close this story with criterion 1 reworded to "a spec filed with aida add on the root clone"?
+  created_at: 2026-12-28T15:32:38.272749394Z
+  modified_at: 2026-12-28T15:32:38.272749394Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
