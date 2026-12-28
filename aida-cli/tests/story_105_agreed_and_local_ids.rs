@@ -175,6 +175,27 @@ impl Fixture {
         self.git(&["update-ref", &format!("refs/remotes/{home_ref}"), &commit]);
     }
 
+    /// Run the gate as advisor and return the grant for a follow-up claim.
+    fn merge_gate(&self) -> String {
+        // The merge gate is an advisor act: seat a grant the way `aida role
+        // enter advisor` would at a human TTY.
+        let grant = support::ensure_seat_for(&self.home, &self.root, "t105", "advisor", &[])
+            .expect("the project is initialized");
+        let out = self
+            .command(false, &["db", "merge-gate"])
+            .env("AIDA_USER", "t105")
+            .env("AIDA_SESSION_GRANT", &grant)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        grant
+    }
+
     fn add(&self, title: &str) -> Output {
         self.aida(&[
             "add",
@@ -204,14 +225,7 @@ fn story_4648_gate_then_add_from_own_block() {
     fs::write(registry.join("blocks.yaml"), format!(
         "blocks:\n- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 3283\n  range_end: 3382\n  next: 3350\n  allocated_at: 2026-01-01T00:00:00Z\n"
     )).unwrap();
-    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
-    let out = f
-        .command(false, &["db", "merge-gate"])
-        .env("AIDA_USER", "t105")
-        .env("AIDA_SESSION_GRANT", &grant)
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
+    f.merge_gate();
     assert_eq!(
         f.by_title("pending").agreed_id.as_deref(),
         Some("STORY-3383")
@@ -243,22 +257,21 @@ fn story_4648_gate_then_claim_without_room() {
     fs::write(&blocks, format!(
         "blocks:\n- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 1\n  range_end: 4294967194\n  next: 2\n  allocated_at: 2026-01-01T00:00:00Z\n"
     )).unwrap();
-    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
-    let run = |args: &[&str]| {
-        let mut cmd = f.command(false, args);
-        cmd.env("AIDA_USER", "t105")
-            .env("AIDA_SESSION_GRANT", &grant)
-            .output()
-            .unwrap()
-    };
-    let out = run(&["db", "merge-gate"]);
-    assert!(out.status.success(), "{out:?}");
+    let grant = f.merge_gate();
     let agreed = |title| f.by_title(title).agreed_id.unwrap();
     let mut given = [agreed("one"), agreed("two")];
     given.sort();
     assert_eq!(given, ["STORY-4294967195", "STORY-4294967196"]);
     let (bytes, head) = (fs::read(&blocks).unwrap(), store_head(&f));
-    let out = run(&["db", "block", "claim", "--type", "STORY", "--size", "100"]);
+    let out = f
+        .command(
+            false,
+            &["db", "block", "claim", "--type", "STORY", "--size", "100"],
+        )
+        .env("AIDA_USER", "t105")
+        .env("AIDA_SESSION_GRANT", grant)
+        .output()
+        .unwrap();
     // Without a terminal the error object goes to stdout.
     let error = String::from_utf8_lossy(&out.stdout);
     assert!(!out.status.success(), "{out:?}");
@@ -369,13 +382,18 @@ fn story_4655_shown_local_entries_and_waiting_story() {
 #[test]
 fn story_4655_shown_numbered_entry_keeps_both_ids() {
     let f = Fixture::new();
-    root_with_story_block(&f);
     let title = "Review PR-7: release(v2)";
     let out = f.add(title);
     assert!(out.status.success(), "{out:?}");
+    let pending = f.by_title(title);
+    assert_eq!(pending.agreed_id, None);
+    root_with_story_block(&f);
+    f.merge_gate();
     let story = f.by_title(title);
+    assert_eq!(story.spec_id, pending.spec_id);
     let id = story.spec_id.unwrap().to_ascii_uppercase();
-    let agreed = story.agreed_id.unwrap();
+    let agreed = story.agreed_id.expect("merge gate assigned an agreed ID");
+    assert_ne!(agreed, id);
     let render = || {
         let human = f.aida_ok(&["--format", "human", "show", &id]);
         let agent = f.aida_ok(&["show", &id]);
@@ -487,14 +505,7 @@ fn story_4655_gate_numbers_an_entry_only_once_its_mark_is_gone() {
         ["other"],
         "{after_edit:?}"
     );
-    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
-    let out = f
-        .command(false, &["db", "merge-gate"])
-        .env("AIDA_USER", "t105")
-        .env("AIDA_SESSION_GRANT", &grant)
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
+    f.merge_gate();
     assert_eq!(f.by_title("Review PR-9: kept").agreed_id, None);
     let numbered = f.by_title("Review PR-10: edited");
     assert!(numbered.agreed_id.is_some(), "{numbered:?}");
@@ -713,22 +724,7 @@ fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
     aida_core::object_store::write_object(&objects, &pending).unwrap();
     let shown = f.aida_ok(&["show", &other]);
     assert!(shown.contains("pending"), "{shown}");
-    // The merge gate is an advisor act: seat a grant the way `aida role
-    // enter advisor` would at a human TTY.
-    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[])
-        .expect("the project is initialized");
-    let out = f
-        .command(false, &["db", "merge-gate"])
-        .env("AIDA_USER", "t105")
-        .env("AIDA_SESSION_GRANT", &grant)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    f.merge_gate();
     let gated = f.by_title("other node spec");
     assert_eq!(
         gated.spec_id.as_deref(),
