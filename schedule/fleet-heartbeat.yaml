@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '18:37: 3 lanes alive on dell1 (4595, 3064, 1188), load 10; 6650 approved, CI running; 6652 armed; 6651 changes requested, fix order issued; nothing waits on a human'
+due_since: 2026-12-28T02:40:59.695252077Z
+due_reason: every 1h
