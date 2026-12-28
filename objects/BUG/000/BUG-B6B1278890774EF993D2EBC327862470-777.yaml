@@ -37,11 +37,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T05:19:16.591816310Z
+modified_at: 2026-12-28T05:26:16.170036222Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:022763cf
 - deferred-comment:finding-hash:1ff55cd4
 - deferred-comment:finding-hash:2beeb08e
+- deferred-comment:finding-hash:34d4f1c8
+- deferred-comment:finding-hash:37e87ec9
 - deferred-comment:finding-hash:3c98939d
 - deferred-comment:finding-hash:3d1d43cd
 - deferred-comment:finding-hash:83384932
@@ -49,11 +52,13 @@ tags:
 - deferred-comment:finding-hash:869afc04
 - deferred-comment:finding-hash:88d6f382
 - deferred-comment:finding-hash:90881f88
+- deferred-comment:finding-hash:95176cbc
 - deferred-comment:finding-hash:9cb8fb95
 - deferred-comment:finding-hash:b0526817
 - deferred-comment:finding-hash:c16bfe6a
 - deferred-comment:finding-hash:d0f4e04a
 - deferred-comment:finding-hash:e14c6ee0
+- deferred-comment:finding-hash:ee6b4410
 - deferred-comment:finding-hash:f6dfbd22
 comments:
 - id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
@@ -446,6 +451,66 @@ comments:
   created_at: 2026-12-28T05:19:16.591810390Z
   modified_at: 2026-12-28T05:19:16.591810390Z
   session_id: 01a2baaec140
+- id: 01a2bb1d-1714-7201-a21f-953f0a63cb61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:022763cf
+
+    from-review:PR-6662
+    Reviewed sha: 27ba9b066346cf299ff0ef14c3556565c4822bad
+
+    BUG-3054 Part 1 AC1, “Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host”. The PR explicitly lists exit group and tree. In a normal headless drain with a writable main log, the parent’s phase_driver_trait.rs:579 calls exit_signal::spawn_and_wait_watched. A watchdog reap or surviving group sweep reaches exit_signal.rs:469 or :527 in that parent. Only the standalone launcher and published runner initialize signal_log::DIR, in the child process. The parent has no initialized DIR, so signal_log.rs:21–27 silently drops every exit attempt. The new test initializes DIR by hand. Initialize from the already known host root in the actual owner and exercise a real exit sweep, or correct the claimed sender scope.
+  created_at: 2026-12-28T05:26:15.572705993Z
+  modified_at: 2026-12-28T05:26:15.572705993Z
+  session_id: 01a2bb16716e
+- id: 01a2bb1d-17a8-7fd1-bb63-9eea6025b7ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95176cbc
+
+    from-review:PR-6662
+    Reviewed sha: 27ba9b066346cf299ff0ef14c3556565c4822bad
+
+    BUG-3054 Part 1 AC1, “Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host”. Two simultaneous standalone starts can each observe the same oversized log at signal_log.rs:40–42. The default admits two cold starts (lane_admission.rs:80). A renames the log and appends a start, then B executes its stale rename at :43 and replaces the archive with A’s short file. The entire just-archived generation of signal records disappears, although only one oversized generation existed. The reported tests cover concurrent appends and sequential rotation separately. Preserve the oversized generation across competing starts without locking the signal path and test this interleaving.
+  created_at: 2026-12-28T05:26:15.720943666Z
+  modified_at: 2026-12-28T05:26:15.720943666Z
+  session_id: 01a2bb16716e
+- id: 01a2bb1d-183c-74b0-b977-45cfcf7b398b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37e87ec9
+
+    from-review:PR-6662
+    Reviewed sha: 27ba9b066346cf299ff0ef14c3556565c4822bad
+
+    BUG-3054 Part 1 AC1, “the target’s command”. A TERM-resistant group leader can change its comm in its TERM handler and remain alive through the grace period. lane_job.rs:2326–2339 and headless_linger.rs:295–318 reuse the TERM Note for KILL. The second line reports the old command even when the new one is readable. Capture a fresh Note immediately before each escalation and check both records with a renaming child.
+  created_at: 2026-12-28T05:26:15.868636391Z
+  modified_at: 2026-12-28T05:26:15.868636391Z
+  session_id: 01a2bb16716e
+- id: 01a2bb1d-18cf-79e3-afe7-be36176b3396
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34d4f1c8
+
+    from-review:PR-6662
+    Reviewed sha: 27ba9b066346cf299ff0ef14c3556565c4822bad
+
+    BUG-3054 Part 1 AC3, “Programs that do not already know the main checkout write no line”. For an absolute linked checkout with its own .aida, no verified main and a failed git worktree list, worktree_gc.rs:1076–1118 returns the starting checkout. standalone_implementer.rs:1805–1806 and signal_log.rs:6–11 accept that fallback as main. A successful spawn writes to the linked checkout instead of skipping the log. Distinguish resolved main from the existing fallback at initialization and exercise this case with distinct directories.
+  created_at: 2026-12-28T05:26:16.015937714Z
+  modified_at: 2026-12-28T05:26:16.015937714Z
+  session_id: 01a2bb16716e
+- id: 01a2bb1d-196a-79e0-bd72-0528feeb8efc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee6b4410
+
+    from-review:PR-6662
+    Reviewed sha: 27ba9b066346cf299ff0ef14c3556565c4822bad
+
+    BUG-3054 follow-up for the excluded direct lane-job fallback. lane_job.rs:2338–2341 records only the negative group target. A child that has moved to a different group can survive the group KILL and be killed by the following positive-PID Child::kill. The log then names only the group. The PR groups the direct call with the escalation. Record the distinct target as headless_linger.rs:320–322 does, or explicitly document the missing target.
+  created_at: 2026-12-28T05:26:16.170032434Z
+  modified_at: 2026-12-28T05:26:16.170032434Z
+  session_id: 01a2bb16716e
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
