@@ -26,8 +26,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:36:04.666111899Z
+modified_at: 2026-12-28T20:44:34.921342662Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:48454f55
+- deferred-comment:finding-hash:494524ee
+- deferred-comment:finding-hash:9b956545
+- deferred-comment:finding-hash:cc4459e1
+- deferred-comment:finding-hash:e1ec6a14
 relationships:
 - rel_type:
     custom: implemented-by
@@ -69,6 +75,71 @@ comments:
   created_at: 2026-12-28T20:36:04.666108023Z
   modified_at: 2026-12-28T20:36:04.666108023Z
   session_id: 01a2bdff295a
+- id: 01a2be65-d1a6-7a10-a3fa-7f837a6db8a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:494524ee
+
+    from-review:BUG-3076
+    Reviewed sha: 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d
+
+    BUG-3076.ac615d2f 'A condition that can not be evaluated is treated as the tick treats it, and the status names it.' Use bug_3076_unavailable_cache_is_unknown's cache directory and blocked fallback with AIDA_CACHE_FALLBACK_DIR set, then run aida schedule status --json. Expected a pending row naming queue.project_work_idle and the unavailable cache. The changed status path receives Some(backend) only after git_backend_cmd.rs:1962–1980 has successfully opened the cache. On open failure it returns the startup error before run_schedule at 5793–5807, so listing_snapshot's new error branch cannot produce that row. The startup dependency predates this PR. The new test passes None directly to status_rows and bypasses the CLI. Exercise the real command and support the unavailable-cache status path.
+  created_at: 2026-12-28T20:44:33.574222506Z
+  modified_at: 2026-12-28T20:44:33.574222506Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be65-d2e2-79f1-a7a2-9c8b4dfab67a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1ec6a14
+
+    from-review:BUG-3076
+    Reviewed sha: 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d
+
+    BUG-3076.ace9fc96 'each path is named in the PR text.' The caller coverage for the changed while_open call in tick_core (1737–1745) lists due, launch, awaiting and pickup but omits the wake feed. Name aida watch and its CronJobFired source at maintenance_schedule.rs:1897 and watch.rs:726. The new dispatch test exercises awaiting_seat_jobs, not the wake event. Add a false/true interval-only tick check for absence/presence of CronJobFired, including wake rendering. Existing watch tests feed synthetic events.
+  created_at: 2026-12-28T20:44:33.890995309Z
+  modified_at: 2026-12-28T20:44:33.890995309Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be65-d413-7f82-8cd9-db4e0ef7cc1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48454f55
+
+    from-review:BUG-3076
+    Reviewed sha: 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d
+
+    bug_3076_single_snapshot_after_interval is time-dependent. At 23:59 local time the range 00:00-23:59 at line 4662 excludes the entire final minute (maintenance_schedule.rs:391–396, 5260). The never-run quiet job then requests FindingsOpen and the zero-read assertion fails. Use a fixed clock for quiet-hour checks or a deterministic fixture.
+  created_at: 2026-12-28T20:44:34.195817971Z
+  modified_at: 2026-12-28T20:44:34.195817971Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be65-d57b-7c51-9779-31ba5dd5db68
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b956545
+
+    from-review:BUG-3076
+    Reviewed sha: 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d
+
+    BUG-3076.ac8d0d17 'A job whose interval is not over costs no evaluation of its condition.' The new listing path meets this. The existing tick still collects all enabled while fields and evaluates before interval_due at maintenance_schedule.rs:1690–1699, 1737–1744, as on main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae. If the zero-evaluation requirement includes tick, skip these reads and evaluations for future intervals while retaining independent when triggers. This is a pre-existing follow-up.
+  created_at: 2026-12-28T20:44:34.555206780Z
+  modified_at: 2026-12-28T20:44:34.555206780Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be65-d6e9-7492-a833-f20c0740fa1c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc4459e1
+
+    from-review:BUG-3076
+    Reviewed sha: 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d
+
+    BUG-3076 is Done from the publication of this head. If the PR remains partial, ask the advisor to return the spec to in-progress before landing. The BUG-2696 rule in db_reconcile.rs can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-28T20:44:34.921338279Z
+  modified_at: 2026-12-28T20:44:34.921338279Z
+  session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
