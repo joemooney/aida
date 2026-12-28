@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-28T00:47:55.282409593Z
+modified_at: 2026-12-28T00:48:22.326910474Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -123,6 +123,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3053-sandbox-question` at head `0329a3c65525ef3a467df3839d5c52700a8cac5e`.'
   created_at: 2026-12-28T00:47:55.282402818Z
   modified_at: 2026-12-28T00:47:55.282402818Z
+  session_id: 01a2b9e73df9
+- id: 01a2ba1e-ad36-74e2-889e-7679f67b0df4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3053-sandbox-question` at head `unavailable`.'
+  created_at: 2026-12-28T00:48:22.326903309Z
+  modified_at: 2026-12-28T00:48:22.326903309Z
   session_id: 01a2b9e73df9
 history:
 - id: 01a2b94b-a587-76a0-a942-6693095651dd
