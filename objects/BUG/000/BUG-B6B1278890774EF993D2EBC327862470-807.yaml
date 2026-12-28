@@ -1,0 +1,34 @@
+id: 01a2bee6-3c2a-7c30-9784-4bfc3d5a7348
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-807
+agreed_id: BUG-3084
+title: Tests that expect mail read it with the real 500 ms deadline and turn red on a busy runner
+description: |-
+  ORIGIN (agent, 2026-12-28 16:08): main's CI on 0872b637 was red in lib-0, 1 of 6853; the change itself (a weights file) had been green on its PR. Read by the advisor; callers counted by product.
+
+  `bug_231_findings_promote_tests::read_urgent_unread_count_sees_canonical_only_message` got None instead of Some(1) on a busy runner (the test took 1.33 s).
+
+  LIKELY cause, read in the code, not reproduced: `read_urgent_unread_count_for` (statusline_counts.rs 70) takes `mailbox_view::passive_limits()`, a real deadline of 500 ms (mailbox_view.rs 59 and 440), and a `git worktree list` runs within it. A read past the deadline gives an empty view, and that is None.
+
+  Tests that reach that deadline, on main 0872b637: 9 calls of `read_urgent_unread_count_for` (4 in bug_231_findings_promote_tests, 5 in story_1843_mailbox_view_tests) and 9 direct uses of `passive_limits()` in tests (7 lines in story_1843_mailbox_view_tests, 1 in story_b6b_098_whoami_tests, 1 in task_4015_mailbox_tests).
+
+  Acceptance:
+  1. Proof first: with the deadline at 0 the same test gives exactly None; the result is in the PR text.
+  2. The count takes its limits from the caller. The status line gives `passive_limits()` as today; tests that assert mail which must be there give a wide limit. Every one of the 18 places above is looked at, and the PR text says for each group: changed, or why not.
+  3. One test keeps the short deadline on purpose: an expired read gives None and does not block.
+  4. No longer deadline in the product, no retry in a test, no change of what the status line shows.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T23:04:49.450125059Z
+modified_at: 2026-12-28T23:04:49.450125059Z
+req_type: Bug
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
