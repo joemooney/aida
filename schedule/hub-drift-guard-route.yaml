@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'ran the check 23:56: fast-forward lag only (store 37 min, main 12 min); installed binary is before #6664, which tolerates it; re-check after the promotion'
+due_since: 2026-12-28T13:06:43.078389450Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-28T13:02:04.807837858Z
+  job: hub-drift-guard
+  error: 'exit 1: '
