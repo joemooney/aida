@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:38:40.723080406Z
+modified_at: 2026-12-28T17:40:38.590645044Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -54,6 +54,12 @@ comments:
   content: Implementer push 08810020b4df declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T17:37:21.773298964Z
   modified_at: 2026-12-28T17:37:21.773298964Z
+  session_id: 01a2bd63e0f0
+- id: 01a2bdbd-703e-76c1-b04d-57e277eacb44
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3074-fresh-store-commit` at head `08810020b4dffc6d01dd067028a6a00b052ca779`.'
+  created_at: 2026-12-28T17:40:38.590639067Z
+  modified_at: 2026-12-28T17:40:38.590639067Z
   session_id: 01a2bd63e0f0
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
