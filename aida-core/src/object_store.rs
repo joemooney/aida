@@ -360,6 +360,30 @@ pub fn list_objects(objects_root: &Path) -> Result<Vec<(String, PathBuf)>> {
     list_objects_until(objects_root, None)
 }
 
+/// Reserve filenames even when their contents cannot be read or parsed.
+// trace:BUG-3068 | ai:codex
+#[cfg(feature = "native")]
+pub fn taken_id_keys(
+    objects_root: &Path,
+) -> Result<std::collections::HashSet<crate::id_identity::IdKey>> {
+    use crate::id_identity::IdKey;
+    let mut taken = std::collections::HashSet::new();
+    if let Err(err) = objects_root.symlink_metadata() {
+        if err.kind() == std::io::ErrorKind::NotFound {
+            return Ok(taken);
+        }
+        return Err(err.into());
+    }
+    for (name, path) in list_objects_strict(objects_root)? {
+        taken.extend(IdKey::parse(&name));
+        if let Ok(req) = read_regular_object_from_path(&path) {
+            taken.extend(req.spec_id.as_deref().and_then(IdKey::parse));
+            taken.extend(req.agreed_id.as_deref().and_then(IdKey::parse));
+        }
+    }
+    Ok(taken)
+}
+
 /// Read-only inventory that can stop between directory entries. A partial
 /// inventory supplies locators only, never evidence that an object is absent.
 // trace:BUG-2466 | ai:codex
@@ -912,6 +936,32 @@ pub fn find_by_uuid(objects_root: &Path, uuid: &Uuid) -> Result<Option<Requireme
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "native")]
+    #[test]
+    fn bug_3068_taken_keys_include_all_three_sources() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("objects");
+        assert!(taken_id_keys(&root).unwrap().is_empty());
+        let mut req = Requirement::new("old".into(), String::new());
+        req.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+        req.agreed_id = Some("task-0042".into());
+        let path = object_path(&root, "TASK-1").unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, serde_yaml::to_string(&req).unwrap()).unwrap();
+        std::fs::write(path.with_file_name("TASK-2.yaml"), b"[").unwrap();
+        let keys = taken_id_keys(&root).unwrap();
+        assert_eq!(keys.len(), 4);
+        for id in [
+            "TASK-1",
+            "TASK-2",
+            "TASK-42",
+            req.spec_id.as_deref().unwrap(),
+        ] {
+            assert!(keys.contains(&crate::id_identity::IdKey::parse(id).unwrap()));
+        }
+        assert!(taken_id_keys(&path).is_err());
+    }
 
     /// A FIFO where a store file should be: both regular readers refuse it at
     /// once, naming the path and the reason, instead of blocking.

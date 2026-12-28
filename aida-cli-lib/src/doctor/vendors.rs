@@ -2,6 +2,46 @@
 
 use super::*;
 
+// trace:BUG-3067 | ai:codex
+pub(super) fn codex_hook_trust(
+    env: &aida_core::exec_context::Environment,
+    root: &std::path::Path,
+    category: Option<&str>,
+) -> Option<String> {
+    use crate::vendors::{codex_auth_hints as auth, codex_hook_hints as hints};
+    if !doctor_category_selected(category, "permission-posture").ok()? {
+        return None;
+    }
+    let path = root.join(hints::FILE);
+    if !path.is_file() {
+        return None;
+    }
+    let doc: serde_json::Value = serde_json::from_reader(std::fs::File::open(&path).ok()?).ok()?;
+    let events = doc["hooks"].as_object()?;
+    events
+        .values()
+        .flat_map(|event| event.as_array().into_iter().flatten())
+        .flat_map(|group| group["hooks"].as_array().into_iter().flatten())
+        .filter_map(|hook| hook["command"].as_str())
+        .find(|cmd| cmd.contains(hints::MARKER))?;
+    use std::path::PathBuf;
+    let get = |key: &str| env.get(key).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let home = get(auth::HOME_ENV)
+        .or_else(|| aida_core::home::home_in(&get).map(|h| h.join(auth::HOME_DIR)))?;
+    let raw = std::fs::read_to_string(home.join("config.toml")).ok()?;
+    let config: toml::Value = raw.parse().ok()?;
+    if let Some(state) = config.get("hooks").and_then(|h| h.get("state")) {
+        let canonical = path.canonicalize().ok()?;
+        for file in [&path, &canonical] {
+            let prefix = format!("{}:", file.to_str()?);
+            if state.as_table()?.keys().any(|key| key.starts_with(&prefix)) {
+                return None;
+            }
+        }
+    }
+    Some(hints::NOTICE.into())
+}
+
 // trace:BUG-2486 | ai:codex — bounded metadata-only read; no refresh or token output.
 pub(super) fn codex_token_lifetime(
     env: &aida_core::exec_context::Environment,
