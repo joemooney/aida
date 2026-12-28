@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T17:01:23.866965422Z
+modified_at: 2026-12-28T20:23:36.089711282Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -797,6 +797,19 @@ comments:
   created_at: 2026-12-28T17:01:23.866955337Z
   modified_at: 2026-12-28T17:01:23.866955337Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2be52-a199-7882-a0a5-c5702f7323ce
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 722d9cf41a41b488ecfda3c53af8edc218dba953 (PR 6694, slice C: restore from a verified archive).
+    Acceptance evidence: tests a–k of the brief plus a test for the permit, 11 in the lib and 1 with the built program, green on the exact pushed tree; each of the 11 required mutations turned a named test red (listed in the PR text). make check-ci-fast rc 0 (50 gates); aida-ci-guards 58, gate paths, registry, help golden and test_env_base 83, bug_1502 audit 14.
+    Probe findings and fixes: the file-time mutation at first survived, because the fixture files were written in the same second as the restore. The fixture now makes its files old before archiving, and the mutation is caught. The store-writer inventory asked for the two write sites of put, so they were added.
+    Delivery-record readers checked: mailbox_logical read_sidecars and the relay outbox through it; no other sender found.
+    Residual risks: an archived file time before 1970 stops the restore with an error; the room check asks the project's file system; the lib process tests bug3015/story4555 need the built CLI, which the lane's per-job overlay does not keep. CI decides those.
+  created_at: 2026-12-28T20:23:36.089711282Z
+  modified_at: 2026-12-28T20:23:36.089711282Z
+  session_id: 01a2bd8ce78e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
