@@ -436,6 +436,9 @@ mod bug_3066 {
                     &writer,
                     &["push", "-q", path.to_str().unwrap(), "HEAD:aida-store"],
                 );
+                // What an earlier fetch of this remote leaves behind.
+                let tracking = format!("refs/remotes/{remote}/aida-store");
+                git(&checkout, &["update-ref", &tracking, "HEAD"]);
             }
             git(
                 &checkout,
@@ -554,6 +557,21 @@ mod bug_3066 {
     fn bug_3066_cli_accepts_fresh_lag() {
         let hubs = Hubs::new("sha1", 2);
         hubs.advance("origin", 1);
+        // Commits no compared remote has seen: one local, one of a third remote.
+        let shared = git(&hubs.checkout, &["rev-parse", "HEAD"]);
+        let commit = |message: &str| {
+            let author = ["-c", "user.name=F", "-c", "user.email=f@example.test"];
+            let new = ["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", message];
+            git(&hubs.checkout, &[&author[..], &new].concat())
+        };
+        let (local, third) = (commit("local"), commit("third"));
+        for (name, id) in [
+            ("heads/topic", &local),
+            ("remotes/private/aida-store", &third),
+        ] {
+            let name = format!("refs/{name}");
+            git(&hubs.checkout, &["update-ref", &name, id.trim()]);
+        }
         let home = tempfile::tempdir().unwrap();
         let layer = home.path().join(".aida");
         std::fs::create_dir(&layer).unwrap();
@@ -571,10 +589,15 @@ mod bug_3066 {
             .env("HOME", home.path())
             .env("AIDA_HOME", home.path())
             .env("PATH", "/usr/bin:/bin")
+            .env("GIT_TRACE_PACKET", home.path().join("packets"))
             .current_dir(&hubs.checkout)
             .args(["doctor", "check", "remote-drift", "--fail-on-findings"])
             .output()
             .unwrap();
+        let packets = std::fs::read_to_string(home.path().join("packets")).unwrap();
+        let named = |id: &str| packets.contains(&format!("have {}", id.trim()));
+        assert!(named(&shared), "{packets}");
+        assert!(!named(&local) && !named(&third), "{packets}");
         assert_eq!(output.status.code(), Some(0), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
         assert!(
