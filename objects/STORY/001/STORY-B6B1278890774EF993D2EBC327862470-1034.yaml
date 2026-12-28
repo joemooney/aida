@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T11:36:55.402123984Z
+modified_at: 2026-12-28T11:37:41.826273027Z
 req_type: Story
 tags:
 - architecture
@@ -2604,6 +2604,15 @@ comments:
   created_at: 2026-12-28T11:36:55.402120284Z
   modified_at: 2026-12-28T11:36:55.402120284Z
   session_id: 01a2bc6c0270
+- id: 01a2bc71-2811-7042-a986-5a5a8cc9e6bb
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:36): `aida scaffold status --report` with its `-o/--output` leaves the core together with the wiki and the two html formats (PR 6675). It was missing in the sketch of that night.
+    Why: it is the same kind of output and nothing calls it. The command `scaffold status` was called 58 times, last on 2026-12-13; flags are not recorded, so the use of `--report` itself is not known. The text output stays.
+    Source: the question of the integration seat after the sketch.
+  created_at: 2026-12-28T11:37:41.826273027Z
+  modified_at: 2026-12-28T11:37:41.826273027Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
