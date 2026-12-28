@@ -27,12 +27,12 @@ description: |
   - Work on hold, archived or refused by the ordinary pickup rules does not wait: it counts neither for the waiting time nor in the number nor as the action.
   - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
   - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T05:05:29.522477129Z
+modified_at: 2026-12-28T05:06:20.276171651Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -216,6 +216,12 @@ comments:
     Advisor follow-up for partial publication. aida show STORY-4639 reports done from PR-6653. Set it back to in-progress before a Refs landing so BUG-2696 reconciliation cannot complete the remaining work.
   created_at: 2026-12-28T05:05:29.522472153Z
   modified_at: 2026-12-28T05:05:29.522472153Z
+  session_id: 01a2bb030648
+- id: 01a2bb0a-db82-7633-bccf-df73501f6166
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T05:06:20.674688840Z
+  modified_at: 2026-12-28T05:06:20.674688840Z
   session_id: 01a2bb030648
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
@@ -491,6 +497,14 @@ history:
   timestamp: 2026-12-28T04:55:53.117733410Z
   session_id: 01a2baa1aa6e
   changes: []
+- id: 01a2bb0a-db82-7633-bccf-df6205ae575a
+  author: aida-orchestrator
+  timestamp: 2026-12-28T05:06:20.674681298Z
+  session_id: 01a2bb030648
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -499,3 +513,26 @@ filed_at:
   aida_build_sha: c0115f481c6
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    ❌ FAIL — STORY-4639. Request changes for incorrect default-branch age and premature completion. CI pending at review time.
+    The five supplied untraced criteria have behavioral assertions in the reviewed source. The changed tests cover eligibility, leases, strict reads and the offline CLI. The branch tests miss a local branch shadowing an absent remote ref.
+
+    STORY-b6b1278890774ef993d2ebc327862470-1188.acb8ff8b unverified — the 30-minute dwell, blocker, drain eligibility and dormant lease cases have assertions, but a fresh unrelated branch can hide an overdue landing on main.
+    STORY-b6b1278890774ef993d2ebc327862470-1188.ac8832c3 unverified — the count and three-ID cap are covered, including 1,000 specs, but the reported landing age can come from an unrelated branch.
+    STORY-b6b1278890774ef993d2ebc327862470-1188.ac02a8b4 unverified — the fresh landing, live lane and held-work cases have assertions, but the same branch collision can report a drought immediately after a landing on main.
+    STORY-b6b1278890774ef993d2ebc327862470-1188.ac8e9335 verified by source inspection of the strict store and lease reads, missing-default error, broken lease, symlink and CLI FIFO assertions. The branch collision concerns a readable default branch.
+    STORY-b6b1278890774ef993d2ebc327862470-1188.ac17bd79 verified by the changed CLI fixture with a GitLab origin, isolated environment and gh, glab and ssh sentinels.
+
+    Source evidence only. Focused commands for reproduction
+    cargo test -p aida-cli-lib story_home_1188
+    python3 -m unittest discover -s tests -p test_bug_2782_ccf_no_build.py
+    The watchdog fixture preserves both process entries and sums the four CPU fields to 10 with replacement decoding. The registry overlay requires a matching live PID and start identity, so a stale PID alone does not establish a regression.
+    The five intervening base commits do not change the lookup or its callers. The reviewed diff applies to 13d4b61adeadf0260a6a27798f8081ebb8ec403c and the original head is f993a47cd88eddc0770cde3f03f879a91dab778b.
+    The story is done from PR-6653. A partial landing needs the advisor status change described in the follow-up.
+  recovery_hint: address the review findings, move STORY-4639 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T05:06:20.276171651Z
