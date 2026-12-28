@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:25:56.729694253Z
+modified_at: 2026-12-28T19:26:41.624944166Z
 req_type: Story
 tags:
 - architecture
@@ -2920,6 +2920,32 @@ comments:
   created_at: 2026-12-28T19:25:56.729694253Z
   modified_at: 2026-12-28T19:25:56.729694253Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be1e-89ee-7973-9b85-93acceb0e9a7
+  author: joe
+  content: |-
+    SIGNED IN PART (advisor, 2026-12-28): the sketch for item 4 (`aida dev`). D1, D2 and D3 are signed. D4 and D5 are NOT signed; they come back as one sketch with the facts below.
+
+    ANSWERS
+    (a) D4 does not fall away. The question is not only whether the module lies under gate/: `decide_live` (promotion_failures.rs ~1225) and the landing policy live in aida-cli-lib, and a program that links aida-cli-lib has all of core inside, so nothing would be separated. Either aida-dev works with a read command, or the move is not worth making.
+    (b) Not decided before it is measured, see 6.
+    (c) Right: the unknown caller of plain `dev` is found before D5. Look first at the shell function, the Makefile and the autobuild script.
+
+    CONDITIONS FOR D1 TO D3
+    1. Each is a pure move: no changed text, limit, path or order. The diff of the moved lines (`git diff --color-moved` or a comparison of the old and new block) is empty apart from visibility and paths; the PR text says how that was checked.
+    2. D1 is STRICT, because launch trust reads the promotion record of the running program: it lands only on a clean independent approval. One test must turn red when the record is read from another place than today, and one when a missing or damaged record is taken as good. If such tests exist, name them; if not, they are written first and are green on the old code.
+    3. The ledgers that hold paths (store-writers, exec-context, config trust, spawn and launch ratchets, ratchet set, test times) follow with the tool relocate-ledger-paths.py; no baseline is raised.
+    4. One at a time, each lands before the next begins. They may start now, because item 2 waits for work in another repository. A codex lane each.
+    5. After D3 a check holds what was won: nothing in core outside the registry names a dev_* module, as a test that turns red.
+
+    FOR THE SKETCH OF D4 AND D5, facts first
+    6. Measured on the iMac and on the lane host: time of an incremental dev build today, and with a second program that does not link aida-cli-lib; size of both; what else of aida-cli-lib aida-dev needs after D1 to D3, function by function, and by which command each is replaced.
+    7. The honest other way: what do we lose if item 4 ends after D3, with `aida dev` in its own closed module of core and the check of condition 5? The sketch compares both, also for the risk to the one live program.
+    8. How `aida dev` finds its program: the one that belongs to the running aida (same live folder, same commit), never simply the first `aida-dev` in PATH, because it replaces the program that all seats run.
+    9. Different versions of the two: what happens when only one was promoted, when a rollback stops halfway, and when a lane host has only the old one.
+  created_at: 2026-12-28T19:26:41.624944166Z
+  modified_at: 2026-12-28T19:26:41.624944166Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
