@@ -15,12 +15,12 @@ description: |-
 
   ## Limits
   - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-28T22:22:21.550943170Z
+modified_at: 2026-12-28T22:22:50.548676369Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
@@ -104,6 +104,12 @@ comments:
   created_at: 2026-12-28T22:22:21.550939382Z
   modified_at: 2026-12-28T22:22:21.550939382Z
   session_id: 01a2bebb989a
+- id: 01a2bebf-ce5c-7b63-83c0-91fbacef6f51
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T22:22:50.972571147Z
+  modified_at: 2026-12-28T22:22:50.972571147Z
+  session_id: 01a2bebb989a
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
@@ -173,6 +179,14 @@ history:
   timestamp: 2026-12-28T22:16:42.873081244Z
   session_id: 01a2be74942c
   changes: []
+- id: 01a2bebf-ce5c-7b63-83c0-91e43e18f497
+  author: aida-orchestrator
+  timestamp: 2026-12-28T22:22:50.972568865Z
+  session_id: 01a2bebb989a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
@@ -182,3 +196,18 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3079 (BUG-b6b1278890774ef993d2ebc327862470-802) PARTIAL. Reviewed the entire pinned diff from main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 to landed tree dd6961f2a453b1e779e3d910585afb59180ca8bd and compared the merge-base diff. The head is two commits behind. Neither intervening commit changes the reviewed classifier, caller or tests. CI pending at review time with nine jobs running and no failures. Source review only.
+    BUG-3079 bug protocol — the PR touches at least one test file: met by aida-cli/tests/story_164_single_hub.rs.
+    The three supplied untraced criteria have BUG-3079 test coverage in this diff. Worksheet results by criterion suffix:
+    acf983d9 — verified by cargo test -p aida-core bug_3079 and cargo test -p aida-cli --test story_164_single_hub bug_3079, inspected in source. The update hooks move the ref after proposal acceptance. The allocation retry in store_sync.rs:1346–1363 pulls under the store lock within the existing retry_max.
+    ac0e8857 — unverified. The core fixtures cover remote-prefixed quotes, explicit rejection statuses, protection and permission precedence. A separate hook refusal with a verbatim quoted status fails by inspection.
+    ac986468 — verified by the source of cargo test -p aida-cli --test story_164_single_hub bug_3079. The hook forces the collision with a prepared second clone's commit. The same-clone pair separately checks both exits, hub objects and distinct IDs. The pair itself can serialize, a deferred test improvement.
+    The PR title and sole commit subject both end in (BUG-3079). The spec is done. Fix the hook regression before completion or use (Refs BUG-3079) and reopen the spec before landing.
+  recovery_hint: address the review findings, move BUG-3079 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T22:22:50.548676369Z
