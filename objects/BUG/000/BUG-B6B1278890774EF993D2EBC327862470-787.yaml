@@ -19,12 +19,12 @@ description: |
   ## Limits, chosen on purpose
   - No placeholder text for the old command: it was never released.
   - The same lines in aida-review-workbench are handled there.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T02:24:20.778548349Z
+modified_at: 2026-12-28T02:24:27.358617505Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -69,6 +69,12 @@ comments:
   content: 'DECISION (agent, 2026-12-27 19:26): any ordinary error is good enough for the removed command. After the removal `aida review sync` is read as a review of a spec named sync and ends with "Requirement not found: sync"; that stays. The argument rules of `aida review <ID>` are not changed for it. The test checks: not successful, no ref and no file changed.'
   created_at: 2026-12-28T02:24:20.778548349Z
   modified_at: 2026-12-28T02:24:20.778548349Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba76-a4de-79a3-ae8c-8874e1201412
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: The CLI test at story_1741_adoption_cli.rs:143 returned 1, Requirement not found: sync, and auto-attached the store. ReviewArgs.spec accepts arbitrary words at review_cmd.rs:31 and spec_arg.rs:13. The command can only become an unknown subcommand before store discovery by changing the positional grammar or special-casing the removed word. A generic change also changes other review diagnostics and needs coverage for valid IDs, help, extensions and flags. The required preservation tests and removal already consume the 25 new lines even excluding relocated code. The brief requires the test, forbids a special case, preserves other review behavior and explicitly directs a punt when the tests cannot fit. No publication.. No triage reason was given.'
+  created_at: 2026-12-28T02:24:27.358611302Z
+  modified_at: 2026-12-28T02:24:27.358611302Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
@@ -139,6 +145,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2ba76-a4de-79a3-ae8c-8862159e594e
+  author: joe
+  timestamp: 2026-12-28T02:24:27.358589997Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -147,9 +161,3 @@ filed_at:
   aida_build_sha: cc9692af56c
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-attention_reason:
-  category: design-fork
-  detail: 'The CLI test at story_1741_adoption_cli.rs:143 returned 1, Requirement not found: sync, and auto-attached the store. ReviewArgs.spec accepts arbitrary words at review_cmd.rs:31 and spec_arg.rs:13. The command can only become an unknown subcommand before store discovery by changing the positional grammar or special-casing the removed word. A generic change also changes other review diagnostics and needs coverage for valid IDs, help, extensions and flags. The required preservation tests and removal already consume the 25 new lines even excluding relocated code. The brief requires the test, forbids a special case, preserves other review behavior and explicitly directs a punt when the tests cannot fit. No publication.'
-  lean: Authorize a review-only CLI boundary for unknown words before store discovery, retaining valid IDs and registered commands, and expand the cap for the accompanying tests.
-  raised_by: implementer
-  raised_at: 2026-12-28T02:22:08.972269225Z
