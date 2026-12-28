@@ -34,13 +34,21 @@ description: |
   - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
   - Dead rows are not removed here.
   - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T07:45:48.820187489Z
+modified_at: 2026-12-28T10:38:37.089052954Z
 req_type: Bug
+history:
+- id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
+  author: aida-session-start
+  timestamp: 2026-12-28T10:38:37.089051670Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
