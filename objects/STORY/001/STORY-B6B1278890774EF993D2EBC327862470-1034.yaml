@@ -22,12 +22,12 @@ description: |
   AC5. After the wave: lines of aida-cli-lib and the number of top-level commands, before and after, are recorded here.
 
   Architecture change: sketch and advisor signature before any code.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T08:58:02.697498676Z
+modified_at: 2026-12-28T09:01:40.982906698Z
 req_type: Story
 tags:
 - architecture
@@ -2455,6 +2455,11 @@ comments:
   created_at: 2026-12-28T08:58:02.697498676Z
   modified_at: 2026-12-28T08:58:02.697498676Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bbe2-50f6-7a42-897e-d9942533a8c1
+  author: lane-recovery
+  content: Reference merge `4a95033d07c4564e0e1de7288b882ef67438b183` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T09:01:40.982896813Z
+  modified_at: 2026-12-28T09:01:40.982896813Z
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
@@ -2944,6 +2949,13 @@ history:
   - field_name: tags
     old_value: architecture, core-boundary, crate-split, deferred-comment:finding-hash:070e6d9b, deferred-comment:finding-hash:1d2a67ff, deferred-comment:finding-hash:1e0beda0, deferred-comment:finding-hash:1e5209cc, deferred-comment:finding-hash:28db0bcc, deferred-comment:finding-hash:29d3c4d9, deferred-comment:finding-hash:3d6f1be6, deferred-comment:finding-hash:3ee59199, deferred-comment:finding-hash:3ff50be8, deferred-comment:finding-hash:44dc02b2, deferred-comment:finding-hash:4516ed33, deferred-comment:finding-hash:4559ef24, deferred-comment:finding-hash:47168b53, deferred-comment:finding-hash:4d7fd49c, deferred-comment:finding-hash:4e6f4aea, deferred-comment:finding-hash:52fb3367, deferred-comment:finding-hash:5615ce06, deferred-comment:finding-hash:59e30793, deferred-comment:finding-hash:5a35b175, deferred-comment:finding-hash:6ca40dfb, deferred-comment:finding-hash:6cacfcd6, deferred-comment:finding-hash:745be0fd, deferred-comment:finding-hash:7476d7f5, deferred-comment:finding-hash:747c62c7, deferred-comment:finding-hash:7849ceca, deferred-comment:finding-hash:7d691e6a, deferred-comment:finding-hash:8c2d7b32, deferred-comment:finding-hash:944074d9, deferred-comment:finding-hash:99060aa2, deferred-comment:finding-hash:99bfda0e, deferred-comment:finding-hash:a22a7917, deferred-comment:finding-hash:a32876c7, deferred-comment:finding-hash:a379628a, deferred-comment:finding-hash:aac13e2d, deferred-comment:finding-hash:b022a99d, deferred-comment:finding-hash:b104a3aa, deferred-comment:finding-hash:b4151efc, deferred-comment:finding-hash:b8879d50, deferred-comment:finding-hash:bf52c58a, deferred-comment:finding-hash:c3791487, deferred-comment:finding-hash:c75bfe4a, deferred-comment:finding-hash:c81ba5ee, deferred-comment:finding-hash:ca856d40, deferred-comment:finding-hash:d832a209, deferred-comment:finding-hash:dac13408, deferred-comment:finding-hash:dc63c3bc, deferred-comment:finding-hash:dc9586be, deferred-comment:finding-hash:e0d14fb1, deferred-comment:finding-hash:e87789ea, deferred-comment:finding-hash:f09d0162, deferred-comment:finding-hash:fe982677
     new_value: architecture, core-boundary, crate-split, deferred-comment:finding-hash:070e6d9b, deferred-comment:finding-hash:1d2a67ff, deferred-comment:finding-hash:1e0beda0, deferred-comment:finding-hash:1e5209cc, deferred-comment:finding-hash:28db0bcc, deferred-comment:finding-hash:29d3c4d9, deferred-comment:finding-hash:3d6f1be6, deferred-comment:finding-hash:3ee59199, deferred-comment:finding-hash:3ff50be8, deferred-comment:finding-hash:44dc02b2, deferred-comment:finding-hash:4516ed33, deferred-comment:finding-hash:4559ef24, deferred-comment:finding-hash:47168b53, deferred-comment:finding-hash:4d7fd49c, deferred-comment:finding-hash:4e6f4aea, deferred-comment:finding-hash:52fb3367, deferred-comment:finding-hash:5615ce06, deferred-comment:finding-hash:59e30793, deferred-comment:finding-hash:5a35b175, deferred-comment:finding-hash:6ca40dfb, deferred-comment:finding-hash:6cacfcd6, deferred-comment:finding-hash:745be0fd, deferred-comment:finding-hash:7476d7f5, deferred-comment:finding-hash:747c62c7, deferred-comment:finding-hash:7849ceca, deferred-comment:finding-hash:7d691e6a, deferred-comment:finding-hash:8c2d7b32, deferred-comment:finding-hash:944074d9, deferred-comment:finding-hash:99060aa2, deferred-comment:finding-hash:99bfda0e, deferred-comment:finding-hash:a22a7917, deferred-comment:finding-hash:a32876c7, deferred-comment:finding-hash:a379628a, deferred-comment:finding-hash:aac13e2d, deferred-comment:finding-hash:b022a99d, deferred-comment:finding-hash:b104a3aa, deferred-comment:finding-hash:b4151efc, deferred-comment:finding-hash:b8879d50, deferred-comment:finding-hash:bf52c58a, deferred-comment:finding-hash:c3791487, deferred-comment:finding-hash:c75bfe4a, deferred-comment:finding-hash:c81ba5ee, deferred-comment:finding-hash:ca856d40, deferred-comment:finding-hash:d832a209, deferred-comment:finding-hash:dac13408, deferred-comment:finding-hash:dc63c3bc, deferred-comment:finding-hash:dc9586be, deferred-comment:finding-hash:e0d14fb1, deferred-comment:finding-hash:e87789ea, deferred-comment:finding-hash:f09d0162, deferred-comment:finding-hash:fe982677, docs:impacted
+- id: 01a2bbe2-50f6-7a42-897e-d9aeb13b2dce
+  author: lane-recovery
+  timestamp: 2026-12-28T09:01:40.982906574Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
