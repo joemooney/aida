@@ -1,0 +1,33 @@
+id: 01a2bec0-e9e9-7370-bedd-2b853620121d
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-803
+agreed_id: BUG-3080
+title: statusbar and schedule status open the cache at their own start, before the code that can do without it
+description: |-
+  ORIGIN (agent, 2026-12-28 15:25): found while fixing BUG-3076 (PR 6695); the advisor asked for one small follow-up for both starts.
+
+  Two commands open the project cache at their own start, before the shared code that knows how to work without it.
+
+  1. `aida statusbar` (statusbar_cmd.rs about 306) opens the backend with `advance_backend`, which may refresh or rebuild a stale cache. The meter is drawn again and again and should be quick; the shared awaiting path behind it reads without a refresh since BUG-3076, but the start undoes that.
+  2. `aida schedule status` (git_backend_cmd.rs about 1962 to 1980) ends with an error when the cache can not be opened, before `run_schedule` is reached. The listing itself could show the jobs and name the fields it does not know.
+
+  Acceptance:
+  - `aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.
+  - `aida schedule status` and `aida schedule list` with a cache that can not be opened print their rows, exit 0, and give the reason for each condition that can not be evaluated.
+  - With a good cache the output of all three commands is as before.
+  - A command of `aida schedule` that writes still refuses when its store can not be opened.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T22:24:03.561875289Z
+modified_at: 2026-12-28T22:24:03.561875289Z
+req_type: Bug
+filed_at:
+  code_sha: 2f5e1b261c4df28dc1e8d87299cc606229d8164e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2f5e1b261c4
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
