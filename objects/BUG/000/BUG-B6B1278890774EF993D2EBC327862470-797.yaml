@@ -19,7 +19,7 @@ description: |
 
   ## Limit chosen on purpose (agent, 2026-12-28)
   Telling a damaged tracking ref from a missing one needs `git show-ref --exists` (git 2.43 or newer). With an older git a ref that is already damaged before the first count is not reported, as before this change; a ref that can be counted but whose dates can not be read gives the finding with every git version.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -272,6 +272,13 @@ history:
 
       ## Limit chosen on purpose (agent, 2026-12-28)
       Telling a damaged tracking ref from a missing one needs `git show-ref --exists` (git 2.43 or newer). With an older git a ref that is already damaged before the first count is not reported, as before this change; a ref that can be counted but whose dates can not be read gives the finding with every git version.
+- id: 01a2bdc5-a402-7ec1-9e4d-594786beeb9b
+  author: aida-session-start
+  timestamp: 2026-12-28T17:49:36.130889164Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
