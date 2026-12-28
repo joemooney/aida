@@ -292,7 +292,9 @@ pub(crate) fn terminate_tree(child: &mut Child) -> std::io::Result<()> {
         .map(|pid| (pid, aida_core::liveness::process_start_identity(pid)))
         .collect();
     let pids: Vec<u32> = tree.iter().map(|(pid, _)| *pid).collect();
+    let note = crate::signal_log::note(-(root as i32), "linger");
     crate::forwarded_signals::signal_child_tree(root, &pids, libc::SIGTERM);
+    note.sent(libc::SIGTERM);
     let deadline = Instant::now() + TERM_GRACE;
     let tree_alive = |tree: &[(u32, Option<String>)]| -> Vec<u32> {
         tree.iter()
@@ -313,8 +315,11 @@ pub(crate) fn terminate_tree(child: &mut Child) -> std::io::Result<()> {
     let survivors = tree_alive(&tree);
     if !survivors.is_empty() {
         crate::forwarded_signals::signal_child_tree(root, &survivors, libc::SIGKILL);
+        note.sent(libc::SIGKILL);
     }
+    let note = crate::signal_log::note(root as i32, "linger");
     let _ = child.kill();
+    note.sent(libc::SIGKILL);
     child.wait().map(|_| ())
 }
 

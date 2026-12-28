@@ -245,10 +245,12 @@ pub(crate) fn terminate_background_work(live: impl Fn() -> Vec<MarkedProcess>) {
     {
         let signal_all = |sig: libc::c_int| {
             for p in live() {
+                let note = crate::signal_log::note(p.pid as i32, "background");
                 // SAFETY: kill(2) on a pid just read from /proc; no memory is touched.
                 unsafe {
                     libc::kill(p.pid as libc::pid_t, sig);
                 }
+                note.sent(sig);
             }
         };
         signal_all(libc::SIGTERM);

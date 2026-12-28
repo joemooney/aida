@@ -1346,6 +1346,23 @@ fn gated_project() -> (tempfile::TempDir, PathBuf) {
 }
 
 #[test]
+fn story_4648_pull_keeps_incoming_edit_and_retries_pending_gate() {
+    let (tmp, store) = gated_project();
+    let spec = seed_spec(&store, "STORY-b6b1278890774ef993d2ebc327862470-7");
+    let incoming = bug_2609_incoming_edit(tmp.path(), &store);
+    commit(&store, "registry/pools.yaml");
+    pull_leg(&store).unwrap();
+    let read = || aida_core::object_store::read_object_from_path(&spec).unwrap();
+    assert!(read().agreed_id.is_none());
+    assert!(!gate_record(&store).exists());
+    let landed = aida_core::object_store::read_object(&store.join("objects"), "BUG-2609").unwrap();
+    assert_eq!(landed.title, incoming.title);
+    std::fs::write(store.join("registry/pools.yaml"), "pools: []").unwrap();
+    pull_leg(&store).unwrap();
+    assert!(read().agreed_id.is_some());
+}
+
+#[test]
 fn idle_store_checks_refresh_tracking_ref_and_reuse_gate() {
     let (tmp, store) = gated_project();
     add_origin(tmp.path(), &store);
