@@ -489,7 +489,7 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
     let main = git(root, &["rev-parse", "refs/remotes/origin/HEAD"]);
     let built = crate::upgrade_release::build_git_sha();
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let live_dir = crate::dev_build::default_live_dir().ok();
+    let live_dir = crate::live_binary::default_live_dir().ok();
     let dev_build = crate::aida_bin::current_executable_path()
         .is_some_and(|exe| is_dev_executable(&exe, live_dir.as_deref()));
     let same_project = root.join("aida-cli-lib/build.rs").is_file()
