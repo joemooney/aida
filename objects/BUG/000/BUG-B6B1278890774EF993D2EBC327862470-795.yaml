@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T13:14:00.877811610Z
-modified_at: 2026-12-28T15:56:06.072002378Z
+modified_at: 2026-12-28T15:57:26.716712734Z
 req_type: Bug
 comments:
 - id: 01a2bd52-8958-7df3-8a8c-c963e61d76ab
@@ -50,6 +50,12 @@ comments:
   content: Implementer push fb337530939f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T15:56:06.072001007Z
   modified_at: 2026-12-28T15:56:06.072001007Z
+  session_id: 01a2bd10b160
+- id: 01a2bd5e-f53c-7b02-8ea7-255b0b110658
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3072-plain-events` at head `fb337530939f297d5c26116a02de95cf4136d842`.'
+  created_at: 2026-12-28T15:57:26.716708045Z
+  modified_at: 2026-12-28T15:57:26.716708045Z
   session_id: 01a2bd10b160
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
