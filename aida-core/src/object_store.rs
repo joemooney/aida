@@ -384,6 +384,18 @@ pub fn taken_id_keys(
     Ok(taken)
 }
 
+/// Check the exact destination of a block allocation before a replace-capable write.
+// trace:STORY-4648 | ai:codex
+pub fn require_vacant_object(store: &Path, id: &str, title: &str) -> Result<()> {
+    match object_path(&store.join("objects"), id)?.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+        Ok(_) => anyhow::bail!(
+            "The file for {id} already exists, so nothing was filed and running the same command again takes the next number. {title:?}"
+        ),
+    }
+}
+
 /// Read-only inventory that can stop between directory entries. A partial
 /// inventory supplies locators only, never evidence that an object is absent.
 // trace:BUG-2466 | ai:codex

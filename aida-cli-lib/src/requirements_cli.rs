@@ -3238,9 +3238,7 @@ fn run_add(
                         Some(p) => p.clone(),
                         None => req.req_type.default_prefix().to_string(),
                     };
-                    // A clone with a work binding keeps its node-local ID as
-                    // the spec ID and records the block's number as the agreed
-                    // ID beside it, in the same object write.
+                    // Only bound non-roots keep a local ID beside a block number.
                     // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                     let keep_local_id = aida_core::work_binding::load(store_path)?.is_some();
                     // A review entry in a bound clone keeps its local ID: no
@@ -3292,7 +3290,9 @@ fn run_add(
                             }
                         }
                     }
-                    if aida_core::allocation_authority::resolve(store_path)?.authoritative {
+                    let is_root =
+                        aida_core::allocation_authority::resolve(store_path)?.authoritative;
+                    if is_root {
                         pull_store_before_id_allocation(store_path, &project_dir)?;
                     }
                     // The node and agreed ID a delegated block dispensed for
@@ -3670,12 +3670,8 @@ fn run_add(
                                                         ));
                                                     }
                                                     req.agreed_id = Some(agreed_id.clone());
-                                                    // An unbound (legacy single-node) store uses the
-                                                    // agreed ID as the spec_id too. A bound clone keeps
-                                                    // spec_id empty here so the node-local dispenser
-                                                    // assigns the local ID in the same write.
-                                                    // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
-                                                    if !keep_local_id {
+                                                    // trace:STORY-4648 | ai:codex
+                                                    if !keep_local_id || is_root {
                                                         req.spec_id = Some(agreed_id);
                                                     }
                                                 }
@@ -3716,9 +3712,17 @@ fn run_add(
                     // always lands; it is released once the save or the
                     // hand-back is done.
                     // trace:BUG-2420 | ai:claude
-                    let added = match backend
-                        .add_requirement_with_origin_prompt(req.clone(), origin_prompt.as_ref())
-                    {
+                    // trace:STORY-4648 | ai:codex
+                    let save = || {
+                        if let Some(id) = req.agreed_id.as_deref() {
+                            aida_core::object_store::require_vacant_object(
+                                store_path, id, &req.title,
+                            )?;
+                        }
+                        backend
+                            .add_requirement_with_origin_prompt(req.clone(), origin_prompt.as_ref())
+                    };
+                    let added = match save() {
                         Ok(added) => added,
                         Err(e) => {
                             if let Some((node, agreed_id)) = &delegated_spent {
