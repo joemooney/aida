@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T11:29:42.219667074Z
+modified_at: 2026-12-28T11:37:26.243764413Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -130,6 +130,12 @@ comments:
   content: Implementer push c055b218bd64 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T11:36:12.529130057Z
   modified_at: 2026-12-28T11:36:12.529130057Z
+  session_id: 01a2bbe8a11a
+- id: 01a2bc70-e9e3-7123-a2aa-9005346a266e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4615-extension-job` at head `c055b218bd64c0f7be59aff81b8dd24c74401660`.'
+  created_at: 2026-12-28T11:37:26.243760590Z
+  modified_at: 2026-12-28T11:37:26.243760590Z
   session_id: 01a2bbe8a11a
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
