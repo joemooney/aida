@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-23T06:05:08.631029361Z
-modified_at: 2026-12-27T22:12:32.146517374Z
+modified_at: 2026-12-28T13:01:11.762727160Z
 req_type: Story
 comments:
 - id: 01a2b799-979a-7d10-b841-012be6bf4a77
@@ -174,6 +174,13 @@ comments:
     A reference merge (commit f79a622242aa, `(Refs STORY-4489)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-27T22:12:32.146509962Z
   modified_at: 2026-12-27T22:12:32.146509962Z
+- id: 01a2bcbd-9aec-7563-94f6-dcedb4cac816
+  author: joe
+  content: |
+    Measured again 2026-12-28, 02:03 to 05:52, 17 scheduler ticks of this project: median 55 s CPU, range 42 to 130 s (before the first changes: 57 to 101 s). The four lowest are the ticks of 05:05 to 05:39 and one at 03:03. Machine load was 20 to 50 at the time, so the high values are not comparable with a quiet machine. The gain is real but small; the cost of a tick has not halved. A next step should first name the two or three jobs that take the most CPU in one tick.
+  created_at: 2026-12-28T13:01:11.762727160Z
+  modified_at: 2026-12-28T13:01:11.762727160Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2a1c4-0d87-7210-8a76-43c33aeb68dc
   author: joe
