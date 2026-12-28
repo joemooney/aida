@@ -136,6 +136,11 @@ pub const GIT_PUSH_REMOTE_ERROR: &str = "remote: error: "; // Git 2.43
                                                            // trace:BUG-3079 | ai:claude
 pub const GIT_PUSH_TABLE: &str = "To "; // Git 2.17, 2.43, 2.51
 pub const GIT_PUSH_HOOK_DECLINED: &str = "hook declined"; // Git 2.43
+                                                          // Git 2.43 trace2 event log (GIT_TRACE2_EVENT): the fields that say which
+                                                          // hook a top-level git ran and how it ended. trace:BUG-3079 | ai:claude
+pub const GIT_TRACE2_EVENT_ENV: &str = "GIT_TRACE2_EVENT"; // Git 2.22+
+pub const GIT_TRACE2_HOOK_CLASS: &str = "hook"; // Git 2.43
+pub const GIT_TRACE2_PRE_PUSH: &str = "pre-push"; // Git 2.43
 
 // Git 2.17 (GitHub status reason) and 2.43 (remote error).
 pub const GIT_PUSH_MOVED_REF: &str = r"^cannot lock ref '([^ ]+)': is at (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64}) but expected (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$";

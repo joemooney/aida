@@ -418,6 +418,36 @@ fn set_hook(
     hook.with(|slot| slot.set(Some(Box::new(callback))));
 }
 
+/// c. A local pre-push hook that quotes a whole moved-ref table, edits a
+/// tracked store file and refuses: the write is not rolled back, the edit
+/// stays, and the push is reported as not reached.
+// trace:BUG-3079 | ai:claude
+#[cfg(all(feature = "native", unix))]
+#[test]
+fn bug_3079_refusing_hook_quoting_a_table_keeps_commit_and_edit() {
+    use std::os::unix::fs::PermissionsExt;
+    let hub = tempfile::tempdir().unwrap();
+    run_git(hub.path(), &["init", "-q", "--bare", "-b", "aida-store"]);
+    let store = store_repo(hub.path().to_str().unwrap());
+    let repo = store.path();
+    run_git(repo, &["push", "-q", "origin", "aida-store"]);
+    let hook = repo.join(".git/hooks/pre-push");
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\necho 'uncommitted edit' >> README.md\necho 'To origin' >&2\necho ' ! [remote rejected] aida-store -> aida-store (incorrect old value provided)' >&2\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let outcome = mutate_cas(repo, "label node test", |map| map.set("HOME", NODE_A)).unwrap();
+    let MutateCasOutcome::Committed { sha, origin, .. } = &outcome else {
+        panic!("expected a commit, got {outcome:?}");
+    };
+    assert!(matches!(origin, OriginPublish::Unreached(_)), "{origin:?}");
+    assert_eq!(&run_git(repo, &["rev-parse", "HEAD"]), sha);
+    let readme = std::fs::read_to_string(repo.join("README.md")).unwrap();
+    assert_eq!(readme, "seeduncommitted edit\n");
+}
+
 #[cfg(feature = "native")]
 fn bug_2876_diverged_origin() -> (tempfile::TempDir, tempfile::TempDir) {
     let hub = tempfile::tempdir().unwrap();
