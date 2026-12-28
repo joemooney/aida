@@ -2437,14 +2437,9 @@ fn story_2641_sccache_existing_cache_diagnostic_names_path_and_remedy() {
     lane.prepare().unwrap();
 }
 
-// A fake server delays its final disk put until after stop-server returns:
-// returning from the job before wait(server) would lose the final artifact.
-// trace:STORY-2641 | ai:codex
-#[test]
 #[cfg(target_os = "linux")]
-fn story_2641_sccache_lifecycle_waits_for_writes_and_preserves_cargo_exit() {
-    let tmp = tempfile::tempdir().unwrap();
-    let wrapper = tmp.path().join("sccache fixture");
+fn cache_fixture(root: &Path) -> BTreeMap<String, String> {
+    let wrapper = root.join("sccache fixture");
     crate::test_exec::write_executable(
         &wrapper,
         r#"#!/usr/bin/python3
@@ -2454,9 +2449,14 @@ root = Path(os.environ['SCCACHE_DIR'])
 if os.environ.get('SCCACHE_START_SERVER') == '1':
     assert os.environ['TMPDIR'] == '/tmp'
     (root / 'idle-timeout').write_text(os.environ['SCCACHE_IDLE_TIMEOUT'])
+    start = Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19]
+    (root / 'identity').write_text(f'{os.getpid()} {start}')
     sock = socket.socket(socket.AF_UNIX)
     sock.bind(os.environ['SCCACHE_SERVER_UDS'])
+    deadline = time.monotonic() + 15
     while not (root / 'stop').exists():
+        if time.monotonic() >= deadline:
+            sys.exit(98)
         time.sleep(0.01)
     time.sleep(0.2)
     (root / 'persisted').write_text('final cache put')
@@ -2469,18 +2469,153 @@ else:
     sys.exit(99)
 "#,
     );
-    let mut env = BTreeMap::from([
+    BTreeMap::from([
         (
             "TMPDIR".into(),
-            tmp.path().join("missing-tmp").display().to_string(),
+            root.join("missing-tmp").display().to_string(),
         ),
         ("RUSTC_WRAPPER".into(), wrapper.display().to_string()),
-        ("SCCACHE_DIR".into(), tmp.path().display().to_string()),
+        ("SCCACHE_DIR".into(), root.display().to_string()),
         (
             "SCCACHE_SERVER_UDS".into(),
-            tmp.path().join("server.sock").display().to_string(),
+            root.join("server.sock").display().to_string(),
         ),
-    ]);
+    ])
+}
+
+// trace:BUG-3071 | ai:codex
+#[cfg(unix)]
+#[cfg(target_os = "linux")]
+mod cache_lifetime {
+    use super::*;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Child, Command};
+
+    struct Job {
+        shell: Option<Child>,
+        root: tempfile::TempDir,
+    }
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            let Some(mut shell) = self.shell.take() else {
+                return;
+            };
+            // Keep the group leader unreaped until cleanup, including on panic.
+            // SAFETY: process_group(0) created this private fixture group.
+            unsafe { libc::kill(-(shell.id() as libc::pid_t), libc::SIGKILL) };
+            let _ = shell.wait();
+        }
+    }
+
+    fn start(root: tempfile::TempDir, path: &str, command: &str) -> Job {
+        let env = cache_fixture(root.path());
+        let (program, args) = cargo_with_cache_lifecycle(
+            Path::new("/bin/sh"),
+            vec!["-c".into(), command.into()],
+            &env,
+        );
+        let shell = Command::new(program)
+            .args(args)
+            .current_dir(root.path())
+            .env_clear()
+            .env("PATH", path)
+            .envs(env)
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        Job {
+            shell: Some(shell),
+            root,
+        }
+    }
+
+    fn until(mut condition: impl FnMut() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !condition() {
+            assert!(Instant::now() < deadline, "fixture timed out");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn live(root: &Path) -> bool {
+        let identity = std::fs::read_to_string(root.join("identity")).unwrap();
+        let (pid, start) = identity.split_once(' ').unwrap();
+        let stat = match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+            Ok(stat) => stat,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return false,
+            Err(error) => panic!("read server stat: {error}"),
+        };
+        // After the last ')' the state is field 3 and starttime is field 22.
+        let mut fields = stat.rsplit_once(')').unwrap().1.split_whitespace();
+        let state = fields.next().unwrap();
+        state != "Z" && fields.nth(18).unwrap() == start
+    }
+
+    #[test]
+    fn bug_3071_killing_one_shell_ends_only_its_server() {
+        let running = || {
+            let job = start(
+                tempfile::tempdir().unwrap(),
+                "/usr/bin:/bin",
+                r#"test "$AIDA_SCCACHE_PIDS" = "$(/bin/cut -d ' ' -f 1 identity)" || exit 97
+                   : >running
+                   exec /bin/sleep 20"#,
+            );
+            until(|| job.root.path().join("running").exists());
+            assert!(live(job.root.path()));
+            job
+        };
+        let mut first = running();
+        let second = running();
+        first.shell.as_mut().unwrap().kill().unwrap();
+        until(|| !live(first.root.path()));
+        assert!(live(second.root.path()));
+        assert!(!first.root.path().join("stop").exists());
+    }
+
+    #[test]
+    fn bug_3071_unavailable_setpriv_keeps_cache_and_normal_stop() {
+        for refused in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let bin = root.path().join("bin");
+            std::fs::create_dir(&bin).unwrap();
+            for tool in ["sleep", "true"] {
+                std::os::unix::fs::symlink(format!("/bin/{tool}"), bin.join(tool)).unwrap();
+            }
+            if refused {
+                crate::test_exec::write_executable(&bin.join("setpriv"), "#!/bin/sh\nexit 1\n");
+            }
+            let mut job = start(
+                root,
+                bin.to_str().unwrap(),
+                r#"test -S "$SCCACHE_SERVER_UDS" && test -n "$AIDA_SCCACHE_PIDS" &&
+                   kill -0 "$AIDA_SCCACHE_PIDS" || exit 97
+                   exit 7"#,
+            );
+            let mut status = None;
+            until(|| {
+                status = job.shell.as_mut().unwrap().try_wait().unwrap();
+                status.is_some()
+            });
+            job.shell = None;
+            let status = status.unwrap();
+            assert_eq!(status.code(), Some(7), "refused={refused}");
+            assert!(job.root.path().join("stop").exists());
+            assert!(job.root.path().join("persisted").exists());
+            assert!(!live(job.root.path()));
+        }
+    }
+}
+
+// A fake server delays its final disk put until after stop-server returns:
+// returning from the job before wait(server) would lose the final artifact.
+// trace:STORY-2641 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn story_2641_sccache_lifecycle_waits_for_writes_and_preserves_cargo_exit() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut env = cache_fixture(tmp.path());
     // Shell-looking text is an argv value, never executable source.
     let args = vec![
         "-c".into(),
