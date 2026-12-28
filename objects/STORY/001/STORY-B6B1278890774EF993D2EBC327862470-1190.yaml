@@ -20,12 +20,12 @@ description: |
   - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
   - Other nodes keep their own reserved blocks.
   - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T14:25:10.805481416Z
+modified_at: 2026-12-28T14:43:48.737942381Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -446,6 +446,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2bd1b-8b81-71d3-901c-e84e62761397
+  author: aida-session-start
+  timestamp: 2026-12-28T14:43:48.737940137Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main
