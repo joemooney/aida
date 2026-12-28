@@ -22352,8 +22352,6 @@ Commands:
                   2.1.0 review file
   waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
                   tracked source files and flag malformed or newly added waivers
-  sync            Sync team review runs and feedback logs over a conflict-free Git ref
-                  (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -23211,66 +23209,6 @@ Options:
 
       --write <PATH>
           Write report inside the repository (relative paths start at the project root)
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida review sync
-Sync team code-review runs and feedback logs over Git without touching `main`
-or feature PR branches.
-
-Artifacts are stored as immutable, uniquely named files under a dedicated Git
-ref (`refs/aida/reviews` by default; pass `--ref aida/reviews` to use an orphan
-branch `refs/heads/aida/reviews`):
-
-  reviews/<scope>/runs/<head12>-<run_id>.sarif
-  reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl
-
-Because every run and feedback batch writes to a unique path, concurrent pushes
-union-merge automatically with zero merge conflicts.
-
-Usage: aida review sync [OPTIONS]
-
-Options:
-      --pull
-          Fetch and union-merge team reviews and feedback from the remote ref
-
-      --push
-          Publish local review runs and feedback logs to the remote ref with automatic conflict-free
-          union-merge retries
-
-      --status
-          Inspect local synced scopes, runs, and feedback counts without network I/O
-
-      --remote <REMOTE>
-          Git remote to sync with (default: `origin`)
-          
-          [default: origin]
-
-      --ref <REF>
-          Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without
-          `refs/` expand to orphan branch `refs/heads/<name>`
-          
-          [default: refs/aida/reviews]
-
-      --scope <SCOPE>
-          Scope label when publishing local `.aida/reviews/` files (defaults to current branch)
-
-      --json
-          Emit machine-readable JSON output
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -57560,67 +57498,6 @@ Working on aida itself
         "name": "write",
         "takes_value": true,
         "help": "Write report inside the repository (relative paths start at the project root)"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "review",
-      "sync"
-    ],
-    "about": "Sync team review runs and feedback logs over a conflict-free Git ref (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "json",
-        "takes_value": false,
-        "help": "Emit machine-readable JSON output"
-      },
-      {
-        "name": "pull",
-        "takes_value": false,
-        "help": "Fetch and union-merge team reviews and feedback from the remote ref"
-      },
-      {
-        "name": "push",
-        "takes_value": false,
-        "help": "Publish local review runs and feedback logs to the remote ref with automatic conflict-free union-merge retries"
-      },
-      {
-        "name": "ref",
-        "takes_value": true,
-        "help": "Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without `refs/` expand to orphan branch `refs/heads/<name>`"
-      },
-      {
-        "name": "remote",
-        "takes_value": true,
-        "help": "Git remote to sync with (default: `origin`)"
-      },
-      {
-        "name": "scope",
-        "takes_value": true,
-        "help": "Scope label when publishing local `.aida/reviews/` files (defaults to current branch)"
-      },
-      {
-        "name": "status",
-        "takes_value": false,
-        "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
       }
     ],
     "hidden": false

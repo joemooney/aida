@@ -126,6 +126,28 @@ fn product_snapshot(top: &Path) -> String {
     )
 }
 
+// trace:BUG-3064 | ai:codex
+#[test]
+fn bug_3064_review_sync_is_gone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (home, repo, before) = cloned_adopted_project(tmp.path());
+    let feedback = repo.join(".aida/reviews/x.feedback.jsonl");
+    std::fs::create_dir_all(feedback.parent().unwrap()).unwrap();
+    std::fs::write(&feedback, b"{}\n").unwrap();
+    git(&repo, &["update-ref", "refs/aida/reviews", &before]);
+    for store in [false, true] {
+        if store {
+            assert!(aida(&home, &repo, &["init"]).status.success());
+        }
+        for args in [&["review", "sync"][..], &["review", "sync", "--push"]] {
+            let out = aida(&home, &repo, args);
+            assert!(!out.status.success(), "{}", text(&out));
+            assert_eq!(git(&repo, &["rev-parse", "refs/aida/reviews"]), before);
+            assert_eq!(std::fs::read(&feedback).unwrap(), b"{}\n");
+        }
+    }
+}
+
 #[test]
 fn init_in_a_fresh_clone_projects_the_plane_and_writes_no_product_file() {
     // trace:STORY-1741.ac752fd0 | ai:claude
