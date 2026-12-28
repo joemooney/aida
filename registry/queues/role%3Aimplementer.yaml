@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2ba0b-3e0c-7ea2-8e94-5f4fefb4557f
+  position: -2628000
+  added_by: role:implementer
+  note: 'PR 6668: round 2: a job for several seats is lost, known seats, seat:dialog, bare names'
+  added_at: 2026-12-28T08:30:23.386753348Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a25481-105e-7100-aef2-f3ce38008236
   position: -2627000
   added_by: role:implementer
