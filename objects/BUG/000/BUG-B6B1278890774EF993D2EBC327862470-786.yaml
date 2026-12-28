@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T13:30:51.451670273Z
+modified_at: 2026-12-28T14:24:24.749106738Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -208,6 +208,23 @@ comments:
     A reference merge (commit 26e134441883, `(Refs BUG-3063)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T12:31:23.162397422Z
   modified_at: 2026-12-28T12:31:23.162397422Z
+- id: 01a2bd09-cadf-7462-a7a0-2c149dab76a0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e02aaa3a52e78c90e7f7656aca058f230acd9d72 and the pending native-seat diff. The branch matches origin/main and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] task_1527_refresh_worker.rs:156 exercises the detached repair and quiet follow-up list. Reverting just the first check failed at line 176 with AlreadyFresh. The restored run passed with one Refreshed outcome. I corrected an extra assertion that assumed one worker launch when the first read logged seven workers.
+    AC2: [evidence: behavioral-test] Line 205 covers persistent damage and request cleanup. The repair case also checks the warning for the remaining BUG-1. All nine worker tests and seven list tests passed.
+    AC3: [evidence: behavioral-test] The existing report regression at reconcile_report.rs:265 covers custom status and recovery with a node ID and release(v2). I inspected that test on main.
+    AC4: [evidence: behavioral-test] cached_git_backend.rs:2737 exercises the warm path. The backend suite passed 101 tests with one existing timing benchmark ignored.
+    Worker checks: [evidence: manual-inspection] refresh_worker.rs:75 and :81 use the reader predicate under the same flock. The second check preserves the request at line 86 for a concurrent repair or redo change. This race was checked by reading.
+
+    The CLI outcome strings match the test, including the timestamp and path around the outcome. The task fixture selects the TASK- prefix independently of directory order. The worker delegates file parsing and empty, single and multiple skipped entries to the existing backend. Invalid YAML stays missing and repair without a commit recovers. The full rebuild still has the documented pipe limitation. No authority paths or existing test assertions changed. All 50 fast gates and the final two targeted tests passed.
+  created_at: 2026-12-28T14:24:24.749106738Z
+  modified_at: 2026-12-28T14:24:24.749106738Z
+  session_id: 01a2bcd85cdd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
