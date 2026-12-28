@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T06:53:54.322271915Z
+last_run: 2026-12-28T07:54:29.058410148Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 3 lanes alive on dell1, imac and dell1 disks ok, main green, 6665 approved
-due_since: 2026-12-28T07:53:59.661437242Z
-due_reason: every 1h
+note: 3 lanes alive on dell1 (BUG-3063, STORY-4648, STORY-4595), load 12, disk 54 %
