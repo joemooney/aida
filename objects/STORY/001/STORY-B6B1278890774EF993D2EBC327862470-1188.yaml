@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T00:51:59.197793977Z
+modified_at: 2026-12-28T01:26:13.518439139Z
 req_type: Story
 comments:
 - id: 01a2ba0f-b2e1-7931-a29b-f0ddcaf6d7db
@@ -51,6 +51,21 @@ comments:
   created_at: 2026-12-28T00:34:15.166308739Z
   modified_at: 2026-12-28T00:34:15.166308739Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba41-574e-7341-a7e3-7a918f0187f4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 199ff5c865c969a8971d80d64046a9ab0b7a5d7a with the native worktree diff. The origin/main range is empty and there are no untracked additions.
+    AC1 [evidence: behavioral-test] landing_drought.rs:570 and story_3131_landing_drought_tests.rs:811,852,913 cover strict drought, inclusive dwell, blockers, rollups and running roles.
+    AC2 [evidence: behavioral-test] The count and quote assertions at line 883 cover 1, 2, 3, 4 and 1000 waiting specs, including fresh approvals. The action uses one quoted argument.
+    AC3 [evidence: behavioral-test] Lines 811,913,1057 cover empty work, newly approved work, a running lane and a new landing.
+    AC4 [evidence: behavioral-test] Lines 811,913,1020 exercise missing dates, malformed leases, malformed objects, missing base and non-forge errors. The strict reader avoids silent object skips.
+    AC5 [evidence: behavioral-test] The CLI test at 1057 used a GitLab remote with gh, glab and ssh stubs. It verified JSON findings and exit behavior under investigate, report and disabled policy. All six tests passed and all 32 isolated mutations failed at least one assertion.
+    Reviewed caller routing, mixed-case node IDs and uppercase filenames, shell metacharacters, zero and large counts, missing local refs, and broken evidence. The BUG-2998 change narrows only the unsupported output expectation. No authority boundary changed. Local evidence cannot account for remote lanes or an unfetched branch tip. A nonstandard branch needs local origin/HEAD evidence. The 60 second scheduled ceiling remains.
+  created_at: 2026-12-28T01:26:13.518439139Z
+  modified_at: 2026-12-28T01:26:13.518439139Z
+  session_id: 01a2ba21575e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
   author: joe
