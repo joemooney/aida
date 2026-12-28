@@ -26,8 +26,26 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T07:16:35.399229592Z
+modified_at: 2026-12-28T08:24:57.755236790Z
 req_type: Bug
+comments:
+- id: 01a2bbc0-b46b-7d00-a64e-eb4e197b3384
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0e7c1bd7706995a93e606a72cec08e3af684d7c1 and the seven pending files. The merge-base diff is empty before native host publication.
+
+    AC1: [evidence: behavioral-test] db/cached_git_backend.rs:2436 checks recovery, deletion, incremental retention and read-only and pinned readers. reconcile_report.rs:265 exercises the report after repair. Same-HEAD recovery bypasses deduplication and keeps the generation check.
+    AC2: [evidence: behavioral-test] bug_1520_list_fields_json.rs:344 checks the built command's stderr and JSON before, during and after damage. A second case exercises the name limit.
+    AC3: [evidence: behavioral-test] reconcile_report.rs:265 checks a custom label on active and completed specs. The query at db/cache.rs:3096 counts both and the report filters on canonical status.
+    AC4: [evidence: behavioral-test] bug_3063_warm_cache_reads_no_objects checks 10,000 projected rows and zero object reads.
+
+    Checked uppercase paths versus lower-case node IDs, escaped filenames, YAML and UTF-8 errors, deletion during loading, zero/one/multiple misses, and a pinned reader across a rebuild. The load snapshot stays runtime-only. A concurrent commit and repair force a rebuild. The projection generation guards competing writers. Existing caches need their next full rebuild to learn skipped names. A malformed ID with no canonical path cannot be retried by name. No authority paths or contract clauses changed.
+    Final targeted run passed all four regressions. Both guard jobs and all 50 fast-tier gates passed.
+  created_at: 2026-12-28T08:24:57.755236790Z
+  modified_at: 2026-12-28T08:24:57.755236790Z
+  session_id: 01a2bb811e49
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
