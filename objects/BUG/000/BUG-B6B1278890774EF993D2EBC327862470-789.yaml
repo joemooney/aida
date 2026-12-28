@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T03:20:34.794370159Z
+modified_at: 2026-12-28T03:21:14.656865408Z
 req_type: Bug
 tags:
 - alert-noise
@@ -51,6 +51,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3066-drift-borrow` at head `f26ebe2b904976b47c5765e11ad302343c575b7c`.'
   created_at: 2026-12-28T03:20:34.794363307Z
   modified_at: 2026-12-28T03:20:34.794363307Z
+  session_id: 01a2ba66c1b7
+- id: 01a2baaa-a2a0-7f62-9e6d-6340f883a2cf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3066-drift-borrow` at head `unavailable`.'
+  created_at: 2026-12-28T03:21:14.656858917Z
+  modified_at: 2026-12-28T03:21:14.656858917Z
   session_id: 01a2ba66c1b7
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
