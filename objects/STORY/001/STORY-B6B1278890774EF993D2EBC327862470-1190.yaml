@@ -25,9 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T09:32:55.393509961Z
+modified_at: 2026-12-28T10:04:01.262183477Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:976af156
+- deferred-comment:finding-hash:db2dcf11
 - ids
 - ux
 comments:
@@ -130,6 +132,30 @@ comments:
   created_at: 2026-12-28T09:32:55.393509961Z
   modified_at: 2026-12-28T09:32:55.393509961Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc1b-62cc-7f41-9c35-4be02078cd3f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db2dcf11
+
+    from-review:PR-6671
+    Reviewed sha: c228dd6626ab4a7f9281d7faf8ca07f04d3275ab
+
+    STORY-4648 follow-up for doctor backfill and hub claims. With only a shared block 1..100 at next=2, a pending local STORY and no STORY counter, global STORY or typed STORY block, doctor_backfill_agreed.rs:197–250 creates no STORY floor. node.rs:895 raises only existing keys, so plan can choose STORY-1 instead of starting above 100. Seed the requested types before raising floors and cover a type that first appears as a local ID.
+  created_at: 2026-12-28T10:04:01.100791535Z
+  modified_at: 2026-12-28T10:04:01.100791535Z
+  session_id: 01a2bc17df5a
+- id: 01a2bc1b-636e-7ee2-b1eb-069fd3c31444
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:976af156
+
+    from-review:PR-6671
+    Reviewed sha: c228dd6626ab4a7f9281d7faf8ca07f04d3275ab
+
+    STORY-4648 follow-up for delegated allocation. A delegated pool with only 4294967295 free can still yield a one-number block ending at 4294967295. db_block.rs:334–364 returns from the delegated branch before next_range, and allocation_lineage.rs:442–451 permits that endpoint. node.rs:837 cannot advance next past it. Apply the 4294967294 limit to delegated carving and cover the final free slot.
+  created_at: 2026-12-28T10:04:01.262179703Z
+  modified_at: 2026-12-28T10:04:01.262179703Z
+  session_id: 01a2bc17df5a
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
