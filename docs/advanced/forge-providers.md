@@ -121,48 +121,25 @@ bodies are separate: `aida-cli-lib/src/forge.rs` contains `GitLabForge` for the
 PR/MR + CI lifecycle, while `aida-core/src/integrations/gitlab/client.rs`
 contains `GitLabClient` for the GitLab Issues integration.
 
-**Live-GitLab trait validation runs weekly.** The scheduled
-`weekly-linux.yml` workflow creates a throwaway project on the self-hosted
-mirror, opens an MR through `Forge::open_change`, waits for a real pipeline,
-reads its review verdict, and merges it through `Forge::merge_change`. The job
-deletes the project even after a test panic. It reports a skipped probe (rather
-than a red build) when the mirror is unreachable. A missing
-`AIDA_GITLAB_TOKEN` repository secret is a hard configuration failure, as are
-all lifecycle failures after a successful preflight; each fails with the
-affected phase named.
-Ordinary PR CI remains hermetic and continues to test provider parsers with
-mocked output. <!-- trace:TASK-1273 | ai:codex -->
+### Manual GitLab live check
 
-#### Cloudflare Access authentication
+Run this check by hand on a machine that can reach the GitLab server. Replace
+`<host>` with the server's hostname. The check uses your existing `glab` login
+for that host, which must allow project creation.
 
-The GitHub-hosted live-smoke runner crosses two independent authentication
-boundaries. `AIDA_GITLAB_TOKEN` authorizes GitLab API operations, while the
-dedicated Cloudflare Access service-token pair
-`AIDA_CF_ACCESS_CLIENT_ID`/`AIDA_CF_ACCESS_CLIENT_SECRET` admits the request
-through the perimeter. All three are GitHub Actions repository secrets. The
-Access application for `gitlab.joemooney.com` must have a **Service Auth**
-policy that accepts the dedicated CI service token. <!-- trace:TASK-1425
-trace:ADR-54 | ai:codex -->
+```sh
+host=<host>
+GIT_CONFIG_COUNT=1 \
+GIT_CONFIG_KEY_0="credential.https://$host.helper" \
+GIT_CONFIG_VALUE_0='!glab auth git-credential' \
+AIDA_GITLAB_LIVE_HOST="$host" \
+cargo test -p aida-cli-lib gitlab_live_mr_round_trip -- --ignored --nocapture
+```
 
-The workflow pins a current `glab` release and configures host-scoped
-`custom_headers`. Header values use `valueFromEnv`; secret values must never be
-written literally into `config.yml`, committed, or printed in diagnostics.
-Git clone, fetch, and push use Git's numbered environment configuration to add
-the same two headers only to HTTPS requests for the mirror host. The values
-exist only in the live-test process tree and are unset on exit; repository and
-global Git configuration remain free of the Access secret. A process-scoped
-`glab auth git-credential` helper supplies the separate GitLab PAT.
-The API preflight calls `/api/v4/version` with both Access headers and validates
-the JSON response. A response beginning with `<!DOCTYPE html>` and titled
-`Sign in ・ Cloudflare Access` means the request did not pass the perimeter; a
-successful readiness probe alone does not establish GitLab API access.
+The three GIT_CONFIG lines let git use the same glab login for this host and are not saved anywhere.
 
-Rotate the Access pair in Cloudflare and GitHub together: create the replacement
-service token, authorize it in the Service Auth policy, replace both repository
-secrets, prove a live run, and then revoke the old token. If the credential may
-be compromised, revoke it in Cloudflare first and accept that the smoke stays
-red until replacement secrets are installed. Rotate or revoke the GitLab PAT
-separately; neither credential substitutes for the other.
+The test creates a throwaway project, opens and merges a change, and deletes
+the project even if the test fails. <!-- trace:TASK-4413 | ai:codex -->
 
 ### Live validation (2026-09-18)
 

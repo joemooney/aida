@@ -2517,14 +2517,25 @@ pub(crate) fn ended_resumable_agent_views(
     project_root: &Path,
     ctx: &AgentClassifyContext,
 ) -> Vec<AgentRegistryView> {
-    agent_views_for_list(project_root, ctx, true, false).0
+    agent_views_for_scope(project_root, ctx, true, false, false).0
 }
 
+#[cfg(test)]
 pub(crate) fn agent_views_for_list(
     project_root: &Path,
     ctx: &AgentClassifyContext,
     ended: bool,
     prune_dead: bool,
+) -> (Vec<AgentRegistryView>, usize) {
+    agent_views_for_scope(project_root, ctx, ended, prune_dead, false)
+}
+
+pub(crate) fn agent_views_for_scope(
+    project_root: &Path,
+    ctx: &AgentClassifyContext,
+    ended: bool,
+    prune_dead: bool,
+    show_all: bool,
 ) -> (Vec<AgentRegistryView>, usize) {
     let mut errors = 0;
     let dir = agents_dir(project_root);
@@ -2534,7 +2545,9 @@ pub(crate) fn agent_views_for_list(
         .filter_map(|(path, entry)| {
             let view = view_for(project_root, entry, ctx);
             let dead = view.liveness.is_process() && view.status == AgentStatus::Stale;
+            // trace:BUG-3059 | ai:codex
             let retain = view.native_session_id.is_some()
+                || (show_all && view.source == "agent-launcher")
                 || keep_ended_launcher(&view.source, view.ended_at);
             (!prune_dead || !dead || retain || path.parent() != Some(dir.as_path())).then_some(view)
         })

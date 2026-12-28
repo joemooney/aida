@@ -83,7 +83,6 @@
 "Store mutation channel tests" = "fast"
 # trace:TASK-3131 | ai:codex — real production CLI setup needs a built binary.
 "Shared-boundary production fixture refusal" = "full"
-"GitLab live-smoke workflow guard" = "fast"
 "External-prose classifier inventory" = "fast"
 "test-touched planner tests" = "fast"
 # trace:TASK-2347 | ai:codex

@@ -25,7 +25,7 @@ def exercise(root, aida):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=repo, env=env, text=True)
 
-    def terminal(*args):
+    def terminal(*args, native=b"y"):
         # script gives inline-grant issuance a controlling terminal.
         argv = ["timeout", "45", "script", "-qec", shlex.join([aida, *args]), "/dev/null"]
         with subprocess.Popen(argv, cwd=repo, env=env, stdin=subprocess.PIPE,
@@ -36,8 +36,11 @@ def exercise(root, aida):
                 pending += chunk
                 if re.search(rb"\[(?:[yY]/[nN](?:/\?)?|1)\][:?]? *$", pending):
                     prompt = pending.splitlines()[-1]
-                    answer = (b"y" if b'codex = "native"' in prompt or b"one-time grant" in prompt
-                              else b"2" if b"Choose [1]" in prompt else b"")
+                    if b'codex = "native"' in prompt:
+                        answer = native
+                    else:
+                        answer = (b"y" if b"one-time grant" in prompt
+                                  else b"2" if b"Choose [1]" in prompt else b"")
                     child.stdin.write(answer + b"\n")
                     child.stdin.flush()
                     pending = b""
@@ -48,20 +51,42 @@ def exercise(root, aida):
     git("config", "user.email", "fixture@example.org")
     git("config", "user.name", "fixture")
     git("commit", "-q", "--allow-empty", "-m", "initial")
+    path = ".aida/config.toml"
+    config = repo / path
+    if sys.argv[2] == "pipes":
+        # trace:BUG-3053 | ai:codex
+        def piped_init(answer):
+            result = subprocess.run([aida, "init", "--agent", "codex"], cwd=repo, env=env,
+                                    input=answer, text=True, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, timeout=45)
+            assert result.returncode == 0 and "Opt Codex into" not in result.stdout, result.stdout
+            return tomllib.loads(config.read_text())["contained"].get("vendors", {})
+
+        assert "codex" not in piped_init("")
+        # A clean, committed config makes the second init eligible to ask.
+        git("add", path)
+        git("commit", "-qm", "initial config", "--", path)
+        assert "codex" not in piped_init("y\n")
+        config.write_text(config.read_text() + '\n[contained.vendors]\ncodex = "aida"\n')
+        git("commit", "-qm", "existing policy", "--", path)
+        original = config.read_bytes()
+        assert piped_init("y\n")["codex"] == "aida"
+        assert config.read_bytes() == original
+        return
     init = ("init", "--footprint", "full", "--agent", "codex", "--node-name", "fixture",
             "--no-hooks", "--no-skills", "--no-post-hooks", "--no-schedule",
             "--commit")  # trace:TASK-3952 | ai:claude — relies on committed scaffolding
     explanation = "Codex native sandbox opt-in written. Codex uses its native sandbox, not AIDA containment"
     result = terminal(*init)
     assert explanation in result, result
-    path = ".aida/config.toml"
     assert tomllib.loads(git("show", f"main:{path}"))["contained"]["vendors"]["codex"] == "native"
     terminal("team", "allow-seat", "fixture", "advisor")
-    terminal("agent", "new", "codex", "--role", "advisor", "--description", "fixture", "--no-resume", "--no-mail-wake", "--no-prompt")
+    launch = ("agent", "new", "codex", "--role", "advisor", "--description", "fixture",
+              "--no-resume", "--no-mail-wake", "--no-prompt")
+    terminal(*launch)
     assert "--sandbox\nworkspace-write\n" in (home / "launch").read_text()
 
     # Remove the committed opt-in to exercise ordinary distributed re-init.
-    config = repo / path
     body, count = re.subn(r'(?m)^codex = "native"$', "", config.read_text())
     assert count == 1
     config.write_text(body)
@@ -72,6 +97,23 @@ def exercise(root, aida):
     assert "trusted default branch (main)" in result and "Opt Codex into" not in result, result
     assert "native" != tomllib.loads(config.read_text())["contained"]["vendors"].get("codex")
     git("switch", "-q", "main")
+    for answer in (b"n", b""):
+        result = terminal("init", "--agent", "codex", native=answer)
+        assert ('Opt Codex into' in result and
+                'codex = "native"? If you say no, AIDA leaves this setting unset and refuses to start '
+                "Codex in this project's contained sessions and lanes, but you can decide later with "
+                "`aida init --agent codex`. [y/N]: " in result), result
+        assert "codex" not in tomllib.loads(config.read_text())["contained"]["vendors"], result
+    refused = subprocess.run([aida, *launch, "--no-exec"], cwd=repo, env=env,
+                             capture_output=True, text=True, timeout=45)
+    assert refused.returncode != 0 and "without a trusted policy" in refused.stdout + refused.stderr, refused
+    # The preview starts nothing; it shows that an uncontained launch is not refused.
+    (home / "launch").unlink()
+    preview = subprocess.run([aida, *launch, "--no-default-flags", "--no-exec"], cwd=repo, env=env,
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45)
+    commands = [line for line in preview.stdout.splitlines() if line.startswith("command: ")]
+    assert preview.returncode == 0 and len(commands) == 1 and "--sandbox" not in commands[0], preview
+    assert not (home / "launch").exists(), preview
     unpublished_base = git("rev-parse", "main").strip()
     result = terminal(*init)
     assert explanation in result, result
