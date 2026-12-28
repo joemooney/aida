@@ -9,9 +9,9 @@ description: |
 
   ## Acceptance Criteria
   - [x] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
-  - [ ] A line that names no seat, or several seats including this one, is still printed.
+  - [x] A line that names no seat, or several seats including this one, is still printed.
   - [x] Mail to a named session or a person is printed as today; it is not guessed whose it is.
-  - [ ] An unknown seat name is refused with the names that are known.
+  - [x] An unknown seat name is refused with the names that are known.
   - [x] Without `--seat` the output is byte for byte as before.
   - [x] A test starts from the command line, with `--once` over a prepared event file.
 
@@ -271,6 +271,44 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2bc0e-b6a0-7f22-a822-46258c2daf35
+  author: joe
+  timestamp: 2026-12-28T09:50:10.592516195Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:25): asked for by aida-extensions (ho-4c34eb13). In one project a regular mail job woke two seats about 50 times each in 24 hours, one of them for a job of the other seat.
+
+      `aida watch --emit-wakes` prints the wake lines of all seats. A seat that waits on it wakes for jobs and mail of others, or keeps a filter of its own over the text of the lines.
+
+      ## Acceptance Criteria
+      - [x] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
+      - [ ] A line that names no seat, or several seats including this one, is still printed.
+      - [x] Mail to a named session or a person is printed as today; it is not guessed whose it is.
+      - [ ] An unknown seat name is refused with the names that are known.
+      - [x] Without `--seat` the output is byte for byte as before.
+      - [x] A test starts from the command line, with `--once` over a prepared event file.
+
+      ## Limits, chosen on purpose
+      - No default taken from the running seat; the caller names it.
+      - Merge, review and spec events are not filtered.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:25): asked for by aida-extensions (ho-4c34eb13). In one project a regular mail job woke two seats about 50 times each in 24 hours, one of them for a job of the other seat.
+
+      `aida watch --emit-wakes` prints the wake lines of all seats. A seat that waits on it wakes for jobs and mail of others, or keeps a filter of its own over the text of the lines.
+
+      ## Acceptance Criteria
+      - [x] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
+      - [x] A line that names no seat, or several seats including this one, is still printed.
+      - [x] Mail to a named session or a person is printed as today; it is not guessed whose it is.
+      - [x] An unknown seat name is refused with the names that are known.
+      - [x] Without `--seat` the output is byte for byte as before.
+      - [x] A test starts from the command line, with `--once` over a prepared event file.
+
+      ## Limits, chosen on purpose
+      - No default taken from the running seat; the caller names it.
+      - Merge, review and spec events are not filtered.
 - id: 01a2bc0e-c59e-7c60-939d-0caabf6f890d
   author: dirtlab
   timestamp: 2026-12-28T09:50:14.430964085Z
