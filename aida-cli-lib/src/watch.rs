@@ -89,26 +89,43 @@ pub struct WatchOpts {
     pub backlog: bool,
 }
 
-// trace:STORY-4638 | ai:codex
+// trace:STORY-4638 | ai:claude
+/// The selected seat and the role catalog of the mail resolver. A bare
+/// address means a role only if it is in the catalog; every other one can be
+/// a vendor group, a person or a session, and is printed.
 #[derive(Debug, PartialEq, Eq)]
 struct SeatFilter {
     selected: String,
-    known: BTreeSet<String>,
-    ambiguous: BTreeSet<String>,
+    roles: BTreeSet<String>,
+}
+
+impl SeatFilter {
+    /// A seat that is no role has a holder with some role, whose mail it
+    /// reads: no role is another one for it.
+    fn is_other_role(&self, name: &str) -> bool {
+        let (name, own) = (
+            canonical_role_name(name),
+            canonical_role_name(&self.selected),
+        );
+        self.roles.contains(&own) && self.roles.contains(&name) && name != own
+    }
 }
 
 fn seat_name(raw: &str) -> Option<String> {
     seat_address(raw).map(|address| address["seat:".len()..].to_owned())
 }
 
-// Mirror mailbox_resolver::resolve_seat, including ended rows, plus scheduled seats.
+// The known seats only serve to refuse a misspelled `--seat`.
 fn seat_filter(root: &Path, raw: &str) -> Result<SeatFilter> {
+    use crate::mailbox_resolver::{builtin_roles, listed_roles};
+    let mut roles: BTreeSet<_> = builtin_roles().into_keys().collect();
+    match listed_roles(root) {
+        Ok(listed) => roles.extend(listed.into_keys()),
+        Err(e) => eprintln!("warning: role files unavailable: {e:#}"),
+    }
     let mut known = crate::seat_rotation::handoff_seats(root);
-    let mut ambiguous: BTreeSet<_> = crate::known_mailbox_people(&root.join(".aida-store"))
-        .into_keys()
-        .collect();
+    known.extend(roles.iter().cloned());
     for (_, agent) in crate::agent_registry::load_entries(root) {
-        ambiguous.extend(agent.name.map(|name| name.trim().to_ascii_lowercase()));
         known.extend(effective_seat(agent.role.as_deref(), agent.seat.as_deref()));
     }
     match crate::maintenance_schedule::scheduled_seats(root) {
@@ -120,11 +137,7 @@ fn seat_filter(root: &Path, raw: &str) -> Result<SeatFilter> {
         let names = known.into_iter().collect::<Vec<_>>().join(", ");
         anyhow::bail!("unknown seat '{raw}' (known seats: {names})");
     };
-    Ok(SeatFilter {
-        selected,
-        known,
-        ambiguous,
-    })
+    Ok(SeatFilter { selected, roles })
 }
 
 /// The rendering levers, resolved once and threaded through the follow
@@ -297,20 +310,14 @@ fn render_one(line: &str, feed: Feed) -> Option<String> {
         }
         (Some(filter), EventKind::MailReceived { to }) => {
             let address = to.trim().to_ascii_lowercase();
-            let name = match address.split_once(':') {
-                Some(("seat" | "role", name)) => seat_name(name),
-                _ if filter.ambiguous.contains(&address) => None,
-                _ => seat_name(&address),
+            let other = match address.split_once(':') {
+                Some(("seat", name)) => seat_name(name).is_some_and(|n| n != filter.selected),
+                Some(("role", name)) => filter.is_other_role(name),
+                Some(_) => false,
+                None => filter.is_other_role(&address),
             };
-            if let Some(name) = name {
-                let matches = |seat: &String| {
-                    seat == &name
-                        || (!address.starts_with("seat:")
-                            && canonical_role_name(seat) == canonical_role_name(&name))
-                };
-                if !matches(&filter.selected) && filter.known.iter().any(matches) {
-                    return None;
-                }
+            if other {
+                return None;
             }
         }
         _ => {}
@@ -842,12 +849,19 @@ prompt = "Check"
 every = "1h"
 [[schedule.tasks]]
 name = "local"
-seats = ["triage", "dialog"]
+seats = ["triage", "dialog", "codex"]
 prompt = "Check"
 every = "1h"
 "#,
         )
         .unwrap();
+        let times =
+            "created_at = \"2026-01-01T00:00:00Z\"\nlast_active_at = \"2026-01-01T00:00:00Z\"";
+        let rest = "purpose = \"\"\nworking_directory = \".\"\nglobal = false";
+        let role_file = |name: &str| format!("name = \"{name}\"\n{times}\n{rest}\n");
+        let roles = data.join("roles");
+        std::fs::create_dir(&roles).unwrap();
+        std::fs::write(roles.join("product.toml"), role_file("product")).unwrap();
         let personal = data.join("schedule.toml");
         std::fs::write(
             &personal,
@@ -913,10 +927,12 @@ source = "agent-launcher"
         let error = String::from_utf8([unknown.stdout, unknown.stderr].concat()).unwrap();
         assert!(error.contains("unknown seat 'missing'"), "{error}");
         assert!(
-            error.contains("advisor, archive, dialog, private, product, triage"),
+            error.contains(
+                "advisor, archive, codex, dialog, implementer, integrator, private, product, reviewer, triage"
+            ),
             "{error}"
         );
-        for seat in ["triage", "private", "dialog"] {
+        for seat in ["triage", "private", "dialog", "reviewer"] {
             assert_eq!(output(&["--seat", seat]), "");
         }
         assert!(!error.contains("feed:"), "{error}");
@@ -976,7 +992,7 @@ source = "agent-launcher"
         let expected = |feed| {
             rows.iter()
                 .enumerate()
-                .filter(|(i, _)| !matches!(*i, 0 | 3..=7))
+                .filter(|(i, _)| !matches!(*i, 0 | 3..=6))
                 .filter_map(|(_, row)| render(row, feed))
                 .map(|line| format!("{line}\n"))
                 .collect::<String>()
@@ -1012,7 +1028,7 @@ source = "agent-launcher"
         let kept: Vec<_> = raw
             .lines()
             .enumerate()
-            .filter(|(i, _)| !matches!(*i, 0 | 3..=7))
+            .filter(|(i, _)| !matches!(*i, 0 | 3..=6))
             .map(|(_, line)| line)
             .collect();
         assert_eq!(json, kept.join("\n") + "\n");
@@ -1074,28 +1090,35 @@ source = "agent-launcher"
             mail("triage"),
             mail("seat:triage"),
             mail("role:triage"),
+            mail("seat:integration"),
+            mail("codex"),
+            mail("seat:codex"),
+            job("reviewer"),
+            mail("reviewer"),
+            mail("product"),
+            mail("seat:product"),
         ]
         .map(|kind| Event::new(None, "run", kind));
         fixture(&events, &rows);
-        check_feed("product", &[0, 1, 3, 4, 5]);
-        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9]);
-        check_feed("dialog", &[0, 1, 2, 3, 5, 6, 7, 8, 9]);
-        let registry = root.join(".aida-store/registry");
-        std::fs::create_dir_all(&registry).unwrap();
-        let team = registry.join("team.toml");
-        std::fs::write(&team, "[members]\nTriage = \"reviewer\"\n").unwrap();
-        check_feed("product", &[0, 1, 3, 4, 5, 10]);
-        std::fs::remove_file(team).unwrap();
-        let mut file = std::fs::OpenOptions::new()
-            .append(true)
-            .open(agent)
-            .unwrap();
-        writeln!(file, "name = \"TRIAGE\"").unwrap();
-        check_feed("product", &[0, 1, 3, 4, 5, 10]);
+        // Hidden mail: another `seat:`, known or not, and another role. A bare
+        // name that is no role is printed, whatever it means.
+        check_feed("product", &[0, 1, 3, 4, 5, 10, 12, 14, 18, 19]);
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14]);
+        check_feed("dialog", &[0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14]);
+        check_feed("reviewer", &[1, 5, 10, 12, 14, 16, 17]);
+        // `archive` is a seat but no role: all role mail is printed.
+        check_feed("archive", &[1, 5, 8, 9, 10, 12, 14, 17, 18]);
+        // A role file makes the name a role, also for its bare form.
+        let role = roles.join("triage.toml");
+        std::fs::write(&role, role_file("triage")).unwrap();
+        check_feed("product", &[0, 1, 3, 4, 5, 14, 18, 19]);
+        check_feed("triage", &[1, 2, 5, 10, 11, 12, 14]);
+        std::fs::remove_file(role).unwrap();
 
         std::fs::remove_file(personal).unwrap();
         std::fs::remove_file(&config).unwrap();
-        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14]);
+        check_feed("reviewer", &[1, 5, 10, 12, 14, 16, 17]);
         std::fs::write(config, "[schedule\n").unwrap();
         let result = run(&["--seat", "advisor"]);
         assert!(result.status.success());
