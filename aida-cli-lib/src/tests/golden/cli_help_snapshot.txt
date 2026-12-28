@@ -8058,6 +8058,9 @@ Options:
           Off by default: a fresh follower wakes only on events appended after it started (`tail -f`
           semantics)
 
+      --seat <SEAT>
+          Skip jobs and mail for other seats
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -41978,6 +41981,11 @@ Working on aida itself
         "name": "once",
         "takes_value": false,
         "help": "Drain the current backlog, classify it, and exit instead of following the stream (cron / test mode)"
+      },
+      {
+        "name": "seat",
+        "takes_value": true,
+        "help": "Skip jobs and mail for other seats"
       },
       {
         "name": "verbose",
