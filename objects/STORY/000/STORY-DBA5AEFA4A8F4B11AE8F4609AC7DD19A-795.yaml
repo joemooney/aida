@@ -1,5 +1,6 @@
 id: 01a2bcd1-a1ce-7110-b42d-69a8f0dd1aef
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-795
+agreed_id: STORY-5152
 title: 'Review PR-6681: [AI:codex] feat(ids): claim a new block when the old one is used up (Refs STORY-4648)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bc75`) for branch `story-4648-refill`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T13:23:42.891303470Z
   session_id: 01a2bc750ed3
+  changes: []
+- id: 01a2bcd6-00c6-7e70-a85e-8dd218a406b6
+  author: joe
+  timestamp: 2026-12-28T13:27:51.238642007Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
