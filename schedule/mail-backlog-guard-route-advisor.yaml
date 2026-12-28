@@ -5,4 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'Read: finding on Codex hook trust answered earlier (BUG-3067); PR-6650 landed 18:38'
+note: 'advisor: unread [request] from review-watch, 62m old: PR-6679: ready to ship'
+due_since: 2026-12-28T14:18:48.662014643Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-28T14:18:48Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from review-watch, 62m old: PR-6679: ready to ship'
