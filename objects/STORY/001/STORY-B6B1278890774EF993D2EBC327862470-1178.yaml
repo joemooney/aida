@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T03:08:01.376675720Z
+modified_at: 2026-12-28T03:57:08.078058731Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -44,7 +44,9 @@ tags:
 - deferred-comment:finding-hash:5570594f
 - deferred-comment:finding-hash:5883958c
 - deferred-comment:finding-hash:5b426b53
+- deferred-comment:finding-hash:61f9e5dc
 - deferred-comment:finding-hash:6b0ee90a
+- deferred-comment:finding-hash:71bbef66
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:b446255f
 - deferred-comment:finding-hash:c0f8683b
@@ -387,6 +389,30 @@ comments:
   created_at: 2026-12-28T03:08:01.376675720Z
   modified_at: 2026-12-28T03:08:01.376675720Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bacb-7c76-7293-9d2e-1425d63ae1a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61f9e5dc
+
+    from-review:PR-6655
+    Reviewed sha: db16fdfbd5503dac4f1b513d79297c521ec6ddd2
+
+    STORY-4595 mailbox_purge.rs:29,81–87,149–156,292–293 snapshots receipt paths only once. Add .read-receipts/seat_two/old.txt in before_verify after selecting old.json with no receipts. The archive is published as verified with just old.json even though a receipt now exists. Recheck selected sidecar and receipt membership before promotion and exercise this race before deletion is enabled.
+  created_at: 2026-12-28T03:57:07.574172958Z
+  modified_at: 2026-12-28T03:57:07.574172958Z
+  session_id: 01a2bac56843
+- id: 01a2bacb-7e6e-7c32-aab4-c1d5671d1684
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71bbef66
+
+    from-review:PR-6655
+    Reviewed sha: db16fdfbd5503dac4f1b513d79297c521ec6ddd2
+
+    STORY-4595 mailbox_cmd_args.rs:350 and the generated help and showcase call gc an alias that only hides mail. With --phantoms, mailbox_cmd.rs:1275–1283,1756–1778 also writes readdressed copies. Qualify the description as the default age sweep and mention the separate --phantoms behavior.
+  created_at: 2026-12-28T03:57:08.078054325Z
+  modified_at: 2026-12-28T03:57:08.078054325Z
+  session_id: 01a2bac56843
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
