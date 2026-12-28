@@ -9,12 +9,12 @@ description: |
   `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
 
   ## Acceptance Criteria
-  - [ ] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
-  - [ ] Older than the window: the finding as today, with the age added.
-  - [ ] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
-  - [ ] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
-  - [ ] The age comes from the committer date of the oldest commit that origin does not have.
-  - [ ] Same behaviour with one remote and with two.
+  - [x] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+  - [x] Older than the window: the finding as today, with the age added.
+  - [x] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+  - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+  - [x] The age comes from the committer date of the oldest commit that origin does not have.
+  - [x] Same behaviour with one remote and with two.
 status: Done
 priority: Low
 owner: joe.mooney@gmail.com
@@ -102,6 +102,39 @@ history:
   timestamp: 2026-12-28T17:38:47.344207593Z
   session_id: 01a2bd63e0f0
   changes: []
+- id: 01a2bdbc-8c49-7e50-aba3-c0265ac34723
+  author: joe
+  timestamp: 2026-12-28T17:39:40.233562970Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 08:35): the scheduled job `hub-drift-guard` failed in its last six runs. Its report of 06:02 names one finding only: "orphan store is 1 commit ahead of origin (1 unpushed)". Repeated by hand at 08:38: same finding, both remotes level.
+
+      ## What happens
+      `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
+
+      ## Acceptance Criteria
+      - [ ] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+      - [ ] Older than the window: the finding as today, with the age added.
+      - [ ] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+      - [ ] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+      - [ ] The age comes from the committer date of the oldest commit that origin does not have.
+      - [ ] Same behaviour with one remote and with two.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 08:35): the scheduled job `hub-drift-guard` failed in its last six runs. Its report of 06:02 names one finding only: "orphan store is 1 commit ahead of origin (1 unpushed)". Repeated by hand at 08:38: same finding, both remotes level.
+
+      ## What happens
+      `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
+
+      ## Acceptance Criteria
+      - [x] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+      - [x] Older than the window: the finding as today, with the age added.
+      - [x] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+      - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+      - [x] The age comes from the committer date of the oldest commit that origin does not have.
+      - [x] Same behaviour with one remote and with two.
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
