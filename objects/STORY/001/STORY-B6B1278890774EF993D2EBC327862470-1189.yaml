@@ -8,12 +8,12 @@ description: |
   `aida watch --emit-wakes` prints the wake lines of all seats. A seat that waits on it wakes for jobs and mail of others, or keeps a filter of its own over the text of the lines.
 
   ## Acceptance Criteria
-  - [ ] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
-  - [ ] A line that names no seat, or several seats including this one, is still printed.
-  - [ ] Mail to a named session or a person is printed as today; it is not guessed whose it is.
-  - [ ] An unknown seat name is refused with the names that are known.
-  - [ ] Without `--seat` the output is byte for byte as before.
-  - [ ] A test starts from the command line, with `--once` over a prepared event file.
+  - [x] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
+  - [x] A line that names no seat, or several seats including this one, is still printed.
+  - [x] Mail to a named session or a person is printed as today; it is not guessed whose it is.
+  - [x] An unknown seat name is refused with the names that are known.
+  - [x] Without `--seat` the output is byte for byte as before.
+  - [x] A test starts from the command line, with `--once` over a prepared event file.
 
   ## Limits, chosen on purpose
   - No default taken from the running seat; the caller names it.
@@ -76,6 +76,44 @@ history:
   session_id: 01a2bb19ee34
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bb78-d97d-7f03-89e9-3ace5e5ee825
+  author: joe
+  timestamp: 2026-12-28T07:06:29.117818389Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:25): asked for by aida-extensions (ho-4c34eb13). In one project a regular mail job woke two seats about 50 times each in 24 hours, one of them for a job of the other seat.
+
+      `aida watch --emit-wakes` prints the wake lines of all seats. A seat that waits on it wakes for jobs and mail of others, or keeps a filter of its own over the text of the lines.
+
+      ## Acceptance Criteria
+      - [ ] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
+      - [ ] A line that names no seat, or several seats including this one, is still printed.
+      - [ ] Mail to a named session or a person is printed as today; it is not guessed whose it is.
+      - [ ] An unknown seat name is refused with the names that are known.
+      - [ ] Without `--seat` the output is byte for byte as before.
+      - [ ] A test starts from the command line, with `--once` over a prepared event file.
+
+      ## Limits, chosen on purpose
+      - No default taken from the running seat; the caller names it.
+      - Merge, review and spec events are not filtered.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:25): asked for by aida-extensions (ho-4c34eb13). In one project a regular mail job woke two seats about 50 times each in 24 hours, one of them for a job of the other seat.
+
+      `aida watch --emit-wakes` prints the wake lines of all seats. A seat that waits on it wakes for jobs and mail of others, or keeps a filter of its own over the text of the lines.
+
+      ## Acceptance Criteria
+      - [x] `aida watch --emit-wakes --seat <seat>` leaves out "job due" lines for other seats and mail sent to other seats.
+      - [x] A line that names no seat, or several seats including this one, is still printed.
+      - [x] Mail to a named session or a person is printed as today; it is not guessed whose it is.
+      - [x] An unknown seat name is refused with the names that are known.
+      - [x] Without `--seat` the output is byte for byte as before.
+      - [x] A test starts from the command line, with `--once` over a prepared event file.
+
+      ## Limits, chosen on purpose
+      - No default taken from the running seat; the caller names it.
+      - Merge, review and spec events are not filtered.
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
