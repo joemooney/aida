@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T20:54:30.050165970Z
+modified_at: 2026-12-28T21:06:35.217245820Z
 req_type: Story
 tags:
 - architecture
@@ -2983,6 +2983,18 @@ comments:
   modified_at: 2026-12-28T20:54:30.050165970Z
   session_id: 01a2be2a9295
   harness_version: codex-cli 0.167.0
+- id: 01a2be79-9cf4-72f0-b0f9-72d6e81c2f4a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3962-d1-live-binary` at head `eaa639313dda133272ff9a1588df6e096f6dc9be`.'
+  created_at: 2026-12-28T21:06:10.804223959Z
+  modified_at: 2026-12-28T21:06:10.804223959Z
+  session_id: 01a2be2a9295
+- id: 01a2be79-fc51-7372-a663-b1d3d833183e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3962-d1-live-binary` at head `unavailable`.'
+  created_at: 2026-12-28T21:06:35.217241520Z
+  modified_at: 2026-12-28T21:06:35.217241520Z
+  session_id: 01a2be2a9295
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
