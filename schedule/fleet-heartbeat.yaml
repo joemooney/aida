@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 4 lanes on dell1 with fresh logs, both seats answer, disk 99G/205G, no failed services
+due_since: 2026-12-28T11:59:21.015028498Z
+due_reason: every 1h
