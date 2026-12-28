@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T22:34:52.999695902Z
+modified_at: 2026-12-28T22:39:25.427088449Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -324,6 +324,13 @@ comments:
   created_at: 2026-12-28T22:34:52.999688359Z
   modified_at: 2026-12-28T22:34:52.999688359Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bece-f84c-7f83-9d52-57222da36bd0
+  author: joe
+  content: 'Advisor ruling: PR 6695: ADVISOR RULING, round 3 on the spec; signed brief'
+  created_at: 2026-12-28T22:39:24.748622152Z
+  modified_at: 2026-12-28T22:39:24.748622152Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
