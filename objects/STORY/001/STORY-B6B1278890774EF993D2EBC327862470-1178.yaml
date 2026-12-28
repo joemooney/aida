@@ -34,6 +34,23 @@ feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
 modified_at: 2026-12-28T03:06:02.515095147Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:0c723fbd
+- deferred-comment:finding-hash:19907ff8
+- deferred-comment:finding-hash:401c0339
+- deferred-comment:finding-hash:4ca42656
+- deferred-comment:finding-hash:5039236c
+- deferred-comment:finding-hash:52af9fe9
+- deferred-comment:finding-hash:5570594f
+- deferred-comment:finding-hash:5883958c
+- deferred-comment:finding-hash:5b426b53
+- deferred-comment:finding-hash:6b0ee90a
+- deferred-comment:finding-hash:741f79ad
+- deferred-comment:finding-hash:b446255f
+- deferred-comment:finding-hash:c0f8683b
+- deferred-comment:finding-hash:cbc4d872
+- deferred-comment:finding-hash:db49301a
+- deferred-comment:finding-hash:ee1298d4
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
   author: joe
@@ -153,6 +170,198 @@ comments:
   created_at: 2026-12-28T03:06:02.515088835Z
   modified_at: 2026-12-28T03:06:02.515088835Z
   session_id: 01a2b9ff2f68
+- id: 01a2ba9c-c3bd-79d0-860a-00ab82a5be7c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5883958c
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC1 “number, age, sender, unread, and what would go.” With one old unread FYI from seat:one and a second read FYI from seat:two, both plain and JSON should show the sender and unread breakdown. mailbox_purge.rs:63,90–95,190–199 only evaluate unread for urgent/person mail and emit aggregate dates, counts and stay reasons. Add sender and unread counts for the whole selection, including ordinary unread mail, in both projections.
+  created_at: 2026-12-28T03:06:05.629452774Z
+  modified_at: 2026-12-28T03:06:05.629452774Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-c5e4-7af2-b2f9-5e0b6fd97157
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee1298d4
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC2 “outside the repository”. With HOME=/home/u and the main checkout /home/u/.local/share/aida, an eligible old message and an empty store mailbox, --archive should refuse before creating anything. mailbox_purge.rs:164–173 checks the home directory, then appends the archive components and creates mail-archive inside that checkout. Check the actual destination against the canonical project before creating any component.
+  created_at: 2026-12-28T03:06:06.180839897Z
+  modified_at: 2026-12-28T03:06:06.180839897Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-c816-79c1-adf4-255aae9bdcc0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:741f79ad
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC3 “urgent mail that is unread, unread mail from a person”. Put an old urgent direct mail from seat:one to seat:two and an old direct mail from person:joe to seat:two in the local mailbox. Only .read/other.txt has a current watermark. Both should stay. mailbox_purge.rs:59–63 probes every reader, and mailbox_store.rs:579–587 counts any watermark covering the timestamp, so both go. Restrict evidence to actual recipients and their delivery identities. Main 74b7375239191729b2aaa5071bc604c56d5d87a8 filters by inbox visibility in mailbox_cmd.rs:2005–2012. The new positive tests also use an unrelated reader.
+  created_at: 2026-12-28T03:06:06.742680138Z
+  modified_at: 2026-12-28T03:06:06.742680138Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-ca32-7042-a62f-ae716eb9ef6b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0f8683b
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC3 “a question to a person without an answer” and part 1 “a question to a person without an answer always stays.” An old request from seat:one to person:joe followed by a different seat’s old FYI pointing at it via in_reply_to has no answer from Joe. mailbox_purge.rs:44,55–56 drops the protection on any reference, including a deleted reply. Keep the request and test a non-recipient reply. The 19:52 decision specifically governs deletion in part 2.
+  created_at: 2026-12-28T03:06:07.282001989Z
+  modified_at: 2026-12-28T03:06:07.282001989Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-ccb6-7de3-bbc4-486ccdc62d0e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbc4d872
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 part 1 “Old requests between seats without an answer count as old and are listed apart.” One unanswered old broadcast request from schedule should contribute zero to the between-seats count. mailbox_purge.rs:55–56,73,194–195 counts every unanswered non-person-directed request, including broadcasts and person-to-seat mail, as between seats. Separate those cases in the report.
+  created_at: 2026-12-28T03:06:07.926624816Z
+  modified_at: 2026-12-28T03:06:07.926624816Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-ce8c-7541-a66d-a1645d5377e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b446255f
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC3 “a thread with a newer mail”. With a 60-day-old message and a freshly written sibling in the same thread with timestamp null, the inbox dates the sibling by mtime (aida-core/src/mailbox.rs:1469–1474). Both should stay. mailbox_purge.rs:37–47 drops the sibling from thread tracking and selects the old message. Keep an undated sibling’s thread protected without using file time to select mail for archive.
+  created_at: 2026-12-28T03:06:08.396493278Z
+  modified_at: 2026-12-28T03:06:08.396493278Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-d018-7862-bb67-c4bb38868917
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db49301a
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 AC6 “With mail in the store branch as well, the command refuses and says why”. With mailbox/m.json committed on the store branch but removed from its working directory, an inherited GIT_DIR pointing at the code repository lets mailbox_purge.rs:229–234 query the wrong HEAD and proceed. The host fetch builder inherits selectors (git_ops.rs:249–321). Pin the store repository and branch and scrub inherited selectors, as in git_ops.rs:3222–3225. Add a branch-only fixture with a foreign Git context.
+  created_at: 2026-12-28T03:06:08.792539755Z
+  modified_at: 2026-12-28T03:06:08.792539755Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-d32a-75e3-ad83-d1225e2d625e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:52af9fe9
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:27–29 loads the legacy watermark reader before checking mailbox directories. A FIFO at .read/reader.txt blocks the report indefinitely and a symlink is followed by mailbox_store.rs:722–742. Use bounded, nonblocking, no-follow reads for watermark inputs and check the mailbox parent first. The existing reader is shared with main.
+  created_at: 2026-12-28T03:06:09.578126676Z
+  modified_at: 2026-12-28T03:06:09.578126676Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-d531-7dc2-bf49-14c6ce0d71c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b0ee90a
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:81–87 includes any file whose first stem component matches a selected ID. With old.json and .read-receipts/reader/old.other.txt, the archive includes a receipt for a different key. Match the exact sanitized ID plus .txt for receipts, the exact delivery filename and the designated handover pattern.
+  created_at: 2026-12-28T03:06:10.097120031Z
+  modified_at: 2026-12-28T03:06:10.097120031Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-d79a-7713-a28c-15d49557a728
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19907ff8
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:121–156,247–253 labels a gzip archive verified when its format, project and file count match even if its header says 99 mails for one message or lacks time and its rows lack size, mode and mtime. Validate required fields, decoded sizes and header counts before reporting verified. Add malformed-header and row-metadata fixtures.
+  created_at: 2026-12-28T03:06:10.714454856Z
+  modified_at: 2026-12-28T03:06:10.714454856Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-dac5-74b3-aed0-e36a99bc87c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ca42656
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:247–253 uses json!(path) for each .gz entry. A non-UTF-8 filename ending in .gz produces a serialization error and panics even on the damaged-file path, hiding valid archives. Handle the path fallibly per entry and keep listing the others.
+  created_at: 2026-12-28T03:06:11.525550786Z
+  modified_at: 2026-12-28T03:06:11.525550786Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-dbe8-77a1-a9f9-b22d07da72b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5570594f
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:255–257 captures now before parse_lookback samples a second now. An absolute cutoff is shifted earlier by the elapsed time, so mail just before a supplied RFC3339 boundary can stay. Use parse_lookback_at with the same instant and test both sides of the boundary.
+  created_at: 2026-12-28T03:06:11.816722796Z
+  modified_at: 2026-12-28T03:06:11.816722796Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-ded0-77a2-aaa6-742ab1bf56e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5039236c
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:30–95,275–288 retains every selected body in memory before applying the 256 MiB unpacked limit on readback. A mailbox of many near-1 MiB messages can exhaust memory even for a report, and --archive can write a file it is certain to reject. Keep report metadata only and bound or stream archive rows before publication.
+  created_at: 2026-12-28T03:06:12.560290417Z
+  modified_at: 2026-12-28T03:06:12.560290417Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-e1ed-78b3-90c6-dc18ca20cfa9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0c723fbd
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:165–177 uses the home directory owner as the expected UID and skips any symlink_metadata error. Check the effective UID for every level and propagate errors other than a genuinely absent folder on a read-only listing.
+  created_at: 2026-12-28T03:06:13.357862131Z
+  modified_at: 2026-12-28T03:06:13.357862131Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-e5f3-71d1-8414-c72745a99180
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:401c0339
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 mailbox_purge.rs:241 uses a 32-bit hash of the checkout path as the sole archive identity. Two projects with the same prefix can list each other’s archives as verified. Store and compare a full project identity in the header.
+  created_at: 2026-12-28T03:06:14.387979316Z
+  modified_at: 2026-12-28T03:06:14.387979316Z
+  session_id: 01a2ba93bf7b
+- id: 01a2ba9c-eb6a-7993-b249-a756c90664e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b426b53
+
+    from-review:PR-6655
+    Reviewed sha: ef6013cc3eea41506682fee370a83ff090b51651
+
+    STORY-4595 the PR describes a 230-line brief and explicitly reports an overrun. Reconcile the budget with the advisor before the next slice. The stated 263 program lines in mailbox_purge.rs alone exceed it.
+  created_at: 2026-12-28T03:06:15.786747284Z
+  modified_at: 2026-12-28T03:06:15.786747284Z
+  session_id: 01a2ba93bf7b
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
