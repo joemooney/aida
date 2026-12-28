@@ -27,13 +27,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T06:37:03.814811296Z
+modified_at: 2026-12-28T07:25:23.829528782Z
 req_type: Story
 tags:
 - architecture
 - core-boundary
 - crate-split
 - deferred-comment:finding-hash:070e6d9b
+- deferred-comment:finding-hash:0b0736c7
 - deferred-comment:finding-hash:1d2a67ff
 - deferred-comment:finding-hash:1e0beda0
 - deferred-comment:finding-hash:1e5209cc
@@ -71,10 +72,12 @@ tags:
 - deferred-comment:finding-hash:b104a3aa
 - deferred-comment:finding-hash:b4151efc
 - deferred-comment:finding-hash:b8879d50
+- deferred-comment:finding-hash:be0f053a
 - deferred-comment:finding-hash:bf52c58a
 - deferred-comment:finding-hash:c3791487
 - deferred-comment:finding-hash:c75bfe4a
 - deferred-comment:finding-hash:c81ba5ee
+- deferred-comment:finding-hash:c8384d94
 - deferred-comment:finding-hash:ca856d40
 - deferred-comment:finding-hash:d832a209
 - deferred-comment:finding-hash:dac13408
@@ -2380,6 +2383,42 @@ comments:
   created_at: 2026-12-28T06:24:26.874246013Z
   modified_at: 2026-12-28T06:24:26.874246013Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bb8a-2836-7693-93f4-a93fe7f51cb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8384d94
+
+    from-review:PR-6667
+    Reviewed sha: ca98d3d5efa6631be1776fb01b074d837a55d001
+
+    STORY-3962. The new source-only instructions conflict with the remaining dispatch descriptions. docs/internal/agents/aida-repository-guide.md:11 still says aida tui ships by default. docs/tui/README.md:59,63–65,322–323 and docs/environment-variables.md:114 still describe current_exe(), a CLI-to-TUI edge or aida-cli/src/main.rs as the launcher. OVERVIEW.md:486–490 still implies the TUI uses the running image. Update these to the sibling CLI, the standalone aida-tui/src/main.rs and the actual dependency direction. Make the legacy examples at docs/tui/legacy.md:22–24 use the documented source launch and opt-out. Remove the obsolete configured TUI comment at doctor_root.rs:1807.
+  created_at: 2026-12-28T07:25:23.382483351Z
+  modified_at: 2026-12-28T07:25:23.382483351Z
+  session_id: 01a2bb82c895
+- id: 01a2bb8a-2913-7950-857a-d8511e5161c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be0f053a
+
+    from-review:PR-6667
+    Reviewed sha: ca98d3d5efa6631be1776fb01b074d837a55d001
+
+    STORY-3962. The new standalone entry still tells users to run the retired command when started outside a project (aida-tui/src/lib.rs:198 and launcher.rs:729). The legacy welcome card at welcome.rs:211,222 and its tests at 352,362 likewise name aida tui, contradicting the new documented relaunch hint. Update the user-facing messages, exit notices in app.rs:1324–1326, launcher diagnostics and expected strings to aida-tui.
+  created_at: 2026-12-28T07:25:23.603386459Z
+  modified_at: 2026-12-28T07:25:23.603386459Z
+  session_id: 01a2bb82c895
+- id: 01a2bb8a-29f5-7a43-96b4-893f2681f5c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b0736c7
+
+    from-review:PR-6667
+    Reviewed sha: ca98d3d5efa6631be1776fb01b074d837a55d001
+
+    STORY-3962 follow-up for the legacy PTY path. The new sibling resolver preserves raw bytes and actions.rs handles non-UTF-8 paths, but app.rs:1151–1152 converts the program to a lossy String before pty.rs:65–79 invokes it. In a directory with a non-UTF-8 component, a tab fails to launch the selected sibling or selects the replacement-character spelling. The old PTY path also used lossy conversion on 0e7c1bd77069. Carry the program as OsStr through PTY construction and cover the case separately from palette dispatch.
+  created_at: 2026-12-28T07:25:23.829524331Z
+  modified_at: 2026-12-28T07:25:23.829524331Z
+  session_id: 01a2bb82c895
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
