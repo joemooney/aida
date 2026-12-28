@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bd4a-c97e-76d0-a958-e410edd1b663
+  position: -2632000
+  added_by: role:implementer
+  note: 'PR 6691: a tracking ref that is damaged before the scan is skipped silently'
+  added_at: 2026-12-28T17:46:57.208966718Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
   position: -2631000
   added_by: role:implementer
