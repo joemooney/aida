@@ -1,0 +1,33 @@
+id: 01a2bd4b-62c7-7400-a820-72d09624964a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1192
+agreed_id: STORY-4655
+title: Review entries and other generated specs still get two numbers
+description: |
+  ORIGIN (agent, 2026-12-28 08:35): counted while planning the last slice of STORY-4648. Of 326 specs filed from 2026-12-21 to 12-28, 183 are "Review PR ..." entries.
+
+  Only `aida add` takes a number from a reserved block. Review entries, findings, burndown, reports, docs and init file through the dispenser: they get a local ID now and a global number from the merge gate, so they still have two.
+
+  ## First question
+  Does a review entry need a global number at all? It belongs to one pull request, is closed with it, and is named by that number. Answer this before any code.
+
+  ## Acceptance Criteria
+  - [ ] Decided and written here: which kinds of entries get a global number, and why.
+  - [ ] A kind that gets one takes it from a block at filing, on the root clone, and has only that ID.
+  - [ ] A kind that gets none is never given one by the merge gate, and lists, queue and landing name it without a gap.
+  - [ ] Existing entries keep their numbers.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T15:36:04.039003614Z
+modified_at: 2026-12-28T15:36:04.039003614Z
+req_type: Story
+filed_at:
+  code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8eaf138f89d
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
