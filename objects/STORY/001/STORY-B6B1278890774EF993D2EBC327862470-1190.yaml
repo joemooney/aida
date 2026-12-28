@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920319Z
-modified_at: 2026-12-28T08:03:24.166584570Z
+modified_at: 2026-12-28T08:28:23.211248156Z
 req_type: Story
 tags:
 - ids
@@ -85,6 +85,14 @@ comments:
   modified_at: 2026-12-28T08:03:24.166584570Z
   session_id: 01a2bb8561dd
   harness_version: codex-cli 0.167.0
+- id: 01a2bbc3-d6d0-7913-b14e-c14d7b9e61c1
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 01:32): a damaged `registry/agreed_counters.toml` belongs to slice 3, not to slice 1.
+    Why: the merge gate reads it as empty, as before the change. With a block or a granted range the raised counter now protects the type; without one only the list of numbers in use does. Slice 3 refuses to give a number instead, as slice 1 does for the blocks and pools files.
+  created_at: 2026-12-28T08:28:23.211248156Z
+  modified_at: 2026-12-28T08:28:23.211248156Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
