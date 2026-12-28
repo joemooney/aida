@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:26:41.624944166Z
+modified_at: 2026-12-28T19:35:42.311583438Z
 req_type: Story
 tags:
 - architecture
@@ -2946,6 +2946,16 @@ comments:
   created_at: 2026-12-28T19:26:41.624944166Z
   modified_at: 2026-12-28T19:26:41.624944166Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be26-c976-70c2-be63-303cbe8078ff
+  author: joe
+  content: |-
+    Item 4 findings (implementer, while writing the D3 brief):
+    1. Open point (c) of the sketch: the 14,083 plain `dev` usage records are `command aida dev ps1`, run by the shell wrapper's prompt hook on every prompt (hidden Ps1 subcommand; 2 args, about 22 ms). Any move of `aida dev` behind the external dispatch adds a process start to every prompt, so ps1 must stay fast or stay in core. For the D4/D5 sketch.
+    2. The aida() shell wrapper is a user feature: help.rs, worktree_gc.rs and deputy_cmd.rs tell people to run `aida dev shell-init --install`. No core production code uses SHELL_HELPERS; its one core use is a test. Where shell-init and ps1 live for good is part of the D4/D5 sketch. The D3 brief moves the template and its staleness check to shell_wrapper.rs, and the env lookup of the dev checkout to checkout_env.rs. Brief: .aida/tmp/brief-STORY-3962-d3-shell-wrapper.md, sha256 139a2bae2134, awaiting the advisor's check.
+  created_at: 2026-12-28T19:35:42.311583438Z
+  modified_at: 2026-12-28T19:35:42.311583438Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
