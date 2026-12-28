@@ -19,6 +19,12 @@ feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
 modified_at: 2026-12-28T11:38:26.992918448Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:57e952d3
+- deferred-comment:finding-hash:a6936e96
+- deferred-comment:finding-hash:b778e3b8
+- deferred-comment:finding-hash:c0b8a8e1
+- deferred-comment:finding-hash:fc935e17
 relationships:
 - rel_type:
     custom: implemented-by
@@ -143,6 +149,66 @@ comments:
   created_at: 2026-12-28T11:37:26.243760590Z
   modified_at: 2026-12-28T11:37:26.243760590Z
   session_id: 01a2bbe8a11a
+- id: 01a2bc71-5fa1-7242-b71f-3e56d4b241cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c0b8a8e1
+
+    from-review:STORY-4615
+    Reviewed sha: c055b218bd64c0f7be59aff81b8dd24c74401660
+
+    STORY-4615.ac78762f “such an entry in a file of the repository starts nothing and is shown as not allowed.” In maintenance_schedule.rs:788-818,901-947 a project extension with name, absolute extension and project but no cadence reaches build_task's schedule error. The fallback replaces NOT_ALLOWED with “needs a schedule”. A valid project job with an invalid typed field such as every = 1 instead fails deserialization at 611-619 and hides the whole registry. Prioritize the repository refusal and isolate malformed extension entries. Test status and a healthy sibling tick.
+  created_at: 2026-12-28T11:37:56.385338575Z
+  modified_at: 2026-12-28T11:37:56.385338575Z
+  session_id: 01a2bc6c3954
+- id: 01a2bc71-6037-7af1-8f81-54e4e7097c0e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57e952d3
+
+    from-review:STORY-4615
+    Reviewed sha: c055b218bd64c0f7be59aff81b8dd24c74401660
+
+    STORY-4615.ac2b1dab “the existing time limit and lock of a job apply.” maintenance_schedule.rs:1426 locks only run_tick. The new named extension branch at 2112-2138 reaches run_extension from run_now at 1496-1510 with no lock, including from emit_cron at 3177. Hold schedule-tick.lock during a cleanup tick and invoke schedule run cleanup. The second process can start the same cleanup and write state concurrently. Base a825dba8299eb1336f703c8771c2eb3ec6aa53ac only had built-ins on this path. Acquire the tick lock before reading state for named extension runs and test contention with a marker program. The new named-run and timeout tests never hold the lock.
+  created_at: 2026-12-28T11:37:56.535686315Z
+  modified_at: 2026-12-28T11:37:56.535686315Z
+  session_id: 01a2bc6c3954
+- id: 01a2bc71-60cc-7831-bbdb-8cedcb29824e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b778e3b8
+
+    from-review:STORY-4615
+    Reviewed sha: c055b218bd64c0f7be59aff81b8dd24c74401660
+
+    STORY-4615.ac7fdf86 “A job whose extension is missing or not allowed is reported as such in aida schedule status and runs nothing.” maintenance_schedule.rs:735-753,2416-2453 tests any execute bit. For an ordinary user, a root-owned /opt/bin/aida-clean with mode 0700 in safe directories passes that check and status reports due. Spawn fails with EACCES and is recorded as 124 rather than a refusal. Check effective execution access for the caller and cover the inaccessible executable in status and execution tests.
+  created_at: 2026-12-28T11:37:56.684730127Z
+  modified_at: 2026-12-28T11:37:56.684730127Z
+  session_id: 01a2bc6c3954
+- id: 01a2bc71-6169-7e02-a09a-9198e399a8c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc935e17
+
+    from-review:STORY-4615
+    Reviewed sha: c055b218bd64c0f7be59aff81b8dd24c74401660
+
+    STORY-4615 follow-up. maintenance_schedule.rs:2018 passes the user job name as the built-in display key. An extension named “shift tick” triggers the special path at 4962-4966, adding AIDA_SHIFT_PHASE_TRACE=1 despite the documented two-variable contract. Phase parsing also changes its stderr and prevents the timeout message from matching the filter at 2032-2044. Select phase processing by built-in command identity and add this name to the environment and timeout tests.
+  created_at: 2026-12-28T11:37:56.841474215Z
+  modified_at: 2026-12-28T11:37:56.841474215Z
+  session_id: 01a2bc6c3954
+- id: 01a2bc71-6200-7c43-b42f-2c8a2875b687
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6936e96
+
+    from-review:STORY-4615
+    Reviewed sha: c055b218bd64c0f7be59aff81b8dd24c74401660
+
+    STORY-4615 follow-up. maintenance_schedule.rs:5082-5091 applies landing-health-guard timeout suppression by job name before the extension branch. A personal extension with that name in a project without the built-in times out once, gets a failed ledger entry, but emits no CronJobFailed event for its route at the default threshold of three. Restrict this policy to the actual built-in guard. Test a first timeout and its routed failure.
+  created_at: 2026-12-28T11:37:56.992025502Z
+  modified_at: 2026-12-28T11:37:56.992025502Z
+  session_id: 01a2bc6c3954
 - id: 01a2bc71-d730-7af0-8898-dddcf79805f5
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4615-extension-job` at head `unavailable`.'
