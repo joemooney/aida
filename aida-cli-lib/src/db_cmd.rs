@@ -490,6 +490,17 @@ fn run_db(
     use crate::{handle_retire_legacy_ids, permissions};
     use aida_core::Storage;
     let args = <DbArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
+    // A `postgres://` address as a TARGET path would otherwise be taken for a
+    // file or folder name and printed. Refused before any store opens or any
+    // line is printed, on every store kind. trace:TASK-4420 | ai:claude
+    let target = match &args.inner {
+        DbCommand::Migrate { output, .. } => output.as_deref(),
+        DbCommand::ExportGit { output } => Some(output.as_str()),
+        _ => None,
+    };
+    if target.is_some_and(aida_core::is_postgres_address) {
+        anyhow::bail!(aida_core::POSTGRES_REMOVED);
+    }
     match &ctx.store {
         None => Ok(crate::cmdkit::Flow::Continue),
         // The audit reads committed trees from the store path alone, before any

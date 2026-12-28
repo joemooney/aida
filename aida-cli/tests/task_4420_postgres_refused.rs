@@ -73,7 +73,8 @@ impl Fixture {
         out
     }
 
-    /// Everything written under the isolated home, as text.
+    /// Everything written under the isolated home, as text, except the
+    /// registry file a test writes there itself.
     fn home_text(&self) -> String {
         fn walk(dir: &Path, out: &mut String) {
             let Ok(entries) = fs::read_dir(dir) else {
@@ -81,6 +82,9 @@ impl Fixture {
             };
             for entry in entries {
                 let path = entry.unwrap().path();
+                if path.file_name().is_some_and(|n| n == ".aida.config") {
+                    continue;
+                }
                 if path.is_dir() {
                     walk(&path, out);
                 } else if let Ok(bytes) = fs::read(&path) {
@@ -147,6 +151,8 @@ fn db_migrate_refuses_postgres_as_either_side() {
         ("yaml", "postgresql"),
         ("yaml", "pg"),
         ("pg", "yaml"),
+        ("yaml", "sqlite"),
+        ("yaml", "yaml"),
     ] {
         assert_refused(
             &fx,
@@ -164,4 +170,36 @@ fn db_migrate_refuses_postgres_as_either_side() {
             ],
         );
     }
+    // An address as the TARGET of an export is refused before anything is
+    // printed or created.
+    for address in ADDRESSES {
+        assert_refused(
+            &fx,
+            &[
+                "--file",
+                "requirements.yaml",
+                "db",
+                "export-git",
+                "--output",
+                address,
+            ],
+        );
+    }
+}
+
+/// A registry entry that names an old PostgreSQL store, reached with
+/// `-p <project>`, gets the same refusal.
+#[test]
+fn a_registry_project_with_a_postgres_address_is_refused() {
+    let fx = Fixture::new();
+    fs::write(
+        fx.root().join("home/.aida.config"),
+        format!(
+            "projects:\n  pg:\n    path: {}\n    description: old\n",
+            ADDRESSES[0]
+        ),
+    )
+    .unwrap();
+    assert_refused(&fx, &["-p", "pg", "list"]);
+    assert_refused(&fx, &["-p", "pg", "db", "info"]);
 }
