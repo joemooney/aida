@@ -25,10 +25,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:59:28.152122783Z
+modified_at: 2026-12-28T17:09:22.578174997Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06f281c3
+- deferred-comment:finding-hash:1990df2e
 - deferred-comment:finding-hash:f242a688
 - deferred-comment:finding-hash:f98e9a5d
 relationships:
@@ -134,6 +135,18 @@ comments:
   created_at: 2026-12-28T16:59:28.152122783Z
   modified_at: 2026-12-28T16:59:28.152122783Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bda0-d012-7903-88ca-a288993bb6b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1990df2e
+
+    from-review:BUG-3071
+    Reviewed sha: 76f7ab9f5a8627365c1f6953f242a0c2572bda29
+
+    BUG-3071 ac86951b — The diff lacks a combined force-end regression. After killing the ready job shell, check that the original server no longer holds the worktree, then verify a separate live occupant still prevents session end --force and preserves the lease. The two-shell fixture uses separate directories.
+  created_at: 2026-12-28T17:09:22.578170577Z
+  modified_at: 2026-12-28T17:09:22.578170577Z
+  session_id: 01a2bd9ddfd8
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
   author: joe
