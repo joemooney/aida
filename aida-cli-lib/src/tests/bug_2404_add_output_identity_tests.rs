@@ -129,30 +129,24 @@ impl Fixture {
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("repo");
         std::fs::create_dir_all(&repo).unwrap();
-        let git = |args: &[&str]| {
-            let out = crate::test_git::git_command()
-                .current_dir(&repo)
-                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-                .args(args)
-                .output()
-                .unwrap();
-            assert!(out.status.success(), "git {args:?}: {out:?}");
-        };
-        git(&["init", "-q", "-b", "main"]);
-        git(&["commit", "-q", "--allow-empty", "-m", "base"]);
-        git(&["checkout", "-q", "-b", "feat"]);
-        git(&[
-            "commit",
-            "-q",
-            "--allow-empty",
-            "-m",
-            "[AI:claude] fix(x): thing (TASK-77)",
-        ]);
+        git(&repo, &["init", "-q", "-b", "main"]);
+        git(&repo, &["commit", "-q", "--allow-empty", "-m", "base"]);
+        git(&repo, &["checkout", "-q", "-b", "feat"]);
+        git(
+            &repo,
+            &[
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "[AI:claude] fix(x): thing (TASK-77)",
+            ],
+        );
         let (origin_url, noun) = match forge {
             Forge::GitHub => ("https://github.com/acme/widget.git", "PR"),
             Forge::GitLab => ("https://gitlab.com/acme/widget.git", "MR"),
         };
-        git(&["remote", "add", "origin", origin_url]);
+        git(&repo, &["remote", "add", "origin", origin_url]);
         let store_path = repo.join(".aida-store");
         std::fs::create_dir_all(repo.join(".aida")).unwrap();
         std::fs::write(
@@ -244,6 +238,10 @@ impl Fixture {
             "session-bug-2404",
             AutoQueueOrigin::SessionEnd,
         );
+        (outcome, self.calls())
+    }
+
+    fn calls(&self) -> Calls {
         let raw = std::fs::read_to_string(&self.log).unwrap_or_default();
         let calls = raw
             .split('\x1e')
@@ -256,8 +254,18 @@ impl Fixture {
                     .collect()
             })
             .collect();
-        (outcome, Calls(calls))
+        Calls(calls)
     }
+}
+
+fn git(repo: &std::path::Path, args: &[&str]) {
+    let out = crate::test_git::git_command()
+        .current_dir(repo)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {out:?}");
 }
 
 #[derive(Debug)]
@@ -470,5 +478,203 @@ fn unreadable_add_output_refuses_without_linking_or_queueing_a_guess() {
             !calls.has(&["rel", "add"]) && !calls.has(&["queue", "add"]),
             "{out:?}: {calls:?}"
         );
+    }
+}
+
+// trace:BUG-3070 | ai:codex
+#[cfg(unix)]
+mod bug_3070 {
+    use super::*;
+    use crate::session_start::{preflight_spec_status, PreflightDecision};
+    use crate::{handle_session_command, SessionArgs};
+    use aida_core::{
+        object_store, DatabaseBackend, Requirement, RequirementStatus, RequirementStatus::*,
+    };
+
+    const SPEC: &str = "TASK-77";
+    const SECOND: &str = "BUG-8";
+    const NODE: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+
+    fn project(existing_story: bool) -> Option<Fixture> {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return None;
+        }
+        let fx = Fixture::new(Opts::add(
+            "Added: STORY-B6B1278890774EF993D2EBC327862470-288 - review\n",
+        ));
+        let repo = &fx.repo;
+        std::env::set_current_dir(repo).unwrap();
+        for id in [SECOND, NODE] {
+            let subject = format!("change ({id})");
+            git(repo, &["commit", "-q", "--allow-empty", "-m", &subject]);
+        }
+        git(repo, &["update-ref", "refs/remotes/origin/feat", "HEAD"]);
+        git(repo, &["checkout", "-q", "main"]);
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        crate::test_exec::write_executable(&gh, script.replace(
+            "case \"$1 $2\" in",
+            r#"case " $* " in
+                *" --limit 50 "*) echo '[{"number":42,"title":"thing","headRefName":"feat","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS","name":"build"}]}]'; exit 0 ;;
+                *" --limit 101 "*) printf '42\tthing (TASK-77)\thttps://github.com/acme/widget/pull/42\tfeat\tmain\n'; exit 0 ;;
+                *"/protection "*) echo 'Branch not protected' >&2; exit 1 ;;
+            esac
+            case "$1 $2" in"#,
+        ));
+        let store = repo.join(".aida-store");
+        aida_core::git_ops::init(&store).unwrap();
+        aida_core::git_ops::configure_user(&store, "fixture", "fixture@example.com").unwrap();
+        let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+        for id in [SPEC, SECOND, NODE] {
+            let mut req = Requirement::new(id.to_owned(), String::new());
+            req.spec_id = Some(id.to_uppercase());
+            req.status = Approved;
+            backend.add_requirement(req).unwrap();
+        }
+
+        // The recording child also installs a real story object on add.
+        let mut story = Requirement::new("Review PR-42: thing".into(), String::new());
+        story.spec_id = Some(LOCAL.into());
+        story.status = Approved;
+        let staged = object_store::write_object(&fx._dir.path().join("staged"), &story).unwrap();
+        let dest = object_store::object_path(&store.join("objects"), LOCAL).unwrap();
+        std::fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        if existing_story {
+            backend.add_requirement(story).unwrap();
+        }
+        let recorder = fx._dir.path().join("aida");
+        let script = std::fs::read_to_string(&recorder).unwrap();
+        let install = format!(
+            "cp {} {} || exit 1\n",
+            crate::cast_recording::shell_quote(staged.to_str().unwrap()),
+            crate::cast_recording::shell_quote(dest.to_str().unwrap())
+        );
+        crate::test_exec::write_executable(
+            &recorder,
+            script.replace("then cat", &format!("then {install}cat")),
+        );
+        Some(fx)
+    }
+
+    fn check_review(fx: &Fixture, existing: bool) {
+        let calls = fx.calls();
+        assert_eq!(calls.adds().len(), usize::from(!existing), "{calls:?}");
+        assert!(
+            calls.has(&["queue", "add", LOCAL, "--for", "reviewer"]),
+            "{calls:?}"
+        );
+        assert!(
+            calls.has(&["rel", "add", LOCAL, NODE, "--type", "implements"]),
+            "{calls:?}"
+        );
+        let story = object_store::read_object(&fx.repo.join(".aida-store/objects"), LOCAL).unwrap();
+        assert_eq!(story.title, "Review PR-42: thing");
+    }
+
+    fn status(fx: &Fixture, id: &str) -> RequirementStatus {
+        object_store::read_object(&fx.repo.join(".aida-store/objects"), id)
+            .unwrap()
+            .status
+    }
+
+    fn end_session(existing: bool, reworked: bool) {
+        let Some(fx) = project(existing) else {
+            return;
+        };
+        let tree = fx._dir.path().join("seat");
+        git(
+            &fx.repo,
+            &["worktree", "add", "-q", tree.to_str().unwrap(), "feat"],
+        );
+        crate::session_harness_worktree_register(
+            "old-session",
+            tree.to_str().unwrap(),
+            None,
+            Some("feat"),
+            Some(SPEC),
+        )
+        .unwrap();
+        let lease = crate::list_leases(&fx.repo).pop().unwrap();
+        assert_eq!(status(&fx, SPEC), InProgress);
+        if reworked {
+            let backend =
+                crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+            let mut req = backend.get_requirement_by_spec_id(SPEC).unwrap().unwrap();
+            req.status = Approved;
+            backend.update_requirement(&req).unwrap();
+        }
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "session", "end", &lease.id, "--yes", "--skip-ci"])
+            .unwrap();
+        let SessionArgs { inner } = cli.command.registered::<SessionArgs>();
+        handle_session_command(&inner).unwrap();
+        assert!(crate::list_leases(&fx.repo).is_empty());
+        check_review(&fx, existing);
+        let actual = status(&fx, SPEC);
+        if reworked {
+            assert_eq!(actual, Approved);
+            assert_eq!(
+                preflight_spec_status(SPEC, Some(&actual), false),
+                PreflightDecision::AllowAndBump
+            );
+        } else {
+            assert_eq!(actual, InProgress);
+        }
+        assert_eq!(status(&fx, SECOND), Approved);
+        assert_eq!(status(&fx, NODE), Approved);
+    }
+
+    #[test]
+    fn bug_3070_session_end_files_review_after_rework() {
+        end_session(false, true);
+    }
+
+    #[test]
+    fn bug_3070_session_end_reuses_review_after_rework() {
+        end_session(true, true);
+    }
+
+    #[test]
+    fn bug_3070_session_end_preserves_in_progress() {
+        end_session(false, false);
+    }
+
+    #[test]
+    fn bug_3070_orphan_sweep_claims_review_after_rework() {
+        let Some(fx) = project(false) else {
+            return;
+        };
+        assert_eq!(
+            crate::collect_open_prs_uncached(&fx.repo).by_branch["feat"]
+                .ci_rollup
+                .as_deref(),
+            Some("pass")
+        );
+        let lines = crate::sweep_orphaned_reviews(&fx.repo);
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("claimed orphaned PR #42 for reviewer")),
+            "{lines:?}"
+        );
+        check_review(&fx, false);
+        assert_eq!(status(&fx, SPEC), Approved);
+        assert_eq!(status(&fx, SECOND), Approved);
+        assert_eq!(status(&fx, NODE), Approved);
+    }
+
+    #[test]
+    fn bug_3070_auto_queue_review_claims_both_specs() {
+        let Some(fx) = project(false) else {
+            return;
+        };
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "pr", "auto-queue-review", "--branch", "feat"])
+            .unwrap();
+        let args = cli.command.registered::<crate::pr_cmd::PrArgs>();
+        crate::pr_cmd::handle_pr_command(&args.inner).unwrap();
+        check_review(&fx, false);
+        assert_eq!(status(&fx, SPEC), InProgress);
+        assert_eq!(status(&fx, SECOND), InProgress);
     }
 }
