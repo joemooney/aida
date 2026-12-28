@@ -21,11 +21,53 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920319Z
-modified_at: 2026-12-28T05:43:39.489703339Z
+modified_at: 2026-12-28T05:54:41.995464602Z
 req_type: Story
 tags:
 - ids
 - ux
+comments:
+- id: 01a2bb37-24a6-7441-994c-0dcc5dfa93ea
+  author: joe
+  content: |
+    SKETCH (agent, 2026-12-27 22:56), no code yet. Read: requirements_cli.rs run_add, allocation_authority.rs, db_block.rs, node.rs, merge gate in git_ops.rs, blocks.yaml and the counters of this store.
+
+    WHERE THE SECOND NUMBER COMES FROM
+    Until October a new spec had one ID (spec_id = agreed_id = the block's number). On 2026-10-31 story ...-105 changed that on purpose: every spec also keeps a local ID. Technically it is ONE condition in run_add: `keep_local_id` is true when the clone has a work binding; then the block's number goes only into agreed_id, and the dispenser adds a local spec_id. This story takes that decision back for new specs.
+
+    a) WHAT RELIES ON THE LOCAL spec_id
+    - Admission (`admit_with_binding`): the root clone is not checked at all, so a global spec_id is accepted there today. A non-root clone with a delegated block may write a global number only into agreed_id; as spec_id it refuses. That needs one more allowed case with the same proof (`dispensed_from_delegated_block`).
+    - Dispenser: runs only when spec_id is empty. Not needed for specs with a block number.
+    - File name: follows spec_id; becomes objects/TASK/004/TASK-4418.yaml, as for 5,709 old specs.
+    - Merge at push, other nodes: blocks of different nodes do not overlap, so no two nodes write the same file name. BUT see the finding below.
+    - Hand-back after a failed save: exists for delegated blocks; the root loses the number (a gap, which is wanted).
+    - Everything that reads both fields (queue, claims, landing, traces) already works with specs that have only one number. To be shown by one test per path in the slice, not assumed.
+
+    FINDING THAT COMES FIRST: the merge gate gives away reserved numbers
+    At a push the merge gate gives a number to each spec that has none. It takes counter+1 and skips only numbers that a spec already HAS; it does not look at reserved blocks. Result in this store: STORY blocks end at 3382, TASK blocks at 4111, but the gate has given out numbers up to STORY 4647 and TASK 4417. Our open STORY and TASK blocks contain no free number any more. That is why new stories and tasks are filed as "pending" and get their number at the push. It is also how a number can be given twice: node A holds a reserved number that is not used yet, node B's gate gives the same number to a spec.
+
+    b) REFILL
+    - Today: `aida add` claims a new block when fewer than 20 numbers are left (`ensure_block_capacity`), before it takes a number; the claim is pushed, and a refused push is repeated on the fresh state. Two machines at once: the second push is refused, that machine reads the new list and takes the next range. That is the right mechanism.
+    - Gap 1: the remaining count comes from the pointer, not from free numbers. A block whose rest is taken jumps from 33 left to 0 in one call.
+    - Gap 2: a fully used block is NOT refilled. Without an active block `claim_first_block` runs, and it does nothing when the node ever had a block of that type. So after BUG-3068 lands, STORY and TASK stay "pending" until somebody claims by hand.
+    - Change: no free number left and claiming allowed -> claim a new block and take the number from it, in the same call. A new block starts above the highest block end AND the counter (exists already), so above 4647 / 4417.
+
+    c) WITHOUT HUB AND WITHOUT NUMBER
+    `id_format.policy` already covers it: `blocks-only` refuses with one sentence and the command to run; `blocks-then-fallback` (default, ours) gives a local ID and says so; `node-aware-only` always gives local IDs. No new setting. A spec filed with a local ID gets its global number later at the push, as today, so such a spec does have two. That is the one exception to criterion 1; please confirm it.
+
+    d) SLICES
+    1. The merge gate leaves reserved ranges alone: next number = above the highest block end and the counter. Small, own PR, strict (numbers can otherwise be given twice).
+    2. Refill also when no free number is left (gaps 1 and 2). Small.
+    3. The root writes the block's number as spec_id: remove the condition for the root clone; tests: add, show, list, claim, commit trailer and landing with such a spec, and a second clone that pulls it. Small, strict.
+    4. The same for clones with a delegated block (admission). Only when such a clone is really in use.
+
+    WITHOUT CODE, AT ONCE: after BUG-3068 has landed, one `aida db block claim --type STORY --size 100` and one for TASK on the root clone give new specs a global number at filing again. Until slice 1 has landed the gate does not touch those blocks as long as no spec without a number is pushed; every pending one may eat a number from them.
+
+    NOT CHECKED: the review entries that the second node files (it has no block); they stay local with a number from the gate. Whether they need a number at all is a separate question.
+  created_at: 2026-12-28T05:54:41.995464602Z
+  modified_at: 2026-12-28T05:54:41.995464602Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
