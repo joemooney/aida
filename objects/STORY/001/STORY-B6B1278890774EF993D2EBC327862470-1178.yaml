@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T20:44:03.937825676Z
+modified_at: 2026-12-28T20:46:11.663066078Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -861,6 +861,13 @@ comments:
     Until C2 has landed nobody runs `--restore` on a real mailbox whose folder is missing.
   created_at: 2026-12-28T20:44:03.937825676Z
   modified_at: 2026-12-28T20:44:03.937825676Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be67-52a4-7aa2-9aa0-26cd31dfd474
+  author: joe
+  content: 'RULING (advisor, 2026-12-28), changes C2.2 of my condition: a file time before 1970 is RESTORED, not refused. The archive step reads its own archive back through the same check, so a refusal would make --archive fail for the whole mailbox because of one old file. Refused in the first pass: a number that is no possible time, and a mode outside 0..0o7777. Added to C2.1: when something is at the mailbox path it must be a real folder of this user, checked before the folder is prepared; a link, also a dangling one, is refused and nothing is made.'
+  created_at: 2026-12-28T20:46:11.663066078Z
+  modified_at: 2026-12-28T20:46:11.663066078Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
