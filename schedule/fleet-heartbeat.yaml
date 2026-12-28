@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 3 lanes alive, no failed services, main CI green to 462fec31
+due_since: 2026-12-28T16:12:55.786499852Z
+due_reason: every 1h
