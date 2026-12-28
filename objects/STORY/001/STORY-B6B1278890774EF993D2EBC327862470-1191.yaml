@@ -1,0 +1,38 @@
+id: 01a2bb97-6c04-7ba0-991f-cc381e778613
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1191
+agreed_id: STORY-4652
+title: 'Schedule: a growing pause before a lasting failure wakes the same job again'
+description: |
+  ORIGIN (agent, 2026-12-28 00:38): request of the aida-extensions advisor (ho-c4b9d1ee), tried there with the installed aida 14cd921b in a throwaway project.
+
+  ## Problem
+  A schedule job with `on = ["CronJobFailed:<job>"]` is due again at the very next failure of that job after `aida schedule done`. A state that lasts (a landing drought, a kept session) is checked every few minutes or every hour, so the seat is woken again after each `done` for something it already knows. The same happens in this repository with `session-hygiene-route` and `hub-drift-guard-route`.
+
+  ## Wish
+  An optional setting per job, for example `repeat_after = ["1h", "2h", "4h", "8h", "1d"]`: after `done`, the job is due again only when the next pause has passed. The last value repeats. When the watched job succeeds once, the pauses start again from the first value.
+
+  ## Acceptance criteria
+  - [ ] Without `repeat_after` a job behaves as today.
+  - [ ] With it, a failure inside the current pause after `done` does not make the job due and wakes no seat; the first failure after the pause does.
+  - [ ] Each `done` for the same lasting state moves on to the next pause; the last value repeats.
+  - [ ] One success of the watched job resets the pauses; the next failure is due at once.
+  - [ ] `aida schedule due` or `aida schedule list` shows that a job is paused and until when, so that a pause is never mistaken for "all is well".
+  - [ ] An invalid value is refused by name when the config is read, and the job then behaves as without the setting.
+
+  ## Limits
+  - A failure with a different cause inside the pause is held back too; the listing shows its newest evidence. If that turns out to be too coarse, it is a change of its own.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T07:39:52.708451941Z
+modified_at: 2026-12-28T07:39:52.708451941Z
+req_type: Story
+filed_at:
+  code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0e7c1bd7706
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3

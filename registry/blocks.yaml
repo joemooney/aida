@@ -1325,7 +1325,7 @@ blocks:
   type_prefix: STORY
   range_start: 3283
   range_end: 3382
-  next: 3350
+  next: 3383
   allocated_at: 2026-11-29T02:58:16.538205847Z
 - node_id: b6b1278890774ef993d2ebc327862470
   owner: redacted@node.invalid
@@ -1357,7 +1357,7 @@ blocks:
   type_prefix: STORY
   range_start: 4649
   range_end: 5148
-  next: 4649
+  next: 4653
   allocated_at: 2026-12-28T05:56:25.337479289Z
 - node_id: b6b1278890774ef993d2ebc327862470
   owner: joe
