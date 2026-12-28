@@ -355,7 +355,9 @@ fn bug_3063_list_warns_once_and_recovers() {
     )
     .unwrap();
     let files = aida_core::object_store::list_objects(&store.join("objects")).unwrap();
-    let (id, path) = &files[0];
+    // The store also holds META specs, which `aida list` does not show.
+    let task = files.iter().find(|(id, _)| id.starts_with("TASK-"));
+    let (id, path) = task.unwrap();
     let saved = std::fs::read(path).unwrap();
     // A repair at the same HEAD refreshes like a redo change: a non-terminal
     // reader hands it to the detached worker unless spawning is off.
