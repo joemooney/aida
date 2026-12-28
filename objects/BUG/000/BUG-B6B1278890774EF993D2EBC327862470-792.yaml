@@ -34,12 +34,12 @@ description: |
   - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
   - Dead rows are not removed here.
   - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T12:18:32.670082580Z
+modified_at: 2026-12-28T12:43:35.638985557Z
 req_type: Bug
 comments:
 - id: 01a2bc96-8e4d-7ef1-9f42-24b6cd601c43
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-28T12:18:32.670082580Z
   session_id: 01a2bc3abfbe
   harness_version: codex-cli 0.167.0
+- id: 01a2bcad-7b56-72a2-9d34-5efa32f100ea
+  author: aida-publication-done
+  content: Implementer push 4fc3b2a515aa declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T12:43:35.638984895Z
+  modified_at: 2026-12-28T12:43:35.638984895Z
+  session_id: 01a2bc3abfbe
 history:
 - id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
   author: aida-session-start
@@ -74,6 +80,14 @@ history:
   session_id: 01a2bc3abfbe
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bcad-7b56-72a2-9d34-5eef1b62b95b
+  author: aida-publication-done
+  timestamp: 2026-12-28T12:43:35.638982452Z
+  session_id: 01a2bc3abfbe
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
