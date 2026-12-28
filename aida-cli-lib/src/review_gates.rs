@@ -1675,6 +1675,10 @@ pub(crate) fn review_story_title(label: &str, pr_title: &str) -> String {
 #[path = "tests/bug_2942_long_review_title_tests.rs"]
 mod bug_2942_long_review_title_tests;
 
+#[cfg(test)]
+#[path = "tests/story_4655_review_entry_tests.rs"]
+mod story_4655_review_entry_tests;
+
 // trace:BUG-1807 | ai:codex
 pub(crate) fn require_review_handoff(
     outcome: &AutoQueueOutcome,
