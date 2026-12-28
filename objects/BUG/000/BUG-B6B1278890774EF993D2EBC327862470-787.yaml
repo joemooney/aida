@@ -24,10 +24,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T03:34:38.935164099Z
+modified_at: 2026-12-28T03:40:31.813339681Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:2a6a8b2b
+- deferred-comment:finding-hash:7b82cf29
+- deferred-comment:finding-hash:ade1e56d
 - deferred-comment:finding-hash:bba41b59
+- deferred-comment:finding-hash:c47e7af9
+- deferred-comment:finding-hash:d5556a93
 - deferred-comment:finding-hash:e73acd79
 - deferred-comment:finding-hash:f0ab3354
 comments:
@@ -123,6 +128,66 @@ comments:
   created_at: 2026-12-28T02:56:35.177949585Z
   modified_at: 2026-12-28T02:56:35.177949585Z
   session_id: 01a2ba906a64
+- id: 01a2babc-461b-7232-8dd8-14c0f040ff1b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b82cf29
+
+    from-review:BUG-3064
+    Reviewed sha: dd76645e2e5580c16513a6c05062d07c8c14020b
+
+    BUG-b6b1278890774ef993d2ebc327862470-787.acc9cdee — The removed inline test exercised triage, and the existing CLI rejection test would pass with the orphan helpers still present. Add a source check for the removed symbols and a linked-checkout test for locate_aida_store_dir.
+  created_at: 2026-12-28T03:40:30.619752695Z
+  modified_at: 2026-12-28T03:40:30.619752695Z
+  session_id: 01a2bab93197
+- id: 01a2babc-4748-7ef0-bdee-a19fef1b1327
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ade1e56d
+
+    from-review:BUG-3064
+    Reviewed sha: dd76645e2e5580c16513a6c05062d07c8c14020b
+
+    BUG-b6b1278890774ef993d2ebc327862470-787.acdb63f9 — The diff removes a ratchet entry without a regression checking the retired command across the help snapshot, audit and guard lists. Add a check for the command path and compare guard thresholds against the base, allowing the name of the removal test.
+  created_at: 2026-12-28T03:40:30.920138363Z
+  modified_at: 2026-12-28T03:40:30.920138363Z
+  session_id: 01a2bab93197
+- id: 01a2babc-4850-7322-8656-1ce0be829219
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c47e7af9
+
+    from-review:BUG-3064
+    Reviewed sha: dd76645e2e5580c16513a6c05062d07c8c14020b
+
+    BUG-b6b1278890774ef993d2ebc327862470-787.acc69eb3 — The diff deletes the triage roundtrip without exercising a surviving command. Extend the CLI fixture to check review waivers or review prepare with a known result. Existing unit coverage checks the underlying code.
+  created_at: 2026-12-28T03:40:31.184918753Z
+  modified_at: 2026-12-28T03:40:31.184918753Z
+  session_id: 01a2bab93197
+- id: 01a2babc-496f-72e0-af40-63b9ee9c1886
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a6a8b2b
+
+    from-review:BUG-3064
+    Reviewed sha: dd76645e2e5580c16513a6c05062d07c8c14020b
+
+    BUG-b6b1278890774ef993d2ebc327862470-787.ac3efa0c — The diff adds no preservation test. The inherited fixture checks one ref and one feedback file only. Compare the full ref list and review directory bytes before and after each rejected invocation, including a second review file.
+  created_at: 2026-12-28T03:40:31.471115849Z
+  modified_at: 2026-12-28T03:40:31.471115849Z
+  session_id: 01a2bab93197
+- id: 01a2babc-4ac5-7250-8e50-13832bba4c96
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5556a93
+
+    from-review:BUG-3064
+    Reviewed sha: dd76645e2e5580c16513a6c05062d07c8c14020b
+
+    BUG-b6b1278890774ef993d2ebc327862470-787.ac902af0 — The PR body matches the manual caller and line-count check. Add a review checklist check comparing the body against the pinned caller search and diffstat so stale counts or omitted callers are detected.
+  created_at: 2026-12-28T03:40:31.813334731Z
+  modified_at: 2026-12-28T03:40:31.813334731Z
+  session_id: 01a2bab93197
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
