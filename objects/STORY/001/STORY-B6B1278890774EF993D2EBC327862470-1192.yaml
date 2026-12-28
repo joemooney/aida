@@ -20,8 +20,37 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T15:38:11.598461649Z
+modified_at: 2026-12-28T15:39:37.937537077Z
 req_type: Story
+comments:
+- id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
+  author: joe
+  content: |
+    ANSWER to the first question (agent, 2026-12-28 08:39), counted; the decision is the advisor's.
+
+    DOES A REVIEW ENTRY NEED A GLOBAL NUMBER? Proposal: no.
+
+    COUNTED
+    - 3,007 review entries with a global number exist in this store. That is more than half of all STORY numbers given out (highest today 4655). Last week 183 of 326 new specs were review entries.
+    - Who quotes such a number (2,719 entries from STORY-1000 on; below that, example numbers of tests get in the way):
+      - commit messages on main: 8 entries, each once;
+      - files on main: 110 entries, 183 places. The three I opened are test data or notes about one incident; the others are only counted;
+      - other specs: 88 entries, 119 places. In a sample of 14 about half were reports that list or tell about review entries, and most name the PR number beside it. Some are chance: a list of numbers or a changed heading.
+    - What identifies the entry is the PR number: the title is "Review PR-<n>: ...", the code finds it by that title (pr_lookup.rs, leases.rs, db_reconcile.rs, digest_throughput.rs), and the review commands accept PR-<n>.
+
+    NOT COUNTED: how often a person types a review entry's number at the prompt. The usage log keeps the command and the number of arguments, not the arguments.
+
+    WHAT IT WOULD MEAN
+    1. The merge gate skips review entries, so they keep the one local ID they get at filing. No block is needed, on no node.
+    2. Lists, queue and landing already handle an entry without a global number, because every new one is in that state until the next push. The local ID is long; outputs for people should then show PR-<n>. How many places that is, is not counted yet.
+    3. The entry must be recognised by a mark in the record, not by its title: a person can write a spec with such a title. Whether such a mark exists already has to be looked up first.
+    4. Existing entries keep their numbers.
+
+    THE OTHER KINDS (findings, burndown, reports, docs, init) are quoted by people and in commits like any other spec. They should take a number from a block, on the root clone. Together they were at most a few specs last week, so that part can wait.
+  created_at: 2026-12-28T15:39:37.937537077Z
+  modified_at: 2026-12-28T15:39:37.937537077Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
