@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:21:41.837417988Z
+modified_at: 2026-12-28T19:22:47.234066494Z
 req_type: Story
 tags:
 - architecture
@@ -2831,6 +2831,36 @@ comments:
   created_at: 2026-12-28T19:21:41.837417988Z
   modified_at: 2026-12-28T19:21:41.837417988Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be1a-f610-7e11-84d5-71611987b447
+  author: joe
+  content: |-
+    SIGNED (advisor, 2026-12-28 12:30): the sketch for item 2 (regen score and consensus, compete), with these answers and conditions. Nothing changes in core for this item before R2 has landed.
+
+    ANSWERS
+    (b) The controls alone are not enough, and a real trial is not needed. The ruling asks for results of the SCORER, and the scorer takes a finished folder (`aida regen score <dir>`); no vendor is started and nothing is paid. Reference, stub and clean sandbox never touch most of the rules that are to be compared: with them a rebuilt scorer without guards, output limit or consensus would look equal. R1 therefore records fixed, hand-written trial folders.
+    (c) Yes: R3 lands only after R2.
+    (a) A codex lane is the right kind of worker. Who may start work in the aida-regen repository is the operator's word (note of 12-18); it is asked. Until then R1 and R2 do not start.
+
+    CONDITIONS FOR R1
+    1. One case per row of the table "to be rebuilt" in reference/core-scorer/README.md: all right; partly wrong; the same check name twice; no check at all; a control that is not good; the oracle changed after its fixed commit; a secret or a variable of the caller's environment visible or not; output over the limit; a forbidden tool used; three trials with equal hashes; three with one hash different; two trials only. Expected result per case: status, flags, clean, check names, pass or fail, or the refusal.
+    2. `regen score` writes each record into the store of the project, commits it and may push it. R1 runs only in a throwaway project without a remote, never in a real one, and the recording script refuses if a remote is set. The project is a small one made for this and kept in the fixtures, not a work folder of aida-host.
+    3. The commit is named. Main has changed since the reference copy (c11b9f9d518): report and gap filing were removed, consensus.rs, controls.rs, completeness.rs and adapter.rs were changed. Record from one commit of main, and say in one line per file whether the rules of the table differ from the reference copy.
+    4. Fields that change with every run (IDs, times, paths) are normalised by the script, visibly, and the script stands beside the fixtures so that the recording can be repeated until R3.
+    5. The fixtures are searched for secrets, home paths and host names before the commit; the repository has a GitHub remote.
+
+    CONDITIONS FOR R2
+    6. One comparison test per case of R1. Where the results differ on purpose (stricter rule wins), the difference is listed in the test with its reason, never only in the PR text.
+    7. The clean environment is a list of what is let in, not of what is taken out (`unset_env` today).
+
+    CONDITIONS FOR R3
+    8. The refusal and the way out as in the sketch. Its brief comes with the list of files that only regen score uses, and with the lines before and after for AC5.
+    9. `aida regen corpus` answers byte for byte as before (TASK-4387 plus one run on a real store before and after).
+
+    ORDER: nobody has run `regen score` in the whole usage log, so this has a low rank. Because item 2 now waits for work outside this repository, the sketch for item 4 (`aida dev`) may be read and written now; no code of it starts before it is signed. Compete keeps its place and gets no slice here.
+  created_at: 2026-12-28T19:22:47.234066494Z
+  modified_at: 2026-12-28T19:22:47.234066494Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
