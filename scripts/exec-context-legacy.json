@@ -1,5 +1,5 @@
 {
-  "ceiling": 1152,
+  "ceiling": 1150,
   "owner": "STORY-2538",
   "scope": "All Rust workspace members and tests/**/*.rs, tests/**/*.py; reads, all mutations and import bindings. Migration owner: R4 slices B-D.",
   "sites": {
@@ -1019,12 +1019,10 @@
     "aida-tui/src/redesign/mail.rs:set:remove_var:0a131be927da1673b29c": 1,
     "aida-tui/src/redesign/mail.rs:set:set_var:5c0452c550596e7231b4": 1,
     "aida-tui/src/redesign/mail.rs:set:var:3315a1cfaf683f2ec650": 1,
-    "aida-tui/src/redesign/mod.rs:apply_control_env:var_os:6ebf63c01c37e837b842": 1,
     "aida-tui/src/redesign/mod.rs:enabled:var:a371bad6ffd3d0ef656c": 1,
     "aida-tui/src/redesign/mod.rs:launch_focus_epic:var:3174c137a7439b3e1913": 1,
     "aida-tui/src/redesign/mod.rs:resolve_role:var:4ebb4af463260a0a0210": 1,
     "aida-tui/src/redesign/mod.rs:story_2326_tui_control_argv0_is_aida:var_os:e6b82eb41df3169ce686": 1,
-    "aida-tui/src/redesign/mod.rs:story_2326_tui_control_forwards_selector_without_fabricating_role:var_os:6ebf63c01c37e837b842": 1,
     "aida-tui/src/redesign/mod.rs:with_redesign_env:remove_var:e62c3abca49e949615b3": 2,
     "aida-tui/src/redesign/mod.rs:with_redesign_env:set_var:272314595320691636d8": 2,
     "aida-tui/src/redesign/mod.rs:with_redesign_env:var:a371bad6ffd3d0ef656c": 1,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIDA Feature Encyclopedia &amp; Workspace Architecture — 163 Command Families, 773 Routes, 11 Workspace Crates</title>
+  <title>AIDA Feature Encyclopedia &amp; Workspace Architecture — 162 Command Families, 772 Routes, 11 Workspace Crates</title>
   <link rel="icon" type="image/png" href="assets/aida-icon.png" />
   <link rel="icon" href="assets/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="assets/aida-icon.png" />
@@ -298,7 +298,7 @@
       <a href="index.html">← Showcase</a>
       <a href="#differentiators">01. Capabilities (27)</a>
       <a href="#domain-crates">02. Workspace Crates (11)</a>
-      <a href="#commands-explorer">03. CLI Explorer (773)</a>
+      <a href="#commands-explorer">03. CLI Explorer (772)</a>
       <a href="#skills-hooks">04. Skills (59) &amp; Hooks (22)</a>
       <a href="engineering-audit.html">Engineering Audit</a>
       <a href="library.html">Library</a>
@@ -326,7 +326,7 @@
     <p class="hero-lead">
       AIDA is a <strong>1,213,871-LoC Rust engineering operating substrate</strong> (2,012 Rust files · 1,383,148 total net code LoC via <code>tokei</code>) organized across
       <strong>11 Cargo workspace crates</strong> (with a planned 9-domain decomposition of <code>aida-cli-lib</code>),
-      <strong>163 top-level CLI command families (773 subcommand routes)</strong> extracted from
+      <strong>162 top-level CLI command families (772 subcommand routes)</strong> extracted from
       <code>aida commands --json --flags --hidden</code>, <strong>59 built-in agent skill templates</strong>,
       and <strong>22 automated lifecycle/git guard hooks</strong>.
     </p>
@@ -335,13 +335,13 @@
   <section class="kpi-grid" aria-label="Product Surface Scale">
     <div class="kpi-cell">
       <div class="kpi-label">CLI Command Families</div>
-      <div class="kpi-value">163</div>
+      <div class="kpi-value">162</div>
       <div class="kpi-foot"><span class="badge badge-elite">126 Public + 37 Substrate</span></div>
     </div>
     <div class="kpi-cell">
       <div class="kpi-label">Total CLI Subcommands</div>
-      <div class="kpi-value">773</div>
-      <div class="kpi-foot"><span class="badge badge-elite">545 Public · 228 Internal</span></div>
+      <div class="kpi-value">772</div>
+      <div class="kpi-foot"><span class="badge badge-elite">545 Public · 227 Internal</span></div>
     </div>
     <div class="kpi-cell">
       <div class="kpi-label">Cargo Workspace Crates</div>
@@ -657,7 +657,7 @@
           </div>
           <h3 class="crate-title">CLI Command Dispatch, Autonomous Orchestrator, Gates, MCP &amp; Regen</h3>
           <p class="crate-desc">
-            The primary application library implementing 162 of the 163 top-level CLI command families: queue/drain orchestration,
+            The primary application library implementing all 162 top-level CLI command families: queue/drain orchestration,
             review watch, PR ship gates, C7 seat authority, bubblewrap containment, stdio MCP server, and clean-room regeneration scoring.
           </p>
           <ul class="crate-features">
@@ -692,8 +692,7 @@
           </ul>
         </div>
         <div class="crate-foot">
-          <span>Owns 1 CLI Command Family (<code>tui</code>)</span>
-          <button class="btn-ghost" type="button" onclick="jumpToCrateCommands('aida-tui')">Filter TUI Commands ↓</button>
+          <span>Owns no CLI command family; not shipped, starts from source</span>
         </div>
       </article>
 
@@ -856,7 +855,7 @@
     <div class="section-head">
       <div>
         <div class="section-num">03 / INTERACTIVE CLI SURFACE EXPLORER (GENERATED FROM aida commands --json --flags --hidden)</div>
-        <h2>Explore All 163 Command Families &amp; 773 Subcommand Routes</h2>
+        <h2>Explore All 162 Command Families &amp; 772 Subcommand Routes</h2>
       </div>
       <p class="section-desc">
         The explorer uses the 2026-11-05 snapshot of AIDA 0.16.0 build <code>c38a77db609</code> with the retired server commands removed.
@@ -868,11 +867,11 @@
     </div>
 
     <div class="search-row">
-      <input type="search" id="cmd-search" class="search-input" placeholder="Search 773 commands, descriptions, or --flags (e.g. 'verdict', 'regen', 'worktree', 'mandate', '--provenance')..." oninput="renderCommandFamilies()" />
+      <input type="search" id="cmd-search" class="search-input" placeholder="Search 772 commands, descriptions, or --flags (e.g. 'verdict', 'regen', 'worktree', 'mandate', '--provenance')..." oninput="renderCommandFamilies()" />
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="pill-btn active" id="vis-all" type="button" onclick="setVisFilter('all')">All Routes (773)</button>
+        <button class="pill-btn active" id="vis-all" type="button" onclick="setVisFilter('all')">All Routes (772)</button>
         <button class="pill-btn" id="vis-pub" type="button" onclick="setVisFilter('public')">Public Only (545)</button>
-        <button class="pill-btn" id="vis-hid" type="button" onclick="setVisFilter('hidden')">Substrate / Hidden (228)</button>
+        <button class="pill-btn" id="vis-hid" type="button" onclick="setVisFilter('hidden')">Substrate / Hidden (227)</button>
       </div>
       <div style="display:flex;gap:6px;">
         <button class="btn-ghost" type="button" onclick="toggleAllFamilies(true)">Expand All</button>
@@ -882,9 +881,8 @@
 
     <div class="filter-bar" id="crate-filter-bar" style="margin-bottom:10px;">
       <span style="font-family:var(--mono);font-size:10.5px;color:var(--ink-secondary);text-transform:uppercase;margin-right:4px;">Owning Crate:</span>
-      <button class="pill-btn active" data-crate="all" type="button" onclick="setCrateFilter('all', this)">All Crates (163 families)</button>
+      <button class="pill-btn active" data-crate="all" type="button" onclick="setCrateFilter('all', this)">All Crates (162 families)</button>
       <button class="pill-btn" data-crate="aida-cli-lib" type="button" onclick="setCrateFilter('aida-cli-lib', this)">aida-cli-lib (162)</button>
-      <button class="pill-btn" data-crate="aida-tui" type="button" onclick="setCrateFilter('aida-tui', this)">aida-tui (1)</button>
     </div>
 
     <div class="filter-bar" id="topic-filter-bar">

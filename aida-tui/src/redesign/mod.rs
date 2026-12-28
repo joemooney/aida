@@ -5408,8 +5408,10 @@ fn apply_control_env(cmd: &mut Command) -> bool {
     // Preserve AIDA process labels while executing the resolved binary.
     use std::os::unix::process::CommandExt;
     cmd.arg0("aida");
-    let selector = std::env::var_os(aida_core::launch_policy::GRANT_ENV);
-    for (key, value) in aida_core::launch_policy::control_env(selector.as_deref()) {
+    // The TUI is not shipped, so it carries no authority: neither the role
+    // nor the caller's grant selector reaches a control child, and the core
+    // refuses actions that need a grant. trace:STORY-3962 | ai:claude
+    for (key, value) in aida_core::launch_policy::control_env(None) {
         match value {
             Some(value) => {
                 cmd.env(key, value);
@@ -5458,25 +5460,44 @@ mod story_2326_control_tests {
         assert!(apply_control_env(&mut Command::new(aida_exe_path())));
     }
 
+    // A grant in the TUI's own environment never reaches a control child.
+    // trace:STORY-3962 | ai:claude
     #[test]
     #[cfg(target_os = "linux")]
-    fn story_2326_tui_control_forwards_selector_without_fabricating_role() {
-        let mut cmd = Command::new(aida_exe_path());
-        cmd.env(aida_core::launch_policy::ROLE_ENV, "advisor");
-        let selector = std::env::var_os(aida_core::launch_policy::GRANT_ENV);
-        assert!(apply_control_env(&mut cmd));
-        let env: std::collections::BTreeMap<_, _> = cmd.get_envs().collect();
-        assert_eq!(
-            env.get(std::ffi::OsStr::new("AIDA_SESSION_ROLE")),
-            Some(&None)
+    fn story_3962_tui_control_child_gets_no_grant() {
+        const KEY: &str = "AIDA_TEST_TUI_NO_GRANT";
+        const NAME: &str =
+            "redesign::story_2326_control_tests::story_3962_tui_control_child_gets_no_grant";
+        let env = aida_core::exec_context::Environment::capture();
+        let image = std::fs::read_link("/proc/self/exe").unwrap();
+        if env.get(KEY) == Some(image.as_os_str()) {
+            assert_eq!(
+                env.get(aida_core::launch_policy::GRANT_ENV),
+                Some(std::ffi::OsStr::new("selector"))
+            );
+            let mut cmd = Command::new(aida_exe_path());
+            cmd.env(aida_core::launch_policy::ROLE_ENV, "advisor");
+            assert!(apply_control_env(&mut cmd));
+            let env: std::collections::BTreeMap<_, _> = cmd.get_envs().collect();
+            for key in ["AIDA_SESSION_ROLE", "AIDA_SESSION_GRANT"] {
+                assert_eq!(env.get(std::ffi::OsStr::new(key)), Some(&None), "{key}");
+            }
+            let mut vendor = Command::new("/bin/true");
+            assert!(!apply_control_env(&mut vendor));
+            assert!(vendor.get_envs().next().is_none());
+            return;
+        }
+        let out = Command::new(&image)
+            .args(["--exact", NAME])
+            .env(KEY, &image)
+            .env(aida_core::launch_policy::GRANT_ENV, "selector")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stdout).contains("1 passed"),
+            "{out:?}"
         );
-        assert_eq!(
-            env.get(std::ffi::OsStr::new("AIDA_SESSION_GRANT")),
-            Some(&selector.as_deref())
-        );
-        let mut vendor = Command::new("/bin/true");
-        assert!(!apply_control_env(&mut vendor));
-        assert!(vendor.get_envs().next().is_none());
     }
 }
 

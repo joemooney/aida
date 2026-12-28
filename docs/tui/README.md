@@ -20,6 +20,8 @@
 >   opened before keeps the old function until it is started again;
 > - the legacy PTY-host mode (`AIDA_TUI_REDESIGN=0`) and the launcher mode
 >   have not been exercised since; expect breakage.
+> - actions that need a session grant, such as Approve, are refused;
+> - its GitHub calls are not counted in the call budget.
 
 `aida-tui` is a keyboard-driven **cockpit over your requirement graph**. It is
 built on one idea (EPIC-54):
