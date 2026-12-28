@@ -26,8 +26,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T09:59:15.506831053Z
+modified_at: 2026-12-28T11:03:50.314812322Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:297fd764
 comments:
 - id: 01a2bbc0-b46b-7d00-a64e-eb4e197b3384
   author: dirtlab
@@ -108,6 +110,18 @@ comments:
   modified_at: 2026-12-28T09:56:36.604159369Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bc52-272a-7a12-8910-27322793d097
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:297fd764
+
+    from-review:BUG-3063
+    Reviewed sha: c7384a585926d4cee78e16789d0e1c5491852aa0
+
+    BUG-3063 AC1 says “An unreadable file during a rebuild, then restored without a new commit: the next read by aida list and by the report contains the spec.” Restore the sole skipped file in a usable cache and pipe aida list --format json with default detachment. If the worker still holds the refresh lock past the read budget, the first list omits the restored row and labels the old snapshot stale. cli_entry.rs:575 selects noninteractive policy. The new checks at cached_git_backend.rs:545 and 1395 decline incremental recovery, then freshen_for_read and tolerant_read_with_budget at 913 and 1099 allow the old snapshot. The CLI regression at bug_1520_list_fields_json.rs:349 sets AIDA_CACHE_NO_DETACH=1, forcing inline recovery. Main a825dba8299eb1336f703c8771c2eb3ec6aa53ac also omitted the restored row. Cover the default first read with a delayed worker and return the repaired spec or narrow the claimed scope.
+  created_at: 2026-12-28T11:03:50.314800554Z
+  modified_at: 2026-12-28T11:03:50.314800554Z
+  session_id: 01a2bc4e76ac
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
