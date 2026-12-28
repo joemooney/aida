@@ -131,6 +131,11 @@ pub const GIT_PUSH_STATUS: &str = "! [remote rejected] "; // Git 2.17, 2.43, 2.5
 pub const GIT_PUSH_OLD_VALUE: &str = "incorrect old value provided"; // Git 2.51
 pub const GIT_PUSH_UPDATE_FAILED: &str = "failed to update ref"; // Git 2.43
 pub const GIT_PUSH_REMOTE_ERROR: &str = "remote: error: "; // Git 2.43
+                                                           // Git 2.43: git's own status table starts with `To <url>`; a local hook's
+                                                           // refusal prints only the hook's text and `error: failed to push some refs`.
+                                                           // trace:BUG-3079 | ai:claude
+pub const GIT_PUSH_TABLE: &str = "To "; // Git 2.17, 2.43, 2.51
+pub const GIT_PUSH_HOOK_DECLINED: &str = "hook declined"; // Git 2.43
 
 // Git 2.17 (GitHub status reason) and 2.43 (remote error).
 pub const GIT_PUSH_MOVED_REF: &str = r"^cannot lock ref '([^ ]+)': is at (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64}) but expected (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$";
