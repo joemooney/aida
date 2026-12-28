@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T03:12:09.404226443Z
+modified_at: 2026-12-28T03:56:24.523023309Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -165,6 +165,21 @@ comments:
   created_at: 2026-12-28T02:46:51.157920146Z
   modified_at: 2026-12-28T02:46:51.157920146Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2baca-d4b9-7862-88a7-2f539355d109
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 74b7375239191729b2aaa5071bc604c56d5d87a8 and native diff. The branch has an empty origin/main diff and no untracked additions. Production changes add 18 lines in landing_drought.rs. The existing separate landing test module holds the requested test changes.
+    AC1: [evidence: behavioral-test] waiting_specs at lines 575–607 applies the drain policy before dwell and counts only Live or Unknown for the specified roles. story_4639_only_drain_work_sets_dwell_and_action and story_4639_only_live_or_unknown_lanes_suppress_drought catch the old answers.
+    AC2: [evidence: behavioral-test] Lines 608–624 use the filtered list for count, IDs and quoted action. story_home_1188_counts_all_and_quotes_first covers 1 through 4 and 1000 specs.
+    AC3: [evidence: behavioral-test] The mixed lease, held-only, fresh and old cases and both forge paths exercise suppression. The ownership ratchet required doctor_lease_liveness with a per-scan OnceCell. It calls lease_state_for with the same sessions and clock. The extra creator observation is ignored.
+    AC4: [evidence: behavioral-test] Lines 410–426 and 584–587, 652–667 retain errors. The fresh-landing assertion in story_home_1188_strict_live_lanes alone changes to expect fixture.toml. The new broken-lease and symlink fixtures reject invalid evidence.
+    AC5: [evidence: behavioral-test] The built GitLab CLI fixture with forge sentinels checks held work and a FIFO under a ten-second watchdog. It passed with the corrected stdout assertion.
+    Probe findings. The case-preserving branch name stays one argument even for refs/heads/release(v2). Both paths prefer remote evidence, and tag collisions are covered. The local remote-tracking tip can lag origin. Strict lease and regular-file checks apply to existing records, with no writes or authority changes. A concurrent change can still occur between individual reads. The nine isolated mutations all failed as intended. Fast gate and final test evidence are pending.
+  created_at: 2026-12-28T03:56:24.523023309Z
+  modified_at: 2026-12-28T03:56:24.523023309Z
+  session_id: 01a2baa1aa6e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
   author: joe
