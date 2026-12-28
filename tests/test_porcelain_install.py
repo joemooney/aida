@@ -72,18 +72,28 @@ class ReleaseInstall(unittest.TestCase):
     def test_historical_cli_remains_installable(self):
         (self.src / 'aida-flow').unlink()
         (self.src / 'aida-porcelain').unlink()
+        # A bundle of only `aida` leaves a foreign `aida-tui` alone.
+        # trace:STORY-3962 | ai:claude
+        (self.src / 'aida-tui').unlink()
+        self.dest.mkdir(exist_ok=True)
+        foreign = self.dest / 'aida-tui'
+        foreign.write_bytes(b'#!/bin/sh\necho foreign\n')
         result = self.run_upgrade()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(subprocess.check_output([str(self.dest / 'aida')], env=self.env), b'new-aida\n')
+        self.assertEqual(foreign.read_bytes(), b'#!/bin/sh\necho foreign\n')
 
 
     def test_replacement_failure_rolls_back(self):
         # Exercise every publication boundary, including the link replacement
         # after both binaries have moved. trace:STORY-2704 | ai:codex
-        for failed_member in ('aida', 'aida-porcelain', 'aida-flow'):
+        # trace:STORY-3962 | ai:claude
+        old_tui = b'\x7fELF\x00old aida-tui\x00'
+        for failed_member in ('aida', 'aida-porcelain', 'aida-flow', 'aida-tui'):
             with self.subTest(failed_member=failed_member):
                 for name in ('aida', 'aida-porcelain'):
                     (self.dest / name).write_text('old-' + name)
+                (self.dest / 'aida-tui').write_bytes(old_tui)
                 link = self.dest / 'aida-flow'
                 link.unlink(missing_ok=True)
                 link.symlink_to('aida-porcelain')
@@ -99,6 +109,7 @@ class ReleaseInstall(unittest.TestCase):
                 for name in ('aida', 'aida-porcelain'):
                     self.assertEqual((self.dest / name).read_text(), 'old-' + name)
                 self.assertEqual(os.readlink(link), 'aida-porcelain')
+                self.assertEqual((self.dest / 'aida-tui').read_bytes(), old_tui)
                 self.assertEqual(list(self.dest.glob('.aida-upgrade-*')), [])
 
     def test_alias_ownership_preflights_every_install_path(self):

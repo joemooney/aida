@@ -91,16 +91,14 @@ pub fn plan(intent: &Intent) -> Result<Dispatch> {
 //
 // trace:STORY-681 | ai:claude
 pub fn run_child(program: &str, args: &[String]) -> Result<std::process::ExitStatus> {
-    let mut cmd = if program == "aida" {
-        crate::exe_path::init()?;
-        let exe = crate::app::aida_exe();
-        Command::new(exe)
-    } else {
-        Command::new(program)
+    // trace:STORY-3962 | ai:claude
+    let mut cmd = match crate::exe_path::sibling_aida() {
+        Some(exe) if program == "aida" => Command::new(exe),
+        _ => Command::new(program),
     };
     crate::forge_calls::launch(cmd.args(args))
         .and_then(|mut child| child.wait())
-        .with_context(|| format!("failed to spawn `{program}`"))
+        .with_context(|| format!("failed to spawn `{program}` (is it on PATH?)"))
 }
 
 #[cfg(test)]

@@ -260,6 +260,9 @@ const NON_VENDOR_SPELLINGS: &[&str] = &[
     "shell",
     // Callee paths.
     "aida_exe_path",
+    // The TUI's control children: `/proc/self/exe`, or the `aida` beside the
+    // standalone `aida-tui`. trace:STORY-3962 | ai:claude
+    "control_exe",
     "crate::aida_bin::current_executable_path",
     "crate::aida_exe_path",
     // The aida binary (BUG-2436's finished-lane `aida session end`, from main).

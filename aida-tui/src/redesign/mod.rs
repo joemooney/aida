@@ -1516,7 +1516,7 @@ fn apply_drive_outcome(
 // trace:STORY-744 | ai:claude — the `force` path is the gate-hold override.
 // trace:TASK-1076 | ai:claude — the `solo` path is the routing toggle.
 fn spawn_drive(id: &str, force: bool, solo: bool) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["zen", id]);
     if force {
         cmd.arg("--force");
@@ -1547,7 +1547,7 @@ fn spawn_drive(id: &str, force: bool, solo: bool) -> bool {
 /// surface the existing gate popup with the fresh reason.
 // trace:TASK-1075 | ai:codex
 fn run_drive_remedy(id: &str) -> VerbResult {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["questions", "remedy", id]);
     if !apply_control_env(&mut cmd) {
         return VerbResult::drive_after(
@@ -1604,7 +1604,7 @@ fn first_nonempty_line(s: &str) -> Option<String> {
 // trace:STORY-744 | ai:claude
 // trace:TASK-1252 | ai:codex — mutation-style interactive CLI path.
 fn clarify_control_command(id: &str) -> std::io::Result<Command> {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["questions", "clarify", id]);
     if !apply_control_env(&mut cmd) {
         return Err(std::io::Error::new(
@@ -1707,7 +1707,7 @@ impl DriveGateVerdict {
 // trace:STORY-744 | ai:claude
 // trace:TASK-1252 | ai:codex
 fn probe_drive_gate(id: &str) -> std::result::Result<DriveGateVerdict, String> {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["zen", id, "--json"]);
     // Advisor authority for parity with the drive it stands in for (the probe
     // itself only reads, but keeps the provenance consistent).
@@ -1780,7 +1780,7 @@ fn groom_args() -> [&'static str; 1] {
 // trace:TASK-1252 | ai:codex
 fn run_groom_propose() -> (String, String) {
     let title = "groom — proposed dispositions (propose-only, nothing applied)".to_string();
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(groom_args());
     if !apply_control_env(&mut cmd) {
         return (
@@ -1820,7 +1820,7 @@ fn archive_args(id: &str) -> [&str; 2] {
 /// The CLI checks the caller's inherited selector for this disposition.
 // trace:STORY-703 | ai:claude
 fn archive_spec(id: &str) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(archive_args(id));
     if !apply_control_env(&mut cmd) {
         return false;
@@ -1904,7 +1904,7 @@ fn run_item_verb(verb: Verb, id: &str) -> (String, String) {
 /// Uses `aida queue add --for advisor <id>` — the reliable routing path.
 // trace:STORY-690 | ai:claude
 fn queue_for_advisor(id: &str) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["queue", "add", "--for", "advisor", id]);
     // The CLI checks the caller's authority; routing intent is explicit argv.
     // trace:STORY-2326 | ai:codex
@@ -1949,7 +1949,7 @@ fn request_approval_status(routed: &[String], failed: &[String], skipped: &[Stri
 /// success. Uses `aida queue add --for implementer <id>` — the reliable
 // routing path, the mirror of [`queue_for_advisor`]. trace:TASK-915 | ai:claude
 fn queue_for_implementer(id: &str) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["queue", "add", "--for", "implementer", id]);
     // BUG-630: dispatching to the implementer queue needs advisor authority
     // (the TASK-647 gate, correctly — this commits the team to execute). Carry
@@ -1998,7 +1998,7 @@ fn queue_status(routed: &[String], failed: &[String], skipped: &[String]) -> Str
 /// forwards the caller's selector for validation by the CLI. The
 // do-it-yourself mirror of [`queue_for_advisor`]. trace:TASK-920 | ai:claude
 fn approve_spec(id: &str) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["edit", id, "--status", "approved"]);
     // Approval is advisor-gated; forward the caller's selector for validation.
     if !apply_control_env(&mut cmd) {
@@ -2080,7 +2080,7 @@ fn batch_approve_status(outcome: &BatchApproveOutcome) -> String {
 /// sibling of [`approve_spec`].
 // trace:TASK-949 | ai:claude
 fn reject_spec(id: &str) -> bool {
-    let mut cmd = Command::new(aida_exe_path());
+    let mut cmd = Command::new(control_exe());
     cmd.args(["edit", id, "--status", "rejected"]);
     // Rejection is advisor-gated; forward the caller's selector for validation.
     if !apply_control_env(&mut cmd) {
@@ -2164,7 +2164,7 @@ fn accept_comment_args(id: &str) -> [&str; 4] {
 // [`approve_spec`]. trace:TASK-933 | ai:claude
 fn accept_spec(id: &str) -> bool {
     let cwd = std::env::current_dir().ok();
-    let mut edit = Command::new(aida_exe_path());
+    let mut edit = Command::new(control_exe());
     edit.args(accept_edit_args(id));
     // Record this transition under the caller's validated selector.
     if !apply_control_env(&mut edit) {
@@ -2185,7 +2185,7 @@ fn accept_spec(id: &str) -> bool {
 }
 
 fn record_acceptance_note(id: &str, cwd: Option<&std::path::Path>) {
-    let mut note = Command::new(aida_exe_path());
+    let mut note = Command::new(control_exe());
     note.args(accept_comment_args(id));
     if !apply_control_env(&mut note) {
         return;
@@ -5376,7 +5376,7 @@ fn include_control_diagnostics(status: &mut String) {
     });
 }
 
-use crate::exe_path::aida_exe_path;
+use crate::exe_path::control_exe;
 
 fn apply_control_env(cmd: &mut Command) -> bool {
     let check = || -> Result<()> {
@@ -5388,11 +5388,13 @@ fn apply_control_env(cmd: &mut Command) -> bool {
             }
             Ok(())
         })?;
+        let program = control_exe();
         anyhow::ensure!(
-            cmd.get_program() == aida_exe_path(),
-            "control child must execute the resolved aida"
+            cmd.get_program() == program,
+            "control child must execute {}",
+            program.display()
         );
-        std::fs::metadata(cmd.get_program())?;
+        std::fs::metadata(&program)?;
         Ok(())
     };
     if let Err(error) = check() {
@@ -5405,7 +5407,8 @@ fn apply_control_env(cmd: &mut Command) -> bool {
         });
         return false;
     }
-    // Preserve AIDA process labels while executing the resolved binary.
+    // Preserve AIDA process labels while executing the kernel-held image
+    // (or, in the standalone TUI, the `aida` beside it).
     use std::os::unix::process::CommandExt;
     cmd.arg0("aida");
     let selector = std::env::var_os(aida_core::launch_policy::GRANT_ENV);
@@ -5435,7 +5438,7 @@ mod story_2326_control_tests {
             assert_eq!(std::path::Path::new(argv0).file_name().unwrap(), "aida");
             return;
         }
-        let mut cmd = Command::new(aida_exe_path());
+        let mut cmd = Command::new(control_exe());
         assert!(apply_control_env(&mut cmd));
         let out = cmd
             .args([
@@ -5455,13 +5458,73 @@ mod story_2326_control_tests {
     fn story_3962_control_requires_resolved_program() {
         assert!(!apply_control_env(&mut Command::new("aida")));
         assert!(!apply_control_env(&mut Command::new("/bin/true")));
-        assert!(apply_control_env(&mut Command::new(aida_exe_path())));
+        assert!(apply_control_env(&mut Command::new(control_exe())));
+    }
+
+    // The built-in TUI's control children run the image `aida` is running,
+    // so a promotion that renames or deletes the file cannot hand the grant
+    // selector to another program.
+    // trace:STORY-3962 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn story_3962_builtin_control_child_survives_image_replacement() {
+        const CHILD: &str = "AIDA_TEST_TUI_CONTROL_REPLACEMENT";
+        const NAME: &str = "redesign::story_2326_control_tests::story_3962_builtin_control_child_survives_image_replacement";
+        if aida_core::exec_context::Environment::capture()
+            .var(CHILD)
+            .is_ok()
+        {
+            let live = std::fs::read_link("/proc/self/exe").unwrap();
+            let previous = live.with_file_name("previous");
+            std::fs::rename(&live, &previous).unwrap();
+            std::os::unix::fs::symlink("/bin/false", &live).unwrap();
+            for deleted in [false, true] {
+                if deleted {
+                    std::fs::remove_file(&previous).unwrap();
+                }
+                let mut cmd = Command::new(control_exe());
+                assert!(apply_control_env(&mut cmd), "deleted={deleted}");
+                assert_eq!(cmd.get_program(), "/proc/self/exe");
+                let env: std::collections::BTreeMap<_, _> = cmd.get_envs().collect();
+                let passed: Vec<_> = env.iter().filter(|(_, v)| v.is_some()).collect();
+                assert_eq!(
+                    passed,
+                    [(
+                        &std::ffi::OsStr::new("AIDA_SESSION_GRANT"),
+                        &Some(std::ffi::OsStr::new("selector"))
+                    )]
+                );
+                assert_eq!(
+                    env.get(std::ffi::OsStr::new("AIDA_SESSION_ROLE")),
+                    Some(&None)
+                );
+                let out = cmd
+                    .args(["--list", "--exact", NAME])
+                    .env_remove(CHILD)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "deleted={deleted}: {out:?}");
+                assert!(String::from_utf8_lossy(&out.stdout).contains("survives_image_replacement"));
+            }
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let live = dir.path().join("aida");
+        std::fs::copy("/proc/self/exe", &live).unwrap();
+        let status = Command::new(&live)
+            .args(["--exact", NAME, "--nocapture"])
+            .env(CHILD, "1")
+            .env("AIDA_SESSION_GRANT", "selector")
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .status()
+            .unwrap();
+        assert!(status.success());
     }
 
     #[test]
     #[cfg(target_os = "linux")]
     fn story_2326_tui_control_forwards_selector_without_fabricating_role() {
-        let mut cmd = Command::new(aida_exe_path());
+        let mut cmd = Command::new(control_exe());
         cmd.env(aida_core::launch_policy::ROLE_ENV, "advisor");
         let selector = std::env::var_os(aida_core::launch_policy::GRANT_ENV);
         assert!(apply_control_env(&mut cmd));

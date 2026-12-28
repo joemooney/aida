@@ -1,4 +1,5 @@
 // trace:STORY-3962 | ai:codex
+// Needs the companion beside the test's `aida`: build it first with `cargo build --profile agent -p aida-tui`.
 use aida_cmdkit::stakeholder_role::{
     stakeholder_action_label, stakeholder_refusal, StakeholderAction,
 };
@@ -12,7 +13,13 @@ fn story_3962_tui_argv() {
     fs::create_dir(root.join(".git")).unwrap();
     let cli = Path::new(env!("CARGO_BIN_EXE_aida"));
     let tui = root.join("aida-tui");
-    fs::copy(cli.with_file_name("aida-tui"), &tui).unwrap();
+    let companion = cli.with_file_name("aida-tui");
+    assert!(
+        companion.is_file(),
+        "no aida-tui beside {}: build it first with `cargo build --profile agent -p aida-tui`",
+        cli.display()
+    );
+    fs::copy(companion, &tui).unwrap();
     let fake = root.join("fake/aida");
     fs::create_dir(root.join("fake")).unwrap();
     fs::write(&fake, "#!/bin/sh\necho called > marker\n").unwrap();

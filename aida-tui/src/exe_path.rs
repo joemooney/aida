@@ -1,40 +1,63 @@
-use std::{os::unix::fs::PermissionsExt, path::PathBuf};
+use std::{os::unix::fs::PermissionsExt, path::PathBuf, sync::OnceLock};
 
-static AIDA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+/// The `aida` beside the standalone `aida-tui`; never set inside `aida`.
+static SIBLING: OnceLock<PathBuf> = OnceLock::new();
 
 /// Select the CLI beside the standalone TUI before entering either run mode.
 pub fn use_sibling_aida() -> anyhow::Result<()> {
-    let path = resolve_aida_exe_from(std::env::current_exe()?)?;
-    anyhow::ensure!(AIDA.set(path).is_ok(), "aida path already initialized");
+    let path = resolve_sibling_aida_from(std::env::current_exe()?)?;
+    anyhow::ensure!(SIBLING.set(path).is_ok(), "aida path already initialized");
     Ok(())
 }
 
-pub(crate) fn init() -> anyhow::Result<()> {
-    #[cfg(not(test))]
-    if AIDA.get().is_none() {
-        let path = resolve_builtin_exe_from(std::env::current_exe()?)?;
-        let _ = AIDA.set(path);
-    }
-    Ok(())
+/// The `aida` beside the standalone TUI, when that is what runs.
+// trace:STORY-3962 | ai:claude
+pub(crate) fn sibling_aida() -> Option<PathBuf> {
+    SIBLING.get().cloned()
 }
 
-#[cfg(not(test))]
-pub(crate) fn aida_exe_path() -> PathBuf {
-    AIDA.get().expect("TUI entry resolves aida").clone()
+/// The program control children run: the `aida` beside the standalone TUI,
+/// otherwise `/proc/self/exe`, the image `aida` itself is running, which a
+/// promotion that replaces the file does not change.
+// trace:STORY-3962 | ai:claude
+pub(crate) fn control_exe() -> PathBuf {
+    control_exe_from(SIBLING.get())
 }
 
-#[cfg(test)]
+fn control_exe_from(sibling: Option<&PathBuf>) -> PathBuf {
+    sibling
+        .cloned()
+        .unwrap_or_else(|| PathBuf::from("/proc/self/exe"))
+}
+
+/// Resolve the CLI binary once so a long-running TUI survives a rebuild that
+/// replaces its on-disk executable. Linux may report the old executable with
+/// a ` (deleted)` suffix; use the replacement at the cleaned path when it
+/// exists, otherwise let command spawning search `PATH`. The standalone TUI
+/// uses the `aida` beside it instead.
+// trace:TASK-1262 | ai:codex
 pub(crate) fn aida_exe_path() -> PathBuf {
-    thread_local! {
-        static DIR: tempfile::TempDir = tempfile::tempdir().unwrap();
+    if let Some(sibling) = SIBLING.get() {
+        return sibling.clone();
     }
-    DIR.with(|dir| {
-        let path = dir.path().join("aida");
-        if !path.exists() {
-            std::os::unix::fs::symlink(std::env::current_exe().unwrap(), &path).unwrap();
+    static AIDA_EXE: OnceLock<PathBuf> = OnceLock::new();
+    AIDA_EXE
+        .get_or_init(|| resolve_aida_exe_from(std::env::current_exe().ok()))
+        .clone()
+}
+
+fn resolve_aida_exe_from(current: Option<PathBuf>) -> PathBuf {
+    if let Some(path) = current {
+        let lossy = path.to_string_lossy();
+        let cleaned = lossy
+            .strip_suffix(" (deleted)")
+            .map(PathBuf::from)
+            .unwrap_or(path);
+        if cleaned.exists() {
+            return cleaned;
         }
-        resolve_aida_exe_from(dir.path().join("aida-tui")).unwrap()
-    })
+    }
+    PathBuf::from("aida")
 }
 
 // trace:STORY-3962 | ai:codex
@@ -54,16 +77,7 @@ fn executable(m: std::fs::Metadata) -> bool {
     m.is_file() && m.permissions().mode() & 0o111 != 0
 }
 
-fn resolve_builtin_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
-    let path = clean_exe(current)?;
-    anyhow::ensure!(
-        path.metadata().is_ok_and(executable),
-        "expected executable at {path:?}"
-    );
-    Ok(path)
-}
-
-fn resolve_aida_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
+fn resolve_sibling_aida_from(current: PathBuf) -> anyhow::Result<PathBuf> {
     let path = clean_exe(current)?.with_file_name("aida");
     anyhow::ensure!(
         path.metadata().is_ok_and(executable),
@@ -80,23 +94,9 @@ mod tests {
     fn deleted_executable_path_uses_replacement_at_clean_path() {
         let dir = tempfile::tempdir().unwrap();
         let live = dir.path().join("aida");
-        std::os::unix::fs::symlink("/bin/true", &live).unwrap();
+        std::fs::write(&live, b"replacement").unwrap();
         let deleted = PathBuf::from(format!("{} (deleted)", live.display()));
-        assert_eq!(resolve_builtin_exe_from(deleted).unwrap(), live);
-    }
-
-    #[test]
-    fn story_3962_builtin_uses_own_name() {
-        let dir = tempfile::tempdir().unwrap();
-        let own = dir.path().join("other-name");
-        let deleted = dir.path().join("other-name (deleted)");
-        std::os::unix::fs::symlink("/bin/false", dir.path().join("aida")).unwrap();
-        assert!(resolve_builtin_exe_from(deleted.clone()).is_err());
-        std::fs::write(&own, "not executable").unwrap();
-        assert!(resolve_builtin_exe_from(deleted.clone()).is_err());
-        std::fs::set_permissions(&own, std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert_eq!(resolve_builtin_exe_from(own.clone()).unwrap(), own);
-        assert_eq!(resolve_builtin_exe_from(deleted).unwrap(), own);
+        assert_eq!(resolve_aida_exe_from(Some(deleted)), live);
     }
 
     #[test]
@@ -104,13 +104,31 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let tui = dir.path().join("aida-tui");
         let deleted = dir.path().join("aida-tui (deleted)");
-        assert!(resolve_aida_exe_from(tui.clone()).is_err());
+        assert!(resolve_sibling_aida_from(tui.clone()).is_err());
         let aida = dir.path().join("aida");
         std::os::unix::fs::symlink("/bin/true", &aida).unwrap();
-        assert_eq!(resolve_aida_exe_from(tui.clone()).unwrap(), aida);
-        assert!(resolve_aida_exe_from(deleted.clone()).is_err());
+        assert_eq!(resolve_sibling_aida_from(tui.clone()).unwrap(), aida);
+        assert!(resolve_sibling_aida_from(deleted.clone()).is_err());
         std::fs::write(tui, "replacement").unwrap();
-        assert_eq!(resolve_aida_exe_from(deleted).unwrap(), aida);
+        assert_eq!(resolve_sibling_aida_from(deleted).unwrap(), aida);
+    }
+
+    // The standalone TUI's control children run the `aida` beside it, never
+    // its own image.
+    // trace:STORY-3962 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn story_3962_standalone_selects_the_sibling() {
+        let dir = tempfile::tempdir().unwrap();
+        let aida = dir.path().join("aida");
+        std::os::unix::fs::symlink("/bin/true", &aida).unwrap();
+        let sibling = resolve_sibling_aida_from(dir.path().join("aida-tui")).unwrap();
+        assert_eq!(control_exe_from(Some(&sibling)), aida);
+        assert_ne!(
+            control_exe_from(Some(&sibling)),
+            PathBuf::from("/proc/self/exe")
+        );
+        assert_eq!(control_exe_from(None), PathBuf::from("/proc/self/exe"));
     }
 
     #[test]
