@@ -89,38 +89,42 @@ pub struct WatchOpts {
     pub backlog: bool,
 }
 
-// trace:STORY-HOME-1189 | ai:codex
+// trace:STORY-4638 | ai:codex
 #[derive(Debug, PartialEq, Eq)]
 struct SeatFilter {
     selected: String,
     known: BTreeSet<String>,
+    ambiguous: BTreeSet<String>,
 }
 
 fn seat_name(raw: &str) -> Option<String> {
-    seat_address(raw).map(|address| canonical_role_name(&address["seat:".len()..]))
+    seat_address(raw).map(|address| address["seat:".len()..].to_owned())
 }
 
 // Mirror mailbox_resolver::resolve_seat, including ended rows, plus scheduled seats.
 fn seat_filter(root: &Path, raw: &str) -> Result<SeatFilter> {
     let mut known = crate::seat_rotation::handoff_seats(root);
+    let mut ambiguous: BTreeSet<_> = crate::known_mailbox_people(&root.join(".aida-store"))
+        .into_keys()
+        .collect();
     for (_, agent) in crate::agent_registry::load_entries(root) {
+        ambiguous.extend(agent.name.map(|name| name.trim().to_ascii_lowercase()));
         known.extend(effective_seat(agent.role.as_deref(), agent.seat.as_deref()));
     }
-    let config = crate::kernel::read_project_config_value(root);
-    let jobs = config.as_ref().and_then(|c| c.get("schedule")?.get("jobs"));
-    for job in jobs.and_then(toml::Value::as_array).into_iter().flatten() {
-        if let Some(seats) = job.get("seats").and_then(toml::Value::as_array) {
-            for seat in seats.iter().filter_map(toml::Value::as_str) {
-                known.insert(seat.to_owned());
-            }
-        }
+    match crate::maintenance_schedule::scheduled_seats(root) {
+        Ok(seats) => known.extend(seats),
+        Err(e) => eprintln!("warning: scheduled seats unavailable: {e:#}"),
     }
     let known: BTreeSet<_> = known.iter().filter_map(|name| seat_name(name)).collect();
     let Some(selected) = seat_name(raw).filter(|name| known.contains(name)) else {
         let names = known.into_iter().collect::<Vec<_>>().join(", ");
         anyhow::bail!("unknown seat '{raw}' (known seats: {names})");
     };
-    Ok(SeatFilter { selected, known })
+    Ok(SeatFilter {
+        selected,
+        known,
+        ambiguous,
+    })
 }
 
 /// The rendering levers, resolved once and threaded through the follow
@@ -284,19 +288,27 @@ fn render_one(line: &str, feed: Feed) -> Option<String> {
     }
     let ev: Event = serde_json::from_str(trimmed).ok()?;
     match (feed.seat, &ev.kind) {
-        (Some(filter), EventKind::CronJobFired { seat, .. }) if seat != "*" => {
-            if seat_name(seat).as_ref() != Some(&filter.selected) {
+        (Some(filter), EventKind::CronJobFired { seat, .. }) if !seat.trim().is_empty() => {
+            let label = seat.to_ascii_lowercase();
+            let seats = label.split(',').map(str::trim);
+            if !crate::maintenance_schedule::applies_to_seat(seats, &filter.selected) {
                 return None;
             }
         }
         (Some(filter), EventKind::MailReceived { to }) => {
             let address = to.trim().to_ascii_lowercase();
             let name = match address.split_once(':') {
-                Some(("seat" | "role", name)) => name,
-                _ => &address,
+                Some(("seat" | "role", name)) => seat_name(name),
+                _ if filter.ambiguous.contains(&address) => None,
+                _ => seat_name(&address),
             };
-            if let Some(name) = seat_name(name) {
-                if name != filter.selected && filter.known.contains(&name) {
+            if let Some(name) = name {
+                let matches = |seat: &String| {
+                    seat == &name
+                        || (!address.starts_with("seat:")
+                            && canonical_role_name(seat) == canonical_role_name(&name))
+                };
+                if !matches(&filter.selected) && filter.known.iter().any(matches) {
                     return None;
                 }
             }
@@ -819,20 +831,40 @@ mod tests {
         let data = root.join(".aida");
         let events = data.join("events.jsonl");
         std::fs::create_dir_all(data.join("handoff/archive")).unwrap();
+        let config = data.join("config.toml");
         std::fs::write(
-            data.join("config.toml"),
+            &config,
             r#"
 [[schedule.jobs]]
 name = "check"
 seats = ["Product", "*"]
 prompt = "Check"
+every = "1h"
+[[schedule.tasks]]
+name = "local"
+seats = ["triage", "dialog"]
+prompt = "Check"
+every = "1h"
+"#,
+        )
+        .unwrap();
+        let personal = data.join("schedule.toml");
+        std::fs::write(
+            &personal,
+            r#"
+[[jobs]]
+name = "personal"
+seats = ["private"]
+prompt = "Check"
+every = "1h"
 "#,
         )
         .unwrap();
         let agents = crate::agent_registry::agents_dir(root);
         std::fs::create_dir_all(&agents).unwrap();
+        let agent = agents.join("old.toml");
         std::fs::write(
-            agents.join("old.toml"),
+            &agent,
             r#"
 id = "old"
 agent_type = "shell"
@@ -880,7 +912,13 @@ source = "agent-launcher"
         assert!(!unknown.status.success());
         let error = String::from_utf8([unknown.stdout, unknown.stderr].concat()).unwrap();
         assert!(error.contains("unknown seat 'missing'"), "{error}");
-        assert!(error.contains("advisor, archive, product"), "{error}");
+        assert!(
+            error.contains("advisor, archive, dialog, private, product, triage"),
+            "{error}"
+        );
+        for seat in ["triage", "private", "dialog"] {
+            assert_eq!(output(&["--seat", seat]), "");
+        }
         assert!(!error.contains("feed:"), "{error}");
 
         let job = |seat: &str| EventKind::CronJobFired {
@@ -991,6 +1029,81 @@ source = "agent-launcher"
         assert_eq!(
             output(&product),
             "WAKE cron-job-fired — scheduled job check due for seat PRODUCT\n"
+        );
+
+        let check_feed = |seat: &str, visible: &[usize]| {
+            let raw = std::fs::read_to_string(&events).unwrap();
+            let rows: Vec<Event> = raw
+                .lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect();
+            let mut args = vec!["--seat", seat];
+            for (flags, feed) in [
+                (&[][..], WAKES),
+                (&["--all"], ALL),
+                (&["--verbose"], VERBOSE),
+                (&["--all", "--json"], ALL),
+            ] {
+                args.truncate(2);
+                args.extend_from_slice(flags);
+                let expected: String = visible
+                    .iter()
+                    .map(|&i| {
+                        let line = if flags.contains(&"--json") {
+                            raw.lines().nth(i).unwrap().to_owned()
+                        } else {
+                            render(&rows[i], feed).unwrap()
+                        };
+                        format!("{line}\n")
+                    })
+                    .collect();
+                assert_eq!(output(&args), expected, "{args:?}");
+            }
+        };
+        let rows = [
+            job("advisor,product"),
+            job("advisor,*"),
+            job("advisor,triage"),
+            job("advisor, Product"),
+            job("product,product"),
+            job(""),
+            job("Dialog"),
+            mail("seat:dialog"),
+            mail("role:dialog"),
+            mail("dialog"),
+            mail("triage"),
+            mail("seat:triage"),
+            mail("role:triage"),
+        ]
+        .map(|kind| Event::new(None, "run", kind));
+        fixture(&events, &rows);
+        check_feed("product", &[0, 1, 3, 4, 5]);
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9]);
+        check_feed("dialog", &[0, 1, 2, 3, 5, 6, 7, 8, 9]);
+        let registry = root.join(".aida-store/registry");
+        std::fs::create_dir_all(&registry).unwrap();
+        let team = registry.join("team.toml");
+        std::fs::write(&team, "[members]\nTriage = \"reviewer\"\n").unwrap();
+        check_feed("product", &[0, 1, 3, 4, 5, 10]);
+        std::fs::remove_file(team).unwrap();
+        let mut file = std::fs::OpenOptions::new()
+            .append(true)
+            .open(agent)
+            .unwrap();
+        writeln!(file, "name = \"TRIAGE\"").unwrap();
+        check_feed("product", &[0, 1, 3, 4, 5, 10]);
+
+        std::fs::remove_file(personal).unwrap();
+        std::fs::remove_file(&config).unwrap();
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]);
+        std::fs::write(config, "[schedule\n").unwrap();
+        let result = run(&["--seat", "advisor"]);
+        assert!(result.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&result.stderr)
+                .matches("warning: scheduled seats unavailable")
+                .count(),
+            1
         );
     }
 

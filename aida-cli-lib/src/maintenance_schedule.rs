@@ -291,14 +291,17 @@ struct InvalidCommand {
     error: String,
 }
 
+// trace:STORY-4638 | ai:codex
+pub(crate) fn applies_to_seat<'a>(mut seats: impl Iterator<Item = &'a str>, seat: &str) -> bool {
+    let want = crate::canonical_role_name(seat);
+    seats.any(|s| s == "*" || crate::canonical_role_name(s) == want)
+}
+
 impl Task {
     /// Does this job apply to `seat`? `*` matches every seat; names compare
     /// case-insensitively after the `dialog` → `advisor` fold.
     pub(crate) fn applies_to_seat(&self, seat: &str) -> bool {
-        let want = crate::canonical_role_name(seat);
-        self.seats
-            .iter()
-            .any(|s| s == "*" || crate::canonical_role_name(s) == want)
+        applies_to_seat(self.seats.iter().map(String::as_str), seat)
     }
 
     /// Human schedule summary, e.g. `every 30m + on MailReceived`.
@@ -4350,6 +4353,15 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
             },
         ),
     ]
+}
+
+// trace:STORY-4638 | ai:codex
+pub(crate) fn scheduled_seats(root: &Path) -> Result<Vec<String>> {
+    Ok(load_registry(root)?
+        .into_iter()
+        .flat_map(|config| config.tasks)
+        .flat_map(|task| task.seats)
+        .collect())
 }
 
 /// STORY-1218: every registered job (project + global layer) whose command
