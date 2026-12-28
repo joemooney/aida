@@ -1,14 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-28T00:58:49.666060521Z
+last_run: 2026-12-28T07:00:04.386075419Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'false alarm, cause found: BUG-3066'
-due_since: 2026-12-28T06:59:52.062461478Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-28T06:55:11.199493965Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'ran the check 23:56: fast-forward lag only (store 37 min, main 12 min); installed binary is before #6664, which tolerates it; re-check after the promotion'
