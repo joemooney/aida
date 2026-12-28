@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T22:40:11.793287391Z
+modified_at: 2026-12-28T22:40:21.757185008Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -351,6 +351,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-28T22:40:09.568541389Z
   modified_at: 2026-12-28T22:40:09.568541389Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2becf-d130-7b72-9331-923f4abae6c0
+  author: joe
+  content: 'PR 6695: review round 2: conditions evaluated in the notice'
+  created_at: 2026-12-28T22:40:20.272717285Z
+  modified_at: 2026-12-28T22:40:20.272717285Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
