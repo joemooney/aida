@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T05:09:39.081733498Z
+modified_at: 2026-12-28T06:24:14.416295192Z
 req_type: Story
 tags:
 - architecture
@@ -2363,6 +2363,15 @@ comments:
   created_at: 2026-12-28T05:09:39.081729162Z
   modified_at: 2026-12-28T05:09:39.081729162Z
   session_id: 01a2bb05aa5a
+- id: 01a2bb52-2d4b-7b70-9ef8-0aeaa13835af
+  author: joe
+  content: |
+    DECISION (person, 2026-12-27 23:23): the terminal UI has not been used for months. Later somebody looks whether it holds something worth keeping, or brings it back.
+    DECISION (agent, 2026-12-27 23:30): the core lets go of the terminal UI in one step. `aida tui`, its dependency and its feature leave the core; the crate stays in this repository and can be started from the source; it is not shipped, installed or promoted. This replaces the plan in three parts (own program with parity, live folder, core lets go) and the sentence "The TUI stays".
+    Why: exact parity and shipping would be work for a program without users. The code is kept, so a later look costs nothing extra. The branches of the shipping work stay as a start.
+  created_at: 2026-12-28T06:24:14.416295192Z
+  modified_at: 2026-12-28T06:24:14.416295192Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
