@@ -25,12 +25,17 @@ description: |
   ## Limits (ruling of 2026-12-28, review of PR 6673)
   - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
   - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
+
+  ## Still open after PR 6673
+  The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
+  - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
+  - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:42:05.475755947Z
+modified_at: 2026-12-28T11:43:20.372846783Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -350,6 +355,63 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bc76-5134-7301-86a8-ef73fd6e9944
+  author: joe
+  timestamp: 2026-12-28T11:43:20.372845715Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 12:38): findings of the review of PR 6642 (STORY-4489, slice 1), put into a follow-up by a ruling.
+
+      ## What happens
+      Since slice 1 the reconcile report of `aida schedule tick` takes the specs in progress from the cache. In four cases it answers differently than the full read did:
+      1. A spec with status in progress AND a custom status label is missing: the cache stores the label as status, so the filter does not find it.
+      2. A spec whose file was changed by hand and not committed is missing (the same holds for `aida list`).
+      3. (Repaired in the second round of PR 6642: IDs with lower-case letters, which is the normal case for IDs with a node part.)
+      4. After a file was unreadable during a rebuild of the cache and was then restored, the report keeps saying "incomplete store cache": the rebuild skips the file and still marks the cache as current. This is a fault of the cache, not only of the report: `aida list` then misses that spec in silence until the next rebuild.
+      Counted on 2026-12-27 in about 60 stores on one machine: no custom status at all.
+
+      ## What is wanted
+      Case 4 first: a cache that skipped a file is not marked as current, or says which file is missing, and recovers by itself when the file is readable again. Case 1: the report finds such specs. Case 2: documented as not supported; a file changed by hand counts after the commit.
+
+      ## Acceptance
+      - An unreadable file during a rebuild, then restored without a new commit: the next read by `aida list` and by the report contains the spec. A reader that is not a terminal may get the old list once; it is then labelled as stale and a worker rebuilds (the usual rule for a stale cache).
+      - While the file is unreadable, `aida list` says that one spec is missing.
+      - A spec in progress with a custom status is in the report.
+      - A store of 10,000 specs without such cases: no additional file is opened on a warm cache.
+
+      ## Limits (ruling of 2026-12-28, review of PR 6673)
+      - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
+      - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 12:38): findings of the review of PR 6642 (STORY-4489, slice 1), put into a follow-up by a ruling.
+
+      ## What happens
+      Since slice 1 the reconcile report of `aida schedule tick` takes the specs in progress from the cache. In four cases it answers differently than the full read did:
+      1. A spec with status in progress AND a custom status label is missing: the cache stores the label as status, so the filter does not find it.
+      2. A spec whose file was changed by hand and not committed is missing (the same holds for `aida list`).
+      3. (Repaired in the second round of PR 6642: IDs with lower-case letters, which is the normal case for IDs with a node part.)
+      4. After a file was unreadable during a rebuild of the cache and was then restored, the report keeps saying "incomplete store cache": the rebuild skips the file and still marks the cache as current. This is a fault of the cache, not only of the report: `aida list` then misses that spec in silence until the next rebuild.
+      Counted on 2026-12-27 in about 60 stores on one machine: no custom status at all.
+
+      ## What is wanted
+      Case 4 first: a cache that skipped a file is not marked as current, or says which file is missing, and recovers by itself when the file is readable again. Case 1: the report finds such specs. Case 2: documented as not supported; a file changed by hand counts after the commit.
+
+      ## Acceptance
+      - An unreadable file during a rebuild, then restored without a new commit: the next read by `aida list` and by the report contains the spec. A reader that is not a terminal may get the old list once; it is then labelled as stale and a worker rebuilds (the usual rule for a stale cache).
+      - While the file is unreadable, `aida list` says that one spec is missing.
+      - A spec in progress with a custom status is in the report.
+      - A store of 10,000 specs without such cases: no additional file is opened on a warm cache.
+
+      ## Limits (ruling of 2026-12-28, review of PR 6673)
+      - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
+      - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
+
+      ## Still open after PR 6673
+      The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
+      - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
+      - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
