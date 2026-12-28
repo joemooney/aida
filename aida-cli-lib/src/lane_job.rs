@@ -285,11 +285,14 @@ fn lane_sccache_env(parent: &aida_core::exec_context::Environment) -> Vec<(Strin
 /// disk writes finish. Cargo's exit code survives statistics/cleanup failures.
 /// All paths/argv are positional arguments, never interpolated shell source.
 // trace:STORY-2641 | ai:codex
+// trace:BUG-3071 | ai:codex
 const SCCACHE_JOB_SCRIPT: &str = r#"
 # Bound orphan lifetime if the launcher dies, while allowing a full cold job.
 idle_timeout=$1
 shift
-TMPDIR=/tmp SCCACHE_NO_DAEMON=1 SCCACHE_START_SERVER=1 SCCACHE_IDLE_TIMEOUT="$idle_timeout" "$RUSTC_WRAPPER" &
+# Split only the fixed guard words. Keep the wrapper path a single argument.
+guard=; setpriv --pdeathsig KILL true 2>/dev/null && guard='setpriv --pdeathsig KILL'
+TMPDIR=/tmp SCCACHE_NO_DAEMON=1 SCCACHE_START_SERVER=1 SCCACHE_IDLE_TIMEOUT="$idle_timeout" $guard "$RUSTC_WRAPPER" &
 server=$!
 ready=0
 while [ ! -S "$SCCACHE_SERVER_UDS" ]; do
