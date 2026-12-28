@@ -1,5 +1,6 @@
 id: 01a2be77-fb3e-7562-ae95-d16d47423745
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-809
+agreed_id: STORY-5165
 title: 'Review PR-6697: [AI:codex] refactor(dev): the live binary''s place and promotion record move to their own core module (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2be2a`) for branch `story-3962-d1-live-binary`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T21:04:50.292767691Z
   session_id: 01a2be2a9295
+  changes: []
+- id: 01a2be8d-11b0-7080-abbe-192788fe0b09
+  author: joe
+  timestamp: 2026-12-28T21:27:25.872944246Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
