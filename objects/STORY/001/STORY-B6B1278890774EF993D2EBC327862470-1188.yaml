@@ -29,8 +29,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T00:31:49.760585425Z
+modified_at: 2026-12-28T00:31:59.821734313Z
 req_type: Story
+comments:
+- id: 01a2ba0f-b2e1-7931-a29b-f0ddcaf6d7db
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 17:31): the criterion about `aida throughput setup` moves to the aida-extensions repository, and the limits now say what counts as waiting work, as a running lane and as the last landing.
+    Why: that command is not part of this repository, and an approved epic or an open seat would make the check alarm for ever or never.
+  created_at: 2026-12-28T00:31:59.821734313Z
+  modified_at: 2026-12-28T00:31:59.821734313Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
   author: joe
