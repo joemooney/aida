@@ -92,7 +92,9 @@ fn story_4595_real_binary_under_open_umask() {
     );
     assert!(text.contains("; nobody has read 1 of them.\n"), "{text}");
     assert!(text.contains("\n  1: urgent and unread\n"), "{text}");
-    assert!(text.ends_with("Nothing was changed.\n"), "{text}");
+    // Seat mail without a delivery record leaves the check incomplete.
+    let last = "Nothing was changed.\nNot everything could be checked: some mail counted to be archived may still be needed, so more may have to stay.\n";
+    assert!(text.ends_with(last), "{text}");
     let base = home.join(".local/share/aida/mail-archive");
     assert!(!base.exists());
     let output = invoke(&["mailbox", "purge", "--archive"]);

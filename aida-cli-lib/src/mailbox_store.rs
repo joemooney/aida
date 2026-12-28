@@ -498,6 +498,15 @@ impl ReadEvidence {
     /// unreadable one is an error.
     // trace:BUG-2986 | ai:codex
     pub fn load(project_root: &Path) -> Result<Self> {
+        Ok(Self::load_with(
+            project_root,
+            read_all_watermarks(project_root)?,
+        ))
+    }
+
+    /// [`load`](Self::load) with watermarks the caller already read.
+    // trace:STORY-4595 | ai:claude
+    pub(crate) fn load_with(project_root: &Path, watermarks: HashMap<String, i64>) -> Self {
         let limits = || {
             // SAFETY: rlimit has integer fields, and getrlimit writes into it.
             let soft = unsafe {
@@ -508,9 +517,7 @@ impl ReadEvidence {
             limits.max_roots = receipt_root_limit(soft);
             limits
         };
-        let watermarks = read_all_watermarks(project_root)?;
-        let evidence = Self::with_watermarks(project_root, watermarks, false, limits);
-        Ok(evidence)
+        Self::with_watermarks(project_root, watermarks, false, limits)
     }
 
     /// Read with the short profile, propagating watermark errors.
