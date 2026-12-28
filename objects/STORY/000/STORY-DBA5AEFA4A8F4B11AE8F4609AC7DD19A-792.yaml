@@ -1,5 +1,6 @@
 id: 01a2bc71-1acd-7103-a2b4-23caab11e3a7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-792
+agreed_id: STORY-5149
 title: 'Review PR-6676: [AI:claude] feat(schedule): run an extension that the person''s own file names (STORY-4615)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2bbe8`) for branch `story-4615-extension-job`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T11:38:07.509471152Z
   session_id: 01a2bbe8a11a
+  changes: []
+- id: 01a2bc72-ab1c-77c2-b708-2c93337b1ce4
+  author: joe
+  timestamp: 2026-12-28T11:39:21.244182610Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
