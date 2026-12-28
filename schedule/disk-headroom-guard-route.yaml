@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'read: 103 GiB free on /home; 115 GB of old build folders deleted at 00:56 on the other disk; product looks at what fills /home'
+due_since: 2026-12-28T13:42:09.756635798Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-28T13:39:01.018562624Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 32.2 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'

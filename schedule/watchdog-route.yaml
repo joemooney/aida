@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: same two seats; both handoffs current, switch at a quiet moment
+due_since: 2026-12-28T13:42:09.756635798Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-28T13:39:01.018562624Z
+  job: watchdog
+  error: 'exit 1: '
