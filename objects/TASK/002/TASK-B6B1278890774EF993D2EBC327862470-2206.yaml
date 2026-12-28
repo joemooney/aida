@@ -21,8 +21,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-28T04:46:38.204595868Z
+modified_at: 2026-12-28T06:34:42.959724699Z
 req_type: Task
+comments:
+- id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
+  author: joe
+  content: |
+    Also a candidate: config_cmd.rs scaffold_enabled_agent_profile, write_enabled_agent_profile_files and the module bug_1639_config_profile_tests are compiled only for tests since the settings menu was removed. Check whether they still prove anything about shipped code; if not, delete them.
+  created_at: 2026-12-28T06:34:42.959724699Z
+  modified_at: 2026-12-28T06:34:42.959724699Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
