@@ -5,10 +5,9 @@
 use crate::ai::client::AiError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 /// Issue found in a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IssueReport {
     #[serde(rename = "type")]
     pub issue_type: String,
@@ -18,14 +17,14 @@ pub struct IssueReport {
 }
 
 /// Suggested improvement to a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SuggestedImprovement {
     pub description: Option<String>,
     pub rationale: String,
 }
 
 /// Response from evaluation action
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct EvaluationResponse {
     pub quality_score: u8,
     pub issues: Vec<IssueReport>,
@@ -34,7 +33,7 @@ pub struct EvaluationResponse {
 }
 
 /// An AI evaluation with its timestamp and requirement content hash.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct StoredAiEvaluation {
     /// The evaluation results from AI
     pub evaluation: EvaluationResponse,
@@ -61,7 +60,7 @@ impl StoredAiEvaluation {
 /// expanded description, and genuine acceptance criteria — the payload the
 /// thought-to-spec front door files as a draft.
 // trace:STORY-725 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DraftSpecResponse {
     pub title: String,
     pub description: String,

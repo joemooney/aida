@@ -1647,37 +1647,6 @@ fn workflow_tool_descriptors() -> Value {
             "outputSchema": text_envelope_output_schema(
                 "a note explaining the peek plus a `Run:` block with the `aida pull …` command."
             )
-        },
-        // ---- Schema introspection (TASK-715) ----
-        {
-            "name": "schema",
-            // trace:TASK-715 | ai:claude
-            "description": "Introspect AIDA's storable substrate, mirroring `aida schema [<object>] --json`. With no `object`, returns the catalog of storable object kinds; set `all: true` for the full dump — the catalog with every kind's field/enum detail inlined (mirrors `aida schema --all --json`). With `object` (e.g. `requirement`), returns that object's detail — for Requirement, the reflection-derived field table plus the four controlled-vocabulary enums (status/type/priority/relationship) in their on-the-wire token form (a paste-ready cheat-sheet for `--status` / `--type` / `--priority` / relationship-type arguments). The same data is also addressable as the `aida://schema` / `aida://schema/{object}` resources. Reflection-derived — never hand-maintained — so it can't drift from `models.rs`.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "object": {
-                        "type": "string",
-                        "description": "Optional storable-object kind to detail (e.g. `requirement`). Omit for the catalog of kinds. Case-insensitive.",
-                        "example": "requirement"
-                    },
-                    "all": {
-                        "type": "boolean",
-                        "description": "With no `object`, return the full dump: the catalog with each kind's field/enum detail inlined (mirrors `aida schema --all --json`).",
-                        "default": false,
-                        "example": true
-                    },
-                    "explain": {
-                        "type": "boolean",
-                        "description": "Add the explanatory layer (mirrors `aida schema --explain`): each documented field carries `example` / `provenance` (one of user / advisor-gated / merge-driven / orchestrator / reflection-derived) / `description`, and each object carries a `lifecycle` block (who writes it, when, why, how it's read back, when it retires). Requirement is fully documented; other kinds carry their lifecycle block plus the base field shape.",
-                        "default": false,
-                        "example": true
-                    }
-                }
-            },
-            "outputSchema": text_envelope_output_schema(
-                "pretty-printed JSON. Catalog form: `{ objects: [{ name, description }] }`. Full dump (`all: true`): `{ objects: [<per-object detail>] }`. Requirement detail: `{ object: \"Requirement\", fields: [{ name, type, optional }], enums: { status, type, priority, relationship } }`. Other catalog kinds: `{ object, fields: [{ name, type, optional }], note? }` (reflection-derived, no enums block)."
-            )
         }
     ])
 }

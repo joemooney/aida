@@ -577,6 +577,44 @@ fn mcp_dispatch_unknown_tool_yields_structured_error() {
     assert!(text.contains("Unknown tool"), "text was: {text}");
 }
 
+/// The schema tool and its two resources are gone: a client that still asks
+/// gets the normal unknown-tool / unknown-resource answer, and neither is
+/// listed any more.
+// trace:STORY-3962 | ai:claude
+#[test]
+fn story_3962_removed_schema_tool_and_resources_answer_unknown() {
+    let dir = tempdir().unwrap();
+    let server = mk_server(dir.path());
+    let resp = server.handle_tools_call(&json!(1), &json!({"name": "schema", "arguments": {}}));
+    let result = resp
+        .result
+        .expect("tools/call should return a result object");
+    assert_eq!(result["isError"], json!(true));
+    assert_eq!(result["structuredError"]["code"], json!("not_found"));
+    let text = result["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("Unknown tool: schema"), "text was: {text}");
+    for uri in ["aida://schema", "aida://schema/requirement"] {
+        let resp = server.handle_resources_read(&json!(2), &json!({ "uri": uri }));
+        assert!(resp.result.is_none(), "{uri}");
+        let error = resp.error.expect("an unknown resource is an error");
+        assert_eq!(error.code, -32602, "{uri}");
+        assert_eq!(error.message, format!("Unknown resource: {uri}"));
+    }
+    let tools = tool_descriptors();
+    assert!(tools
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|t| t["name"] != json!("schema")));
+    let listed = server.handle_resources_list(&json!(3)).result.unwrap();
+    let templates = server
+        .handle_resources_templates_list(&json!(4))
+        .result
+        .unwrap();
+    let text = format!("{listed}{templates}");
+    assert!(!text.contains("aida://schema"), "{text}");
+}
+
 // STORY-399 (Path B): a successful tools/call must carry `structuredContent`
 // whose `content` array mirrors the legacy text envelope verbatim, so both
 // legacy text consumers and schema-driven clients see the same logical
@@ -4984,7 +5022,6 @@ fn stakeholder_mcp_policy_covers_every_descriptor_via_shared_actions() {
         "queue_next",
         "queue_progress",
         "cache_status",
-        "schema",
         "status_unified",
         "usage_query",
         "plan_verify",

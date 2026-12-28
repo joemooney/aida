@@ -315,8 +315,6 @@ Commands:
                 developer build with no --target, scans common install locations and offers to
                 upgrade any stale sibling installs
   comment       Manage comments on requirements
-  schema        Introspect the storable substrate: object catalog, Requirement fields, and the
-                controlled-vocabulary tokens (status/type/priority/relationship)
   regen         Freeze requirements into a deterministic regeneration corpus
   review        Review changes with an AI agent. Start with `aida review prepare`
   vendor        Model vendors for programs: list them, check one, run one under limits
@@ -21670,47 +21668,6 @@ Arguments:
 Options:
   -y, --yes
           Skip confirmation prompt
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida schema
-Introspect the storable substrate: object catalog, Requirement fields, and the controlled-vocabulary
-tokens (status/type/priority/relationship)
-
-Usage: aida schema [OPTIONS] [OBJECT]
-
-Arguments:
-  [OBJECT]
-          Optional object to detail (any catalog object: requirement, finding, punt, lease, brief,
-          directive, comment, …). Omit for the storable-object catalog
-
-Options:
-      --all
-          Dump every object's full field detail in one pass: the catalog followed by each kind's
-          field table, in catalog order
-
-      --explain
-          Add the explanatory layer: per-field semantics (example value, who sets it, when/why) plus
-          each object's lifecycle block. Pure opt-in — the default output is unchanged
-          
-          [aliases: --details]
-
-      --json
-          Emit machine-readable JSON instead of the human table
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -55758,46 +55715,6 @@ Working on aida itself
       }
     ],
     "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "schema"
-    ],
-    "about": "Introspect the storable substrate: object catalog, Requirement fields, and the controlled-vocabulary tokens (status/type/priority/relationship)",
-    "flags": [
-      {
-        "name": "all",
-        "takes_value": false,
-        "help": "Dump every object's full field detail in one pass: the catalog followed by each kind's field table, in catalog order"
-      },
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "explain",
-        "takes_value": false,
-        "help": "Add the explanatory layer: per-field semantics (example value, who sets it, when/why) plus each object's lifecycle block. Pure opt-in — the default output is unchanged"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "json",
-        "takes_value": false,
-        "help": "Emit machine-readable JSON instead of the human table"
-      }
-    ],
-    "hidden": false
   },
   {
     "path": [

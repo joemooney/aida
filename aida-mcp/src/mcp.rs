@@ -1359,9 +1359,6 @@ impl<'a> McpServer<'a> {
             "fetch" => self.tool_fetch(&arguments),
             "pull" => self.tool_pull(&arguments),
 
-            // TASK-715: storable-substrate introspection. trace:TASK-715
-            "schema" => self.tool_schema(&arguments),
-
             _ => Err(format!("Unknown tool: {}", tool_name)),
         };
 
@@ -1429,20 +1426,6 @@ impl<'a> McpServer<'a> {
                         "name": "Session leases",
                         "description": "Active scoped session leases (who holds what right now)",
                         "mimeType": "text/plain"
-                    },
-                    // TASK-715: the storable-substrate schema as a resource — the
-                    // catalog of storable object kinds an agent can read to
-                    // discover the shape natively (mirrors `aida schema --json`).
-                    // Per-object detail is the `aida://schema/{object}` template
-                    // below. Backs onto `aida_cli_lib::schema::catalog_json` (the same
-                    // value the CLI emits) — no subprocess to `aida`. Body is the
-                    // pretty JSON carried in the `text/plain` envelope all AIDA
-                    // resources use. trace:TASK-715
-                    {
-                        "uri": "aida://schema",
-                        "name": "Storable-object schema (catalog)",
-                        "description": "Catalog of storable object kinds (mirrors `aida schema --json`); per-object field/enum detail via aida://schema/{object}",
-                        "mimeType": "text/plain"
                     }
                 ]
             }),
@@ -1485,19 +1468,6 @@ impl<'a> McpServer<'a> {
                         "name": "Resolved type + lane protocol",
                         "description": "Merged type and lane protocol with precedence labels",
                         "mimeType": "text/plain"
-                    },
-                    // TASK-715: per-object schema detail. `aida://schema/requirement`
-                    // returns the reflection-derived field table + the four
-                    // controlled-vocabulary enums (status/type/priority/relationship)
-                    // in on-the-wire token form; every other catalog kind returns
-                    // its reflection-derived field table (TASK-714's registry).
-                    // Mirrors `aida schema <object> --json`.
-                    // trace:TASK-715
-                    {
-                        "uriTemplate": "aida://schema/{object}",
-                        "name": "Storable-object schema (detail)",
-                        "description": "Per-object field + controlled-vocabulary detail (mirrors `aida schema <object> --json`; Requirement is reflection-derived)",
-                        "mimeType": "text/plain"
                     }
                 ]
             }),
@@ -1517,15 +1487,9 @@ impl<'a> McpServer<'a> {
             "aida://requirements/tree" => self.resource_requirements_tree(),
             "aida://queue/in-flight" => self.resource_queue_in_flight(),
             "aida://session/leases" => self.resource_session_leases(),
-            // TASK-715: `aida://schema` (exact) is the catalog; the
-            // `aida://schema/<object>` template is matched below after the
-            // exact-URI cases so the bare catalog URI wins. trace:TASK-715
-            "aida://schema" => self.resource_schema_catalog(),
             _ => {
                 if let Some(path) = uri.strip_prefix("aida://protocol/") {
                     self.resource_protocol(path)
-                } else if let Some(object) = uri.strip_prefix("aida://schema/") {
-                    self.resource_schema_object(object)
                 } else if let Some(n) = uri.strip_prefix("aida://pr/") {
                     self.resource_pr(n)
                 } else if let Some(name) = uri.strip_prefix("aida://batch/") {
@@ -6131,48 +6095,6 @@ impl<'a> McpServer<'a> {
         ))
     }
 
-    /// TASK-715: `schema` tool — read-only introspection of the storable
-    /// substrate for MCP clients that consume tools rather than resources. With
-    /// no `object`, returns the storable-object catalog; with `object`, returns
-    /// that object's detail (the reflection-derived field table for every
-    /// catalog kind; Requirement additionally carries the four
-    /// controlled-vocabulary enums). Mirrors `aida schema [<object>] --json` and the
-    /// `aida://schema[/{object}]` resources — all back onto
-    /// `aida_cli_lib::schema::{catalog_json, object_json}` so the surfaces can't drift.
-    /// trace:TASK-715 | ai:claude
-    fn tool_schema(&self, args: &Value) -> Result<String, String> {
-        let object = args
-            .get("object")
-            .and_then(|v| v.as_str())
-            .map(str::trim)
-            .filter(|s| !s.is_empty());
-        // `all: true` (with no `object`) is the full dump — the catalog with
-        // each kind's field/enum detail inlined, mirroring `aida schema --all
-        // --json`. trace:TASK-799 | ai:claude
-        let all = args.get("all").and_then(|v| v.as_bool()).unwrap_or(false);
-        // `explain: true` adds the explanatory layer — per-field
-        // example/provenance/description and each object's lifecycle block —
-        // mirroring `aida schema --explain`. trace:STORY-630 | ai:claude
-        let explain = args
-            .get("explain")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        let value = match object {
-            None if all => aida_cli_lib::schema::full_dump_json_explain(explain),
-            None => aida_cli_lib::schema::catalog_json_explain(explain),
-            Some(name) => {
-                aida_cli_lib::schema::object_json_explain(name, explain).ok_or_else(|| {
-                    format!(
-                    "Unknown schema object: {} (omit `object` for the catalog of storable kinds)",
-                    name
-                )
-                })?
-            }
-        };
-        serde_json::to_string_pretty(&value)
-            .map_err(|e| format!("failed to serialize schema: {}", e))
-    }
-
     // ========================================================================
     // Resource implementations
     // ========================================================================
@@ -6337,14 +6259,6 @@ impl<'a> McpServer<'a> {
         Ok(output)
     }
 
-    /// `aida://schema` — the storable-object catalog as pretty JSON. Mirrors
-    /// `aida schema --json`; backs onto `aida_cli_lib::schema::catalog_json` so the
-    /// MCP surface can't drift from the CLI. trace:TASK-715 | ai:claude
-    fn resource_schema_catalog(&self) -> Result<String, String> {
-        serde_json::to_string_pretty(&aida_cli_lib::schema::catalog_json())
-            .map_err(|e| format!("failed to serialize schema catalog: {}", e))
-    }
-
     /// `aida://protocol/<type>[/<lane>]` uses the same core renderer as CLI.
     // trace:TASK-1278 | ai:codex
     fn resource_protocol(&self, path: &str) -> Result<String, String> {
@@ -6369,22 +6283,6 @@ impl<'a> McpServer<'a> {
             ));
         }
         Ok(protocol.render())
-    }
-
-    /// `aida://schema/{object}` — per-object schema detail as pretty JSON.
-    /// Every catalog kind returns its reflection-derived field table;
-    /// `requirement` additionally carries the four controlled-vocabulary
-    /// enums; an unknown name is a -32602 error. Mirrors
-    /// `aida schema <object> --json`. trace:TASK-715 | ai:claude
-    fn resource_schema_object(&self, object: &str) -> Result<String, String> {
-        match aida_cli_lib::schema::object_json(object) {
-            Some(v) => serde_json::to_string_pretty(&v)
-                .map_err(|e| format!("failed to serialize schema for {}: {}", object, e)),
-            None => Err(format!(
-                "Unknown schema object: {} (try `aida://schema` for the catalog)",
-                object
-            )),
-        }
     }
 
     /// `aida://pr/{n}` — git-canonical, gh-free PR linkage for PR number N.
@@ -7170,10 +7068,7 @@ pub fn tool_min_profile(tool_name: &str) -> McpProfile {
         | "usage_query"
         | "db_sync"
         | "fetch"
-        | "pull"
-        // TASK-715: `schema` is a pure read of the (reflection-derived)
-        // storable-substrate shape — no store access, no mutation. trace:TASK-715
-        | "schema" => McpProfile::ReadOnly,
+        | "pull" => McpProfile::ReadOnly,
 
         // ---- Coordination-substrate writes (coordination tier) ----
         "add_comment" | "add_relationship" | "send_message" | "post_punt" | "resolve_punt"
