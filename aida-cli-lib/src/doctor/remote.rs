@@ -765,6 +765,27 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
                 .unwrap_or(DEFAULT_STORE_LAG_MINUTES);
             report_unpushed(&mut scan, &store_path, ahead, lag);
         }
+    } else {
+        let mut probe = aida_core::git_ops::host_git_command(&store_path);
+        // The helper's refusal process also exits 1.
+        if probe.get_program() == "git"
+            && matches!(
+                probe
+                    .args(["show-ref", "--exists", "refs/remotes/origin/aida-store"])
+                    .output()
+                    .ok()
+                    .and_then(|out| out.status.code()),
+                Some(0 | 1)
+            )
+        {
+            scan.findings.push(DoctorFinding {
+                category: "remote-drift".to_string(),
+                id: "orphan-store-ahead-of-origin".to_string(),
+                summary: "the unpushed commits of the orphan store cannot be counted: its tracking ref origin/aida-store is unreadable".to_string(),
+                action: "inspect origin/aida-store by hand; if its loose ref is broken, move it aside and run `git fetch origin` in the store".to_string(),
+                safe_heal: false,
+            });
+        }
     }
     if remotes.len() < 2 {
         return scan;

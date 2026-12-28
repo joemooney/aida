@@ -223,6 +223,72 @@ fn bug_3074_unreadable_age_keeps_the_finding() {
 }
 
 #[test]
+fn bug_3074_damaged_tracking_ref_before_scan() {
+    let temp = fixture();
+    let project = temp.path();
+    local_commit(project, 14);
+    std::fs::write(
+        project.join(".aida-store/.git/refs/remotes/origin/aida-store"),
+        "broken\n",
+    )
+    .unwrap();
+    let scan = scan_remote_drift(project);
+    assert!(scan.info.is_empty());
+    let [finding] = scan.findings.as_slice() else {
+        panic!("expected exactly one finding for the damaged tracking ref")
+    };
+    assert_eq!(finding.id, "orphan-store-ahead-of-origin");
+    assert_eq!(finding.category, "remote-drift");
+    assert!(!finding.safe_heal);
+    assert_eq!(
+        finding.summary,
+        "the unpushed commits of the orphan store cannot be counted: its tracking ref origin/aida-store is unreadable"
+    );
+    assert!(check_cli(project, false).contains(&finding.summary));
+}
+
+#[test]
+fn bug_3074_no_tracking_ref_is_silent() {
+    let temp = fixture();
+    let project = temp.path();
+    let store = project.join(".aida-store");
+    local_commit(project, 14);
+    let assert_silent = || {
+        let scan = scan_remote_drift(project);
+        assert!(scan.findings.is_empty() && scan.info.is_empty());
+    };
+    git(
+        &store,
+        &["update-ref", "-d", "refs/remotes/origin/aida-store"],
+    );
+    assert_silent();
+    git(&store, &["remote", "remove", "origin"]);
+    assert_silent();
+    std::fs::remove_dir_all(store).unwrap();
+    assert_silent();
+}
+
+#[test]
+fn bug_3074_damaged_tracking_ref_still_checks_mirrors() {
+    let temp = fixture();
+    let project = temp.path();
+    git(project, &["remote", "add", "release(v2)", "remote.git"]);
+    local_commit(project, 14);
+    std::fs::write(
+        project.join(".aida-store/.git/refs/remotes/origin/aida-store"),
+        "broken\n",
+    )
+    .unwrap();
+    let scan = scan_remote_drift(project);
+    assert_eq!(scan.findings.len(), 1);
+    assert_eq!(scan.findings[0].id, "orphan-store-ahead-of-origin");
+    assert!(scan
+        .info
+        .iter()
+        .any(|line| line.contains("aida-store") && line.contains("is in-sync")));
+}
+
+#[test]
 fn bug_3074_two_level_remotes_and_young_local_commit() {
     let temp = fixture();
     let project = temp.path();
